@@ -317,7 +317,8 @@ export async function requestInputOut(
           versionId: plate.versionId,
           profileId: plate.profileId,
           requiredTags: plate.requiredTags,
-          printS: plate.printS,
+          // A slicer estimate or a history median comes with a fraction; the schema says seconds.
+          printS: plate.printS === null ? null : Math.round(plate.printS),
           filamentG: snapshot.facts?.plateGrams.get(plate.id) ?? null,
           yields: plate.yields,
         },

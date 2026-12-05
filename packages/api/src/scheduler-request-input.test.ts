@@ -1,7 +1,8 @@
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
+import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import type { PlayerSnapshot } from './player-input.ts';
-import { requestInputOut } from './scheduler-request-input.ts';
+import { RequestInputSchema, requestInputOut } from './scheduler-request-input.ts';
 
 const posts = cats.row('Night', ['Post base'], 1);
 const mice = cats.row('Night', ['Laser mouse x4'], 8, { orderId: 'order-cat-cafe' });
@@ -88,5 +89,16 @@ describe('a decision request’s input as data (rethink spec 11.6e)', () => {
       ['Post base', 'print_blocked', null],
       ['Laser mouse x4', null, cats.at('17:00').toISOString()],
     ]);
+  });
+
+  it('gives a plate’s print time in whole seconds, as its schema says', async () => {
+    // A slicer estimate or a history median is rarely a whole number of seconds.
+    const plates = new Map(input.plates);
+    const base = plates.get('Post base');
+    if (base === undefined) throw new Error('No Post base');
+    plates.set('Post base', { ...base, printS: 3723.48 });
+    const out = await requestInputOut({ ...input, plates }, snapshot());
+    expect(out.plates.find((plate) => plate.id === 'Post base')?.printS).toBe(3723);
+    expect([...Value.Errors(RequestInputSchema, out)]).toEqual([]);
   });
 });
