@@ -39,6 +39,20 @@ export function locationQueuesQuery(api: Api, locationId: string) {
   });
 }
 
+/** The rows of a printer's queues whose colour rules its loaded spool does not meet (spec 6.5). */
+export function rowColourRefusalsQuery(api: Api, printerId: string) {
+  return queryOptions({
+    queryKey: [...QUEUES_KEY, 'printer', printerId, 'colour-refusals'],
+    queryFn: () =>
+      read(
+        'GET /api/printers/{id}/row-colour-refusals',
+        api.GET('/api/printers/{id}/row-colour-refusals', {
+          params: { path: { id: printerId } },
+        }),
+      ),
+  });
+}
+
 export function printerQueuesQuery(api: Api, printerId: string) {
   return queryOptions({
     queryKey: [...QUEUES_KEY, 'printer', printerId],

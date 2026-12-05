@@ -592,4 +592,20 @@ describe('queue routes', () => {
     });
     expect(tooMany.json().code).toBe('too_many');
   });
+
+  it('the rows whose colour rules a printer’s spool does not meet: none with a hand-entered filament', async () => {
+    const printer = await tabby();
+    const manual = await queueOf('manual');
+    await send('POST', `/api/queues/${manual}/rows`, operator, handles({ newAt: 1 }));
+    // Tabby's filament is typed by hand: the player takes every row for it, whatever the rules.
+    const refusals = await send('GET', `/api/printers/${printer}/row-colour-refusals`, viewer);
+    expect(refusals.statusCode).toBe(200);
+    expect(refusals.json()).toEqual({ rowIds: [] });
+    const unknown = await send(
+      'GET',
+      '/api/printers/00000000-0000-4000-8000-00000000cafe/row-colour-refusals',
+      viewer,
+    );
+    expect(unknown.statusCode).toBe(404);
+  });
 });

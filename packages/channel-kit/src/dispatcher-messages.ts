@@ -199,7 +199,7 @@ export class DispatcherMessages<Ref extends MessageRef = number> {
       const key = `${item.address}|${item.key}`;
       seen.add(key);
       try {
-        await this.#follow(key, item);
+        await this.#follow(key, item, data);
       } catch (error) {
         this.#options.onError?.(error);
       }
@@ -208,8 +208,12 @@ export class DispatcherMessages<Ref extends MessageRef = number> {
     for (const key of [...this.#held.keys()]) if (!seen.has(key)) this.#held.delete(key);
   }
 
-  async #follow(key: string, item: DispatcherMessageItem): Promise<void> {
-    let held = this.#held.get(key) ?? this.#adopt(key, item);
+  async #follow(
+    key: string,
+    item: DispatcherMessageItem,
+    feed: readonly DispatcherMessageItem[],
+  ): Promise<void> {
+    let held = this.#held.get(key) ?? this.#adopt(key, item, feed);
     if (held === undefined) {
       if (item.done || this.#finished.has(key)) return;
       if (!item.printers.some((printer) => printer.state === 'free')) return;
@@ -227,14 +231,29 @@ export class DispatcherMessages<Ref extends MessageRef = number> {
     }
   }
 
-  /** A message sent before a restart to the same chat about the same printers, since the clear. */
-  #adopt(key: string, item: DispatcherMessageItem): Held<Ref> | undefined {
+  /**
+   * A message sent before a restart to the same chat about the same printers, since the clear, and
+   * not since a later clear of any of them: that message belongs to the later group.
+   */
+  #adopt(
+    key: string,
+    item: DispatcherMessageItem,
+    feed: readonly DispatcherMessageItem[],
+  ): Held<Ref> | undefined {
     const ids = new Set(item.printers.map((printer) => printer.id));
+    const later = feed.filter(
+      (other) => other.address === item.address && other.clearedAt > item.clearedAt,
+    );
     const index = this.#restored.findIndex(
       (message) =>
         message.address === item.address &&
         message.sentAt >= item.clearedAt &&
-        message.printerIds.some((id) => ids.has(id)),
+        message.printerIds.some((id) => ids.has(id)) &&
+        !later.some(
+          (other) =>
+            other.clearedAt <= message.sentAt &&
+            other.printers.some((printer) => message.printerIds.includes(printer.id)),
+        ),
     );
     if (index < 0) return undefined;
     const [message] = this.#restored.splice(index, 1);

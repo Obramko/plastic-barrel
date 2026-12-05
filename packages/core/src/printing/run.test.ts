@@ -87,6 +87,13 @@ describe('followJob', () => {
     expect(followJob(run('unclear'), job('printing'), 'online')).toEqual({ state: 'printing' });
   });
 
+  it('a starting run prints when the tracker first sees its job already paused', () => {
+    // A pause right after the print began, before the tracker followed it: the print has begun.
+    expect(followJob(run('starting'), job('paused'), 'online')).toEqual({ state: 'printing' });
+    expect(followJob(run('unclear'), job('paused'), 'online')).toEqual({ state: 'printing' });
+    expect(followJob(run('starting'), job('paused', 'other.gcode'), 'online')).toBeNull();
+  });
+
   it('a starting run ignores another file printing', () => {
     expect(followJob(run('starting'), job('printing', 'other.gcode'), 'online')).toBeNull();
   });

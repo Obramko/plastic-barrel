@@ -382,19 +382,23 @@ export class RunTracker {
   /**
    * Tells the farm the print time from history of the version the printer's open run prints, so the
    * time left of the print counts with it (spec 4.2.4); null without an open run. The version is read
-   * once per run.
+   * once per run. Not awaited: the farm notes it on the printer's own queue, where a snapshot may be
+   * waiting for this tracker to say what a pause loads (`#changeNotice`).
    */
   async #notePrintTime(printerId: string, run: PrintRun | null): Promise<void> {
     const { farm, plates } = this.#deps;
+    const note = (printTimeS: number | null) =>
+      void farm
+        .notePrintTime(printerId, printTimeS)
+        .catch((error: unknown) => this.#deps.onHookError(error, TAP));
     if (run === null) {
-      if (!this.#printTimeRuns.delete(printerId)) return;
-      await farm.notePrintTime(printerId, null);
+      if (this.#printTimeRuns.delete(printerId)) note(null);
       return;
     }
     if (this.#printTimeRuns.get(printerId) === run.id) return;
     this.#printTimeRuns.set(printerId, run.id);
     const version = run.versionId === null ? null : await plates.version(run.versionId);
-    await farm.notePrintTime(printerId, version?.historyS ?? null);
+    note(version?.historyS ?? null);
   }
 
   /**

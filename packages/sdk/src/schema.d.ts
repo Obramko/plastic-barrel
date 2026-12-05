@@ -16475,6 +16475,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/printers/{id}/row-colour-refusals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The rows of the printer’s queues whose colour rules its loaded spool does not meet, read as the scheduler reads them (spec 6.5): the scheduler starts none of them on it, and the start dialog counts a print by hand for none of them unless a person names the row. A filament typed by hand meets every rule. 404 `printer_not_found`. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rowIds: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "not_read_in_batch" | "cross_origin" | "password_required" | "identity_not_linked" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "repeat_file_gone" | "report_not_due" | "report_taken" | "run_not_settled" | "run_delivered_nothing" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "profile_has_plates" | "mode_profile" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "invalid_link_offer" | "link_not_found" | "not_configured" | "credentials_refused" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "no_call" | "cannot_postpone" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "service_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "upload_not_one_off" | "invalid_object_map" | "service_needs_new_plate" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "project_exists" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "version_not_found" | "bed_measurement_refused" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "token_needed" | "scheduler_taken" | "scheduler_not_found" | "unknown_scheduler" | "scheduler_not_registered" | "batch_not_found" | "too_many" | "bad_window" | "bad_condition" | "pause_not_found" | "queue_not_found" | "last_queue" | "order_mismatch" | "unknown_queue" | "manual_fixed" | "no_name" | "bad_colour" | "no_variant" | "no_target" | "mixed_parts" | "plate_archived" | "plate_in_rows" | "row_not_found" | "row_mismatch" | "row_closed" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "mode_mismatch" | "one_off_pause_change" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "action_in_progress" | "action_waiting" | "stop_in_progress" | "needs_check" | "not_cleared" | "restart_waiting" | "no_filament" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "order_not_active" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan" | "no_result" | "unknown_object" | "last_object" | "set_by_environment";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/printers/{id}/next-row": {
         parameters: {
             query?: never;
@@ -48750,7 +48807,7 @@ export interface paths {
                             printers: {
                                 id: string;
                                 name: string;
-                                /** @description `free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, or a start the scheduler made or that waits for a person). */
+                                /** @description `free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, a start the scheduler made or that waits for a person, or a plate it chooses with the rest of its visit). */
                                 state: "free" | "pending" | "started" | "other";
                                 reason: {
                                     /** @enum {string} */
