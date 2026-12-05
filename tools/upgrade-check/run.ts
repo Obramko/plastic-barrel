@@ -4,7 +4,9 @@
  * commands the docs give (docs/user/en/running-the-server/docker-compose.md, "Upgrading").
  *
  *   --from <commit or image>  the release to upgrade from; a commit is built here, an image is
- *                             pulled. Default: the baseline commit of `farm.ts`.
+ *                             pulled. Default: the baseline commit of `farm.ts`. The farm is SQL for
+ *                             the baseline's schema, so this is the baseline or a release with the
+ *                             same migrations, such as its published image.
  *   --to <image>              the candidate; default: built from this tree, as `pnpm docker:check`.
  *   --keep                    leave the stack running at the end and print how to reach it.
  *

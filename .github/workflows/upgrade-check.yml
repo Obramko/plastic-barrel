@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       from:
-        description: The release to upgrade from, a commit or an image; empty for the check's baseline.
+        description: The baseline as an image or commit (see tools/upgrade-check/run.ts); empty to build it from its commit.
         required: false
         type: string
 
