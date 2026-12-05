@@ -285,9 +285,20 @@ they are written, so values in the file need no quotes. Restoring works the same
 
 ## Upgrading
 
-Read the notes of the new release on the [releases page](https://github.com/Obramko/plastic-barrel/releases)
-and take a backup. Then put the new release's `docker-compose.yml` in place of the old one, so services
-added since come with it, and start the new images:
+Read the notes of the new release on the [releases page](https://github.com/Obramko/plastic-barrel/releases).
+Their "Database migrations" section lists what the release changes in the database. Migrations run when the
+server starts, and an older release does not start on a database that a newer one has migrated, so the way
+back is the backup you take now.
+
+Back up the farm and keep the compose file you run today next to the archive:
+
+```sh
+docker compose run --rm -T app node packages/api/src/backup.ts backup - > before-upgrade.tar
+cp docker-compose.yml docker-compose.before-upgrade.yml
+```
+
+Then put the new release's `docker-compose.yml` in place of the old one, so services added since come with
+it, and start the new images:
 
 ```sh
 curl -fLO https://github.com/Obramko/plastic-barrel/releases/latest/download/docker-compose.yml
@@ -295,9 +306,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-If `.env` sets `PB_IMAGE_TAG`, change it to the new version first. Migrations run when the server starts,
-and an older version does not start on a database that a newer one has migrated: to go back, restore the
-backup you took before the upgrade.
+If `.env` sets `PB_IMAGE_TAG`, change it to the new version first.
 
 When you [build the images yourself](#building-the-images-yourself):
 
@@ -310,6 +319,34 @@ docker compose up -d --wait
 
 `--pull` takes the newest base images, nginx's among them, and a changed `deploy/nginx/plastic-barrel.conf`
 comes with the nginx image.
+
+### Rolling back
+
+Work done on the farm after the upgrade is lost: the farm goes back to the backup. Check that
+`before-upgrade.tar` is there and not empty (`ls -l before-upgrade.tar`), then:
+
+```sh
+docker compose down -v
+mv docker-compose.before-upgrade.yml docker-compose.yml
+docker compose up -d --wait db
+docker compose run --rm -T app node packages/api/src/backup.ts restore - < before-upgrade.tar
+docker compose up -d --wait
+```
+
+`docker compose down -v` deletes the upgraded database and the stored files, and `restore` loads the
+archive into the empty farm that is left. If `.env` sets
+`PB_IMAGE_TAG`, set it back to the old version before `up`. Keep the same `PB_SECRET_KEY`. When you build
+the images yourself, check out the commit you ran before and run `docker compose build` in place of the
+`mv`.
+
+Started on the upgraded database, the older release stops at once with an error that names the first
+migration it does not know:
+
+```text
+Error: corrupted migrations: previously executed migration 0149-printer-downtime is missing
+```
+
+It leaves the database as it was. Restore the backup as above, or start the newer release again.
 
 ## Portainer
 
@@ -342,7 +379,8 @@ killed stop counts as unclean. The server gives requests still in progress up to
 open copy of the web app one second to answer the close of its live connection: a phone that went to
 sleep with the app open never answers. Then it closes the printers and records the stop.
 
-Never run `docker compose down -v` on a farm: it deletes the database and the stored files.
+Never run `docker compose down -v` on a farm, except to [roll back](#rolling-back) an upgrade: it deletes
+the database and the stored files.
 
 ## One server per database
 
@@ -374,3 +412,14 @@ pnpm docker:check
 It builds the image as `plastic-barrel:check`, starts the stack under its own project name and port, checks
 it end to end and removes the containers and volumes it started. It touches neither your `.env` nor your
 stack.
+
+A change to the migrations gets one more check, of the upgrade from the previous release:
+
+```sh
+pnpm upgrade:check
+```
+
+It builds that release's image and this tree's, fills a farm of about 30 printers, thousands of print runs,
+orders and notifications, backs it up, upgrades it with the commands above, checks that every row came
+through and the server answers, then rolls back to the backup. It runs under its own project name and ports,
+18490 and 18491, and removes what it started.
