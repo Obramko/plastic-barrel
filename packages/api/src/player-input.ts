@@ -1,5 +1,6 @@
 import {
   addDays,
+  type BlockedStretch,
   type ColourRule,
   type ConfirmReason,
   type DecideBlock,
@@ -217,6 +218,13 @@ export function decideSpool(
  */
 export class PlayerInputs {
   readonly #deps: PlayerInputsDeps;
+  /**
+   * The printers a block that asks for a person held while they stood ready, with the block's end
+   * (spec 4.3.17, rethink 10.4). Their first start after the block waits for a person too, also when
+   * the block had no pre-heat lead and however long after its end the player gets to them. A printer
+   * that stops being ready, as a start makes it, is forgotten; so is every one after a restart.
+   */
+  readonly #heldByBlock = new Map<string, Date>();
 
   constructor(deps: PlayerInputsDeps) {
     this.#deps = deps;
@@ -373,6 +381,35 @@ export class PlayerInputs {
   }
 
   /**
+   * The block the printer decides under: the one in force now, or the one that held it ready and
+   * asks for a person after it, until its first start (`#heldByBlock`).
+   */
+  #blockOf(
+    printer: SchedulerPrinter,
+    blocksOn: boolean,
+    stretch: BlockedStretch | null,
+  ): DecideBlock | null {
+    const ready = printer.state.kind === 'ready';
+    if (stretch !== null) {
+      if (ready && !stretch.policy.autoStartAfter) {
+        this.#heldByBlock.set(printer.id, stretch.to ?? NEVER);
+      } else if (ready) this.#heldByBlock.delete(printer.id);
+      return {
+        endsAt: stretch.to ?? NEVER,
+        preheatS: stretch.policy.preheatBeforeEndMin * 60,
+        autoStart: stretch.policy.autoStartAfter,
+        measurementsAllowed: stretch.policy.measurementsAllowed,
+      };
+    }
+    const heldUntil = this.#heldByBlock.get(printer.id);
+    if (!ready || !blocksOn || heldUntil === undefined) {
+      if (!ready || !blocksOn) this.#heldByBlock.delete(printer.id);
+      return null;
+    }
+    return { endsAt: heldUntil, preheatS: 0, autoStart: false, measurementsAllowed: true };
+  }
+
+  /**
    * Whether the forecast plays the printer: one that can print, in auto or by hand. People at a
    * manual printer take "Next from the queues" too, so the queue ends count it; only the player's
    * starts are for printers in auto (spec 10.1).
@@ -466,15 +503,7 @@ export class PlayerInputs {
       ? blocks.schedule.stretches(printer.id, now, new Date(now.getTime() + BLOCK_LOOK_MS))
       : [];
     const stretch = stretchAt(stretches, now);
-    const block: DecideBlock | null =
-      stretch === null
-        ? null
-        : {
-            endsAt: stretch.to ?? NEVER,
-            preheatS: stretch.policy.preheatBeforeEndMin * 60,
-            autoStart: stretch.policy.autoStartAfter,
-            measurementsAllowed: stretch.policy.measurementsAllowed,
-          };
+    const block = this.#blockOf(printer, blocksOn, stretch);
     const queueIds = ordered.map((queue) => queue.id);
     const startS = printer.preheatS + printer.startMeshS;
     context.facts.printers.set(printer.id, {
