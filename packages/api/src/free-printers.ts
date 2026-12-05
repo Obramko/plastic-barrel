@@ -74,7 +74,8 @@ export interface DispatcherMessagesDeps {
  * design 8, plan R18 and phase 4, the owner's answer of 25 November): printers cleared and waiting
  * for a print that the scheduler will not start. With the scheduler off that is every one; with
  * it on, a printer in Manual and a printer in auto the scheduler gives nothing, with its reason.
- * A printer the scheduler starts, or whose start waits for a person, is not free. A group whose
+ * A printer the scheduler starts, whose start waits for a person, or that waits to choose its
+ * plate together with the rest of its visit, is not free. A group whose
  * printers no longer wait comes once more as `done`, so a chat can say so. It does not follow
  * shifts, and group chats get nothing.
  */
@@ -93,7 +94,10 @@ export async function dispatcherMessages(
   const aboutToStart = new Set(
     [...decisions.values()]
       .filter(
-        (one) => one.kind === 'start' && (one.outcome === 'started' || one.outcome === 'waiting'),
+        (one) =>
+          (one.kind === 'start' && (one.outcome === 'started' || one.outcome === 'waiting')) ||
+          // It chooses its plate with the rest of its visit, and the player starts it then.
+          (one.kind === 'nothing' && one.why === 'together'),
       )
       .map((one) => one.printerId),
   );

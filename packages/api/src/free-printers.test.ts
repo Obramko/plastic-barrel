@@ -157,4 +157,23 @@ describe('the dispatcher feed of free printers (notifications design 8, plan 4.2
     );
     expect(none).toEqual([]);
   });
+
+  it('a printer that waits to choose its plate together with others is not free: the player starts it', async () => {
+    const run: PlayerRun = {
+      at: at('21:42'),
+      mode: 'on',
+      snapshot: null,
+      input: { printers: [] } as never,
+      decisions: [
+        { kind: 'start', printerId: 'Socks', outcome: 'started' },
+        { kind: 'nothing', printerId: 'Tiger', why: 'together', outcome: 'none' },
+      ] as never,
+    };
+    const [item] = await dispatcherMessages(deps({ player: () => run }), 'telegram');
+    expect(item?.printers.map((printer) => [printer.id, printer.state, printer.reason])).toEqual([
+      ['Mittens', 'free', { kind: 'manual' }],
+      ['Socks', 'other', null],
+      ['Tiger', 'other', null],
+    ]);
+  });
 });

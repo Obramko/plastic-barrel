@@ -66,8 +66,8 @@ const DispatcherMessageSchema = Type.Object({
           description:
             '`free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, ' +
             'not that long yet; `started` printed since; `other` no longer waits for another ' +
-            'reason (out of service, a check, a print block, offline, or a start the scheduler ' +
-            'made or that waits for a person).',
+            'reason (out of service, a check, a print block, offline, a start the scheduler ' +
+            'made or that waits for a person, or a plate it chooses with the rest of its visit).',
         },
       ),
       reason: Reason,

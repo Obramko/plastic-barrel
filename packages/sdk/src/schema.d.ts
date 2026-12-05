@@ -48750,7 +48750,7 @@ export interface paths {
                             printers: {
                                 id: string;
                                 name: string;
-                                /** @description `free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, or a start the scheduler made or that waits for a person). */
+                                /** @description `free` waits for a print and has waited `freePrintersNoticeMin`; `pending` waits, not that long yet; `started` printed since; `other` no longer waits for another reason (out of service, a check, a print block, offline, a start the scheduler made or that waits for a person, or a plate it chooses with the rest of its visit). */
                                 state: "free" | "pending" | "started" | "other";
                                 reason: {
                                     /** @enum {string} */
