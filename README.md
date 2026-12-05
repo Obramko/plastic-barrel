@@ -33,8 +33,9 @@ memory. A Raspberry Pi is enough for a smaller farm.
 
 ## Install it in ten minutes
 
-You need a machine that stays on, with Docker and Docker Compose v2, and printers it can reach over the
-network. The images are published for `linux/amd64` and `linux/arm64`.
+You need a Linux machine that stays on, with [Docker Engine](https://docs.docker.com/engine/install/) and
+its Compose plugin, and printers it can reach over the network by IP address. The images are published
+for `linux/amd64` and `linux/arm64`. Run the commands as a user in the `docker` group, or with `sudo`.
 
 1. Make a folder and download the Compose file and the example settings of the latest release:
 
@@ -50,6 +51,7 @@ network. The images are published for `linux/amd64` and `linux/arm64`.
    cp .env.example .env
    sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
    sed -i "s|^PB_SECRET_KEY=.*|PB_SECRET_KEY=$(openssl rand -base64 32)|" .env
+   chmod 600 .env
    ```
 
    Keep a copy of `PB_SECRET_KEY` away from this machine. Printer API keys are encrypted with it, so a

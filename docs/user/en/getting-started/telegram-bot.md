@@ -23,7 +23,7 @@ The bot talks to the manager the way any other program does, with an API token.
 
 1. Sign in as an admin, open **Your account**, then the **Tokens** tab.
 2. Press **Create token**. Fill in **Name**, such as "telegram", and under **Permissions** tick
-   **Link chats**, **View notifications** and **View printers**.
+   `channels.link`, `notifications.view` and `printers.view`.
 3. Press **Create token** and copy the token now. The manager shows it once.
 
 ## 3. Start the bot's service
@@ -31,7 +31,8 @@ The bot talks to the manager the way any other program does, with an API token.
 The bot runs as the `telegram` service of the Compose stack from [Install the manager](install.md).
 
 1. In `.env`, set `TELEGRAM_BOT_TOKEN` to the token from @BotFather and `PB_API_TOKEN` to the token from
-   step 2, and add `telegram` to `COMPOSE_PROFILES`.
+   step 2. Find the line `# COMPOSE_PROFILES=telegram,google-chat,cloudflared`, remove the `#` and keep
+   only the services you run: `COMPOSE_PROFILES=telegram`.
 2. Start it:
 
    ```sh
