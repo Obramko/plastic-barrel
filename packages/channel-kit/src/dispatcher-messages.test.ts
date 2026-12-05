@@ -182,4 +182,36 @@ describe('DispatcherMessages', () => {
     expect(sent).toEqual([]);
     expect(edits.map((edit) => edit.ref)).toEqual([77]);
   });
+
+  it('after a restart gives the message back to the group it was sent for, not to an older one', async () => {
+    // Mittens was cleared at 20:00 and started; cleared again at 20:30, and the message about it
+    // went out at 20:35. The older group, now done, must leave that message alone.
+    const recorded = {
+      id: 'm2',
+      address: '501',
+      ref: '78',
+      shelf: 'dispatcher',
+      state: null,
+      locationId: 'farm',
+      printerIds: ['Mittens', 'Socks'],
+      sentAt: '2026-11-25T20:35:00.000Z',
+      removedAt: null,
+    } as unknown as RecordedMessage;
+    const { messages, sent, edits, poll } = setup({
+      record: { editable: async () => [recorded], sent: () => {}, edited: () => {} } as never,
+    });
+    await messages.restore();
+    await poll([
+      item({ done: true, printers: [started('Mittens')] }),
+      item({
+        key: 'clear-2',
+        clearedAt: '2026-11-25T20:30:00.000Z',
+        printers: [free('Mittens'), free('Socks')],
+      }),
+    ]);
+    expect(sent).toEqual([]);
+    expect(edits).toEqual([
+      { ref: 78, text: 'Free and waiting for a print: Mittens, Socks. Cleared by bob at 20:30' },
+    ]);
+  });
 });
