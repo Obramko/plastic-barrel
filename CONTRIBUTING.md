@@ -291,6 +291,17 @@ Merging that pull request makes the release:
 3. The release gets two files for people who install without the code: `docker-compose.yml` with the
    images pinned to `0.2.0` and its `build:` lines removed (`tools/release/compose-asset.ts`), and
    `env.example`.
+4. The notes get a "Database migrations" section: the migrations added since the previous release, each
+   with the first sentence of its comment (`tools/release/migrations.ts`). Write that sentence for a farm
+   owner.
+
+Before merging the release pull request, run the upgrade check: Actions > Upgrade check > Run workflow, or
+`pnpm upgrade:check` on a machine with Docker. It also runs on every pull request that changes the
+migrations. It upgrades from its baseline, `BASELINE` in `tools/upgrade-check/farm.ts`, and its farm is
+SQL written for the baseline's schema. After a release, move the baseline to it: set `BASELINE` and
+`BASELINE_MIGRATION` to the release, then run `pnpm exec vitest run tools/upgrade-check`, which fails on the
+first table or column of the farm that changed, and bring the farm up to date. `--from` takes the
+baseline as a published image instead of its commit.
 
 The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it: close
 and reopen it to run the checks. A tag pushed by hand, such as `v0.3.0-rc.1`, runs `images.yml` alone: a

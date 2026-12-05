@@ -1,0 +1,46 @@
+name: Upgrade check
+
+# A busy farm on the previous release upgrades to the image of the pull request, keeps its data and
+# rolls back to its backup (tools/upgrade-check/run.ts, `pnpm upgrade:check`). It builds two images
+# and takes minutes, so it runs only for pull requests that change the migrations or the check, and
+# by hand before a release: Actions > Upgrade check > Run workflow.
+on:
+  pull_request:
+    paths:
+      - "packages/db/src/migrations.ts"
+      - "packages/db/src/migrations/**"
+      - "tools/upgrade-check/**"
+  workflow_dispatch:
+    inputs:
+      from:
+        description: The baseline as an image or commit (see tools/upgrade-check/run.ts); empty to build it from its commit.
+        required: false
+        type: string
+
+concurrency:
+  group: upgrade-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The baseline image is built from its commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Upgrade a busy farm and roll it back
+        env:
+          FROM: ${{ inputs.from }}
+        run: pnpm upgrade:check ${FROM:+--from "$FROM"}
