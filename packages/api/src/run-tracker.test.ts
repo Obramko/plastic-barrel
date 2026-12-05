@@ -195,6 +195,34 @@ describe('the run tracker', () => {
     await until('history dropped', () => t.farm.view(luna)?.historyTotalS === null);
   });
 
+  it('hears a pause that comes as the print begins, with a time from history', async () => {
+    // The farm asks the tracker what a pause loads while the tracker tells the farm the print's time
+    // from history: neither may wait for the other (P31a, a printer froze on the simulator).
+    await t.runs.create(
+      newRun({
+        state: 'printing',
+        ended: { outcome: 'complete', at: t.clock.now(), printedS: 5400 },
+      }),
+    );
+    const run = await t.runs.create(newRun());
+    await t.hooks.runChanged.promise({ runId: run.id, printerId: luna });
+    sim.startPrint(PATH);
+    await until('printing', () => t.farm.view(luna)?.snapshot.job.state === 'printing');
+    sim.pausePrint();
+    await until('the run to pause', async () => (await stateOf(run.id)) === 'paused');
+    sim.setStatus({ extruder: { temperature: 211 } });
+    await until('the view to follow the printer', () =>
+      (t.farm.view(luna)?.snapshot.heaters ?? []).some((heater) => heater.temperature === 211),
+    );
+    const paused = await t.database.db
+      .selectFrom('notifications')
+      .select('id')
+      .where('printer_id', '=', luna)
+      .where('kind', '=', 'print_paused')
+      .execute();
+    expect(paused).toHaveLength(1);
+  });
+
   it('raises run_changed as a run moves', async () => {
     const heard: string[] = [];
     t.hooks.runChanged.tapPromise('tracker-test', async ({ runId }) => {
