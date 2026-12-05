@@ -535,8 +535,9 @@ describe('adopted files', () => {
 
   it('Copy there of a damaged file says so', async () => {
     const { versionId } = await adopt('chewed.gcode', 'Chewed wand');
-    const { marked } = await t.plateFiles.files(versionId);
-    await writeFile(t.disk.blobPath(marked as string), Buffer.from('28b52ffd00', 'hex'));
+    // The marked copy keeps no bytes of its own (12.4bm): it is made from the original, so damage that.
+    const { original } = await t.plateFiles.files(versionId);
+    await writeFile(t.disk.blobPath(original as string), Buffer.from('28b52ffd00', 'hex'));
     const answer = await post('copy', 'chewed.gcode');
     expect(answer.statusCode).toBe(410);
     expect(answer.json().code).toBe('file_damaged');
