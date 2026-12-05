@@ -187,7 +187,8 @@ export const HISTORY_GIVE_UP_MS = 5 * 60_000;
 /**
  * What a printer's job says about its open run; null when it says nothing new. A printer that is away
  * says nothing. A finished job ends a run only once the run printed: `print_stats` keeps the last job,
- * which may be the same file printed before.
+ * which may be the same file printed before. A run that has not printed yet starts printing on a job
+ * of its file that prints or is paused.
  */
 export function followJob(
   run: PrintRun,
@@ -197,7 +198,11 @@ export function followJob(
   if (connection !== 'online') return null;
   const ours = job.filename === run.path;
   if (run.state === 'starting' || run.state === 'unclear') {
-    return job.state === 'printing' && ours ? { state: 'printing' } : null;
+    // A job of its file that is already paused began too: the tracker may first see it after a
+    // pause right at the start. The run prints first, so its pause is entered as any other.
+    return (job.state === 'printing' || job.state === 'paused') && ours
+      ? { state: 'printing' }
+      : null;
   }
   if (run.state !== 'printing' && run.state !== 'paused') return null;
   if (job.state === 'standby') {
