@@ -1,7 +1,7 @@
 import { type Kysely, sql } from 'kysely';
 
 /** The rows of every table of the database, by table name; the migrations' own tables left out. */
-export async function tableCounts(db: Kysely<unknown>): Promise<Record<string, number>> {
+export async function tableCounts<DB>(db: Kysely<DB>): Promise<Record<string, number>> {
   const { rows } = await sql<{ name: string; rows: string }>`
     select table_name as name,
       (xpath('/row/n/text()',
