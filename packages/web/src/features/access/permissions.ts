@@ -3,64 +3,112 @@ import { pickText } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
 import { useFarmLanguage, useViewerLanguage } from './labels.ts';
-import { permissionsQuery } from './queries.ts';
+import { type PermissionName, permissionsQuery } from './queries.ts';
 
-/** The permissions the core knows (docs/api/permissions.md), in the order the matrix lists them. */
-export const PERMISSIONS = [
-  'printers.view',
-  'printers.operate',
-  'printers.control',
-  'printers.maintain',
-  'printers.measure',
-  'printers.macros',
-  'printers.manage',
-  'printers.klipper_config',
-  'printers.archive',
-  'printers.delete',
-  'clearing.hold',
-  'scheduler.mode',
-  'scheduler.decide',
-  'locations.manage',
-  'blocks.manage',
-  'presence.view',
-  'presence.manage',
-  'presence.report',
-  'notifications.view',
-  'notifications.manage',
-  'power.manage',
-  'lights.use',
-  'lights.control',
-  'lights.manage',
-  'catalog.view',
-  'catalog.manage',
-  'filaments.map',
-  'filaments.density',
-  'orders.view',
-  'orders.manage',
-  'queues.view',
-  'queues.manage',
-  'files.upload',
-  'files.confirm',
-  'files.distribute',
-  'prints.start',
-  'prints.dispatch',
-  'prints.pause',
-  'prints.cancel',
-  'prints.override',
-  'rejects.view',
-  'prints.reject',
-  'tokens.own',
-  'channels.link',
-  'channels.credentials',
-  'settings.manage',
-  'system.view',
-  'logs.manage',
-  'farm.backup',
-  'farm.restore',
-  'kiosks.manage',
-  'users.manage',
-  'roles.manage',
-] as const;
+/** A heading of the roles matrix (roles matrix design). */
+export type PermissionGroup = 'printers' | 'prints' | 'production' | 'people' | 'places' | 'farm';
+
+/**
+ * The permissions the core knows (docs/api/permissions.md) in the groups and the order the matrix
+ * lists them. Every core permission stands in exactly one group; the type check below fails when one
+ * is missing.
+ */
+export const PERMISSION_GROUPS = [
+  {
+    group: 'printers',
+    permissions: [
+      'printers.view',
+      'printers.operate',
+      'printers.control',
+      'printers.maintain',
+      'printers.measure',
+      'printers.macros',
+      'printers.manage',
+      'printers.klipper_config',
+      'printers.archive',
+      'printers.delete',
+    ],
+  },
+  {
+    group: 'prints',
+    permissions: [
+      'files.upload',
+      'files.confirm',
+      'files.distribute',
+      'prints.start',
+      'prints.pause',
+      'prints.cancel',
+      'prints.override',
+      'prints.dispatch',
+      'rejects.view',
+      'prints.reject',
+      'clearing.hold',
+      'scheduler.mode',
+    ],
+  },
+  {
+    group: 'production',
+    permissions: [
+      'catalog.view',
+      'catalog.manage',
+      'filaments.map',
+      'filaments.density',
+      'orders.view',
+      'orders.manage',
+      'queues.view',
+      'queues.manage',
+      'queues.rows',
+      'blocks.manage',
+    ],
+  },
+  {
+    group: 'people',
+    permissions: [
+      'presence.view',
+      'presence.manage',
+      'presence.report',
+      'notifications.view',
+      'notifications.manage',
+      'tokens.own',
+    ],
+  },
+  {
+    group: 'places',
+    permissions: [
+      'lights.use',
+      'lights.control',
+      'lights.manage',
+      'power.manage',
+      'locations.manage',
+    ],
+  },
+  {
+    group: 'farm',
+    permissions: [
+      'settings.manage',
+      'system.view',
+      'logs.manage',
+      'farm.backup',
+      'farm.restore',
+      'kiosks.manage',
+      'channels.link',
+      'channels.credentials',
+      'scheduler.decide',
+      'users.manage',
+      'roles.manage',
+    ],
+  },
+] as const satisfies readonly { group: PermissionGroup; permissions: readonly PermissionName[] }[];
+
+/** Every core permission, in the matrix's order. */
+export const PERMISSIONS: readonly PermissionName[] = PERMISSION_GROUPS.flatMap(
+  (entry) => entry.permissions,
+);
+
+// A core permission that no group lists fails the type check here.
+type Ungrouped = Exclude<PermissionName, (typeof PERMISSION_GROUPS)[number]['permissions'][number]>;
+const everyPermissionGrouped: [Ungrouped] extends [never] ? true : Ungrouped = true;
+void everyPermissionGrouped;
 
 /**
  * Grant only to people you would make admins: whoever holds `users.manage` or `roles.manage` can give
@@ -121,6 +169,7 @@ export function usePermissionHint(): (permission: string) => string | null {
     'orders.manage': t`create, change, pause and cancel orders, and correct what they made`,
     'queues.view': t`see the Queues page; Manage queues includes it`,
     'queues.manage': t`create, rename, reorder and delete queues, and choose the printers each serves`,
+    'queues.rows': t`put plates into the queues of locations, and pause rows, parts and products`,
     'files.upload': t`upload gcode files from the browser or the API`,
     'files.confirm': t`link uploaded files to plates or discard them`,
     'files.distribute': t`send a plate's newest version to printers ahead of a start`,
@@ -190,6 +239,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'orders.manage': t`Manage orders`,
     'queues.view': t`View queues`,
     'queues.manage': t`Manage queues`,
+    'queues.rows': t`Add rows to queues`,
     'files.upload': t`Upload files`,
     'files.confirm': t`Link files to plates`,
     'files.distribute': t`Send files to printers`,
@@ -224,4 +274,22 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
       hint: pickText(info?.hints, viewer, farm),
     };
   };
+}
+
+/** The heading of each group of the matrix and a short line of what it holds. */
+export function usePermissionGroupText(): (group: PermissionGroup | 'other') => {
+  title: string;
+  hint: string;
+} {
+  const { t } = useLingui();
+  const texts: Record<PermissionGroup | 'other', { title: string; hint: string }> = {
+    printers: { title: t`Printers`, hint: t`see, run, look after and set up printers` },
+    prints: { title: t`Files and prints`, hint: t`files, starts, pauses, rejects and alarms` },
+    production: { title: t`Production`, hint: t`the catalog, orders, queues and print blocks` },
+    people: { title: t`People and notifications`, hint: t`schedules, presence and notifications` },
+    places: { title: t`Lights, power and places`, hint: t`lights, power sources and locations` },
+    farm: { title: t`Farm and access`, hint: t`settings, backups, chat bots, users and roles` },
+    other: { title: t`Other`, hint: t`permissions from extensions or a newer server` },
+  };
+  return (group) => texts[group];
 }

@@ -89,6 +89,11 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
   ];
   let roles: Role[] = [
     role({ name: 'admin', permissions: ALL, builtin: true, isAdmin: true }),
+    role({
+      name: 'manager',
+      permissions: ['orders.manage', 'printers.operate', 'printers.view'],
+      builtin: true,
+    }),
     role({ name: 'operator', permissions: ['printers.operate', 'printers.view'], builtin: true }),
     role({ name: 'viewer', permissions: ['printers.view'], builtin: true }),
     role({
@@ -251,6 +256,7 @@ describe('access', () => {
     const offered = await within(dialog).findAllByRole('checkbox');
     expect(offered.map((box) => box.closest('label')?.textContent)).toEqual([
       'Admin admin',
+      'Manager manager',
       'Operator operator',
       'Dispatcher dispatcher',
       'Viewer viewer',
@@ -459,6 +465,41 @@ describe('access', () => {
       expect(screen.getByRole('columnheader', { name: /camera_watchers/ })).toBeVisible();
     });
 
+    it('puts the permissions in groups, each under its heading', async () => {
+      renderAccess(serve(admin));
+
+      await screen.findByRole('rowheader', { name: /Manage printers/ });
+      const groups = screen
+        .getAllByRole('rowgroup')
+        .filter((group) => group.tagName === 'TBODY' && group.hasAttribute('aria-label'));
+      expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+        'Printers',
+        'Files and prints',
+        'Production',
+        'People and notifications',
+        'Lights, power and places',
+        'Farm and access',
+      ]);
+      const production = screen.getByRole('rowgroup', { name: 'Production' });
+      expect(within(production).getByRole('rowheader', { name: /^Manage orders/ })).toBeVisible();
+      expect(
+        within(production).getByRole('rowheader', { name: /Add rows to queues/ }),
+      ).toBeVisible();
+      expect(within(production).getByText('queues.rows')).toBeVisible();
+      expect(
+        within(screen.getByRole('rowgroup', { name: 'Farm and access' })).getByRole('rowheader', {
+          name: /Manage roles/,
+        }),
+      ).toBeVisible();
+    });
+
+    it('puts a permission the web app does not know under Other', async () => {
+      renderAccess(serve(admin, [], [role({ name: 'helpers', permissions: ['printers.dance'] })]));
+
+      const other = await screen.findByRole('rowgroup', { name: 'Other' });
+      expect(within(other).getByRole('rowheader', { name: /printers\.dance/ })).toBeVisible();
+    });
+
     it('shows a permission by its label and its machine name', async () => {
       renderAccess(serve(admin));
 
@@ -469,7 +510,7 @@ describe('access', () => {
     it('has no checkboxes in the admin column', async () => {
       renderAccess(serve(admin));
 
-      expect(await screen.findByText('Holds every permission')).toBeVisible();
+      expect((await screen.findAllByText('Holds every permission'))[0]).toBeVisible();
       expect(screen.queryAllByRole('checkbox', { name: /^Admin:/ })).toEqual([]);
       expect(screen.getByRole('checkbox', { name: 'Viewer: View printers' })).toBeEnabled();
     });

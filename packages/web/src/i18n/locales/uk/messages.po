@@ -3269,6 +3269,10 @@ msgstr "Додати проєкт"
 msgid "Add role"
 msgstr "Додати роль"
 
+#: src/features/access/permissions.ts
+msgid "Add rows to queues"
+msgstr "Додавати рядки в черги"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Add Spoolman"
 msgstr "Додати Spoolman"
@@ -7424,6 +7428,10 @@ msgstr "{subject} змінює швидкість вентилятора"
 msgid "Farm"
 msgstr "Ферма"
 
+#: src/features/access/permissions.ts
+msgid "Farm and access"
+msgstr "Ферма й доступ"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
 msgstr "Меню ферми"
@@ -7697,6 +7705,10 @@ msgstr "Файли"
 msgid "Files already stored"
 msgstr "Уже збережені файли"
 
+#: src/features/access/permissions.ts
+msgid "Files and prints"
+msgstr "Файли й друк"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Files folder"
 msgstr "Тека файлів"
@@ -7721,6 +7733,10 @@ msgstr "Файли, які менеджер тримає на кожному п�
 #: src/features/settings/system/HealthSection.tsx
 msgid "Files volume"
 msgstr "Том для файлів"
+
+#: src/features/access/permissions.ts
+msgid "files, starts, pauses, rejects and alarms"
+msgstr "файли, запуски, паузи, відбраковка й тривоги"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -9912,6 +9928,14 @@ msgstr "Світло з моделі"
 #: src/features/models/LightsBlock.tsx
 msgid "Lights from the profile"
 msgstr "Світло з профілю"
+
+#: src/features/access/permissions.ts
+msgid "Lights, power and places"
+msgstr "Світло, живлення й локації"
+
+#: src/features/access/permissions.ts
+msgid "lights, power sources and locations"
+msgstr "світло, джерела живлення й локації"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -13722,6 +13746,7 @@ msgstr "Цей виріб ще використовують замовлення
 msgid "Original"
 msgstr "Оригінал"
 
+#: src/features/access/permissions.ts
 #: src/features/printing/repairReasons.tsx
 msgid "Other"
 msgstr "Інше"
@@ -14161,6 +14186,10 @@ msgstr "Гранули"
 msgid "People"
 msgstr "Люди"
 
+#: src/features/access/permissions.ts
+msgid "People and notifications"
+msgstr "Люди й сповіщення"
+
 #: src/features/calendar/PeopleView.tsx
 msgid "People and their weeks"
 msgstr "Люди і їхні тижні"
@@ -14200,6 +14229,10 @@ msgstr "Дозвіл"
 #: src/features/account/TokensPanel.tsx
 msgid "Permissions"
 msgstr "Дозволи"
+
+#: src/features/access/permissions.ts
+msgid "permissions from extensions or a newer server"
+msgstr "дозволи з розширень або від новішого сервера"
 
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -14931,6 +14964,7 @@ msgstr "printer.cfg ще не підключає файл ферми."
 msgid "Printer’s value"
 msgstr "Значення принтера"
 
+#: src/features/access/permissions.ts
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -15162,6 +15196,7 @@ msgstr "Як у виробу"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
+#: src/features/access/permissions.ts
 msgid "Production"
 msgstr "Виробництво"
 
@@ -15266,6 +15301,10 @@ msgstr "Поставити в чергу"
 #: src/features/queues/PlateActions.tsx
 msgid "Put next"
 msgstr "Поставити наступною"
+
+#: src/features/access/permissions.ts
+msgid "put plates into the queues of locations, and pause rows, parts and products"
+msgstr "ставити плити в черги локацій і ставити на паузу рядки, деталі й вироби"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
@@ -16454,6 +16493,10 @@ msgstr "Планувальник черги «{0}»"
 msgid "Scheduler settings"
 msgstr "Налаштування планувальника"
 
+#: src/features/access/permissions.ts
+msgid "schedules, presence and notifications"
+msgstr "розклади, присутність і сповіщення"
+
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
 msgstr "Екран підключено"
@@ -16544,6 +16587,10 @@ msgstr "перегляд сторінки «Черги»; входить у «К
 #: src/features/farm/NextVisit.tsx
 msgid "See why it paused"
 msgstr "З'ясувати, чому пауза"
+
+#: src/features/access/permissions.ts
+msgid "see, run, look after and set up printers"
+msgstr "бачити, запускати, обслуговувати й налаштовувати принтери"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "seen {days, plural, one {# day} other {# days}} ago"
@@ -16808,6 +16855,10 @@ msgstr "Налаштування {name}"
 #: src/features/production/VersionSettings.tsx
 msgid "Settings of single objects"
 msgstr "Налаштування окремих об’єктів"
+
+#: src/features/access/permissions.ts
+msgid "settings, backups, chat bots, users and roles"
+msgstr "налаштування, резервні копії, чат-боти, користувачі й ролі"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
@@ -18335,6 +18386,10 @@ msgstr "Камери приховано в налаштуваннях принт
 #: src/features/control/PrintActions.tsx
 msgid "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
 msgstr "Скасування чекає: Klipper ще виконує команду, наприклад карту столу, і скасує друк, коли вона завершиться."
+
+#: src/features/access/permissions.ts
+msgid "the catalog, orders, queues and print blocks"
+msgstr "каталог, замовлення, черги й блокування друку"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The change is kept here until you press Save under My week."
