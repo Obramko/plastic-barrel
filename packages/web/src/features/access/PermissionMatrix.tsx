@@ -96,11 +96,11 @@ export const PermissionMatrix = memo(function PermissionMatrix({
   return (
     // Its own scroll box: the page's would not let the head row stick while the table also scrolls
     // sideways on a phone.
-    <div ref={box} className="max-h-[80dvh] overflow-auto">
+    <div ref={box} className="relative max-h-[80dvh] overflow-auto">
       <table className="w-full border-separate border-spacing-0">
         <thead ref={head}>
           <tr className="text-left text-meta text-muted">
-            <th className="sticky top-0 z-20 border-rule border-b bg-ground px-3 py-2.5 font-medium">
+            <th className="sticky top-0 z-20 border-rule border-b bg-ground px-3 py-2.5 font-medium desk:min-w-64">
               <Trans>Permission</Trans>
             </th>
             {list.map((role) => {

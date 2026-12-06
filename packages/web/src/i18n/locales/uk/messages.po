@@ -10153,7 +10153,7 @@ msgstr "Відновіть у цю порожню ферму архів, зав�
 
 #: src/features/access/permissions.ts
 msgid "load and unload filament, cold pull, levelling, bed mesh, saving to the printer's config"
-msgstr "заправка й виймання філаменту, холодне протягування, вирівнювання, сітка столу, збереження в конфіг принтера"
+msgstr "заправка й виймання філаменту, cold pull, вирівнювання, сітка столу, збереження в конфіг принтера"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/PrinterTile.tsx
