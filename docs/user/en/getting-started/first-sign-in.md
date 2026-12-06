@@ -48,7 +48,7 @@ named "Farm", and every printer belongs to it until you add more. Open **Farm se
   location with neither has no visits.
 - Press **Add location** only if the farm has a second site with its own printers and people.
 
-Adding and changing locations needs `locations.manage`; admins have it.
+Adding and changing locations needs `locations.manage`; managers and admins have it.
 
 ## 4. Add places
 
@@ -73,19 +73,24 @@ started a print.
    change the password on the **Password** tab of **Your account**.
 3. Tick one or more **Roles**, then press **Add user**.
 
-![The Add user dialog with the username, the password and the five built-in roles](../../screenshots/en/access-add-user.png)
+![The Add user dialog with the username, the password and the six built-in roles](../../screenshots/en/access-add-user.png)
 
-The manager comes with five roles:
+The manager comes with six roles, from the strongest to the weakest:
 
 | Role | Who it is for | What it may do |
 |---|---|---|
 | **Admin** | the owner, and anyone who runs the setup | everything, including people, roles and farm settings |
-| **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; put rows into queues; switch the scheduler |
-| **Dispatcher** | the person who starts prints and hears of failures at any hour | what an operator may do, apart from putting rows into queues |
+| **Manager** | the person who runs production | what an operator may do; manage orders, queues and the catalog; set print blocks and hold clearing; change anyone's schedule; add and set up printers, locations and power sources; run macros; change the own Klipper config. Not people, roles, farm settings or backups |
+| **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; put rows into queues; switch the scheduler; say that a colleague left, came or is on a break |
+| **Dispatcher** | the person who hears of failures at any hour | what an operator may do; hear of stopped prints, failed starts and hardware trouble at any hour |
 | **Viewer** | someone who only watches | see printers, orders and queues; change nothing |
 | **Kiosk** | a shared screen by the printers, not a person | see printers; confirm checks; clear plates; use a printer's **Control** tab; pause, resume and cancel prints |
 
-The **Roles and permissions** table on the same page shows every permission of every role. You can change
+Someone who runs production and is also on call at night gets two roles, **Manager** and **Dispatcher**.
+
+The **Roles and permissions** table on the same page shows every permission of every role, in groups:
+printers, files and prints, production, people and notifications, lights, power and places, and the farm
+and access. The role names and the group you are reading stay at the top while you scroll. You can change
 what a role may do there, or press **Add role** to make your own. Kiosks are not people: you connect
 them in **Farm settings**, on the **Kiosks** tab.
 

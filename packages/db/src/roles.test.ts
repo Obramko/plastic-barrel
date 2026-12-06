@@ -7,6 +7,8 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 
 /** The core's permissions in this version; the db package cannot import the api's list. */
 const KNOWN = [
+  'blocks.manage',
+  'catalog.manage',
   'catalog.view',
   'channels.link',
   'clearing.hold',
@@ -18,13 +20,19 @@ const KNOWN = [
   'lights.control',
   'lights.manage',
   'lights.use',
+  'locations.manage',
   'notifications.manage',
   'notifications.view',
+  'orders.manage',
   'orders.view',
+  'power.manage',
+  'presence.manage',
+  'presence.report',
   'presence.view',
   'printers.archive',
   'printers.control',
   'printers.delete',
+  'printers.klipper_config',
   'printers.macros',
   'printers.maintain',
   'printers.manage',
@@ -519,7 +527,7 @@ describe('delivering built-in roles', () => {
     expect(rows[0]?.n).toBe(1);
   });
 
-  it('a fresh database ends with admin, operator, dispatcher, viewer, kiosk and a full record', async () => {
+  it('a fresh database ends with every built-in role and a full record', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
     await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
     const roles = await roleMap(accounts);
@@ -527,6 +535,7 @@ describe('delivering built-in roles', () => {
       'admin',
       'dispatcher',
       'kiosk',
+      'manager',
       'operator',
       'viewer',
     ]);

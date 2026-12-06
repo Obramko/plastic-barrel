@@ -12,7 +12,9 @@ someone is here, and **Night** the ones that end after everyone has left (see
 or the next hour.
 
 Changing your own presence needs the `printers.operate` permission; operators and admins have it.
-Changing someone else's week needs `presence.manage`, which only admins have by default.
+Changing someone else's week needs `presence.manage`, which managers and admins have. Saying for a
+colleague that they left, came or are on a break needs `presence.report`; operators, dispatchers, managers
+and admins have it.
 
 ## Your week
 

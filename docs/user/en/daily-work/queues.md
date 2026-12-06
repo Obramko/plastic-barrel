@@ -190,7 +190,7 @@ the order needs the part again, for example after a reject.
 
 ### Add a row
 
-You need `queues.rows`; operators and admins have it.
+You need `queues.rows`; operators, dispatchers, managers and admins have it.
 
 1. Press **Add print** on the queue.
 2. **Print in the queue** opens. Choose a plate. Press **Add a variant** for another plate that makes the

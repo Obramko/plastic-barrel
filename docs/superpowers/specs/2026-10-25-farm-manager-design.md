@@ -451,7 +451,7 @@ takes one tap, and rejects can be marked per printer.
 but can never trigger one. A simpler guard works without AI: before a remote start, the manager shows
 the camera snapshot to a person in the UI or a bot and asks whether the bed is clear.
 
-{4.2.15} Clearing hold. A person with the `clearing.hold` permission (granted to admin) puts the
+{4.2.15} Clearing hold. A person with the `clearing.hold` permission (granted to manager and admin) puts the
 whole farm on hold, for example while visitors are shown around, with a short note saying why and an
 optional end time. The hold is a warning to the people who work with the printers: leave finished
 prints on the beds until it ends. It concerns clearing only; the farm keeps printing, so visitors see
@@ -1500,7 +1500,8 @@ permissions, a user may have several roles, and admins can create roles.
 
 {6.2} The core, adapters and extensions declare their permissions. The built-in roles are a constant in
 the code: for each, a machine name, a label in every supported language and the default permissions. Today
-they are admin, operator, viewer and kiosk (4.16.1). A role is built-in when its machine name is in the constant, and a
+they are admin, manager, operator, dispatcher, viewer and kiosk (4.16.1), listed from the strongest to the
+weakest, which is also the order of the roles page (`2026-12-06-roles-matrix-design.md`). A role is built-in when its machine name is in the constant, and a
 feature that wants another built-in role adds an entry; it needs no migration. Every built-in role except
 `admin` can be edited and deleted like any other role. Deleting asks first and says who is affected. An
 upgrade only adds to them (6.2b). `admin` has an `is_admin` flag instead of a permission list. It holds
@@ -1773,7 +1774,7 @@ printers and its fixes, a walk through every feature never used on the real farm
 
 Items built since they were written down are described in the sections above and no longer listed: 12.4a
 (4.13), 12.4c (3.2a to 3.2c, 4.12), 12.4e (4.3.17), 12.4g (4.1.8), 12.4h (4.8.6a), 12.4j (4.15), 12.4l
-(2.1.8, 4.3.4), 12.4o (4.16), 12.4p (6.2), 12.4q (printer control,
+(2.1.8, 4.3.4), 12.4m (6.2, `2026-12-06-roles-matrix-design.md`), 12.4o (4.16), 12.4p (6.2), 12.4q (printer control,
 `2026-11-15-printer-control-design.md`), 12.4x (6.3a), 12.4z (`2026-10-29-favicon-badge-design.md`),
 12.4ad (`2026-10-30-notification-cleanup-design.md`), 12.4ag (`2026-10-31-printer-archive-design.md`),
 12.4aj (4.6), 12.4an (9.1, 9.2), 12.4ar (4.11, `2026-10-31-m2a-catalog-design.md`), 12.4av
@@ -1818,9 +1819,6 @@ the read-only part (quick meshes, history, warning) is built.
 
 {12.4k} Statistics per printer: prints, hours, failures, idle time, how long its bed measurement takes
 and how its bed deviation drifts.
-
-{12.4m} Roles and permissions matrix. There is no "manager" role between admin and operator for now.
-Revisit the matrix of built-in roles once more permissions exist, such as the one for print blocks.
 
 {12.4n} Print speed-up. A control that lets an operator raise a running print's speed factor so it
 finishes earlier, for example when a print block or an order's deadline is near.

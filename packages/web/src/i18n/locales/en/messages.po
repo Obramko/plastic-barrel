@@ -3269,6 +3269,10 @@ msgstr "Add project"
 msgid "Add role"
 msgstr "Add role"
 
+#: src/features/access/permissions.ts
+msgid "Add rows to queues"
+msgstr "Add rows to queues"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Add Spoolman"
 msgstr "Add Spoolman"
@@ -7424,6 +7428,10 @@ msgstr "Fan speed set by {subject}"
 msgid "Farm"
 msgstr "Farm"
 
+#: src/features/access/permissions.ts
+msgid "Farm and access"
+msgstr "Farm and access"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
 msgstr "Farm menu"
@@ -7697,6 +7705,10 @@ msgstr "Files"
 msgid "Files already stored"
 msgstr "Files already stored"
 
+#: src/features/access/permissions.ts
+msgid "Files and prints"
+msgstr "Files and prints"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Files folder"
 msgstr "Files folder"
@@ -7721,6 +7733,10 @@ msgstr "Files the manager keeps on each printer. Start one from the printer’s 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Files volume"
 msgstr "Files volume"
+
+#: src/features/access/permissions.ts
+msgid "files, starts, pauses, rejects and alarms"
+msgstr "files, starts, pauses, rejects and alarms"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -9912,6 +9928,14 @@ msgstr "Lights from the model"
 #: src/features/models/LightsBlock.tsx
 msgid "Lights from the profile"
 msgstr "Lights from the profile"
+
+#: src/features/access/permissions.ts
+msgid "Lights, power and places"
+msgstr "Lights, power and places"
+
+#: src/features/access/permissions.ts
+msgid "lights, power sources and locations"
+msgstr "lights, power sources and locations"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -13722,6 +13746,7 @@ msgstr "Orders still use this product. Archive it instead."
 msgid "Original"
 msgstr "Original"
 
+#: src/features/access/permissions.ts
 #: src/features/printing/repairReasons.tsx
 msgid "Other"
 msgstr "Other"
@@ -14161,6 +14186,10 @@ msgstr "Pellets"
 msgid "People"
 msgstr "People"
 
+#: src/features/access/permissions.ts
+msgid "People and notifications"
+msgstr "People and notifications"
+
 #: src/features/calendar/PeopleView.tsx
 msgid "People and their weeks"
 msgstr "People and their weeks"
@@ -14200,6 +14229,10 @@ msgstr "Permission"
 #: src/features/account/TokensPanel.tsx
 msgid "Permissions"
 msgstr "Permissions"
+
+#: src/features/access/permissions.ts
+msgid "permissions from extensions or a newer server"
+msgstr "permissions from extensions or a newer server"
 
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -14931,6 +14964,7 @@ msgstr "printer.cfg does not include the farm’s file yet."
 msgid "Printer’s value"
 msgstr "Printer’s value"
 
+#: src/features/access/permissions.ts
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -15162,6 +15196,7 @@ msgstr "Product’s"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
+#: src/features/access/permissions.ts
 msgid "Production"
 msgstr "Production"
 
@@ -15266,6 +15301,10 @@ msgstr "Put into the queue"
 #: src/features/queues/PlateActions.tsx
 msgid "Put next"
 msgstr "Put next"
+
+#: src/features/access/permissions.ts
+msgid "put plates into the queues of locations, and pause rows, parts and products"
+msgstr "put plates into the queues of locations, and pause rows, parts and products"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
@@ -16454,6 +16493,10 @@ msgstr "Scheduler of {0}"
 msgid "Scheduler settings"
 msgstr "Scheduler settings"
 
+#: src/features/access/permissions.ts
+msgid "schedules, presence and notifications"
+msgstr "schedules, presence and notifications"
+
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
 msgstr "Screen connected"
@@ -16544,6 +16587,10 @@ msgstr "see the Queues page; Manage queues includes it"
 #: src/features/farm/NextVisit.tsx
 msgid "See why it paused"
 msgstr "See why it paused"
+
+#: src/features/access/permissions.ts
+msgid "see, run, look after and set up printers"
+msgstr "see, run, look after and set up printers"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "seen {days, plural, one {# day} other {# days}} ago"
@@ -16808,6 +16855,10 @@ msgstr "Settings of {name}"
 #: src/features/production/VersionSettings.tsx
 msgid "Settings of single objects"
 msgstr "Settings of single objects"
+
+#: src/features/access/permissions.ts
+msgid "settings, backups, chat bots, users and roles"
+msgstr "settings, backups, chat bots, users and roles"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
@@ -18335,6 +18386,10 @@ msgstr "The cameras are hidden in the printer settings."
 #: src/features/control/PrintActions.tsx
 msgid "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
 msgstr "The cancel waits: Klipper is still running a command, such as a bed mesh, and cancels when it ends."
+
+#: src/features/access/permissions.ts
+msgid "the catalog, orders, queues and print blocks"
+msgstr "the catalog, orders, queues and print blocks"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The change is kept here until you press Save under My week."

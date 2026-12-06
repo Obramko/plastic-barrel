@@ -124,10 +124,11 @@ describe('permission registry', () => {
     });
   });
 
-  it('knows printers.klipper_config, which no built-in role but the admin holds', () => {
+  it('knows printers.klipper_config, which of the built-in roles only admin and manager hold', () => {
     expect(isPermission('printers.klipper_config')).toBe(true);
-    for (const role of BUILTIN_ROLES) {
-      expect(role.permissions).not.toContain('printers.klipper_config');
-    }
+    const holders = BUILTIN_ROLES.filter((role) =>
+      role.permissions.includes('printers.klipper_config'),
+    );
+    expect(holders.map((role) => role.name)).toEqual(['manager']);
   });
 });

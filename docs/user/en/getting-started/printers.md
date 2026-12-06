@@ -9,7 +9,7 @@ At the end of this page each printer is on the farm page, with a profile for its
 rack and a mode that says what the manager may do with it. The examples add Luna, a "Cat Tower" with a
 0.4 mm nozzle.
 
-Adding and editing printers needs the `printers.manage` permission; admins have it.
+Adding and editing printers needs the `printers.manage` permission; managers and admins have it.
 
 ## What you need
 

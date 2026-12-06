@@ -35,6 +35,7 @@ describe('built-in roles', () => {
       'lights.use',
       'notifications.view',
       'orders.view',
+      'presence.report',
       'presence.view',
       'printers.control',
       'printers.maintain',
@@ -63,6 +64,106 @@ describe('built-in roles', () => {
     expect(builtinRole('admin')?.permissions).toEqual([]);
   });
 
+  it('lists the roles from the strongest to the weakest', () => {
+    expect(BUILTIN_ROLES.map((role) => role.name)).toEqual([
+      'admin',
+      'manager',
+      'operator',
+      'dispatcher',
+      'viewer',
+      'kiosk',
+    ]);
+  });
+
+  it('the manager runs production and sets up printers, not the server', () => {
+    expect(builtinRole('manager')?.permissions).toEqual([
+      'blocks.manage',
+      'catalog.manage',
+      'catalog.view',
+      'clearing.hold',
+      'filaments.density',
+      'filaments.map',
+      'files.confirm',
+      'files.distribute',
+      'files.upload',
+      'lights.control',
+      'lights.use',
+      'locations.manage',
+      'notifications.manage',
+      'notifications.view',
+      'orders.manage',
+      'orders.view',
+      'power.manage',
+      'presence.manage',
+      'presence.report',
+      'presence.view',
+      'printers.archive',
+      'printers.control',
+      'printers.klipper_config',
+      'printers.macros',
+      'printers.maintain',
+      'printers.manage',
+      'printers.measure',
+      'printers.operate',
+      'printers.view',
+      'prints.cancel',
+      'prints.override',
+      'prints.pause',
+      'prints.reject',
+      'prints.start',
+      'queues.manage',
+      'queues.rows',
+      'queues.view',
+      'rejects.view',
+      'scheduler.mode',
+      'tokens.own',
+    ]);
+    expect(builtinRole('manager')?.labels).toEqual({ en: 'Manager', uk: 'Менеджер' });
+  });
+
+  it('the manager holds everything the operator holds', () => {
+    const manager = builtinRole('manager')?.permissions ?? [];
+    for (const name of builtinRole('operator')?.permissions ?? []) expect(manager).toContain(name);
+  });
+
+  it('the dispatcher is an operator who hears of failures at any hour', () => {
+    expect(builtinRole('dispatcher')?.permissions).toEqual(
+      [...(builtinRole('operator')?.permissions ?? []), 'prints.dispatch'].sort(),
+    );
+  });
+
+  it('only the dispatcher hears of failures at any hour', () => {
+    const holders = BUILTIN_ROLES.filter((role) => role.permissions.includes('prints.dispatch'));
+    expect(holders.map((role) => role.name)).toEqual(['dispatcher']);
+  });
+
+  it('no built-in role but admin holds what reaches the server itself', () => {
+    const adminOnly = [
+      'users.manage',
+      'roles.manage',
+      'lights.manage',
+      'settings.manage',
+      'farm.backup',
+      'farm.restore',
+      'kiosks.manage',
+      'logs.manage',
+      'system.view',
+      'channels.link',
+      'channels.credentials',
+      'scheduler.decide',
+    ];
+    for (const role of BUILTIN_ROLES) {
+      for (const name of adminOnly)
+        expect(role.permissions, `${role.name} ${name}`).not.toContain(name);
+    }
+  });
+
+  it('every list is sorted and has no repeats', () => {
+    for (const role of BUILTIN_ROLES) {
+      expect(role.permissions, role.name).toEqual([...new Set(role.permissions)].sort());
+    }
+  });
+
   it('operator has prints.reject and not queues.manage', () => {
     const held = builtinRole('operator')?.permissions ?? [];
     expect(held).toContain('prints.reject');
@@ -84,15 +185,20 @@ describe('built-in roles', () => {
     ]);
   });
 
-  it('no built-in role but admin has printers.archive or printers.delete', () => {
+  it('no built-in role but admin deletes printers for good; only the manager archives them', () => {
     for (const role of BUILTIN_ROLES) {
-      expect(role.permissions, role.name).not.toContain('printers.archive');
       expect(role.permissions, role.name).not.toContain('printers.delete');
+      if (role.name !== 'manager') {
+        expect(role.permissions, role.name).not.toContain('printers.archive');
+      }
     }
   });
 
-  it('only admin writes filament densities to Spoolman', () => {
-    for (const role of BUILTIN_ROLES) expect(role.permissions).not.toContain('filaments.density');
+  it('only admin and the manager write filament densities to Spoolman', () => {
+    for (const role of BUILTIN_ROLES.filter((one) => one.name !== 'manager')) {
+      expect(role.permissions).not.toContain('filaments.density');
+    }
+    expect(builtinRole('manager')?.permissions).toContain('filaments.density');
   });
 
   it('operators get files.upload, files.confirm and prints.start, not prints.override', () => {

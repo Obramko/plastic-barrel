@@ -22,7 +22,8 @@ export interface BuiltinRole {
 }
 
 /**
- * The built-in roles. A role is built-in when its machine name is listed here. A later feature that
+ * The built-in roles, from the strongest to the weakest; the roles page lists them in this order. A
+ * role is built-in when its machine name is listed here. A later feature that
  * wants a built-in role adds an entry; it needs no migration of its own.
  */
 export const BUILTIN_ROLES: readonly BuiltinRole[] = [
@@ -31,6 +32,55 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     isAdmin: true,
     labels: { en: 'Admin', uk: 'Адміністратор' },
     permissions: [],
+  },
+  {
+    // Runs production and sets up printers, not the server (roles matrix design): everything an
+    // operator holds, plus orders, queues, the catalog, blocks, people's schedules and printer setup.
+    name: 'manager',
+    isAdmin: false,
+    labels: { en: 'Manager', uk: 'Менеджер' },
+    permissions: [
+      'blocks.manage',
+      'catalog.manage',
+      'catalog.view',
+      'clearing.hold',
+      'filaments.density',
+      'filaments.map',
+      'files.confirm',
+      'files.distribute',
+      'files.upload',
+      'lights.control',
+      'lights.use',
+      'locations.manage',
+      'notifications.manage',
+      'notifications.view',
+      'orders.manage',
+      'orders.view',
+      'power.manage',
+      'presence.manage',
+      'presence.report',
+      'presence.view',
+      'printers.archive',
+      'printers.control',
+      'printers.klipper_config',
+      'printers.macros',
+      'printers.maintain',
+      'printers.manage',
+      'printers.measure',
+      'printers.operate',
+      'printers.view',
+      'prints.cancel',
+      'prints.override',
+      'prints.pause',
+      'prints.reject',
+      'prints.start',
+      'queues.manage',
+      'queues.rows',
+      'queues.view',
+      'rejects.view',
+      'scheduler.mode',
+      'tokens.own',
+    ],
   },
   {
     name: 'operator',
@@ -46,6 +96,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'lights.use',
       'notifications.view',
       'orders.view',
+      'presence.report',
       'presence.view',
       'printers.control',
       'printers.maintain',
@@ -64,7 +115,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     ],
   },
   {
-    // The person who starts prints and hears of failures at any hour (notifications plan R7).
+    // An operator who also hears of failures at any hour (notifications plan R7, roles matrix design).
     name: 'dispatcher',
     isAdmin: false,
     labels: { en: 'Dispatcher', uk: 'Диспетчер' },
@@ -78,9 +129,11 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'lights.use',
       'notifications.view',
       'orders.view',
+      'presence.report',
       'presence.view',
       'printers.control',
       'printers.maintain',
+      'printers.measure',
       'printers.operate',
       'printers.view',
       'prints.cancel',
@@ -88,6 +141,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'prints.pause',
       'prints.reject',
       'prints.start',
+      'queues.rows',
       'queues.view',
       'rejects.view',
       'scheduler.mode',

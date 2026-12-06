@@ -1,3 +1,4 @@
+import { builtinRole } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -65,10 +66,17 @@ async function messages(): Promise<VisitMessage[]> {
 
 beforeAll(async () => {
   t = await createTestApp();
+  // Operators who may not say someone else's presence: the built-in operator holds presence.report.
+  await t.accounts.createRole('shift_cats', {
+    labels: { en: 'Shift cats' },
+    permissions: (builtinRole('operator')?.permissions ?? []).filter(
+      (permission) => permission !== 'presence.report',
+    ),
+  });
   for (const [username, password, role] of [
     ['whiskers', 'purr-purr', 'admin'],
-    ['socks', 'meow-meow', 'operator'],
-    ['mittens', 'mrrp-mrrp', 'operator'],
+    ['socks', 'meow-meow', 'shift_cats'],
+    ['mittens', 'mrrp-mrrp', 'shift_cats'],
     ['pumpkin', 'prrr-prrr', 'viewer'],
   ] as const) {
     const user = await t.createUser(username, password, [role]);
@@ -249,14 +257,14 @@ describe('taking it back after losing printers.operate', () => {
     await t.accounts.setUserRoles(socks, ['viewer']);
     expect((await asUser('socks', 'DELETE')).statusCode).toBe(204);
 
-    await t.accounts.setUserRoles(socks, ['operator']);
+    await t.accounts.setUserRoles(socks, ['shift_cats']);
     await forChat('5001', 'POST');
     await t.accounts.setUserRoles(socks, ['viewer']);
     expect((await forChat('5001', 'DELETE')).statusCode).toBe(204);
     expect((await visit()).onMyWay).toBeNull();
     // Answering still needs the permission.
     expect((await forChat('5001', 'POST')).statusCode).toBe(403);
-    await t.accounts.setUserRoles(socks, ['operator']);
+    await t.accounts.setUserRoles(socks, ['shift_cats']);
   });
 });
 
