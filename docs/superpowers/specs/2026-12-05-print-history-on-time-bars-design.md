@@ -1,7 +1,7 @@
 # Print history on the time bars
 
-Date: 2026-12-05. Status: designed with the owner on 2026-12-06, one question at a time; waiting for the owner's
-approval. No plan and no code yet.
+Date: 2026-12-05. Status: designed with the owner on 2026-12-06, one question at a time; approved by the owner on
+2026-12-06, with the design session's own calls. No plan and no code yet.
 
 ## Why
 
