@@ -1,4 +1,5 @@
 import { CLOSING_KINDS, type Clock, type NotificationKind } from '@plastic-barrel/core';
+import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { ChannelLink } from './links.ts';
 import type { ChannelRecord, MessageRef, RecordedMessage } from './record.ts';
 
@@ -135,6 +136,17 @@ export class Sweep<Ref extends MessageRef = number> {
     }
     return new Set(newest.values());
   }
+}
+
+/** The farm's latest 500 notifications, open and closed, as `SweepOptions.notifications` reads them. */
+export function latestNotificationsOf(
+  client: ReturnType<typeof createPlasticBarrelClient>,
+): () => Promise<SweepNotification[]> {
+  return async () => {
+    const { data } = await client.GET('/api/notifications', { params: { query: { limit: 500 } } });
+    if (data === undefined) throw new Error('Could not load the latest notifications');
+    return data;
+  };
 }
 
 /** Whether a notification still waits for a person; one the farm no longer lists might. */

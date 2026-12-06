@@ -13,10 +13,12 @@ import {
   inQuietStretch,
   isDanger,
   LinkCache,
+  latestNotificationsOf,
   Notifier,
   QuietReports,
   reportBot,
   ShiftEndQuestionMessages,
+  Sweep,
   VisitMessages,
   waitingRunsOf,
 } from '@plastic-barrel/channel-kit';
@@ -27,11 +29,12 @@ import { messageOf } from './cards.ts';
 import { AccessTokens, ChatApi, credentialsOf } from './chat-api.ts';
 import { EventAddress, type GoogleChatConfig, loadConfig } from './config.ts';
 import { DayReplies } from './day-replies.ts';
-import { DayThreads } from './day-thread.ts';
+import { DayThreads, isHead } from './day-thread.ts';
 import { DirectMessages } from './direct.ts';
 import { LastEventReporter } from './last-event.ts';
 import {
   ChatOutbox,
+  cannotEdit,
   HeldInQuietHours,
   LeftOut,
   notifierOutbox,
@@ -152,7 +155,7 @@ const apologies = new Apologies(systemClock);
 const notifier = new Notifier<string>({
   apologies,
   links,
-  ...notifierOutbox(outbox),
+  ...notifierOutbox(outbox, chat),
   waitingRuns: waitingRunsOf(client),
   farmStartsNext: farmStartsNextOf(client),
   detailsRun: detailsRunOf(client),
@@ -194,6 +197,18 @@ const dispatcherMessages = new DispatcherMessages<string>({
   pollMs: POLL_MS,
   record,
   onError: failed('could not tell the dispatchers of free printers'),
+});
+// A space that removes messages already sent loses the ones with nothing to close a day later.
+const sweep = new Sweep<string>({
+  record,
+  links,
+  notifications: latestNotificationsOf(client),
+  remove: (_address, name) => chat.delete(name),
+  refOf: (recorded) => recorded,
+  gone: cannotEdit,
+  isHead,
+  clock: systemClock,
+  onError: failed('could not remove an old message'),
 });
 const shiftEndQuestions = new ShiftEndQuestionMessages<string>({
   client,
@@ -331,6 +346,7 @@ async function shutdown(reason: string): Promise<void> {
     ['questions until when', () => shiftEndQuestions.stop()],
     ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
+    ['the sweep of old messages', () => sweep.stop()],
     ['quiet hours', () => quietDigest.stop()],
     ['reports', () => quietReports.stop()],
     ['notifications', () => notifier.stop()],
@@ -367,3 +383,4 @@ await dispatcherMessages.start();
 await dayThreads.start();
 await quietDigest.start();
 await quietReports.start();
+sweep.start();

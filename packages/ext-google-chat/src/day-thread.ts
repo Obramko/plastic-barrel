@@ -67,6 +67,11 @@ const MAX_RESENDS = 5;
 
 const HEAD_REF = /\/messages\/client-pb-day-(\d{4}-\d{2}-\d{2})(?:-(\d+))?$/;
 
+/** Whether a recorded message is the head of a space's day, by the id the head is sent with. */
+export function isHead(message: RecordedMessage): boolean {
+  return HEAD_REF.test(message.ref);
+}
+
 /**
  * The day thread of each linked space whose settings keep one (Google spec 8.2, 8.7). Each day, at
  * the opening time in the farm's time zone or once the first person's shift has begun, the bot

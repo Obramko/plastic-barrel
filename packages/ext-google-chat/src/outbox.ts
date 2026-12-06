@@ -155,15 +155,22 @@ export function cannotEdit(error: unknown): boolean {
   return error instanceof ChatApiError && (error.status === 404 || error.status === 403);
 }
 
-/** `send` and `edit` of the notifier: the buttons as a card, danger rings through quiet hours. */
+/**
+ * `send`, `edit` and, given `chat`, `remove` of the notifier: the buttons as a card, danger rings
+ * through quiet hours.
+ */
 export function notifierOutbox(
   outbox: ChatOutbox,
-): Pick<NotifierOptions<string>, 'send' | 'edit' | 'refOf'> {
+  chat?: Pick<ChatApi, 'delete'>,
+): Pick<NotifierOptions<string>, 'send' | 'edit' | 'remove' | 'refOf'> {
   return {
     send: async (address, text, rows, ring) => ({
       message_id: await outbox.send(address, messageOf(text, rows ?? []), ring === true),
     }),
     edit: (address, name, text, rows) => outbox.edit(address, name, messageOf(text, rows ?? [])),
+    ...(chat === undefined
+      ? {}
+      : { remove: (_address: string, name: string) => chat.delete(name) }),
     refOf: (recorded) => recorded,
   };
 }
