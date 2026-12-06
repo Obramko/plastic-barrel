@@ -1,5 +1,6 @@
 import {
   type ChatRouting,
+  type ClosedMessages,
   DEFAULT_QUIET_MODES,
   GROUP_SHELVES,
   groupRouting,
@@ -70,7 +71,7 @@ export interface ChannelLink {
   /** How long the chat collects notifications into one message, in seconds, by the same rule. */
   groupS: number;
   /** What to do with a sent message once its notification closed, by the same rule. */
-  closedMessages: 'leave' | 'mark';
+  closedMessages: ClosedMessages;
   /**
    * The quiet hours of the chat (spec 4.8.3a, release spec 5.5), its person's or the group's own:
    * the stretches of the next two days, whether danger to the hardware still rings, what each shelf

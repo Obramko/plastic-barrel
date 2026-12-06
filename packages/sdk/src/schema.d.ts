@@ -27849,10 +27849,10 @@ export interface paths {
                             /** @description How long this chat collects notifications into one message, in seconds: the linked user’s effective `notificationGroupS` in a private chat, the farm’s in a group chat. */
                             groupS: number;
                             /**
-                             * @description What to do with a message about a state that has ended: `leave` it as it is, or `mark` it closed and remove its buttons. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat.
+                             * @description What to do with a message about a state that has ended: `leave` it as it is, `mark` it closed and remove its buttons, or `remove`: take the closed line out, delete the message once nothing in it is open, and delete a message with nothing to close a day after it was sent. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat.
                              * @enum {string}
                              */
-                            closedMessages: "leave" | "mark";
+                            closedMessages: "leave" | "mark" | "remove";
                             /** @description Quiet hours of the chat: of its person, or of the group. */
                             quiet: {
                                 /** @description The quiet stretches of the chat that reach into the next 48 hours (spec 4.8.3a, release spec 5.5): its person’s, or the group’s own. */
@@ -29312,10 +29312,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -29771,10 +29771,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS?: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages?: "leave" | "mark";
+                                closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -29954,10 +29954,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -30538,10 +30538,10 @@ export interface paths {
                         /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                         notificationGroupS?: number | null;
                         /**
-                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                          * @enum {string|null}
                          */
-                        closedMessages?: "leave" | "mark" | null;
+                        closedMessages?: "leave" | "mark" | "remove" | null;
                         /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                         hostTemperatureLimitC?: number | null;
                         /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -31004,10 +31004,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -31463,10 +31463,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS?: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages?: "leave" | "mark";
+                                closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -31646,10 +31646,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -32205,10 +32205,10 @@ export interface paths {
                         /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                         notificationGroupS?: number | null;
                         /**
-                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                         * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                          * @enum {string|null}
                          */
-                        closedMessages?: "leave" | "mark" | null;
+                        closedMessages?: "leave" | "mark" | "remove" | null;
                         /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                         visitNoticeDelayMin?: number | null;
                         /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -32393,10 +32393,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */
@@ -32852,10 +32852,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS?: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages?: "leave" | "mark";
+                                closedMessages?: "leave" | "mark" | "remove";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin?: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -33035,10 +33035,10 @@ export interface paths {
                                 /** @description How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once. */
                                 notificationGroupS: number;
                                 /**
-                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.
+                                 * @description What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.
                                  * @enum {string}
                                  */
-                                closedMessages: "leave" | "mark";
+                                closedMessages: "leave" | "mark" | "remove";
                                 /** @description A printer's host board counts as overheating from this temperature, in °C (`printer_warning`). */
                                 hostTemperatureLimitC: number;
                                 /** @description A printer's MCU board counts as overheating from this temperature, in °C (`printer_warning`). */

@@ -195,7 +195,7 @@ const USER_FIELDS = {
     type: 'string',
     enum: choices('closedMessages'),
     description:
-      'What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.',
+      'What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.',
   },
   spoolChangeMaxS: {
     type: 'integer',
