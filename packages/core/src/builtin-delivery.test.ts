@@ -91,7 +91,7 @@ describe('planDelivery', () => {
 });
 
 describe('the camera light permissions', () => {
-  it('an install that was delivered the old defaults gets the new light permissions added, and the kiosk and dispatcher roles', () => {
+  it('an install that was delivered the old defaults gets the new light permissions added, and the manager, dispatcher and kiosk roles', () => {
     const record: DeliveryRecord = {
       admin: [],
       operator: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
@@ -100,7 +100,7 @@ describe('the camera light permissions', () => {
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
     // A built-in role a later version brings is delivered to an old install, holding nobody until
     // an admin gives it to someone (notifications plan R7).
-    expect(plan.create.map((role) => role.name)).toEqual(['dispatcher', 'kiosk']);
+    expect(plan.create.map((role) => role.name)).toEqual(['manager', 'dispatcher', 'kiosk']);
     expect(plan.add).toEqual([
       {
         name: 'operator',
@@ -113,6 +113,7 @@ describe('the camera light permissions', () => {
           'lights.control',
           'lights.use',
           'orders.view',
+          'presence.report',
           'presence.view',
           'printers.control',
           'printers.maintain',
@@ -184,5 +185,48 @@ describe('the production view permissions', () => {
       { name: 'operator', permissions: views },
       { name: 'viewer', permissions: views.filter((name) => name !== 'presence.view') },
     ]);
+  });
+});
+
+describe('the manager role and the dispatcher catching up (roles matrix design)', () => {
+  /** The defaults the release before the manager role delivered. */
+  function before(): DeliveryRecord {
+    const without = (name: string, dropped: readonly string[]) =>
+      (BUILTIN_ROLES.find((role) => role.name === name)?.permissions ?? []).filter(
+        (permission) => !dropped.includes(permission),
+      );
+    return {
+      admin: [],
+      operator: without('operator', ['presence.report']),
+      dispatcher: without('dispatcher', ['presence.report', 'printers.measure', 'queues.rows']),
+      viewer: without('viewer', []),
+      kiosk: without('kiosk', []),
+    };
+  }
+
+  it('a farm delivered before gets the manager role and three permissions on its next start', () => {
+    const existing = new Set(['admin', 'operator', 'dispatcher', 'viewer', 'kiosk']);
+    const plan = planDelivery(BUILTIN_ROLES, before(), existing);
+    expect(plan.create.map((role) => role.name)).toEqual(['manager']);
+    expect(plan.add).toEqual([
+      { name: 'operator', permissions: ['presence.report'] },
+      { name: 'dispatcher', permissions: ['presence.report', 'printers.measure', 'queues.rows'] },
+    ]);
+    // The second start finds nothing to do.
+    const again = planDelivery(BUILTIN_ROLES, plan.record, new Set([...existing, 'manager']));
+    expect(again.create).toEqual([]);
+    expect(again.add).toEqual([]);
+  });
+
+  it('leaves alone a role called manager that the owner made, and a dispatcher the owner deleted', () => {
+    const plan = planDelivery(
+      BUILTIN_ROLES,
+      before(),
+      new Set(['admin', 'operator', 'viewer', 'kiosk', 'manager']),
+    );
+    expect(plan.create).toEqual([]);
+    expect(plan.add).toEqual([{ name: 'operator', permissions: ['presence.report'] }]);
+    expect(plan.record.manager).toContain('orders.manage');
+    expect(plan.record.dispatcher).toContain('queues.rows');
   });
 });
