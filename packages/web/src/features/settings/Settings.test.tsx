@@ -253,18 +253,18 @@ describe('settings', () => {
       within(closed)
         .getAllByRole('radio')
         .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual(['Leave as sent', 'Mark as closed']);
+    ).toEqual(['Leave as sent', 'Mark as closed', 'Remove']);
     expect(within(closed).getByRole('radio', { name: 'Leave as sent' })).toBeChecked();
     expect(closed).toHaveAccessibleDescription(
-      'A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both.',
+      'A notification stops being current when, for example, the plate is cleared. A channel can leave the messages it already sent, mark that line as closed, or remove it: the line goes, a message with nothing left open goes, and a message with nothing to close goes a day after it was sent.',
     );
-    await user.click(within(closed).getByRole('radio', { name: 'Mark as closed' }));
+    await user.click(within(closed).getByRole('radio', { name: 'Remove' }));
     await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { closedMessages: 'mark' },
+        body: { closedMessages: 'remove' },
       }),
     );
   });
@@ -357,9 +357,9 @@ describe('settings', () => {
       within(closed)
         .getAllByRole('radio')
         .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual(['Залишати як є', 'Позначати закритими']);
+    ).toEqual(['Залишати як є', 'Позначати закритими', 'Видаляти']);
     expect(closed).toHaveAccessibleDescription(
-      'Сповіщення стає неактуальним, наприклад, коли друк знято. Оберіть, чи канал залишає вже надіслані повідомлення, чи позначає цей рядок закритим. Telegram підтримує обидва варіанти.',
+      'Сповіщення стає неактуальним, наприклад, коли друк знято. Канал може залишати вже надіслані повідомлення, позначати цей рядок закритим або видаляти його: зникає сам рядок, повідомлення, де нічого не лишилося відкритим, і через добу після надсилання повідомлення, в якому нема чого закривати.',
     );
   });
 

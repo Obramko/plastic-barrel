@@ -2575,8 +2575,8 @@ msgid "A newer part replaced this one."
 msgstr "A newer part replaced this one."
 
 #: src/features/settings/texts.ts
-msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
-msgstr "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
+msgid "A notification stops being current when, for example, the plate is cleared. A channel can leave the messages it already sent, mark that line as closed, or remove it: the line goes, a message with nothing left open goes, and a message with nothing to close goes a day after it was sent."
+msgstr "A notification stops being current when, for example, the plate is cleared. A channel can leave the messages it already sent, mark that line as closed, or remove it: the line goes, a message with nothing left open goes, and a message with nothing to close goes a day after it was sent."
 
 #: src/features/notifications/kinds.tsx
 msgid "A one-off file waits to be printed"
@@ -15578,6 +15578,11 @@ msgstr "Remind about a printer left in manual after (minutes)"
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/features/settings/texts.ts
+msgctxt "messages already sent"
 msgid "Remove"
 msgstr "Remove"
 

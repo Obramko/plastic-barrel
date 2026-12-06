@@ -91,6 +91,8 @@ export function useSettingTexts() {
     deliveryLogLabel: t`Keep the record of sent messages (days)`,
     closedLeave: t`Leave as sent`,
     closedMark: t`Mark as closed`,
+    // A choice of what to do, as the other two read; not a button that removes something now.
+    closedRemove: t({ context: 'messages already sent', message: 'Remove' }),
     hostLimitLabel: t`Host board warning temperature (°C)`,
     mcuLimitLabel: t`MCU board warning temperature (°C)`,
     onMyWayLabel: t`Time to arrive after “I’m going” (minutes)`,
@@ -133,7 +135,7 @@ export function useSettingTexts() {
     noticeHelp: t`This long after the last visit or print start at a location, the chats get a message with the next visit, once the new prints have settled. 0 turns the message off.`,
     noticeOff: t`off`,
     deliveryLogHelp: t`How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept.`,
-    closedHelp: t`A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both.`,
+    closedHelp: t`A notification stops being current when, for example, the plate is cleared. A channel can leave the messages it already sent, mark that line as closed, or remove it: the line goes, a message with nothing left open goes, and a message with nothing to close goes a day after it was sent.`,
     hostLimitHelp: t`A printer warns once when the computer it runs on gets this hot.`,
     mcuLimitHelp: t`A printer warns once when its controller board gets this hot.`,
     coolingHelp: t`How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off.`,

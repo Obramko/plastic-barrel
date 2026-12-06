@@ -105,6 +105,7 @@ export function FarmGeneral({ farm }: { farm: FarmSettings }) {
   const closedOptions: SegmentedOption<ClosedMessages>[] = [
     { id: 'leave', label: texts.closedLeave },
     { id: 'mark', label: texts.closedMark },
+    { id: 'remove', label: texts.closedRemove },
   ];
   const minutes = (key: MinuteKey, label: string, help: string) => (
     <NumberField
