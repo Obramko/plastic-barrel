@@ -1847,10 +1847,11 @@ handles.
 deleted; an import of Moonraker's job history where a printer has it; the hours each printer has
 worked; statistics on top of that (see also {12.4k}).
 
-{12.4af} Rules for messages a channel already sent. Review whether the manager may edit or delete them.
-Ideas: a mode where old messages remove themselves from the chat; a pinned message with the time of
-the next visit today that is edited instead of sending a new one each time. The first step, a
-`closedMessages` setting, is in the notification cleanup design.
+{12.4af} Rules for messages a channel already sent. Built on 2026-12-05: `closedMessages` chooses
+`leave`, `mark` or `remove`. With `remove` a closed line leaves its message, a message with nothing
+left open is deleted, and one with nothing to close goes a day after it was sent (notification cleanup
+design 1.4). The pinned message with the time of the next visit is the head of a group's day thread
+(Google spec 8).
 
 {12.4ah} Quiet hours for the camera light. A time of day when auto mode does not switch lights, set with a
 checkbox in the settings, for a printer that stands near a neighbour's window. It needs the location's time

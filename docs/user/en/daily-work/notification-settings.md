@@ -58,6 +58,22 @@ farm's single kinds apply to you until you set the same kind yourself.
   visit and when the chat asks about your shift end. Each follows the farm until you change it.
 - **Quiet hours** and **Do not disturb**: see below.
 
+### Messages already sent
+
+**Messages already sent** sets what the bot does with a message once what it told about is over, such
+as a plate that was cleared:
+
+- **Leave as sent**: nothing changes.
+- **Mark as closed**: the line ends with ✓ and why, such as "Whiskers: print finished ✓ plate cleared",
+  and its buttons go.
+- **Remove**: the line leaves the message, and a message with nothing left in it goes from the chat. A
+  message that waits for nobody, such as "Tiger: back online", free printers or a visit that is over,
+  goes a day after it was sent.
+
+A message about a stopped print gets its ✓ under **Leave as sent** too. Telegram lets the bot delete its
+messages for two days, so older ones stay. Your private chat follows your choice; a group chat follows
+the farm's.
+
 ### Quiet hours and reports
 
 Quiet hours apply to all your chats. Set the days and times under **Every week**, as
