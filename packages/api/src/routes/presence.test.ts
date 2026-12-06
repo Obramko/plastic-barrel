@@ -1,4 +1,4 @@
-import type { WeeklyStretch } from '@plastic-barrel/core';
+import { builtinRole, type WeeklyStretch } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -20,10 +20,17 @@ const monday: WeeklyStretch[] = [{ day: 1, from: '09:00', to: '17:00' }];
 
 beforeAll(async () => {
   t = await createTestApp();
+  // Operators who may not say someone else's presence: the built-in operator holds presence.report.
+  await t.accounts.createRole('shift_cats', {
+    labels: { en: 'Shift cats' },
+    permissions: (builtinRole('operator')?.permissions ?? []).filter(
+      (permission) => permission !== 'presence.report',
+    ),
+  });
   adminId = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
-  tigerId = (await t.createUser('tiger', 'roar-roar', ['operator'])).id;
+  tigerId = (await t.createUser('tiger', 'roar-roar', ['shift_cats'])).id;
   socksId = (await t.createUser('socks', 'meow-meow', ['viewer'])).id;
-  nalaId = (await t.createUser('nala', 'purr-purr-purr', ['operator'])).id;
+  nalaId = (await t.createUser('nala', 'purr-purr-purr', ['shift_cats'])).id;
   await t.createUser('stray', 'hiss-hiss', []);
   admin = await t.login('whiskers', 'purr-purr');
   tiger = await t.login('tiger', 'roar-roar');
@@ -204,6 +211,19 @@ describe('POST /api/presence/changes', () => {
     expect((await post(admin, { ...change, locationId: unknown })).json().code).toBe(
       'location_not_found',
     );
+  });
+
+  it("the built-in operator says another person's change, never the hours'", async () => {
+    await t.createUser('oreo', 'mrow-mrow', ['operator']);
+    const oreo = await t.login('oreo', 'mrow-mrow');
+    const change = {
+      kind: 'not_coming',
+      locationId: farmId,
+      from: '2026-10-28T00:00:00Z',
+      to: '2026-10-28T12:00:00Z',
+    };
+    expect((await post(oreo, { ...change, userId: null })).statusCode).toBe(403);
+    expect((await post(oreo, { ...change, userId: nalaId })).statusCode).toBe(201);
   });
 
   it('turns a drop-in into a short stretch of the drop-in length', async () => {

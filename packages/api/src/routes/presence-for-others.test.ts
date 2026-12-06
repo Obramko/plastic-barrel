@@ -1,3 +1,4 @@
+import { builtinRole } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
@@ -18,6 +19,13 @@ const day = 'from=2026-10-26T00:00:00Z&to=2026-10-27T00:00:00Z';
 
 beforeAll(async () => {
   t = await createTestApp();
+  // Operators who may not say someone else's presence: the built-in operator holds presence.report.
+  await t.accounts.createRole('shift_cats', {
+    labels: { en: 'Shift cats' },
+    permissions: (builtinRole('operator')?.permissions ?? []).filter(
+      (permission) => permission !== 'presence.report',
+    ),
+  });
   await t.accounts.createRole('reporters', {
     labels: { en: 'Reporters' },
     permissions: ['printers.view', 'printers.operate', 'presence.report'],
@@ -29,8 +37,8 @@ beforeAll(async () => {
   whiskersId = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   tabbyId = (await t.createUser('tabby', 'purr-purr-purr', ['reporters'])).id;
   await t.createUser('ginger', 'mrrp-mrrp', ['planners']);
-  mittensId = (await t.createUser('mittens', 'mew-mew-mew', ['operator'])).id;
-  socksId = (await t.createUser('socks', 'meow-meow', ['operator'])).id;
+  mittensId = (await t.createUser('mittens', 'mew-mew-mew', ['shift_cats'])).id;
+  socksId = (await t.createUser('socks', 'meow-meow', ['shift_cats'])).id;
   whiskers = await t.login('whiskers', 'purr-purr');
   tabby = await t.login('tabby', 'purr-purr-purr');
   ginger = await t.login('ginger', 'mrrp-mrrp');
@@ -193,7 +201,7 @@ describe('changing someone else’s week and exceptions', () => {
 
   it('gives a first week to someone who never had one here, who then works here', async () => {
     // Biscuit operates printers but has no week, exception or change at this location yet.
-    const biscuitId = (await t.createUser('biscuit', 'mew-mew-mew', ['operator'])).id;
+    const biscuitId = (await t.createUser('biscuit', 'mew-mew-mew', ['shift_cats'])).id;
     const weekUrl = `/api/schedules/week?locationId=${farmId}&from=2026-10-26`;
     const before = (await call('GET', ginger, weekUrl)).json();
     expect(before.people.map((one: { userId: string }) => one.userId)).not.toContain(biscuitId);
