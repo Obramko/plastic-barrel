@@ -8,9 +8,11 @@ import {
   farmPublicUrl,
   farmStartsNextOf,
   isDanger,
+  latestNotificationsOf,
   Notifier,
   QuietReports,
   ShiftEndQuestionMessages,
+  Sweep,
   VisitMessages,
   waitingRunsOf,
 } from '@plastic-barrel/channel-kit';
@@ -25,11 +27,11 @@ import { notifierOutbox } from './clear-buttons.ts';
 import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { DayReplies, LeftOut } from './day-replies.ts';
-import { DayThreads } from './day-thread.ts';
+import { DayThreads, isHead } from './day-thread.ts';
 import { LinkCache } from './links.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
-import { visitOutbox } from './reminders.ts';
+import { cannotEdit, visitOutbox } from './reminders.ts';
 import { rowsOutbox } from './shift-end-question.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
@@ -220,6 +222,17 @@ const dispatcherMessages = new DispatcherMessages({
   record,
   onError: (error) => log('could not tell the dispatchers of free printers', error),
 });
+// A chat that removes messages already sent loses the ones with nothing to close a day later.
+const sweep = new Sweep({
+  record,
+  links,
+  notifications: latestNotificationsOf(client),
+  remove: (address, messageId) => bot.api.deleteMessage(address, messageId),
+  gone: cannotEdit,
+  isHead,
+  clock: systemClock,
+  onError: (error) => log('could not remove an old message', error),
+});
 const shiftEndQuestions = new ShiftEndQuestionMessages({
   client,
   channel: 'telegram',
@@ -279,6 +292,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['questions until when', () => shiftEndQuestions.stop()],
     ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
+    ['the sweep of old messages', () => sweep.stop()],
     ['reports', () => quietReports.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
@@ -337,3 +351,4 @@ await shiftEndQuestions.start();
 await dispatcherMessages.start();
 await dayThreads.start();
 await quietReports.start();
+sweep.start();

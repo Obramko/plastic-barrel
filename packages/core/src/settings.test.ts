@@ -947,6 +947,7 @@ describe('settings registry', () => {
     expect(isValidSetting('notificationGroupS', 601)).toBe(false);
     expect(SETTINGS.closedMessages.default).toBe('leave');
     expect(isValidSetting('closedMessages', 'mark')).toBe(true);
+    expect(isValidSetting('closedMessages', 'remove')).toBe(true);
     expect(isValidSetting('closedMessages', 'edit')).toBe(false);
   });
 });

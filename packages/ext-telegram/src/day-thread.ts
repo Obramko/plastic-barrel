@@ -359,7 +359,8 @@ export class DayThreads {
 }
 
 /** Whether a recorded message is a day thread's head: a group's visit message without a state. */
-function isHead(message: RecordedMessage): boolean {
+/** Whether a recorded message is the head of a group's day: a visit message of no visit in a group. */
+export function isHead(message: RecordedMessage): boolean {
   return (
     message.chatKind === 'group' &&
     message.shelf === 'visit' &&

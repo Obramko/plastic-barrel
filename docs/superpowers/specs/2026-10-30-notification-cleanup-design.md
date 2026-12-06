@@ -83,10 +83,20 @@ does with messages it already sent:
 - `leave`: nothing.
 - `mark`: the channel edits the sent message and adds "✓ plate cleared" to the closed line, and removes
   its buttons.
+- `remove` (added for {12.4af} on 2026-12-05): the closed line leaves the message, and a message with
+  every line closed is deleted, on every shelf, Now included; the owner of the farm decides. A message
+  that carries nothing to close ("back online", free printers, a trace of a button, a visit that is
+  over, a farewell, an answer to a command) is deleted 24 hours after it was sent. A message stays
+  while a notification in it is open and of a kind that closes, while its visit is current, and while
+  it is the newest head of a day thread. Telegram lets a bot delete its own messages for 48 hours;
+  older ones stay.
 
-Telegram implements both. The setting is general, so another channel applies it in its own way.
+Example of `remove`. At 10:00 the group gets "Whiskers, Socks: print finished". Whiskers is cleared at
+10:20 and the message shows Socks only; Socks is cleared at 10:40 and the message is gone. "Tiger: back
+online" from 09:00 goes at 09:00 the next day.
 
-Sent-message rules go further than this; see {12.4af}.
+Telegram and Google Chat implement all three. The setting is general, so another channel applies it in
+its own way. The plan is `docs/superpowers/plans/2026-12-05-sent-message-rules.md`.
 
 ## 2. One grouping window for every channel
 
@@ -138,7 +148,7 @@ from this).
 | A restart | on start the manager closes every open notification whose state no longer holds, so a state that ended while it was off does not leave a stale one |
 | A printer taken out of service or deleted | its open notifications close with reason `printer_removed`; on a printer out of service the left-on warning stays open until the warning closes (main spec 4.13.6) |
 | A new print started outside the manager | closes the print notifications the same way as one the manager started |
-| `closedMessages` | values `leave` and `mark`; default `leave`; scopes farm and user |
+| `closedMessages` | values `leave`, `mark` and `remove`; default `leave`; scopes farm and user |
 | New key | `notificationGroupS`, range 0 to 600, default 30, scopes farm and user |
 | Round-ready grouping (4.8.5) | unchanged; it uses the window the same way |
 | Clearing hold announcements | still sent at once, outside the window |

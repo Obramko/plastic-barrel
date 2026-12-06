@@ -105,9 +105,11 @@ const LinkClosedMessages = Type.Unsafe<ClosedMessages>({
   type: 'string',
   enum: [...CLOSED_MESSAGES],
   description:
-    'What to do with a message about a state that has ended: `leave` it as it is, or `mark` it ' +
-    'closed and remove its buttons. The linked user’s effective `closedMessages` in a private ' +
-    'chat, the farm’s in a group chat.',
+    'What to do with a message about a state that has ended: `leave` it as it is, `mark` it ' +
+    'closed and remove its buttons, or `remove`: take the closed line out, delete the message ' +
+    'once nothing in it is open, and delete a message with nothing to close a day after it was ' +
+    'sent. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group ' +
+    'chat.',
 });
 const LinkLanguage = Type.Unsafe<Language>({
   type: 'string',

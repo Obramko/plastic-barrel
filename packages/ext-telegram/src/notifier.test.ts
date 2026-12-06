@@ -48,7 +48,7 @@ interface ChatOptions {
   language?: 'en' | 'uk';
   /** The user's own grouping window and choice for sent messages; the farm's by default. */
   notificationGroupS?: number;
-  closedMessages?: 'leave' | 'mark';
+  closedMessages?: 'leave' | 'mark' | 'remove';
   timeZone?: string;
   chatKind?: 'private' | 'group';
   roles?: string[];
@@ -148,6 +148,7 @@ function notifier(errors: unknown[] = [], delayMs = 0): Notifier {
     links: new LinkCache(client, 0),
     send: (address, text) => later(() => api.sendMessage(address, text)),
     edit: (address, messageId, text) => later(() => api.editMessageText(address, messageId, text)),
+    remove: (address, messageId) => later(() => api.deleteMessage(address, messageId)),
     retryAfterS,
     onError: (error) => errors.push(error),
   });
@@ -631,6 +632,95 @@ describe('closed notifications', { timeout: 15_000 }, () => {
     expect(editsOf(chatId).map((m) => m.text)).toEqual([
       'Whiskers: print finished ✓ plate cleared',
     ]);
+  });
+});
+
+describe('a chat that removes messages already sent (sent message rules, 12.4af)', () => {
+  const editsOf = (chatId: number) => telegram.edits.filter((m) => m.chatId === chatId);
+  const deletedIn = (chatId: number) => telegram.deleted.filter((m) => m.chatId === chatId);
+
+  it('takes a closed line out, then deletes the message once every line closed', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'remove' });
+    const n = notifier();
+    const whiskers = event('Whiskers');
+    const socks = event('Socks');
+    await n.push(whiskers);
+    await n.push(socks);
+    await n.stop();
+    await n.close(whiskers.id, 'plate_cleared');
+    expect(editsOf(chatId).map((m) => m.text)).toEqual(['Socks: print finished']);
+    expect(deletedIn(chatId)).toEqual([]);
+    await n.close(socks.id, 'plate_cleared');
+    expect(deletedIn(chatId)).toEqual([{ chatId, messageId: sentTo(chatId)[0]?.messageId }]);
+    expect(editsOf(chatId)).toHaveLength(1);
+  });
+
+  it('marks the closed lines instead in a channel that cannot delete', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'remove' });
+    const n = new Notifier({
+      links: new LinkCache(client, 0),
+      send: (address, text) => api.sendMessage(address, text),
+      edit: (address, messageId, text) => api.editMessageText(address, messageId, text),
+    });
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    await n.stop();
+    await n.close(whiskers.id, 'plate_cleared');
+    expect(editsOf(chatId).map((m) => m.text)).toEqual([
+      'Whiskers: print finished ✓ plate cleared',
+    ]);
+    expect(deletedIn(chatId)).toEqual([]);
+  });
+
+  it('deletes a Now message once its print resumed', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'remove' });
+    const n = notifier();
+    const paused = { ...event('Tiger', 'print_paused'), reason: 'runout', shelf: 'now' };
+    await n.push(paused);
+    await until(() => sentTo(chatId).length === 1);
+    await n.close(paused.id, 'resumed', '2026-10-26T21:07:00.000Z');
+    await until(() => deletedIn(chatId).length === 1);
+    expect(deletedIn(chatId)).toEqual([{ chatId, messageId: sentTo(chatId)[0]?.messageId }]);
+    expect(editsOf(chatId)).toEqual([]);
+    await n.stop();
+  });
+
+  it('deletes a message whose notification closed while it was being sent', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'remove' });
+    const n = notifier([], 200);
+    const whiskers = event('Whiskers');
+    await n.push(whiskers);
+    const stopping = n.stop();
+    await settle(50);
+    await n.close(whiskers.id, 'plate_cleared');
+    await stopping;
+    await until(() => deletedIn(chatId).length === 1);
+    expect(editsOf(chatId)).toEqual([]);
+  });
+
+  it('sends a warning that came back as a new message once the old one was deleted', async () => {
+    await setFarm({ closedMessages: 'remove' });
+    try {
+      const { chatId } = await linkedChat({ chatKind: 'group' });
+      const n = notifier();
+      const warning = () => ({
+        ...event('Tiger', 'printer_warning'),
+        printerId: 'tiger',
+        reason: 'stepper_hot',
+        shelf: 'now',
+      });
+      const first = warning();
+      await n.push(first);
+      await until(() => sentTo(chatId).length === 1);
+      await n.close(first.id, 'warning_cleared');
+      await until(() => deletedIn(chatId).length === 1);
+      await n.push(warning());
+      await until(() => sentTo(chatId).length === 2);
+      expect(editsOf(chatId)).toEqual([]);
+      await n.stop();
+    } finally {
+      await setFarm({ closedMessages: 'leave' });
+    }
   });
 });
 

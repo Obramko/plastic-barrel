@@ -338,6 +338,7 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
   const closedOptions: SegmentedOption<ClosedMessages>[] = [
     { id: 'leave', label: texts.closedLeave },
     { id: 'mark', label: texts.closedMark },
+    { id: 'remove', label: texts.closedRemove },
   ];
   const farmChoice = closedOptions.find((option) => option.id === farm.closedMessages)?.label ?? '';
   return (

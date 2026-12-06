@@ -54,9 +54,11 @@ export type KioskSize = (typeof KIOSK_SIZES)[number];
 
 /**
  * What a channel does with messages it already sent when their notification closes (notification
- * cleanup spec 1.4): `leave` them, or `mark` the closed lines and remove their buttons.
+ * cleanup spec 1.4): `leave` them, `mark` the closed lines and remove their buttons, or `remove`:
+ * closed lines leave the message, a message with nothing left open is deleted, and a message with
+ * nothing to close is deleted a day after it was sent.
  */
-export const CLOSED_MESSAGES = ['leave', 'mark'] as const;
+export const CLOSED_MESSAGES = ['leave', 'mark', 'remove'] as const;
 export type ClosedMessages = (typeof CLOSED_MESSAGES)[number];
 
 /**

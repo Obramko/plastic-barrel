@@ -218725,9 +218725,10 @@
                             "type": "string",
                             "enum": [
                               "leave",
-                              "mark"
+                              "mark",
+                              "remove"
                             ],
-                            "description": "What to do with a message about a state that has ended: `leave` it as it is, or `mark` it closed and remove its buttons. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat."
+                            "description": "What to do with a message about a state that has ended: `leave` it as it is, `mark` it closed and remove its buttons, or `remove`: take the closed line out, delete the message once nothing in it is open, and delete a message with nothing to close a day after it was sent. The linked user’s effective `closedMessages` in a private chat, the farm’s in a group chat."
                           },
                           "quiet": {
                             "type": "object",
@@ -228596,10 +228597,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {
@@ -229669,10 +229671,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "visitNoticeDelayMin": {
@@ -230280,10 +230283,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {
@@ -231601,10 +231605,11 @@
                       "string",
                       "null"
                     ],
-                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                     "enum": [
                       "leave",
                       "mark",
+                      "remove",
                       null
                     ]
                   },
@@ -233241,10 +233246,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {
@@ -234314,10 +234320,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "visitNoticeDelayMin": {
@@ -234925,10 +234932,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {
@@ -236534,10 +236542,11 @@
                       "string",
                       "null"
                     ],
-                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                    "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                     "enum": [
                       "leave",
                       "mark",
+                      "remove",
                       null
                     ]
                   },
@@ -237282,10 +237291,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {
@@ -238355,10 +238365,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "visitNoticeDelayMin": {
@@ -238966,10 +238977,11 @@
                         },
                         "closedMessages": {
                           "type": "string",
-                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, or `mark` the closed lines and remove their buttons.",
+                          "description": "What a channel does with messages it already sent when their notification closes: `leave` them, `mark` the closed lines and remove their buttons, or `remove` the closed lines, deleting a message once nothing in it is open and a message with nothing to close a day after it was sent.",
                           "enum": [
                             "leave",
-                            "mark"
+                            "mark",
+                            "remove"
                           ]
                         },
                         "hostTemperatureLimitC": {

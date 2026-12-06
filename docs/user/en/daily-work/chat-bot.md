@@ -87,7 +87,9 @@ Tiger: print failed, Klipper stopped: Lost communication with MCU 'mcu'
 
 The same cause on several printers within a minute is one message, and so is a failed print with the
 check it caused. When the state ends, the bot edits the message, for example "Tiger: print paused, out of
-filament ✓ print resumed at 21:07". When the print still stands 15 minutes later and someone is at the
+filament ✓ print resumed at 21:07", or deletes it where
+[messages already sent](notification-settings.md#messages-already-sent) are set to **Remove**. When the
+print still stands 15 minutes later and someone is at the
 farm, the bot sends the message once more to the people there.
 
 **At night**, when nobody is on shift, these wait for the morning and wake nobody. If you want them at

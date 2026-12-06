@@ -47,7 +47,7 @@ export function retryAfterS(error: unknown): number | null {
  */
 export function notifierOutbox(
   api: Bot['api'],
-): Pick<NotifierOptions, 'send' | 'edit' | 'retryAfterS'> {
+): Pick<NotifierOptions, 'send' | 'edit' | 'remove' | 'retryAfterS'> {
   const markup = (rows: ButtonRow[] | undefined) =>
     rows === undefined || rows.length === 0
       ? {}
@@ -68,6 +68,7 @@ export function notifierOutbox(
     // An edit without a keyboard takes the old one off, which is what an empty `rows` means.
     edit: (address, messageId, message, rows) =>
       api.editMessageText(address, messageId, message, markup(rows)),
+    remove: (address, messageId) => api.deleteMessage(address, messageId),
     retryAfterS,
   };
 }

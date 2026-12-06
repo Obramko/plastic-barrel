@@ -59,6 +59,11 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    */
   edit: (address: string, messageId: Ref, text: string, rows?: ButtonRow[]) => Promise<unknown>;
   /**
+   * Deletes a message the bot sent, for a chat whose `closedMessages` is `remove`; throws the
+   * channel's error on failure. Without it such a chat has its closed lines marked, as `mark` does.
+   */
+  remove?: (address: string, messageId: Ref) => Promise<unknown>;
+  /**
    * How a message ref the record kept reads back as the channel's own; `Number` by default, as
    * Telegram numbers its messages.
    */
@@ -151,8 +156,15 @@ interface Sent<Ref extends MessageRef> {
   closed: Map<string, string>;
   /** What a person did with the buttons of a notification in it, by notification id. */
   done: Map<string, Done>;
-  /** Writes the message again with the closed lines marked and what people did noted. */
-  render: (closed: ReadonlyMap<string, string>, done: ReadonlyMap<string, Done>) => string;
+  /**
+   * Writes the message again with the closed lines marked and what people did noted, or with the
+   * closed lines left out when `drop` is true.
+   */
+  render: (
+    closed: ReadonlyMap<string, string>,
+    done: ReadonlyMap<string, Done>,
+    drop?: boolean,
+  ) => string;
   /** The buttons under the message, by plate or spool; none for most messages. */
   controls: Control[];
   /** Whether the buttons carry the printer's name: the message lists several notifications. */
@@ -165,6 +177,8 @@ interface Sent<Ref extends MessageRef> {
   editing: Promise<void> | null;
   /** A line closed since the edit in flight rendered the message. */
   dirty: boolean;
+  /** It was deleted from its chat: it is never edited or joined again. */
+  removed: boolean;
   /** The shelf of its notifications; null for those of a server before routes. */
   shelf: string | null;
   /** The notifications it lists; a Now message gains those that join it. */
@@ -207,7 +221,8 @@ function canReceiveHold(link: ChannelLink): boolean {
  * group) and sent as one message in the link's language. When a notification closes (notification
  * cleanup spec 1.4), its line leaves the messages still collected, and a message left empty is not
  * sent; a chat whose `closedMessages` is `mark` gets the messages already sent edited, the closed
- * line ending in "✓" and why. Sent messages are remembered in memory for the 48 hours Telegram lets
+ * line ending in "✓" and why, and one whose `closedMessages` is `remove` has the closed lines taken
+ * out and a message deleted once every line in it closed (sent message rules, 12.4af). Sent messages are remembered in memory for the 48 hours Telegram lets
  * a bot edit them, so after a restart earlier ones are left as they are.
  * Permissions are checked when a notification arrives and again right before sending, so a user who
  * loses `notifications.view` stops getting messages. A clearing hold is announced at once, outside
@@ -366,7 +381,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   #groupJoinable(address: string, event: FarmEvent): Sent<Ref> | undefined {
     const now = this.#clock.now().getTime();
     const told = (this.#nowMessages.get(address) ?? []).filter(
-      (message) => now - message.toldAt < GROUP_RETURN_HOLD_S * 1000,
+      (message) => !message.removed && now - message.toldAt < GROUP_RETURN_HOLD_S * 1000,
     );
     this.#nowMessages.set(address, told);
     const last = told.at(-1);
@@ -389,7 +404,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       for (const message of sent) {
         if (seen.has(message)) continue;
         seen.add(message);
-        if (message.address !== address || message.shelf !== 'now') continue;
+        if (message.address !== address || message.shelf !== 'now' || message.removed) continue;
         if (now - message.sentAt > NOW_JOIN_S * 1000) continue;
         if (message.events.some((other) => sameCause(other, event))) return message;
       }
@@ -460,13 +475,25 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   async #editOnce(message: Sent<Ref>): Promise<void> {
+    if (message.removed) return;
     const link = await this.#options.links.get(message.address);
-    if (link === null) return;
+    if (link === null || message.removed) return;
+    const remove = this.#options.remove;
+    // A channel that cannot delete marks instead, so a message never loses every line.
+    const removing = link.closedMessages === 'remove' && remove !== undefined;
+    if (removing && remove !== undefined && message.events.every((e) => message.closed.has(e.id))) {
+      message.removed = true;
+      this.#byMessage.delete(`${message.address}/${message.messageId}`);
+      await this.#retrying(() => remove(message.address, message.messageId));
+      this.#options.record?.removed(message.address, message.messageId);
+      return;
+    }
     // A chat that leaves closed lines alone still loses buttons that no longer do anything; a Now
     // message always says that its state ended (notifications plan R16).
     const marked = message.render(
-      link.closedMessages === 'mark' || message.shelf === 'now' ? message.closed : NO_MARKS,
+      link.closedMessages !== 'leave' || message.shelf === 'now' ? message.closed : NO_MARKS,
       message.done,
+      removing,
     );
     const rows = this.#rows(message);
     // Telegram refuses an edit that changes nothing, as for a line hidden behind "and N more".
@@ -504,8 +531,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         toldAt: 0,
         closed: new Map(),
         done: new Map(),
-        render: (closed, done) =>
-          this.#render(link.language, carried, closed, done, closedTimes, link.timeZone),
+        render: (closed, done, drop) =>
+          this.#render(link.language, carried, closed, done, closedTimes, link.timeZone, drop),
         controls: await this.#controlsFor(link, carried),
         named: carried.length > 1,
         language: link.language,
@@ -514,6 +541,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         rows: [],
         editing: null,
         dirty: false,
+        removed: false,
         shelf: recorded.shelf,
         events: carried,
         closedTimes,
@@ -680,8 +708,8 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     await this.#sendRemembered(
       address,
       shown,
-      (closed, done) =>
-        this.#render(link.language, shown, closed, done, closedTimes, link.timeZone),
+      (closed, done, drop) =>
+        this.#render(link.language, shown, closed, done, closedTimes, link.timeZone, drop),
       { controls, named: events.length > 1, language: link.language },
       { ...delivery, closedTimes },
     );
@@ -814,7 +842,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     if (delivery.shelf === 'now' && this.#options.apologies?.take(address) === true) {
       const plain = render;
       const sorry = apologyText(buttons.language);
-      render = (closed, done) => `${sorry}\n${plain(closed, done)}`;
+      render = (closed, done, drop) => `${sorry}\n${plain(closed, done, drop)}`;
     }
     const text = render(new Map(), new Map());
     const message: Sent<Ref> = {
@@ -830,6 +858,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       rows: [],
       editing: null,
       dirty: false,
+      removed: false,
       shelf: delivery.shelf,
       events,
       closedTimes: delivery.closedTimes ?? new Map(),
@@ -939,8 +968,10 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     done: ReadonlyMap<string, Done> = new Map(),
     closedTimes: ReadonlyMap<string, string> = new Map(),
     _timeZone = 'UTC',
+    drop = false,
   ): string {
-    const lines = events.slice(0, MAX_LINES).map((event) => {
+    const shown = drop ? events.filter((event) => !closed.has(event.id)) : events;
+    const lines = shown.slice(0, MAX_LINES).map((event) => {
       const line = notificationLine(
         language,
         event.kind,
@@ -963,10 +994,10 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       const link = notificationLink(this.#options.webUrl, event);
       return link === null ? marked : `${marked}\n${link}`;
     });
-    if (events.length === 1) return lines[0] ?? '';
-    const more = events.length - MAX_LINES;
+    if (shown.length === 1) return lines[0] ?? '';
+    const more = shown.length - MAX_LINES;
     return [
-      text(language).group(events.length),
+      text(language).group(shown.length),
       ...lines,
       ...(more > 0 ? [text(language).more(more)] : []),
     ].join('\n');

@@ -242,7 +242,7 @@ describe('account', () => {
       expect(within(closed).getByRole('radio', { name: 'Leave as sent' })).toBeChecked();
       expect(within(closed).getByRole('radio', { name: 'Mark as closed' })).not.toBeChecked();
       expect(closed).toHaveAccessibleDescription(
-        /marks that line as closed\. Telegram supports both\. Follows the farm: leave as sent/,
+        /goes a day after it was sent\. Follows the farm: leave as sent/,
       );
       expect(within(form).queryByRole('button', { name: /Use the farm’s/ })).toBeNull();
     });
@@ -351,7 +351,7 @@ describe('account', () => {
       expect(
         within(closed).getByRole('radio', { name: 'Позначати закритими' }),
       ).toBeInTheDocument();
-      expect(closed).toHaveAccessibleDescription(/Telegram підтримує обидва варіанти\./);
+      expect(closed).toHaveAccessibleDescription(/в якому нема чого закривати\./);
     });
   });
 
