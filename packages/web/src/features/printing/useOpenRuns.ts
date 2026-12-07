@@ -99,10 +99,21 @@ export function useCurrentRun(): (printer: PrinterView) => PrintRun | undefined 
     (printer.state === 'awaiting_clear' ? waiting.get(printer.id) : undefined);
 }
 
-/** The bed's temperature and the target of a start, in whole degrees; null without a bed. */
+/**
+ * The bed's temperature and the target of a start, in whole degrees. A bed of several zones shows
+ * the zone that heats, or of those that heat the one furthest below its target, since the start
+ * waits for it. Null without a bed, and while no zone heats: a target of 0 is no heating.
+ */
 export function bedReading(printer: PrinterView): { now: number; target: number } | null {
-  const bed = printer.snapshot.heaters.find((heater) => heater.kind === 'bed');
-  if (bed === undefined) return null;
+  const heating = printer.snapshot.heaters.filter(
+    (heater) => heater.kind === 'bed' && heater.target > 0,
+  );
+  const left = (zone: { temperature: number; target: number }) => zone.target - zone.temperature;
+  const bed = heating.reduce<(typeof heating)[number] | null>(
+    (furthest, zone) => (furthest === null || left(zone) > left(furthest) ? zone : furthest),
+    null,
+  );
+  if (bed === null) return null;
   return { now: Math.round(bed.temperature), target: Math.round(bed.target) };
 }
 
