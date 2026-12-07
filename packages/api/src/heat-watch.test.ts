@@ -2,7 +2,7 @@ import type { RunOpening, SchedulerPlate } from '@plastic-barrel/core';
 import type { HeaterAction } from '@plastic-barrel/db';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { MoonrakerDispatcher } from './dispatcher.ts';
+import { KLIPPER_SETTLE_MS, type MoonrakerDispatcher } from './dispatcher.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -160,6 +160,8 @@ describe('HeatWatch (notifications plan R24)', () => {
     expect(await ended('Mittens away')).toMatchObject({ endReason: 'offline' });
     sim.setKlippy('ready');
     await until('Klipper ready', () => farm.t.farm.view(mittens)?.snapshot.klippy === 'ready');
+    // Klipper is back from a start: the farm holds its heat until it settles.
+    farm.t.clock.advance(KLIPPER_SETTLE_MS);
   });
 
   it('a rise not reached in three times preheatMin ends with gave_up', async () => {

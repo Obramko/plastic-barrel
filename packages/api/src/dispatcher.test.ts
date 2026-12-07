@@ -9,7 +9,7 @@ import {
 import { GCODE_KIND, MARKED_COPY_RECIPE } from '@plastic-barrel/db';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { type MoonrakerDispatcher, PrinterAwayError } from './dispatcher.ts';
+import { KLIPPER_SETTLE_MS, type MoonrakerDispatcher, PrinterAwayError } from './dispatcher.ts';
 import { fixture, type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
@@ -52,6 +52,8 @@ afterEach(async () => {
   if (farm.t.farm.view(luna)?.snapshot.klippy !== 'ready') {
     sim.setKlippy('ready');
     await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
+    // Klipper is back from a start: the farm holds its heat until it settles.
+    farm.t.clock.advance(KLIPPER_SETTLE_MS);
   }
   await farm.t.farm.clearPlates([luna], { userId: null, via: 'web' });
   await farm.t.farm.clearNeedsCheck([luna], { userId: null, via: 'web' });
@@ -173,6 +175,8 @@ describe('MoonrakerDispatcher', () => {
     await rejected;
     sim.setKlippy('ready');
     await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
+    // Klipper is back from a start: the farm holds its heat until it settles.
+    farm.t.clock.advance(KLIPPER_SETTLE_MS);
   });
 
   it('startPrint resolves once the simulator prints the recorded path', async () => {

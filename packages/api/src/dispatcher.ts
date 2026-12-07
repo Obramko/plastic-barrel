@@ -43,6 +43,14 @@ export class BedTargetChangedError extends Error {}
  */
 export const REHEAT_WATCH_MS = 120_000;
 
+/**
+ * How long the farm holds its heat after it saw a printer's Klipper start. Klipper runs each
+ * `[delayed_gcode]` of the config with an `initial_duration` that many seconds after it is ready, and
+ * some stock configs set a heater there: one two-zone bed switches its inner zone off 5 s in. A
+ * target the farm set before that is lost, so the farm sets its targets after it.
+ */
+export const KLIPPER_SETTLE_MS = 30_000;
+
 /** A nozzle the farm heated for a person on the way: what it set and what it found (R23, R24). */
 export interface PrepHeat {
   printerId: string;
@@ -97,10 +105,15 @@ export class MoonrakerDispatcher implements Dispatcher {
    * that nozzle at 0. A job that ends stops the watch, so a new print is never heated.
    */
   readonly #reheat = new Map<string, Array<{ heat: PrepHeat; until: number }>>();
+  /** Printers whose Klipper the farm saw away (starting, shut down, in error) while it reached them. */
+  readonly #klipperAway = new Set<string>();
+  /** When the farm saw a printer's Klipper come back ready, while its start settles (ms). */
+  readonly #readyAt = new Map<string, number>();
 
   constructor(deps: DispatcherDeps) {
     this.#deps = deps;
     deps.hooks.printerUpdated.tapPromise(TAP, async (view) => {
+      this.#followKlipper(view);
       for (const look of [...(this.#watchers.get(view.id) ?? [])]) look();
       const restarted = this.#offAfterRestart.get(view.id);
       if (restarted !== undefined && reachable(view)) {
@@ -147,6 +160,54 @@ export class MoonrakerDispatcher implements Dispatcher {
     if (targets.length === 0) return;
     this.#targets.set(view.id, new Map(targets));
     await this.#switchOff(view.id, true);
+  }
+
+  /**
+   * Until when the farm holds its heat on a printer whose Klipper it saw start (`KLIPPER_SETTLE_MS`);
+   * null when it holds none. A printer the farm finds ready when it connects counts as settled: the
+   * farm does not know when that Klipper started.
+   */
+  heatHeldUntil(printerId: string): Date | null {
+    const readyAt = this.#readyAt.get(printerId);
+    if (readyAt === undefined) return null;
+    const until = readyAt + KLIPPER_SETTLE_MS;
+    if (until <= this.#deps.clock.now().getTime()) {
+      this.#readyAt.delete(printerId);
+      return null;
+    }
+    return new Date(until);
+  }
+
+  /** Notes a Klipper that goes away and comes back ready while the farm reaches the printer. */
+  #followKlipper(view: PrinterView): void {
+    const { connection, klippy } = view.snapshot;
+    if (connection !== 'online' || klippy === null) return;
+    if (klippy !== 'ready') {
+      this.#klipperAway.add(view.id);
+      this.#readyAt.delete(view.id);
+    } else if (this.#klipperAway.delete(view.id)) {
+      this.#readyAt.set(view.id, this.#deps.clock.now().getTime());
+    }
+  }
+
+  /** Waits on the farm's timers while the farm holds its heat on the printer (`heatHeldUntil`). */
+  async #settled(printerId: string, signal: AbortSignal): Promise<void> {
+    for (let until = this.heatHeldUntil(printerId); until !== null; ) {
+      const ms = until.getTime() - this.#deps.clock.now().getTime();
+      await new Promise<void>((resolve, reject) => {
+        const onAbort = () => {
+          stop();
+          reject(signal.reason);
+        };
+        const stop = this.#deps.schedule.after(ms, () => {
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        });
+        if (signal.aborted) onAbort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      });
+      until = this.heatHeldUntil(printerId);
+    }
   }
 
   /** The bed targets the farm holds on a printer, for `readyForCommand`; null when it holds none. */
@@ -246,6 +307,8 @@ export class MoonrakerDispatcher implements Dispatcher {
     signal.throwIfAborted();
     const adapter = await this.#writer(printerId);
     const run = await this.#openRun(printerId);
+    // Right after a Klipper start, the printer's own start-up G-code may still set its heaters.
+    await this.#settled(printerId, signal);
     const view = this.#view(printerId);
     // Upload and power can take hours; the printer may have begun something of its own since. Heat
     // the farm set itself, as for a wait (`warm`), is no one else's.
@@ -275,11 +338,18 @@ export class MoonrakerDispatcher implements Dispatcher {
    * Heats the beds of a printer with no run to `bedTempC`, clamped to their limits, as the farm's
    * own heat: a cleared printer that waits for the rest of its visit (rethink spec 7.3a). The start
    * that follows heats on from it; `heatersOff` switches it off. Refused for a printer that is not
-   * idle or heats to targets other than the farm's.
+   * idle or heats to targets other than the farm's, and for one whose Klipper started a moment ago
+   * (`heatHeldUntil`): the wait asks again later.
    */
   async warm(printerId: string, bedTempC: number): Promise<void> {
     const adapter = await this.#writer(printerId);
     const view = this.#view(printerId);
+    const held = this.heatHeldUntil(printerId);
+    if (held !== null) {
+      throw new StartRefused(
+        `${view.name} settles after a Klipper start until ${held.toISOString()}`,
+      );
+    }
     if (!readyForCommand(view, this.#targets.get(printerId) ?? null)) {
       throw new StartRefused(`${view.name} is not ready`);
     }

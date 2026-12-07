@@ -40,6 +40,16 @@ bed, and **Heating the bed**. From that moment its tile, its row in the table an
 walk-through show the new plate's picture and name, although the printer itself reports the file it
 printed before until the new print runs.
 
+**Heating the bed 48/60 °C** gives the bed's temperature and the target it heats to. A bed with two
+heating zones shows the zone that heats; when both heat, it shows the one further from its target,
+since the start waits for that one.
+
+Right after Klipper starts, for example after **Restart firmware**, the farm waits half a minute before
+it heats the bed. Some printers set a heater themselves a few seconds after Klipper is ready: one
+stock config switches the inner zone of a two-zone bed off 5 seconds in, and a target set before that
+would be lost. Meanwhile a start shows the step before **Heating the bed**, and a printer that waits
+for the rest of a visit warms its bed within a minute after that.
+
 On a kiosk, **On the farm now** counts the printers whose start has begun but whose bed does not heat
 yet under **Waiting to start**. The chat bot's `/status` counts them the same way.
 
