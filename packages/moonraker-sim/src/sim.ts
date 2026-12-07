@@ -667,6 +667,11 @@ export class MoonrakerSim {
   readonly startPrintPreparations: Array<'full' | 'skipped'> = [];
   /** When a delayed G-code of the loaded config runs `PRINT_PREPARE_CLEAR`, on the sim's clock. */
   #forgetPreparationAtS: number | null = null;
+  /**
+   * The config's `[delayed_gcode]` sections with an `initial_duration`, armed when Klipper came back
+   * from a restart: when each runs on the sim's clock and its lines.
+   */
+  #startupGcode: Array<{ atS: number; lines: string[] }> = [];
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -812,6 +817,7 @@ export class MoonrakerSim {
     if (Object.keys(patch).length > 0) this.#applyStatus(patch);
     this.#advanceJob(seconds);
     this.#advanceRestart(seconds);
+    this.#runStartupGcode();
     if (this.#forgetPreparationAtS !== null && this.#clockS >= this.#forgetPreparationAtS) {
       this.#forgetPreparationAtS = null;
       if (this.#objects[START_PRINT] !== undefined) {
@@ -943,6 +949,7 @@ export class MoonrakerSim {
       this.setStatus({ screws_tilt_adjust: { results: {} } });
     }
     this.#restart = { firmware, elapsedS: 0 };
+    this.#startupGcode = [];
   }
 
   /** Restarts Klipper as `RESTART` does; `tick` brings it back, with the config files read again. */
@@ -967,6 +974,35 @@ export class MoonrakerSim {
     }
     this.#loadFarmConfig();
     this.setKlippy('ready');
+    this.#armStartupGcode();
+  }
+
+  /**
+   * Arms every `[delayed_gcode]` of the loaded config that has an `initial_duration`, as Klipper does
+   * once it is ready: it runs that many seconds later. One without it waits for
+   * `UPDATE_DELAYED_GCODE` and is not armed.
+   */
+  #armStartupGcode(): void {
+    const config = (this.#objects.configfile as { config: RawConfig }).config;
+    this.#startupGcode = Object.entries(config)
+      .filter(
+        ([name, options]) =>
+          name.startsWith('delayed_gcode ') && Number(options.initial_duration ?? 0) > 0,
+      )
+      .map(([, options]) => ({
+        atS: this.#clockS + Number(options.initial_duration),
+        lines: (options.gcode ?? '').split('\n').filter((line) => line.trim() !== ''),
+      }));
+  }
+
+  /** Runs the startup delayed G-codes whose time has come, in the order of their times. */
+  #runStartupGcode(): void {
+    const due = this.#startupGcode
+      .filter((timer) => timer.atS <= this.#clockS)
+      .sort((a, b) => a.atS - b.atS);
+    if (due.length === 0) return;
+    this.#startupGcode = this.#startupGcode.filter((timer) => timer.atS > this.#clockS);
+    for (const timer of due) for (const line of timer.lines) this.#runLine(line);
   }
 
   /**
@@ -2286,6 +2322,8 @@ export class MoonrakerSim {
       this.#excludeObject(line.trim());
       return;
     }
+    // A dwell: the sim's time moves only with `tick`.
+    if (command === 'G4') return;
     if (command === 'SET_HEATER_TEMPERATURE') {
       this.#setHeater(args.HEATER ?? '', Number(args.TARGET));
       return;

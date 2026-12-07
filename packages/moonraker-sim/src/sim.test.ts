@@ -359,6 +359,35 @@ describe('MoonrakerSim', () => {
     },
   );
 
+  it('runs a delayed G-code of the config its initial_duration after Klipper is back', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setKlipperSections({
+      'delayed_gcode bed_off_at_start': {
+        initial_duration: '5.0',
+        gcode:
+          '\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=1\nG4 P2000\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
+      },
+      'delayed_gcode later_by_hand': { gcode: '\nSET_HEATER_TEMPERATURE HEATER=extruder TARGET=1' },
+    });
+    sim.setStatus({ extruder: { target: 0 } });
+    await client.call('printer.firmware_restart');
+    sim.tick(7);
+    await client.call('printer.gcode.script', {
+      script: 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=70',
+    });
+    sim.tick(4);
+    const bed = async () =>
+      (await client.call('printer.objects.query', { objects: { heater_bed: ['target'] } })).result;
+    expect(await bed()).toMatchObject({ status: { heater_bed: { target: 70 } } });
+    sim.tick(1);
+    expect(await bed()).toMatchObject({ status: { heater_bed: { target: 0 } } });
+    const extruder = await client.call('printer.objects.query', {
+      objects: { extruder: ['target'] },
+    });
+    expect(extruder.result).toMatchObject({ status: { extruder: { target: 0 } } });
+  });
+
   it('an emergency stop during a restart keeps Klipper shut down', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
