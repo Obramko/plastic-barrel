@@ -24687,7 +24687,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The stretches during which someone is at a location between `from` and `to` (the next 48 hours by default; at most 14 days), earliest first: the staffed hours (`userId` null) and each person who can clear plates, from their weekly schedule, date exceptions and the changes announced so far. A stretch that reaches into the span is shown whole. Stretches of different people may overlap. */
+        /** @description The stretches during which someone is at a location between `from` and `to` (the next 48 hours by default; at most 14 days), earliest first: the staffed hours (`userId` null) and each person who can clear plates, from their weekly schedule, date exceptions and the changes announced so far. A stretch that reaches into the span is shown whole, with `dayEnd`, when its owner leaves that day. Stretches of different people may overlap. */
         get: {
             parameters: {
                 query: {
@@ -24716,6 +24716,11 @@ export interface paths {
                             from: string;
                             /** Format: date-time */
                             to: string;
+                            /**
+                             * Format: date-time
+                             * @description When the owner leaves that day: the end of their last stretch that starts on the same local date at the location, so a day cut by a break ends where its second half does. For the staffed hours, the end of the working hours that day.
+                             */
+                            dayEnd: string;
                         }[];
                     };
                 };

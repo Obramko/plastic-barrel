@@ -140,6 +140,7 @@ describe('saying someone else’s presence', () => {
       username: 'mittens',
       from: '2026-10-26T00:00:00.000Z',
       to: '2026-10-26T12:00:00.000Z',
+      dayEnd: '2026-10-26T12:00:00.000Z',
     });
   });
 });

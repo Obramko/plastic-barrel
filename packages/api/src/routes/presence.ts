@@ -37,6 +37,18 @@ const StretchSchema = Type.Object({
   to: DateTime,
 });
 
+const DayStretchSchema = Type.Object({
+  ...StretchSchema.properties,
+  dayEnd: Type.Unsafe<Date>({
+    type: 'string',
+    format: 'date-time',
+    description:
+      'When the owner leaves that day: the end of their last stretch that starts on the same ' +
+      'local date at the location, so a day cut by a break ends where its second half does. For ' +
+      'the staffed hours, the end of the working hours that day.',
+  }),
+});
+
 const Kind = Type.Union(
   [
     Type.Literal('stay_until'),
@@ -262,9 +274,10 @@ export function presenceRoutes(
           '48 hours by default; at most 14 days), earliest first: the staffed hours (`userId` ' +
           'null) and each person who can clear plates, from their weekly schedule, date ' +
           'exceptions and the changes announced so far. A stretch that reaches into the span is ' +
-          'shown whole. Stretches of different people may overlap.',
+          'shown whole, with `dayEnd`, when its owner leaves that day. Stretches of different ' +
+          'people may overlap.',
         querystring: SpanQuery,
-        response: { 200: Type.Array(StretchSchema), 400: ErrorBody, 404: ErrorBody },
+        response: { 200: Type.Array(DayStretchSchema), 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {

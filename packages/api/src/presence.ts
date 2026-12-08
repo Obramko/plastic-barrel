@@ -9,6 +9,7 @@ import {
   type Presence,
   type PresenceChange,
   presenceWithBreaks,
+  withDayEnds,
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
@@ -61,20 +62,26 @@ export async function presenceAt(
   location: Location,
   from: Date,
   to: Date,
-): Promise<PresenceStretch[]> {
+): Promise<DayStretch[]> {
   return (await presenceAndBreaksAt(deps, location, from, to)).stretches;
+}
+
+/** A stretch with when its owner leaves that day, past any break (`withDayEnds`). */
+export interface DayStretch extends PresenceStretch {
+  dayEnd: Date;
 }
 
 /**
  * The stretches of `presenceAt` and the breaks that cut them (scheduler spec 4.1b). A break has the
- * same shape as a stretch: the span the person is away and comes back.
+ * same shape as a stretch: the span the person is away and comes back. Each stretch knows the end
+ * of its owner's day, worked out before the span cuts off the stretches outside it.
  */
 export async function presenceAndBreaksAt(
   deps: PresenceDeps,
   location: Location,
   from: Date,
   to: Date,
-): Promise<{ stretches: PresenceStretch[]; breaks: PresenceStretch[] }> {
+): Promise<{ stretches: DayStretch[]; breaks: PresenceStretch[] }> {
   const now = deps.clock.now();
   const farm = effectiveSettings(await deps.settings.farm(), {});
   const zone = zoneOf(location, farm.timeZone);
@@ -126,21 +133,24 @@ export async function presenceAndBreaksAt(
     now,
   );
   const names = new Map(users.map((user) => [user.id, user.username]));
-  const named = (
-    spans: Array<{ userId: string | null; from: Date; to: Date; latestEnd?: Date }>,
-  ): PresenceStretch[] =>
-    spans
-      .filter((p) => p.to > from && p.from < to)
-      .map((p) => ({
-        userId: p.userId,
-        username: p.userId === null ? null : (names.get(p.userId) ?? null),
-        from: p.from,
-        to: p.to,
-        ...(p.latestEnd === undefined ? {} : { latestEnd: p.latestEnd }),
-      }));
+  const inSpan = (p: { from: Date; to: Date }) => p.to > from && p.from < to;
+  const named = (p: {
+    userId: string | null;
+    from: Date;
+    to: Date;
+    latestEnd?: Date;
+  }): PresenceStretch => ({
+    userId: p.userId,
+    username: p.userId === null ? null : (names.get(p.userId) ?? null),
+    from: p.from,
+    to: p.to,
+    ...(p.latestEnd === undefined ? {} : { latestEnd: p.latestEnd }),
+  });
   return {
-    stretches: named(presence),
-    breaks: named(breaks),
+    stretches: withDayEnds(presence, zone)
+      .filter(inSpan)
+      .map((p) => ({ ...named(p), dayEnd: p.dayEnd })),
+    breaks: breaks.filter(inSpan).map(named),
   };
 }
 

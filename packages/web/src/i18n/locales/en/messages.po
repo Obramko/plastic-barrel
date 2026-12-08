@@ -2132,6 +2132,10 @@ msgstr "<0>{made}</0> made"
 msgid "<0>{made}</0> made here"
 msgstr "<0>{made}</0> made here"
 
+#: src/features/farm/NextVisit.tsx
+msgid "<0>{name}</0> <1>until <2/></1>"
+msgstr "<0>{name}</0> <1>until <2/></1>"
+
 #: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing"
 msgstr "<0>{printing}</0> printing"
@@ -13283,8 +13287,8 @@ msgid "On printers:"
 msgstr "On printers:"
 
 #: src/features/farm/NextVisit.tsx
-msgid "On shift: <0>{names}</0>"
-msgstr "On shift: <0>{names}</0>"
+msgid "On shift:"
+msgstr "On shift:"
 
 #. placeholder {0}: numbersText(group.numbers)
 #: src/features/files/LinkFileDialog.tsx
@@ -22649,6 +22653,10 @@ msgstr "Working hours {staffed}"
 #: src/features/calendar/DayList.tsx
 msgid "Working hours on this day"
 msgstr "Working hours on this day"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Working hours until <0/>"
+msgstr "Working hours until <0/>"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "Working hours, schedules and visits of this location run on this clock."

@@ -62,10 +62,14 @@ The big line says when to go:
 - **Go now**: something is ready, and you can go.
 - **Time to go**: the manager calls you. Printers are waiting, or will wait if nobody comes.
 
-Under it, **On shift** names the people who are at the farm now, and a list says which printers to
-visit, in the order they are ready, with what to do at each: **Clear the plate**, **Change the spool**,
-**Check the printer** or **See why it paused**. The time beside each printer says when it is ready, or
-how long it has waited.
+Under it, **On shift** names the people who are at the farm at the time of the visit, each with the time
+they leave that day, such as **socks until 18:00**. A lunch break does not end anyone's day: the time is
+when they leave after it. When the location has working hours and nobody on shift stays as long, the
+next line says when those hours end, such as **Working hours until 20:00**.
+
+A list says which printers to visit, in the order they are ready, with what to do at each: **Clear the
+plate**, **Change the spool**, **Check the printer** or **See why it paused**. The time beside each
+printer says when it is ready, or how long it has waited.
 
 Further down you may see:
 

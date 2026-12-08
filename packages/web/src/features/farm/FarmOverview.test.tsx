@@ -701,6 +701,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
       username: name,
       from,
       to,
+      dayEnd: to,
     });
     openFarm(
       serve(operator, [luna], {
@@ -720,8 +721,80 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
       }),
     );
     const header = await visitHeader();
-    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom and Duchess'));
+    await waitFor(() =>
+      expect(header).toHaveTextContent('On shift: Tom until 01:13, Duchess until 01:13'),
+    );
     expect(header).not.toHaveTextContent('Bagheera');
+    // Both stay as long as the working hours, so those go unsaid.
+    expect(header).not.toHaveTextContent('Working hours');
+  });
+
+  it('says until when each person is there, the end of the day past a break', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+        presence: [
+          // Tom's day goes on after a break, until 02:13.
+          { userId: 'tom', username: 'Tom', from: ago(60), to: at(60), dayEnd: at(150) },
+          { userId: 'duchess', username: 'Duchess', from: at(30), to: at(90), dayEnd: at(90) },
+          { userId: null, username: null, from: ago(60), to: at(120), dayEnd: at(120) },
+          { userId: 'tom', username: 'Tom', from: at(80), to: at(150), dayEnd: at(150) },
+        ],
+        breaks: [{ userId: 'tom', username: 'Tom', from: at(60), to: at(80) }],
+      }),
+    );
+    const header = await visitHeader();
+    // Whoever leaves first comes first; Tom stays past the working hours, which go unsaid.
+    await waitFor(() =>
+      expect(header).toHaveTextContent('On shift: Duchess until 01:13, Tom until 02:13'),
+    );
+    expect(header).not.toHaveTextContent('Working hours');
+  });
+
+  it('says when the working hours end when nobody on shift stays that long', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+        presence: [
+          { userId: null, username: null, from: ago(60), to: at(60), dayEnd: at(120) },
+          { userId: 'tom', username: 'Tom', from: ago(60), to: at(90), dayEnd: at(90) },
+          { userId: null, username: null, from: at(80), to: at(120), dayEnd: at(120) },
+        ],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom until 01:13'));
+    expect(header).toHaveTextContent('Working hours until 01:43');
+  });
+
+  it('says when the working hours end when nobody is named at the visit', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+        presence: [{ userId: null, username: null, from: ago(60), to: at(120), dayEnd: at(120) }],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Working hours until 01:43'));
+    expect(header).not.toHaveTextContent('On shift');
   });
 
   it('says nothing of the shift when nobody is there at the visit', async () => {
@@ -908,16 +981,19 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           },
         }),
         presence: [
-          { userId: 'tom', username: 'Tom', from: ago(60), to: at(90) },
-          { userId: 'duchess', username: 'Duchess', from: ago(60), to: at(20) },
-          { userId: 'duchess', username: 'Duchess', from: at(60), to: at(90) },
+          { userId: 'tom', username: 'Tom', from: ago(60), to: at(70), dayEnd: at(70) },
+          { userId: 'duchess', username: 'Duchess', from: ago(60), to: at(20), dayEnd: at(90) },
+          { userId: null, username: null, from: ago(60), to: at(80), dayEnd: at(80) },
+          { userId: 'duchess', username: 'Duchess', from: at(60), to: at(90), dayEnd: at(90) },
         ],
         breaks: [{ userId: 'duchess', username: 'Duchess', from: at(20), to: at(60) }],
       }),
     );
     const header = await visitHeader();
-    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom'));
+    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom until 00:53'));
     expect(header).toHaveTextContent('On a break until 00:43: Duchess');
+    // Duchess comes back from her break and stays past the working hours.
+    expect(header).not.toHaveTextContent('Working hours');
   });
 
   it('names only the time of the next presence when it is the staffed hours', async () => {

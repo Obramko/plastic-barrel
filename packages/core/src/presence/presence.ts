@@ -409,6 +409,25 @@ export function onShift(
 }
 
 /**
+ * Each stretch with when its owner leaves that day: the latest end among the owner's stretches that
+ * start on the same local date in `zone`. A day cut by a break is two stretches, so both give the
+ * end of the second; a stretch past midnight belongs to the day it starts on. The staffed hours
+ * (`userId` null) are an owner of their own.
+ */
+export function withDayEnds<T extends { userId: string | null; from: Date; to: Date }>(
+  stretches: readonly T[],
+  zone: string,
+): Array<T & { dayEnd: Date }> {
+  const keyOf = (p: T) => `${p.userId ?? ''}|${localDate(p.from, zone)}`;
+  const ends = new Map<string, number>();
+  for (const p of stretches) {
+    const key = keyOf(p);
+    ends.set(key, Math.max(ends.get(key) ?? 0, p.to.getTime()));
+  }
+  return stretches.map((p) => ({ ...p, dayEnd: new Date(ends.get(keyOf(p)) ?? p.to.getTime()) }));
+}
+
+/**
  * Whether the location has any schedule to go on (H5): staffed hours, a person's weekly schedule,
  * an exception or an announced change. Without any, its schedule is unknown: no visits.
  */
