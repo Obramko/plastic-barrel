@@ -8,6 +8,7 @@ import {
   presenceFor,
   presenceWithBreaks,
   type ScheduleInput,
+  withDayEnds,
 } from './presence.ts';
 
 const ZONE = 'Europe/Paris';
@@ -1081,6 +1082,50 @@ describe('working hours where someone may be there (location hours mode spec 2)'
     expect(friday).toEqual([
       `hours ${show(at('09:00'))} ${show(at('20:00'))}`,
       `murka ${show(at('10:00'))} ${show(at('16:00'))}`,
+    ]);
+  });
+});
+
+describe('withDayEnds (dashboard shift ends)', () => {
+  const ends = (presence: Presence[]) =>
+    withDayEnds(presence, ZONE).map(
+      (p) => `${p.userId ?? 'hours'} ${show(p.from)} until ${show(p.dayEnd)}`,
+    );
+
+  it('gives every stretch of a day the end of the last one, past a break', () => {
+    const lunch = [
+      stretch('luna', at('09:00'), at('12:40')),
+      stretch('luna', at('13:40'), at('17:00')),
+    ];
+    expect(ends(lunch)).toEqual([
+      `luna ${show(at('09:00'))} until ${show(at('17:00'))}`,
+      `luna ${show(at('13:40'))} until ${show(at('17:00'))}`,
+    ]);
+  });
+
+  it('keeps people, the working hours and days apart', () => {
+    const presence = [
+      stretch(null, at('08:00'), at('20:00')),
+      stretch('luna', at('09:00'), at('13:00')),
+      stretch('tom', at('10:00'), at('22:00')),
+      stretch('luna', at('09:00', '2026-11-07'), at('18:00', '2026-11-07')),
+    ];
+    expect(ends(presence)).toEqual([
+      `hours ${show(at('08:00'))} until ${show(at('20:00'))}`,
+      `luna ${show(at('09:00'))} until ${show(at('13:00'))}`,
+      `tom ${show(at('10:00'))} until ${show(at('22:00'))}`,
+      `luna ${show(at('09:00', '2026-11-07'))} until ${show(at('18:00', '2026-11-07'))}`,
+    ]);
+  });
+
+  it('counts a stretch past midnight with the day it starts on', () => {
+    const night = [
+      stretch('luna', at('20:00'), at('02:00', '2026-11-07')),
+      stretch('luna', at('09:00', '2026-11-07'), at('12:00', '2026-11-07')),
+    ];
+    expect(ends(night)).toEqual([
+      `luna ${show(at('20:00'))} until ${show(at('02:00', '2026-11-07'))}`,
+      `luna ${show(at('09:00', '2026-11-07'))} until ${show(at('12:00', '2026-11-07'))}`,
     ]);
   });
 });

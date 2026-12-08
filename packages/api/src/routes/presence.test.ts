@@ -82,12 +82,14 @@ describe('GET /api/presence', () => {
         username: null,
         from: '2026-10-26T07:00:00.000Z',
         to: '2026-10-26T19:00:00.000Z',
+        dayEnd: '2026-10-26T19:00:00.000Z',
       },
       {
         userId: tigerId,
         username: 'tiger',
         from: '2026-10-26T08:00:00.000Z',
         to: '2026-10-26T16:00:00.000Z',
+        dayEnd: '2026-10-26T16:00:00.000Z',
       },
     ]);
   });
@@ -104,6 +106,7 @@ describe('GET /api/presence', () => {
         username: 'nala',
         from: '2026-10-26T08:00:00.000Z',
         to: '2026-10-26T16:00:00.000Z',
+        dayEnd: '2026-10-26T16:00:00.000Z',
       },
     ]);
     await t.schedules.setPersonSchedule(nalaId, annexId, [], t.clock.now());
@@ -140,6 +143,34 @@ describe('GET /api/presence', () => {
     expect(response.json().map((p: { userId: string | null }) => p.userId)).toEqual([null]);
     const [exception] = await t.schedules.exceptions(farmId, '2026-10-26', '2026-10-26');
     await t.schedules.removeException(exception?.id ?? '');
+  });
+});
+
+describe('GET /api/presence dayEnd', () => {
+  it('gives both halves of a day cut by a break the end of the second', async () => {
+    const lunch = [{ days: [1 as const], from: '12:40', to: '13:40' }];
+    await t.schedules.setPersonSchedule(tigerId, farmId, monday, t.clock.now(), lunch);
+    const response = await get(socks, `locationId=${farmId}&${day}`);
+    const tiger = response.json().filter((p: { userId: string | null }) => p.userId === tigerId);
+    expect(tiger).toEqual([
+      expect.objectContaining({
+        to: '2026-10-26T11:40:00.000Z',
+        dayEnd: '2026-10-26T16:00:00.000Z',
+      }),
+      expect.objectContaining({
+        from: '2026-10-26T12:40:00.000Z',
+        dayEnd: '2026-10-26T16:00:00.000Z',
+      }),
+    ]);
+    // A span that ends before the second half still knows when the day ends.
+    const morning = await get(
+      socks,
+      `locationId=${farmId}&from=2026-10-26T08:00:00Z&to=2026-10-26T09:00:00Z`,
+    );
+    expect(
+      morning.json().find((p: { userId: string | null }) => p.userId === tigerId)?.dayEnd,
+    ).toBe('2026-10-26T16:00:00.000Z');
+    await t.schedules.setPersonSchedule(tigerId, farmId, monday, t.clock.now(), []);
   });
 });
 

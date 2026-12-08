@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useId, useState } from 'react';
+import { Fragment, type ReactNode, useId, useState } from 'react';
 import {
   errorMessage,
   type LocationVisit,
@@ -25,7 +25,9 @@ import { QuickChange } from '../schedule/QuickChange.tsx';
 import { attentionList, type SightBatch, sightBatches } from './attention.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
-type Stretch = { username: string | null; from: string; to: string };
+type Stretch = { userId: string | null; username: string | null; from: string; to: string };
+/** A stretch of `GET /api/presence`, with when its owner leaves that day. */
+type DayStretch = Stretch & { dayEnd: string };
 
 /** A day short of the 14 days `GET /api/presence` allows, so a clock running fast stays inside. */
 const PRESENCE_AHEAD_MS = 13 * 24 * 3_600_000;
@@ -34,7 +36,7 @@ const PRESENCE_AHEAD_MS = 13 * 24 * 3_600_000;
  * Who is at a location from now on, far enough ahead to see past a weekend off. The key starts like
  * the one of the quick changes, so what refreshes those refreshes this.
  */
-function usePresenceAhead(locationId: string, now: Date): Stretch[] {
+function usePresenceAhead(locationId: string, now: Date): DayStretch[] {
   const api = useApi();
   const presence = useQuery({
     queryKey: ['presence', locationId, 'ahead'],
@@ -126,6 +128,38 @@ function covers(stretch: Stretch, at: Date): boolean {
 function peopleAt(stretches: Stretch[], at: Date): string[] {
   const names = stretches.filter((stretch) => covers(stretch, at)).map((s) => s.username);
   return [...new Set(names.filter((name) => name !== null))];
+}
+
+/**
+ * The people on shift at `at` with when each leaves that day (past a break), whoever leaves first
+ * first; and when the working hours end that day, unless someone stays as long: a person on shift,
+ * or one on a break at `at` whose day goes on after it.
+ */
+function shiftEnds(
+  stretches: DayStretch[],
+  breaks: Stretch[],
+  at: Date,
+): { people: Array<{ name: string; until: Date }>; hoursUntil: Date | null } {
+  const until = new Map<string, number>();
+  for (const stretch of stretches) {
+    if (stretch.username === null || !covers(stretch, at)) continue;
+    const end = Date.parse(stretch.dayEnd);
+    until.set(stretch.username, Math.max(until.get(stretch.username) ?? end, end));
+  }
+  const people = [...until]
+    .map(([name, end]) => ({ name, until: new Date(end) }))
+    .sort((a, b) => a.until.getTime() - b.until.getTime());
+  const hours = stretches.find((stretch) => stretch.userId === null && covers(stretch, at));
+  if (hours === undefined) return { people, hoursUntil: null };
+  const back = breaks
+    .filter((one) => one.userId !== null && covers(one, at) && Date.parse(one.to) > at.getTime())
+    .flatMap((one) =>
+      stretches.filter((s) => s.userId === one.userId && s.from === one.to).map((s) => s.dayEnd),
+    )
+    .map((end) => Date.parse(end));
+  const reach = [...people.map((person) => person.until.getTime()), ...back];
+  const end = Date.parse(hours.dayEnd);
+  return { people, hoursUntil: reach.some((one) => one >= end) ? null : new Date(end) };
 }
 
 /** A clock time, after its day when it is most of a day away. */
@@ -244,20 +278,37 @@ function WalkList({
 }
 
 /**
- * Who is on shift at the visit, from the location's presence, and who is on a break then; nothing
- * when nobody is either.
+ * Who is on shift at the visit and until when each is there that day, from the location's presence;
+ * when the working hours end, unless someone stays as long; and who is on a break then. Nothing when
+ * there is none of these.
  */
 function OnShift({ locationId, at, now }: { locationId: string; at: Date; now: Date }) {
-  const time = useTimeText();
   const stretches = usePresenceAhead(locationId, now);
   const breaks = useBreaksAhead(locationId, now);
-  const names = time.names(peopleAt(stretches, at));
+  const { people, hoursUntil } = shiftEnds(stretches, breaks, at);
   return (
     <>
-      {names !== '' && (
+      {people.length > 0 && (
+        <p className="m-0 break-words text-meta text-muted">
+          <Trans>On shift:</Trans>{' '}
+          {people.map(({ name, until }, index) => (
+            <Fragment key={name}>
+              {index > 0 && ', '}
+              {/* A long name wraps; its time stays with "until". */}
+              <Trans>
+                <span className="text-text">{name}</span>{' '}
+                <span className="whitespace-nowrap">
+                  until <Moment at={until} now={now} className="text-text" />
+                </span>
+              </Trans>
+            </Fragment>
+          ))}
+        </p>
+      )}
+      {hoursUntil !== null && (
         <p className="m-0 text-meta text-muted">
           <Trans>
-            On shift: <span className="text-text">{names}</span>
+            Working hours until <Moment at={hoursUntil} now={now} className="text-text" />
           </Trans>
         </p>
       )}
