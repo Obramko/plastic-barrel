@@ -1,10 +1,13 @@
 import { BED_PROFILE } from './bed-level.ts';
 
 /**
- * The command a controlled measurement sends to probe the bed (bed level spec 5.4). `PROFILE` keeps
- * Klipper from storing the result as `default` and replacing the user's own profile.
+ * The command a controlled measurement sends to probe the bed (bed level spec 5.4). `ADAPTIVE=1`
+ * over the one object the farm defines across the whole mesh area probes all of it and saves the
+ * mesh into no profile, so Klipper has nothing for `SAVE_CONFIG`. Where Klipper saves it all the
+ * same (no `[exclude_object]`, a round bed), `PROFILE` keeps it from storing the result as
+ * `default` and replacing the user's own profile.
  */
-export const DEFAULT_MEASUREMENT_COMMAND = `BED_MESH_CALIBRATE PROFILE=${BED_PROFILE}`;
+export const DEFAULT_MEASUREMENT_COMMAND = `BED_MESH_CALIBRATE PROFILE=${BED_PROFILE} ADAPTIVE=1`;
 
 export type MeasurementCommandProblem =
   | 'empty'

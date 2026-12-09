@@ -151,25 +151,28 @@ interface DefinedObject {
  */
 function definedObjects(bytes: Uint8Array | null): DefinedObject[] {
   if (bytes === null) return [];
-  const objects: DefinedObject[] = [];
-  for (const raw of Buffer.from(bytes).toString('latin1').split('\n')) {
-    const line = raw.trim();
-    const name = objectNameOf(line, 'EXCLUDE_OBJECT_DEFINE');
-    if (name === null) continue;
-    const object: DefinedObject = { name: name.toUpperCase() };
-    const center = /\bCENTER=(-?[\d.]+),(-?[\d.]+)/.exec(line);
-    if (center !== null) object.center = [Number(center[1]), Number(center[2])];
-    const polygon = /\bPOLYGON=(\[.*\])/.exec(line);
-    if (polygon?.[1] !== undefined) {
-      try {
-        object.polygon = JSON.parse(polygon[1]) as Array<[number, number]>;
-      } catch {
-        // Klipper refuses such a line; the simulator keeps the object without its outline.
-      }
+  return Buffer.from(bytes)
+    .toString('latin1')
+    .split('\n')
+    .flatMap((raw) => definedObject(raw.trim()) ?? []);
+}
+
+/** The object one `EXCLUDE_OBJECT_DEFINE NAME=…` line defines; null for another line. */
+function definedObject(line: string): DefinedObject | null {
+  const name = objectNameOf(line, 'EXCLUDE_OBJECT_DEFINE');
+  if (name === null) return null;
+  const object: DefinedObject = { name: name.toUpperCase() };
+  const center = /\bCENTER=(-?[\d.]+),(-?[\d.]+)/.exec(line);
+  if (center !== null) object.center = [Number(center[1]), Number(center[2])];
+  const polygon = /\bPOLYGON=(\[.*\])/.exec(line);
+  if (polygon?.[1] !== undefined) {
+    try {
+      object.polygon = JSON.parse(polygon[1]) as Array<[number, number]>;
+    } catch {
+      // Klipper refuses such a line; the simulator keeps the object without its outline.
     }
-    objects.push(object);
   }
-  return objects;
+  return object;
 }
 
 /** The `NAME=` of a command line such as `EXCLUDE_OBJECT NAME="feather clip A"`; null for another command. */
@@ -539,6 +542,7 @@ function defaultObjects(): ObjectState {
         'temperature_sensor mcu_temp': { sensor_type: 'temperature_mcu' },
         'tmc2209 stepper_x': { run_current: 0.8 },
         [FILAMENT_SENSOR]: { switch_pin: '^PG12', pause_on_runout: true },
+        bed_mesh: { mesh_min: [...MESH_MIN], mesh_max: [...MESH_MAX], probe_count: [3, 3] },
       },
     },
   };
@@ -653,8 +657,23 @@ export class MoonrakerSim {
   #nextProbe: MeshMatrix | null = null;
   /** The message the next `BED_MESH_CALIBRATE` fails with; null measures. */
   #probeFailure: string | null = null;
-  /** Mesh profiles measured since the last `SAVE_CONFIG`, which it would write. */
-  readonly #unsavedProfiles = new Set<string>();
+  /** Numbers the adaptive meshes, which Klipper names `adaptive-<hex>`. */
+  #adaptiveMeshes = 0xa1;
+  /**
+   * The sections of the `SAVE_CONFIG` block as Klipper's configfile holds them: those printer.cfg
+   * had when Klipper started and those set since. `SAVE_CONFIG` writes them.
+   */
+  #autosave = new Set<string>(['bed_mesh default']);
+  /**
+   * What `save_config_pending_items` reports: per section the options set since Klipper started,
+   * or null for a section marked for removal. Klipper never takes an item back by itself.
+   */
+  #pending: Record<string, Record<string, string> | null> = {};
+  /** What printer.cfg holds, read again when Klipper restarts. */
+  #saved: { autosave: Set<string>; profiles: Record<string, unknown> } = {
+    autosave: new Set(this.#autosave),
+    profiles: structuredClone(this.#objects.bed_mesh?.profiles as Record<string, unknown>),
+  };
   /** The G-code states `SAVE_GCODE_STATE` saved, by name. */
   #savedGcodeStates = new Map<string, boolean>();
   /** Every line that ran a macro of the printer, with its parameters, in order. */
@@ -950,6 +969,49 @@ export class MoonrakerSim {
     }
     this.#restart = { firmware, elapsedS: 0 };
     this.#startupGcode = [];
+    // Klipper reads printer.cfg again: what it held for SAVE_CONFIG is gone.
+    const saved = this.#saved;
+    this.#autosave = new Set(saved.autosave);
+    if (this.#objects.bed_mesh !== undefined) {
+      this.#updateBedMesh({ profiles: structuredClone(saved.profiles) });
+    }
+    this.#setPending({}, false);
+  }
+
+  /**
+   * Sets options of a section for `SAVE_CONFIG`, as `ConfigAutoSave.set` in Klipper's
+   * `klippy/configfile.py` does: the section joins the block and the options its pending item.
+   */
+  #configSet(section: string, options: Record<string, string>): void {
+    this.#autosave.add(section);
+    this.#setPending(
+      { ...this.#pending, [section]: { ...this.#pending[section], ...options } },
+      true,
+    );
+  }
+
+  /**
+   * Removes a section, as `ConfigAutoSave.remove_section` in `klippy/configfile.py` does. A section
+   * of the block, even one set since Klipper started, stays pending as null, for `SAVE_CONFIG` to
+   * drop; one only pending is forgotten; anything else changes nothing. The flag never clears.
+   */
+  #configRemove(section: string): void {
+    if (this.#autosave.delete(section)) {
+      this.#setPending({ ...this.#pending, [section]: null }, true);
+    } else if (this.#pending[section] != null) {
+      const { [section]: _, ...rest } = this.#pending;
+      this.#setPending(rest, true);
+    }
+  }
+
+  #setPending(items: Record<string, Record<string, string> | null>, pending: boolean): void {
+    this.#pending = items;
+    this.#applyStatus({
+      configfile: {
+        save_config_pending: pending,
+        save_config_pending_items: structuredClone(items),
+      },
+    });
   }
 
   /** Restarts Klipper as `RESTART` does; `tick` brings it back, with the config files read again. */
@@ -1318,12 +1380,8 @@ export class MoonrakerSim {
 
   /** Klipper holds a change to its configuration that `SAVE_CONFIG` would write, as after a calibration. */
   setSavePending(pending: boolean): void {
-    this.#applyStatus({
-      configfile: {
-        save_config_pending: pending,
-        save_config_pending_items: pending ? { probe: { z_offset: '1.950' } } : {},
-      },
-    });
+    if (pending) this.#configSet('probe', { z_offset: '1.950' });
+    else this.#setPending({}, false);
   }
 
   /** A paused job goes on, as Resume on the printer's screen does. */
@@ -1404,20 +1462,26 @@ export class MoonrakerSim {
   /** Removes the `bed_mesh` object, as on a printer without bed mesh compensation. */
   withoutBedMesh(): void {
     this.#removeObject('bed_mesh');
+    delete (this.#objects.configfile as { settings: Record<string, unknown> }).settings.bed_mesh;
     this.#meshOnPrintStart = null;
   }
 
-  /** Saves a mesh as a profile (`profiles` in `bed_mesh`) without loading it, like `SAVE_CONFIG`. */
+  /**
+   * Saves a mesh as a profile (`profiles` in `bed_mesh`) without loading it, as one printer.cfg
+   * already holds after a `SAVE_CONFIG`: nothing is pending for it.
+   */
   setSavedProfile(name: string, matrix: MeshMatrix): void {
     const mesh = this.#bedMesh();
-    const profiles = {
-      ...(mesh.profiles as Record<string, unknown>),
-      [name]: {
-        points: structuredClone(matrix),
-        mesh_params: meshParams(matrix, MESH_MIN, MESH_MAX),
-      },
+    const profile = {
+      points: structuredClone(matrix),
+      mesh_params: meshParams(matrix, MESH_MIN, MESH_MAX),
     };
-    this.#updateBedMesh({ profiles });
+    this.#saved.autosave.add(`bed_mesh ${name}`);
+    this.#saved.profiles = { ...this.#saved.profiles, [name]: structuredClone(profile) };
+    this.#autosave.add(`bed_mesh ${name}`);
+    this.#updateBedMesh({
+      profiles: { ...(mesh.profiles as Record<string, unknown>), [name]: profile },
+    });
   }
 
   /**
@@ -2199,6 +2263,23 @@ export class MoonrakerSim {
     this.excludeObject(objectNameOf(line, 'EXCLUDE_OBJECT') ?? '');
   }
 
+  /**
+   * `EXCLUDE_OBJECT_DEFINE NAME=…` adds an object, as a print file's header does; `RESET=1` forgets
+   * every object and what was skipped.
+   */
+  #defineObject(line: string, args: Record<string, string>): void {
+    const state = this.#objects.exclude_object as { objects: DefinedObject[] } | undefined;
+    if (state === undefined) throw new RpcError(400, 'Unknown command:"EXCLUDE_OBJECT_DEFINE"');
+    if (args.RESET !== undefined) {
+      this.#applyStatus({ exclude_object: excludeObjectState() });
+      return;
+    }
+    const object = definedObject(line);
+    if (object === null) return;
+    const objects = [...state.objects, object].sort((a, b) => a.name.localeCompare(b.name));
+    this.#applyStatus({ exclude_object: { objects } });
+  }
+
   /** Skips an object of the print, as `EXCLUDE_OBJECT NAME=…` does. */
   excludeObject(name: string): void {
     const state = this.#objects.exclude_object as
@@ -2320,6 +2401,10 @@ export class MoonrakerSim {
     }
     if (command === 'EXCLUDE_OBJECT') {
       this.#excludeObject(line.trim());
+      return;
+    }
+    if (command === 'EXCLUDE_OBJECT_DEFINE') {
+      this.#defineObject(line.trim(), args);
       return;
     }
     // A dwell: the sim's time moves only with `tick`.
@@ -2464,8 +2549,12 @@ export class MoonrakerSim {
         return true;
       }
       case 'SAVE_CONFIG':
-        this.#unsavedProfiles.clear();
-        this.setSavePending(false);
+        this.#saved = {
+          autosave: new Set(this.#autosave),
+          profiles: structuredClone(
+            (this.#objects.bed_mesh?.profiles as Record<string, unknown> | undefined) ?? {},
+          ),
+        };
         this.#applyStatus({ gcode_move: { homing_origin: [0, 0, 0, 0] } });
         this.#beginRestart(false);
         return true;
@@ -2491,14 +2580,27 @@ export class MoonrakerSim {
           this.#nextProbe ??
           DEFAULT_MESH.map((row) => row.map((value) => Math.round(value * 900) / 1000));
         this.#nextProbe = null;
+        // An adaptive mesh over the objects of a print is saved into no profile: Klipper's
+        // `BedMeshCalibrate.set_adaptive_mesh` (klippy/extras/bed_mesh.py) drops the profile name,
+        // the mesh is named after itself and nothing is written for SAVE_CONFIG.
+        const objects = (this.#objects.exclude_object?.objects as unknown[] | undefined) ?? [];
+        if (args.ADAPTIVE === '1' && this.#objects.exclude_object === undefined) {
+          this.emitConsole('// Exclude objects not enabled. Using full mesh...');
+        }
+        if (args.ADAPTIVE === '1' && objects.length > 0) {
+          this.#updateBedMesh({
+            profile_name: `adaptive-${(this.#adaptiveMeshes++).toString(16).toUpperCase()}`,
+            probed_matrix: mesh,
+            mesh_matrix: interpolate(mesh),
+          });
+          return true;
+        }
         // Without PROFILE, Klipper stores the mesh as `default`, over the user's profile.
         const name = args.PROFILE ?? 'default';
+        const params = meshParams(mesh, MESH_MIN, MESH_MAX);
         const profiles = {
           ...(this.#bedMesh().profiles as Record<string, unknown>),
-          [name]: {
-            points: structuredClone(mesh),
-            mesh_params: meshParams(mesh, MESH_MIN, MESH_MAX),
-          },
+          [name]: { points: structuredClone(mesh), mesh_params: params },
         };
         this.#updateBedMesh({
           profile_name: name,
@@ -2506,18 +2608,26 @@ export class MoonrakerSim {
           mesh_matrix: interpolate(mesh),
           profiles,
         });
-        this.#unsavedProfiles.add(name);
-        this.setSavePending(true);
+        this.#configSet(`bed_mesh ${name}`, {
+          version: '1',
+          points: mesh.map((row) => row.map((z) => z.toFixed(6)).join(', ')).join('\n'),
+          ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])),
+        });
+        this.emitConsole(
+          `// Bed Mesh state has been saved to profile [${name}]\n// for the current session.  The SAVE_CONFIG command will\n// update the printer config file and restart the printer.`,
+        );
         return true;
       }
       case 'BED_MESH_PROFILE': {
         const profiles = { ...(this.#bedMesh().profiles as Record<string, unknown>) };
         if (args.REMOVE !== undefined) {
+          if (profiles[args.REMOVE] === undefined) {
+            this.emitConsole(`// No profile named [${args.REMOVE}] to remove`);
+            return true;
+          }
           delete profiles[args.REMOVE];
           this.#updateBedMesh({ profiles });
-          // A profile saved since the last SAVE_CONFIG and removed again leaves nothing to save.
-          this.#unsavedProfiles.delete(args.REMOVE);
-          this.setSavePending(this.#unsavedProfiles.size > 0);
+          this.#configRemove(`bed_mesh ${args.REMOVE}`);
           return true;
         }
         if (args.LOAD !== undefined) {

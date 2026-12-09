@@ -49,7 +49,7 @@ const DEFAULTS = {
   bedSoakHeightMm: 10,
   bedSoakMin: 20,
   bedNozzleTempC: 0,
-  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
   displayStyleComputer: 'cards',
   displayPlacesComputer: 'all',
   displayStylePhone: 'cards',

@@ -84,11 +84,17 @@ describe('measuring a bed on request', () => {
       error: null,
     });
     expect(farm.t.farm.view(id)?.bedLevel.latest.controlled).toMatchObject({ deviationMm: 0.31 });
-    // The farm's own probe is no quick mesh, and nothing is left for SAVE_CONFIG to write.
+    // The farm's own probe is no quick mesh, and nothing is left for SAVE_CONFIG to write: an
+    // adaptive mesh over the whole mesh area goes into no profile.
     expect(latest.quick).toBeNull();
-    expect(sim.sentScripts).toContain('BED_MESH_CALIBRATE PROFILE=plastic_barrel');
-    expect(sim.sentScripts).toContain('BED_MESH_PROFILE REMOVE=plastic_barrel');
+    expect(sim.sentScripts).toContain('BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1');
+    expect(sim.sentScripts).not.toContain('BED_MESH_PROFILE REMOVE=plastic_barrel');
     expect(sim.sentScripts).not.toContain('SAVE_CONFIG');
+    expect(sim.status().configfile).toMatchObject({
+      save_config_pending: false,
+      save_config_pending_items: {},
+    });
+    expect(sim.status().exclude_object).toMatchObject({ objects: [] });
     expect(sim.sentScripts.at(-1)).toBe('M84');
     // The heat it set and took off is in the heater records, like any other command to a heater.
     const heat = await farm.t.database.db

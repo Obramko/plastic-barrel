@@ -488,7 +488,7 @@ describe('settings', () => {
 
       await user.click(within(bed).getByRole('radio', { name: 'On' }));
       expect(within(bed).getByLabelText('Measurement command')).toHaveValue(
-        'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+        'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
       );
       expect(within(bed).getByLabelText('Controlled limit L (mm)')).toHaveValue('0.5');
       await user.click(within(form).getByRole('button', { name: 'Save maintenance settings' }));

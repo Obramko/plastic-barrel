@@ -910,4 +910,33 @@ describe('the bed measurement steps', () => {
       WriteRefusedError,
     );
   });
+
+  it('defines the mesh area as an object and forgets the objects only while nothing prints', () => {
+    const area = { min: [20, 15.5] as const, max: [220, 200] as const };
+    const lines = [
+      stepLine({ kind: 'objects_reset' }),
+      stepLine({ kind: 'mesh_area', min: [20, 15.5], max: [220, 200] }),
+    ];
+    expect(lines).toEqual([
+      'EXCLUDE_OBJECT_DEFINE RESET=1',
+      'EXCLUDE_OBJECT_DEFINE NAME=PLASTIC_BARREL_BED POLYGON=[[20,15.5],[220,15.5],[220,200],[20,200]]',
+    ]);
+    const idle = { ...mittens, job: 'complete' as const, meshArea: area };
+    expect(() => guard.gcode(lines, idle)).not.toThrow();
+    // Forgetting the objects of a print under way would bring back what a person skipped.
+    expect(() => guard.gcode([lines[0] ?? ''], { ...idle, job: 'printing' })).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.gcode([lines[0] ?? ''], { ...idle, job: null })).toThrow(WriteRefusedError);
+    // The area is the one the printer's bed_mesh probes, nothing else.
+    expect(() => guard.gcode([lines[1] ?? ''], { ...idle, meshArea: null })).toThrow(
+      WriteRefusedError,
+    );
+    expect(() =>
+      guard.gcode([stepLine({ kind: 'mesh_area', min: [0, 0], max: [220, 200] })], idle),
+    ).toThrow(WriteRefusedError);
+    expect(() =>
+      guard.gcode(['EXCLUDE_OBJECT_DEFINE NAME=CAT POLYGON=[[20,15.5],[220,200]]'], idle),
+    ).toThrow(WriteRefusedError);
+  });
 });

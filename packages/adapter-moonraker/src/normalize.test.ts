@@ -9,6 +9,7 @@ import {
   hostFrom,
   hostInfoFrom,
   mergeStatus,
+  meshAreaFrom,
   procStatsFrom,
   ranOutSensors,
   screwsTiltConfigFrom,
@@ -917,6 +918,25 @@ describe('spoolFrom', () => {
     });
     const noFilament = { response: { id: 8, remaining_weight: 10 }, error: null };
     expect(spoolFrom(noFilament, false)?.filamentId).toBeNull();
+  });
+});
+
+describe('meshAreaFrom', () => {
+  it('reads the rectangle a bed mesh probes', () => {
+    expect(
+      meshAreaFrom({ mesh_min: [30, 25.5], mesh_max: [200, 210], probe_count: [5, 5] }),
+    ).toEqual({ min: [30, 25.5], max: [200, 210] });
+  });
+
+  it.each([
+    [undefined],
+    [{}],
+    [{ mesh_radius: 100, mesh_origin: [0, 0] }],
+    [{ mesh_min: [30, 30], mesh_max: [200] }],
+    [{ mesh_min: [30, 'cat'], mesh_max: [200, 200] }],
+    [{ mesh_min: [200, 30], mesh_max: [30, 200] }],
+  ])('has no rectangle for %o', (section) => {
+    expect(meshAreaFrom(section)).toBeNull();
   });
 });
 

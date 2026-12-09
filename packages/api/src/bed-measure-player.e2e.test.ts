@@ -77,7 +77,9 @@ describe('a bed measurement the player places on a simulated printer (spec 10.6)
       'the player to start the plate',
       async () => (await farm.t.runs.open(pounce.id)) !== null,
     );
-    expect(pounce.sim.sentScripts).toContain('BED_MESH_CALIBRATE PROFILE=plastic_barrel');
+    expect(pounce.sim.sentScripts).toContain(
+      'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
+    );
     // The player writes its decision once the start has opened the run, a moment later.
     const logged = async () =>
       (await call('GET', `/api/scheduler/decision-log?printerId=${pounce.id}`)).json();

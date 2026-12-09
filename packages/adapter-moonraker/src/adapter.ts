@@ -73,6 +73,7 @@ import {
   isTemperatureSensor,
   JOB_STATES,
   mergeStatus,
+  meshAreaFrom,
   type ObjectState,
   type ProcStats,
   printObjectsFrom,
@@ -426,6 +427,13 @@ class MoonrakerAdapter implements PrinterAdapter {
   #levelling: LevelCommand | null = null;
   /** The printer's bed screws, found when Klipper was last ready; null without them. */
   #screwsTilt: ScrewsTiltConfig | null = null;
+  /** Whether Klipper has `[exclude_object]`, found when it was last ready. */
+  #excludeObject = false;
+  /**
+   * The rectangle the printer's `bed_mesh` probes (`mesh_min`, `mesh_max`), found when Klipper was
+   * last ready; null without a mesh or on a round bed.
+   */
+  #meshArea: NonNullable<GuardedPrinter['meshArea']> | null = null;
   /** The fans a person may set (`fan`, `fan_generic …`), found when Klipper was last ready. */
   #fanObjects: string[] = [];
   /** The fans Klipper runs by itself (`heater_fan …`, `controller_fan …`, `temperature_fan …`). */
@@ -969,15 +977,31 @@ class MoonrakerAdapter implements PrinterAdapter {
         return this.#runSteps([{ kind: 'park', x: step.x, y: step.y, z: step.z }], {
           axisLimits: this.#snapshot().axisLimits,
         });
-      case 'probe':
-        return this.#runSteps([{ kind: 'bed_measure', lines: step.lines }], {
-          measureCommand: step.lines,
-        });
+      case 'probe': {
+        // One object over the whole mesh area: `BED_MESH_CALIBRATE ADAPTIVE=1` then probes all of
+        // it and saves the mesh into no profile, so nothing is left for SAVE_CONFIG. Klipper marks
+        // a saved profile it removes again as pending, which only SAVE_CONFIG or a restart clears.
+        // A print's leftover objects go first, or the mesh would cover only them.
+        const area = this.#meshArea;
+        return this.#runSteps(
+          [
+            ...(this.#excludeObject ? [{ kind: 'objects_reset' as const }] : []),
+            ...(this.#excludeObject && area != null
+              ? [{ kind: 'mesh_area' as const, min: area.min, max: area.max }]
+              : []),
+            { kind: 'bed_measure', lines: step.lines },
+          ],
+          { measureCommand: step.lines, meshArea: area },
+        );
+      }
       case 'restore': {
         const profiles = Object.keys((await this.bedMesh())?.savedProfiles ?? {});
         return this.#runSteps(
           [
-            { kind: 'mesh_remove' },
+            ...(this.#excludeObject ? [{ kind: 'objects_reset' as const }] : []),
+            // Only a profile the measurement saved: removing it leaves a pending item, but
+            // SAVE_CONFIG would otherwise write the farm's mesh into printer.cfg.
+            ...(profiles.includes(BED_PROFILE) ? [{ kind: 'mesh_remove' as const }] : []),
             step.profile === null
               ? { kind: 'mesh_clear' }
               : { kind: 'mesh_load', profile: step.profile },
@@ -1712,6 +1736,8 @@ class MoonrakerAdapter implements PrinterAdapter {
           ? 'Z_TILT_ADJUST'
           : null;
       this.#screwsTilt = screwsTiltConfigFrom(settings.screws_tilt_adjust);
+      this.#excludeObject = objects.includes('exclude_object');
+      this.#meshArea = meshAreaFrom(settings.bed_mesh);
       const variables = record(settings.save_variables).filename;
       this.#savedVariablesFile = typeof variables === 'string' ? variables : null;
       this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;

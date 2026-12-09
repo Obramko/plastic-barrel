@@ -385,7 +385,7 @@ export const BED_DEFAULTS = {
   bedSoakHeightMm: 10,
   bedSoakMin: 20,
   bedNozzleTempC: 0,
-  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+  bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
 } as const;
 
 export type BedKey = keyof typeof BED_DEFAULTS;
