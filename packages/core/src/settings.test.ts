@@ -206,7 +206,7 @@ describe('settings registry', () => {
       bedSoakHeightMm: 10,
       bedSoakMin: 20,
       bedNozzleTempC: 0,
-      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+      bedCommand: 'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
       blockMarginPct: 5,
       blockMarginMin: 10,
       blockedPrintsCall: 'off',

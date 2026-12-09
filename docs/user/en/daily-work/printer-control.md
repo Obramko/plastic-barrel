@@ -230,9 +230,19 @@ The manager then:
 5. homes the printer again, even when it is homed, so that it takes its height reference with the bed and
    the head at the measuring temperature: a printer that checks its Z height against that reference after
    the mesh would otherwise report lost steps;
-6. runs the measurement command, `BED_MESH_CALIBRATE PROFILE=plastic_barrel` unless set otherwise;
-7. removes the `plastic_barrel` profile, loads the mesh that was active before (or clears it) and switches
-   off what it heated and the motors. It never sends `SAVE_CONFIG`.
+6. runs the measurement command, `BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1` unless set
+   otherwise. On a printer with `[exclude_object]` and a rectangular bed, the manager first defines one
+   object over the whole area the mesh covers. Klipper then probes all of that area and keeps the mesh in
+   no profile, so nothing waits for **SAVE CONFIG** in Mainsail or Fluidd afterwards;
+7. forgets that object, removes the `plastic_barrel` profile if Klipper saved the mesh there after all,
+   loads the mesh that was active before (or clears it) and switches off what it heated and the motors.
+   It never sends `SAVE_CONFIG`.
+
+Klipper keeps a removed profile as a change to save until it restarts. So a printer without
+`[exclude_object]`, or with a round bed, still offers **SAVE CONFIG** after a measurement. So does a
+printer whose `BED_MESH_CALIBRATE` is a macro that passes none of the parameters on (adaptive meshing
+macros often do this): it saves every mesh as `default`, the farm's and those of its own start macro
+alike. Saving there writes nothing of the farm's, but Klipper restarts.
 
 The panel shows the step under way. **Stop the measurement** stops it after the command that runs; the
 heaters go off. The measurement lands in the bed level history as done, failed with the printer's words,

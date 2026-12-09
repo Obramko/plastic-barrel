@@ -29,7 +29,7 @@ describe('bedLevelSettingsOf', () => {
       soakHeightMm: 10,
       soakMin: 20,
       nozzleTempC: null,
-      command: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel'],
+      command: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1'],
     });
   });
 

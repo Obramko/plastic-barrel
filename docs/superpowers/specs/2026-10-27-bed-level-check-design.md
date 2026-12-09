@@ -129,18 +129,32 @@ the probing they do.
 {5.4} Measurement. Before measuring, the manager reads `bed_mesh.profile_name`, the mesh that is active
 now. Klipper loads the `default` profile at startup, so many printers print with a mesh that no start
 macro loads. The manager then sends the printer's measurement command, a setting with the default
-`BED_MESH_CALIBRATE PROFILE=plastic_barrel`. Without `PROFILE`, Klipper would store the result as
-`default` and replace the user's profile. A printer that needs gantry levelling first, or whose macro
-wrapper does not pass `PROFILE` on, gets its own command, such as `Z_TILT_ADJUST` followed by
-`BED_MESH_CALIBRATE PROFILE=plastic_barrel`. After reading `probed_matrix`, the manager restores the
-state from before:
+`BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1`. A printer that needs gantry levelling first,
+or whose macro wrapper does not pass `PROFILE` on, gets its own command, such as `Z_TILT_ADJUST`
+followed by `BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1`.
 
-1. `BED_MESH_PROFILE REMOVE=plastic_barrel`, so no farm profile is left for a later `SAVE_CONFIG` to
-   write into the user's `printer.cfg`;
-2. `BED_MESH_PROFILE LOAD=<name>` when a profile was active before, else `BED_MESH_CLEAR`.
+Klipper saves every mesh `BED_MESH_CALIBRATE` probes into a profile, `default` without `PROFILE`, and
+each save is a pending change for `SAVE_CONFIG`. Removing the profile again does not take the change
+back: Klipper's `configfile.remove_section` marks the section for removal, the item stays as null and
+`save_config_pending` stays true until `SAVE_CONFIG` or a restart (checked on a real printer, 9 December
+2026). The one mesh Klipper does not save is an adaptive one over the objects of a print. So on a
+printer with `[exclude_object]` and a rectangular mesh (`mesh_min`, `mesh_max`), the manager sends
+`EXCLUDE_OBJECT_DEFINE RESET=1` and then defines one object, `PLASTIC_BARREL_BED`, over that rectangle
+just before the command. `ADAPTIVE=1` then probes the whole rectangle with the configured probe count
+and keeps the mesh in no profile. Without `[exclude_object]`, on a round bed, or with a command
+without `ADAPTIVE=1`, Klipper saves the mesh into `plastic_barrel`, and `PROFILE` keeps it from
+replacing the user's `default`.
 
-The farm never sends `SAVE_CONFIG`. The builder checks on the simulator and a real printer that the
-measurement leaves no pending configuration change behind.
+After reading `probed_matrix`, the manager restores the state from before:
+
+1. `EXCLUDE_OBJECT_DEFINE RESET=1`, when the printer has `[exclude_object]`;
+2. `BED_MESH_PROFILE REMOVE=plastic_barrel` when the measurement saved that profile, so a later
+   `SAVE_CONFIG` cannot write the farm's mesh into the user's `printer.cfg`;
+3. `BED_MESH_PROFILE LOAD=<name>` when a profile was active before, else `BED_MESH_CLEAR`.
+
+The farm never sends `SAVE_CONFIG`. A printer whose `BED_MESH_CALIBRATE` is a macro that passes no
+parameter on saves the farm's mesh into `default` whatever the command says; the farm does not go
+around such a macro, since it may attach a probe or do other work first.
 
 {5.5} Afterwards. When the scheduler's next plate for this printer should already be pre-heating, the
 bed stays hot and pre-heat takes over from the measurement temperature. Otherwise the manager switches
@@ -250,7 +264,7 @@ chain. This design adds settings to it and nothing to the mechanism.
 | Soak height | 10 mm |
 | Soak time | 20 min |
 | Nozzle temperature while measuring | off |
-| Measurement command | `BED_MESH_CALIBRATE PROFILE=plastic_barrel` |
+| Measurement command | `BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1` |
 
 {7.4} The settings form opens with the "bed level check" switch; the rest of the form applies only when it
 is on.

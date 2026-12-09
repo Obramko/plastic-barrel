@@ -107,7 +107,7 @@ describe('bed level settings', () => {
       screen.getByRole('radiogroup', { name: 'Nozzle temperature while measuring' }),
     ).toBeVisible();
     expect(screen.getByLabelText('Measurement command')).toHaveValue(
-      'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
+      'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
     );
   });
 

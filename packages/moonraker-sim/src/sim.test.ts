@@ -1074,7 +1074,11 @@ describe('MoonrakerSim', () => {
 
     async function meshNow(client: Awaited<ReturnType<typeof subscribed>>['client']) {
       const query = await client.call('printer.objects.query', {
-        objects: { bed_mesh: ['probed_matrix', 'profile_name', 'profiles'], configfile: null },
+        objects: {
+          bed_mesh: ['probed_matrix', 'profile_name', 'profiles'],
+          configfile: null,
+          exclude_object: ['objects'],
+        },
       });
       const status = (query.result as { status: Record<string, Record<string, unknown>> }).status;
       return {
@@ -1082,6 +1086,10 @@ describe('MoonrakerSim', () => {
         profileName: status.bed_mesh?.profile_name as string,
         profiles: Object.keys(status.bed_mesh?.profiles as object),
         pending: status.configfile?.save_config_pending as boolean,
+        pendingItems: status.configfile?.save_config_pending_items as Record<string, unknown>,
+        objects: ((status.exclude_object?.objects ?? []) as Array<{ name: string }>).map(
+          (o) => o.name,
+        ),
       };
     }
 
@@ -1089,27 +1097,101 @@ describe('MoonrakerSim', () => {
       return client.call('printer.gcode.script', { script });
     }
 
-    it('measures into the named profile and puts the earlier one back without a pending save', async () => {
+    it('keeps a pending save after a measured profile is removed, as Klipper does', async () => {
       const { sim, client } = await subscribed();
       sim.setSavedProfile('cat_bed', SAVED);
       sim.loadProfile('cat_bed');
       sim.nextProbe(FRESH);
       await gcode(client, 'G28');
       await gcode(client, 'BED_MESH_CALIBRATE PROFILE=plastic_barrel');
-      expect(await meshNow(client)).toMatchObject({
+      const measured = await meshNow(client);
+      expect(measured).toMatchObject({
         matrix: FRESH,
         profileName: 'plastic_barrel',
         profiles: expect.arrayContaining(['plastic_barrel', 'cat_bed', 'default']),
         pending: true,
       });
+      expect(measured.pendingItems['bed_mesh plastic_barrel']).toMatchObject({ version: '1' });
 
+      // Klipper's configfile.remove_section marks the section for removal: the item stays, as null.
       await gcode(client, 'BED_MESH_PROFILE REMOVE=plastic_barrel\nBED_MESH_PROFILE LOAD=cat_bed');
       const after = await meshNow(client);
       expect(after.profiles).not.toContain('plastic_barrel');
-      expect(after).toMatchObject({ matrix: SAVED, profileName: 'cat_bed', pending: false });
+      expect(after).toMatchObject({
+        matrix: SAVED,
+        profileName: 'cat_bed',
+        pending: true,
+        pendingItems: { 'bed_mesh plastic_barrel': null },
+      });
 
       await gcode(client, 'BED_MESH_CLEAR');
       expect(await meshNow(client)).toMatchObject({ matrix: [], profileName: '' });
+    });
+
+    it('removes a profile saved before with a pending item, and ignores one it does not hold', async () => {
+      const { sim, client } = await subscribed();
+      sim.setSavedProfile('cat_bed', SAVED);
+      await gcode(client, 'BED_MESH_PROFILE REMOVE=whiskers');
+      expect(await meshNow(client)).toMatchObject({ pending: false, pendingItems: {} });
+      await gcode(client, 'BED_MESH_PROFILE REMOVE=cat_bed');
+      expect(await meshNow(client)).toMatchObject({
+        pending: true,
+        pendingItems: { 'bed_mesh cat_bed': null },
+      });
+    });
+
+    it('saves no profile for an adaptive mesh over defined objects, and leaves nothing pending', async () => {
+      const { sim, client } = await subscribed();
+      sim.nextProbe(FRESH);
+      await gcode(
+        client,
+        [
+          'G28',
+          'EXCLUDE_OBJECT_DEFINE RESET=1',
+          'EXCLUDE_OBJECT_DEFINE NAME=PLASTIC_BARREL_BED POLYGON=[[20,20],[220,20],[220,220],[20,220]]',
+          'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
+        ].join('\n'),
+      );
+      const measured = await meshNow(client);
+      expect(measured).toMatchObject({
+        matrix: FRESH,
+        profileName: expect.stringMatching(/^adaptive-/),
+        profiles: ['default'],
+        pending: false,
+        pendingItems: {},
+        objects: ['PLASTIC_BARREL_BED'],
+      });
+      await gcode(client, 'EXCLUDE_OBJECT_DEFINE RESET=1');
+      expect((await meshNow(client)).objects).toEqual([]);
+    });
+
+    it('saves an adaptive mesh into its profile when no object is defined, or without exclude_object', async () => {
+      const { sim, client } = await subscribed();
+      await gcode(client, 'G28\nBED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1');
+      expect(await meshNow(client)).toMatchObject({ profileName: 'plastic_barrel', pending: true });
+
+      sim.withoutExcludeObject();
+      const reply = await gcode(client, 'EXCLUDE_OBJECT_DEFINE RESET=1');
+      expect(reply.error?.message).toBe('Unknown command:"EXCLUDE_OBJECT_DEFINE"');
+    });
+
+    it('forgets what was pending when Klipper restarts, and a SAVE_CONFIG writes it', async () => {
+      const { sim, client } = await subscribed();
+      await gcode(client, 'G28\nBED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      expect((await meshNow(client)).pending).toBe(true);
+      sim.restartKlipper();
+      // Klipper is back about seven seconds after a restart.
+      sim.tick(10);
+      const restarted = await meshNow(client);
+      expect(restarted).toMatchObject({ pending: false, pendingItems: {} });
+      expect(restarted.profiles).not.toContain('plastic_barrel');
+
+      await gcode(client, 'G28\nBED_MESH_CALIBRATE PROFILE=plastic_barrel');
+      await gcode(client, 'SAVE_CONFIG');
+      sim.tick(10);
+      const saved = await meshNow(client);
+      expect(saved).toMatchObject({ pending: false });
+      expect(saved.profiles).toContain('plastic_barrel');
     });
 
     it('replaces the default profile when a measurement names none, as Klipper does', async () => {

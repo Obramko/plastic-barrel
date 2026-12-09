@@ -84,6 +84,14 @@ export type GcodeStep =
   /** Clears the active mesh, when none was active before a measurement. */
   | { kind: 'mesh_clear' }
   /**
+   * Defines one object over the area the printer's `bed_mesh` probes (`mesh_min`, `mesh_max`), so
+   * `BED_MESH_CALIBRATE ADAPTIVE=1` probes all of it and saves the mesh into no profile, leaving
+   * nothing for `SAVE_CONFIG` (bed level 5.4).
+   */
+  | { kind: 'mesh_area'; min: readonly [number, number]; max: readonly [number, number] }
+  /** Forgets every object defined and skipped, as a new print file does; only while nothing prints. */
+  | { kind: 'objects_reset' }
+  /**
    * Probes the bed over each levelling screw and works out how far to turn it, the first screw the
    * base; no `DIRECTION` and no `MAX_DEVIATION`.
    */
@@ -165,6 +173,13 @@ export function stepLine(step: GcodeStep): string {
       return `BED_MESH_PROFILE LOAD=${step.profile}`;
     case 'mesh_clear':
       return 'BED_MESH_CLEAR';
+    case 'mesh_area': {
+      const [x0, y0] = step.min.map(lightNumber);
+      const [x1, y1] = step.max.map(lightNumber);
+      return `EXCLUDE_OBJECT_DEFINE NAME=${MESH_AREA_OBJECT} POLYGON=[[${x0},${y0}],[${x1},${y0}],[${x1},${y1}],[${x0},${y1}]]`;
+    }
+    case 'objects_reset':
+      return OBJECTS_RESET_LINE;
     case 'screws_tilt':
       return 'SCREWS_TILT_CALCULATE';
     case 'set_fan':
@@ -243,6 +258,8 @@ export interface GuardedPrinter {
   axisLimits?: { minX: number; minY: number; maxX: number; maxY: number } | null;
   /** The mesh profiles the printer holds; without them no profile is loaded. */
   meshProfiles?: readonly string[];
+  /** The rectangle the printer's `bed_mesh` probes; without it no mesh area is defined. */
+  meshArea?: { min: readonly [number, number]; max: readonly [number, number] } | null;
   /**
    * The bed measurement command being sent, one line each. Its lines pass only while the whole
    * command passes `parseMeasurementCommand`, which allows named commands without raw G-code and
@@ -348,6 +365,9 @@ const PARK_BLOCK = new RegExp(
   `^SAVE_GCODE_STATE NAME=${PARK_STATE}\\nG90\\nG1 Z${NUMBER} F${PARK_Z_FEED}\\nG1 X${SIGNED} Y${SIGNED} F${PARK_XY_FEED}\\nRESTORE_GCODE_STATE NAME=${PARK_STATE}$`,
 );
 const MESH_LOAD_LINE = new RegExp(`^BED_MESH_PROFILE LOAD=${NAME}$`);
+/** The object a measurement defines over the mesh area; a print file defines its own after it. */
+const MESH_AREA_OBJECT = 'PLASTIC_BARREL_BED';
+const OBJECTS_RESET_LINE = 'EXCLUDE_OBJECT_DEFINE RESET=1';
 const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
 const PART_FAN_LINE = /^M106 S(\d{1,3})$/;
 /** One object by a quoted name with nothing that could end the quotes, the line or start a comment. */
@@ -489,6 +509,19 @@ function checkBedLine(line: string, printer: GuardedPrinter): boolean {
       refuse(`X${x} Y${y} is outside the bed`);
     }
     if (!(z > 0 && z <= PARK_MAX_Z_MM)) refuse(`Z${z} is outside 0 to ${PARK_MAX_Z_MM} mm`);
+    return true;
+  }
+  if (line === OBJECTS_RESET_LINE) {
+    if (printer.job == null || !IDLE_JOBS.has(printer.job)) {
+      refuse('The objects of a print are forgotten only while nothing prints');
+    }
+    return true;
+  }
+  if (line.startsWith('EXCLUDE_OBJECT_DEFINE ')) {
+    const area = printer.meshArea;
+    if (area == null || line !== stepLine({ kind: 'mesh_area', min: area.min, max: area.max })) {
+      refuse(`Not the area the bed mesh probes: ${line}`);
+    }
     return true;
   }
   const load = MESH_LOAD_LINE.exec(line);

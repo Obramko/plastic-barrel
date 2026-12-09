@@ -288,7 +288,7 @@ describe('a controlled bed measurement', () => {
       outcome: 'done',
       deviationMm: 0.42,
       error:
-        'The mesh could not be put back, plastic_barrel stays active: The printer holds no mesh profile default',
+        'The mesh could not be put back, the measured mesh stays active: The printer holds no mesh profile default',
     });
     expect(steps.at(-1)).toEqual({ kind: 'off', heaterIds: ['heater_bed'] });
   });

@@ -2208,7 +2208,7 @@ describe('printer control', () => {
     expect(sim.sentScripts.slice(-2)).toEqual(['Z_TILT_ADJUST', 'BED_MESH_CALIBRATE']);
   });
 
-  it('runs the steps of a controlled bed measurement and leaves the mesh as it found it', async () => {
+  it('runs the steps of a controlled bed measurement and leaves the mesh and the config as it found them', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');
     sim.setSavedProfile('cat_bed', [
@@ -2227,18 +2227,24 @@ describe('printer control', () => {
     // Homed already: a plain homing keeps the position, the late one homes again (bed level 5.3).
     await run?.({ kind: 'home' });
     await run?.({ kind: 'home', always: true });
-    await run?.({ kind: 'probe', lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel'] });
+    await run?.({
+      kind: 'probe',
+      lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1'],
+    });
     const measured = await adapter?.bedMesh();
     expect(measured?.matrix).toEqual([
       [0.01, 0.02],
       [0.03, 0.05],
     ]);
+    // An adaptive mesh over the whole mesh area is saved into no profile.
+    expect(measured?.profileName).toMatch(/^adaptive-/);
     await run?.({ kind: 'restore', profile: 'cat_bed' });
     await run?.({ kind: 'off', heaterIds: ['heater_bed'] });
     const after = await adapter?.bedMesh();
     expect(after?.profileName).toBe('cat_bed');
     expect(Object.keys(after?.savedProfiles ?? {})).not.toContain('plastic_barrel');
     expect(await adapter?.savePending?.()).toBe(false);
+    expect((await adapter?.controlReadings?.())?.saveSections).toEqual([]);
     expect(sim.sentScripts).toEqual([
       'G28',
       'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
@@ -2248,12 +2254,35 @@ describe('printer control', () => {
       'G1 X110 Y110 F6000',
       'RESTORE_GCODE_STATE NAME=pb_park',
       'G28',
-      'BED_MESH_CALIBRATE PROFILE=plastic_barrel',
-      'BED_MESH_PROFILE REMOVE=plastic_barrel',
+      'EXCLUDE_OBJECT_DEFINE RESET=1',
+      'EXCLUDE_OBJECT_DEFINE NAME=PLASTIC_BARREL_BED POLYGON=[[20,20],[220,20],[220,220],[20,220]]',
+      'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
+      'EXCLUDE_OBJECT_DEFINE RESET=1',
       'BED_MESH_PROFILE LOAD=cat_bed',
       'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
       'M84',
     ]);
+  });
+
+  it('measures into the farm profile and removes it on a printer without exclude_object', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => printer.withoutExcludeObject());
+    await waitFor(ready, 'ready');
+    const run = adapter?.runBedStep?.bind(adapter);
+    await run?.({ kind: 'home' });
+    await run?.({
+      kind: 'probe',
+      lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1'],
+    });
+    expect((await adapter?.bedMesh())?.profileName).toBe('plastic_barrel');
+    await run?.({ kind: 'restore', profile: 'default' });
+    expect(sim.sentScripts).toEqual([
+      'G28',
+      'BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1',
+      'BED_MESH_PROFILE REMOVE=plastic_barrel',
+      'BED_MESH_PROFILE LOAD=default',
+    ]);
+    // Klipper keeps the removed profile as a pending item: nothing the farm can send takes it back.
+    expect((await adapter?.controlReadings?.())?.saveSections).toEqual(['bed_mesh plastic_barrel']);
   });
 
   it('clears the mesh after a measurement when no profile was active, and refuses unsafe steps', async () => {
@@ -2261,7 +2290,7 @@ describe('printer control', () => {
     await waitFor(ready, 'ready');
     const run = adapter?.runBedStep?.bind(adapter);
     await run?.({ kind: 'restore', profile: null });
-    expect(sim.sentScripts).toEqual(['BED_MESH_PROFILE REMOVE=plastic_barrel', 'BED_MESH_CLEAR']);
+    expect(sim.sentScripts).toEqual(['EXCLUDE_OBJECT_DEFINE RESET=1', 'BED_MESH_CLEAR']);
     await expect(run?.({ kind: 'probe', lines: ['SAVE_CONFIG'] })).rejects.toThrow(
       WriteRefusedError,
     );

@@ -519,6 +519,26 @@ function screwPosition(value: unknown): { x: number; y: number } | null {
 }
 
 /**
+ * The rectangle of `configfile.settings.bed_mesh`, from `mesh_min` to `mesh_max`. Null without the
+ * section, on a round bed (`mesh_radius`) and for anything that is no rectangle of numbers.
+ */
+export function meshAreaFrom(
+  section: unknown,
+): { min: [number, number]; max: [number, number] } | null {
+  const mesh = fields(section);
+  const point = (value: unknown): [number, number] | null =>
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((n) => typeof n === 'number' && Number.isFinite(n))
+      ? [value[0], value[1]]
+      : null;
+  const min = point(mesh.mesh_min);
+  const max = point(mesh.mesh_max);
+  if (mesh.mesh_radius !== undefined || min === null || max === null) return null;
+  return min[0] < max[0] && min[1] < max[1] ? { min, max } : null;
+}
+
+/**
  * The screws of `configfile.settings.screws_tilt_adjust` in Klipper's order, `screw1` up to the first
  * one missing, and their thread (`CW-M3` unless the section names another). Null without the
  * section, or with fewer than three screws, which Klipper refuses too.

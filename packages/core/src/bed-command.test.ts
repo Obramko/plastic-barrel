@@ -5,7 +5,7 @@ describe('parseMeasurementCommand', () => {
   it('accepts the default command as one line', () => {
     expect(parseMeasurementCommand(DEFAULT_MEASUREMENT_COMMAND)).toEqual({
       ok: true,
-      lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel'],
+      lines: ['BED_MESH_CALIBRATE PROFILE=plastic_barrel ADAPTIVE=1'],
     });
   });
 

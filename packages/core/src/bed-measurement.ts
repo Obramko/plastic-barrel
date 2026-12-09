@@ -333,7 +333,7 @@ export async function runBedMeasurement(
       deps.onPhase('restoring');
       const why = await after({ kind: 'restore', profile: profileBefore });
       if (why !== null) {
-        notRestored = `The mesh could not be put back, ${BED_PROFILE} stays active: ${why}`;
+        notRestored = `The mesh could not be put back, the measured mesh stays active: ${why}`;
       }
     }
     if (outcome.outcome === 'done') deps.onPhase('finishing');
@@ -360,7 +360,7 @@ export async function runBedMeasurement(
       max: measured?.max ?? null,
       deviationMm: deviation,
       limitMm: outcome.outcome === 'done' ? settings.limits.controlledMm : null,
-      // A mesh left behind is told even after a good measurement: SAVE_CONFIG would keep it.
+      // A mesh left behind is told even after a good measurement: the next print may use it.
       error:
         [outcome instanceof Stop ? outcome.message : null, notRestored]
           .filter((text) => text !== null)
