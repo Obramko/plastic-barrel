@@ -215,6 +215,18 @@ as the farthest: the longest plate of a group ends after every printer still bus
 lost to any short plate, and a forecast with a long and two short rows in one group gave the long row
 no plate all day.
 
+{7.3c} When several candidates land in planned visits, rule 3 measures each by how long the printer
+waits for the visit it lands in: a candidate ready before the visit's time waits until that time, and
+one ready after it, while the visit still takes it, waits for nothing. Rule 4 decides between equal
+waits. For example, a visit is planned at 12:40 and takes ready times up to 13:15. Feather clips ready
+at 12:00 leave the printer idle for 40 minutes; wand handles ready at 12:45 are cleared as soon as
+they are ready, so they win. **[owner, 9 December]** Before this, the player measured only to a visit
+at or after the ready time, found none for the wand handles and counted them as near as the clips by
+{7.3b}, so the order of rows chose the clips. The owner chose the printer's own idle time over the
+distance either side of the visit: with that distance, a long plate that lands late in a visit loses to
+a short one that lands a few minutes after it, and the forecast of {7.3b} gave the long row no plate
+all day again.
+
 {7.4} Targets bind across printers: two printers ready together do not both take the last parts a row
 needs when one plate covers them. When the plate given to one printer meets a row's target, a printer
 that counted on that row walks its queues again from {7.2}.
