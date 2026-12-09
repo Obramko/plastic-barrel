@@ -76,14 +76,33 @@ function insidePresence(at: Date, location: DecideLocation): boolean {
 }
 
 /**
+ * How far a plate ready at `readyAt` is from a planned visit, for rule 3. A plate that lands in a
+ * visit (rule 1) is measured by how long the printer waits for that visit: a plate ready before the
+ * visit's time waits until it, one ready after it, while the visit still takes it, waits for nothing
+ * (the owner, 9 December: the printer's own idle time). Any other plate is measured by
+ * `visitDistance`.
+ */
+function distanceTo(
+  readyAt: Date,
+  location: DecideLocation,
+): { visitAt: Date; distanceS: number } | null {
+  const landed = lands(readyAt, location);
+  if (landed === null) return visitDistance(readyAt, location);
+  return {
+    visitAt: landed.at,
+    distanceS: Math.max(0, landed.at.getTime() - readyAt.getTime()) / 1000,
+  };
+}
+
+/**
  * How far each candidate of `pool` is from a planned visit, for rule 3. A candidate ready inside
- * presence with no planned visit after it is as near as the nearest candidate: nothing planned says
- * it is farther, so the order of rows decides between them (rule 4; the owner, 25 November). Null
- * when nothing in the pool can be measured.
+ * presence that lands in no visit and has no planned visit after it is as near as the nearest
+ * candidate: nothing planned says it is farther, so the order of rows decides between them (rule 4;
+ * the owner, 25 November). Null when nothing in the pool can be measured.
  */
 function distances(pool: Candidate[], location: DecideLocation): Map<Candidate, number | null> {
   const measured = pool.map(
-    (candidate) => [candidate, visitDistance(candidate.readyAt, location)] as const,
+    (candidate) => [candidate, distanceTo(candidate.readyAt, location)] as const,
   );
   const known = measured.flatMap(([, distance]) => (distance === null ? [] : [distance.distanceS]));
   const nearestS = known.length === 0 ? null : Math.min(...known);
@@ -120,7 +139,7 @@ function nearest(
   if (first === undefined) throw new Error('No candidate to choose from');
   return {
     chosen: first,
-    visitAt: visitDistance(first.readyAt, location)?.visitAt ?? null,
+    visitAt: distanceTo(first.readyAt, location)?.visitAt ?? null,
     distanceS: minS,
     tie: best.length > 1,
     distanceOf,
@@ -146,7 +165,7 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
           candidate,
           !landing.includes(candidate)
             ? 'misses_visit'
-            : visitDistance(candidate.readyAt, location)?.distanceS === pick.distanceS
+            : pick.distanceOf.get(candidate) === pick.distanceS
               ? 'later_in_order'
               : 'farther_from_visit',
         ),

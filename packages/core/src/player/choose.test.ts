@@ -113,6 +113,51 @@ describe('choosing among a printer’s candidates (rethink spec 7.3 rules 1, 3, 
     ]);
   });
 
+  describe('a candidate that lands in a visit after the visit’s time (owner, 9 December)', () => {
+    // Whiskers is ready at 10:15. Feather clips (1.75 h) are ready at 12:00, Wand handles x6 (2.5 h)
+    // at 12:45. The visit takes ready times from 45 minutes before it opens to its last ready time,
+    // so both land in it. A plate is measured by how long Whiskers waits for the visit.
+    function rows(...plateIds: string[]) {
+      const whiskers = printer('Whiskers', { queueIds: ['Day'] });
+      const day = queue(
+        'Day',
+        plateIds.map((plateId, index) => row('Day', [plateId], 30, { position: index + 1 })),
+      );
+      return candidatesOf(whiskers, input(at('10:15'), [whiskers], [day]), new Map()).candidates;
+    }
+
+    function visitAt(time: string, latest: string): PlannedVisitTime {
+      return {
+        at: at(time),
+        opensAt: new Date(at(time).getTime() - 10 * MIN * 1000),
+        latestAt: at(latest),
+        printerIds: ['mittens'],
+      };
+    }
+
+    it('one ready 5 minutes after the visit waits for nothing and beats one ready 40 minutes before it', () => {
+      const where = location({ visits: [visitAt('12:40', '13:15')], toleranceS: 45 * MIN });
+      const choice = chooseOne(rows('Feather clips x24', 'Wand handles x6'), where);
+      expect(choice.chosen.plateId).toBe('Wand handles x6');
+      expect(choice.rule).toBe('planned_visit');
+      expect(choice.visitAt).toEqual(at('12:40'));
+      expect(choice.others).toEqual([
+        expect.objectContaining({ plateId: 'Feather clips x24', why: 'farther_from_visit' }),
+      ]);
+    });
+
+    it('one ready at the visit and one ready after it both wait for nothing: the order of rows decides', () => {
+      const where = location({ visits: [visitAt('12:00', '12:50')], toleranceS: 45 * MIN });
+      const choice = chooseOne(rows('Feather clips x24', 'Wand handles x6'), where);
+      expect(choice.chosen.plateId).toBe('Feather clips x24');
+      expect(choice.rule).toBe('planned_visit');
+      expect(choice.visitAt).toEqual(at('12:00'));
+      expect(choice.others).toEqual([
+        expect.objectContaining({ plateId: 'Wand handles x6', why: 'later_in_order' }),
+      ]);
+    });
+  });
+
   describe('a candidate with no planned visit after it, inside presence (owner, 25 November)', () => {
     // Whiskers is ready at 11:00. Mittens's plate is cleared at 13:05; its visit takes ready times up
     // to 13:15. Wand handles x6 (2.5 h) is ready at 13:30, after it, with nothing planned later;

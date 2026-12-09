@@ -42,9 +42,12 @@ When a printer in **Auto** is free and cleared:
    printer. A plate fits when it is for the printer's profile, has the tags the plate asks for, and the
    loaded spool meets the row's colour rule. The player never plans a spool change.
 3. Among the plates of that group it prefers the one that ends in a visit already planned, so one trip
-   clears several printers. Without such a visit, it takes the plate that ends nearest to one. A plate
-   that ends while someone is here, with no visit planned after it, counts as near as the nearest. On a
-   tie, the order of the rows in the group decides, then the order of the variants in the row.
+   clears several printers. When several plates end in planned visits, it takes the one the printer
+   waits least for: a plate that ends before the visit waits for it, and one that ends after the
+   visit's time, while the visit can still take it, is cleared at once. Without such a visit, it takes
+   the plate that ends nearest to one. A plate that ends while someone is here, with no visit planned
+   after it, counts as near as the nearest. On a tie, the order of the rows in the group decides, then
+   the order of the variants in the row.
 
 For example, Mittens is cleared at 14:00 and Day holds one group with wand handles (two hours) and
 feather clips (one hour). Luna finishes at 16:10, so a visit is planned then. Mittens takes the wand
