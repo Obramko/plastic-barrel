@@ -126,6 +126,14 @@ The spec does not test these directly; the named piece adds the test.
   measuring is turned on, and answers the open question of #414: does Klipper still report
   `save_config_pending` after the measured profile is removed.
 - Depends on: a deploy that has #414.
+- Answer (9 December): yes. After the farm's measurements the printer that measured into
+  `plastic_barrel` reported the item `bed_mesh plastic_barrel` as null and `save_config_pending` true.
+  Klipper's `configfile.remove_section` marks a section set since the start for removal instead of
+  forgetting it, and nothing but `SAVE_CONFIG` or a restart clears the flag. The measurement now
+  probes an adaptive mesh over one object that covers the whole mesh area, which Klipper saves into no
+  profile (bed level spec 5.4). The `bed_mesh default` items on the other printers came from their own
+  start macros, which probe into `default` on every print; on two of them a wrapping
+  `BED_MESH_CALIBRATE` macro that drops every parameter also put the farm's mesh into `default`.
 
 ### P6b. Heating during a bed measurement in the heater records (S)
 

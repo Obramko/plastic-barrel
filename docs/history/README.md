@@ -38,6 +38,7 @@ wrong, what we do now. Decisions that undid something are also recorded as ADRs 
 | [Half-built work leaves settings that do nothing](lessons/half-built-leaves-dead-settings.md) | remove a setting in the change that stops reading it |
 | [Migration numbers are taken at pull request time](lessons/migration-numbers.md) | the next free number on `main`, no gaps |
 | [A worktree has no private denylist](lessons/worktree-private-terms.md) | copy `.private-terms` before the first commit |
+| [The simulator follows Klipper's source](lessons/simulator-from-klipper-source.md) | the simulator guessed that removing a profile cancels a pending save; Klipper keeps it |
 | [`pkill -f` can kill the shell that runs it](lessons/pkill-matches-itself.md) | a call of its own, with the bracket trick |
 | [No buttons for what the farm can see](lessons/no-buttons-for-known-facts.md) | infer from facts the farm records |
 | [Chats are for running the farm](lessons/chats-are-for-running-the-farm.md) | a chat gets only what someone at the farm must act on now |
