@@ -18793,7 +18793,6 @@ msgstr "Профіль філаменту ще не має сумісних фі
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/SpoolCard.tsx
-#: src/features/printer/UnlinkedPanel.tsx
 msgid "The filament ran out. Same filament loaded?"
 msgstr "Філамент закінчився. Заправлено той самий?"
 

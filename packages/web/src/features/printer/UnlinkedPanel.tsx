@@ -1,5 +1,5 @@
 import { Edit, Unlink } from '@carbon/icons-react';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { Trans } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -92,10 +92,4 @@ export function UnlinkedPanel({ printer, canOperate, onChoose, onList }: Unlinke
       )}
     </div>
   );
-}
-
-/** The panel's words for the "Same filament loaded?" question, kept with the panel. */
-export function useSameFilamentText(): string {
-  const { t } = useLingui();
-  return t`The filament ran out. Same filament loaded?`;
 }

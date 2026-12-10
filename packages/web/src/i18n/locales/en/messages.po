@@ -18793,7 +18793,6 @@ msgstr "The filament profile has no compatible filaments yet; a person confirms 
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/SpoolCard.tsx
-#: src/features/printer/UnlinkedPanel.tsx
 msgid "The filament ran out. Same filament loaded?"
 msgstr "The filament ran out. Same filament loaded?"
 
