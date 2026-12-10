@@ -2280,6 +2280,10 @@ export class FarmRuntime {
           entry.spoolman = null;
           await this.#rememberSpool(entry, null);
         }
+        if (entry.printer.manualFilament !== null) {
+          await this.#deps.store.saveManualFilament(printerId, null);
+          entry.printer = { ...entry.printer, manualFilament: null };
+        }
         const now = this.#deps.clock.now();
         if (choice.kind === 'empty') {
           if ((entry.printer.untracked ?? null) !== null) {
@@ -2321,6 +2325,8 @@ export class FarmRuntime {
     await this.#runExclusive(printerId, async () => {
       await this.#deps.store.saveManualFilament(printerId, filament);
       entry.printer = { ...entry.printer, manualFilament: filament };
+      // Filament entered by hand is a spool chosen too (untracked filament design 7.8).
+      if (filament !== null) await this.#enqueue(entry, () => this.#endUnlinked(entry));
       this.#recordByHand(entry);
       await this.#publish(entry);
     });

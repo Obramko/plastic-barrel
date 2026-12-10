@@ -353,7 +353,7 @@ export type NotificationKind =
   /**
    * A repeat of the last print did not start (M2c spec 6). `reason` lists why as codes joined by
    * commas, such as `needs_check,may_run_short`: a start refusal, `needs_check`, `not_cleared`,
-   * `print_blocked`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
+   * `print_blocked`, `spool_unknown`, `not_on_list`, `several_tools`, a spool warning (`not_linked`,
    * `colour_refused`, `may_run_short`), `no_version` or `start_failed`.
    */
   | 'repeat_not_started'

@@ -1290,6 +1290,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     colour_refused: 'the loaded filament does not suit an order',
     may_run_short: 'the spool may run short',
     spool_unknown: 'the filament on the printer is not known',
+    not_on_list: 'the plate’s filament profile is not on the printer’s list',
     several_tools:
       'the plate prints with several tools, so the spools are picked in the start dialog',
     no_version: 'the last print has no plate version to repeat',
@@ -1322,6 +1323,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     colour_refused: 'завантажений філамент не підходить для замовлення',
     may_run_short: 'котушки може не вистачити',
     spool_unknown: 'невідомо, який філамент завантажено в принтер',
+    not_on_list: 'профілю філаменту плити немає в списку принтера',
     several_tools:
       'плита друкується кількома інструментами, тому котушки обираються в діалозі запуску',
     no_version: 'в останнього друку немає версії плити, яку можна повторити',

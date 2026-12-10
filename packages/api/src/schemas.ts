@@ -1703,7 +1703,7 @@ export const RepeatResult = Type.Union(
       printerId: Type.String({ format: 'uuid' }),
       reasons: Type.Array(Type.String(), {
         description:
-          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
       }),
       versionId: Nullable(
         Type.String({

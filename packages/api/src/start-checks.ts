@@ -264,3 +264,15 @@ export function startChecks(deps: StartCheckDeps) {
 
   return { stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals };
 }
+
+/**
+ * Whether every filament a plate prints with is on the list of a printer without tracking
+ * (untracked filament design 9.1): the profile alone, whatever the colours.
+ */
+export function onList(
+  entries: ReadonlyArray<{ filamentProfileId: string }>,
+  slots: ReadonlyArray<{ filamentProfileId: string }>,
+): boolean {
+  const listed = new Set(entries.map((entry) => entry.filamentProfileId));
+  return slots.every((slot) => listed.has(slot.filamentProfileId));
+}

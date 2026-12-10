@@ -7377,6 +7377,17 @@ describe('unlinking a spool (untracked filament design)', () => {
     expect(farm.view('b')?.empty).toEqual({ since: clock.now(), by: 'taken' });
   });
 
+  it('a filament entered by hand goes with the spool, and coming back ends the list', async () => {
+    const { farm } = await withSpool();
+    const pla = { material: 'PLA', colour: 'white', remainingG: 300, initialG: null };
+    await farm.changeFilament('a', pla);
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    expect(farm.view('a')).toMatchObject({ spool: null, untracked: { entries: white } });
+    await farm.changeFilament('a', pla);
+    await farm.whenIdle();
+    expect(farm.view('a')).toMatchObject({ spool: { material: 'PLA' }, untracked: null });
+  });
+
   it('a list answers an open runout question', async () => {
     const { farm } = await withSpool();
     await farm.unlinkSpool('a', { kind: 'untracked', entries: white });

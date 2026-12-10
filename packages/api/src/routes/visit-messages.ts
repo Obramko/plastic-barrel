@@ -171,7 +171,8 @@ const VisitMessageSchema = Type.Object({
       description:
         'Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a ' +
         'person can act on before going (notifications design 5.6): `spool_unknown` (no spool ' +
-        'known on the printer), `colour_refused` (the order refuses the colour), `no_version` ' +
+        'known on the printer), `not_on_list` (the plate’s filament profile is not on the list ' +
+        'of a printer without tracking), `colour_refused` (the order refuses the colour), `no_version` ' +
         '(the print has no plate version) and `several_tools` (a person picks the spools). ' +
         'Passing reasons such as heating, a print block or power are left out.',
     },
