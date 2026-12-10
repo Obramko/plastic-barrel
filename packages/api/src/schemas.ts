@@ -21,6 +21,18 @@ export { ErrorBody } from './errors.ts';
  * multipart form with the file. The schema only documents the body; the file store checks the bytes
  * themselves, whatever the declared type.
  */
+/**
+ * One line of what a person said is loaded on a printer without tracking (untracked filament design
+ * 7.1): a filament profile and the farm's named colours it may be in.
+ */
+export const UntrackedEntrySchema = Type.Object({
+  filamentProfileId: Type.String({ description: 'A filament profile of the farm.' }),
+  namedColourIds: Type.Array(Type.String(), {
+    description:
+      "The farm's named colours the filament may be in; none means any colour of the profile.",
+  }),
+});
+
 export const PictureBody = {
   content: Object.fromEntries([
     ...IMAGE_MEDIA_TYPES.map((type) => [

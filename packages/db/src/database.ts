@@ -54,6 +54,11 @@ export interface PrintersTable {
   hidden_cameras: Generated<string[]>;
   manual_filament: unknown;
   spoolman_spool_id: string | null;
+  untracked_filament: unknown;
+  untracked_filament_last: unknown;
+  empty_since: Date | null;
+  empty_by: string | null;
+  empty_sensor_seen: Generated<boolean>;
   files_from_printer_id: string | null;
   archived_at: Date | null;
   archived_from: unknown;
@@ -846,6 +851,7 @@ export interface PrinterSpoolHistoryTable {
   filament_id: string | null;
   manual_material: string | null;
   manual_colour: string | null;
+  untracked: unknown;
   loaded_at: Date;
   loaded_by: string;
   unloaded_at: Date | null;

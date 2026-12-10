@@ -2,10 +2,18 @@
  * What moved a spool onto or off a printer's tool: the printer reported it (`printer`), a person
  * picked the spool or entered the filament by hand (`picked`), "spool replaced" picked it
  * (`replaced`), the spool was taken to another printer (`taken`), the printer was archived
- * (`archived`), or the stretch was built from the printer's own job history (`history`), which knows
- * only the first and the last job with the spool.
+ * (`archived`), a person unlinked the spool, leaving the printer empty or with filament the farm does
+ * not track (`unlinked`), or the stretch was built from the printer's own job history (`history`),
+ * which knows only the first and the last job with the spool.
  */
-export type SpoolChangeCause = 'printer' | 'picked' | 'replaced' | 'taken' | 'archived' | 'history';
+export type SpoolChangeCause =
+  | 'printer'
+  | 'picked'
+  | 'replaced'
+  | 'taken'
+  | 'archived'
+  | 'unlinked'
+  | 'history';
 
 /** A Spoolman spool on a tool, with its filament when known. */
 export interface SpoolmanSpoolOnTool {
@@ -19,11 +27,28 @@ export interface FilamentByHand {
   colour: string;
 }
 
+/**
+ * One line of what a person said is loaded on a printer without tracking: a filament profile and the
+ * farm's named colours it may be in; none means any colour of the profile.
+ */
+export interface UntrackedEntry {
+  filamentProfileId: string;
+  namedColourIds: string[];
+}
+
+/** Filament Spoolman does not track, as the list a person gave of what may be loaded. */
+export interface UntrackedOnTool {
+  untracked: UntrackedEntry[];
+}
+
 /** What one tool of a printer holds now; `tool` null is the active spool of a printer without tools. */
 export interface LoadedSpool {
   tool: number | null;
-  /** The Spoolman spool or the filament entered by hand; null when the tool holds none. */
-  spool: SpoolmanSpoolOnTool | FilamentByHand | null;
+  /**
+   * The Spoolman spool, the filament entered by hand, or filament without tracking; null when the
+   * tool holds none.
+   */
+  spool: SpoolmanSpoolOnTool | FilamentByHand | UntrackedOnTool | null;
 }
 
 /** A stretch of time one spool sat on one tool of a printer. */
@@ -39,8 +64,10 @@ export interface SpoolStretch {
   spoolId: string | null;
   /** Spoolman's id of the spool's filament when it was loaded; null when it was not known. */
   filamentId: string | null;
-  /** The filament entered by hand; null for a Spoolman spool. */
+  /** The filament entered by hand; null otherwise. */
   manual: FilamentByHand | null;
+  /** What a person said is loaded without tracking, as last saved; null otherwise. */
+  untracked: UntrackedEntry[] | null;
   loadedAt: Date;
   loadedBy: SpoolChangeCause;
   /** When the spool left the tool; null while it is still on it. */

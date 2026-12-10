@@ -3,7 +3,7 @@ import type { SpoolStretch } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { ErrorBody } from '../schemas.ts';
+import { ErrorBody, UntrackedEntrySchema } from '../schemas.ts';
 
 /** Where the stretches of spools on printers are read from. */
 export interface SpoolHistoryLog {
@@ -26,11 +26,12 @@ const Cause = Type.Union(
     Type.Literal('replaced'),
     Type.Literal('taken'),
     Type.Literal('archived'),
+    Type.Literal('unlinked'),
     Type.Literal('history'),
   ],
   {
     description:
-      '`printer`: the printer reported it; `picked`: a person picked the spool or entered the filament by hand; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived; `history`: built from the printer\'s own job history, which knows only the first and the last job with the spool.',
+      '`printer`: the printer reported it; `picked`: a person picked the spool or entered the filament by hand; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived; `unlinked`: a person unlinked the spool, leaving the printer empty or with filament the farm does not track; `history`: built from the printer\'s own job history, which knows only the first and the last job with the spool.',
   },
 );
 
@@ -41,7 +42,8 @@ const SpoolStretchSchema = Type.Object({
       "The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros, and for a stretch from the printer's job history, which does not say the tool.",
   }),
   spoolId: Type.Union([Type.String(), Type.Null()], {
-    description: "The spool's id in the farm's Spoolman; null for a filament entered by hand.",
+    description:
+      "The spool's id in the farm's Spoolman; null for a filament entered by hand or filament without tracking.",
   }),
   filamentId: Type.Union([Type.String(), Type.Null()], {
     description: "The spool's filament in Spoolman when it was loaded; null when not known.",
@@ -50,9 +52,13 @@ const SpoolStretchSchema = Type.Object({
     [Type.Object({ material: Type.String(), colour: Type.String() }), Type.Null()],
     {
       description:
-        'The filament a person entered by hand, material and colour as entered; null for a Spoolman spool.',
+        'The filament a person entered by hand, material and colour as entered; null otherwise.',
     },
   ),
+  untracked: Type.Union([Type.Array(UntrackedEntrySchema), Type.Null()], {
+    description:
+      'Filament without tracking: what a person said may be loaded, as last saved while the stretch was open; null otherwise.',
+  }),
   loadedAt: Type.String({
     format: 'date-time',
     description: 'For a `history` stretch, the start of the first job with the spool.',

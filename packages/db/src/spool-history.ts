@@ -3,19 +3,29 @@ import {
   type SpoolChangeCause,
   type SpoolStretch,
   stretchesFromJobs,
+  type UntrackedEntry,
 } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
 type Held = LoadedSpool['spool'];
 
-/** Whether a tool's open stretch already holds what a record says it holds. */
+/**
+ * Whether a tool's open stretch already holds what a record says it holds. Filament without tracking
+ * is the same whatever its list: a new list changes the open stretch rather than starting one.
+ */
 function same(
-  row: { spool_id: string | null; manual_material: string | null; manual_colour: string | null },
+  row: {
+    spool_id: string | null;
+    manual_material: string | null;
+    manual_colour: string | null;
+    untracked: unknown;
+  },
   held: Held,
 ): boolean {
   if (held === null) return false;
   if ('id' in held) return row.spool_id === held.id;
+  if ('untracked' in held) return row.untracked !== null;
   return row.manual_material === held.material && row.manual_colour === held.colour;
 }
 
@@ -34,7 +44,7 @@ export class SpoolHistoryRepository {
    * Records what the tools of an active printer hold at `at`: a spool other than the one on a tool
    * closes that tool's stretch and opens one, none closes it, the same spool changes nothing. Both
    * ends carry `cause`. A filament entered by hand counts as the same while its material and colour
-   * stay. Tools left out of `loaded` are not touched. Returns the ids of the Spoolman spools whose
+   * stay; filament without tracking counts as the same and takes the new list. Tools left out of `loaded` are not touched. Returns the ids of the Spoolman spools whose
    * stretch it closed, each once; such a spool may still be on another tool.
    */
   async record(
@@ -56,14 +66,23 @@ export class SpoolHistoryRepository {
       if (printer === undefined) return [];
       const open = await trx
         .selectFrom('printer_spool_history')
-        .select(['id', 'tool', 'spool_id', 'manual_material', 'manual_colour'])
+        .select(['id', 'tool', 'spool_id', 'manual_material', 'manual_colour', 'untracked'])
         .where('printer_id', '=', printerId)
         .where('unloaded_at', 'is', null)
         .execute();
       for (const { tool, spool } of loaded) {
         const current = open.find((row) => row.tool === tool);
         if (current === undefined && spool === null) continue;
-        if (current !== undefined && same(current, spool)) continue;
+        if (current !== undefined && same(current, spool)) {
+          if (spool !== null && 'untracked' in spool) {
+            await trx
+              .updateTable('printer_spool_history')
+              .set({ untracked: JSON.stringify(spool.untracked) })
+              .where('id', '=', current.id)
+              .execute();
+          }
+          continue;
+        }
         if (current !== undefined) {
           await trx
             .updateTable('printer_spool_history')
@@ -74,16 +93,19 @@ export class SpoolHistoryRepository {
           if (current.spool_id !== null) unloaded.add(current.spool_id);
         }
         if (spool === null) continue;
-        const byHand = !('id' in spool);
+        const fromSpoolman = 'id' in spool ? spool : null;
+        const byHand = 'material' in spool ? spool : null;
+        const untracked = 'untracked' in spool ? spool.untracked : null;
         await trx
           .insertInto('printer_spool_history')
           .values({
             printer_id: printerId,
             tool,
-            spool_id: byHand ? null : spool.id,
-            filament_id: byHand ? null : spool.filamentId,
-            manual_material: byHand ? spool.material : null,
-            manual_colour: byHand ? spool.colour : null,
+            spool_id: fromSpoolman?.id ?? null,
+            filament_id: fromSpoolman?.filamentId ?? null,
+            manual_material: byHand?.material ?? null,
+            manual_colour: byHand?.colour ?? null,
+            untracked: untracked === null ? null : JSON.stringify(untracked),
             loaded_at: at,
             loaded_by: cause,
           })
@@ -215,6 +237,7 @@ export class SpoolHistoryRepository {
         row.manual_material === null
           ? null
           : { material: row.manual_material, colour: row.manual_colour ?? '' },
+      untracked: (row.untracked ?? null) as UntrackedEntry[] | null,
       loadedAt: row.loaded_at,
       loadedBy: row.loaded_by as SpoolChangeCause,
       unloadedAt: row.unloaded_at,
