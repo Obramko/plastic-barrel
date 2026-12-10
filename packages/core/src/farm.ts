@@ -109,6 +109,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   decidesSight,
+  type EmptyMark,
   filamentLoaded,
   type JobSnapshot,
   type JobState,
@@ -208,6 +209,8 @@ export interface StoredPrinter {
   filamentOut: boolean;
   /** See `PrinterRuntime.repair`; left out, none is known. */
   repair?: RepairRecord | null;
+  /** See `PrinterRuntime.emptied`; left out, the printer is not empty. */
+  emptied?: EmptyMark | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -2949,6 +2952,7 @@ export class FarmRuntime {
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
         filamentOut: printer.filamentOut,
+        emptied: printer.emptied ?? null,
         repair: printer.repair ?? null,
       },
       capabilities: [],
@@ -3718,6 +3722,10 @@ export class FarmRuntime {
       restartAfterPrint: armedOf(entry.runtime),
       repair: entry.runtime.repair,
       filamentOut: entry.runtime.filamentOut,
+      empty:
+        entry.runtime.emptied === null
+          ? null
+          : { since: entry.runtime.emptied.since, by: entry.runtime.emptied.by },
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,

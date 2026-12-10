@@ -308,6 +308,8 @@ describe('startHurdles', () => {
     });
     expect(startHurdles(off)).toEqual([]);
     expect(startHurdles(view({ filamentOut: true }))).toEqual(['no_filament']);
+    const since = new Date('2026-12-10T14:20:00Z');
+    expect(startHurdles(view({ empty: { since, by: 'by_hand' } }))).toEqual(['no_filament']);
   });
 
   it('a restart armed after the print holds every start until it went through', () => {

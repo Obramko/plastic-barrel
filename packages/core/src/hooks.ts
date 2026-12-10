@@ -12,6 +12,7 @@ import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { PresenceChange } from './presence/model.ts';
 import type {
   ControlVia,
+  EmptyBy,
   NeedsCheckReason,
   PauseCause,
   PrinterMode,
@@ -247,6 +248,12 @@ export interface PrinterView {
    * it was loaded since (F213 design 4.5); no print starts. Missing reads as false.
    */
   filamentOut?: boolean;
+  /**
+   * The printer is empty (untracked filament design 6): since when and how, `by_hand` when a person
+   * said nothing is loaded, `taken` when its spool went to another printer. No print starts. Null or
+   * missing when it is not empty.
+   */
+  empty?: { since: Date; by: EmptyBy } | null;
   /**
    * Why the print is paused, as far as the farm knows: the cause the readings showed during this
    * pause, even after they stopped showing it (spec 4.8.7), or `filament_change` for a pause the

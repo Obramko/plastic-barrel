@@ -386,6 +386,13 @@ export interface PrinterRuntime {
    */
   filamentOut: boolean;
   /**
+   * The printer is empty (untracked filament design 6): a person said nothing is loaded, or its spool
+   * went to another printer. No print starts meanwhile. `sensorSeenEmpty` says a switched-on sensor
+   * has read no filament since; only then does a sensor reading filament end the mark, so filament
+   * left in the sensor when it was set does not end it at once. Null when not empty.
+   */
+  emptied: EmptyMark | null;
+  /**
    * The printer's latest repair: set when it goes out of service, kept after it comes back so the
    * check can say what the repair was for, replaced by the next repair.
    */
@@ -406,6 +413,7 @@ export const initialRuntime: PrinterRuntime = {
   lastControlAt: null,
   restartAfterPrint: null,
   filamentOut: false,
+  emptied: null,
   repair: null,
 };
 
@@ -619,21 +627,59 @@ function unchangedAfterShortLoss(lost: LostSight, snapshot: PrinterSnapshot): bo
   );
 }
 
-/** Sets or clears `filamentOut` from what the printer reports (F213 design 4.5). */
-function foldFilamentOut(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
-  const counting = (snapshot.job.runoutLeftMm ?? null) !== null;
-  if (counting) return runtime.filamentOut ? runtime : { ...runtime, filamentOut: true };
-  if (!runtime.filamentOut) return runtime;
+/** How a printer became empty: a person said so, or its spool went to another printer. */
+export type EmptyBy = 'by_hand' | 'taken';
+
+/** See `PrinterRuntime.emptied`. */
+export interface EmptyMark {
+  since: Date;
+  by: EmptyBy;
+  sensorSeenEmpty: boolean;
+}
+
+/** What the switched-on switch sensors read: filament, none, or nothing to say. */
+function sensorReading(snapshot: PrinterSnapshot): 'loaded' | 'none' | null {
   const switches = snapshot.filamentSensors.filter(
     (sensor) => sensor.kind === 'switch' && sensor.enabled,
   );
-  const loaded = switches.length > 0 && switches.every((sensor) => sensor.filamentDetected);
-  return loaded ? { ...runtime, filamentOut: false } : runtime;
+  if (switches.length === 0) return null;
+  if (switches.every((sensor) => sensor.filamentDetected)) return 'loaded';
+  return switches.some((sensor) => !sensor.filamentDetected) ? 'none' : null;
 }
 
-/** A spool change was recorded: the printer has filament again (F213 design 4.5). */
+/**
+ * Sets or clears `filamentOut` from what the printer reports (F213 design 4.5), and ends the empty
+ * mark once the sensor read none and then reads filament (untracked filament design 6.4).
+ */
+function foldFilamentOut(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
+  const reading = sensorReading(snapshot);
+  let next = runtime;
+  const mark = next.emptied;
+  if (mark !== null) {
+    if (reading === 'none' && !mark.sensorSeenEmpty) {
+      next = { ...next, emptied: { ...mark, sensorSeenEmpty: true } };
+    } else if (reading === 'loaded' && mark.sensorSeenEmpty) {
+      next = { ...next, emptied: null };
+    }
+  }
+  const counting = (snapshot.job.runoutLeftMm ?? null) !== null;
+  if (counting) return next.filamentOut ? next : { ...next, filamentOut: true };
+  if (!next.filamentOut) return next;
+  return reading === 'loaded' ? { ...next, filamentOut: false } : next;
+}
+
+/**
+ * A spool change was recorded or a person said what is loaded: the printer has filament again (F213
+ * design 4.5, untracked filament design 6.4).
+ */
 export function filamentLoaded(runtime: PrinterRuntime): PrinterRuntime {
-  return runtime.filamentOut ? { ...runtime, filamentOut: false } : runtime;
+  if (!runtime.filamentOut && runtime.emptied === null) return runtime;
+  return { ...runtime, filamentOut: false, emptied: null };
+}
+
+/** Marks the printer empty from `since` (untracked filament design 6). */
+export function markEmpty(runtime: PrinterRuntime, since: Date, by: EmptyBy): PrinterRuntime {
+  return { ...runtime, emptied: { since, by, sensorSeenEmpty: false } };
 }
 
 function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {

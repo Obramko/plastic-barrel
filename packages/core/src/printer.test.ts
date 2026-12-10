@@ -14,6 +14,7 @@ import {
   type JobState,
   type LinkLossLimits,
   type LostSight,
+  markEmpty,
   type NeedsCheckReason,
   otherHeat,
   PREPARATION_HEAT_MS,
@@ -1104,6 +1105,40 @@ describe('filament out after printing on (F213 design 4.5)', () => {
 
   it('a filament loaded by hand clears it', () => {
     expect(filamentLoaded(apply(connected, counting)).filamentOut).toBe(false);
+  });
+});
+
+describe('an empty printer (untracked filament design 6)', () => {
+  const reads = (filamentDetected: boolean) =>
+    snapshot({
+      filamentSensors: [{ name: 'runout', kind: 'switch', enabled: true, filamentDetected }],
+    });
+  const since = new Date('2026-12-10T14:20:00Z');
+  const marked = markEmpty(connected, since, 'by_hand');
+
+  it('keeps the mark while the sensor still reads the filament it had when marked', () => {
+    expect(apply(marked, reads(true), reads(true)).emptied).toEqual({
+      since,
+      by: 'by_hand',
+      sensorSeenEmpty: false,
+    });
+  });
+
+  it('clears the mark once the sensor read none and then reads filament', () => {
+    const seen = apply(marked, reads(false));
+    expect(seen.emptied?.sensorSeenEmpty).toBe(true);
+    expect(apply(seen, reads(true)).emptied).toBeNull();
+  });
+
+  it('keeps the mark on a printer without a switched-on sensor', () => {
+    const off = snapshot({
+      filamentSensors: [{ name: 'runout', kind: 'switch', enabled: false, filamentDetected: true }],
+    });
+    expect(apply(marked, off, off).emptied).not.toBeNull();
+  });
+
+  it('a filament loaded by hand clears it', () => {
+    expect(filamentLoaded(marked).emptied).toBeNull();
   });
 });
 

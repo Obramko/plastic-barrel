@@ -2,6 +2,8 @@ import type {
   ArmedRestart,
   ControlVia,
   CurrentPause,
+  EmptyBy,
+  EmptyMark,
   JobState,
   KlipperRestartKind,
   KlippyState,
@@ -76,6 +78,8 @@ export interface PrinterRecord {
   restartAfterPrint: ArmedRestart | null;
   /** The filament ran out while the printer printed on (F213 design 4.5); no print starts. */
   filamentOut: boolean;
+  /** The printer is empty (untracked filament design 6); null when not. */
+  emptied: EmptyMark | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -196,6 +200,14 @@ function toRecord(row: PrinterRow): PrinterRecord {
             since: row.restart_after_print_since,
           },
     filamentOut: row.filament_out,
+    emptied:
+      row.empty_since === null || row.empty_by === null
+        ? null
+        : {
+            since: row.empty_since,
+            by: row.empty_by as EmptyBy,
+            sensorSeenEmpty: row.empty_sensor_seen,
+          },
     repair:
       row.repair_since === null || row.repair_via === null
         ? null
@@ -741,6 +753,9 @@ export class PrinterRepository {
         restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
         restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
         filament_out: runtime.filamentOut,
+        empty_since: runtime.emptied?.since ?? null,
+        empty_by: runtime.emptied?.by ?? null,
+        empty_sensor_seen: runtime.emptied?.sensorSeenEmpty ?? false,
         repair_since: runtime.repair?.since ?? null,
         repair_by_user_id: runtime.repair?.userId ?? null,
         repair_by_name: runtime.repair?.name ?? null,

@@ -250,7 +250,9 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   const empty = view.snapshot.filamentSensors.some(
     (sensor) => sensor.kind === 'switch' && sensor.enabled && !sensor.filamentDetected,
   );
-  if (view.filamentOut === true || empty) hurdles.push('no_filament');
+  // A printer a person said is empty, or whose spool went to another printer (untracked filament 6.1).
+  const emptied = (view.empty ?? null) !== null;
+  if (view.filamentOut === true || empty || emptied) hurdles.push('no_filament');
   return hurdles;
 }
 
