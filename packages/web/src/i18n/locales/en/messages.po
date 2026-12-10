@@ -7079,6 +7079,10 @@ msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "ends at {ends} with {others}, in the visit at {visit}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends} with {others}, in the visit at {visit}, the longest that lands in a visit"
+msgstr "ends at {ends} with {others}, in the visit at {visit}, the longest that lands in a visit"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, first in its group"
 msgstr "ends at {ends}, first in its group"
 
@@ -7091,12 +7095,28 @@ msgid "ends at {ends}, in one visit with {others} at {visit}"
 msgstr "ends at {ends}, in one visit with {others} at {visit}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, in one visit with {others} at {visit}, the longest while people are here"
+msgstr "ends at {ends}, in one visit with {others} at {visit}, the longest while people are here"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, in the visit at {visit}"
 msgstr "ends at {ends}, in the visit at {visit}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, in the visit at {visit}, the longest that lands in a visit"
+msgstr "ends at {ends}, in the visit at {visit}, the longest that lands in a visit"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, nearest the visit at {visit}"
 msgstr "ends at {ends}, nearest the visit at {visit}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, nearest the visit at {visit}, the longest while people are here"
+msgstr "ends at {ends}, nearest the visit at {visit}, the longest while people are here"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the longest while people are here"
+msgstr "ends at {ends}, the longest while people are here"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
@@ -7126,6 +7146,10 @@ msgstr "Ends the next day."
 #: src/features/queues/queueText.ts
 msgid "Ends while someone is here"
 msgstr "Ends while someone is here"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "ends without people"
+msgstr "ends without people"
 
 #: src/features/queues/queueText.ts
 msgid "Ends without people"
@@ -16921,6 +16945,10 @@ msgstr "short of {missing}"
 #: src/features/access/permissions.ts
 msgid "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
 msgstr "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "shorter"
+msgstr "shorter"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"

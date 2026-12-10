@@ -140,9 +140,15 @@ const StartSchema = Type.Object({
         Type.Literal('farther_from_visit'),
         Type.Literal('not_in_common_end'),
         Type.Literal('later_in_order'),
+        Type.Literal('shorter'),
+        Type.Literal('ends_without_people'),
       ]),
     }),
-    { description: 'The candidates of the same group that lost, and why.' },
+    {
+      description:
+        'The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: ' +
+        'a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d).',
+    },
   ),
   measurementFirst: Type.Union(
     [Type.Object({ endsAt: DateTime, forced: Type.Boolean() }), Type.Null()],

@@ -130720,12 +130720,24 @@
                                                 "enum": [
                                                   "later_in_order"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "shorter"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ends_without_people"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [
@@ -293797,12 +293809,24 @@
                                               "enum": [
                                                 "later_in_order"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "shorter"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ends_without_people"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -327115,12 +327139,24 @@
                                               "enum": [
                                                 "later_in_order"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "shorter"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ends_without_people"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -397221,12 +397257,24 @@
                                               "enum": [
                                                 "later_in_order"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "shorter"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ends_without_people"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -398250,12 +398298,24 @@
                                                       "enum": [
                                                         "later_in_order"
                                                       ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "shorter"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "ends_without_people"
+                                                      ]
                                                     }
                                                   ]
                                                 }
                                               }
                                             },
-                                            "description": "The candidates of the same group that lost, and why."
+                                            "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                           },
                                           "measurementFirst": {
                                             "anyOf": [
@@ -399140,12 +399200,24 @@
                                                 "enum": [
                                                   "later_in_order"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "shorter"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ends_without_people"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [
@@ -401065,12 +401137,24 @@
                                                 "enum": [
                                                   "later_in_order"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "shorter"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ends_without_people"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [
