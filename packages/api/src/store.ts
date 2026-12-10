@@ -53,6 +53,9 @@ export function createFarmStore(deps: {
     async saveSpoolmanSpool(printerId, spoolId) {
       await deps.printers.setSpoolmanSpool(printerId, spoolId);
     },
+    async saveUntracked(printerId, untracked) {
+      await deps.printers.setUntracked(printerId, untracked);
+    },
     recordSpools: (printerId, loaded, at, cause) =>
       deps.spoolHistory.record(printerId, loaded, at, cause),
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),

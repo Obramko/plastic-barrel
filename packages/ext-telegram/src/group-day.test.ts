@@ -172,6 +172,7 @@ describe('the presence buttons under a group’s head message', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     });
     await t.farm.reload(luna.id);

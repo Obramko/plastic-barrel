@@ -179,6 +179,7 @@ async function waitingPlate(
     lastControlAt: null,
     restartAfterPrint: null,
     filamentOut: false,
+    emptied: null,
     repair: null,
   });
   await t.farm.reload(printer.id);

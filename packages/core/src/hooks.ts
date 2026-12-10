@@ -24,7 +24,7 @@ import type { FarmConfigView } from './printer-config/sync.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { CameraAccess } from './settings.ts';
-import type { SpoolChangeCause } from './spool-history.ts';
+import type { SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
 import type { Spool } from './spools.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
@@ -136,6 +136,11 @@ export interface BedRunView {
 export interface SpoolQuestion {
   since: Date;
   spoolId: string | null;
+  /**
+   * Asked about filament without tracking (untracked filament design 8.5): "Same filament
+   * loaded?". Missing reads as false.
+   */
+  untracked?: boolean;
 }
 
 /** The period a spool may run out in, while a print runs (main design 4.5.14). */
@@ -283,6 +288,14 @@ export interface PrinterView {
    * entered by hand (I18), which wins; null when neither is known.
    */
   spool: Spool | null;
+  /**
+   * Filament the farm does not track (untracked filament design 7): what a person said may be
+   * loaded, since when tracking is off and when the list was last saved. `spool` is null meanwhile.
+   * Null or missing when the printer is tracked, empty or has no spool chosen.
+   */
+  untracked?: { since: Date; changedAt: Date; entries: UntrackedEntry[] } | null;
+  /** The list `untracked` held last, which the dialog offers again; null or missing before the first. */
+  untrackedLast?: UntrackedEntry[] | null;
 }
 
 export type NotificationKind =

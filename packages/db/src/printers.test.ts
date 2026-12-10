@@ -279,6 +279,28 @@ describe('PrinterRepository', () => {
     expect((await printers.get(created.id))?.filamentOut).toBe(true);
   });
 
+  it('keeps filament without tracking and its last list', async () => {
+    const created = await printers.create({
+      name: 'Untracked Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://untracked-whiskers.local',
+      apiKey: null,
+    });
+    const entries = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
+    const untracked = {
+      since: new Date('2026-12-10T14:20:00Z'),
+      changedAt: new Date('2026-12-10T14:25:00Z'),
+      entries,
+    };
+    expect(await printers.setUntracked(created.id, untracked)).toBe(true);
+    expect(await printers.get(created.id)).toMatchObject({ untracked, untrackedLast: entries });
+    await printers.setUntracked(created.id, null);
+    expect(await printers.get(created.id)).toMatchObject({
+      untracked: null,
+      untrackedLast: entries,
+    });
+  });
+
   it('keeps that the printer is empty, and how', async () => {
     const created = await printers.create({
       name: 'Hollow Whiskers',
