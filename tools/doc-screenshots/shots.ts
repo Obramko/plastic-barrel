@@ -252,6 +252,52 @@ async function catTower(farm: DocsFarm): Promise<string> {
   return plate.printer_profile_id;
 }
 
+/**
+ * Links Cat PLA Basic to both Spoolman filaments and names their colours, black and pink, so a list
+ * without tracking has colours to tick; returns the ids an untracked list needs.
+ */
+async function catPlaColours(
+  farm: DocsFarm,
+): Promise<{ pla: string; petg: string; black: string; pink: string }> {
+  const tower = await catTower(farm);
+  const profiles = await farm.t.colours.listProfiles();
+  const of = (name: string) =>
+    profiles.find((profile) => profile.name === name && profile.printerProfileId === tower)?.id ??
+    '';
+  const pla = of('Cat PLA Basic');
+  await farm.t.colours.linkProfile(pla, ['1', '2']);
+  const named = await farm.t.colours.listNamed();
+  const colour = (name: string) => named.find((one) => one.name === name)?.id ?? '';
+  const filaments = new Map(
+    [
+      ['1', 'Cat PLA Black', '#1a1a1a'],
+      ['2', 'Cat PLA Pink', '#f4a6c0'],
+    ].map(([id = '', name = '', colourHex = '']) => [
+      id,
+      {
+        id,
+        name,
+        vendor: 'Whisker Works',
+        material: 'PLA',
+        colourHex,
+        multiColourHexes: null,
+        multiColourKind: null,
+      },
+    ]),
+  );
+  await farm.t.colours.linkFilament('1', colour('black'), filaments);
+  await farm.t.colours.linkFilament('2', colour('pink'), filaments);
+  return { pla, petg: of('Cat PETG'), black: colour('black'), pink: colour('pink') };
+}
+
+/** Luna with spool 11 of Cat PLA Black active. */
+async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
+  farm.sims.Luna.setActiveSpool(11);
+  await until('Luna to have spool 11', () => {
+    return farm.t.farm.view(farm.printerIds.Luna)?.spool?.id === '11';
+  });
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -1217,6 +1263,45 @@ export const shots: readonly Shot[] = [
         return farm.t.farm.view(farm.printerIds.Luna)?.spool?.id === '11';
       });
       await farm.t.farm.askSpoolReplaced(farm.printerIds.Luna, '11');
+    },
+  },
+  {
+    // The unlink dialog on its second card, the list started from spool 11 (untracked filament 7.6).
+    name: 'spool-unlink',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'role=dialog',
+    setUp: async (farm) => {
+      await catPlaColours(farm);
+      await lunaOnSpool11(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Unlink the spool|Відв’язати котушку)$/ }).click();
+      await page.getByText(/^(Spool not tracked|Котушка без обліку)$/).click();
+      await page.getByRole('checkbox', { name: /^(black|чорний)$/ }).waitFor();
+    },
+  },
+  {
+    // Luna without tracking: black Cat PLA Basic or any Cat PETG (untracked filament 10.1).
+    name: 'spool-untracked',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'section:has(h2:text-matches("^(Filament|Філамент)$"))',
+    setUp: async (farm) => {
+      const ids = await catPlaColours(farm);
+      await lunaOnSpool11(farm);
+      await farm.t.farm.unlinkSpool(farm.printerIds.Luna, {
+        kind: 'untracked',
+        entries: [
+          { filamentProfileId: ids.pla, namedColourIds: [ids.black] },
+          { filamentProfileId: ids.petg, namedColourIds: [] },
+        ],
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(Cat PETG)$/).waitFor();
     },
   },
   {
