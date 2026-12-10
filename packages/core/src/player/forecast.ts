@@ -429,6 +429,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     }
     const { decisions } = farmDecide({ ...input, now, printers: ready, queues, locations }, pick);
     let idle = false;
+    let started = false;
     for (const decision of decisions) {
       if (firstDecisions.get(decision.printerId)?.kind !== 'start') {
         firstDecisions.set(decision.printerId, decision);
@@ -452,6 +453,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
           decision.measurementFirst.forced,
         );
       }
+      started = true;
       waiting.set(decision.printerId, decision.readyAt);
       changed(locationOf.get(decision.printerId));
       const yields = input.plates.get(decision.plateId)?.yields ?? {};
@@ -486,7 +488,11 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     queues = new Map([...input.queues].map(([id, queue]) => [id, withTaken(queue, taken)]));
     first = false;
     // The next event: the first visit planned now that the new plates wait too, a printer done in
-    // a visit's walk, a plate ready where no visits are planned, or the next look.
+    // a visit's walk, a plate ready where no visits are planned, or the next look. A start can bring
+    // a waiting plate's visit forward to this very moment: the next step then comes at the same
+    // time and plays it, since only later events would skip it, or stop the forecast when there
+    // are none. Only a start does this, and the queues run out of plates, so time moves on.
+    let visitNow = false;
     const events: number[] = [];
     for (const locationId of input.locations.keys()) {
       const visits = plan(locationId, now);
@@ -497,11 +503,14 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
         for (const [printerId, { readyAt }] of held) {
           if (locationOf.get(printerId) === locationId) events.push(readyAt.getTime());
         }
-      } else if (visits[0] !== undefined) events.push(visits[0].at.getTime());
+      } else if (visits[0] !== undefined) {
+        events.push(visits[0].at.getTime());
+        if (started && visits[0].at.getTime() <= time) visitNow = true;
+      }
     }
     for (const at of freeAt.values()) events.push(at.getTime());
     if (idle) events.push(time + FORECAST_STEP_S * 1000);
-    const next = Math.min(...events.filter((at) => at > time));
+    const next = visitNow ? time : Math.min(...events.filter((at) => at > time));
     if (!Number.isFinite(next)) break;
     now = new Date(next);
     yield;
