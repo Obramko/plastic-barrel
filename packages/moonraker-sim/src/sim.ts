@@ -1631,6 +1631,11 @@ export class MoonrakerSim {
     spool.remainingG = remainingG;
   }
 
+  /** The spool active in the printer's Spoolman; null for none or without Spoolman. */
+  activeSpoolId(): number | null {
+    return this.#spoolman?.activeId ?? null;
+  }
+
   /** Makes a spool the active one, as a person does in Spoolman or on the printer's screen, and tells clients. */
   setActiveSpool(id: number | null): void {
     const spoolman = this.#spoolman;

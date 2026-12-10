@@ -123,3 +123,13 @@ describe('spool kept (spec 4.5.16)', () => {
     );
   });
 });
+
+describe('unlinking a spool without Spoolman', () => {
+  it('is refused: the farm has no Spoolman', async () => {
+    const response = await call(operator, 'PUT', `/api/printers/${printerId}/loaded`, {
+      kind: 'empty',
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe('spoolman_unconfigured');
+  });
+});

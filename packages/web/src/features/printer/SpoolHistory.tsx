@@ -163,6 +163,7 @@ function useCauseOn(): (cause: Cause) => string {
     taken: t`Taken from another printer`,
     archived: t`Printer archived`,
     history: t`From the printer’s job history`,
+    unlinked: t`Unlinked in the manager`,
   };
   return (cause) => words[cause];
 }
@@ -177,6 +178,7 @@ function useCauseOff(): (cause: Cause) => string {
     taken: t`taken to another printer`,
     archived: t`printer archived`,
     history: t`from the printer’s job history`,
+    unlinked: t`unlinked`,
   };
   return (cause) => words[cause];
 }

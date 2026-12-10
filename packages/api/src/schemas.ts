@@ -816,6 +816,51 @@ export const PrinterView = Type.Object({
       }),
     ),
   ),
+  empty: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          by: Type.Union([Type.Literal('by_hand'), Type.Literal('taken')], {
+            description:
+              '`by_hand` when a person said so, `taken` when its spool went to another printer.',
+          }),
+        },
+        {
+          description:
+            'Nothing is loaded on the printer (untracked filament design 6): every start answers ' +
+            '`no_filament` until a spool is chosen, a list of filament without tracking is set or ' +
+            'a switched-on sensor reads filament after it read none. Null or missing otherwise.',
+        },
+      ),
+    ),
+  ),
+  untracked: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          changedAt: DateTime,
+          entries: Type.Array(UntrackedEntrySchema),
+        },
+        {
+          description:
+            'Filament the farm does not track (untracked filament design 7): what a person said ' +
+            'may be loaded, any entry passing; `since` when tracking went off, `changedAt` when ' +
+            'the list was last saved. `spool` is null meanwhile. Null or missing otherwise.',
+        },
+      ),
+    ),
+  ),
+  untrackedLast: Type.Optional(
+    Nullable(
+      Type.Array(UntrackedEntrySchema, {
+        description:
+          'The list of filament without tracking the printer held last, offered again; null or ' +
+          'missing before the first.',
+      }),
+    ),
+  ),
   filamentOut: Type.Optional(
     Type.Boolean({
       description:
@@ -945,6 +990,13 @@ export const PrinterView = Type.Object({
           spoolId: Nullable(
             Type.String({
               description: 'The Spoolman spool that ran out; null for a filament entered by hand.',
+            }),
+          ),
+          untracked: Type.Optional(
+            Type.Boolean({
+              description:
+                'Asked about filament without tracking: "Same filament loaded?". Missing reads ' +
+                'as false.',
             }),
           ),
         },
