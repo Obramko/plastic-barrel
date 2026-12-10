@@ -2,6 +2,7 @@ import {
   type Clock,
   callAt,
   type FarmAction,
+  type FarmHooks,
   firstWave,
   type OnMyWay,
   type VisitPlan,
@@ -394,6 +395,24 @@ export class VisitCalls {
       await this.#deps.declinedByAll(call);
     }
   }
+}
+
+/**
+ * Refreshes the calls whenever someone's "on my way" changes, without waiting for the pass. The
+ * farm tells its listeners from inside its queue of changes, and a pass can make a change of its
+ * own (`cancelPostponed`, `visitDone`) that waits in that queue: a listener that waited for the pass
+ * would hold both until the hook's timeout, and keep the person who answered waiting as long.
+ * `refresh` runs one pass at a time and runs one more after a change during a pass, so the last
+ * pass sees the latest answer.
+ */
+export function refreshOnMyWayChanges(
+  hooks: Pick<FarmHooks, 'onMyWayChanged'>,
+  calls: VisitCalls,
+  onError: (error: unknown) => void,
+): void {
+  hooks.onMyWayChanged.tapPromise('visit-calls', async () => {
+    calls.refresh().catch(onError);
+  });
 }
 
 function unique<T>(values: T[]): T[] {

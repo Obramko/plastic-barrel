@@ -258,7 +258,7 @@ import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
-import { VisitCalls } from './visit-calls.ts';
+import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
 import { WaitHeat } from './wait-heat.ts';
@@ -626,9 +626,9 @@ async function startVisitCalls(
     );
   calls.start();
   app.addHook('onClose', () => calls.stop());
-  deps.hooks.onMyWayChanged.tapPromise('visit-calls', async () => {
-    await calls.refresh();
-  });
+  refreshOnMyWayChanges(deps.hooks, calls, (error) =>
+    app.log.warn({ error }, 'Could not follow the call of a visit'),
+  );
   visitMessageRoutes(app, {
     ...deps,
     onSite,

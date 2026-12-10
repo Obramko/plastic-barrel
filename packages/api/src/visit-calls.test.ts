@@ -1,14 +1,18 @@
 import {
+  callSafely,
+  createFarmHooks,
   FakeClock,
   type FarmAction,
+  type FarmHooks,
   type OnMyWay,
+  type OnMyWayChange,
   type PrinterView,
   type VisitPlan,
   type VisitPrinter,
 } from '@plastic-barrel/core';
 import type { ChannelMessage, ChannelPress } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
-import { VisitCalls, type VisitCallsDeps } from './visit-calls.ts';
+import { refreshOnMyWayChanges, VisitCalls, type VisitCallsDeps } from './visit-calls.ts';
 
 const at = (hhmm: string) => new Date(`2026-11-17T${hhmm}:00Z`);
 const MIN = 60_000;
@@ -82,7 +86,7 @@ function action(
   };
 }
 
-function calls(w: World): VisitCalls {
+function calls(w: World, overrides: Partial<VisitCallsDeps> = {}): VisitCalls {
   const deps: VisitCallsDeps = {
     clock: w.clock,
     locations: () => [FARM],
@@ -128,6 +132,7 @@ function calls(w: World): VisitCalls {
     onError: (error) => {
       throw error;
     },
+    ...overrides,
   };
   return new VisitCalls(deps);
 }
@@ -404,5 +409,118 @@ describe('VisitCalls (notifications design 5.2 to 5.5)', () => {
     await c.refresh();
     expect(c.current(FARM)?.declined).toEqual(['u-ann']);
     expect(c.current(FARM)?.waves[1]?.userIds).toEqual(['u-bob']);
+  });
+});
+
+/**
+ * The farm as the calls meet it: its changes run one at a time, and a change of "on my way"
+ * waits for the listeners of `onMyWayChanged` before the next change runs. The listeners get 200 ms
+ * here instead of the farm's 5 s.
+ */
+function farmQueue(hooks: FarmHooks, errors: string[]) {
+  let queue: Promise<void> = Promise.resolve();
+  return {
+    run<T>(task: () => Promise<T>): Promise<T> {
+      const run = queue.then(task);
+      queue = run.then(
+        () => {},
+        () => {},
+      );
+      return run;
+    },
+    publish: (change: OnMyWayChange) =>
+      callSafely(
+        hooks.onMyWayChanged,
+        change,
+        (error, tap) => errors.push(`${tap}: ${(error as Error).message}`),
+        200,
+      ),
+  };
+}
+
+describe('refreshing the calls when someone’s "on my way" changes', () => {
+  it('takes back a postponed answer that came due without the listener timing out', async () => {
+    const w = world();
+    const hooks = createFarmHooks();
+    const errors: string[] = [];
+    const farm = farmQueue(hooks, errors);
+    // As the farm does: taking an answer back runs in its queue and tells the listeners.
+    const c = calls(w, {
+      cancelPostponed: (way) =>
+        farm.run(async () => {
+          w.cancelled.push(way);
+          w.way = null;
+          await farm.publish({
+            locationId: FARM,
+            onMyWay: null,
+            ended: { reason: 'cancelled', userId: way.userId },
+          });
+        }),
+    });
+    refreshOnMyWayChanges(hooks, c, (error) => errors.push(String(error)));
+    await advanceTo(w, c, '10:40');
+    w.way = going('u-ann', '10:41', 'postponed');
+    await advanceTo(w, c, '10:50');
+    expect(errors).toEqual([]);
+    expect(w.cancelled).toHaveLength(1);
+    expect(c.current(FARM)?.waves).toEqual([{ at: at('10:50'), userIds: ['u-ann'] }]);
+  });
+
+  it('ends the visit of the person on the way without the listener timing out', async () => {
+    const w = world();
+    const hooks = createFarmHooks();
+    const errors: string[] = [];
+    const farm = farmQueue(hooks, errors);
+    const c = calls(w, {
+      visitDone: (locationId) =>
+        farm.run(async () => {
+          w.visitsDone.push(locationId);
+          const way = w.way;
+          w.way = null;
+          await farm.publish({
+            locationId,
+            onMyWay: null,
+            ended: { reason: 'visit', userId: way?.userId ?? null },
+          });
+        }),
+    });
+    refreshOnMyWayChanges(hooks, c, (error) => errors.push(String(error)));
+    await advanceTo(w, c, '10:40');
+    w.way = going('u-ann', '10:41');
+    // The printers stop waiting with nobody recording a visit, and Ann is still on the way.
+    for (const name of ['Mittens', 'Socks', 'Tiger']) w.cleared.add(name);
+    await advanceTo(w, c, '10:45');
+    expect(errors).toEqual([]);
+    expect(w.visitsDone).toEqual([FARM]);
+    expect(c.current(FARM)?.doneAt).toEqual(at('10:45'));
+  });
+
+  it('lets “On my way” go through while a pass waits for a slow read', async () => {
+    const w = world();
+    const hooks = createFarmHooks();
+    const errors: string[] = [];
+    const farm = farmQueue(hooks, errors);
+    let release = () => {};
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let reads = 0;
+    const c = calls(w, {
+      onSite: async () => {
+        reads += 1;
+        if (reads === 1) await slow;
+        return w.onSite;
+      },
+    });
+    refreshOnMyWayChanges(hooks, c, (error) => errors.push(String(error)));
+    w.clock.set(at('10:40'));
+    const pass = c.refresh();
+    w.way = going('u-ann', '10:40');
+    await farm.run(() => farm.publish({ locationId: FARM, onMyWay: w.way, ended: null }));
+    expect(errors).toEqual([]);
+    release();
+    await pass;
+    // The answer reached the calls: the pass after it called nobody else.
+    expect(c.current(FARM)?.waves).toEqual([{ at: at('10:40'), userIds: ['u-ann'] }]);
   });
 });
