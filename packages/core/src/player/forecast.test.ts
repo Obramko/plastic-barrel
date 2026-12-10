@@ -369,6 +369,51 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     expect(mittens?.printAt).toEqual(at('10:00'));
   });
 
+  it('a start that brings a visit forward to now: the visit plays now and the forecast goes on', () => {
+    // A planner that leaves a lone waiting plate for later, and clears it at once when a second
+    // plate comes: Mittens's start at 08:30 moves Whiskers's visit from 12:00 to 08:30 itself.
+    const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
+    const cats = [
+      printer('Whiskers', { queueIds: ['Day'] }),
+      printer('Mittens', { queueIds: ['Day'] }),
+    ];
+    const visitAt = (locationId: string, entries: ReadyEntry[], when: Date) => ({
+      locationId,
+      opensAt: when,
+      at: when,
+      windowEndsAt: null,
+      latestAt: when,
+      userIds: [],
+      printers: entries.map((entry) => ({
+        printerId: entry.id,
+        action: 'clear' as const,
+        readyAt: entry.readyAt,
+        doneAt: when,
+      })),
+    });
+    const result = playForward({
+      ...forecast(at('08:30'), cats, [day], at('18:00')),
+      waiting: new Map([['whiskers', at('08:00')]]),
+      visits: (locationId, ready: ReadyEntry[], now) =>
+        ready
+          .map((entry) => {
+            const when = ready.length < 2 ? at('12:00') : now;
+            return visitAt(
+              locationId,
+              [entry],
+              new Date(Math.max(entry.readyAt.getTime(), when.getTime())),
+            );
+          })
+          .sort((a, b) => a.at.getTime() - b.at.getTime()),
+    });
+    expect(result.visits[0]).toEqual(
+      expect.objectContaining({ at: at('08:30'), printerIds: ['whiskers'] }),
+    );
+    const whiskers = result.starts.find((start) => start.printerId === 'whiskers');
+    expect(whiskers?.printAt).toEqual(at('08:30'));
+    expect(result.starts).toHaveLength(6);
+  });
+
   it('each start says when its visit clears it', () => {
     const day = queue('Day', [row('Day', ['Two hours'], 60)], { ends: 'here' });
     const result = playForward(
