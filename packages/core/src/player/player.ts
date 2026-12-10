@@ -7,7 +7,7 @@ import {
   type RowLeft,
   takeLeft,
 } from './candidates.ts';
-import { type Choice, chooseOne, lands, visitDistance } from './choose.ts';
+import { type Choice, chooseOne, lands, standing, visitDistance } from './choose.ts';
 import { nothingSentence, startSentence } from './explain.ts';
 import type {
   ConfirmReason,
@@ -83,11 +83,11 @@ function commonEnd(
   pool: Candidates,
   location: DecideLocation,
 ): {
-  members: Array<{ printer: DecidePrinter; candidate: Candidate; others: Candidate[] }>;
+  members: Array<{ printer: DecidePrinter; candidate: Candidate }>;
   visitAt: Date | null;
 } {
   let best: {
-    members: Array<{ printer: DecidePrinter; candidate: Candidate; others: Candidate[] }>;
+    members: Array<{ printer: DecidePrinter; candidate: Candidate }>;
     spreadMs: number;
     distanceS: number;
   } | null = null;
@@ -115,8 +115,7 @@ function commonEnd(
       if (tried.has(from)) continue;
       tried.add(from);
       const left: RowLeft = new Map(pool.left);
-      const members: Array<{ printer: DecidePrinter; candidate: Candidate; others: Candidate[] }> =
-        [];
+      const members: Array<{ printer: DecidePrinter; candidate: Candidate }> = [];
       for (const printer of printers) {
         const candidates = sets.get(printer.id)?.candidates ?? [];
         const inside = candidates.filter(
@@ -128,11 +127,7 @@ function commonEnd(
         if (inside.length === 0) continue;
         const { chosen } = chooseOne(inside, location);
         pool.take(chosen, left);
-        members.push({
-          printer,
-          candidate: chosen,
-          others: candidates.filter((candidate) => candidate !== chosen),
-        });
+        members.push({ printer, candidate: chosen });
       }
       const times = members.map((member) => clearAt(member.candidate));
       const spreadMs = Math.max(...times) - Math.min(...times);
@@ -322,11 +317,22 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
     let alone = rest;
     if (rest.length >= 2) {
       const sets = new Map(rest.map((printer) => [printer.id, pool.of(printer)]));
-      const { members, visitAt } = commonEnd(rest, sets, pool, location);
+      // The windows are built from the variants that stand for their rows (7.3d).
+      const stands = new Map(
+        [...sets].map(([id, set]) => [id, standing(set.candidates, location)] as const),
+      );
+      const kept = new Map(
+        [...sets].map(([id, set]) => [id, { ...set, candidates: stands.get(id)?.kept ?? [] }]),
+      );
+      const { members, visitAt } = commonEnd(rest, kept, pool, location);
       const ids = members.map((member) => member.printer.id);
       for (const member of members) {
         const set = sets.get(member.printer.id) as CandidateSet;
-        const others = lostTo(member.others, 'not_in_common_end');
+        const dropped = stands.get(member.printer.id)?.dropped ?? new Map();
+        const others = set.candidates
+          .filter((candidate) => candidate !== member.candidate)
+          .map((candidate) => lostTo([candidate], dropped.get(candidate) ?? 'not_in_common_end')[0])
+          .filter((other) => other !== undefined);
         assign(
           {
             printer: member.printer,
