@@ -11,6 +11,7 @@ import {
   effectiveSettings,
   type FarmAction,
   type FarmRuntime,
+  type FilamentProfile,
   type HeldPrinter,
   type LotFilament,
   localDate,
@@ -32,6 +33,7 @@ import {
   SETTINGS,
   type Spool,
   stretchAt,
+  type UntrackedEntry,
   valuesInForce,
   visitForecast,
   visitReadyOf,
@@ -78,7 +80,7 @@ export interface PlayerInputsDeps {
    * (spec 7.3a); no printer waits for its visit when left out.
    */
   farmActions?: { since(locationId: string, from: Date): Promise<FarmAction[]> };
-  colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+  colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments' | 'listProfiles'>;
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
   /**
@@ -229,6 +231,78 @@ export function decideSpool(
     : { material: spool.material, colour: spoolColourName(spool, names) };
 }
 
+/** A filament profile as the list of a printer without tracking reads it. */
+type ListProfile = Pick<FilamentProfile, 'id' | 'name' | 'filamentIds'>;
+
+/**
+ * The filaments each entry of a printer's list without tracking may be (untracked filament design
+ * 8.1, 8.2): the Spoolman filaments linked to its profile, only those of the colours ticked when
+ * some are; an entry with none left is an unknown filament. One lot per filament, so a row fits when
+ * any one of them passes it.
+ */
+export function untrackedLots(
+  entries: readonly UntrackedEntry[],
+  profiles: readonly ListProfile[],
+  namedOf: (filamentId: string) => string | null,
+): LotFilament[] {
+  return entries.flatMap((entry): LotFilament[] => {
+    const linked = profiles.find((profile) => profile.id === entry.filamentProfileId)?.filamentIds;
+    const ticked = new Set(entry.namedColourIds);
+    const ids = (linked ?? []).filter((id) => {
+      if (ticked.size === 0) return true;
+      const colour = namedOf(id);
+      return colour !== null && ticked.has(colour);
+    });
+    return ids.length === 0
+      ? [{ kind: 'unknown' }]
+      : ids.map((id) => ({ kind: 'filaments', filamentIds: [id] }));
+  });
+}
+
+/**
+ * Whether a row's colour rules take what a printer holds (spec 6.5): any one of `lots`, each tested
+ * as a loaded spool's filament is; null, a spool the farm does not know, takes every row.
+ */
+export function takesRules(
+  lots: readonly LotFilament[] | null,
+  rules: Record<string, ColourRule[]>,
+  world: Parameters<typeof orderAccepts>[3],
+  namedOf: (filamentId: string) => string | null,
+): boolean {
+  if (lots === null) return true;
+  return lots.some((loaded) =>
+    Object.entries(rules).every(([partId, partRules]) => {
+      const asked = Object.fromEntries(partRules.map((rule) => [rule.roleId, loaded]));
+      return orderAccepts(
+        { parts: [{ partId, margin: null, rules: partRules }] },
+        partId,
+        asked,
+        world,
+        namedOf,
+      );
+    }),
+  );
+}
+
+/**
+ * A printer's list without tracking as a decision names it (untracked filament design 8.6): each
+ * profile, with the colours ticked in brackets, by the farm's names.
+ */
+export function untrackedSpool(
+  entries: readonly UntrackedEntry[],
+  profiles: readonly ListProfile[],
+  colourNames: ReadonlyMap<string, string>,
+): DecidePrinter['spool'] {
+  const material = entries
+    .map((entry) => {
+      const name = profiles.find((profile) => profile.id === entry.filamentProfileId)?.name ?? '';
+      const colours = entry.namedColourIds.map((id) => colourNames.get(id) ?? '').filter(Boolean);
+      return colours.length === 0 ? name : `${name} (${colours.join(', ')})`;
+    })
+    .join(', ');
+  return { material, colour: null };
+}
+
 /**
  * The player's snapshot of the farm (scheduler rethink spec 11.1): the printers to decide for with
  * the queues they walk, the plates, the orders' states, and per location the presence, the end of
@@ -250,13 +324,14 @@ export class PlayerInputs {
 
   async snapshot(options: SnapshotOptions = {}): Promise<PlayerSnapshot> {
     const { schedulerInputs, orders, spoolman, blocks, settings } = this.#deps;
-    const [{ input: whole }, shelf, filaments, farmSettings, colourNames, pauses] =
+    const [{ input: whole }, shelf, filaments, farmSettings, colourNames, lists, pauses] =
       await Promise.all([
         schedulerInputs.snapshot(),
         orders.shelf(),
         spoolman.filaments(),
         settings.farm(),
         colourNamesOf(this.#deps.colours),
+        listContext(this.#deps.colours),
         // Every pause: the scheduler reads each one's end against the moment it decides for.
         this.#deps.pauses?.list() ?? Promise.resolve([]),
       ]);
@@ -345,6 +420,7 @@ export class PlayerInputs {
           shelf,
           grams,
           colourNames,
+          lists,
           facts,
           fullSpoolG,
           measurement: needOf(printer.id),
@@ -492,6 +568,8 @@ export class PlayerInputs {
       shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
       grams: Map<string, number>;
       colourNames: ReadonlyMap<string, string>;
+      /** The profiles and named colours that lists without tracking name. */
+      lists: { profiles: ListProfile[]; named: ReadonlyMap<string, string> };
       facts: SnapshotFacts;
       /** The farm's weight of a full spool, for a spool whose own Spoolman does not know. */
       fullSpoolG: number;
@@ -502,20 +580,15 @@ export class PlayerInputs {
     const filamentId = printer.spool?.filamentId ?? null;
     const remainingG = printer.spool?.remainingG ?? null;
     const wholeG = printer.spool?.initialG ?? context.fullSpoolG;
-    const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) => {
-      if (filamentId === null) return true;
-      const loaded: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
-      return Object.entries(rules).every(([partId, partRules]) => {
-        const asked = Object.fromEntries(partRules.map((rule) => [rule.roleId, loaded]));
-        return orderAccepts(
-          { parts: [{ partId, margin: null, rules: partRules }] },
-          partId,
-          asked,
-          context.world(orderId),
-          context.shelf.namedOf,
-        );
-      });
-    };
+    const untracked = printer.untracked ?? null;
+    const lots: LotFilament[] | null =
+      untracked !== null
+        ? untrackedLots(untracked, context.lists.profiles, context.shelf.namedOf)
+        : filamentId === null
+          ? null
+          : [{ kind: 'filaments', filamentIds: [filamentId] }];
+    const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) =>
+      takesRules(lots, rules, context.world(orderId), context.shelf.namedOf);
     const blocksOn = blocks.featureOn();
     const stretches = blocksOn
       ? blocks.schedule.stretches(printer.id, now, new Date(now.getTime() + BLOCK_LOOK_MS))
@@ -559,11 +632,15 @@ export class PlayerInputs {
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
       measurement: context.measurement,
-      spool: decideSpool(printer.spool, context.colourNames),
+      spool:
+        untracked === null
+          ? decideSpool(printer.spool, context.colourNames)
+          : untrackedSpool(untracked, context.lists.profiles, context.lists.named),
       kind: JSON.stringify([
         printer.profileId,
         [...printer.tags].sort(),
         filamentId,
+        untracked,
         remainingG,
         wholeG,
         queueIds,
@@ -582,4 +659,12 @@ export function pausedOf(pauses: readonly Pause[]): Paused {
   const of = (kind: Pause['kind']) =>
     new Map(pauses.filter((one) => one.kind === kind).map((one) => [one.targetId, one.until]));
   return { queues: of('queue'), rows: of('row'), parts: of('part'), products: of('product') };
+}
+
+/** The profiles and named colours by id that the lists of printers without tracking name. */
+async function listContext(
+  colours: Pick<ColourRepository, 'listNamed' | 'listProfiles'>,
+): Promise<{ profiles: ListProfile[]; named: ReadonlyMap<string, string> }> {
+  const [profiles, named] = await Promise.all([colours.listProfiles(), colours.listNamed()]);
+  return { profiles, named: new Map(named.map((colour) => [colour.id, colour.name])) };
 }

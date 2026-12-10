@@ -275,6 +275,20 @@ describe('the scheduler state of a printer in each case (I2)', () => {
     ],
     ['heating by hand', { state: 'heating' }, { kind: 'unavailable', reason: 'heating_by_hand' }],
     [
+      'empty',
+      { empty: { since: minutes(-5), by: 'by_hand' } },
+      { kind: 'unavailable', reason: 'empty' },
+    ],
+    [
+      'empty and not cleared',
+      {
+        empty: { since: minutes(-5), by: 'taken' },
+        state: 'awaiting_clear',
+        waitingSince: minutes(-30),
+      },
+      { kind: 'unavailable', reason: 'not_cleared' },
+    ],
+    [
       'paused',
       { state: 'paused', snapshot: { job: { state: 'paused', progress: 0.4 } } },
       { kind: 'busy', paused: true },

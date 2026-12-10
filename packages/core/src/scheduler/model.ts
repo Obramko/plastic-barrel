@@ -8,6 +8,7 @@ import type { ActionVia } from '../farm-action.ts';
 import type { Presence } from '../presence/model.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { AllocationLine, RunOverrides, RunSlot } from '../printing/run.ts';
+import type { UntrackedEntry } from '../spool-history.ts';
 import type { Spool } from '../spools.ts';
 import type { VisitValues } from '../visit.ts';
 import type { EngineValues } from '../visits/model.ts';
@@ -239,7 +240,9 @@ export type SchedulerPrinterState =
         | 'not_cleared'
         | 'cooling'
         | 'heating_by_hand'
-        | 'error';
+        | 'error'
+        /** Nothing is loaded (untracked filament design 6.2): a person chooses a spool first. */
+        | 'empty';
       /** When a plate to clear or a check needs a person: a visit takes it, a print does not. */
       readyAt?: Date;
     };
@@ -262,6 +265,11 @@ export interface SchedulerPrinter {
   /** How long a finished print cools before it can be taken off (spec 4.1.8, H23). */
   coolingS: number;
   spool: Spool | null;
+  /**
+   * What may be loaded without tracking (untracked filament design 7); `spool` is null meanwhile.
+   * Null or missing when the printer is tracked.
+   */
+  untracked?: UntrackedEntry[] | null;
   state: SchedulerPrinterState;
   settings: {
     /**
