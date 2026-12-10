@@ -7079,6 +7079,10 @@ msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "закінчиться о {ends}, в обхід о {visit}, як і {others}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends} with {others}, in the visit at {visit}, the longest that lands in a visit"
+msgstr "закінчиться о {ends}, в обхід о {visit}, як і {others}; найдовша з тих, що потрапляють в обхід"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, first in its group"
 msgstr "закінчиться о {ends}; перша в своїй групі"
 
@@ -7091,12 +7095,28 @@ msgid "ends at {ends}, in one visit with {others} at {visit}"
 msgstr "закінчиться о {ends}, в один обхід о {visit}, як і {others}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, in one visit with {others} at {visit}, the longest while people are here"
+msgstr "закінчиться о {ends}, в один обхід о {visit}, як і {others}; найдовша, поки люди на місці"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, in the visit at {visit}"
 msgstr "закінчиться о {ends}, в обхід о {visit}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, in the visit at {visit}, the longest that lands in a visit"
+msgstr "закінчиться о {ends}, в обхід о {visit}; найдовша з тих, що потрапляють в обхід"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, nearest the visit at {visit}"
 msgstr "закінчиться о {ends}, найближче до обходу о {visit}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, nearest the visit at {visit}, the longest while people are here"
+msgstr "закінчиться о {ends}, найближче до обходу о {visit}; найдовша, поки люди на місці"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the longest while people are here"
+msgstr "закінчиться о {ends}; найдовша, поки люди на місці"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
@@ -7126,6 +7146,10 @@ msgstr "Закінчується наступного дня."
 #: src/features/queues/queueText.ts
 msgid "Ends while someone is here"
 msgstr "Закінчиться, поки хтось є"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "ends without people"
+msgstr "закінчиться без людей"
 
 #: src/features/queues/queueText.ts
 msgid "Ends without people"
@@ -16921,6 +16945,10 @@ msgstr "бракує: {missing}"
 #: src/features/access/permissions.ts
 msgid "short-lived tokens for a chat bot that speaks as the farm, such as in Google Chat"
 msgstr "короткочасні токени для чат-бота, що говорить від імені ферми, наприклад у Google Chat"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "shorter"
+msgstr "коротша"
 
 #: src/features/settings/texts.ts
 msgctxt "clearing time"

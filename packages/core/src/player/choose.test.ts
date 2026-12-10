@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { type Candidate, candidatesOf } from './candidates.ts';
 import { chooseOne, lands, visitDistance } from './choose.ts';
-import { at, input, location, MIN, printer, queue, row } from './fixtures.ts';
+import {
+  at,
+  HANDLE,
+  input,
+  location,
+  MIN,
+  PLATES,
+  plate,
+  printer,
+  queue,
+  row,
+} from './fixtures.ts';
 import type { DecideLocation, PlannedVisitTime } from './model.ts';
 
 function visit(time: string, dayOffset = 0, printerIds = ['whiskers']): PlannedVisitTime {
@@ -70,8 +81,9 @@ describe('choosing among a printer’s candidates (rethink spec 7.3 rules 1, 3, 
     expect(choice.chosen.plateId).toBe('Wand handles x10');
     expect(choice.rule).toBe('order');
     expect(choice.visitAt).toBeNull();
+    // Both are cleared today, so the shorter variant of the row drops out (7.3d).
     expect(choice.others).toEqual([
-      expect.objectContaining({ plateId: 'Wand handles x6', why: 'later_in_order' }),
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
     ]);
   });
 
@@ -218,5 +230,85 @@ describe('choosing among a printer’s candidates (rethink spec 7.3 rules 1, 3, 
         expect.objectContaining({ plateId: 'Laser mouse x2', why: 'farther_from_visit' }),
       ]);
     });
+  });
+});
+
+describe('the longest variant of a row while people are here (rethink spec 7.3d)', () => {
+  // People are here from 08:00 to 18:00. Wand handles x6 prints 2.5 hours and x10 4 hours, in one row,
+  // x6 first; Tom starts at once.
+  const handles = ['Wand handles x6', 'Wand handles x10'];
+
+  it('at 08:00 Tom takes x10, ready at 12:00, over x6 first in the row', () => {
+    const choice = chooseOne(candidates(at('08:00'), handles, {}), location());
+    expect(choice.chosen.plateId).toBe('Wand handles x10');
+    expect(choice.rule).toBe('order');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
+    ]);
+  });
+
+  it('at 15:00 x10 is ready at 19:00, after people leave, so x6 ready at 17:30 stands for the row', () => {
+    const choice = chooseOne(candidates(at('15:00'), handles, {}), location());
+    expect(choice.chosen.plateId).toBe('Wand handles x6');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x10', why: 'ends_without_people' }),
+    ]);
+  });
+
+  it('at 16:00 no variant is cleared today: nothing drops out, and x10 is nearer the 08:00 visit', () => {
+    const choice = chooseOne(candidates(at('16:00'), handles, {}), location());
+    expect(choice.chosen.plateId).toBe('Wand handles x10');
+    expect(choice.rule).toBe('nearest_visit');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'farther_from_visit' }),
+    ]);
+  });
+
+  it('a visit at 10:30 takes x6 and x10 lands nowhere: the planned visit still comes first', () => {
+    const where = { visits: [visit('10:30')] };
+    const choice = chooseOne(candidates(at('08:00'), handles, where), location(where));
+    expect(choice.chosen.plateId).toBe('Wand handles x6');
+    expect(choice.rule).toBe('planned_visit');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x10', why: 'misses_visit' }),
+    ]);
+  });
+
+  it('visits at 10:30 and 12:15: x10 lands in the later one and wins, though Tom waits 15 minutes', () => {
+    const where = { visits: [visit('10:30'), visit('12:15')] };
+    const choice = chooseOne(candidates(at('08:00'), handles, where), location(where));
+    expect(choice.chosen.plateId).toBe('Wand handles x10');
+    expect(choice.rule).toBe('planned_visit');
+    expect(choice.visitAt).toEqual(at('12:15'));
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
+    ]);
+  });
+
+  it('feather clips in a row of their own stay in, and win by the order of rows', () => {
+    const tom = printer('Tom', { queueIds: ['Day'] });
+    const clips = row('Day', ['Feather clips x24'], 24, { position: 1 });
+    const wands = row('Day', handles, 30, { position: 2 });
+    const day = input(at('08:00'), [tom], [queue('Day', [clips, wands])]);
+    const choice = chooseOne(candidatesOf(tom, day, new Map()).candidates, location());
+    expect(choice.chosen.plateId).toBe('Feather clips x24');
+    expect(choice.rule).toBe('order');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
+      expect.objectContaining({ plateId: 'Wand handles x10', why: 'later_in_order' }),
+    ]);
+  });
+
+  it('two variants of one length both stay, and the order of variants decides', () => {
+    const tom = printer('Tom', { queueIds: ['Day'] });
+    const blue = plate('Wand handles x10 blue', 4, { [HANDLE]: 10 });
+    const wands = row('Day', ['Wand handles x6', 'Wand handles x10', blue.id], 30);
+    const day = input(at('08:00'), [tom], [queue('Day', [wands])], { plates: [...PLATES, blue] });
+    const choice = chooseOne(candidatesOf(tom, day, new Map()).candidates, location());
+    expect(choice.chosen.plateId).toBe('Wand handles x10');
+    expect(choice.others).toEqual([
+      expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
+      expect.objectContaining({ plateId: blue.id, why: 'later_in_order' }),
+    ]);
   });
 });

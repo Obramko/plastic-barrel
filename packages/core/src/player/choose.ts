@@ -114,6 +114,49 @@ function distances(pool: Candidate[], location: DecideLocation): Map<Candidate, 
   );
 }
 
+/** Why a variant dropped out of its row's choice (spec 7.3d). */
+export type Dropped = 'shorter' | 'ends_without_people';
+
+/**
+ * Whether a plate ready at `readyAt` is cleared today (spec 7.3d): ready while someone is here, no
+ * later than today's presence end.
+ */
+export function clearedToday(readyAt: Date, location: DecideLocation): boolean {
+  const end = location.presenceEnd;
+  return end !== null && readyAt.getTime() <= end.getTime() && insidePresence(readyAt, location);
+}
+
+/** How long a candidate prints, from its first layer to its end; cooling is not printing. */
+function lengthOf(candidate: Candidate): number {
+  return candidate.endsAt.getTime() - candidate.printAt.getTime();
+}
+
+/**
+ * The variants of `pool` that stand for their rows (spec 7.3d): in a row with a variant cleared
+ * today, the longest variants cleared today stand and the row's others drop out, the shorter ones as
+ * `shorter` and those ready after people leave as `ends_without_people`. A row with no variant cleared
+ * today keeps all of them, and rows never drop each other's variants.
+ */
+export function standing(
+  pool: Candidate[],
+  location: DecideLocation,
+): { kept: Candidate[]; dropped: Map<Candidate, Dropped> } {
+  const rows = new Map<string, Candidate[]>();
+  for (const candidate of pool)
+    rows.set(candidate.rowId, [...(rows.get(candidate.rowId) ?? []), candidate]);
+  const dropped = new Map<Candidate, Dropped>();
+  for (const variants of rows.values()) {
+    const today = variants.filter((candidate) => clearedToday(candidate.readyAt, location));
+    if (today.length === 0) continue;
+    const longest = Math.max(...today.map(lengthOf));
+    for (const candidate of variants) {
+      if (!today.includes(candidate)) dropped.set(candidate, 'ends_without_people');
+      else if (lengthOf(candidate) < longest) dropped.set(candidate, 'shorter');
+    }
+  }
+  return { kept: pool.filter((candidate) => !dropped.has(candidate)), dropped };
+}
+
 /** The nearest of `pool` to a planned visit (rule 3), the order breaking a tie (rule 4). */
 function nearest(
   pool: Candidate[],
@@ -149,13 +192,14 @@ function nearest(
 /**
  * The variant a single ready printer takes from its candidates (spec 7.3 rules 1, 3 and 4): one
  * that lands in a planned visit; else the one that ends nearest a planned visit; on a tie, the order
- * of rows in the group, then of variants in the row. Says which rule decided and why the others
- * lost.
+ * of rows in the group, then of variants in the row. Within a row, the longest variant cleared today
+ * stands for the row in either case (7.3d). Says which rule decided and why the others lost.
  */
 export function chooseOne(candidates: Candidate[], location: DecideLocation): Choice {
   const landing = candidates.filter((candidate) => lands(candidate.readyAt, location) !== null);
   if (landing.length > 0) {
-    const pick = nearest(landing, location);
+    const { kept, dropped } = standing(landing, location);
+    const pick = nearest(kept, location);
     const visitAt = lands(pick.chosen.readyAt, location)?.at ?? null;
     const others = candidates
       .filter((candidate) => candidate !== pick.chosen)
@@ -165,14 +209,16 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
           candidate,
           !landing.includes(candidate)
             ? 'misses_visit'
-            : pick.distanceOf.get(candidate) === pick.distanceS
-              ? 'later_in_order'
-              : 'farther_from_visit',
+            : (dropped.get(candidate) ??
+                (pick.distanceOf.get(candidate) === pick.distanceS
+                  ? 'later_in_order'
+                  : 'farther_from_visit')),
         ),
       );
     return { chosen: pick.chosen, rule: 'planned_visit', visitAt, others };
   }
-  const pick = nearest(candidates, location);
+  const { kept, dropped } = standing(candidates, location);
+  const pick = nearest(kept, location);
   const rule: ChoiceRule = pick.distanceS === null || pick.tie ? 'order' : 'nearest_visit';
   const others = candidates
     .filter((candidate) => candidate !== pick.chosen)
@@ -180,9 +226,10 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
     .map((candidate) =>
       lost(
         candidate,
-        pick.distanceS !== null && pick.distanceOf.get(candidate) !== pick.distanceS
-          ? 'farther_from_visit'
-          : 'later_in_order',
+        dropped.get(candidate) ??
+          (pick.distanceS !== null && pick.distanceOf.get(candidate) !== pick.distanceS
+            ? 'farther_from_visit'
+            : 'later_in_order'),
       ),
     );
   return { chosen: pick.chosen, rule, visitAt: pick.visitAt, others };

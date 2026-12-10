@@ -84,6 +84,49 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(items[0]).toHaveTextContent('Lost: Laser mouse x2, ends farther from a visit');
   });
 
+  it('a start whose row dropped shorter variants says it took the longest (rethink spec 7.3d)', async () => {
+    const other = (plateName: string, why: 'shorter' | 'ends_without_people') => ({
+      rowId: 'row-mice',
+      plateId: `plate-${plateName}`,
+      plateName,
+      readyAt: '2026-10-27T01:00:00.000Z',
+      why,
+    });
+    const entries = [
+      entry({
+        decision: schedulerDecision({
+          printerId: 'luna',
+          passedOver: [],
+          start: schedulerStart({
+            others: [
+              other('Laser mouse x2', 'shorter'),
+              other('Laser mouse x8', 'ends_without_people'),
+            ],
+          }),
+        }),
+      }),
+    ];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    const [item] = await screen.findAllByRole('listitem');
+    await waitFor(() =>
+      expect(item).toHaveTextContent(
+        'Took Laser mouse shells from Day: it ends at 03:25, the longest while people are here.',
+      ),
+    );
+    await userEvent.setup().click(within(item as HTMLElement).getByRole('button', { name: 'Why' }));
+    expect(item).toHaveTextContent('Lost: Laser mouse x2, shorter');
+    expect(item).toHaveTextContent('Lost: Laser mouse x8, ends without people');
+  });
+
   it('a queue its conditions held back says why and opens to ticks and crosses', async () => {
     const barsik = '00000000-0000-4000-8000-0000000000b1';
     const murka = '00000000-0000-4000-8000-0000000000b2';

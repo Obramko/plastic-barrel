@@ -239,3 +239,26 @@ describe('printers ready together at the end of the day (spec 7.3, ends without 
     expect(startOf(decisions, 'luna').rule).toBe('common_end');
   });
 });
+
+describe('printers ready together take the longest variant of a row (rethink spec 7.3d)', () => {
+  it('Whiskers and Mittens free at 08:00 share one visit for x10, not the tighter x6', () => {
+    // Mittens starts 20 minutes later. x6 would be ready at 10:30 and 10:50, x10 at 12:00 and 12:20;
+    // people are here until 18:00, so x10 stands for the row for both.
+    const whiskers = printer('Whiskers', { queueIds: ['Day'] });
+    const mittens = printer('Mittens', { queueIds: ['Day'], startS: 20 * MIN });
+    const day = queue('Day', [row('Day', ['Wand handles x6', 'Wand handles x10'], 30)]);
+    const decisions = decide(input(at('08:00'), [whiskers, mittens], [day]));
+    expect(starts(decisions)).toEqual({
+      whiskers: 'Wand handles x10',
+      mittens: 'Wand handles x10',
+    });
+    for (const id of ['whiskers', 'mittens']) {
+      const start = startOf(decisions, id);
+      expect(start.rule).toBe('common_end');
+      expect(start.visitAt).toEqual(at('12:20'));
+      expect(start.others).toEqual([
+        expect.objectContaining({ plateId: 'Wand handles x6', why: 'shorter' }),
+      ]);
+    }
+  });
+});

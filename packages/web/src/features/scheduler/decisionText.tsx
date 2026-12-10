@@ -54,16 +54,32 @@ export function useStartWhy(): (start: StartDecision, now: Date) => string {
     const ends = time.clock(new Date(start.endsAt), now);
     const visit = time.clock(new Date(start.visitAt ?? start.readyAt), now);
     const others = names(start.withPrinters.map((printer) => printer.name));
+    // Another variant of its row dropped out for it while people are here (rethink spec 7.3d).
+    const longest = start.others.some(
+      (other) =>
+        other.rowId === start.rowId &&
+        (other.why === 'shorter' || other.why === 'ends_without_people'),
+    );
     switch (start.rule) {
       case 'planned_visit':
+        if (longest) {
+          return others === ''
+            ? t`ends at ${ends}, in the visit at ${visit}, the longest that lands in a visit`
+            : t`ends at ${ends} with ${others}, in the visit at ${visit}, the longest that lands in a visit`;
+        }
         return others === ''
           ? t`ends at ${ends}, in the visit at ${visit}`
           : t`ends at ${ends} with ${others}, in the visit at ${visit}`;
       case 'common_end':
-        return t`ends at ${ends}, in one visit with ${others} at ${visit}`;
+        return longest
+          ? t`ends at ${ends}, in one visit with ${others} at ${visit}, the longest while people are here`
+          : t`ends at ${ends}, in one visit with ${others} at ${visit}`;
       case 'nearest_visit':
-        return t`ends at ${ends}, nearest the visit at ${visit}`;
+        return longest
+          ? t`ends at ${ends}, nearest the visit at ${visit}, the longest while people are here`
+          : t`ends at ${ends}, nearest the visit at ${visit}`;
       case 'order':
+        if (longest) return t`ends at ${ends}, the longest while people are here`;
         if (start.others.length === 0) return t`ends at ${ends}, the only plate that fits`;
         return start.others.every((other) => other.rowId === start.rowId)
           ? t`ends at ${ends}, first in its row`

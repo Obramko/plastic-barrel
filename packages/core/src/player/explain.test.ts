@@ -40,12 +40,34 @@ describe('one sentence for every decision (rethink spec 12.1)', () => {
   });
 
   it('the order decides', () => {
+    // Two variants of one length: neither stands for the row alone (7.3d).
+    const tom = printer('Tom', { queueIds: ['The rest'] });
+    const queues = [
+      queue('The rest', [row('The rest', ['Wand handles x10', 'Laser mouse x2'], 30)]),
+    ];
+    expect(sentences(decide(input(at('09:00'), [tom], queues)))).toEqual([
+      'Tom takes Wand handles x10 from The rest: it ends at 13:00, first in its row.',
+    ]);
+  });
+
+  it('the longest variant of the row while people are here (7.3d)', () => {
     const tom = printer('Tom', { queueIds: ['The rest'] });
     const queues = [
       queue('The rest', [row('The rest', ['Feather clips x24', 'Wand handles x10'], 30)]),
     ];
     expect(sentences(decide(input(at('09:00'), [tom], queues)))).toEqual([
-      'Tom takes Feather clips x24 from The rest: it ends at 10:45, first in its row.',
+      'Tom takes Wand handles x10 from The rest: it ends at 13:00, the longest while people are here.',
+    ]);
+  });
+
+  it('the longest variant of the row that lands in a visit (7.3d)', () => {
+    const tom = printer('Tom', { queueIds: ['The rest'] });
+    const queues = [
+      queue('The rest', [row('The rest', ['Wand handles x6', 'Wand handles x10'], 30)]),
+    ];
+    const visits = [visit('10:30'), visit('12:15')];
+    expect(sentences(decide(input(at('08:00'), [tom], queues, { location: { visits } })))).toEqual([
+      'Tom takes Wand handles x10 from The rest: it ends at 12:00 with Mittens, in the visit at 12:15, the longest that lands in a visit.',
     ]);
   });
 
@@ -60,10 +82,20 @@ describe('one sentence for every decision (rethink spec 12.1)', () => {
   it('a common end of printers ready together', () => {
     const whiskers = printer('Whiskers', { queueIds: ['Day'] });
     const tom = printer('Tom', { queueIds: ['Day'] });
-    const queues = [queue('Day', [row('Day', ['Wand handles x6', 'Wand handles x10'], 30)])];
+    const queues = [queue('Day', [row('Day', ['Wand handles x6'], 30)])];
     expect(sentences(decide(input(at('07:00'), [whiskers, tom], queues)))).toEqual([
       'Tom takes Wand handles x6 from Day: it ends at 09:30, in one visit with Whiskers at 09:30.',
       'Whiskers takes Wand handles x6 from Day: it ends at 09:30, in one visit with Tom at 09:30.',
+    ]);
+  });
+
+  it('a common end of the longest variants while people are here (7.3d)', () => {
+    const whiskers = printer('Whiskers', { queueIds: ['Day'] });
+    const tom = printer('Tom', { queueIds: ['Day'] });
+    const queues = [queue('Day', [row('Day', ['Wand handles x6', 'Wand handles x10'], 30)])];
+    expect(sentences(decide(input(at('07:00'), [whiskers, tom], queues)))).toEqual([
+      'Tom takes Wand handles x10 from Day: it ends at 11:00, in one visit with Whiskers at 11:00, the longest while people are here.',
+      'Whiskers takes Wand handles x10 from Day: it ends at 11:00, in one visit with Tom at 11:00, the longest while people are here.',
     ]);
   });
 

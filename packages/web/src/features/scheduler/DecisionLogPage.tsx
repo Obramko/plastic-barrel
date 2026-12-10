@@ -121,6 +121,8 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
     farther_from_visit: t`ends farther from a visit`,
     not_in_common_end: t`not in the common end`,
     later_in_order: t`later in the row order`,
+    shorter: t`shorter`,
+    ends_without_people: t`ends without people`,
   };
   const passed = decision?.passedOver ?? [];
   const details = [

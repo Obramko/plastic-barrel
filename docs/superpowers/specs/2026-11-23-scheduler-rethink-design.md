@@ -227,6 +227,18 @@ distance either side of the visit: with that distance, a long plate that lands l
 a short one that lands a few minutes after it, and the forecast of {7.3b} gave the long row no plate
 all day again.
 
+{7.3d} A variant is cleared today when it is ready while someone is here, no later than today's
+presence end. When some of a row's variants for a printer are cleared today, the longest of them
+stands for the row: the row's other variants drop out of the choice, the shorter ones and those ready
+after people leave alike. A variant that lands in a planned visit stays in, so rule 1 still comes
+first; among the landing variants of a row, the longest cleared today stands for it, and {7.3c}'s wait
+decides only between equal lengths. Rows compete with each other as before. For example, Whiskers and
+Mittens come free at 08:41 with one, two and three laser mice in one row, ready at 11:12, 13:19 and
+15:41 for Whiskers and 10:56, 12:58 and 15:00 for Mittens, and people stay until 20:00: both take three
+mice, cleared in one visit at 15:41. **[owner, 10 December]** Before this, the smallest spread of rule
+2 chose one mouse for both, and the visit it planned at 11:06 pulled the next printers into one mouse
+too. The design and a simulation of the alternatives are in `2026-12-10-longest-variant-design.md`.
+
 {7.4} Targets bind across printers: two printers ready together do not both take the last parts a row
 needs when one plate covers them. When the plate given to one printer meets a row's target, a printer
 that counted on that row walks its queues again from {7.2}.

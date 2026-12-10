@@ -48,10 +48,22 @@ When a printer in **Auto** is free and cleared:
    the plate that ends nearest to one. A plate that ends while someone is here, with no visit planned
    after it, counts as near as the nearest. On a tie, the order of the rows in the group decides, then
    the order of the variants in the row.
+4. While people are here, a row's variants that end before they leave give way to the longest of
+   them. A row with wand handles x6 and x10, both cleared today, gives the printer x10; x6 drops out, and
+   so does any variant of the row that would end after people leave. A variant that ends in a visit
+   already planned still comes first. Rows do not give way to each other: a short row of feather clips
+   keeps its place next to a long row. The decision then says so, such as "ends at 12:00, the longest
+   while people are here", and the decision log lists the dropped variants as "shorter" or "ends
+   without people".
 
 For example, Mittens is cleared at 14:00 and Day holds one group with wand handles (two hours) and
 feather clips (one hour). Luna finishes at 16:10, so a visit is planned then. Mittens takes the wand
 handles, which end at 16:00 and are cleared in the same visit as Luna.
+
+Another example: Whiskers and Mittens are free at 08:41 and people stay until 20:00. Day holds one row of
+laser mice in three sizes: one, two or three mice on a plate. Both take three mice, which end at 15:00
+and 15:41 and are cleared in one visit (the visit tolerance is 45 minutes), instead of one mouse each and a restart before noon. If people
+left at 15:30, both would take two mice, the largest plates that still end before they leave.
 
 Two printers do not both print the last handles a row needs. When one plate covers what is left, the
 other printer looks further.

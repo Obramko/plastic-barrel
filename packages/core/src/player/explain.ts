@@ -53,19 +53,36 @@ function names(list: string[]): string {
   return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
 }
 
+/**
+ * Whether another variant of the started plate's row dropped out for it while people are here
+ * (spec 7.3d), which the sentence then says.
+ */
+export function longestOfRow(decision: Pick<StartDecision, 'rowId' | 'others'>): boolean {
+  return decision.others.some(
+    (other) =>
+      other.rowId === decision.rowId &&
+      (other.why === 'shorter' || other.why === 'ends_without_people'),
+  );
+}
+
 /** Why the chosen variant won, the half of the sentence after the colon. */
 function why(decision: StartDecision, input: DecideInput, zone: string): string {
   const ends = `it ends at ${clockTime(decision.endsAt, zone)}`;
   const others = names(decision.withPrinterIds.map((id) => input.printerNames.get(id) ?? id));
   const with_ = others === '' ? '' : ` with ${others}`;
+  const longest = longestOfRow(decision);
+  const here = longest ? ', the longest while people are here' : '';
   switch (decision.rule) {
-    case 'planned_visit':
-      return `${ends}${with_}, in the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+    case 'planned_visit': {
+      const lands = longest ? ', the longest that lands in a visit' : '';
+      return `${ends}${with_}, in the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}${lands}`;
+    }
     case 'common_end':
-      return `${ends}, in one visit${with_} at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+      return `${ends}, in one visit${with_} at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}${here}`;
     case 'nearest_visit':
-      return `${ends}, nearest the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}`;
+      return `${ends}, nearest the visit at ${clockTime(decision.visitAt ?? decision.readyAt, zone)}${here}`;
     case 'order':
+      if (longest) return `${ends}${here}`;
       if (decision.others.length === 0) return `${ends}, the only plate that fits`;
       return decision.others.every((other) => other.rowId === decision.rowId)
         ? `${ends}, first in its row`

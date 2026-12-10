@@ -16641,7 +16641,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -16650,7 +16650,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
@@ -42516,7 +42516,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -42525,7 +42525,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
@@ -47085,7 +47085,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -47094,7 +47094,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
@@ -55150,7 +55150,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -55159,7 +55159,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
@@ -55357,7 +55357,7 @@ export interface paths {
                                             id: string;
                                             name: string;
                                         }[];
-                                        /** @description The candidates of the same group that lost, and why. */
+                                        /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                         others: {
                                             /** @description An id; uuids on a running farm. */
                                             rowId: string;
@@ -55366,7 +55366,7 @@ export interface paths {
                                             plateName: string | null;
                                             /** Format: date-time */
                                             readyAt: string;
-                                            why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                            why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                         }[];
                                         /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                         measurementFirst: {
@@ -55555,7 +55555,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -55564,7 +55564,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
@@ -55810,7 +55810,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -55819,7 +55819,7 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
                                     }[];
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
