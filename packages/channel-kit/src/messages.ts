@@ -950,6 +950,12 @@ const MODE_SWITCHED: Record<Language, Record<string, (by: string) => string>> = 
   },
 };
 
+/** "Spool replaced?" about a printer without tracking (untracked filament design 8.5). */
+const SAME_FILAMENT: Record<Language, (printer: string) => string> = {
+  en: (printer) => `${printer}: the filament ran out. Same filament loaded?`,
+  uk: (printer) => `${printer}: філамент закінчився. Заправлено той самий?`,
+};
+
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
     print_finished: (printer) => `${printer}: print finished`,
@@ -1432,6 +1438,9 @@ export function notificationLine(
   }
   if (kind === 'printers_unreachable' || kind === 'printers_reachable') {
     return OUTAGE[language][kind](printer, detail ?? '');
+  }
+  if (kind === 'spool_replaced_question' && reason === 'untracked') {
+    return SAME_FILAMENT[language](printer);
   }
   if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
   if (kind === 'print_start_failed') return startFailedLine(language, printer, reason);

@@ -89,3 +89,18 @@ describe('the repair choice in the bots', () => {
     expect(controlPressOf(`pb:rp:${RUN}`)).toBeNull();
   });
 });
+
+describe('"Same filament loaded?" in the bots (untracked filament design 8.5)', () => {
+  it('has one button, Yes, which keeps the list', () => {
+    const control = {
+      kind: 'same_filament' as const,
+      id: 'whiskers',
+      eventId: 'e1',
+      printerName: 'Whiskers',
+      repeat: false,
+      open: null,
+    };
+    expect(controlRows('en', control, false)).toEqual([[{ text: 'Yes', data: 'pb:sk:whiskers' }]]);
+    expect(controlRows('uk', control, false)).toEqual([[{ text: 'Так', data: 'pb:sk:whiskers' }]]);
+  });
+});
