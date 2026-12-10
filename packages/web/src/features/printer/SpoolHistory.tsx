@@ -7,7 +7,13 @@ import { useDates } from '../../app/dates.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { hexOf, Swatch } from '../production/bits.tsx';
-import { type SpoolmanFilament, spoolmanFilamentsQuery } from '../production/queries.ts';
+import {
+  filamentProfilesQuery,
+  namedColoursQuery,
+  type SpoolmanFilament,
+  spoolmanFilamentsQuery,
+} from '../production/queries.ts';
+import { listLines, useListText } from './untracked.ts';
 
 type Stretch =
   paths['/api/spool-history']['get']['responses'][200]['content']['application/json'][number];
@@ -43,6 +49,17 @@ export function SpoolHistory({ printerId }: { printerId: string }) {
     ...spoolmanFilamentsQuery(api),
     enabled: stretches.some((stretch) => stretch.filamentId !== null),
   });
+  // A stretch without tracking names its list's profiles and colours (untracked filament 10.4).
+  const untracked = stretches.some((stretch) => (stretch.untracked ?? null) !== null);
+  const profiles = useQuery({ ...filamentProfilesQuery(api), enabled: untracked });
+  const named = useQuery({ ...namedColoursQuery(api), enabled: untracked });
+  const listText = useListText();
+  const listOf = (stretch: Stretch) =>
+    stretch.untracked == null
+      ? null
+      : profiles.data === undefined || named.data === undefined
+        ? ''
+        : listText(listLines(stretch.untracked, profiles.data, named.data));
   const [shown, setShown] = useState(PAGE);
   const newest = [...stretches].reverse();
   const tools = stretches.some(
@@ -71,6 +88,7 @@ export function SpoolHistory({ printerId }: { printerId: string }) {
                 key={`${stretch.tool}/${stretch.loadedAt}/${stretch.spoolId}`}
                 stretch={stretch}
                 filament={stretch.filamentId === null ? undefined : byId.get(stretch.filamentId)}
+                list={listOf(stretch)}
                 showTool={tools}
               />
             ))}
@@ -93,10 +111,13 @@ export function SpoolHistory({ printerId }: { printerId: string }) {
 function StretchRow({
   stretch,
   filament,
+  list,
   showTool,
 }: {
   stretch: Stretch;
   filament: SpoolmanFilament | undefined;
+  /** The list of a stretch without tracking, in words; null for a spool or a filament by hand. */
+  list: string | null;
   showTool: boolean;
 }) {
   const { t } = useLingui();
@@ -115,7 +136,9 @@ function StretchRow({
   const to = stretch.unloadedAt === null ? t`now` : when(stretch.unloadedAt);
   let title: string;
   let hex: string | null = null;
-  if (stretch.manual !== null) {
+  if (list !== null) {
+    title = t`Not tracked`;
+  } else if (stretch.manual !== null) {
     title = t`${stretch.manual.material}, ${stretch.manual.colour}`;
   } else if (filament !== undefined) {
     const colour = filament.namedColour?.name ?? filament.name;
@@ -125,11 +148,15 @@ function StretchRow({
     title = t`Spool ${stretch.spoolId ?? ''}`;
   }
   const what =
-    stretch.manual !== null
-      ? t`Entered by hand`
-      : filament !== undefined
-        ? t`Spool ${stretch.spoolId ?? ''}`
-        : null;
+    list !== null
+      ? list === ''
+        ? null
+        : list
+      : stretch.manual !== null
+        ? t`Entered by hand`
+        : filament !== undefined
+          ? t`Spool ${stretch.spoolId ?? ''}`
+          : null;
   const tool = showTool && stretch.tool !== null ? t`Tool T${stretch.tool}` : null;
   // A filament entered by hand is always a person's doing.
   const put = stretch.manual !== null ? t`Entered in the manager` : on(stretch.loadedBy);

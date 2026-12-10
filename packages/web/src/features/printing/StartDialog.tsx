@@ -11,6 +11,8 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { listLines, type UntrackedEntry, useListText } from '../printer/untracked.ts';
+import { filamentProfilesQuery, namedColoursQuery } from '../production/queries.ts';
 import { RowCreditTick, useRowCandidate } from '../queues/RowCredit.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { usePlateTime } from './PlatePicker.tsx';
@@ -251,7 +253,13 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
                 <Trans>Filament</Trans>
               </h3>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                {spool === null ? (
+                {printer.untracked != null ? (
+                  <UntrackedLine entries={printer.untracked.entries} />
+                ) : printer.empty != null ? (
+                  <p className="m-0 font-medium">
+                    <Trans>Empty</Trans>
+                  </p>
+                ) : spool === null ? (
                   <p className="m-0 text-muted">
                     <Trans>No filament known on {printerName}.</Trans>
                   </p>
@@ -486,5 +494,23 @@ function FileNote({
         </Trans>
       )}
     </Alert>
+  );
+}
+
+/** "Not tracked:" and the printer's list, in place of a spool (untracked filament design 9.3). */
+function UntrackedLine({ entries }: { entries: UntrackedEntry[] }) {
+  const api = useApi();
+  const profiles = useQuery(filamentProfilesQuery(api));
+  const named = useQuery(namedColoursQuery(api));
+  const listText = useListText();
+  return (
+    <p className="m-0 min-w-0">
+      <span className="font-medium">
+        <Trans>Not tracked:</Trans>
+      </span>{' '}
+      {profiles.data !== undefined &&
+        named.data !== undefined &&
+        listText(listLines(entries, profiles.data, named.data))}
+    </p>
   );
 }

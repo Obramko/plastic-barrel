@@ -7,7 +7,8 @@ export type { AttentionGroup };
  * Why a printer is on the "Needs you" list. `runout` is a pause without filament (see
  * `pausedWithoutFilament`), `filament_change` a pause at a change the file asks for, and `paused`
  * any other pause. `spool_question` is "Spool replaced?" after a print went on from a runout (main
- * design 4.5.16).
+ * design 4.5.16). `empty` is a printer in auto that a person said is empty (untracked filament
+ * design 6.3); one in manual is empty on purpose.
  */
 export type AttentionReason =
   | 'check'
@@ -17,6 +18,7 @@ export type AttentionReason =
   | 'runout'
   | 'filament_change'
   | 'spool_question'
+  | 'empty'
   | 'paused'
   | 'overrun';
 
@@ -31,6 +33,7 @@ const GROUP_OF: Record<AttentionReason, AttentionGroup> = {
   runout: 'load_filament',
   filament_change: 'load_filament',
   spool_question: 'load_filament',
+  empty: 'load_filament',
   paused: 'paused',
   overrun: 'overrun',
 };
@@ -44,8 +47,9 @@ const RANK: Record<AttentionReason, number> = {
   runout: 4,
   filament_change: 5,
   spool_question: 6,
-  paused: 7,
-  overrun: 8,
+  empty: 7,
+  paused: 8,
+  overrun: 9,
 };
 
 export interface AttentionItem {
@@ -162,6 +166,7 @@ function reasonOf(
   // The print ended while the printer printed on after a runout: it needs a spool (F213).
   if (printer.filamentOut === true && printer.state === 'idle') return 'runout';
   if (printer.spoolQuestion != null) return 'spool_question';
+  if (printer.empty != null && printer.mode === 'auto' && printer.state === 'idle') return 'empty';
   return overrunS(printer, now) === null ? null : 'overrun';
 }
 
@@ -182,7 +187,12 @@ export function attentionList(
   for (const printer of printers) {
     const reason = reasonOf(printer, now, atChange);
     if (reason === null) continue;
-    const since = reason === 'spool_question' ? printer.spoolQuestion?.since : printer.waitingSince;
+    const since =
+      reason === 'spool_question'
+        ? printer.spoolQuestion?.since
+        : reason === 'empty'
+          ? printer.empty?.since
+          : printer.waitingSince;
     items.push({
       printer,
       reason,

@@ -13,12 +13,20 @@ import { LazyDialog } from '../../ui/LazyDialog.tsx';
 const SpoolPicker = lazy(() =>
   import('../spools/SpoolPicker.tsx').then((module) => ({ default: module.SpoolPicker })),
 );
+const UnlinkDialog = lazy(() =>
+  import('./UnlinkDialog.tsx').then((module) => ({ default: module.UnlinkDialog })),
+);
 
 export interface SpoolQuestionButtonsProps {
   printer: PrinterView;
   /** Puts the printer's name in the buttons' accessible names, for a list of printers. */
   named?: boolean;
   className?: string;
+  /**
+   * Shows only "Yes" to "Same filament loaded?", where the panel already offers "Choose a spool"
+   * and "Change the list".
+   */
+  yesOnly?: boolean;
 }
 
 /**
@@ -30,6 +38,7 @@ export function SpoolQuestionButtons({
   printer,
   named = false,
   className,
+  yesOnly = false,
 }: SpoolQuestionButtonsProps) {
   const { t } = useLingui();
   const api = useApi();
@@ -37,6 +46,9 @@ export function SpoolQuestionButtons({
   // A filament entered by hand only needs to hear that a full spool is on; a Spoolman spool is picked.
   const manual = printer.spool?.source === 'manual';
   const [picking, setPicking] = useState(false);
+  const [listing, setListing] = useState(false);
+  // "Same filament loaded?" about a printer without tracking (untracked filament design 8.5).
+  const untracked = printer.spoolQuestion?.untracked === true;
   const [pending, setPending] = useState<'yes' | 'no' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const filamentId = printer.spool?.filamentId;
@@ -67,6 +79,67 @@ export function SpoolQuestionButtons({
       setProblem(null);
       setPicking(true);
     }
+  }
+
+  if (untracked) {
+    return (
+      <div className={`flex min-w-0 flex-col gap-2 ${className ?? ''}`}>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="brass"
+            isPending={pending === 'no'}
+            onPress={() => void answer(true)}
+            {...(named ? { 'aria-label': t`Yes, the same filament is on ${printer.name}` } : {})}
+          >
+            <Checkmark size={16} aria-hidden="true" />
+            <Trans>Yes</Trans>
+          </Button>
+          {!yesOnly && (
+            <>
+              <Button
+                onPress={() => setListing(true)}
+                {...(named ? { 'aria-label': t`Change the list of ${printer.name}` } : {})}
+              >
+                <Trans>Change the list</Trans>
+              </Button>
+              <Button
+                onPress={() => setPicking(true)}
+                {...(named ? { 'aria-label': t`Choose a spool for ${printer.name}` } : {})}
+              >
+                <Trans>Choose a spool</Trans>
+              </Button>
+            </>
+          )}
+        </div>
+        {problem !== null && <Alert tone="error">{problem}</Alert>}
+        <LazyDialog
+          isOpen={listing}
+          title={t`What is on ${printer.name}`}
+          onClose={() => setListing(false)}
+        >
+          <UnlinkDialog
+            printer={printer}
+            isOpen={listing}
+            onClose={() => setListing(false)}
+            card="untracked"
+          />
+        </LazyDialog>
+        <LazyDialog
+          isOpen={picking}
+          title={t`Choose a spool for ${printer.name}`}
+          onClose={() => setPicking(false)}
+        >
+          <SpoolPicker
+            isOpen={picking}
+            onClose={() => setPicking(false)}
+            printer={{ id: printer.id, name: printer.name }}
+            profileId={null}
+            mode="change"
+            onDone={() => setPicking(false)}
+          />
+        </LazyDialog>
+      </div>
+    );
   }
 
   return (

@@ -1,4 +1,4 @@
-import { Add, Close, Edit, Renew } from '@carbon/icons-react';
+import { Add, Close, Edit, Renew, Unlink } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, lazy, Suspense, useState } from 'react';
@@ -27,6 +27,9 @@ import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { Panel } from './panels.tsx';
+import { SpoolQuestionButtons } from './SpoolQuestion.tsx';
+import { type UnlinkCard, UnlinkDialog } from './UnlinkDialog.tsx';
+import { UnlinkedPanel } from './UnlinkedPanel.tsx';
 
 /** The colour chooser loads with the form that enters a filament by hand, the one place it shows. */
 const FarmColourChooser = lazy(() =>
@@ -85,8 +88,13 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   const [entering, setEntering] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [unlinking, setUnlinking] = useState<UnlinkCard | null>(null);
   // "Spool replaced?" takes the place of "Spool replaced" while the farm asks (spec 4.5.16).
   const asked = printer.spoolQuestion != null;
+  // The farm unlinks only a Spoolman spool, on a farm that has Spoolman (untracked filament 5.7).
+  const unlinkable = ready && !manual;
+  const untracked = printer.untracked ?? null;
+  const empty = printer.empty ?? null;
 
   const filament = filamentOf(spool, filaments.data?.filaments);
 
@@ -137,13 +145,26 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
 
   return (
     <Panel title={t`Filament`} aside={source === null ? undefined : <Chip>{source}</Chip>}>
-      {spool === null ? (
+      {untracked !== null || empty !== null ? (
+        <>
+          <UnlinkedPanel
+            printer={printer}
+            canOperate={canOperate}
+            onChoose={change}
+            onList={() => setUnlinking('untracked')}
+          />
+          {printer.spoolQuestion?.untracked === true && (
+            <SameFilament printer={printer} canOperate={canOperate} />
+          )}
+        </>
+      ) : spool === null ? (
         <NoFilament
           name={printer.name}
           manual={manual}
           canOperate={canOperate}
           ready={ready}
           onChoose={change}
+          {...(unlinkable ? { onUnlinked: () => setUnlinking('empty') } : {})}
         />
       ) : (
         <>
@@ -182,6 +203,12 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
                 <Edit size={16} aria-hidden="true" />
                 <Trans>Change filament</Trans>
               </Button>
+              {unlinkable && (
+                <Button onPress={() => setUnlinking('empty')}>
+                  <Unlink size={16} aria-hidden="true" />
+                  <Trans>Unlink the spool</Trans>
+                </Button>
+              )}
             </div>
           )}
         </>
@@ -205,6 +232,12 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
             {...(spool?.filamentId != null ? { loadedFilamentId: spool.filamentId } : {})}
             onDone={() => {}}
           />
+          <UnlinkDialog
+            printer={printer}
+            isOpen={unlinking !== null}
+            onClose={() => setUnlinking(null)}
+            card={unlinking ?? 'empty'}
+          />
           <Modal
             title={t`Filament on ${printer.name}`}
             isOpen={entering}
@@ -224,12 +257,15 @@ function NoFilament({
   canOperate,
   ready,
   onChoose,
+  onUnlinked,
 }: {
   name: string;
   manual: boolean;
   canOperate: boolean;
   ready: boolean;
   onChoose: () => void;
+  /** "Empty or not tracked…", for a spool cleared outside the farm (untracked filament 5.6). */
+  onUnlinked?: () => void;
 }) {
   return (
     <div className="flex flex-col items-start gap-2">
@@ -250,11 +286,33 @@ function NoFilament({
               </Trans>
             )}
           </p>
-          <Button isDisabled={!ready} onPress={onChoose}>
-            {manual ? <Trans>Enter the filament</Trans> : <Trans>Choose a spool</Trans>}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button isDisabled={!ready} onPress={onChoose}>
+              {manual ? <Trans>Enter the filament</Trans> : <Trans>Choose a spool</Trans>}
+            </Button>
+            {onUnlinked !== undefined && (
+              <Button onPress={onUnlinked}>
+                <Trans>Empty or not tracked…</Trans>
+              </Button>
+            )}
+          </div>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * "Same filament loaded?" after a runout on a printer without tracking (untracked filament design
+ * 8.5): "Yes" keeps the list; changing the list or choosing a spool answers it too.
+ */
+function SameFilament({ printer, canOperate }: { printer: PrinterView; canOperate: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 font-medium">
+        <Trans>The filament ran out. Same filament loaded?</Trans>
+      </p>
+      {canOperate && <SpoolQuestionButtons printer={printer} yesOnly />}
     </div>
   );
 }
