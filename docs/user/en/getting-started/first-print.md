@@ -83,6 +83,10 @@ To print a file that is already on the printer and belongs to no plate, such as 
 **Files on Luna** in the picker or the **Files** tab and press **Print once**. It goes through the same
 start, without a plate and without parts.
 
+A printer's files come newest first. **Name** sorts them A to Z, and **Print time** puts the longest
+print first. On a phone the order is a list. Each device keeps the order you chose, in the picker, on the
+**Files** tab and in the import dialog alike.
+
 ## One-off files
 
 A one-off file is a file the farm keeps and prints without a plate, such as a "Keychain cat" made once

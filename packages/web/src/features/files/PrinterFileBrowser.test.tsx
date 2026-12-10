@@ -196,6 +196,56 @@ describe('PrinterFileBrowser', () => {
     expect(await screen.findByRole('radio', { name: 'Cards' })).toBeChecked();
   });
 
+  describe('the order of the files', () => {
+    const SORTED = {
+      ...ROOT,
+      files: [
+        file('apron.gcode', { modifiedAt: '2026-11-01T10:00:00.000Z', estimatedTimeS: 600 }),
+        file('whisker-comb.gcode', {
+          modifiedAt: '2026-11-03T10:00:00.000Z',
+          estimatedTimeS: 1800,
+        }),
+        file('bell.gcode', { modifiedAt: '2026-11-02T10:00:00.000Z', estimatedTimeS: 7200 }),
+      ],
+    };
+    const shown = async () => {
+      await screen.findByText('apron.gcode');
+      return screen
+        .getAllByText(/\.gcode$/)
+        .map((el) => el.textContent)
+        .filter((name) => SORTED.files.some((one) => one.name === name));
+    };
+
+    it('puts the newest first and keeps the folders above', async () => {
+      open({ root: SORTED });
+      expect(await shown()).toEqual(['whisker-comb.gcode', 'bell.gcode', 'apron.gcode']);
+      expect(await screen.findByRole('radio', { name: 'Newest' })).toBeChecked();
+      const items = screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
+      expect(items.findIndex((text) => text.includes('Cat Café'))).toBeLessThan(
+        items.findIndex((text) => text.includes('whisker-comb.gcode')),
+      );
+    });
+
+    it('sorts by name or print time and remembers the choice', async () => {
+      const user = userEvent.setup();
+      open({ root: SORTED });
+      await user.click(await screen.findByRole('radio', { name: 'Name' }));
+      expect(await shown()).toEqual(['apron.gcode', 'bell.gcode', 'whisker-comb.gcode']);
+      await user.click(screen.getByRole('radio', { name: 'Print time' }));
+      expect(await shown()).toEqual(['bell.gcode', 'whisker-comb.gcode', 'apron.gcode']);
+      expect(localStorage.getItem('pb.printerFiles.sort')).toBe('time');
+      document.body.innerHTML = '';
+      open({ root: SORTED });
+      expect(await screen.findByRole('radio', { name: 'Print time' })).toBeChecked();
+    });
+
+    it('a file says how long it prints', async () => {
+      open({ root: SORTED });
+      const line = await row('bell.gcode');
+      expect(line).toHaveTextContent(/OrcaSlicer, Nov 2, 3.2 MB, 2 h 0 min/);
+    });
+  });
+
   it('the zoom opens the large picture and Escape closes it', async () => {
     const user = userEvent.setup();
     open();

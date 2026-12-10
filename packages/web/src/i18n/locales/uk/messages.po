@@ -11391,6 +11391,11 @@ msgstr "назва"
 msgid "Name"
 msgstr "Назва"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgctxt "files sorted"
+msgid "Name"
+msgstr "Назва"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
 msgstr "Назвіть кожну нову деталь і нову плиту."
@@ -11705,6 +11710,11 @@ msgstr "Новий токен"
 #: src/features/production/PlateDetail.tsx
 msgid "newest"
 msgstr "найновіша"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgctxt "files sorted"
+msgid "Newest"
+msgstr "Нові"
 
 #: src/features/control/ColdPullDialog.tsx
 msgid "Next"
@@ -14839,6 +14849,11 @@ msgstr "Друк запущено"
 msgid "Print time"
 msgstr "Час друку"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgctxt "files sorted"
+msgid "Print time"
+msgstr "Час друку"
+
 #: src/features/production/PlateBrowser.tsx
 msgid "Print time, longest first"
 msgstr "Час друку, спершу найдовші"
@@ -17380,6 +17395,10 @@ msgstr "Сортування"
 #: src/features/farm/Places.tsx
 msgid "Sort by"
 msgstr "Сортувати за"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Sort files"
+msgstr "Сортувати файли"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Space on printers"
