@@ -242,6 +242,7 @@ function ListEditor({
                   <Select
                     label={t`Material`}
                     layout="stacked"
+                    labelSize="small"
                     placeholder={t`Choose a material`}
                     value={entry.material}
                     options={materials.map((material) => ({ id: material, label: material }))}
@@ -259,6 +260,7 @@ function ListEditor({
                   <Select
                     label={t`Filament profile`}
                     layout="stacked"
+                    labelSize="small"
                     className="min-w-0 flex-1"
                     placeholder={t`Choose a profile`}
                     value={entry.filamentProfileId}

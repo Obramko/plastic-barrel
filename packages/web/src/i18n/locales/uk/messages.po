@@ -17621,7 +17621,7 @@ msgstr "Spoolman №{0}"
 #. placeholder {1}: printer.name
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
-msgstr "Spoolman №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
+msgstr "Котушка Spoolman №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman answered. Version {version}."
