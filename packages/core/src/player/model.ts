@@ -192,7 +192,17 @@ export interface LostCandidate {
   rowId: string;
   plateId: string;
   readyAt: Date;
-  why: 'misses_visit' | 'farther_from_visit' | 'not_in_common_end' | 'later_in_order';
+  /**
+   * `shorter` and `ends_without_people`: another variant of its row stood for the row while people
+   * are here (spec 7.3d).
+   */
+  why:
+    | 'misses_visit'
+    | 'farther_from_visit'
+    | 'not_in_common_end'
+    | 'later_in_order'
+    | 'shorter'
+    | 'ends_without_people';
 }
 
 /** A start a scheduler asks for. */
