@@ -57,6 +57,11 @@ export interface StartRequest {
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
   overHeat?: { by: string | null };
   /**
+   * The person who chose to print on a printer out of service, which stays so (start in repair
+   * spec 2), by name for the printer log.
+   */
+  inRepair?: { by: string | null };
+  /**
    * The heat on the printer is its own preparation for a print (`preparationHeat`, F139): the start
    * goes on over it as over stray heat, but nobody decided that, so the run records no override and
    * the printer log says what the heat was.
@@ -568,6 +573,7 @@ export class PrinterStarts {
       block: request.printAt === undefined ? this.#blockNow(request) : null,
       overBudget: false,
       ...(request.overHeat === undefined ? {} : { strayHeat: true }),
+      ...(request.inRepair === undefined ? {} : { inRepair: true }),
       ...(request.replacedSpools === undefined ? {} : { replacedSpools: request.replacedSpools }),
     };
   }
@@ -668,6 +674,13 @@ export class PrinterStarts {
           clock.now(),
         );
       }
+      if (request.inRepair !== undefined) {
+        await printerLog.addEvent(
+          printerId,
+          { condition: 'start_in_repair', subject: request.inRepair.by },
+          clock.now(),
+        );
+      }
       if (plate !== null) await dispatcher.uploadPlate(printerId, plate, signal);
       if (upload !== null) await dispatcher.uploadOneOff(printerId, upload.id, signal);
       const path = target.kind === 'file' ? target.path : (await runs.get(run.id))?.path;
@@ -675,7 +688,13 @@ export class PrinterStarts {
       const bedTempC = this.#bedOf(target, printed);
       await this.#claimPower(request, run, open);
       if (bedTempC !== null) {
-        await dispatcher.preheat(printerId, bedTempC, signal, overHeat);
+        await dispatcher.preheat(
+          printerId,
+          bedTempC,
+          signal,
+          overHeat,
+          request.inRepair !== undefined,
+        );
         const homing = this.#homeWhileHeating(printerId);
         await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, homing.failed]));
         // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
@@ -813,7 +832,7 @@ export class PrinterStarts {
     const verdict = await hooks.beforeStart.promise({ printer: view });
     if (verdict !== undefined) throw new StartRefused(verdict.reason);
     const ours = dispatcher.ourBedTargets(printerId);
-    if (!readyForCommand(view, ours, overStrayHeat(request))) {
+    if (!readyForCommand(view, ours, overStrayHeat(request), request.inRepair !== undefined)) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const block = this.#blockNow(request);

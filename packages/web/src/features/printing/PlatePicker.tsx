@@ -18,6 +18,7 @@ import { Input, Label, SearchField } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -46,6 +47,7 @@ import {
   sortChoices,
 } from './plateGroups.ts';
 import { type PlateChoice, printerPlatesQuery, printerRunsQuery } from './queries.ts';
+import { SwitchToManual } from './RepairWayOut.tsx';
 import { useRefusalText } from './refusals.ts';
 import { lastPrinted, runFileTitle, runOneOff, runPlate } from './runPlate.ts';
 import { useRunResult, useRunTime } from './runText.ts';
@@ -373,6 +375,8 @@ export function PlatePicker({
   const refusalText = useRefusalText(printerName);
   const heatingText = useHeatingText(printer);
   const stray = useStrayHeat()(printer);
+  const me = useMe().data;
+  const canOperate = me != null && can(me, 'printers.operate');
   const visitTime = useVisitTime();
   const dates = useDates();
   const facts = useFacts(printerName);
@@ -708,11 +712,20 @@ export function PlatePicker({
     >
       <div className="flex min-w-0 flex-col gap-3">
         <PrinterSays printer={printer} />
-        {refusals.map((refusal) => (
-          <Alert key={refusal} tone="warning">
-            {refusal === 'heating' ? heatingText(stray) : refusalText(refusal)}
-          </Alert>
-        ))}
+        {refusals.map((refusal) =>
+          refusal === 'out_of_service' && canOperate ? (
+            <div key={refusal} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Alert tone="warning" className="min-w-0 grow basis-64">
+                {refusalText(refusal)}
+              </Alert>
+              <SwitchToManual printer={printer} />
+            </div>
+          ) : (
+            <Alert key={refusal} tone="warning">
+              {refusal === 'heating' ? heatingText(stray) : refusalText(refusal)}
+            </Alert>
+          ),
+        )}
         {filesOpen ? (
           <>
             <div>

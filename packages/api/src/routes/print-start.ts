@@ -369,6 +369,12 @@ const Common = {
         'Starts over stray heat as on an idle printer: the bed target of the start replaces the one set. Needs `prints.override`, and goes past no other refusal.',
     }),
   ),
+  printInRepair: Type.Optional(
+    Type.Boolean({
+      description:
+        'Starts on a printer out of service, which stays out of service, such as a test print after a fix (start in repair spec 2). Needs `printers.operate`, and goes past no other refusal. Recorded on the run and in the printer’s log when the printer was out of service.',
+    }),
+  ),
 };
 const StartBody = Type.Union([
   Type.Object({
@@ -1271,7 +1277,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -1297,6 +1303,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       if (spool?.save === true && !allowed('filaments.map')) {
         return reply.code(403).send(fail('override_needed', 'This needs filaments.map'));
+      }
+      const printInRepair = body.printInRepair === true;
+      if (printInRepair && !allowed('printers.operate')) {
+        return reply.code(403).send(fail('override_needed', 'This needs printers.operate'));
       }
       const version = 'versionId' in body ? await deps.plates.version(body.versionId) : null;
       if ('versionId' in body && version === null) {
@@ -1326,7 +1336,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           : version === null
             ? await printerRefusals(view, overrideHeat)
             : (await versionRefusals(view, version.id, overrideHeat)).refusals;
-      const refusal = refusals[0];
+      // A word to print in repair takes away the mode's refusal and no other.
+      const refusal = refusals.find(
+        (candidate) => !(printInRepair && candidate === 'out_of_service'),
+      );
       if (refusal !== undefined) {
         return reply.code(409).send(fail(refusal as ErrorCode, `Refused: ${refusal}`));
       }
@@ -1379,6 +1392,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           // Heat that went away meanwhile needs no record of having been ignored.
           ...(overrideHeat && view.state === 'heating'
             ? { overHeat: { by: principal?.username ?? null } }
+            : {}),
+          // A printer in service needs no record of a word to print in repair.
+          ...(printInRepair && view.mode === 'out_of_service'
+            ? { inRepair: { by: principal?.username ?? null } }
             : {}),
         });
         // A start from a row moves the row's and its order's counts at once (spec 8.2).

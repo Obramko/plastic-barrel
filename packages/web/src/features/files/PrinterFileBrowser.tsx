@@ -697,7 +697,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
             );
           })}
         </nav>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 desk:w-auto">
           {device === 'computer' ? (
             <SegmentedControl
               label={t`Sort files`}
@@ -708,6 +708,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
             />
           ) : (
             <Select
+              className="min-w-0 flex-1"
               label={t`Sort files`}
               labelHidden
               options={sortOptions}

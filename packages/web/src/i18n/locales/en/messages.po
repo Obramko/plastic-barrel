@@ -1709,6 +1709,10 @@ msgstr "{printerName} says: nozzle {nozzle} mm."
 msgid "{printerName} starts by itself when power is free."
 msgstr "{printerName} starts by itself when power is free."
 
+#: src/features/printing/RepairWayOut.tsx
+msgid "{printerName} stays in repair and starts nothing by itself. Recorded on the print and in {printerName}’s log."
+msgstr "{printerName} stays in repair and starts nothing by itself. Recorded on the print and in {printerName}’s log."
+
 #: src/features/printing/RepairDialog.tsx
 msgid "{printerName} to repair"
 msgstr "{printerName} to repair"
@@ -1889,6 +1893,10 @@ msgstr "{start} until lifted"
 #: src/features/printing/NeedsDetails.tsx
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
+
+#: src/features/printer/warningText.ts
+msgid "{subject} started a print in repair"
+msgstr "{subject} started a print in repair"
 
 #: src/features/printer/warningText.ts
 msgid "{subject} started a print over heaters left on"
@@ -2729,6 +2737,10 @@ msgstr "A print may still run after it begins for, min"
 #: src/features/settings/texts.ts
 msgid "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
 msgstr "A print paused longer than the left-on time, with the nozzle still hot and nobody at the farm, is reported to the dispatchers at any hour. The farm never cools the nozzle itself."
+
+#: src/features/printer/warningText.ts
+msgid "A print started in repair"
+msgstr "A print started in repair"
 
 #: src/features/printer/warningText.ts
 msgid "A print started over heaters left on"
@@ -6038,6 +6050,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printing/Recount.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RepairDialog.tsx
+#: src/features/printing/RepairWayOut.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/NameDialog.tsx
@@ -14761,6 +14774,10 @@ msgstr "Print finished, clear the plate"
 msgid "Print hours"
 msgstr "Print hours"
 
+#: src/features/printing/RepairWayOut.tsx
+msgid "Print in repair"
+msgstr "Print in repair"
+
 #: src/features/production/PartColoursEditor.tsx
 msgid "Print in several colours"
 msgstr "Print in several colours"
@@ -17370,6 +17387,10 @@ msgstr "Someone of these people"
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 msgstr "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 
+#: src/features/printing/RepairWayOut.tsx
+msgid "Someone who may operate printers can switch {printerName} to manual mode or print in repair."
+msgstr "Someone who may operate printers can switch {printerName} to manual mode or print in repair."
+
 #: src/features/calendar/PeopleView.tsx
 msgid "Someone’s presence"
 msgstr "Someone’s presence"
@@ -17645,6 +17666,10 @@ msgstr "Start now, over the limit"
 #: src/features/printing/StartDialog.tsx
 msgid "Start printing"
 msgstr "Start printing"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Start printing in repair"
+msgstr "Start printing in repair"
 
 #: src/features/access/permissions.ts
 msgid "Start prints"
@@ -17923,6 +17948,10 @@ msgstr "Switch on"
 #: src/features/models/LightsBlock.tsx
 msgid "Switch on {name}"
 msgstr "Switch on {name}"
+
+#: src/features/printing/RepairWayOut.tsx
+msgid "Switch to manual mode"
+msgstr "Switch to manual mode"
 
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
@@ -20112,6 +20141,7 @@ msgid "The server did not change the chat."
 msgstr "The server did not change the chat."
 
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/printing/RepairWayOut.tsx
 msgid "The server did not change the mode."
 msgstr "The server did not change the mode."
 

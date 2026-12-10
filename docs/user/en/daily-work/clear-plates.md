@@ -114,7 +114,9 @@ repair. To stop getting it, set **Sent to repair** to **Off** under
 
 When the printer is fixed, switch it back to **Auto** or **Manual**. It then needs a check before it
 prints again, and the check says what the repair was for: "After repair: clogged nozzle, extruder
-problem · socks, 09:30". See [Check a printer](checks.md).
+problem · socks, 09:30". See [Check a printer](checks.md). A start by hand on a printer in repair offers
+the same switch in its dialog, and a test print that leaves the printer in repair; see
+[A printer in repair](../getting-started/first-print.md#a-printer-in-repair).
 
 **Repair, all rejected…** needs `prints.reject`, as **All rejected** does. Without it, switch the
 printer to **Out of service** with the mode switch, then clear the plate. **Some rejected…** never sends

@@ -23,6 +23,7 @@ import {
   startPreviewQuery,
   startPrint,
 } from './queries.ts';
+import { RepairRefusal } from './RepairWayOut.tsx';
 import { useRefusalText } from './refusals.ts';
 import { SpoolWarnings } from './SpoolWarnings.tsx';
 import { StartOverrides } from './StartOverrides.tsx';
@@ -88,6 +89,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const refusalText = useRefusalText(printerName);
   const canOverride = me != null && can(me, 'prints.override');
   const canMap = me != null && can(me, 'filaments.map');
+  const canOperate = me != null && can(me, 'printers.operate');
   /** The spools a person picked for tools, by tool. */
   const [picked, setPicked] = useState<Record<number, string>>({});
   const spoolsPicked = Object.entries(picked)
@@ -111,6 +113,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const [saved, setSaved] = useState<number[]>([]);
   const [throughBlock, setThroughBlock] = useState(false);
   const [ignoringHeat, setIgnoringHeat] = useState(false);
+  const [printingInRepair, setPrintingInRepair] = useState(false);
   const [power, setPower] = useState<'wait' | 'over_budget'>('wait');
   const [choosingSpool, setChoosingSpool] = useState(false);
   const [choosingFor, setChoosingFor] = useState<StartPreview['tools'][number] | null>(null);
@@ -131,7 +134,13 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const blocked = data?.block != null && !throughBlock;
   const refusals = data?.refusals ?? [];
   const overHeat = ignoringHeat && stray && refusals.includes('heating');
-  const refused = refusals.filter((refusal) => !(refusal === 'heating' && overHeat));
+  const inRepair = refusals.includes('out_of_service');
+  // A word to print in repair counts only while the printer is in repair.
+  const overRepair = printingInRepair && inRepair;
+  const refused = refusals.filter(
+    (refusal) =>
+      !(refusal === 'heating' && overHeat) && !(refusal === 'out_of_service' && overRepair),
+  );
   const isOnce = target.kind !== 'plate';
   const name =
     target.kind === 'file'
@@ -157,6 +166,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
       overrideBlock: throughBlock,
       power,
       ...(overHeat ? { overrideHeat: true } : {}),
+      ...(overRepair ? { printInRepair: true } : {}),
     };
     const spools =
       tools.length === 0
@@ -220,6 +230,14 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          {inRepair && (
+            <RepairRefusal
+              printer={printer}
+              canOperate={canOperate}
+              printing={overRepair}
+              onPrinting={setPrintingInRepair}
+            />
+          )}
           {preview.isError && (
             <Alert tone="error">
               <Trans>Could not read what this start needs.</Trans>
@@ -227,7 +245,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
           )}
           <PrinterSays printer={printer} />
           {refusals.map((refusal) =>
-            refusal === 'heating' ? (
+            refusal === 'out_of_service' ? null : refusal === 'heating' ? (
               <HeatingRefusal
                 key={refusal}
                 printer={printer}
@@ -316,7 +334,9 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
               }}
             >
               <Play size={16} aria-hidden="true" />
-              {throughBlock ? (
+              {overRepair ? (
+                <Trans>Start printing in repair</Trans>
+              ) : throughBlock ? (
                 <Trans>Start through the block</Trans>
               ) : (
                 <Trans>Start printing</Trans>

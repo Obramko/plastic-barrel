@@ -87,6 +87,8 @@ A printer's files come newest first. **Name** sorts them A to Z, and **Print tim
 print first. On a phone the order is a list. Each device keeps the order you chose, in the picker, on the
 **Files** tab and in the import dialog alike.
 
+![Luna's Files tab with four files, newest first, and Newest, Name and Print time beside List and Cards](../../screenshots/en/printer-files.png)
+
 ## One-off files
 
 A one-off file is a file the farm keeps and prints without a plate, such as a "Keychain cat" made once
@@ -221,6 +223,21 @@ Two things can hold a start back:
 
 A power source counts only the beds the manager is warming up for a start, and frees each unit as soon
 as that bed reaches its temperature. A print started from the printer's screen takes no units.
+
+### A printer in repair
+
+A printer in **Out of service** refuses a start. The **Print** tab says so above the plates, and the
+start dialog says it first, with what the repair is for. Two ways go on from there, both for anyone with
+`printers.operate`:
+
+- **Switch to manual mode** takes the printer out of repair. It then needs a check: the check window
+  opens with the camera, and after **Checked** and **Go on to print** the start dialog comes back. The
+  **Print** tab has this button too.
+- **Print in repair** prints this once and leaves the printer in repair, such as a test print after a
+  fix. The farm starts nothing on it by itself. The start button then reads **Start printing in
+  repair**, and the print and the printer's log record who started it.
+
+![The start dialog for Wand handles x4 on Ginger in repair: Ginger is out of service, In repair: clogged nozzle, extruder problem, with Switch to manual mode and Print in repair](../../screenshots/en/start-in-repair.png)
 
 ## Home while the bed heats
 

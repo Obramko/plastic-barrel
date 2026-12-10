@@ -339,6 +339,7 @@ export const PrinterLogEntry = Type.Object({
       'restored',
       'start_over_budget',
       'start_over_heat',
+      'start_in_repair',
       'start_over_preparation_heat',
       'emergency_stop',
       'klipper_restart',
