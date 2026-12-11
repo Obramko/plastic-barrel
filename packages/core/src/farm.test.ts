@@ -7091,6 +7091,60 @@ describe('service jobs', () => {
     expect(raised).toEqual([]);
   });
 
+  describe('finished on the printer before a clean restart', () => {
+    const bootedAtS = 1_790_000_000;
+    const host = { cpuTemperature: 45, throttled: [], throttledSinceBoot: [], bootedAtS };
+
+    /** Restarts the manager ten seconds after it last saw this job, with "Cleared" run on the printer. */
+    async function restartAfterCleared(last: JobState) {
+      const made = await setup(
+        [
+          printer('a', {
+            everConnected: true,
+            lastJobState: last,
+            lastJobFile: 'Wand.gcode',
+            lastKlippy: 'ready',
+          }),
+        ],
+        (store) => {
+          store.lastStop = {
+            at: new Date('2026-10-26T00:59:50Z'),
+            printers: {
+              a: {
+                connection: 'online',
+                klippy: 'ready',
+                job: { state: last, filename: 'Wand.gcode' },
+                health: { host: { bootedAtS } },
+              },
+            },
+          };
+        },
+      );
+      made.farm.setServicePaths(() => PATHS);
+      const cleared = jobOf('Cleared.gcode', 'complete');
+      fakeAdapter(made.adapters, 'a').push({ ...cleared, health: { ...cleared.health, host } });
+      return made;
+    }
+
+    it('leaves the print before it as the last job, and asks for no check', async () => {
+      const { farm, store } = await restartAfterCleared('complete');
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(store.notifications.filter((n) => n.kind === 'needs_check')).toEqual([]);
+      expect(farm.view('a')?.snapshot.job).toMatchObject({
+        state: 'complete',
+        filename: 'Wand.gcode',
+      });
+    });
+
+    it('does not bring back a print that was running at the stop', async () => {
+      const { farm } = await restartAfterCleared('printing');
+      await farm.whenIdle();
+      expect(farm.view('a')?.snapshot.job.state).toBe('standby');
+      expect(farm.view('a')?.needsCheck).toEqual({ reason: 'print_failed' });
+    });
+  });
+
   it('a file a person owns, named like a service file, is no service job', async () => {
     const { adapter, farm, raised } = await serviceFarm(
       { lastJobState: 'standby', lastKlippy: 'ready' },
