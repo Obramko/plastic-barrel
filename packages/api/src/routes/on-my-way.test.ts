@@ -133,6 +133,7 @@ beforeAll(async () => {
     lastControlAt: null,
     restartAfterPrint: null,
     filamentOut: false,
+    emptied: null,
     repair: null,
   });
   await t.farm.reload(tiger.id);

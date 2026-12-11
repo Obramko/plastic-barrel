@@ -23,6 +23,7 @@ import {
   PrinterBusyError,
   type StoredPrinter,
   type StoredRuntime,
+  type UntrackedFilament,
 } from './farm.ts';
 import type { Actor, FarmAction, NewFarmAction } from './farm-action.ts';
 import {
@@ -209,6 +210,10 @@ class MemoryStore implements FarmStore {
   spoolmanSpools = new Map<string, string | null>();
   async saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void> {
     this.spoolmanSpools.set(printerId, spoolId);
+  }
+  untracked = new Map<string, UntrackedFilament | null>();
+  async saveUntracked(printerId: string, untracked: UntrackedFilament | null): Promise<void> {
+    this.untracked.set(printerId, untracked);
   }
   /** What `recordSpools` was told, in order. */
   spoolRecords: Array<{
@@ -7221,5 +7226,174 @@ describe('a spool replaced at a runout (spec 4.5.16)', () => {
       });
     });
     expect(farm.view('a')?.spoolQuestion).toEqual({ since, spoolId: '57' });
+  });
+});
+
+describe('unlinking a spool (untracked filament design)', () => {
+  const spool = {
+    id: '11',
+    filamentId: '3',
+    material: 'PLA',
+    colour: 'FFFFFF',
+    remainingG: 640,
+    initialG: 1000,
+  };
+  const white = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
+  const anyPla = [{ filamentProfileId: 'pla', namedColourIds: [] }];
+  const records = (store: MemoryStore, printerId = 'a') =>
+    store.spoolRecords
+      .filter((record) => record.printerId === printerId)
+      .map(({ loaded, cause }) => ({ loaded, cause }));
+
+  async function withSpool(printers = [printer('a', { name: 'Murka' })]) {
+    const context = await setup(printers);
+    const adapter = fakeAdapter(context.adapters, 'a');
+    adapter.push(online());
+    adapter.emit({ type: 'spool', spool });
+    await context.farm.whenIdle();
+    return { ...context, adapter };
+  }
+
+  it('clears the Spoolman spool and leaves the printer empty', async () => {
+    const { farm, adapter, store, clock } = await withSpool();
+    const put = await farm.unlinkSpool('a', { kind: 'empty' });
+    await farm.whenIdle();
+    expect(put).toMatchObject({ ok: true, view: { spool: null } });
+    expect(adapter.clearedSpools).toBe(1);
+    expect(farm.view('a')?.empty).toEqual({ since: clock.now(), by: 'by_hand' });
+    expect(farm.view('a')?.untracked).toBeNull();
+    expect(store.spoolmanSpools.get('a')).toBeNull();
+    expect(records(store).at(-1)).toEqual({
+      loaded: [{ tool: null, spool: null }],
+      cause: 'unlinked',
+    });
+  });
+
+  it('keeps a list of what is loaded without tracking, and its last copy', async () => {
+    const { farm, store, clock } = await withSpool();
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    await farm.whenIdle();
+    const since = clock.now();
+    expect(farm.view('a')).toMatchObject({
+      spool: null,
+      empty: null,
+      untracked: { since, changedAt: since, entries: white },
+      untrackedLast: white,
+    });
+    expect(store.untracked.get('a')).toEqual({ since, changedAt: since, entries: white });
+    expect(records(store).at(-1)).toEqual({
+      loaded: [{ tool: null, spool: { untracked: white } }],
+      cause: 'unlinked',
+    });
+  });
+
+  it('a new list keeps when tracking went off and moves when it changed', async () => {
+    const { farm, clock } = await withSpool();
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    const since = clock.now();
+    clock.advance(60_000);
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: anyPla });
+    expect(farm.view('a')?.untracked).toEqual({
+      since,
+      changedAt: clock.now(),
+      entries: anyPla,
+    });
+  });
+
+  it('a printer without an active spool takes a list without clearing anything', async () => {
+    const { farm, adapters } = await setup([printer('a')]);
+    fakeAdapter(adapters, 'a').push(online());
+    await farm.whenIdle();
+    expect(await farm.unlinkSpool('a', { kind: 'untracked', entries: white })).toMatchObject({
+      ok: true,
+    });
+    expect(fakeAdapter(adapters, 'a').clearedSpools).toBe(0);
+  });
+
+  it('changes nothing when the spool cannot be cleared', async () => {
+    const { farm, adapter } = await withSpool();
+    adapter.spoolmanDown = true;
+    expect(await farm.unlinkSpool('a', { kind: 'empty' })).toEqual({
+      ok: false,
+      reason: 'spoolman_unreachable',
+    });
+    expect(farm.view('a')).toMatchObject({ spool: { id: '11' }, empty: null, untracked: null });
+    expect(await farm.unlinkSpool('nobody', { kind: 'empty' })).toBeNull();
+  });
+
+  it('refuses a printer whose tool macros hold spools', async () => {
+    const context = await setup([printer('a')]);
+    const adapter = fakeAdapter(context.adapters, 'a');
+    adapter.toolSpoolMap = { 0: '11', 1: '12' };
+    adapter.push(online());
+    adapter.emit({ type: 'spool', spool });
+    await context.farm.whenIdle();
+    expect(await context.farm.unlinkSpool('a', { kind: 'empty' })).toEqual({
+      ok: false,
+      reason: 'several_tools',
+    });
+  });
+
+  it("the printer's report of no spool keeps the list and records nothing", async () => {
+    const { farm, adapter, store } = await withSpool();
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    await farm.whenIdle();
+    const before = records(store).length;
+    adapter.emit({ type: 'spool', spool: null });
+    await farm.whenIdle();
+    expect(farm.view('a')?.untracked?.entries).toEqual(white);
+    expect(records(store)).toHaveLength(before);
+  });
+
+  it('a spool the printer reports ends the list and the empty mark', async () => {
+    const { farm, adapter, store } = await withSpool();
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '57' } });
+    await farm.whenIdle();
+    expect(farm.view('a')).toMatchObject({
+      spool: { id: '57' },
+      untracked: null,
+      untrackedLast: white,
+    });
+    expect(store.untracked.get('a')).toBeNull();
+    await farm.unlinkSpool('a', { kind: 'empty' });
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '58' } });
+    await farm.whenIdle();
+    expect(farm.view('a')?.empty).toBeNull();
+  });
+
+  it('choosing a spool ends the list, and a spool taken away leaves its printer empty', async () => {
+    const { farm, adapters, clock } = await withSpool([
+      printer('a', { name: 'Murka' }),
+      printer('b', { name: 'Ginger' }),
+    ]);
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    const b = fakeAdapter(adapters, 'b');
+    b.push(online());
+    b.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+    await farm.whenIdle();
+    expect(await farm.setSpool('a', '12', 'b')).toMatchObject({ ok: true });
+    expect(farm.view('a')?.untracked).toBeNull();
+    expect(farm.view('b')?.empty).toEqual({ since: clock.now(), by: 'taken' });
+  });
+
+  it('a filament entered by hand goes with the spool, and coming back ends the list', async () => {
+    const { farm } = await withSpool();
+    const pla = { material: 'PLA', colour: 'white', remainingG: 300, initialG: null };
+    await farm.changeFilament('a', pla);
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    expect(farm.view('a')).toMatchObject({ spool: null, untracked: { entries: white } });
+    await farm.changeFilament('a', pla);
+    await farm.whenIdle();
+    expect(farm.view('a')).toMatchObject({ spool: { material: 'PLA' }, untracked: null });
+  });
+
+  it('a list answers an open runout question', async () => {
+    const { farm } = await withSpool();
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: white });
+    expect(await farm.askSpoolReplaced('a', null, { untracked: true })).toBe(true);
+    expect(farm.view('a')?.spoolQuestion).toMatchObject({ spoolId: null, untracked: true });
+    await farm.unlinkSpool('a', { kind: 'untracked', entries: anyPla });
+    expect(farm.view('a')?.spoolQuestion).toBeNull();
   });
 });

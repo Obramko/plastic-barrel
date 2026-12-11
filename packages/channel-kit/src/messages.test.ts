@@ -58,6 +58,15 @@ const WAITING = {
 };
 
 describe('notificationLine', () => {
+  it('asks whether the same filament is loaded on a printer without tracking', () => {
+    expect(notificationLine('en', 'spool_replaced_question', 'Whiskers', 'untracked')).toBe(
+      'Whiskers: the filament ran out. Same filament loaded?',
+    );
+    expect(notificationLine('uk', 'spool_replaced_question', 'Whiskers', 'untracked')).toBe(
+      'Whiskers: філамент закінчився. Заправлено той самий?',
+    );
+  });
+
   it.each(['en', 'uk'] as const)('has a text for every kind in %s', (language) => {
     for (const kind of Object.keys(EVERY_KIND)) {
       expect(notificationLine(language, kind, 'Tiger'), kind).not.toContain(kind);

@@ -233,6 +233,17 @@ describe('load filament', () => {
     expect(attentionList([printer({ name: 'Mittens' })], TEST_NOW)).toEqual([]);
   });
 
+  it('lists an empty printer under load filament in auto only (untracked filament 6.3)', () => {
+    const empty = { since: ago(30), by: 'by_hand' as const };
+    const auto = printer({ name: 'Whiskers', mode: 'auto', empty });
+    const [item] = attentionList([auto], TEST_NOW);
+    expect(item?.reason).toBe('empty');
+    expect(item?.since).toEqual(new Date(empty.since));
+    expect(attentionList([printer({ name: 'Mittens', mode: 'manual', empty })], TEST_NOW)).toEqual(
+      [],
+    );
+  });
+
   it('keeps any other pause a plain pause', () => {
     const list = attentionList(
       [

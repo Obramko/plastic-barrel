@@ -109,6 +109,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   decidesSight,
+  type EmptyMark,
   filamentLoaded,
   type JobSnapshot,
   type JobState,
@@ -116,6 +117,7 @@ import {
   type LinkLossLimits,
   latchNeedsCheck,
   type ManualByControl,
+  markEmpty,
   type NeedsCheckReason,
   type PauseCause,
   type PrinterMode,
@@ -152,7 +154,7 @@ import {
   resolvePrinterSettings,
   SETTINGS,
 } from './settings.ts';
-import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
+import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
 import type { Spool } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
@@ -164,6 +166,27 @@ export type SpoolRefusal = 'no_filament_known' | 'no_unused_spool' | 'spoolman_u
  * What putting a spool on a printer did (M2a plan R34): the printer as it is now, or why nothing
  * changed. `spool_on_other_printer` and `spool_printing` name the printer the spool is on.
  */
+/**
+ * Filament the farm does not track on a printer (untracked filament design 7): what a person said
+ * may be loaded, since when tracking is off, and when the list was last saved.
+ */
+export interface UntrackedFilament {
+  since: Date;
+  changedAt: Date;
+  entries: UntrackedEntry[];
+}
+
+/** What a person says is on a printer once its spool is unlinked (untracked filament design 5). */
+export type LoadedChoice = { kind: 'empty' } | { kind: 'untracked'; entries: UntrackedEntry[] };
+
+/** The reason "Spool replaced?" carries when it asks about filament without tracking (8.5). */
+const UNTRACKED_QUESTION = 'untracked';
+
+/** What unlinking a spool did: the printer as it is now, or why nothing changed. */
+export type SpoolUnlinked =
+  | { ok: true; view: PrinterView }
+  | { ok: false; reason: 'spoolman_unreachable' | 'several_tools' };
+
 export type SpoolPut =
   | { ok: true; view: PrinterView }
   | { ok: false; reason: 'spoolman_unreachable' }
@@ -208,6 +231,8 @@ export interface StoredPrinter {
   filamentOut: boolean;
   /** See `PrinterRuntime.repair`; left out, none is known. */
   repair?: RepairRecord | null;
+  /** See `PrinterRuntime.emptied`; left out, the printer is not empty. */
+  emptied?: EmptyMark | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -223,6 +248,10 @@ export interface StoredPrinter {
    * it; kept so no other printer is given it while this one is away. Null for none.
    */
   spoolmanSpoolId: string | null;
+  /** Filament without tracking (untracked filament design 7); left out or null when none. */
+  untracked?: UntrackedFilament | null;
+  /** The list `untracked` held last, offered again next time; left out or null before the first. */
+  untrackedLast?: UntrackedEntry[] | null;
 }
 
 /** A filament entered by hand (I18): what is loaded and, when known, how much is left. */
@@ -261,6 +290,11 @@ export interface FarmStore {
   saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void>;
   /** Keeps the Spoolman spool active on a printer, or null for none. */
   saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void>;
+  /**
+   * Keeps a printer's filament without tracking, or ends it with null; a list it keeps is also the
+   * printer's last list (untracked filament design 11.1).
+   */
+  saveUntracked(printerId: string, untracked: UntrackedFilament | null): Promise<void>;
   /**
    * Records what the tools of a printer hold at `at` (spec 4.5.13): a tool whose spool changed
    * starts a new stretch, one that holds none ends its stretch, the same spool changes nothing.
@@ -809,6 +843,9 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
     a.restartAfterPrint?.kind === b.restartAfterPrint?.kind &&
     a.filamentOut === b.filamentOut &&
+    a.emptied?.since.getTime() === b.emptied?.since.getTime() &&
+    a.emptied?.by === b.emptied?.by &&
+    a.emptied?.sensorSeenEmpty === b.emptied?.sensorSeenEmpty &&
     a.repair === b.repair
   );
 }
@@ -1855,14 +1892,18 @@ export class FarmRuntime {
    * private chats of the people on shift at its location are told. False when it is asked already
    * or the printer is unknown.
    */
-  async askSpoolReplaced(printerId: string, spoolId: string | null): Promise<boolean> {
+  async askSpoolReplaced(
+    printerId: string,
+    spoolId: string | null,
+    options: { untracked?: boolean } = {},
+  ): Promise<boolean> {
     const entry = this.#entries.get(printerId);
     if (entry === undefined) return false;
     const open = this.#openNotifications.get(printerId) ?? [];
     if (open.some(({ kind }) => kind === 'spool_replaced_question')) return false;
     await this.announce(
       'spool_replaced_question',
-      spoolId,
+      options.untracked === true ? UNTRACKED_QUESTION : spoolId,
       { recipientIds: null, toGroupChats: true },
       { printer: { id: printerId, name: entry.printer.name } },
     );
@@ -1972,6 +2013,9 @@ export class FarmRuntime {
           holder.spoolman = null;
           await this.#rememberSpool(holder, null);
           this.#recordSpools(holder, 'taken', null);
+          // The spool went to another printer: this one is empty (untracked filament design 6.5).
+          holder.runtime = markEmpty(holder.runtime, this.#deps.clock.now(), 'taken');
+          await this.#deps.store.saveRuntime(holder.printer.id, storedRuntime(holder.runtime));
           await this.#publish(holder);
         }
         if (entry.adapter.setSpool === undefined) {
@@ -1986,6 +2030,7 @@ export class FarmRuntime {
           this.#spoolsBeingHanded.delete(spoolId);
         }
         await this.#rememberSpool(entry, spoolId);
+        await this.#endUnlinked(entry);
         // A spool picked from Spoolman replaces a filament entered by hand (spec 2.9).
         if (entry.printer.manualFilament !== null) {
           await this.#deps.store.saveManualFilament(printerId, null);
@@ -2095,11 +2140,7 @@ export class FarmRuntime {
    * the caller knows it. While the printer uses another Spoolman, whose ids mean nothing to the
    * farm, nothing is recorded. Spools the record took off a tool raise `spoolsUnloaded`.
    */
-  #recordSpools(
-    entry: Entry,
-    cause: SpoolChangeCause,
-    active?: { id: string; filamentId: string | null } | null,
-  ): void {
+  #recordSpools(entry: Entry, cause: SpoolChangeCause, active?: LoadedSpool['spool']): void {
     const at = this.#deps.clock.now();
     // A filament entered by hand is what the active spool holds while it stands.
     const byHand = entry.printer.manualFilament !== null;
@@ -2199,6 +2240,79 @@ export class FarmRuntime {
   }
 
   /**
+   * Ends the empty mark and filament without tracking: a spool is on the printer now (untracked
+   * filament design 5.6, 6.4). The list stays as the printer's last one. Runs on the printer's queue.
+   */
+  async #endUnlinked(entry: Entry): Promise<void> {
+    if ((entry.printer.untracked ?? null) !== null) {
+      await this.#deps.store.saveUntracked(entry.printer.id, null);
+      entry.printer = { ...entry.printer, untracked: null };
+    }
+    if (entry.runtime.emptied !== null) {
+      entry.runtime = { ...entry.runtime, emptied: null };
+      await this.#deps.store.saveRuntime(entry.printer.id, storedRuntime(entry.runtime));
+    }
+  }
+
+  /**
+   * Unlinks the Spoolman spool from a printer (untracked filament design 5): clears its active spool
+   * through the printer, when it has one, and leaves it empty or with the filament a person said is
+   * loaded without tracking. A second list while tracking is off replaces the first and keeps when
+   * tracking went off; it answers "Same filament loaded?" (8.5). Refused for a printer whose tool
+   * macros hold spools (5.7), and with nothing changed when the spool cannot be cleared (5.5). Null
+   * for an unknown printer.
+   */
+  async unlinkSpool(printerId: string, choice: LoadedChoice): Promise<SpoolUnlinked | null> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return null;
+    const result = await this.#runExclusive(printerId, () =>
+      this.#enqueue(entry, async (): Promise<SpoolUnlinked> => {
+        if (entry.toolMacros === true) return { ok: false, reason: 'several_tools' };
+        if (entry.spoolman !== null || entry.printer.spoolmanSpoolId !== null) {
+          if (entry.adapter.clearSpool === undefined) {
+            return { ok: false, reason: 'spoolman_unreachable' };
+          }
+          try {
+            await entry.adapter.clearSpool();
+          } catch {
+            return { ok: false, reason: 'spoolman_unreachable' };
+          }
+          entry.spoolman = null;
+          await this.#rememberSpool(entry, null);
+        }
+        if (entry.printer.manualFilament !== null) {
+          await this.#deps.store.saveManualFilament(printerId, null);
+          entry.printer = { ...entry.printer, manualFilament: null };
+        }
+        const now = this.#deps.clock.now();
+        if (choice.kind === 'empty') {
+          if ((entry.printer.untracked ?? null) !== null) {
+            await this.#deps.store.saveUntracked(printerId, null);
+            entry.printer = { ...entry.printer, untracked: null };
+          }
+          entry.runtime = markEmpty(filamentLoaded(entry.runtime), now, 'by_hand');
+          this.#recordSpools(entry, 'unlinked', null);
+        } else {
+          const since = entry.printer.untracked?.since ?? now;
+          const untracked = { since, changedAt: now, entries: choice.entries };
+          await this.#deps.store.saveUntracked(printerId, untracked);
+          entry.printer = { ...entry.printer, untracked, untrackedLast: choice.entries };
+          entry.runtime = filamentLoaded(entry.runtime);
+          this.#recordSpools(entry, 'unlinked', { untracked: choice.entries });
+        }
+        await this.#deps.store.saveRuntime(printerId, storedRuntime(entry.runtime));
+        await this.#publish(entry);
+        return { ok: true, view: this.#view(entry) };
+      }),
+    );
+    if (result.ok && choice.kind === 'untracked' && this.#spoolQuestionOf(entry) !== null) {
+      await this.settleSpoolQuestion(printerId, 'spool_replaced');
+      return { ok: true, view: this.#view(entry) };
+    }
+    return result;
+  }
+
+  /**
    * Sets the filament a person entered by hand (I18), or forgets it with null so the Spoolman spool
    * applies again. Null for an unknown printer.
    */
@@ -2211,6 +2325,8 @@ export class FarmRuntime {
     await this.#runExclusive(printerId, async () => {
       await this.#deps.store.saveManualFilament(printerId, filament);
       entry.printer = { ...entry.printer, manualFilament: filament };
+      // Filament entered by hand is a spool chosen too (untracked filament design 7.8).
+      if (filament !== null) await this.#enqueue(entry, () => this.#endUnlinked(entry));
       this.#recordByHand(entry);
       await this.#publish(entry);
     });
@@ -2949,6 +3065,7 @@ export class FarmRuntime {
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
         filamentOut: printer.filamentOut,
+        emptied: printer.emptied ?? null,
         repair: printer.repair ?? null,
       },
       capabilities: [],
@@ -3068,13 +3185,19 @@ export class FarmRuntime {
           const before = entry.spoolman?.id ?? null;
           entry.spoolman = event.spool;
           await this.#rememberSpool(entry, event.spool?.id ?? null);
-          this.#recordSpools(
-            entry,
-            'printer',
-            event.spool === null
-              ? null
-              : { id: event.spool.id, filamentId: event.spool.filamentId },
-          );
+          const unlinked =
+            (entry.printer.untracked ?? null) !== null || entry.runtime.emptied !== null;
+          // No spool while the printer is empty or untracked is the echo of the farm's own clearing
+          // (untracked filament design 7.9); a spool ends both (5.6, 6.4).
+          if (event.spool !== null && unlinked) await this.#endUnlinked(entry);
+          if (event.spool !== null || !unlinked)
+            this.#recordSpools(
+              entry,
+              'printer',
+              event.spool === null
+                ? null
+                : { id: event.spool.id, filamentId: event.spool.filamentId },
+            );
           await this.#publish(entry);
           // A check that could not decide runs again, as does one after the spool changed.
           const undecided = entry.spoolmanCheck === null || entry.spoolmanCheck === 'unknown';
@@ -3718,12 +3841,18 @@ export class FarmRuntime {
       restartAfterPrint: armedOf(entry.runtime),
       repair: entry.runtime.repair,
       filamentOut: entry.runtime.filamentOut,
+      empty:
+        entry.runtime.emptied === null
+          ? null
+          : { since: entry.runtime.emptied.since, by: entry.runtime.emptied.by },
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,
       warnings: entry.warnings.list(),
       bedLevel: this.#bedLevelView(entry),
       spool: spoolOf(entry),
+      untracked: entry.printer.untracked ?? null,
+      untrackedLast: entry.printer.untrackedLast ?? null,
       spoolQuestion: this.#spoolQuestionOf(entry),
     };
   }
@@ -3732,7 +3861,11 @@ export class FarmRuntime {
   #spoolQuestionOf(entry: Entry): SpoolQuestion | null {
     const open = this.#openNotifications.get(entry.printer.id) ?? [];
     const question = open.find(({ kind }) => kind === 'spool_replaced_question');
-    return question === undefined ? null : { since: question.createdAt, spoolId: question.reason };
+    if (question === undefined) return null;
+    if (question.reason === UNTRACKED_QUESTION) {
+      return { since: question.createdAt, spoolId: null, untracked: true };
+    }
+    return { since: question.createdAt, spoolId: question.reason };
   }
 
   /** Why the print is paused: a filament change it waits for, else the cause kept for the pause. */

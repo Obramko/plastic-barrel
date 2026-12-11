@@ -134,6 +134,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     } as const;
     expect((await printers.get(created.id))?.pause).toBeNull();
@@ -180,6 +181,7 @@ describe('PrinterRepository', () => {
       lastControlAt: new Date('2026-11-15T14:25:00Z'),
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     } as const;
     await printers.updateRuntime(created.id, runtime);
@@ -220,6 +222,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair,
     } as const;
     await printers.updateRuntime(created.id, runtime);
@@ -255,6 +258,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint,
       filamentOut: false,
+      emptied: null,
       repair: null,
     } as const;
     await printers.updateRuntime(created.id, runtime);
@@ -273,6 +277,46 @@ describe('PrinterRepository', () => {
     const runtime = { ...initialRuntime, filamentOut: true };
     await printers.updateRuntime(created.id, runtime);
     expect((await printers.get(created.id))?.filamentOut).toBe(true);
+  });
+
+  it('keeps filament without tracking and its last list', async () => {
+    const created = await printers.create({
+      name: 'Untracked Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://untracked-whiskers.local',
+      apiKey: null,
+    });
+    const entries = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
+    const untracked = {
+      since: new Date('2026-12-10T14:20:00Z'),
+      changedAt: new Date('2026-12-10T14:25:00Z'),
+      entries,
+    };
+    expect(await printers.setUntracked(created.id, untracked)).toBe(true);
+    expect(await printers.get(created.id)).toMatchObject({ untracked, untrackedLast: entries });
+    await printers.setUntracked(created.id, null);
+    expect(await printers.get(created.id)).toMatchObject({
+      untracked: null,
+      untrackedLast: entries,
+    });
+  });
+
+  it('keeps that the printer is empty, and how', async () => {
+    const created = await printers.create({
+      name: 'Hollow Whiskers',
+      adapter: 'moonraker',
+      baseUrl: 'http://hollow-whiskers.local',
+      apiKey: null,
+    });
+    const emptied = {
+      since: new Date('2026-12-10T14:20:00Z'),
+      by: 'taken' as const,
+      sensorSeenEmpty: true,
+    };
+    await printers.updateRuntime(created.id, { ...initialRuntime, emptied });
+    expect((await printers.get(created.id))?.emptied).toEqual(emptied);
+    await printers.updateRuntime(created.id, initialRuntime);
+    expect((await printers.get(created.id))?.emptied).toBeNull();
   });
 
   it('refuses a pause cause, file or print time without a time', async () => {
@@ -315,6 +359,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
@@ -350,6 +395,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     });
     expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
@@ -814,6 +860,7 @@ describe('archiving printers', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      emptied: null,
       repair: null,
     });
     await printers.archive(cat.id, { at: archiveAt });

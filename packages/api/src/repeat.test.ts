@@ -596,6 +596,39 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     ]);
   });
 
+  it('a printer without tracking repeats a plate whose profile is on its list', async () => {
+    const runId = await printed(mittens);
+    await farm.t.farm.unlinkSpool(mittens.id, {
+      kind: 'untracked',
+      entries: [{ filamentProfileId: farm.pla, namedColourIds: [] }],
+    });
+    const [repeat] = (await clearAndRepeat(mittens, runId)).json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    await repeatPrinting(mittens, repeat.runId);
+  });
+
+  it('a printer without tracking does not repeat a plate whose profile is not on its list', async () => {
+    const runId = await printed(whiskers);
+    const other = await farm.t.colours.createProfile({
+      name: 'Cat PETG Tabby',
+      printerProfileId: (await farm.t.colours.getProfile(farm.pla))?.printerProfileId ?? '',
+      material: 'PETG',
+    });
+    await farm.t.farm.unlinkSpool(whiskers.id, {
+      kind: 'untracked',
+      entries: [{ filamentProfileId: other.id, namedColourIds: [] }],
+    });
+    const cleared = await clearAndRepeat(whiskers, runId);
+    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['not_on_list'] }]);
+  });
+
+  it('an empty printer does not repeat', async () => {
+    const runId = await printed(whiskers);
+    await farm.t.farm.unlinkSpool(whiskers.id, { kind: 'empty' });
+    const cleared = await clearAndRepeat(whiskers, runId);
+    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['no_filament'] }]);
+  });
+
   it('a plate for several tools never repeats in one tap', async () => {
     const _runId = await printed(mittens);
     // Same plate, a version that feeds two tools.
@@ -729,6 +762,23 @@ describe('what a repeat would meet', { timeout: 20_000 }, () => {
     await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, { filament: null });
     expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({
       obstacles: ['spool_unknown'],
+      runouts: [],
+    });
+  });
+
+  it('a plate whose profile is not on the list of a printer without tracking names it', async () => {
+    await printed(whiskers);
+    const other = await farm.t.colours.createProfile({
+      name: 'Cat ASA Ginger',
+      printerProfileId: (await farm.t.colours.getProfile(farm.pla))?.printerProfileId ?? '',
+      material: 'ASA',
+    });
+    await farm.t.farm.unlinkSpool(whiskers.id, {
+      kind: 'untracked',
+      entries: [{ filamentProfileId: other.id, namedColourIds: [] }],
+    });
+    expect(await farm.t.repeats.outlook(whiskers.id)).toEqual({
+      obstacles: ['not_on_list'],
       runouts: [],
     });
   });

@@ -18,7 +18,7 @@ import type {
 } from '@plastic-barrel/db';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
-import { oneOffReading, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+import { oneOffReading, onList, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
 
 export interface OneOffStartsDeps {
   farm: FarmRuntime;
@@ -99,8 +99,12 @@ export class OneOffStarts {
     if (request.spoolChecks === true) {
       // Which spool feeds which tool is a person's word (M2b spec 6.2).
       if (tools) reasons.push('several_tools');
-      else if (view.spool === null) reasons.push('spool_unknown');
-      else {
+      else if ((view.untracked ?? null) !== null) {
+        if (!onList(view.untracked?.entries ?? [], version.slots)) reasons.push('not_on_list');
+      } else if (view.spool === null) {
+        // An empty printer is known to hold nothing: `no_filament` says it (design 6.1).
+        if ((view.empty ?? null) === null) reasons.push('spool_unknown');
+      } else {
         const profiles = await colours.listProfiles();
         const warnings = spoolWarnings({
           slots: version.slots,

@@ -2,6 +2,8 @@ import type {
   ArmedRestart,
   ControlVia,
   CurrentPause,
+  EmptyBy,
+  EmptyMark,
   JobState,
   KlipperRestartKind,
   KlippyState,
@@ -17,6 +19,8 @@ import type {
   PrinterRuntime,
   RepairReason,
   RepairRecord,
+  UntrackedEntry,
+  UntrackedFilament,
 } from '@plastic-barrel/core';
 import { PRESET_COLOURS } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
@@ -76,6 +80,8 @@ export interface PrinterRecord {
   restartAfterPrint: ArmedRestart | null;
   /** The filament ran out while the printer printed on (F213 design 4.5); no print starts. */
   filamentOut: boolean;
+  /** The printer is empty (untracked filament design 6); null when not. */
+  emptied: EmptyMark | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -84,6 +90,10 @@ export interface PrinterRecord {
   manualFilament: ManualFilament | null;
   /** The Spoolman spool last active on the printer; null for none. */
   spoolmanSpoolId: string | null;
+  /** Filament without tracking (untracked filament design 7); null for none. */
+  untracked: UntrackedFilament | null;
+  /** The list `untracked` held last; null before the first. */
+  untrackedLast: UntrackedEntry[] | null;
   /** The printer whose `gcodes` folder this one shares; null for a folder of its own. */
   filesFromPrinterId: string | null;
   createdAt: Date;
@@ -117,6 +127,17 @@ type PrinterRow = Selectable<PrintersTable> & {
   model_image_id: string | null;
   model_id: string | null;
 };
+
+/** Filament without tracking as the column keeps it, with its times as dates. */
+function untrackedOf(stored: unknown): UntrackedFilament | null {
+  if (stored === null || stored === undefined) return null;
+  const value = stored as { since: string; changedAt: string; entries: UntrackedEntry[] };
+  return {
+    since: new Date(value.since),
+    changedAt: new Date(value.changedAt),
+    entries: value.entries,
+  };
+}
 
 function toRecord(row: PrinterRow): PrinterRecord {
   return {
@@ -196,6 +217,14 @@ function toRecord(row: PrinterRow): PrinterRecord {
             since: row.restart_after_print_since,
           },
     filamentOut: row.filament_out,
+    emptied:
+      row.empty_since === null || row.empty_by === null
+        ? null
+        : {
+            since: row.empty_since,
+            by: row.empty_by as EmptyBy,
+            sensorSeenEmpty: row.empty_sensor_seen,
+          },
     repair:
       row.repair_since === null || row.repair_via === null
         ? null
@@ -211,6 +240,8 @@ function toRecord(row: PrinterRow): PrinterRecord {
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
     spoolmanSpoolId: row.spoolman_spool_id,
+    untracked: untrackedOf(row.untracked_filament),
+    untrackedLast: (row.untracked_filament_last ?? null) as UntrackedEntry[] | null,
     filesFromPrinterId: row.files_from_printer_id,
     createdAt: row.created_at,
   };
@@ -741,6 +772,9 @@ export class PrinterRepository {
         restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
         restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
         filament_out: runtime.filamentOut,
+        empty_since: runtime.emptied?.since ?? null,
+        empty_by: runtime.emptied?.by ?? null,
+        empty_sensor_seen: runtime.emptied?.sensorSeenEmpty ?? false,
         repair_since: runtime.repair?.since ?? null,
         repair_by_user_id: runtime.repair?.userId ?? null,
         repair_by_name: runtime.repair?.name ?? null,
@@ -816,6 +850,35 @@ export class PrinterRepository {
     const result = await this.#db
       .updateTable('printers')
       .set({ hidden_temperature_series: [...new Set(series)] })
+      .where('id', '=', id)
+      .where('archived_at', 'is', null)
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
+  }
+
+  /**
+   * Keeps filament without tracking, also as the printer's last list, or ends it with null, which
+   * keeps the last list. False for no active printer.
+   */
+  async setUntracked(id: string, untracked: UntrackedFilament | null): Promise<boolean> {
+    const stored =
+      untracked === null
+        ? null
+        : JSON.stringify({
+            since: untracked.since.toISOString(),
+            changedAt: untracked.changedAt.toISOString(),
+            entries: untracked.entries,
+          });
+    const result = await this.#db
+      .updateTable('printers')
+      .set(
+        untracked === null
+          ? { untracked_filament: null }
+          : {
+              untracked_filament: stored,
+              untracked_filament_last: JSON.stringify(untracked.entries),
+            },
+      )
       .where('id', '=', id)
       .where('archived_at', 'is', null)
       .executeTakeFirst();

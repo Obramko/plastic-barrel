@@ -21,6 +21,18 @@ export { ErrorBody } from './errors.ts';
  * multipart form with the file. The schema only documents the body; the file store checks the bytes
  * themselves, whatever the declared type.
  */
+/**
+ * One line of what a person said is loaded on a printer without tracking (untracked filament design
+ * 7.1): a filament profile and the farm's named colours it may be in.
+ */
+export const UntrackedEntrySchema = Type.Object({
+  filamentProfileId: Type.String({ description: 'A filament profile of the farm.' }),
+  namedColourIds: Type.Array(Type.String(), {
+    description:
+      "The farm's named colours the filament may be in; none means any colour of the profile.",
+  }),
+});
+
 export const PictureBody = {
   content: Object.fromEntries([
     ...IMAGE_MEDIA_TYPES.map((type) => [
@@ -805,6 +817,51 @@ export const PrinterView = Type.Object({
       }),
     ),
   ),
+  empty: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          by: Type.Union([Type.Literal('by_hand'), Type.Literal('taken')], {
+            description:
+              '`by_hand` when a person said so, `taken` when its spool went to another printer.',
+          }),
+        },
+        {
+          description:
+            'Nothing is loaded on the printer (untracked filament design 6): every start answers ' +
+            '`no_filament` until a spool is chosen, a list of filament without tracking is set or ' +
+            'a switched-on sensor reads filament after it read none. Null or missing otherwise.',
+        },
+      ),
+    ),
+  ),
+  untracked: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          changedAt: DateTime,
+          entries: Type.Array(UntrackedEntrySchema),
+        },
+        {
+          description:
+            'Filament the farm does not track (untracked filament design 7): what a person said ' +
+            'may be loaded, any entry passing; `since` when tracking went off, `changedAt` when ' +
+            'the list was last saved. `spool` is null meanwhile. Null or missing otherwise.',
+        },
+      ),
+    ),
+  ),
+  untrackedLast: Type.Optional(
+    Nullable(
+      Type.Array(UntrackedEntrySchema, {
+        description:
+          'The list of filament without tracking the printer held last, offered again; null or ' +
+          'missing before the first.',
+      }),
+    ),
+  ),
   filamentOut: Type.Optional(
     Type.Boolean({
       description:
@@ -934,6 +991,13 @@ export const PrinterView = Type.Object({
           spoolId: Nullable(
             Type.String({
               description: 'The Spoolman spool that ran out; null for a filament entered by hand.',
+            }),
+          ),
+          untracked: Type.Optional(
+            Type.Boolean({
+              description:
+                'Asked about filament without tracking: "Same filament loaded?". Missing reads ' +
+                'as false.',
             }),
           ),
         },
@@ -1640,7 +1704,7 @@ export const RepeatResult = Type.Union(
       printerId: Type.String({ format: 'uuid' }),
       reasons: Type.Array(Type.String(), {
         description:
-          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
       }),
       versionId: Nullable(
         Type.String({

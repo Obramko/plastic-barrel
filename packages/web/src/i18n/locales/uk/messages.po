@@ -254,6 +254,11 @@ msgstr "{0} г у наявності"
 msgid "{0} in the last minute"
 msgstr "{0} за останню хвилину"
 
+#. placeholder {0}: printer.name
+#: src/features/farm/ModeMark.tsx
+msgid "{0} is empty: choose a spool or say what is loaded."
+msgstr "{0} порожній: оберіть котушку або вкажіть, що заправлено."
+
 #. placeholder {0}: selected.filament.name
 #. placeholder {1}: profile.name
 #: src/features/spools/SpoolPicker.tsx
@@ -430,6 +435,11 @@ msgstr "{0}, по ядрах {1}"
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: line.profile
+#: src/features/printer/untracked.ts
+msgid "{0}: any colour"
+msgstr "{0}: будь-який колір"
 
 #. placeholder {0}: printer.name
 #. placeholder {1}: printer.name
@@ -2415,6 +2425,10 @@ msgstr "На соту частку міліметра більше"
 msgid "A kiosk"
 msgstr "Кіоск"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "A leftover the farm does not count: plates that fit any profile below may start."
+msgstr "Залишок, який ферма не рахує: стартувати можуть плити, яким підходить будь-який профіль нижче."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A level less"
 msgstr "На рівень нижче"
@@ -3169,6 +3183,7 @@ msgstr "Додати модель принтера"
 msgid "Add a printer profile under Printer models first."
 msgstr "Спершу додайте профіль принтера в «Моделях принтерів»."
 
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Add a profile"
 msgstr "Додати профіль"
@@ -3710,6 +3725,10 @@ msgstr "будь-який"
 #: src/features/scheduler/PassedOverLine.tsx
 msgid "Any (OR)"
 msgstr "Будь-яка (АБО)"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "any colour"
+msgstr "будь-який колір"
 
 #: src/ui/ColourChooser.tsx
 msgid "Any colour"
@@ -4526,6 +4545,7 @@ msgstr "Можна йти"
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/CheckWindow.tsx
@@ -4783,6 +4803,16 @@ msgstr "Змінити заборону зняття"
 msgid "Change the hold…"
 msgstr "Змінити заборону зняття…"
 
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Change the list"
+msgstr "Змінити список"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Change the list of {0}"
+msgstr "Змінити список принтера {0}"
+
 #: src/features/production/OrderForm.tsx
 msgid "Change the order"
 msgstr "Зміна замовлення"
@@ -4943,6 +4973,10 @@ msgstr "Виберіть колір"
 msgid "Choose a colour."
 msgstr "Виберіть колір."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a filament profile for each line, or remove the empty ones."
+msgstr "Оберіть профіль філаменту для кожного рядка або приберіть порожні."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose a filament profile for each slot."
 msgstr "Оберіть профіль філаменту для кожного слота."
@@ -4954,6 +4988,10 @@ msgstr "Оберіть профіль філаменту {profileName} для к
 #: src/app/api.ts
 msgid "Choose a location: the farm has more than one."
 msgstr "Виберіть локацію: на фермі їх більше однієї."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a material"
+msgstr "Оберіть матеріал"
 
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -4972,9 +5010,20 @@ msgstr "Виберіть плиту"
 msgid "Choose a plate yourself"
 msgstr "Обрати плиту самому"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a profile"
+msgstr "Оберіть профіль"
+
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkedPanel.tsx
 msgid "Choose a spool"
 msgstr "Обрати котушку"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Choose a spool for {0}"
+msgstr "Обрати котушку для {0}"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Choose an archive"
@@ -4983,6 +5032,10 @@ msgstr "Вибрати архів"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Choose another archive"
 msgstr "Вибрати інший архів"
+
+#: src/app/api.ts
+msgid "Choose at least one filament profile, each only once."
+msgstr "Оберіть хоча б один профіль філаменту, кожен лише раз."
 
 #: src/app/api.ts
 #: src/features/production/ColourRuleEditor.tsx
@@ -5993,6 +6046,11 @@ msgstr "Не вдалося позначити принтери перевіре
 msgid "Could not open this page. Check the connection and reload it."
 msgstr "Не вдалося відкрити цю сторінку. Перевірте з’єднання й перезавантажте її."
 
+#. placeholder {0}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Could not reach Spoolman through {0}. Try again in a moment."
+msgstr "Не вдалося дістатися до Spoolman через {0}. Спробуйте ще раз за мить."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Не вдалося зв’язатися з базою принтерів. Спробуйте ще раз за хвилину."
@@ -6044,6 +6102,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
@@ -6913,9 +6972,14 @@ msgstr "Аварійна зупинка"
 msgid "Emergency stop by {subject}"
 msgstr "Аварійна зупинка: {subject}"
 
+#: src/features/farm/PrinterTables.tsx
 #: src/features/production/VersionSettings.tsx
 msgid "empty"
 msgstr "порожньо"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Empty"
+msgstr "Порожній"
 
 #: src/features/condition/columns.tsx
 msgctxt "filament sensor"
@@ -6933,6 +6997,15 @@ msgstr "Порожнє — як у місця {placeName}, далі як у ло
 #: src/features/settings/LightFields.tsx
 msgid "Empty means every camera."
 msgstr "Порожньо означає всі камери."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Empty or not tracked…"
+msgstr "Порожній або без обліку…"
+
+#. placeholder {0}: at === null ? '' : since(at)
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Empty since {0}"
+msgstr "Порожній з {0}"
 
 #: src/features/settings/SpoolArchiveForm.tsx
 msgid "Empty spools"
@@ -6994,6 +7067,10 @@ msgstr "Порожнє поле бере значення профілю: {there
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Порожнє поле бере значення профілю: {value}."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Empty: choose a spool or say what is loaded"
+msgstr "Порожній: оберіть котушку або вкажіть, що заправлено"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Empty: from the start of the day."
@@ -7617,6 +7694,7 @@ msgid "Filament present"
 msgstr "Філамент є"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printer/UnlinkDialog.tsx
 msgid "Filament profile"
 msgstr "Профіль філаменту"
 
@@ -10312,6 +10390,7 @@ msgstr "Завантажуємо зовнішні сервіси…"
 msgid "Loading the farm…"
 msgstr "Завантаження ферми…"
 
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the filament profiles…"
 msgstr "Завантажуємо профілі філаменту…"
@@ -10937,6 +11016,7 @@ msgid "material"
 msgstr "матеріал"
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -12400,6 +12480,10 @@ msgstr "На цьому принтері ще не записано жодної
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "No ticks: any colour."
+msgstr "Жодної галочки: будь-який колір."
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "No token is set."
 msgstr "Токен не задано."
@@ -12799,6 +12883,18 @@ msgstr "Не запущено: котушка не відповідає файл
 msgid "not supported"
 msgstr "не підтримується"
 
+#: src/features/farm/PrinterTables.tsx
+msgid "not tracked"
+msgstr "без обліку"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Not tracked"
+msgstr "Без обліку"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Not tracked:"
+msgstr "Без обліку:"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
 msgstr "Не там, куди його поклав би менеджер:"
@@ -12814,6 +12910,10 @@ msgstr "Заперечити (НЕ): {label}"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Nothing counts grams; no warnings about the spool running out."
+msgstr "Грамів не рахуємо, попереджень про кінець котушки немає."
 
 #. placeholder {0}: printer.name
 #: src/features/queues/NextRowPanel.tsx
@@ -12921,6 +13021,14 @@ msgstr "Нічого не стартувало"
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "nothing starts by itself"
 msgstr "нічого не запускається само"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Nothing starts here until a spool is chosen or filament is loaded."
+msgstr "Тут нічого не стартує, доки не оберуть котушку або не заправлять філамент."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Nothing starts on it until a spool is chosen or filament is loaded."
+msgstr "На ньому нічого не стартує, доки не оберуть котушку або не заправлять філамент."
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Nothing starts right away."
@@ -14953,6 +15061,10 @@ msgstr "Події принтерів"
 msgid "Printer in the file"
 msgstr "Принтер у файлі"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Printer is empty"
+msgstr "Принтер порожній"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Printer log"
 msgstr "Журнал принтера"
@@ -15685,6 +15797,11 @@ msgctxt "messages already sent"
 msgid "Remove"
 msgstr "Видаляти"
 
+#. placeholder {0}: profile?.name ?? t`this profile`
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Remove {0}"
+msgstr "Прибрати {0}"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove {dayName} stretch {number}"
 msgstr "Прибрати проміжок {number}: {dayName}"
@@ -16321,6 +16438,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/MadeDialog.tsx
@@ -16475,6 +16593,10 @@ msgstr "Скажіть, до котрої ви сьогодні залишаєт
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay; the visits and reminders follow it."
 msgstr "Скажіть, до котрої лишаєтесь; обходи й нагадування підлаштуються."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "Say when {name} leaves; the visits and reminders follow it."
@@ -17494,6 +17616,11 @@ msgstr "Котушку №{spoolId} записано для цього коль�
 msgid "Spool not known"
 msgstr "Котушка невідома"
 
+#: src/features/printer/UnlinkDialog.tsx
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Spool not tracked"
+msgstr "Котушка без обліку"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "spool out"
@@ -17529,6 +17656,12 @@ msgstr "Spoolman"
 #: src/features/printer/SpoolCard.tsx
 msgid "Spoolman #{0}"
 msgstr "Spoolman №{0}"
+
+#. placeholder {0}: printer.spool.id
+#. placeholder {1}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Котушка Spoolman №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman answered. Version {version}."
@@ -18615,6 +18748,10 @@ msgstr "Ферма зачинена: робочих годин немає."
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
 msgstr "Ферма працює з останнім списком, отриманим о {at}: {filamentCount} і {spoolCount}. Нове не читається, доки Spoolman не відповість."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
+msgstr "Ферма ще не знає профілів філаменту для цього принтера. Спершу завантажте нарізану плиту або оберіть «Принтер порожній»."
+
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
@@ -18701,6 +18838,11 @@ msgstr "Профіль філаменту {profiles} ще не пов’язан
 #: src/features/scheduler/decisionText.tsx
 msgid "The filament profile has no compatible filaments yet; a person confirms the spool."
 msgstr "Профіль філаменту ще не має сумісних філаментів; котушку підтверджує людина."
+
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/SpoolCard.tsx
+msgid "The filament ran out. Same filament loaded?"
+msgstr "Філамент закінчився. Заправлено той самий?"
 
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"
@@ -19431,6 +19573,10 @@ msgstr "Плиту не поставлено в чергу."
 #: src/features/production/PlateDetail.tsx
 msgid "The plate was not saved."
 msgstr "Плиту не збережено."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the plate’s filament profile is not on the printer’s list"
+msgstr "профілю філаменту плити немає в списку принтера"
 
 #: src/app/api.ts
 msgid "The plates of a row must make the same parts."
@@ -21103,6 +21249,10 @@ msgid "This printer is not on this screen."
 msgstr "Цього принтера на цьому екрані немає."
 
 #: src/app/api.ts
+msgid "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
+msgstr "Цей принтер тримає окрему котушку на кожен інструмент, тому тут її не відв’язати. Нічого не змінено."
+
+#: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."
 msgstr "Цей профіль принтера вже має профіль філаменту з такою назвою для іншого матеріалу."
 
@@ -21129,6 +21279,10 @@ msgstr "Шлях цього принтера для найновішої пли�
 #: src/features/printing/BindRun.tsx
 msgid "This printer’s profile has no plates to bind to."
 msgstr "У профілі цього принтера немає плит, до яких можна прив’язати."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "this profile"
+msgstr "цей профіль"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
@@ -21452,6 +21606,11 @@ msgstr "Сенсорний екран"
 msgid "Touch the screen to wake it"
 msgstr "Торкніться екрана, щоб розбудити"
 
+#. placeholder {0}: at === null ? '' : since(at)
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Tracking off since {0}"
+msgstr "Облік вимкнено з {0}"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"
 msgstr "Доріжки"
@@ -21566,6 +21725,28 @@ msgstr "Відв’язати"
 #: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
+
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Unlink the spool"
+msgstr "Відв’язати котушку"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Unlink the spool from {0}"
+msgstr "Відв’язати котушку від {0}"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "unlinked"
+msgstr "відв’язано"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Unlinked in the manager"
+msgstr "Відв’язано в менеджері"
+
+#: src/app/api.ts
+msgid "Unlinking a spool needs the farm’s Spoolman. Nothing changed."
+msgstr "Щоб відв’язати котушку, фермі потрібен Spoolman. Нічого не змінено."
 
 #: src/features/control/FilamentDialog.tsx
 msgid "Unload"
@@ -22343,6 +22524,12 @@ msgstr "Що сталося з {printerName}"
 msgid "What happens around it"
 msgstr "Що відбувається навколо"
 
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkDialog.tsx
+msgid "What is on {0}"
+msgstr "Що заправлено в {0}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "What is this icon?"
 msgstr "Що це за значок?"
@@ -22799,6 +22986,11 @@ msgstr "жовтий"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Так"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Yes, the same filament is on {0}"
+msgstr "Так, у {0} той самий філамент"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx

@@ -9,7 +9,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { ErrorBody, IdParams, PrinterView } from '../schemas.ts';
+import { ErrorBody, IdParams, PrinterView, UntrackedEntrySchema } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
 /** Why "spool replaced" changed nothing, as the API answers it. */
@@ -89,7 +89,15 @@ export async function keepSpoolFor(
  */
 export function spoolRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; settings: SettingsService },
+  deps: {
+    farm: FarmRuntime;
+    settings: SettingsService;
+    externalServices: { spoolman(): Promise<unknown> };
+    colours: {
+      getProfile(id: string): Promise<unknown>;
+      listNamed(): Promise<Array<{ id: string }>>;
+    };
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
@@ -216,4 +224,89 @@ export function spoolRoutes(
       return view as never;
     },
   );
+
+  api.put(
+    '/api/printers/:id/loaded',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Unlinks the Spoolman spool from a printer with one tool (untracked filament design 5): ' +
+          'clears its active spool through the printer, when it has one, and says what is ' +
+          'loaded now. `empty`: nothing, so every start answers `no_filament` until a spool is ' +
+          'chosen or filament is loaded. `untracked`: filament the farm does not track, any of ' +
+          '`entries` (a filament profile and the named colours it may be in, none meaning any); ' +
+          'on a printer already without tracking it replaces the list. Choosing a spool anywhere ' +
+          'ends both. 400 `invalid_entries` for an empty list, an unknown profile or colour or a ' +
+          'profile named twice; 409 `spoolman_unconfigured` without the farm’s Spoolman, ' +
+          '`several_tools` for a printer that keeps a spool per tool; 503 `spoolman_unreachable` ' +
+          'when the spool could not be cleared. Nothing changes on a refusal.',
+        params: IdParams,
+        body: Type.Union([
+          Type.Object({ kind: Type.Literal('empty') }),
+          Type.Object({
+            kind: Type.Literal('untracked'),
+            entries: Type.Array(UntrackedEntrySchema, { maxItems: 20 }),
+          }),
+        ]),
+        response: {
+          200: PrinterView,
+          400: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+          503: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (deps.farm.view(request.params.id) === null) return reply.code(404).send(NotFound);
+      if ((await deps.externalServices.spoolman()) === null) {
+        return reply
+          .code(409)
+          .send(fail('spoolman_unconfigured', 'The farm has no Spoolman to unlink a spool from'));
+      }
+      const body = request.body;
+      if (body.kind === 'untracked' && !(await entriesKnown(deps.colours, body.entries))) {
+        return reply
+          .code(400)
+          .send(
+            fail('invalid_entries', 'Name each known filament profile once, with known colours'),
+          );
+      }
+      const result = await deps.farm.unlinkSpool(
+        request.params.id,
+        body.kind === 'empty' ? { kind: 'empty' } : { kind: 'untracked', entries: body.entries },
+      );
+      if (result === null) return reply.code(404).send(NotFound);
+      if (result.ok) return result.view as never;
+      if (result.reason === 'several_tools') {
+        return reply
+          .code(409)
+          .send(fail('several_tools', 'The printer keeps a spool per tool in its tool macros'));
+      }
+      return reply.code(503).send(REFUSALS.spoolman_unreachable);
+    },
+  );
 }
+
+/** Whether a list names at least one profile, each once, and only profiles and colours the farm has. */
+async function entriesKnown(
+  colours: {
+    getProfile(id: string): Promise<unknown>;
+    listNamed(): Promise<Array<{ id: string }>>;
+  },
+  entries: ReadonlyArray<{ filamentProfileId: string; namedColourIds: string[] }>,
+): Promise<boolean> {
+  if (entries.length === 0) return false;
+  const profiles = entries.map((entry) => entry.filamentProfileId);
+  if (new Set(profiles).size !== profiles.length) return false;
+  const named = new Set((await colours.listNamed()).map((colour) => colour.id));
+  if (entries.some((entry) => entry.namedColourIds.some((id) => !named.has(id)))) return false;
+  for (const id of profiles) {
+    if (!UUID.test(id) || (await colours.getProfile(id)) === null) return false;
+  }
+  return true;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

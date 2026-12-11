@@ -12,9 +12,10 @@ import {
 /**
  * Who starts a printer's next print. The farm: `farm`, or `farm_later` once a queue's conditions
  * let it, which time does by itself. A person: `confirm` a start that waits for one, `nothing` when
- * the queues give the printer nothing, `manual`, or `off` while auto starts are off.
+ * the queues give the printer nothing, `empty` when nothing is loaded (untracked filament design
+ * 6.2), `manual`, or `off` while auto starts are off.
  */
-export type Starter = 'farm' | 'farm_later' | 'confirm' | 'nothing' | 'manual' | 'off';
+export type Starter = 'farm' | 'farm_later' | 'confirm' | 'nothing' | 'empty' | 'manual' | 'off';
 
 /**
  * Who starts a printer's next print, from the switch of auto starts, the printer's mode and what
@@ -26,10 +27,12 @@ export function nextStarter(
   printer: PrinterView['mode'],
   next: Decision | undefined,
   nextKnown: boolean,
+  empty = false,
 ): Starter | null {
   if (scheduler === undefined || printer === 'out_of_service') return null;
   if (printer === 'manual') return 'manual';
   if (scheduler === 'off') return 'off';
+  if (empty) return 'empty';
   if (!nextKnown) return null;
   // A free printer the schedulers have not decided for yet: they decide once it is ready.
   if (next === undefined) return 'farm';
@@ -48,7 +51,13 @@ export function useFarmStartsNext(printer: PrinterView): boolean {
   const scheduler = useSchedulerMode().data?.mode;
   const answer = useSchedulerNext().data;
   const next = answer?.find((decision) => decision.printerId === printer.id);
-  const starter = nextStarter(scheduler, printer.mode, next, answer !== undefined);
+  const starter = nextStarter(
+    scheduler,
+    printer.mode,
+    next,
+    answer !== undefined,
+    printer.empty != null,
+  );
   return starter === 'farm' || starter === 'farm_later';
 }
 
@@ -60,7 +69,13 @@ function useStarter(printer: PrinterView): { starter: Starter; words: string } |
   const scheduler = useSchedulerMode().data?.mode;
   const answer = useSchedulerNext().data;
   const next = answer?.find((decision) => decision.printerId === printer.id);
-  const starter = nextStarter(scheduler, printer.mode, next, answer !== undefined);
+  const starter = nextStarter(
+    scheduler,
+    printer.mode,
+    next,
+    answer !== undefined,
+    printer.empty != null,
+  );
   if (starter === null) return null;
   const start = next?.start ?? null;
   const words: Record<Starter, () => string> = {
@@ -73,6 +88,8 @@ function useStarter(printer: PrinterView): { starter: Starter; words: string } |
     // The player's reason is a sentence of its own, shared with the printer page's panel.
     nothing: () =>
       `${t`A person starts the next print here.`} ${next === undefined ? '' : nothingWhy(next)}`,
+    empty: () =>
+      `${t`A person starts the next print here.`} ${t`${printer.name} is empty: choose a spool or say what is loaded.`}`,
     manual: () => t`Manual: a person starts the prints here`,
     off: () => t`Auto starts are off: a person starts the prints here`,
   };

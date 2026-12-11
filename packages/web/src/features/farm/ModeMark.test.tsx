@@ -78,6 +78,11 @@ describe('nextStarter', () => {
     expect(nextStarter('on', 'auto', together, true)).toBe('farm');
   });
 
+  it('an empty printer in auto waits for a person, whatever the queues hold', () => {
+    expect(nextStarter('on', 'auto', start, true, true)).toBe('empty');
+    expect(nextStarter('on', 'manual', start, true, true)).toBe('manual');
+  });
+
   it('asks a person to confirm a start that waits for one', () => {
     const confirm = schedulerDecision({
       start: schedulerStart({ awaitsConfirmation: ['block'] }),

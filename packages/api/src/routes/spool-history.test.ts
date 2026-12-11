@@ -74,6 +74,7 @@ describe('GET /api/spool-history', () => {
         spoolId: '7',
         filamentId: '3',
         manual: null,
+        untracked: null,
         loadedAt: '2026-11-12T08:00:00.000Z',
         loadedBy: 'printer',
         unloadedAt: '2026-11-12T10:00:00.000Z',
@@ -85,6 +86,7 @@ describe('GET /api/spool-history', () => {
         spoolId: '15',
         filamentId: null,
         manual: null,
+        untracked: null,
         loadedAt: '2026-11-12T09:00:00.000Z',
         loadedBy: 'printer',
         unloadedAt: null,
@@ -96,6 +98,7 @@ describe('GET /api/spool-history', () => {
         spoolId: '12',
         filamentId: '5',
         manual: null,
+        untracked: null,
         loadedAt: '2026-11-12T10:00:00.000Z',
         loadedBy: 'picked',
         unloadedAt: null,
@@ -107,6 +110,7 @@ describe('GET /api/spool-history', () => {
         spoolId: null,
         filamentId: null,
         manual: { material: 'PETG', colour: 'black' },
+        untracked: null,
         loadedAt: '2026-11-12T11:00:00.000Z',
         loadedBy: 'picked',
         unloadedAt: null,
@@ -123,6 +127,58 @@ describe('GET /api/spool-history', () => {
     expect(response.json().map((s: { spoolId: string | null }) => s.spoolId)).toEqual(['7']);
     const after = await get(viewer, `?printerId=${mittens}&from=2026-11-12T10:00:00Z`);
     expect(after.json().map((s: { spoolId: string | null }) => s.spoolId)).toEqual(['12']);
+  });
+
+  it('shows filament without tracking with its list, after the spool it was unlinked from', async () => {
+    const { id } = await t.printers.create({
+      adapter: 'moonraker',
+      name: 'Murka',
+      baseUrl: 'http://murka.local',
+      apiKey: null,
+    });
+    const entries = [
+      {
+        filamentProfileId: '00000000-0000-4000-8000-000000000311',
+        namedColourIds: ['00000000-0000-4000-8000-000000000321'],
+      },
+      { filamentProfileId: '00000000-0000-4000-8000-000000000312', namedColourIds: [] },
+    ];
+    const spool = { id: '20', filamentId: '3' };
+    await t.spoolHistory.record(id, [{ tool: null, spool }], at('12:00'), 'picked');
+    await t.spoolHistory.record(
+      id,
+      [{ tool: null, spool: { untracked: entries } }],
+      at('13:00'),
+      'unlinked',
+    );
+    const response = await get(viewer, `?printerId=${id}`);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      {
+        printerId: id,
+        tool: null,
+        spoolId: '20',
+        filamentId: '3',
+        manual: null,
+        untracked: null,
+        loadedAt: '2026-11-12T12:00:00.000Z',
+        loadedBy: 'picked',
+        unloadedAt: '2026-11-12T13:00:00.000Z',
+        unloadedBy: 'unlinked',
+      },
+      {
+        printerId: id,
+        tool: null,
+        spoolId: null,
+        filamentId: null,
+        manual: null,
+        untracked: entries,
+        loadedAt: '2026-11-12T13:00:00.000Z',
+        loadedBy: 'unlinked',
+        unloadedAt: null,
+        unloadedBy: null,
+      },
+    ]);
   });
 
   it('refuses a span that ends before it begins, and anyone who cannot see printers', async () => {

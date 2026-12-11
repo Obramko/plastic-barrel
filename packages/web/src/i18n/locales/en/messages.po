@@ -254,6 +254,11 @@ msgstr "{0} g on hand"
 msgid "{0} in the last minute"
 msgstr "{0} in the last minute"
 
+#. placeholder {0}: printer.name
+#: src/features/farm/ModeMark.tsx
+msgid "{0} is empty: choose a spool or say what is loaded."
+msgstr "{0} is empty: choose a spool or say what is loaded."
+
 #. placeholder {0}: selected.filament.name
 #. placeholder {1}: profile.name
 #: src/features/spools/SpoolPicker.tsx
@@ -430,6 +435,11 @@ msgstr "{0}, per core {1}"
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: line.profile
+#: src/features/printer/untracked.ts
+msgid "{0}: any colour"
+msgstr "{0}: any colour"
 
 #. placeholder {0}: printer.name
 #. placeholder {1}: printer.name
@@ -2415,6 +2425,10 @@ msgstr "A hundredth of a millimetre more"
 msgid "A kiosk"
 msgstr "A kiosk"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "A leftover the farm does not count: plates that fit any profile below may start."
+msgstr "A leftover the farm does not count: plates that fit any profile below may start."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A level less"
 msgstr "A level less"
@@ -3169,6 +3183,7 @@ msgstr "Add a printer model"
 msgid "Add a printer profile under Printer models first."
 msgstr "Add a printer profile under Printer models first."
 
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Add a profile"
 msgstr "Add a profile"
@@ -3710,6 +3725,10 @@ msgstr "any"
 #: src/features/scheduler/PassedOverLine.tsx
 msgid "Any (OR)"
 msgstr "Any (OR)"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "any colour"
+msgstr "any colour"
 
 #: src/ui/ColourChooser.tsx
 msgid "Any colour"
@@ -4526,6 +4545,7 @@ msgstr "Can go"
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/CheckWindow.tsx
@@ -4783,6 +4803,16 @@ msgstr "Change the hold"
 msgid "Change the hold…"
 msgstr "Change the hold…"
 
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Change the list"
+msgstr "Change the list"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Change the list of {0}"
+msgstr "Change the list of {0}"
+
 #: src/features/production/OrderForm.tsx
 msgid "Change the order"
 msgstr "Change the order"
@@ -4943,6 +4973,10 @@ msgstr "Choose a colour"
 msgid "Choose a colour."
 msgstr "Choose a colour."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a filament profile for each line, or remove the empty ones."
+msgstr "Choose a filament profile for each line, or remove the empty ones."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose a filament profile for each slot."
 msgstr "Choose a filament profile for each slot."
@@ -4954,6 +4988,10 @@ msgstr "Choose a filament profile of {profileName} for each slot."
 #: src/app/api.ts
 msgid "Choose a location: the farm has more than one."
 msgstr "Choose a location: the farm has more than one."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a material"
+msgstr "Choose a material"
 
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -4972,9 +5010,20 @@ msgstr "Choose a plate"
 msgid "Choose a plate yourself"
 msgstr "Choose a plate yourself"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Choose a profile"
+msgstr "Choose a profile"
+
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkedPanel.tsx
 msgid "Choose a spool"
 msgstr "Choose a spool"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Choose a spool for {0}"
+msgstr "Choose a spool for {0}"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Choose an archive"
@@ -4983,6 +5032,10 @@ msgstr "Choose an archive"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Choose another archive"
 msgstr "Choose another archive"
+
+#: src/app/api.ts
+msgid "Choose at least one filament profile, each only once."
+msgstr "Choose at least one filament profile, each only once."
 
 #: src/app/api.ts
 #: src/features/production/ColourRuleEditor.tsx
@@ -5993,6 +6046,11 @@ msgstr "Could not mark the printers as checked. Try again."
 msgid "Could not open this page. Check the connection and reload it."
 msgstr "Could not open this page. Check the connection and reload it."
 
+#. placeholder {0}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Could not reach Spoolman through {0}. Try again in a moment."
+msgstr "Could not reach Spoolman through {0}. Try again in a moment."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Could not reach the printer database. Try again in a moment."
@@ -6044,6 +6102,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
@@ -6913,9 +6972,14 @@ msgstr "Emergency stop"
 msgid "Emergency stop by {subject}"
 msgstr "Emergency stop by {subject}"
 
+#: src/features/farm/PrinterTables.tsx
 #: src/features/production/VersionSettings.tsx
 msgid "empty"
 msgstr "empty"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Empty"
+msgstr "Empty"
 
 #: src/features/condition/columns.tsx
 msgctxt "filament sensor"
@@ -6933,6 +6997,15 @@ msgstr "Empty follows the place {placeName}, then the location. A source set her
 #: src/features/settings/LightFields.tsx
 msgid "Empty means every camera."
 msgstr "Empty means every camera."
+
+#: src/features/printer/SpoolCard.tsx
+msgid "Empty or not tracked…"
+msgstr "Empty or not tracked…"
+
+#. placeholder {0}: at === null ? '' : since(at)
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Empty since {0}"
+msgstr "Empty since {0}"
 
 #: src/features/settings/SpoolArchiveForm.tsx
 msgid "Empty spools"
@@ -6994,6 +7067,10 @@ msgstr "Empty uses the profile’s value: {there}."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "Empty: choose a spool or say what is loaded"
+msgstr "Empty: choose a spool or say what is loaded"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Empty: from the start of the day."
@@ -7617,6 +7694,7 @@ msgid "Filament present"
 msgstr "Filament present"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printer/UnlinkDialog.tsx
 msgid "Filament profile"
 msgstr "Filament profile"
 
@@ -10312,6 +10390,7 @@ msgstr "Loading the external services…"
 msgid "Loading the farm…"
 msgstr "Loading the farm…"
 
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the filament profiles…"
 msgstr "Loading the filament profiles…"
@@ -10937,6 +11016,7 @@ msgid "material"
 msgstr "material"
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -12400,6 +12480,10 @@ msgstr "No spools recorded on this printer yet."
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "No ticks: any colour."
+msgstr "No ticks: any colour."
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "No token is set."
 msgstr "No token is set."
@@ -12799,6 +12883,18 @@ msgstr "Not started: the spool does not match the file."
 msgid "not supported"
 msgstr "not supported"
 
+#: src/features/farm/PrinterTables.tsx
+msgid "not tracked"
+msgstr "not tracked"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Not tracked"
+msgstr "Not tracked"
+
+#: src/features/printing/StartDialog.tsx
+msgid "Not tracked:"
+msgstr "Not tracked:"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
 msgstr "Not where the manager would put it:"
@@ -12814,6 +12910,10 @@ msgstr "NOT: turn {label} over"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
 msgstr "Note, shown to everyone"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Nothing counts grams; no warnings about the spool running out."
+msgstr "Nothing counts grams; no warnings about the spool running out."
 
 #. placeholder {0}: printer.name
 #: src/features/queues/NextRowPanel.tsx
@@ -12921,6 +13021,14 @@ msgstr "Nothing started"
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "nothing starts by itself"
 msgstr "nothing starts by itself"
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Nothing starts here until a spool is chosen or filament is loaded."
+msgstr "Nothing starts here until a spool is chosen or filament is loaded."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Nothing starts on it until a spool is chosen or filament is loaded."
+msgstr "Nothing starts on it until a spool is chosen or filament is loaded."
 
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "Nothing starts right away."
@@ -14953,6 +15061,10 @@ msgstr "Printer events"
 msgid "Printer in the file"
 msgstr "Printer in the file"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Printer is empty"
+msgstr "Printer is empty"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Printer log"
 msgstr "Printer log"
@@ -15685,6 +15797,11 @@ msgctxt "messages already sent"
 msgid "Remove"
 msgstr "Remove"
 
+#. placeholder {0}: profile?.name ?? t`this profile`
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove {dayName} stretch {number}"
 msgstr "Remove {dayName} stretch {number}"
@@ -16321,6 +16438,7 @@ msgstr "Same as Monday on every day"
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/MadeDialog.tsx
@@ -16475,6 +16593,10 @@ msgstr "Say until when you stay today; the farm plans the last prints of the day
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay; the visits and reminders follow it."
 msgstr "Say until when you stay; the visits and reminders follow it."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Say what is loaded: the scheduler sends plates that fit it."
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "Say when {name} leaves; the visits and reminders follow it."
@@ -17494,6 +17616,11 @@ msgstr "Spool №{spoolId} is recorded for this colour."
 msgid "Spool not known"
 msgstr "Spool not known"
 
+#: src/features/printer/UnlinkDialog.tsx
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Spool not tracked"
+msgstr "Spool not tracked"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "spool out"
@@ -17529,6 +17656,12 @@ msgstr "Spoolman"
 #: src/features/printer/SpoolCard.tsx
 msgid "Spoolman #{0}"
 msgstr "Spoolman #{0}"
+
+#. placeholder {0}: printer.spool.id
+#. placeholder {1}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman answered. Version {version}."
@@ -18615,6 +18748,10 @@ msgstr "The farm is closed: no working hours."
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
 msgstr "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
+msgstr "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
+
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "The farm needs no visit right now."
@@ -18701,6 +18838,11 @@ msgstr "The filament profile {profiles} has no compatible filaments yet; a perso
 #: src/features/scheduler/decisionText.tsx
 msgid "The filament profile has no compatible filaments yet; a person confirms the spool."
 msgstr "The filament profile has no compatible filaments yet; a person confirms the spool."
+
+#: src/features/farm/NeedsYou.tsx
+#: src/features/printer/SpoolCard.tsx
+msgid "The filament ran out. Same filament loaded?"
+msgstr "The filament ran out. Same filament loaded?"
 
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"
@@ -19431,6 +19573,10 @@ msgstr "The plate was not put into the queue."
 #: src/features/production/PlateDetail.tsx
 msgid "The plate was not saved."
 msgstr "The plate was not saved."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the plate’s filament profile is not on the printer’s list"
+msgstr "the plate’s filament profile is not on the printer’s list"
 
 #: src/app/api.ts
 msgid "The plates of a row must make the same parts."
@@ -21103,6 +21249,10 @@ msgid "This printer is not on this screen."
 msgstr "This printer is not on this screen."
 
 #: src/app/api.ts
+msgid "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
+msgstr "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
+
+#: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."
 msgstr "This printer profile already has a filament profile with that name for another material."
 
@@ -21129,6 +21279,10 @@ msgstr "This printer’s path for the newest plate"
 #: src/features/printing/BindRun.tsx
 msgid "This printer’s profile has no plates to bind to."
 msgstr "This printer’s profile has no plates to bind to."
+
+#: src/features/printer/UnlinkDialog.tsx
+msgid "this profile"
+msgstr "this profile"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
@@ -21452,6 +21606,11 @@ msgstr "Touch screen"
 msgid "Touch the screen to wake it"
 msgstr "Touch the screen to wake it"
 
+#. placeholder {0}: at === null ? '' : since(at)
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "Tracking off since {0}"
+msgstr "Tracking off since {0}"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"
 msgstr "Tracks"
@@ -21566,6 +21725,28 @@ msgstr "Unlink"
 #: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Unlink {name}"
+
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Unlink the spool"
+msgstr "Unlink the spool"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Unlink the spool from {0}"
+msgstr "Unlink the spool from {0}"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "unlinked"
+msgstr "unlinked"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Unlinked in the manager"
+msgstr "Unlinked in the manager"
+
+#: src/app/api.ts
+msgid "Unlinking a spool needs the farm’s Spoolman. Nothing changed."
+msgstr "Unlinking a spool needs the farm’s Spoolman. Nothing changed."
 
 #: src/features/control/FilamentDialog.tsx
 msgid "Unload"
@@ -22343,6 +22524,12 @@ msgstr "What happened to {printerName}"
 msgid "What happens around it"
 msgstr "What happens around it"
 
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+#: src/features/printer/UnlinkDialog.tsx
+msgid "What is on {0}"
+msgstr "What is on {0}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "What is this icon?"
 msgstr "What is this icon?"
@@ -22799,6 +22986,11 @@ msgstr "yellow"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Yes"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Yes, the same filament is on {0}"
+msgstr "Yes, the same filament is on {0}"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx

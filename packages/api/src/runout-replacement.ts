@@ -75,8 +75,18 @@ export class RunoutReplacements {
   async #resumed(printerId: string, pausedSince: Date): Promise<void> {
     const { farm } = this.#deps;
     const view = farm.view(printerId);
-    const spool = view?.spool ?? null;
-    if (view === null || spool === null) return;
+    if (view === null) return;
+    // Without tracking nobody knows the weight: ask whether the same filament is loaded, unless
+    // the list or a spool changed since the pause began (untracked filament design 8.5).
+    const untracked = view.untracked ?? null;
+    if (untracked !== null) {
+      if (untracked.changedAt.getTime() >= pausedSince.getTime()) return;
+      if (await this.#changedSince(view, pausedSince)) return;
+      await farm.askSpoolReplaced(printerId, null, { untracked: true });
+      return;
+    }
+    const spool = view.spool;
+    if (spool === null) return;
     if (await this.#changedSince(view, pausedSince)) return;
     const fullSpoolG = await this.#deps.fullSpoolG();
     const { leftG, wholeG } = await this.#weights(spool);
@@ -123,8 +133,12 @@ export class RunoutReplacements {
   }
 }
 
-/** Whether the printer shows another spool than the one "Spool replaced?" asks about. */
+/**
+ * Whether the printer shows another spool than the one "Spool replaced?" asks about, or tracking
+ * came back after "Same filament loaded?" was asked.
+ */
 function otherSpool(view: PrinterView): boolean {
+  if (view.spoolQuestion?.untracked === true) return (view.untracked ?? null) === null;
   const asked = view.spoolQuestion?.spoolId ?? null;
   const now = view.spool?.id ?? null;
   return asked !== null && now !== null && now !== asked;

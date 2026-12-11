@@ -30,6 +30,7 @@ function setup(options: {
   stretches?: Partial<SpoolStretch>[];
   actions?: Partial<FarmAction>[];
   replaced?: SpoolReplaced;
+  untracked?: PrinterView['untracked'];
 }) {
   const hooks = createFarmHooks();
   const calls: string[] = [];
@@ -38,6 +39,7 @@ function setup(options: {
     name: 'Whiskers',
     location: { id: 'den', name: 'Den' },
     spool: options.spool,
+    untracked: options.untracked ?? null,
     spoolQuestion: null,
   } as unknown as PrinterView;
   const farm = {
@@ -50,8 +52,12 @@ function setup(options: {
       calls.push(`replace ${id} ${fullG} ${actor.userId} ${actor.via}`);
       return options.replaced ?? ({ ok: true, view } as SpoolReplaced);
     },
-    askSpoolReplaced: async (id: string, spoolId: string | null) => {
-      calls.push(`ask ${id} ${spoolId}`);
+    askSpoolReplaced: async (
+      id: string,
+      spoolId: string | null,
+      options: { untracked?: boolean } = {},
+    ) => {
+      calls.push(`ask ${id} ${spoolId}${options.untracked === true ? ' untracked' : ''}`);
       return true;
     },
     settleSpoolQuestion: async (id: string, reason: string) => {
@@ -218,5 +224,47 @@ describe('RunoutReplacements', () => {
     await farm.hooks.printerUpdated.promise(farm.view());
     await farm.service.whenIdle();
     expect(farm.decisions()).toEqual(['settle whiskers spool_replaced']);
+  });
+
+  describe('a printer without tracking (untracked filament design 8.5)', () => {
+    const list = (changedAt: Date) => ({
+      since: new Date('2026-11-14T10:00:00Z'),
+      changedAt,
+      entries: [{ filamentProfileId: 'pla', namedColourIds: [] }],
+    });
+
+    it('asks whether the same filament is loaded', async () => {
+      const farm = setup({ spool: null, untracked: list(new Date('2026-11-14T10:00:00Z')) });
+      await farm.resume();
+      expect(farm.decisions()).toEqual(['ask whiskers null untracked']);
+    });
+
+    it('does not ask when the list changed since the pause began', async () => {
+      const farm = setup({ spool: null, untracked: list(new Date('2026-11-14T20:05:00Z')) });
+      await farm.resume();
+      expect(farm.decisions()).toEqual([]);
+    });
+
+    it('does not ask when a spool came since the pause began', async () => {
+      const farm = setup({
+        spool: null,
+        untracked: list(new Date('2026-11-14T10:00:00Z')),
+        stretches: [{ loadedAt: new Date('2026-11-14T20:03:00Z') }],
+      });
+      await farm.resume();
+      expect(farm.decisions()).toEqual([]);
+    });
+
+    it('tracking that comes back answers it', async () => {
+      const farm = setup({ spool: null, untracked: list(new Date('2026-11-14T10:00:00Z')) });
+      farm.setView({
+        untracked: null,
+        spool: spoolmanSpool(),
+        spoolQuestion: { since: PAUSED, spoolId: null, untracked: true },
+      });
+      await farm.hooks.printerUpdated.promise(farm.view());
+      await farm.service.whenIdle();
+      expect(farm.decisions()).toEqual(['settle whiskers spool_replaced']);
+    });
   });
 });

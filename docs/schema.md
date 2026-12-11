@@ -738,6 +738,7 @@ erDiagram
     text unloaded_by
     text manual_material
     text manual_colour
+    jsonb untracked
   }
   printers {
     uuid id PK
@@ -792,6 +793,11 @@ erDiagram
     text repair_via
     text_array repair_reasons
     text repair_note
+    jsonb untracked_filament
+    jsonb untracked_filament_last
+    timestamptz empty_since
+    text empty_by
+    boolean empty_sensor_seen
   }
   products {
     uuid id PK
@@ -2628,22 +2634,23 @@ Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Sp
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `printer_id` | `uuid` | no |  | The printer. |
 | `tool` | `integer` | yes |  | The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros, and for a stretch from the printer's job history, which does not say the tool. |
-| `spool_id` | `text` | yes |  | Spoolman's id of the spool, as text; null for a filament entered by hand. |
+| `spool_id` | `text` | yes |  | Spoolman's id of the spool, as text; null for a filament entered by hand or filament without tracking. |
 | `filament_id` | `text` | yes |  | Spoolman's id of the spool's filament when the spool was loaded, as text; null when it was not known. |
 | `loaded_at` | `timestamp with time zone` | no |  | When the farm learned the spool was on the tool. A change while the manager was down or the printer away counts from when it was seen. For a stretch from the printer's job history, the start of the first job with the spool; it went on at some time before. |
-| `loaded_by` | `text` | no |  | What put it there: `printer` (the printer reported it), `picked` (a person picked the spool or entered the filament by hand), `replaced` ("spool replaced" picked it), `history` (built from the printer's job history). |
+| `loaded_by` | `text` | no |  | What put it there: `printer` (the printer reported it), `picked` (a person picked the spool or entered the filament by hand), `replaced` ("spool replaced" picked it), `unlinked` (a person unlinked the spool and said what is loaded without tracking), `history` (built from the printer's job history). |
 | `unloaded_at` | `timestamp with time zone` | yes |  | When the farm learned the spool left the tool; null while it is still on it. For a stretch from the printer's job history, the end of the last job with the spool; it came off at some time after. |
-| `unloaded_by` | `text` | yes |  | What took it off: the cause of the spool that followed it, `printer` when the printer reported no spool, `taken` when it went to another printer, `archived` when the printer was archived, `history` for a stretch from the printer's job history; null while it is on. |
+| `unloaded_by` | `text` | yes |  | What took it off: the cause of the spool that followed it, `printer` when the printer reported no spool, `taken` when it went to another printer, `unlinked` when a person unlinked it, `archived` when the printer was archived, `history` for a stretch from the printer's job history; null while it is on. |
 | `manual_material` | `text` | yes |  | The material of a filament a person entered by hand for the printer; null for a Spoolman spool. |
 | `manual_colour` | `text` | yes |  | The colour of a filament a person entered by hand, as they entered it; null for a Spoolman spool. |
+| `untracked` | `jsonb` | yes |  | Filament without tracking: the list a person gave of what may be loaded, `[{ filamentProfileId, namedColourIds }]`, as last saved while the stretch was open; null for a spool or a filament entered by hand. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((loaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'history'::text])))`
-- Check: `CHECK ((((spool_id IS NULL) = (manual_material IS NOT NULL)) AND ((manual_material IS NULL) = (manual_colour IS NULL))))`
+- Check: `CHECK ((loaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'unlinked'::text, 'history'::text])))`
+- Check: `CHECK (((((((spool_id IS NOT NULL))::integer + ((manual_material IS NOT NULL))::integer) + ((untracked IS NOT NULL))::integer) = 1) AND ((manual_material IS NULL) = (manual_colour IS NULL))))`
 - Check: `CHECK ((tool >= 0))`
 - Check: `CHECK ((((unloaded_at IS NULL) = (unloaded_by IS NULL)) AND ((unloaded_at IS NULL) OR (unloaded_at >= loaded_at))))`
-- Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'history'::text])))`
+- Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'unlinked'::text, 'history'::text])))`
 
 ## printers
 
@@ -2703,6 +2710,11 @@ A printer the farm manages, reached through one adapter.
 | `repair_via` | `text` | yes |  | Where it was sent from: `web`, `kiosk`, `bot`, `api` or `printer` (a file on its screen); null without a repair. |
 | `repair_reasons` | `text[]` | no | `'{}'::text[]` | Why it went to repair, as keys of the fixed list in the code (`clogged_nozzle`, `adhesion`, `extruder`, `mechanical`, `heating`, `sensor_or_probe`, `other`), in list order; empty when nobody said. |
 | `repair_note` | `text` | yes |  | What a person wrote with the reason `other`; null without one. |
+| `untracked_filament` | `jsonb` | yes |  | Filament the farm does not track, after a person unlinked the spool: `{ since, changedAt, entries }`, `entries` a list of `{ filamentProfileId, namedColourIds }` (no colour ids: any colour of the profile), `since` when tracking went off, `changedAt` when the list was last saved, as ISO times. Null while the printer is tracked, has no spool chosen, or is empty. |
+| `untracked_filament_last` | `jsonb` | yes |  | The last list `untracked_filament` held, as its `entries`, offered again the next time a spool is unlinked; null before the first. |
+| `empty_since` | `timestamp with time zone` | yes |  | When the printer became empty: a person said nothing is loaded, or its spool went to another printer. No print starts while it is set. Null unless empty. |
+| `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
+| `empty_sensor_seen` | `boolean` | no | `false` | Whether a switched-on filament sensor of the printer has read no filament since it became empty; once it has, the sensor reading filament again ends the empty mark. False unless empty. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2714,6 +2726,9 @@ A printer the farm manages, reached through one adapter.
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
 - `repair_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - `restart_after_print_by_user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((empty_by = ANY (ARRAY['by_hand'::text, 'taken'::text])))`
+- Check: `CHECK (((empty_since IS NULL) = (empty_by IS NULL)))`
+- Check: `CHECK (((empty_since IS NULL) OR (untracked_filament IS NULL)))`
 - Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text, 'homing_failed'::text, 'bed_measurement_failed'::text]))))`

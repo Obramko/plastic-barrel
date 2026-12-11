@@ -100,6 +100,7 @@ const TEXTS = {
     noRepeat: (list: string) => `“Cleared, repeat” will not work: ${list}`,
     obstacle: {
       spool_unknown: 'no spool known',
+      not_on_list: 'the plate’s profile is not on its list',
       colour_refused: 'the order refuses the colour',
       no_version: 'no plate version',
       several_tools: 'spools to pick by hand',
@@ -148,6 +149,7 @@ const TEXTS = {
     noRepeat: (list: string) => `«Знято, повторити» не спрацює: ${list}`,
     obstacle: {
       spool_unknown: 'котушка невідома',
+      not_on_list: 'профілю плити немає в його списку',
       colour_refused: 'замовлення не бере цей колір',
       no_version: 'немає версії плити',
       several_tools: 'котушки обирають вручну',

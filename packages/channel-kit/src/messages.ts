@@ -950,6 +950,12 @@ const MODE_SWITCHED: Record<Language, Record<string, (by: string) => string>> = 
   },
 };
 
+/** "Spool replaced?" about a printer without tracking (untracked filament design 8.5). */
+const SAME_FILAMENT: Record<Language, (printer: string) => string> = {
+  en: (printer) => `${printer}: the filament ran out. Same filament loaded?`,
+  uk: (printer) => `${printer}: філамент закінчився. Заправлено той самий?`,
+};
+
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
     print_finished: (printer) => `${printer}: print finished`,
@@ -1290,6 +1296,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     colour_refused: 'the loaded filament does not suit an order',
     may_run_short: 'the spool may run short',
     spool_unknown: 'the filament on the printer is not known',
+    not_on_list: 'the plate’s filament profile is not on the printer’s list',
     several_tools:
       'the plate prints with several tools, so the spools are picked in the start dialog',
     no_version: 'the last print has no plate version to repeat',
@@ -1322,6 +1329,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     colour_refused: 'завантажений філамент не підходить для замовлення',
     may_run_short: 'котушки може не вистачити',
     spool_unknown: 'невідомо, який філамент завантажено в принтер',
+    not_on_list: 'профілю філаменту плити немає в списку принтера',
     several_tools:
       'плита друкується кількома інструментами, тому котушки обираються в діалозі запуску',
     no_version: 'в останнього друку немає версії плити, яку можна повторити',
@@ -1430,6 +1438,9 @@ export function notificationLine(
   }
   if (kind === 'printers_unreachable' || kind === 'printers_reachable') {
     return OUTAGE[language][kind](printer, detail ?? '');
+  }
+  if (kind === 'spool_replaced_question' && reason === 'untracked') {
+    return SAME_FILAMENT[language](printer);
   }
   if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
   if (kind === 'print_start_failed') return startFailedLine(language, printer, reason);

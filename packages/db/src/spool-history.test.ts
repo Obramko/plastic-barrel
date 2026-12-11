@@ -63,6 +63,7 @@ describe('SpoolHistoryRepository', () => {
         spoolId: '7',
         filamentId: '3',
         manual: null,
+        untracked: null,
         loadedAt: at('09:00'),
         loadedBy: 'printer',
         unloadedAt: at('10:00'),
@@ -75,6 +76,7 @@ describe('SpoolHistoryRepository', () => {
         spoolId: '12',
         filamentId: '5',
         manual: null,
+        untracked: null,
         loadedAt: at('10:00'),
         loadedBy: 'picked',
         unloadedAt: at('11:00'),
@@ -199,6 +201,7 @@ describe('SpoolHistoryRepository', () => {
         spoolId: null,
         filamentId: null,
         manual: { material: 'PETG', colour: 'black' },
+        untracked: null,
         loadedAt: at('09:00'),
         loadedBy: 'picked',
         unloadedAt: at('10:00'),
@@ -211,6 +214,7 @@ describe('SpoolHistoryRepository', () => {
         spoolId: null,
         filamentId: null,
         manual: { material: 'PLA', colour: 'ginger' },
+        untracked: null,
         loadedAt: at('10:00'),
         loadedBy: 'picked',
         unloadedAt: at('11:00'),
@@ -223,6 +227,68 @@ describe('SpoolHistoryRepository', () => {
         spoolId: '60',
         filamentId: '3',
         manual: null,
+        untracked: null,
+        loadedAt: at('11:00'),
+        loadedBy: 'picked',
+        unloadedAt: null,
+        unloadedBy: null,
+      },
+    ]);
+  });
+
+  it('keeps filament without tracking as a stretch of its own, updated in place', async () => {
+    const id = await newPrinter('Biscuit');
+    const white = [{ filamentProfileId: 'profile-pla', namedColourIds: ['white'] }];
+    const any = [{ filamentProfileId: 'profile-pla', namedColourIds: [] }];
+    await history.record(id, [{ tool: null, spool: spool('70') }], at('09:00'), 'picked');
+    expect(
+      await history.record(
+        id,
+        [{ tool: null, spool: { untracked: white } }],
+        at('10:00'),
+        'unlinked',
+      ),
+    ).toEqual(['70']);
+    // A new list while tracking stays off changes the open line; no new one starts.
+    expect(
+      await history.record(
+        id,
+        [{ tool: null, spool: { untracked: any } }],
+        at('10:30'),
+        'unlinked',
+      ),
+    ).toEqual([]);
+    await history.record(id, [{ tool: null, spool: spool('71') }], at('11:00'), 'picked');
+    const base = { id: expect.any(String), printerId: id, tool: null };
+    expect(await history.list({ printerId: id })).toEqual([
+      {
+        ...base,
+        spoolId: '70',
+        filamentId: '3',
+        manual: null,
+        untracked: null,
+        loadedAt: at('09:00'),
+        loadedBy: 'picked',
+        unloadedAt: at('10:00'),
+        unloadedBy: 'unlinked',
+      },
+      {
+        ...base,
+        spoolId: null,
+        filamentId: null,
+        manual: null,
+        untracked: any,
+        loadedAt: at('10:00'),
+        loadedBy: 'unlinked',
+        unloadedAt: at('11:00'),
+        unloadedBy: 'picked',
+      },
+      {
+        ...base,
+        spoolId: '71',
+        filamentId: '3',
+        manual: null,
+        untracked: null,
         loadedAt: at('11:00'),
         loadedBy: 'picked',
         unloadedAt: null,
@@ -264,6 +330,7 @@ describe('SpoolHistoryRepository.fillFromHistory', () => {
         spoolId: '41',
         filamentId: '3',
         manual: null,
+        untracked: null,
         loadedAt: day(2, 8),
         loadedBy: 'history',
         unloadedAt: day(3, 12),
@@ -276,6 +343,7 @@ describe('SpoolHistoryRepository.fillFromHistory', () => {
         spoolId: '52',
         filamentId: null,
         manual: null,
+        untracked: null,
         loadedAt: day(6, 8),
         loadedBy: 'history',
         unloadedAt: day(6, 12),

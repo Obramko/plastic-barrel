@@ -12,6 +12,7 @@ import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { PresenceChange } from './presence/model.ts';
 import type {
   ControlVia,
+  EmptyBy,
   NeedsCheckReason,
   PauseCause,
   PrinterMode,
@@ -23,7 +24,7 @@ import type { FarmConfigView } from './printer-config/sync.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { CameraAccess } from './settings.ts';
-import type { SpoolChangeCause } from './spool-history.ts';
+import type { SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
 import type { Spool } from './spools.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
@@ -135,6 +136,11 @@ export interface BedRunView {
 export interface SpoolQuestion {
   since: Date;
   spoolId: string | null;
+  /**
+   * Asked about filament without tracking (untracked filament design 8.5): "Same filament
+   * loaded?". Missing reads as false.
+   */
+  untracked?: boolean;
 }
 
 /** The period a spool may run out in, while a print runs (main design 4.5.14). */
@@ -248,6 +254,12 @@ export interface PrinterView {
    */
   filamentOut?: boolean;
   /**
+   * The printer is empty (untracked filament design 6): since when and how, `by_hand` when a person
+   * said nothing is loaded, `taken` when its spool went to another printer. No print starts. Null or
+   * missing when it is not empty.
+   */
+  empty?: { since: Date; by: EmptyBy } | null;
+  /**
    * Why the print is paused, as far as the farm knows: the cause the readings showed during this
    * pause, even after they stopped showing it (spec 4.8.7), or `filament_change` for a pause the
    * print makes to load another filament (M2b spec 6.1). Null while the print is not paused or
@@ -276,6 +288,14 @@ export interface PrinterView {
    * entered by hand (I18), which wins; null when neither is known.
    */
   spool: Spool | null;
+  /**
+   * Filament the farm does not track (untracked filament design 7): what a person said may be
+   * loaded, since when tracking is off and when the list was last saved. `spool` is null meanwhile.
+   * Null or missing when the printer is tracked, empty or has no spool chosen.
+   */
+  untracked?: { since: Date; changedAt: Date; entries: UntrackedEntry[] } | null;
+  /** The list `untracked` held last, which the dialog offers again; null or missing before the first. */
+  untrackedLast?: UntrackedEntry[] | null;
 }
 
 export type NotificationKind =
@@ -333,7 +353,7 @@ export type NotificationKind =
   /**
    * A repeat of the last print did not start (M2c spec 6). `reason` lists why as codes joined by
    * commas, such as `needs_check,may_run_short`: a start refusal, `needs_check`, `not_cleared`,
-   * `print_blocked`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
+   * `print_blocked`, `spool_unknown`, `not_on_list`, `several_tools`, a spool warning (`not_linked`,
    * `colour_refused`, `may_run_short`), `no_version` or `start_failed`.
    */
   | 'repeat_not_started'

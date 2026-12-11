@@ -154,6 +154,7 @@ import * as m0148 from './migrations/0148-service-file-repair-all-rejected.ts';
 import * as m0149 from './migrations/0149-printer-downtime.ts';
 import * as m0150 from './migrations/0150-built-files.ts';
 import * as m0151 from './migrations/0151-queue-conditions.ts';
+import * as m0152 from './migrations/0152-unlinked-spools.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -356,6 +357,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0149-printer-downtime': m0149,
   '0150-built-files': m0150,
   '0151-queue-conditions': m0151,
+  '0152-unlinked-spools': m0152,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

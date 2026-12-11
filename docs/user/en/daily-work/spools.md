@@ -39,6 +39,41 @@ Press **Spool replaced**.
 
 Press **Change filament** and pick the spool that is on the printer now, or enter the new filament by
 hand. A spool that sits on another printer can be taken from it, unless that printer prints from it.
+The printer it was taken from is then empty: see below.
+
+## Unlinking a spool
+
+Sometimes a spool should stop counting: you want to use up a leftover that Spoolman no longer tracks,
+or you took the spool off and put nothing on. Press **Unlink the spool** in the **Filament** panel. It
+works with Spoolman on printers with one tool, at any time, even during a print. Spoolman counts what
+the printer used up to that moment against the spool and nothing after it.
+
+The dialog asks what is on the printer now:
+
+- **Printer is empty**: nothing is loaded. Nothing starts on the printer, by hand, by **Repeat** or by
+  the farm, until you choose a spool or say what is loaded. The panel says **Empty since 10 Dec,
+  14:20**. A printer in auto stands under **Needs you**, in **Load filament**; one in manual does not,
+  since you made it empty on purpose. A switched-on filament sensor that reads filament again also ends
+  it.
+- **Spool not tracked**: a leftover the farm does not count. Add the filament profiles from the slicer
+  that the filament fits: pick the material first, then the profile. Under each profile tick the
+  colours it may be; no ticks means any colour. A plate whose colours fit any line of the list may
+  start. The dialog remembers the list for next time.
+
+![The dialog Unlink the spool from Luna: Printer is empty, Spool not tracked chosen, Cat PLA Basic with black ticked and pink not, Add a profile, Cancel and Unlink the spool](../../screenshots/en/spool-unlink.png)
+
+While the spool is not tracked, the panel says **Tracking off since …** and shows the list. Nothing
+counts grams, so the panel gives no warnings that the spool runs out, and the farm does not wait for a
+spool change before a long plate. **Repeat** works when the plate's filament profile is on the list.
+Press **Change the list** to edit it.
+
+![The Filament panel on Luna: Tracking off since, Cat PLA Basic black, Cat PETG any colour, Nothing counts grams, Choose a spool and Change the list](../../screenshots/en/spool-untracked.png)
+
+Tracking comes back as soon as a spool is chosen: **Choose a spool** in the panel, **Other spool** in
+the start dialog, or a spool set on the printer in Fluidd or Mainsail.
+
+A printer whose spool was cleared outside the manager has no spool chosen. Its panel offers **Empty or
+not tracked…** beside **Choose a spool**, which opens the same dialog.
 
 ## A spool runs out during a print
 
@@ -94,13 +129,19 @@ you** on the **Farm** page and in the bot.
 Until someone answers, Spoolman keeps counting the filament against the old spool. If the spool that
 ran out was empty by the manager's count, it records the new spool by itself and does not ask.
 
+On a printer whose spool is not tracked, the manager asks instead: **The filament ran out. Same
+filament loaded?** Answer **Yes** if the new filament fits the list, **Change the list** if it does
+not, or **Choose a spool** to track it again. The bot offers **Yes** only. The manager does not ask
+when someone changed the list or chose a spool after the pause began.
+
 ## Which spools a printer had
 
 The printer's **History** tab lists under **Spools** what stood on it, the newest first: the spool or
 **Entered by hand**, the filament, from when to when (**now** while it is on), and how it went on and came
-off, such as **“Spool replaced”** or **taken to another printer**. A printer with several tools names the
-tool on each line. Rows from before the manager followed the printer come from the printer's own job
-history; they give only the first and the last print with the spool.
+off, such as **“Spool replaced”** or **taken to another printer**. A time without tracking shows as
+**Not tracked** with its list; the spool unlinked before it ends with **unlinked**. A printer with
+several tools names the tool on each line. Rows from before the manager followed the printer come from
+the printer's own job history; they give only the first and the last print with the spool.
 
 ## Next
 

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Time, Upload, WarningAlt } from '@carbon/icons-react';
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -325,6 +325,16 @@ export function PrinterTable({
                 </td>
                 {tall && (
                   <td className="pr-3">
+                    {/* Untracked filament design 10.2: the panel says what is on it. */}
+                    {printer.untracked != null ? (
+                      <span className="text-muted">
+                        <Trans>not tracked</Trans>
+                      </span>
+                    ) : printer.empty != null ? (
+                      <span className="text-muted">
+                        <Trans>empty</Trans>
+                      </span>
+                    ) : null}
                     {printer.spool !== null && (
                       <span className="flex min-w-0 items-baseline gap-2">
                         <span className="truncate">

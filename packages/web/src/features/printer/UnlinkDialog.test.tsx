@@ -1,0 +1,187 @@
+import { FakeClock } from '@plastic-barrel/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { PrinterView } from '../../app/api.ts';
+import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { SpoolCard } from './SpoolCard.tsx';
+
+const clock = new FakeClock(TEST_NOW);
+const MURKA = '00000000-0000-4000-8000-000000000031';
+const CAT_PROFILE = '00000000-0000-4000-8000-000000000301';
+const PLA = '00000000-0000-4000-8000-000000000311';
+const PETG = '00000000-0000-4000-8000-000000000312';
+const WHITE = '00000000-0000-4000-8000-000000000321';
+const CREAM = '00000000-0000-4000-8000-000000000322';
+
+const spool: NonNullable<PrinterView['spool']> = {
+  id: '11',
+  filamentId: 'f-white',
+  material: 'PLA',
+  colour: 'F5F5F0',
+  remainingG: 120,
+  initialG: 1000,
+  source: 'spoolman',
+};
+
+const PROFILES = {
+  pla: {
+    id: PLA,
+    name: 'Cat PLA Basic',
+    printerProfileId: CAT_PROFILE,
+    material: 'PLA',
+    filamentIds: ['f-white', 'f-cream'],
+  },
+  petg: {
+    id: PETG,
+    name: 'Tabby PETG',
+    printerProfileId: CAT_PROFILE,
+    material: 'PETG',
+    filamentIds: [],
+  },
+};
+const NAMED = [
+  { id: WHITE, name: 'white', hex: '#f5f5f0', filamentIds: ['f-white'] },
+  { id: CREAM, name: 'cream', hex: '#efe0b0', filamentIds: ['f-cream'] },
+];
+
+function murka(patch: Partial<PrinterView> = {}): PrinterView {
+  return printer({ id: MURKA, name: 'Murka', profileId: CAT_PROFILE, spool, ...patch });
+}
+
+function serve(profiles: Array<(typeof PROFILES)[keyof typeof PROFILES]>) {
+  return fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/external-services') {
+      return {
+        status: 200,
+        body: {
+          services: [],
+          spoolman: { status: 'available', readAt: null, filaments: null, spools: null },
+          printers: [],
+        },
+      };
+    }
+    if (path === '/api/spoolman/filaments') {
+      return { status: 200, body: { spoolman: 'available', total: 0, filaments: [] } };
+    }
+    if (path === '/api/named-colours') return { status: 200, body: NAMED };
+    if (path === '/api/filament-profiles') return { status: 200, body: profiles };
+    if (path === '/api/visits/forecast') {
+      return {
+        status: 200,
+        body: { locations: [], advice: {}, onHold: false, computedAt: TEST_NOW.toISOString() },
+      };
+    }
+    if (method === 'PUT' && path === `/api/printers/${MURKA}/loaded`) {
+      return { status: 200, body: murka({ spool: null }) };
+    }
+    return { status: 404, body: { error: 'Not found' } };
+  });
+}
+
+async function render(view: PrinterView, profiles = [PROFILES.pla, PROFILES.petg]) {
+  const fetch = serve(profiles);
+  renderInApp(<SpoolCard printer={view} canOperate />, { fetch, clock });
+  await screen.findByRole('region', { name: 'Filament' });
+  return fetch;
+}
+
+const sent = (fetch: ReturnType<typeof serve>) =>
+  fetch.calls.filter((call) => call.method === 'PUT').map((call) => call.body);
+
+async function openUnlink() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Unlink the spool' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Unlink the spool from Murka' });
+  return { user, dialog };
+}
+
+describe('unlinking a spool (untracked filament design 5, 7)', () => {
+  it('offers "Unlink the spool" and leaves the printer empty', async () => {
+    const fetch = await render(murka());
+    const { user, dialog } = await openUnlink();
+    expect(within(dialog).getByRole('radio', { name: /Printer is empty/ })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Unlink the spool' }));
+    await waitFor(() => expect(sent(fetch)).toEqual([{ kind: 'empty' }]));
+  });
+
+  it('starts the list from the spool: its profile, ticked with its colour', async () => {
+    const fetch = await render(murka());
+    const { user, dialog } = await openUnlink();
+    await user.click(within(dialog).getByRole('radio', { name: /Spool not tracked/ }));
+    expect(await within(dialog).findByRole('checkbox', { name: 'white' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'cream' })).not.toBeChecked();
+    // No ticks means any colour.
+    await user.click(within(dialog).getByRole('checkbox', { name: 'white' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Unlink the spool' }));
+    await waitFor(() =>
+      expect(sent(fetch)).toEqual([
+        { kind: 'untracked', entries: [{ filamentProfileId: PLA, namedColourIds: [] }] },
+      ]),
+    );
+  });
+
+  it('asks for the material first when there are several, at once for the profile with one', async () => {
+    await render(murka({ spool: { ...spool, filamentId: 'f-other' } }));
+    const { user, dialog } = await openUnlink();
+    await user.click(within(dialog).getByRole('radio', { name: /Spool not tracked/ }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add a profile' }));
+    expect(within(dialog).getByRole('button', { name: /Material/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Filament profile/ })).toBeNull();
+  });
+
+  it('shows the profiles at once with one material', async () => {
+    await render(murka({ spool: { ...spool, filamentId: 'f-other' } }), [PROFILES.pla]);
+    const { user, dialog } = await openUnlink();
+    await user.click(within(dialog).getByRole('radio', { name: /Spool not tracked/ }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add a profile' }));
+    expect(within(dialog).queryByRole('button', { name: /Material/ })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: /Filament profile/ })).toBeInTheDocument();
+  });
+
+  it('opens with the last list', async () => {
+    await render(murka({ untrackedLast: [{ filamentProfileId: PETG, namedColourIds: [] }] }));
+    const { user, dialog } = await openUnlink();
+    await user.click(within(dialog).getByRole('radio', { name: /Spool not tracked/ }));
+    expect(
+      await within(dialog).findByRole('button', { name: /Filament profile/ }),
+    ).toHaveTextContent('Tabby PETG');
+  });
+
+  it('a printer without tracking shows since when, its list and "Change the list"', async () => {
+    await render(
+      murka({
+        spool: null,
+        untracked: {
+          since: TEST_NOW.toISOString(),
+          changedAt: TEST_NOW.toISOString(),
+          entries: [
+            { filamentProfileId: PLA, namedColourIds: [WHITE, CREAM] },
+            { filamentProfileId: PETG, namedColourIds: [] },
+          ],
+        },
+      }),
+    );
+    expect(await screen.findByText(/^Tracking off since/)).toBeInTheDocument();
+    expect(await screen.findByText('Cat PLA Basic')).toBeInTheDocument();
+    expect(screen.getByText('cream')).toBeInTheDocument();
+    expect(screen.getAllByText('any colour')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Change the list' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choose a spool' })).toBeInTheDocument();
+  });
+
+  it('an empty printer says since when and offers a spool or a list', async () => {
+    await render(murka({ spool: null, empty: { since: TEST_NOW.toISOString(), by: 'by_hand' } }));
+    expect(await screen.findByText(/^Empty since/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Spool not tracked' })).toBeInTheDocument();
+  });
+
+  it('a printer with no spool chosen offers "Empty or not tracked…"', async () => {
+    await render(murka({ spool: null }));
+    expect(
+      await screen.findByRole('button', { name: 'Empty or not tracked…' }),
+    ).toBeInTheDocument();
+  });
+});

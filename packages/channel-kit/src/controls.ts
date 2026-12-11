@@ -140,7 +140,7 @@ export interface Done {
  * (`spool_question`) names.
  */
 export interface Control {
-  kind: 'clear' | 'details' | 'spool' | 'spool_question' | 'switch_off' | 'auto';
+  kind: 'clear' | 'details' | 'spool' | 'spool_question' | 'same_filament' | 'switch_off' | 'auto';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -171,6 +171,10 @@ export function controlRows(language: Language, control: Control, named: boolean
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
+  }
+  // Without tracking only "Yes" fits a chat: changing the list or choosing a spool is the app's.
+  if (control.kind === 'same_filament') {
+    return [[{ text: label(texts.yesButton), data: spoolKeptButtonData(control.id) }]];
   }
   if (control.kind === 'spool_question') {
     return [

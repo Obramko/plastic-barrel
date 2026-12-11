@@ -33,6 +33,7 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     colour_refused: t`the loaded filament does not suit an order`,
     may_run_short: t`the spool may run short`,
     spool_unknown: t`the filament on the printer is not known`,
+    not_on_list: t`the plate’s filament profile is not on the printer’s list`,
     several_tools: t`the plate prints with several tools, so the spools are picked in the start dialog`,
     no_version: t`the last print has no plate version to repeat`,
     file_gone: t`the one-off file of the last print was deleted`,

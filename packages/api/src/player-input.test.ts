@@ -1,6 +1,13 @@
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
-import { decideSpool, type PlayerSnapshot, rowsRefusingSpool } from './player-input.ts';
+import {
+  decideSpool,
+  type PlayerSnapshot,
+  rowsRefusingSpool,
+  takesRules,
+  untrackedLots,
+  untrackedSpool,
+} from './player-input.ts';
 
 describe('the spool a decision names (rethink spec 7.5)', () => {
   const names = new Map([['filament-7', 'white']]);
@@ -69,5 +76,69 @@ describe('the rows whose colour rules a printer’s loaded spool does not meet (
         'felix',
       ),
     ).toBeNull();
+  });
+});
+
+describe('a printer without tracking and the rows it takes (untracked filament design 8)', () => {
+  const profiles = [
+    { id: 'pla', name: 'Cat PLA Basic', filamentIds: ['f-white', 'f-red'] },
+    { id: 'petg', name: 'Tabby PETG', filamentIds: [] },
+  ];
+  const named = new Map([
+    ['f-white', 'white'],
+    ['f-red', 'red'],
+  ]);
+  const namedOf = (id: string) => named.get(id) ?? null;
+  const world = { namedFilaments: new Map(), filaments: null, deltaE: 5 };
+  const only = (colour: string) => ({
+    handle: [{ roleId: 'body', materials: null, mode: 'named' as const, values: [colour] }],
+  });
+  const takes = (entries: Array<{ filamentProfileId: string; namedColourIds: string[] }>) => {
+    const lots = untrackedLots(entries, profiles, namedOf);
+    return (rules: object) => takesRules(lots, rules as never, world, namedOf);
+  };
+
+  it('PLA in white takes a row that asks for white and refuses one that asks for red', () => {
+    const white = takes([{ filamentProfileId: 'pla', namedColourIds: ['white'] }]);
+    expect(white(only('white'))).toBe(true);
+    expect(white(only('red'))).toBe(false);
+    expect(white({})).toBe(true);
+  });
+
+  it('PLA in any colour takes both', () => {
+    const any = takes([{ filamentProfileId: 'pla', namedColourIds: [] }]);
+    expect(any(only('white'))).toBe(true);
+    expect(any(only('red'))).toBe(true);
+  });
+
+  it('an entry with no filament known passes only rows that take any colour', () => {
+    const unknown = takes([{ filamentProfileId: 'petg', namedColourIds: [] }]);
+    expect(unknown(only('white'))).toBe(false);
+    expect(unknown({})).toBe(true);
+    const noMatch = takes([{ filamentProfileId: 'pla', namedColourIds: ['black'] }]);
+    expect(noMatch(only('white'))).toBe(false);
+  });
+
+  it('any entry of the list is enough', () => {
+    const either = takes([
+      { filamentProfileId: 'petg', namedColourIds: [] },
+      { filamentProfileId: 'pla', namedColourIds: ['red'] },
+    ]);
+    expect(either(only('red'))).toBe(true);
+    expect(either(only('white'))).toBe(false);
+  });
+
+  it('a decision names the list’s profiles and the colours ticked', () => {
+    const names = new Map([['white', 'white']]);
+    expect(
+      untrackedSpool(
+        [
+          { filamentProfileId: 'pla', namedColourIds: ['white'] },
+          { filamentProfileId: 'petg', namedColourIds: [] },
+        ],
+        profiles,
+        names,
+      ),
+    ).toEqual({ material: 'Cat PLA Basic (white), Tabby PETG', colour: null });
   });
 });

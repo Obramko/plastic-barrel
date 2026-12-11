@@ -21,7 +21,7 @@ import { screenPreparationHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
 import type { RunoutSpool, StartRunout } from './spool-runout.ts';
-import { severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+import { onList, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
 
 /** Who asked for a repeat: the web opens the start dialog when it cannot start, the others are told. */
 export type RepeatSource = 'web' | 'printer' | 'bot';
@@ -92,6 +92,7 @@ export interface RepeatsDeps {
  */
 export const REPEAT_OBSTACLES = [
   'spool_unknown',
+  'not_on_list',
   'colour_refused',
   'no_version',
   'several_tools',
@@ -297,7 +298,15 @@ export class Repeats {
     if (severalTools(version)) {
       return { reasons: [...new Set([...reasons, 'several_tools'])], runouts: [] };
     }
-    if (view.spool === null) reasons.push('spool_unknown');
+    // Filament without tracking passes when the plate's profile is on the printer's list; its
+    // colour and weight are nobody's to check (untracked filament design 9.1).
+    const untracked = view.untracked ?? null;
+    if (untracked !== null) {
+      if (!onList(untracked.entries, version.slots)) reasons.push('not_on_list');
+      return { reasons: [...new Set(reasons)], runouts: [] };
+    }
+    // An empty printer is known to hold nothing: `no_filament` says it (design 6.1).
+    if (view.spool === null && (view.empty ?? null) === null) reasons.push('spool_unknown');
     const spools = spoolsBySlot(view, version, []);
     const profiles = await Promise.all(
       version.slots.map((slot) => colours.getProfile(slot.filamentProfileId)),

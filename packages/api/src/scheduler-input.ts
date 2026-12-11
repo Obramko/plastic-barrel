@@ -208,6 +208,8 @@ export function stateOf(
   if (view.state === 'offline') return { kind: 'unavailable', reason: 'offline' };
   if (view.needsCheck !== null) return waits('needs_check');
   if (printing) return busy(false);
+  // An empty printer starts nothing until a person says what is loaded (untracked filament 6.2).
+  const empty = (view.empty ?? null) !== null;
   switch (view.state) {
     case 'paused':
       return busy(true);
@@ -216,11 +218,12 @@ export function stateOf(
         ? waits('cooling')
         : waits('not_cleared');
     case 'heating':
-      return preparing ? { kind: 'ready' } : { kind: 'unavailable', reason: 'heating_by_hand' };
+      if (!preparing) return { kind: 'unavailable', reason: 'heating_by_hand' };
+      return empty ? { kind: 'unavailable', reason: 'empty' } : { kind: 'ready' };
     case 'error':
       return { kind: 'unavailable', reason: 'error' };
     default:
-      return { kind: 'ready' };
+      return empty ? { kind: 'unavailable', reason: 'empty' } : { kind: 'ready' };
   }
 }
 
@@ -247,6 +250,7 @@ export function printerOf(
     startMeshS: values.startMeshS,
     coolingS: view.coolingS,
     spool: view.spool,
+    untracked: view.untracked?.entries ?? null,
     state: stateOf(view, now, run, facts.preparing ?? false),
     settings: values.settings,
     measurement: null,
