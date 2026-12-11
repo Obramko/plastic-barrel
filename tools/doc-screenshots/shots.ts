@@ -1193,7 +1193,6 @@ export const shots: readonly Shot[] = [
     name: 'start-in-repair',
     route: '/printers/{Ginger}?tab=print',
     viewport: 'desktop',
-    as: 'operator',
     crop: '[role="dialog"]',
     setUp: gingerInRepair,
     prepare: async (_farm, page) => {
@@ -1213,8 +1212,7 @@ export const shots: readonly Shot[] = [
     name: 'printer-files',
     route: '/printers/{Luna}?tab=files',
     viewport: 'desktop',
-    as: 'operator',
-    crop: '[role="tabpanel"]',
+    crop: 'main',
     setUp: catFilesOnLuna,
     prepare: async (_farm, page) => {
       await page.getByText('Laser mouse x2.gcode').waitFor();
