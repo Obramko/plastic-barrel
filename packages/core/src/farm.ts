@@ -3305,7 +3305,13 @@ export class FarmRuntime {
     }
     // What the printer showed before, as it would be without the service job. A print last seen
     // printing stays so: the end it missed is for the reconciliation to settle, not for a fake abort.
-    return { snapshot: { ...snapshot, job: entry.snapshot.job }, raise };
+    // Right after a restart that is the ended job kept at the stop; one still running then is not
+    // brought back, since nobody saw it end.
+    const { sightLost } = entry;
+    const kept = sightLost?.reason === 'restart' ? sightLost.before?.job : undefined;
+    const ended = kept !== undefined && kept.state !== 'printing' && kept.state !== 'paused';
+    const shown = ended ? { ...entry.snapshot.job, ...kept } : entry.snapshot.job;
+    return { snapshot: { ...snapshot, job: shown }, raise };
   }
 
   async #onSnapshot(entry: Entry, reported: PrinterSnapshot): Promise<void> {
