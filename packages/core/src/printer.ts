@@ -849,13 +849,16 @@ export function farmWaitHeat(
  * heats only the beds the farm set, to exactly the farm's targets, during the farm's own pre-heat (M2b
  * plan R15). `ourBedTargets` are those targets by heater id; null when the farm set none.
  * `ignoreStrayHeat` is a person's word to start over stray heat: any target will do then (spec 5.6).
+ * `inRepair` is a person's word to print on a printer out of service, such as a test print after a
+ * fix (start in repair spec 2): the mode then refuses nothing, and everything else still does.
  */
 export function readyForCommand(
   view: Pick<PrinterView, 'mode' | 'needsCheck' | 'state' | 'snapshot'>,
   ourBedTargets: ReadonlyMap<string, number> | null,
   ignoreStrayHeat = false,
+  inRepair = false,
 ): boolean {
-  if (view.mode === 'out_of_service' || view.needsCheck !== null) return false;
+  if ((view.mode === 'out_of_service' && !inRepair) || view.needsCheck !== null) return false;
   if (view.state === 'idle') return true;
   const { job, heaters } = view.snapshot;
   if (view.state !== 'heating') return false;

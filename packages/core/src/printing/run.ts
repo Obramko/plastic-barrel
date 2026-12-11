@@ -45,6 +45,11 @@ export interface RunOverrides {
   /** A person started over heat with nothing behind it; absent on runs from before it existed. */
   strayHeat?: boolean;
   /**
+   * A person started on a printer out of service, which stays so (start in repair spec 2); absent on
+   * runs from before it existed and on starts in service.
+   */
+  inRepair?: boolean;
+  /**
    * Spools the printer's tool macros named that a person replaced at the start. A macro still sets
    * them active at a tool change, and that is no change of spool.
    */

@@ -127,6 +127,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return warning.subject === null
           ? t`A print started over heaters left on`
           : t`${subject} started a print over heaters left on`;
+      case 'start_in_repair':
+        return warning.subject === null
+          ? t`A print started in repair`
+          : t`${subject} started a print in repair`;
       case 'start_over_preparation_heat':
         return t`A print started over the heat of the printer's own preparation`;
       case 'heaters_off':

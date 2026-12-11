@@ -177,6 +177,10 @@ function open(
         },
       };
     }
+    if (path === `/api/printers/${LUNA}/mode` && method === 'PUT') {
+      view = { ...view, mode: 'manual', needsCheck: { reason: 'left_out_of_service' } };
+      return { status: 200, body: view };
+    }
     if (path === '/api/printers/needs-check/clear' && method === 'POST') {
       view = { ...view, needsCheck: null };
       return { status: 200, body: [view] };
@@ -349,6 +353,83 @@ describe('a printer left heating after a failed job', () => {
     await screen.findByText('Luna is heating for something else.');
     expect(screen.queryByRole('button', { name: 'Turn the heaters off' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: /Ignore and start/ })).toBeNull();
+  });
+});
+
+describe('a printer in repair', () => {
+  const startOnLuna = { startWithVersion: WANDS };
+  const inRepair = {
+    mode: 'out_of_service' as const,
+    repair: {
+      since: '2026-11-02T08:20:00.000Z',
+      userId: null,
+      name: 'socks',
+      via: 'web' as const,
+      reasons: ['clogged_nozzle' as const],
+      note: null,
+    },
+  };
+  const refusedInRepair = { refusals: ['out_of_service'] };
+
+  it('the dialog says why it is in repair and offers both ways out', async () => {
+    open({ view: inRepair, preview: refusedInRepair, props: startOnLuna });
+    expect(await screen.findByText('Luna is out of service.')).toBeInTheDocument();
+    expect(screen.getByText(/In repair: clogged nozzle · socks/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch to manual mode' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Print in repair/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Start printing' })).toBeDisabled();
+  });
+
+  it('Print in repair starts with printInRepair and says so on the button', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ view: inRepair, preview: refusedInRepair, props: startOnLuna });
+    await user.click(await screen.findByRole('checkbox', { name: /Print in repair/ }));
+    await user.click(screen.getByRole('button', { name: 'Start printing in repair' }));
+    await waitFor(() => expect(printBody(fetch)).toMatchObject({ printInRepair: true }));
+  });
+
+  it('Switch to manual mode switches the mode, then asks for the check', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ view: inRepair, preview: refusedInRepair, props: startOnLuna });
+    await user.click(await screen.findByRole('button', { name: 'Switch to manual mode' }));
+    await waitFor(() =>
+      expect(fetch.calls.find((call) => call.path.endsWith('/mode'))?.body).toEqual({
+        mode: 'manual',
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Before printing on Luna' }),
+    ).toBeInTheDocument();
+  });
+
+  it('someone who may not operate the printer gets neither and is told who can', async () => {
+    open({
+      view: inRepair,
+      preview: refusedInRepair,
+      props: startOnLuna,
+      permissions: ['printers.view', 'prints.start'],
+    });
+    await screen.findByText('Luna is out of service.');
+    expect(screen.queryByRole('button', { name: 'Switch to manual mode' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Print in repair/ })).toBeNull();
+    expect(screen.getByText(/Someone who may operate printers can/)).toBeInTheDocument();
+  });
+
+  it('a start in service sends no printInRepair', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ props: startOnLuna });
+    await user.click(await screen.findByRole('button', { name: 'Start printing' }));
+    await waitFor(() => expect(printBody(fetch)).toBeDefined());
+    expect(printBody(fetch)).not.toHaveProperty('printInRepair');
+  });
+
+  it('the plate picker warns at once and offers the switch to manual mode', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ view: inRepair, plates: { refusals: ['out_of_service'] } });
+    expect(await screen.findByText('Luna is out of service.')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Print in repair/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Switch to manual mode' }));
+    await waitFor(() => expect(fetch.calls.some((call) => call.path.endsWith('/mode'))).toBe(true));
   });
 });
 

@@ -985,6 +985,22 @@ describe('readyForCommand', () => {
     expect(readyForCommand(view({ needsCheck: { reason: 'restart' } }), null, true)).toBe(false);
   });
 
+  it('takes a printer out of service for a start a person sent in repair, and nothing else', () => {
+    const inRepair = view({ mode: 'out_of_service' });
+    expect(readyForCommand(inRepair, null, false, true)).toBe(true);
+    expect(
+      readyForCommand(view({ mode: 'out_of_service', state: 'printing' }), null, false, true),
+    ).toBe(false);
+    expect(
+      readyForCommand(
+        view({ mode: 'out_of_service', needsCheck: { reason: 'restart' } }),
+        null,
+        false,
+        true,
+      ),
+    ).toBe(false);
+  });
+
   it('refuses a printer out of service, needing a check or waiting for its plate', () => {
     expect(readyForCommand(view({ mode: 'out_of_service' }), null)).toBe(false);
     expect(readyForCommand(view({ needsCheck: { reason: 'restart' } }), null)).toBe(false);

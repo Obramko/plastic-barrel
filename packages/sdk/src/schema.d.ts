@@ -44224,7 +44224,7 @@ export interface paths {
                              * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `nozzle_reset_while_printing` is a nozzle the farm had heated for a person on the way and set back while the print was already running again; the farm heated it once more to `value` °C. `subject` is the heater. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). `print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, `filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, `config_saved`, `macro` and `fan_set` are what a person did to the printer from the farm, named in `subject`; `message` says what was sent (such as `X +10` for a move, the macro for `macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one person within a minute extend one entry. A command the printer refused has `failed` and its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the screws out of tolerance with their turns and ends with the bed temperature (`front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base screw in mm. `restart_armed` and `restart_disarmed` are a person asking for a restart once the printer is free, or taking it back, named in `subject`; `message` is the kind, `klipper` or `firmware`. `restart_after_print` is the farm restarting the printer once it was free, as the person named in `subject` asked; `message` is the kind, and `failed` says the printer did not take it.
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "start_over_preparation_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted" | "print_paused" | "print_cancelled" | "object_excluded" | "homed" | "moved" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set" | "restart_armed" | "restart_disarmed" | "restart_after_print";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "start_in_repair" | "start_over_preparation_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted" | "print_paused" | "print_cancelled" | "object_excluded" | "homed" | "moved" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set" | "restart_armed" | "restart_disarmed" | "restart_after_print";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";
@@ -49779,7 +49779,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. */
+        /** @description Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. */
         post: {
             parameters: {
                 query?: never;
@@ -49813,6 +49813,8 @@ export interface paths {
                         power: "wait" | "over_budget";
                         /** @description Starts over stray heat as on an idle printer: the bed target of the start replaces the one set. Needs `prints.override`, and goes past no other refusal. */
                         overrideHeat?: boolean;
+                        /** @description Starts on a printer out of service, which stays out of service, such as a test print after a fix (start in repair spec 2). Needs `printers.operate`, and goes past no other refusal. Recorded on the run and in the printer’s log when the printer was out of service. */
+                        printInRepair?: boolean;
                     } | {
                         path: string;
                         sizeBytes: number;
@@ -49827,6 +49829,8 @@ export interface paths {
                         power: "wait" | "over_budget";
                         /** @description Starts over stray heat as on an idle printer: the bed target of the start replaces the one set. Needs `prints.override`, and goes past no other refusal. */
                         overrideHeat?: boolean;
+                        /** @description Starts on a printer out of service, which stays out of service, such as a test print after a fix (start in repair spec 2). Needs `printers.operate`, and goes past no other refusal. Recorded on the run and in the printer’s log when the printer was out of service. */
+                        printInRepair?: boolean;
                     } | {
                         /**
                          * Format: uuid
@@ -49847,6 +49851,8 @@ export interface paths {
                         power: "wait" | "over_budget";
                         /** @description Starts over stray heat as on an idle printer: the bed target of the start replaces the one set. Needs `prints.override`, and goes past no other refusal. */
                         overrideHeat?: boolean;
+                        /** @description Starts on a printer out of service, which stays out of service, such as a test print after a fix (start in repair spec 2). Needs `printers.operate`, and goes past no other refusal. Recorded on the run and in the printer’s log when the printer was out of service. */
+                        printInRepair?: boolean;
                     };
                 };
             };
@@ -52757,6 +52763,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {
@@ -52915,6 +52923,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {
@@ -53444,6 +53454,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {
@@ -53649,6 +53661,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {
@@ -53971,6 +53985,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {
@@ -54273,6 +54289,8 @@ export interface paths {
                                 } | null;
                                 overBudget: boolean;
                                 strayHeat?: boolean;
+                                /** @description A person started it on a printer out of service. */
+                                inRepair?: boolean;
                             };
                             /** @description How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included. */
                             rejects: {

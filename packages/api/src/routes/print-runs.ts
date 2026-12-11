@@ -107,6 +107,9 @@ export const RunSchema = Type.Object({
     block: Nullable(Type.Object({ id: Type.String(), note: Type.String() })),
     overBudget: Type.Boolean(),
     strayHeat: Type.Optional(Type.Boolean()),
+    inRepair: Type.Optional(
+      Type.Boolean({ description: 'A person started it on a printer out of service.' }),
+    ),
   }),
   rejects: Type.Record(Type.String(), Type.Integer(), {
     description:

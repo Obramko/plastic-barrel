@@ -652,6 +652,23 @@ async function gingerInRepair(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** Luna's own files, changed over three days and of different print times, for the Files tab. */
+async function catFilesOnLuna(farm: DocsFarm): Promise<void> {
+  const sim = farm.sims.Luna;
+  const now = Math.floor(farm.t.clock.now().getTime() / 1000);
+  const HOUR = 3600;
+  const files = [
+    { path: 'Laser mouse x2.gcode', ageH: 3, printS: 2 * HOUR + 40 * 60 },
+    { path: 'Calibration cube.gcode', ageH: 30, printS: 25 * 60 },
+    { path: 'Scratching post base.gcode', ageH: 52, printS: 5 * HOUR + 10 * 60 },
+    { path: 'Feather clips x12.gcode', ageH: 75, printS: HOUR + 15 * 60 },
+  ];
+  for (const file of files) {
+    sim.files.put(file.path, new Uint8Array(4), now - file.ageH * HOUR);
+    sim.files.setMetadata(file.path, { slicer: 'OrcaSlicer', estimated_time: file.printS });
+  }
+}
+
 /** Opens "Repair, all rejected…" and ticks a clogged nozzle and "Other" with a note. */
 /**
  * A month of work on every printer, for the time and bed columns of Printer condition: each prints
@@ -1170,6 +1187,36 @@ export const shots: readonly Shot[] = [
     viewport: 'phone',
     as: 'operator',
     setUp: gingerInRepair,
+  },
+  {
+    // Ginger in repair, with the start dialog of a plate open from its Print tab.
+    name: 'start-in-repair',
+    route: '/printers/{Ginger}?tab=print',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    setUp: gingerInRepair,
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('listitem')
+        .filter({ hasText: 'Wand handles x4' })
+        .getByRole('button', { name: /^(Print|Друкувати)$/ })
+        .first()
+        .click();
+      await page
+        .getByRole('checkbox', { name: /^(Print in repair|Друкувати на ремонті)/ })
+        .waitFor();
+    },
+  },
+  {
+    // Luna's Files tab, newest first, with the sort beside List and Cards.
+    name: 'printer-files',
+    route: '/printers/{Luna}?tab=files',
+    viewport: 'desktop',
+    crop: 'main',
+    setUp: catFilesOnLuna,
+    prepare: async (_farm, page) => {
+      await page.getByText('Laser mouse x2.gcode').waitFor();
+    },
   },
   {
     name: 'printer-failed-print',

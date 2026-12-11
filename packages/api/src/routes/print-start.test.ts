@@ -541,6 +541,74 @@ describe('the bed a printer really has', () => {
   });
 });
 
+describe('a printer in repair', () => {
+  let starter: string;
+
+  beforeAll(async () => {
+    await farm.t.accounts.createRole('just_starts', {
+      labels: { en: 'Starter' },
+      permissions: ['printers.view', 'prints.start'],
+    });
+    await farm.t.createUser('oreo', 'mew-mew-mew', ['just_starts']);
+    starter = await farm.t.login('oreo', 'mew-mew-mew');
+  });
+
+  async function inRepair(name: string) {
+    const printer = await farm.addPrinter(name);
+    await farm.t.farm.setMode(printer.id, 'out_of_service');
+    return printer;
+  }
+
+  it('refuses a start without a word to print in repair', async () => {
+    const { id } = await inRepair('Pumpkin');
+    const answer = await start(id, operator);
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ code: 'out_of_service' });
+  });
+
+  it('an operator may print in repair: the printer stays there, the run and the log say so', async () => {
+    const { id, sim } = await inRepair('Biscuit');
+    const answer = await start(id, operator, { printInRepair: true });
+    expect(answer.statusCode).toBe(202);
+    const { runId } = answer.json() as { runId: string };
+    await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
+    sim.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+    expect((await farm.t.runs.get(runId))?.overrides.inRepair).toBe(true);
+    expect(farm.t.farm.view(id)?.mode).toBe('out_of_service');
+    const log = await farm.t.printerLog.list(id, { limit: 10 });
+    expect(log.find((entry) => entry.condition === 'start_in_repair')?.subject).toBe('mittens');
+  });
+
+  it('printing in repair needs printers.operate', async () => {
+    const { id } = await inRepair('Noodle');
+    const answer = await start(id, starter, { printInRepair: true });
+    expect(answer.statusCode).toBe(403);
+    expect(answer.json()).toMatchObject({ code: 'override_needed' });
+  });
+
+  it('a word to print in repair goes past no other refusal and records nothing in service', async () => {
+    const { id, sim } = await inRepair('Pepper');
+    sim.setStatus({ print_stats: { state: 'printing', filename: 'wand.gcode' } });
+    await until('the job', () => farm.t.farm.view(id)?.state === 'printing');
+    const busy = await start(id, operator, { printInRepair: true });
+    expect(busy.statusCode).toBe(409);
+    expect(busy.json()).toMatchObject({ code: 'printing' });
+
+    const { id: inService, sim: free } = await farm.addPrinter('Ziggy');
+    const answer = await start(inService, operator, { printInRepair: true });
+    expect(answer.statusCode).toBe(202);
+    const { runId } = answer.json() as { runId: string };
+    await until(
+      'the target',
+      () => (farm.t.farm.view(inService)?.snapshot.heaters[0]?.target ?? 0) > 0,
+    );
+    free.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+    expect((await farm.t.runs.get(runId))?.overrides.inRepair).toBeUndefined();
+  });
+});
+
 describe('a printer left heating after a failed job', () => {
   const OUTER = 'heater_generic heater_bed_outer';
 

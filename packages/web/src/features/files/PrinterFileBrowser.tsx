@@ -21,14 +21,18 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'rea
 import { Button as AriaButton, Link } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
+import { useDevice } from '../../app/device.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { useDuration } from './describe.tsx';
 import { FileThumb } from './FilesNeedingAttention.tsx';
 import { FolderDrawing } from './FolderDrawing.tsx';
+import { type FileSort, savedFileSort, sortFiles } from './fileSort.ts';
 import { LinkFileDialog } from './LinkFileDialog.tsx';
 import {
   folderPicturesQuery,
@@ -43,6 +47,7 @@ import { ThumbnailZoom, ZoomButton } from './ThumbnailZoom.tsx';
 import { useSize } from './VersionFiles.tsx';
 
 const VIEW_KEY = 'pb.printerFiles.view';
+const SORT_KEY = 'pb.printerFiles.sort';
 
 type View = 'list' | 'cards';
 
@@ -58,6 +63,23 @@ function savedView(): View {
 function saveView(view: View): void {
   try {
     localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // The choice then lasts until the page closes.
+  }
+}
+
+/** The order this device last chose; storage may be off, so a failure means the newest first. */
+function storedSort(): FileSort {
+  try {
+    return savedFileSort(localStorage.getItem(SORT_KEY));
+  } catch {
+    return 'newest';
+  }
+}
+
+function saveSort(sort: FileSort): void {
+  try {
+    localStorage.setItem(SORT_KEY, sort);
   } catch {
     // The choice then lasts until the page closes.
   }
@@ -428,9 +450,12 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   const client = useQueryClient();
   const dates = useDates();
   const size = useSize();
+  const duration = useDuration();
+  const device = useDevice();
   const me = useMe().data;
   const [dir, setDir] = useState('');
   const [view, setView] = useState<View>(savedView);
+  const [sort, setSort] = useState<FileSort>(storedSort);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [zoomed, setZoomed] = useState<PrinterFolderFile | null>(null);
   const [moving, setMoving] = useState<PrinterFolderFile | null>(null);
@@ -494,6 +519,17 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
     hourCycle: 'h23',
   });
 
+  const sortOptions = [
+    { id: 'newest' as const, label: t({ message: 'Newest', context: 'files sorted' }) },
+    { id: 'name' as const, label: t({ message: 'Name', context: 'files sorted' }) },
+    { id: 'time' as const, label: t({ message: 'Print time', context: 'files sorted' }) },
+  ];
+
+  function changeSort(next: FileSort): void {
+    setSort(next);
+    saveSort(next);
+  }
+
   function open(next: string): void {
     setDir(next);
     setTicked(new Set());
@@ -527,6 +563,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
     const when = dates.format(new Date(file.modifiedAt), { day: 'numeric', month: 'short' });
     const slicer = file.slicer ?? t`slicer unknown`;
     const fileSize = size(file.sizeBytes);
+    const time = file.estimatedTimeS === null ? null : duration(file.estimatedTimeS);
     const isWaiting = waitingPaths.has(file.path);
     const tickable = canTick && file.recorded === null && !isWaiting;
     const { name } = file;
@@ -554,7 +591,11 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
       />
     );
     const details = (
-      <span className="text-meta text-muted">{`${slicer}, ${when}, ${fileSize}`}</span>
+      <span className="text-meta text-muted">
+        {time === null
+          ? `${slicer}, ${when}, ${fileSize}`
+          : `${slicer}, ${when}, ${fileSize}, ${time}`}
+      </span>
     );
     if (view === 'cards') {
       return (
@@ -656,19 +697,39 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
             );
           })}
         </nav>
-        <SegmentedControl
-          label={t`View`}
-          labelHidden
-          options={[
-            { id: 'list', label: t`List`, icon: ListBulleted },
-            { id: 'cards', label: t`Cards`, icon: Grid },
-          ]}
-          value={view}
-          onChange={(next) => {
-            setView(next);
-            saveView(next);
-          }}
-        />
+        <div className="flex w-full min-w-0 items-center gap-2 desk:w-auto">
+          {device === 'computer' ? (
+            <SegmentedControl
+              label={t`Sort files`}
+              labelHidden
+              options={sortOptions}
+              value={sort}
+              onChange={changeSort}
+            />
+          ) : (
+            <Select
+              className="min-w-0 flex-1"
+              label={t`Sort files`}
+              labelHidden
+              options={sortOptions}
+              value={sort}
+              onChange={(next) => changeSort(next as FileSort)}
+            />
+          )}
+          <SegmentedControl
+            label={t`View`}
+            labelHidden
+            options={[
+              { id: 'list', label: t`List`, icon: ListBulleted },
+              { id: 'cards', label: t`Cards`, icon: Grid },
+            ]}
+            value={view}
+            onChange={(next) => {
+              setView(next);
+              saveView(next);
+            }}
+          />
+        </div>
       </div>
       {folder.isPending && (
         <p role="status" className="m-0 text-muted">
@@ -718,7 +779,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
               onOpen={() => open(dir === '' ? name : `${dir}/${name}`)}
             />
           ))}
-          {folder.data.files.map(fileEntry)}
+          {sortFiles(folder.data.files, sort, i18n.locale).map(fileEntry)}
         </ul>
       )}
       {folder.isSuccess && folder.data.folders.length + folder.data.files.length === 0 && (

@@ -303,6 +303,7 @@ export class MoonrakerDispatcher implements Dispatcher {
     bedTempC: number,
     signal: AbortSignal,
     ignoreStrayHeat = false,
+    inRepair = false,
   ): Promise<void> {
     signal.throwIfAborted();
     const adapter = await this.#writer(printerId);
@@ -312,7 +313,7 @@ export class MoonrakerDispatcher implements Dispatcher {
     const view = this.#view(printerId);
     // Upload and power can take hours; the printer may have begun something of its own since. Heat
     // the farm set itself, as for a wait (`warm`), is no one else's.
-    if (!readyForCommand(view, this.#targets.get(printerId) ?? null, ignoreStrayHeat)) {
+    if (!readyForCommand(view, this.#targets.get(printerId) ?? null, ignoreStrayHeat, inRepair)) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const limits = adapter.heaterLimits?.() ?? [];

@@ -79,6 +79,11 @@ export type PrinterLogEvent =
   | 'start_over_budget'
   /** A person started over heat with nothing behind it (M2b spec 5.6); the subject names them. */
   | 'start_over_heat'
+  /**
+   * A person started a print on a printer out of service, which stays so (start in repair spec 2);
+   * the subject names them.
+   */
+  | 'start_in_repair'
   /** A print began over the heat of the printer's own preparation for it (F139); nobody decided it. */
   | 'start_over_preparation_heat'
   /** A person pressed the emergency stop; the subject names them. */
