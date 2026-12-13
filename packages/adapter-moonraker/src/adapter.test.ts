@@ -2511,3 +2511,51 @@ describe('the farm’s config file', () => {
     expect(sim.files.uploads).toEqual([]);
   });
 });
+
+describe('the farm webcam entries', () => {
+  it('writes, reads back and removes its entry, and sets the camera Fluidd shows', async () => {
+    const { sim, events, waitFor } = await connect('cat-key', (sim) =>
+      sim.setWebcams([{ name: 'Cam', uid: 'u1', stream_url: '/webcam/?action=stream' }]),
+    );
+    await waitFor(online, 'online');
+    const farm = adapter as Required<
+      Pick<
+        PrinterAdapter,
+        'writeFarmWebcam' | 'deleteFarmWebcam' | 'fluiddCamera' | 'setFluiddCamera'
+      >
+    >;
+    const lastFarm = () =>
+      events.flatMap((e) => (e.type === 'cameras' ? [e.farmWebcams] : [])).at(-1) ?? [];
+    const until = async (check: () => boolean) => {
+      for (let i = 0; i < 200 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
+      expect(check()).toBe(true);
+    };
+    const uid = await farm.writeFarmWebcam({
+      uid: null,
+      name: 'Cam (farm)',
+      streamUrl: 'https://farm.catfarm.example/api/camera-feeds/k/stream',
+      snapshotUrl: 'https://farm.catfarm.example/api/camera-feeds/k/snapshot',
+      rotation: 90,
+      flipHorizontal: false,
+      flipVertical: true,
+      aspectRatio: '16:9',
+    });
+    await until(() => lastFarm().some((entry) => entry.uid === uid));
+    expect(lastFarm()).toEqual([{ uid, name: 'Cam (farm)', key: 'k' }]);
+    expect(sim.webcams().find((webcam) => webcam.uid === uid)).toMatchObject({
+      service: 'mjpegstreamer',
+      rotation: 90,
+      flip_vertical: true,
+    });
+
+    expect(await farm.fluiddCamera()).toBeNull();
+    await farm.setFluiddCamera(uid);
+    expect(await farm.fluiddCamera()).toBe(uid);
+    expect(sim.databaseItem('fluidd', 'webcams.activeWebcam')).toBe(uid);
+
+    await expect(farm.deleteFarmWebcam('u1')).rejects.toThrow();
+    await farm.deleteFarmWebcam(uid);
+    await until(() => lastFarm().length === 0);
+    expect(sim.webcams().map((webcam) => webcam.name)).toEqual(['Cam']);
+  });
+});

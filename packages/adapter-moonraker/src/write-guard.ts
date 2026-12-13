@@ -4,6 +4,7 @@ import {
   type CheckedUploadPath,
   FARM_CONFIG_FILE,
   FARM_MACRO_PREFIX,
+  feedKeyOf,
   isBabystep,
   isMoveStep,
   type JobState,
@@ -266,6 +267,11 @@ export interface GuardedPrinter {
    * insists on the farm's own profile.
    */
   measureCommand?: readonly string[];
+  /**
+   * The uids of the webcam entries the farm wrote, as last read (ADR 0023); without them no webcam
+   * entry is changed or removed.
+   */
+  farmWebcamUids?: ReadonlySet<string>;
 }
 
 /**
@@ -618,6 +624,74 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
+/** Where Fluidd keeps the camera it shows on a printer (cameras in other apps spec, section 5). */
+export const FLUIDD_NAMESPACE = 'fluidd';
+export const FLUIDD_CAMERA_KEY = 'webcams.activeWebcam';
+
+/** The fields of a webcam entry the farm writes; anything else is refused. */
+const FARM_WEBCAM_FIELDS: ReadonlySet<string> = new Set([
+  'uid',
+  'name',
+  'service',
+  'enabled',
+  'stream_url',
+  'snapshot_url',
+  'rotation',
+  'flip_horizontal',
+  'flip_vertical',
+  'aspect_ratio',
+]);
+
+function isFarmWebcam(uid: unknown, printer: GuardedPrinter | undefined): boolean {
+  return typeof uid === 'string' && printer?.farmWebcamUids?.has(uid) === true;
+}
+
+/**
+ * A webcam entry the farm writes (ADR 0023): both URLs are its camera feeds, the fields are the
+ * ones it knows, and a uid names an entry the farm wrote.
+ */
+function checkFarmWebcam(
+  values: Record<string, unknown>,
+  printer: GuardedPrinter | undefined,
+): void {
+  const unknown = Object.keys(values).filter((field) => !FARM_WEBCAM_FIELDS.has(field));
+  if (unknown.length > 0) refuse(`A farm webcam entry has no ${unknown.join(', ')}`);
+  const url = (value: unknown) => (typeof value === 'string' ? feedKeyOf(value) : null);
+  if (url(values.stream_url) === null || url(values.snapshot_url) === null) {
+    refuse("A farm webcam entry points at the farm's camera feeds only");
+  }
+  if (typeof values.name !== 'string' || values.name.trim() === '') {
+    refuse('A farm webcam entry needs a name');
+  }
+  if (values.uid !== undefined && !isFarmWebcam(values.uid, printer)) {
+    refuse('Only a webcam entry the farm wrote is changed');
+  }
+  if (values.service !== undefined && values.service !== 'mjpegstreamer') {
+    refuse('A farm webcam entry is an mjpegstreamer');
+  }
+  const rotation = values.rotation;
+  if (
+    rotation !== undefined &&
+    rotation !== 0 &&
+    rotation !== 90 &&
+    rotation !== 180 &&
+    rotation !== 270
+  ) {
+    refuse('A rotation is 0, 90, 180 or 270');
+  }
+  for (const flag of ['enabled', 'flip_horizontal', 'flip_vertical']) {
+    if (values[flag] !== undefined && typeof values[flag] !== 'boolean')
+      refuse(`${flag} is true or false`);
+  }
+  const ratio = values.aspect_ratio;
+  if (
+    ratio !== undefined &&
+    (typeof ratio !== 'string' || !/^\d+(\.\d+)?:\d+(\.\d+)?$/.test(ratio))
+  ) {
+    refuse('An aspect ratio is W:H');
+  }
+}
+
 export function createWriteGuard(): WriteGuard {
   return {
     gcode(lines, printer) {
@@ -693,6 +767,27 @@ export function createWriteGuard(): WriteGuard {
             brightness <= 255);
         if (!SWITCH_ACTIONS.has(action) || !brightnessOk || Object.keys(rest).length > 0) {
           refuse('A WLED strip takes only action on or off and a brightness from 1 to 255');
+        }
+        return;
+      }
+      if (method === 'server.webcams.post_item') {
+        checkFarmWebcam(values, printer);
+        return;
+      }
+      if (method === 'server.webcams.delete_item') {
+        const { uid, ...rest } = values;
+        if (Object.keys(rest).length > 0 || !isFarmWebcam(uid, printer)) {
+          refuse('Only a webcam entry the farm wrote is removed');
+        }
+        return;
+      }
+      if (method === 'server.database.get_item' || method === 'server.database.post_item') {
+        const { namespace, key, value, ...rest } = values;
+        const fluiddCamera = namespace === FLUIDD_NAMESPACE && key === FLUIDD_CAMERA_KEY;
+        const valueOk =
+          method === 'server.database.get_item' ? value === undefined : typeof value === 'string';
+        if (!fluiddCamera || !valueOk || Object.keys(rest).length > 0) {
+          refuse('Only the camera Fluidd shows is read or written in the database');
         }
         return;
       }

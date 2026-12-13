@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -212,6 +213,10 @@ const METHODS = new Set([
   'printer.objects.subscribe',
   'server.files.metadata',
   'server.webcams.list',
+  'server.webcams.post_item',
+  'server.webcams.delete_item',
+  'server.database.get_item',
+  'server.database.post_item',
   'server.temperature_store',
   'machine.proc_stats',
   'machine.system_info',
@@ -609,6 +614,8 @@ export class MoonrakerSim {
   readonly httpRequests: string[] = [];
   #warnings: string[] = [];
   #webcams: Record<string, unknown>[] = [];
+  /** Moonraker's database, `namespace` then `key`, as clients such as Fluidd write it. */
+  readonly #database = new Map<string, unknown>();
   /** The mesh the next print start probes, or null for a start that probes nothing. */
   #meshOnPrintStart: MeshMatrix | null = null;
   /** The simulated Spoolman; null while the printer has none. */
@@ -1614,6 +1621,48 @@ export class MoonrakerSim {
     this.#warnings = [...warnings];
   }
 
+  /** The webcams as `server.webcams.list` answers them now. */
+  webcams(): Record<string, unknown>[] {
+    return structuredClone(this.#webcams);
+  }
+
+  /** A value of Moonraker's database, as a client wrote it; undefined when there is none. */
+  databaseItem(namespace: string, key: string): unknown {
+    return structuredClone(this.#database.get(`${namespace}\u0000${key}`));
+  }
+
+  /** Writes a value into Moonraker's database, as a client such as Fluidd does. */
+  setDatabaseItem(namespace: string, key: string, value: unknown): void {
+    this.#database.set(`${namespace}\u0000${key}`, structuredClone(value));
+  }
+
+  /**
+   * Adds a webcam, or changes the one its `uid` names keeping the fields left out, as Moonraker's
+   * `server.webcams.post_item` does; a new one gets a uid.
+   */
+  #postWebcam(params: Record<string, unknown>): { webcam: Record<string, unknown> } {
+    const uid = typeof params.uid === 'string' ? params.uid : null;
+    const index = uid === null ? -1 : this.#webcams.findIndex((webcam) => webcam.uid === uid);
+    if (uid !== null && index < 0) throw new RpcError(404, `Webcam ${uid} not found`);
+    const before = index < 0 ? { ...WEBCAM_DEFAULTS, uid: randomUUID() } : this.#webcams[index];
+    const webcam = { ...before, ...params };
+    const clash = this.#webcams.some((other, at) => at !== index && other.name === webcam.name);
+    if (clash) throw new RpcError(400, `Webcam ${String(webcam.name)} already exists`);
+    if (index < 0) this.#webcams.push(webcam);
+    else this.#webcams[index] = webcam;
+    this.#broadcast('notify_webcams_changed', [{ webcams: structuredClone(this.#webcams) }]);
+    return { webcam: structuredClone(webcam) };
+  }
+
+  #deleteWebcam(params: Record<string, unknown>): { webcam: Record<string, unknown> } {
+    const index = this.#webcams.findIndex((webcam) => webcam.uid === params.uid);
+    const webcam = this.#webcams[index];
+    if (webcam === undefined) throw new RpcError(404, `Webcam ${String(params.uid)} not found`);
+    this.#webcams.splice(index, 1);
+    this.#broadcast('notify_webcams_changed', [{ webcams: structuredClone(this.#webcams) }]);
+    return { webcam };
+  }
+
   /**
    * Replaces the webcams `server.webcams.list` answers, with Moonraker's defaults for left-out fields,
    * and tells clients (`notify_webcams_changed`). Whatever the URLs say, the simulator itself serves
@@ -2095,6 +2144,25 @@ export class MoonrakerSim {
       }
       case 'server.webcams.list':
         return { webcams: structuredClone(this.#webcams) };
+      case 'server.webcams.post_item':
+        return this.#postWebcam(params);
+      case 'server.webcams.delete_item':
+        return this.#deleteWebcam(params);
+      case 'server.database.get_item': {
+        const namespace = String(params.namespace ?? '');
+        const key = String(params.key ?? '');
+        const value = this.#database.get(`${namespace}\u0000${key}`);
+        if (value === undefined) {
+          throw new RpcError(404, `Key '${key}' in namespace '${namespace}' not found`);
+        }
+        return { namespace, key, value: structuredClone(value) };
+      }
+      case 'server.database.post_item': {
+        const namespace = String(params.namespace ?? '');
+        const key = String(params.key ?? '');
+        this.#database.set(`${namespace}\u0000${key}`, structuredClone(params.value));
+        return { namespace, key, value: params.value };
+      }
       case 'server.temperature_store':
         return this.#temperatureStoreReply();
       case 'machine.proc_stats':
