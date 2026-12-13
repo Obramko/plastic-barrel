@@ -9,7 +9,7 @@ import {
 } from './adapter.ts';
 import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
 import type { Announcement } from './blocks/model.ts';
-import type { Camera } from './camera.ts';
+import type { Camera, FarmWebcam } from './camera.ts';
 import { FakeClock } from './clock.ts';
 import {
   type EventTiming,
@@ -2339,6 +2339,32 @@ describe('FarmRuntime', () => {
       ?.emit({ type: 'cameras', cameras: structuredClone(cameras), farmWebcams: [] });
     await farm.whenIdle();
     expect(published).toHaveLength(1);
+  });
+
+  it('keeps the farm webcam entries apart and announces them once per read that changes them', async () => {
+    const { hooks, farm, adapters } = await setup([printer('a')]);
+    const heard: FarmWebcam[][] = [];
+    hooks.farmWebcamsChanged.tapPromise('test', async ({ webcams }) => {
+      heard.push(webcams);
+    });
+    expect(farm.farmWebcams('a')).toBeNull();
+    const farmWebcams: FarmWebcam[] = [{ uid: 'f1', name: 'Cam (farm)', key: 'k' }];
+    adapters.get('a')?.emit({ type: 'cameras', cameras: [], farmWebcams });
+    await farm.whenIdle();
+    expect(farm.farmWebcams('a')).toEqual(farmWebcams);
+    expect(farm.view('a')?.cameras).toEqual([]);
+    adapters
+      .get('a')
+      ?.emit({ type: 'cameras', cameras: [], farmWebcams: structuredClone(farmWebcams) });
+    await farm.whenIdle();
+    expect(heard).toEqual([farmWebcams]);
+    expect(farm.farmWebcams('unknown')).toBeNull();
+  });
+
+  it('gives no writer for the farm webcam entries of a printer that is not online', async () => {
+    const { farm } = await setup([printer('a')]);
+    expect(farm.farmWebcamWriter('a')).toBeNull();
+    expect(farm.farmWebcamWriter('unknown')).toBeNull();
   });
 
   it('announces a printer once when it is gone from storage, not when it reconnects', async () => {

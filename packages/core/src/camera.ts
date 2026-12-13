@@ -101,3 +101,13 @@ export function sameFarmWebcams(a: readonly FarmWebcam[], b: readonly FarmWebcam
     })
   );
 }
+
+/** What writes the farm's webcam entries and Fluidd's camera on one printer (ADR 0023). */
+export interface FarmWebcamWriter {
+  /** Writes an entry and gives its uid; with a uid it changes that farm entry. */
+  write(entry: FarmWebcamWrite): Promise<string>;
+  remove(uid: string): Promise<void>;
+  /** The camera Fluidd shows, an entry's uid or `all`; null when it has none. */
+  fluiddCamera(): Promise<string | null>;
+  setFluiddCamera(value: string): Promise<void>;
+}

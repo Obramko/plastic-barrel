@@ -20,7 +20,13 @@ import { classifyMeshUpdate } from './bed-mesh-filter.ts';
 import { bedWarningDue, bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import type { PrinterChain } from './blocks/blocks.ts';
 import type { Announcement } from './blocks/model.ts';
-import { type Camera, sameCameras } from './camera.ts';
+import {
+  type Camera,
+  type FarmWebcam,
+  type FarmWebcamWriter,
+  sameCameras,
+  sameFarmWebcams,
+} from './camera.ts';
 import type { Clock } from './clock.ts';
 import {
   type ControlAction,
@@ -537,6 +543,8 @@ interface Entry {
   runtime: PrinterRuntime;
   capabilities: Capability[];
   cameras: Camera[];
+  /** The farm's own webcam entries as last read; null until the first read of this connection. */
+  farmWebcams: FarmWebcam[] | null;
   /** Whether this outage of the printer was reported: on its own or in an outage of its location. */
   offlineNotified: boolean;
   /**
@@ -1296,6 +1304,39 @@ export class FarmRuntime {
    * so it keeps working after the printer is reloaded; an unknown printer, or one whose adapter
    * cannot drive the light, rejects the call.
    */
+  /**
+   * The farm's own webcam entries on a printer as last read (cameras in other apps spec, section 7);
+   * null for an unknown printer and before the first read of its connection.
+   */
+  farmWebcams(printerId: string): FarmWebcam[] | null {
+    return this.#entries.get(printerId)?.farmWebcams ?? null;
+  }
+
+  /**
+   * What writes the farm's webcam entries and Fluidd's camera on a printer (ADR 0023); null when the
+   * printer is unknown, not online, or its adapter cannot. It asks for the adapter on every call.
+   */
+  farmWebcamWriter(printerId: string): FarmWebcamWriter | null {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined || entry.snapshot.connection !== 'online') return null;
+    const adapter = entry.adapter;
+    if (
+      adapter.writeFarmWebcam === undefined ||
+      adapter.deleteFarmWebcam === undefined ||
+      adapter.fluiddCamera === undefined ||
+      adapter.setFluiddCamera === undefined
+    ) {
+      return null;
+    }
+    return {
+      write: (webcam) => adapter.writeFarmWebcam?.(webcam) ?? Promise.reject(new Error('gone')),
+      remove: (uid) => adapter.deleteFarmWebcam?.(uid) ?? Promise.reject(new Error('gone')),
+      fluiddCamera: () => adapter.fluiddCamera?.() ?? Promise.resolve(null),
+      setFluiddCamera: (value) =>
+        adapter.setFluiddCamera?.(value) ?? Promise.reject(new Error('gone')),
+    };
+  }
+
   lightDriver(printerId: string, light: ResolvedLight): LightDriver {
     const current = (): LightDriver => {
       const driver = this.#entries.get(printerId)?.adapter.lightDriver?.(light) ?? null;
@@ -3070,6 +3111,7 @@ export class FarmRuntime {
       },
       capabilities: [],
       cameras: [],
+      farmWebcams: null,
       offlineNotified: false,
       offlineNotice: null,
       klipperStop: null,
@@ -3130,6 +3172,8 @@ export class FarmRuntime {
       const handle = async (): Promise<void> => {
         if (entry.retired) return;
         if (event.type === 'snapshot') {
+          // A new connection reads the farm's webcam entries afresh, and announces them then.
+          if (event.snapshot.connection !== 'online') entry.farmWebcams = null;
           this.#observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
@@ -3144,6 +3188,15 @@ export class FarmRuntime {
             );
           }
         } else if (event.type === 'cameras') {
+          const before = entry.farmWebcams;
+          if (before === null || !sameFarmWebcams(before, event.farmWebcams)) {
+            entry.farmWebcams = event.farmWebcams;
+            void callSafely(
+              this.#deps.hooks.farmWebcamsChanged,
+              { printerId: entry.printer.id, webcams: event.farmWebcams },
+              (error, tap) => this.#hookError(error, tap),
+            );
+          }
           if (sameCameras(entry.cameras, event.cameras)) return;
           entry.cameras = event.cameras;
           await this.#publish(entry);

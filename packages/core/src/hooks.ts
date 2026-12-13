@@ -2,7 +2,7 @@ import { AsyncParallelHook, AsyncSeriesBailHook } from 'tapable';
 import type { Capability, KlipperRestartKind } from './adapter.ts';
 import type { BedMeasurementKind, BedMeasurementTrigger } from './bed-level.ts';
 import type { BedRunPhase } from './bed-measurement.ts';
-import type { Camera } from './camera.ts';
+import type { Camera, FarmWebcam } from './camera.ts';
 import type { ActionVia, FarmAction } from './farm-action.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
@@ -613,6 +613,12 @@ export interface FarmHooks {
    */
   lightChanged: AsyncParallelHook<[LightChange]>;
   /**
+   * The farm's own webcam entries on a printer were read (cameras in other apps spec, section 7):
+   * the first read after each connection, and every change after it. Carries the keys, so it is
+   * never sent to clients.
+   */
+  farmWebcamsChanged: AsyncParallelHook<[{ printerId: string; webcams: FarmWebcam[] }]>;
+  /**
    * The farm's Spoolman was added, changed or removed (M2a plan R2a); every printer was checked
    * against it again before this runs.
    */
@@ -745,6 +751,7 @@ export function createFarmHooks(): FarmHooks {
     beforeStart: new AsyncSeriesBailHook(['context']),
     pauseChange: new AsyncSeriesBailHook(['context']),
     lightChanged: new AsyncParallelHook(['change']),
+    farmWebcamsChanged: new AsyncParallelHook(['read']),
     spoolmanChanged: new AsyncParallelHook(['change']),
     orderChanged: new AsyncParallelHook(['change']),
     queueChanged: new AsyncParallelHook(['change']),
