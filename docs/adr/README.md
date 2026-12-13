@@ -31,3 +31,4 @@ Context, Decision and Consequences. One page at most.
 | [0020](0020-one-visit-message-called-earlier.md) | Channels send one message per visit, and call before the visit's last printer is ready (proposed) |
 | [0021](0021-queue-player-replaces-scheduler.md) | A queue player replaces the scheduler, stock and batches; schedulers sit behind one interface |
 | [0022](0022-no-cla-no-issue-flow.md) | No CLA and no issue-based contributor flow; a CLA comes back only with an outside contributor |
+| [0023](0023-farm-writes-camera-entries.md) | The farm writes its own camera entries, and Fluidd's chosen camera, into a printer's Moonraker |
