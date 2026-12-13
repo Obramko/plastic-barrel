@@ -16,7 +16,7 @@ export * from './blocks/model.ts';
 export * from './builtin-delivery.ts';
 export * from './builtin-roles.ts';
 export * from './camera.ts';
-export * from './camera-feeds/feed.ts';
+export * from './camera-feeds/index.ts';
 export * from './catalog.ts';
 export * from './clock.ts';
 export * from './clock-time.ts';
