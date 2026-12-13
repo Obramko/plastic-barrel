@@ -10,6 +10,7 @@ import { SCHEDULER_DECISIONS_KEY, SCHEDULER_MODE_KEY } from '../features/schedul
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
+import { CAMERA_FEEDS_KEY } from './cameraFeeds.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
@@ -424,6 +425,14 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(lightsKey('p1'))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(lightsKey('p2'))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(lightsKey('p3'))?.isInvalidated).toBe(false);
+  });
+
+  it('makes the cameras for other apps stale when a printer reports a change', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(CAMERA_FEEDS_KEY, { rows: [], leftovers: [], publicUrlSet: true });
+    act(() => sockets[0]?.deliver({ type: 'camera_feeds.changed', printerId: 'p1' }));
+    expect(queryClient.getQueryState(CAMERA_FEEDS_KEY)?.isInvalidated).toBe(true);
   });
 
   it('re-renders for a burst of messages at most once a minute, and keeps the exact last time', () => {

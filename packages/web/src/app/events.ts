@@ -36,6 +36,7 @@ import type {
   VisitResponse,
 } from './api.ts';
 import { BLOCK_WARNINGS_KEY, BLOCKS_KEY, type BlockWarning } from './blocks.ts';
+import { CAMERA_FEEDS_KEY } from './cameraFeeds.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
   ARCHIVE_PRINTERS_KEY,
@@ -109,6 +110,7 @@ export type EventMessage =
     }
   | { type: 'me_changed' }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
+  | { type: 'camera_feeds.changed'; printerId: string }
   | { type: 'order_changed'; orderId: string }
   | { type: 'queue_changed'; queueId: string }
   | { type: 'upload_changed'; waiting: number }
@@ -145,6 +147,7 @@ const TYPES = new Set<unknown>([
   'notification_closed',
   'me_changed',
   'light.changed',
+  'camera_feeds.changed',
   'order_changed',
   'queue_changed',
   'upload_changed',
@@ -449,6 +452,9 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           for (const printerId of message.printerIds) {
             void queryClient.invalidateQueries({ queryKey: lightsKey(printerId) });
           }
+        } else if (message.type === 'camera_feeds.changed') {
+          // A printer's cameras for other apps changed: the list is read again.
+          void queryClient.invalidateQueries({ queryKey: CAMERA_FEEDS_KEY });
         } else if (message.type === 'visit' || message.type === 'on_my_way') {
           const replaced = mergeVisit(
             queryClient.getQueryData<VisitResponse>(VISIT_KEY),

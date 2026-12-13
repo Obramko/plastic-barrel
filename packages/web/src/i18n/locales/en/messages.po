@@ -4491,6 +4491,10 @@ msgstr "Came from"
 msgid "Camera"
 msgstr "Camera"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Camera is gone"
+msgstr "Camera is gone"
+
 #: src/features/settings/CameraAccessField.tsx
 msgid "Camera pictures"
 msgstr "Camera pictures"
@@ -4501,6 +4505,10 @@ msgstr "Camera pictures"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Cameras"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Cameras in other apps"
+msgstr "Cameras in other apps"
 
 #: src/features/settings/LightFields.tsx
 msgid "Cameras it lights"
@@ -5769,6 +5777,10 @@ msgstr "Could not load the bed mesh."
 msgid "Could not load the calendar."
 msgstr "Could not load the calendar."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Could not load the cameras."
+msgstr "Could not load the cameras."
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Could not load the changes of the mode."
 msgstr "Could not load the changes of the mode."
@@ -6122,6 +6134,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/GoogleChatSettings.tsx
@@ -6197,6 +6210,10 @@ msgstr "Could not switch the light off"
 #: src/features/printer/warningText.ts
 msgid "Could not switch the light off: {subject}"
 msgstr "Could not switch the light off: {subject}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Could not write to the printer"
+msgstr "Could not write to the printer"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "Count {printer}, {when}"
@@ -7946,6 +7963,10 @@ msgstr "Fixed temperature (°C)"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Floor"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Fluidd, Mobileraker and other apps can show these cameras through the farm. The light stays on while one of them shows the camera."
+msgstr "Fluidd, Mobileraker and other apps can show these cameras through the farm. The light stays on while one of them shows the camera."
 
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/production/PlateBrowser.tsx
@@ -10346,6 +10367,10 @@ msgstr "Loading the bed screws…"
 msgid "Loading the calendar…"
 msgstr "Loading the calendar…"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Loading the cameras…"
+msgstr "Loading the cameras…"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Loading the changes of the mode…"
 msgstr "Loading the changes of the mode…"
@@ -12334,6 +12359,10 @@ msgstr "No printer has this plate’s profile yet."
 msgid "No printer has this plate’s profile."
 msgstr "No printer has this plate’s profile."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "No printer lists a camera."
+msgstr "No printer lists a camera."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 msgstr "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
@@ -12802,6 +12831,10 @@ msgstr "Not live, may be out of date"
 #: src/features/settings/system/HealthSection.tsx
 msgid "Not measured yet"
 msgstr "Not measured yet"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Not MJPEG, cannot be relayed"
+msgstr "Not MJPEG, cannot be relayed"
 
 #: src/features/queues/RowLine.tsx
 msgid "not more than <0>{cap}</0>"
@@ -13280,6 +13313,7 @@ msgstr "off"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -13358,6 +13392,10 @@ msgstr "offline"
 msgid "Offline"
 msgstr "Offline"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Old farm entry, does not work"
+msgstr "Old farm entry, does not work"
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Older decisions"
 msgstr "Older decisions"
@@ -13379,6 +13417,7 @@ msgstr "on"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -15786,6 +15825,7 @@ msgstr "Remind about a printer left in manual after (minutes)"
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
@@ -15801,6 +15841,18 @@ msgstr "Remove"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
+
+#. placeholder {0}: leftover.name
+#. placeholder {1}: leftover.printerName
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove {0} from {1}"
+msgstr "Remove {0} from {1}"
+
+#. placeholder {0}: removing?.name ?? ''
+#. placeholder {1}: removing?.printerName ?? ''
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove {0} from {1}?"
+msgstr "Remove {0} from {1}?"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove {dayName} stretch {number}"
@@ -15835,6 +15887,10 @@ msgstr "Remove colour {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Remove colour {name}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove entry"
+msgstr "Remove entry"
 
 #: src/features/queues/RowLine.tsx
 msgid "Remove from the queue"
@@ -15932,6 +15988,10 @@ msgstr "Remove the variant"
 msgid "Remove this row?"
 msgstr "Remove this row?"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Removed on the printer"
+msgstr "Removed on the printer"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Removed within the hour"
 msgstr "Removed within the hour"
@@ -15943,6 +16003,10 @@ msgstr "Removed:"
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Removes {name} and its history. This cannot be undone."
 msgstr "Removes {name} and its history. This cannot be undone."
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Removing when the printer is back"
+msgstr "Removing when the printer is back"
 
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
@@ -17002,9 +17066,17 @@ msgstr "Set on the printer"
 msgid "Set one here for a source that feeds only this place."
 msgstr "Set one here for a source that feeds only this place."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Set the farm's public address first, in <0>General</0>."
+msgstr "Set the farm's public address first, in <0>General</0>."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
 msgstr "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
+
+#: src/app/api.ts
+msgid "Set the farm's public address first."
+msgstr "Set the farm's public address first."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
@@ -19686,6 +19758,10 @@ msgstr "The printer did not confirm the restart. Look at the printer before you 
 msgid "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 msgstr "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "The printer did not remove the entry."
+msgstr "The printer did not remove the entry."
+
 #: src/features/settings/LightFields.tsx
 msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
@@ -19815,6 +19891,10 @@ msgstr "The printer is offline, so it takes no action from here."
 msgid "The printer is offline."
 msgstr "The printer is offline."
 
+#: src/app/api.ts
+msgid "The printer is offline. Try again when it is back."
+msgstr "The printer is offline. Try again when it is back."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
@@ -19881,6 +19961,10 @@ msgstr "The printer needs a check first. Mark it as checked, then repeat the pri
 #: src/app/api.ts
 msgid "The printer no longer has this camera. Reload the page."
 msgstr "The printer no longer has this camera. Reload the page."
+
+#: src/app/api.ts
+msgid "The printer no longer has this entry. Reload the page."
+msgstr "The printer no longer has this entry. Reload the page."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer no longer has this file."
@@ -19986,6 +20070,10 @@ msgstr "The printer's macros"
 #: src/app/api.ts
 msgid "The printer's plate is not cleared yet."
 msgstr "The printer's plate is not cleared yet."
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "The printer's webcam list loses this entry. It does not work with this farm."
+msgstr "The printer's webcam list loses this entry. It does not work with this farm."
 
 #: src/features/models/LightsBlock.tsx
 msgid "The printers that get this light from here will no longer have it."
@@ -20196,6 +20284,7 @@ msgid "The server could not be reached."
 msgstr "The server could not be reached."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
 
@@ -20904,6 +20993,10 @@ msgstr "This browser cannot reach the camera at {host}. Check that this device c
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
 msgstr "This browser does not know the time zone {unknown}."
+
+#: src/app/api.ts
+msgid "This camera does not stream MJPEG, so the farm cannot relay it."
+msgstr "This camera does not stream MJPEG, so the farm cannot relay it."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This cannot be undone."
@@ -21645,8 +21738,13 @@ msgid "Turn auto starts on?"
 msgstr "Turn auto starts on?"
 
 #: src/features/printing/StrayHeat.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "Turn off"
 msgstr "Turn off"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn off {label}"
+msgstr "Turn off {label}"
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn off the heaters of {name}?"
@@ -21658,8 +21756,17 @@ msgid "Turn off what this farm does not use. A switched-off feature leaves the m
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 
 #: src/features/farm/SchedulerSwitch.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "Turn on"
 msgstr "Turn on"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn on {label}"
+msgstr "Turn on {label}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn on for all"
+msgstr "Turn on for all"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Turn over with NOT"
@@ -22346,6 +22453,10 @@ msgstr "Waiting for Google"
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Waiting for the printer"
+msgstr "Waiting for the printer"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"
