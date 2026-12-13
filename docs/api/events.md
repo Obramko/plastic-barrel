@@ -36,6 +36,7 @@ described below; the server ignores anything else.
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit`; it follows a printer update, a presence change or a settings change that alters the plan, the client's note (`yours`) or the near misses |
 | `visits` | principals with `printers.view` whose `watch` asks for the forecast (all until a client sends one) | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast`; sent when what it says changes, at most once every 30 seconds per client |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, its health or the reason for it changed |
+| `camera_feeds.changed` | principals with `lights.manage` | `printerId`: what the list of cameras for other apps shows of that printer changed; the client reads `GET /api/camera-feeds` again |
 | `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed, cancelled or finished, or a person corrected the parts it made |
 | `queue_changed` | every principal | `queueId`: the queue was created, renamed, given another parts order or customer, moved in the priority order, removed, or the printers that serve it changed; the client reads `GET /api/queues` again. Removing or reordering queues sends one for every queue it touched; removing a queue also sends `order_changed` for each order it moved |
 | `upload_changed` | principals with `files.confirm` | `waiting`: how many uploads wait for a person now; the client reads `GET /api/uploads?state=waiting` again |
@@ -409,6 +410,13 @@ channels:
             printerIds:
               type: array
               items: { type: string, format: uuid }
+      cameraFeedsChanged:
+        payload:
+          type: object
+          required: [type, printerId]
+          properties:
+            type: { const: camera_feeds.changed }
+            printerId: { type: string, format: uuid }
       scheduler:
         payload:
           type: object

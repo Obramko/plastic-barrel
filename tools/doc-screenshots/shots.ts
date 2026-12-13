@@ -50,6 +50,51 @@ export type Shot = {
   prepare?: (farm: DocsFarm, page: Page) => Promise<void>;
 };
 
+/**
+ * Cameras on the printers, the farm's public address, and Luna's and Ginger's toolhead cameras
+ * turned on for other apps. Smudge keeps an entry an earlier farm wrote, whose key this farm does
+ * not hold.
+ */
+async function cameraFeeds(farm: DocsFarm): Promise<void> {
+  const mjpeg = (name: string) => ({
+    name,
+    service: 'mjpegstreamer',
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+  });
+  farm.sims.Luna.setWebcams([
+    mjpeg('Cam'),
+    { name: 'Nose', service: 'webrtc-go2rtc', stream_url: '/nose/' },
+  ]);
+  farm.sims.Tom.setWebcams([mjpeg('Cam')]);
+  farm.sims.Ginger.setWebcams([mjpeg('Cam'), mjpeg('Toolhead')]);
+  const lost =
+    'https://old.catfarm.example/api/camera-feeds/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  farm.sims.Smudge.setWebcams([
+    mjpeg('Cam'),
+    {
+      ...mjpeg('Cam (farm)'),
+      uid: 'smudge-old-farm-cam',
+      stream_url: `${lost}/stream`,
+      snapshot_url: `${lost}/snapshot`,
+    },
+  ]);
+  await until('the cameras', () =>
+    PRINTER_NAMES.every((name) => farm.t.farm.view(farm.printerIds[name])?.cameras.length),
+  );
+  await farm.send('admin', 'PUT', '/api/settings/farm', {
+    publicUrl: 'https://farm.catfarm.example',
+  });
+  await farm.send('admin', 'PUT', `/api/camera-feeds/${farm.printerIds.Luna}/Cam`);
+  await farm.send('admin', 'PUT', `/api/camera-feeds/${farm.printerIds.Ginger}/Toolhead`);
+  await until('the entries on the printers', async () => {
+    const { rows } = (await farm.send('admin', 'GET', '/api/camera-feeds')) as {
+      rows: Array<{ status: string }>;
+    };
+    return rows.filter((row) => row.status === 'on').length === 2;
+  });
+}
+
 /** Whether the shot runs on the farm the shots share, which no shot changes. */
 export function sharesFarm(shot: Shot): boolean {
   return shot.setUp === undefined;
@@ -1645,6 +1690,18 @@ export const shots: readonly Shot[] = [
     route: '/settings?tab=lights',
     viewport: 'desktop',
     crop: 'role=radiogroup[name=/^(Light the printers for a visit|Світло на принтерах для обходу)$/]',
+  },
+  {
+    name: 'camera-feeds',
+    route: '/settings?tab=lights',
+    viewport: 'desktop',
+    crop: 'role=region[name=/^(Cameras in other apps|Камери в інших програмах)$/]',
+    setUp: cameraFeeds,
+    prepare: async (_farm, page) => {
+      await page
+        .getByText(/^(Old farm entry, does not work|Старий запис ферми, не працює)$/)
+        .waitFor();
+    },
   },
   {
     name: 'visit-heat-setting',

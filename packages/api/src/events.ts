@@ -129,6 +129,7 @@ type Message =
   | { type: 'presence'; locationId: string }
   | { type: 'visits'; forecast: ForecastOut }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
+  | { type: 'camera_feeds.changed'; printerId: string }
   | { type: 'order_changed'; orderId: string }
   | { type: 'queue_changed'; queueId: string }
   | { type: 'upload_changed'; waiting: number }
@@ -720,6 +721,16 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('printers.view')) continue;
       send(client, { type: 'light.changed', lightId, printerIds });
+    }
+  });
+  // The list of cameras for other apps changed for a printer: who manages lights reads it again.
+  deps.hooks.cameraFeedsChanged.tapPromise(TAP, async ({ printerId }) => {
+    for (const client of clients) {
+      if (!client.principal.permissions.has('lights.manage')) continue;
+      sendThrottled(client, `camera_feeds:${printerId}`, {
+        type: 'camera_feeds.changed',
+        printerId,
+      });
     }
   });
   // An order changed: clients read it again (M2a spec 6).

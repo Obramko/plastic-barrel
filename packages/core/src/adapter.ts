@@ -1,6 +1,6 @@
 import type { BedPoint } from './bed.ts';
 import type { BedMeshReading } from './bed-level.ts';
-import type { Camera } from './camera.ts';
+import type { Camera, FarmWebcam, FarmWebcamWrite } from './camera.ts';
 import type { MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
@@ -39,8 +39,12 @@ export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
   | { type: 'console'; line: string }
   | { type: 'capabilities'; capabilities: ReadonlySet<Capability> }
-  /** Every camera the printer lists, sent after a connection and whenever the list changes. */
-  | { type: 'cameras'; cameras: Camera[] }
+  /**
+   * Every camera the printer lists, sent after a connection and whenever the list changes. The
+   * entries the farm wrote itself (cameras in other apps spec, section 7) come apart, as
+   * `farmWebcams`, and never as cameras.
+   */
+  | { type: 'cameras'; cameras: Camera[]; farmWebcams: FarmWebcam[] }
   /**
    * Recent temperatures the printer kept itself, one value every `intervalS` seconds, the last one
    * taken now. Sent after a connection so the history has no hole where the manager was away.
@@ -290,6 +294,17 @@ export interface PrinterAdapter {
    * printer does not drive (WLED over HTTP). Every command goes through the adapter's write guard.
    */
   lightDriver?(light: ResolvedLight): LightDriver | null;
+  /**
+   * Writes the farm's webcam entry for one camera (ADR 0023) and gives its uid; with a uid it
+   * changes the farm entry of that uid and keeps the fields left out. Through the write guard.
+   */
+  writeFarmWebcam?(entry: FarmWebcamWrite): Promise<string>;
+  /** Removes a webcam entry the farm wrote, by its uid, through the write guard. */
+  deleteFarmWebcam?(uid: string): Promise<void>;
+  /** The camera Fluidd shows on the printer, an entry's uid or `all`; null when it has none. */
+  fluiddCamera?(): Promise<string | null>;
+  /** Makes Fluidd show another camera on the printer: an entry's uid or `all`. */
+  setFluiddCamera?(value: string): Promise<void>;
   /**
    * The files directly in one folder under the printer's `gcodes` root, `''` being the root; none
    * when the folder does not exist. Rejects with `PrinterFileError` when the printer cannot be asked.

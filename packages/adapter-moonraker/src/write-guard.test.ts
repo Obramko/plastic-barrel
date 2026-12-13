@@ -940,3 +940,79 @@ describe('the bed measurement steps', () => {
     ).toThrow(WriteRefusedError);
   });
 });
+
+describe('the farm webcam entries and Fluidd camera', () => {
+  const stream = 'https://farm.catfarm.example/api/camera-feeds/k/stream';
+  const snapshot = 'https://farm.catfarm.example/api/camera-feeds/k/snapshot';
+  const entry = {
+    name: 'Cam (farm)',
+    service: 'mjpegstreamer',
+    enabled: true,
+    stream_url: stream,
+    snapshot_url: snapshot,
+    rotation: 90,
+    flip_horizontal: false,
+    flip_vertical: true,
+    aspect_ratio: '16:9',
+  };
+  const printer: GuardedPrinter = { heaters: [], farmWebcamUids: new Set(['f1']) };
+
+  it('lets a new entry through whose URLs are both farm feeds', () => {
+    expect(() => guard.rpc('server.webcams.post_item', entry, printer)).not.toThrow();
+  });
+
+  it('lets a farm entry it knows be changed, its URLs only', () => {
+    const change = { uid: 'f1', name: 'Cam (farm)', stream_url: stream, snapshot_url: snapshot };
+    expect(() => guard.rpc('server.webcams.post_item', change, printer)).not.toThrow();
+  });
+
+  it('refuses an entry that points anywhere but the farm', () => {
+    const direct = { ...entry, stream_url: '/webcam/?action=stream' };
+    expect(() => guard.rpc('server.webcams.post_item', direct, printer)).toThrow(WriteRefusedError);
+    const half = { ...entry, snapshot_url: undefined };
+    expect(() => guard.rpc('server.webcams.post_item', half, printer)).toThrow(WriteRefusedError);
+  });
+
+  it('refuses to change or remove an entry the farm did not write', () => {
+    expect(() => guard.rpc('server.webcams.post_item', { ...entry, uid: 'u1' }, printer)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.rpc('server.webcams.delete_item', { uid: 'u1' }, printer)).toThrow(
+      WriteRefusedError,
+    );
+    expect(() => guard.rpc('server.webcams.delete_item', { uid: 'f1' }, printer)).not.toThrow();
+    expect(() => guard.rpc('server.webcams.delete_item', { uid: 'f1' })).toThrow(WriteRefusedError);
+  });
+
+  it('refuses fields it does not know', () => {
+    expect(() =>
+      guard.rpc('server.webcams.post_item', { ...entry, extra_data: { a: 1 } }, printer),
+    ).toThrow(WriteRefusedError);
+  });
+
+  it('reads and writes only the camera Fluidd shows', () => {
+    const key = { namespace: 'fluidd', key: 'webcams.activeWebcam' };
+    expect(() => guard.rpc('server.database.get_item', key)).not.toThrow();
+    expect(() => guard.rpc('server.database.post_item', { ...key, value: 'f1' })).not.toThrow();
+    expect(() => guard.rpc('server.database.post_item', { ...key, value: 3 })).toThrow(
+      WriteRefusedError,
+    );
+    expect(() =>
+      guard.rpc('server.database.post_item', {
+        namespace: 'fluidd',
+        key: 'uiSettings',
+        value: 'x',
+      }),
+    ).toThrow(WriteRefusedError);
+    expect(() =>
+      guard.rpc('server.database.post_item', {
+        namespace: 'mainsail',
+        key: 'webcams.activeWebcam',
+        value: 'f1',
+      }),
+    ).toThrow(WriteRefusedError);
+    expect(() =>
+      guard.rpc('server.database.get_item', { namespace: 'moonraker', key: 'x' }),
+    ).toThrow(WriteRefusedError);
+  });
+});

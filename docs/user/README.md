@@ -32,6 +32,8 @@ From nothing to a first print.
    from OrcaSlicer 2.5, each slicer plate linked to a farm plate, the project sent along; optional.
 10. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
    parts that count for their row and order.
+11. [Watch cameras in other apps](en/getting-started/cameras-in-other-apps.md): Fluidd, Mobileraker and
+   other apps show a camera through the farm, with the light on; optional.
 
 ## Daily work
 

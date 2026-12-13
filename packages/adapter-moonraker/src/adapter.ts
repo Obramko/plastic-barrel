@@ -11,6 +11,7 @@ import {
   type ControlReadings,
   FARM_CONFIG_FILE,
   type FarmConfigFacts,
+  type FarmWebcamWrite,
   type GcodeEntry,
   type GcodeFolderFile,
   type HistoryJob,
@@ -62,6 +63,7 @@ import {
   configFilesFrom,
   diskFrom,
   driverStepper,
+  farmWebcamsFrom,
   filamentIdFrom,
   filamentSensorName,
   gcodeEntriesFrom,
@@ -95,6 +97,8 @@ import {
 import { RpcConnection, RpcError } from './rpc.ts';
 import {
   createWriteGuard,
+  FLUIDD_CAMERA_KEY,
+  FLUIDD_NAMESPACE,
   type GcodeStep,
   type GuardedPrinter,
   stepLine,
@@ -191,6 +195,13 @@ type SpoolmanMethod =
   | 'server.spoolman.get_spool_id'
   | 'server.spoolman.proxy'
   | 'server.spoolman.post_spool_id';
+
+/** The farm's webcam entries and Fluidd's camera (ADR 0023); the write guard checks each. */
+type WebcamMethod =
+  | 'server.webcams.post_item'
+  | 'server.webcams.delete_item'
+  | 'server.database.get_item'
+  | 'server.database.post_item';
 
 /** The light commands besides G-code; the write guard checks each against the printer's lists. */
 type LightMethod = 'machine.device_power.post_device' | 'machine.wled.post_strip';
@@ -406,6 +417,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #system: SystemFacts = systemFrom(null);
   #stats: ProcStats = procStatsFrom(null);
   #disk: HostInfo['disk'] = null;
+  /** The uids of the webcam entries the farm wrote, as last read; the guard lets only these be changed. */
+  #farmWebcamUids: ReadonlySet<string> = new Set();
   #hostname: string | null = null;
   #klipperVersion: string | null = null;
   #moonrakerVersion: string | null = null;
@@ -1289,6 +1302,69 @@ class MoonrakerAdapter implements PrinterAdapter {
     };
   }
 
+  async writeFarmWebcam(entry: FarmWebcamWrite): Promise<string> {
+    const params: Record<string, unknown> =
+      entry.uid === null
+        ? {
+            name: entry.name,
+            service: 'mjpegstreamer',
+            enabled: true,
+            stream_url: entry.streamUrl,
+            snapshot_url: entry.snapshotUrl,
+            rotation: entry.rotation,
+            flip_horizontal: entry.flipHorizontal,
+            flip_vertical: entry.flipVertical,
+            ...(entry.aspectRatio === null ? {} : { aspect_ratio: entry.aspectRatio }),
+          }
+        : // A change keeps what a person set on the entry: only its URLs are the farm's to write.
+          {
+            uid: entry.uid,
+            name: entry.name,
+            stream_url: entry.streamUrl,
+            snapshot_url: entry.snapshotUrl,
+          };
+    const answer = record(await this.#webcamCall('server.webcams.post_item', params));
+    const uid = record(answer.webcam).uid;
+    if (typeof uid !== 'string') throw new RpcError(-1, 'Moonraker gave the webcam no uid');
+    // The guard knows the entry before Moonraker's notice of the change arrives.
+    this.#farmWebcamUids = new Set([...this.#farmWebcamUids, uid]);
+    return uid;
+  }
+
+  async deleteFarmWebcam(uid: string): Promise<void> {
+    await this.#webcamCall('server.webcams.delete_item', { uid });
+  }
+
+  async fluiddCamera(): Promise<string | null> {
+    try {
+      const answer = record(
+        await this.#webcamCall('server.database.get_item', {
+          namespace: FLUIDD_NAMESPACE,
+          key: FLUIDD_CAMERA_KEY,
+        }),
+      );
+      return typeof answer.value === 'string' ? answer.value : null;
+    } catch (error) {
+      // A Moonraker without the value, or without Fluidd's namespace, answers with an error.
+      if (error instanceof RpcError) return null;
+      throw error;
+    }
+  }
+
+  async setFluiddCamera(value: string): Promise<void> {
+    await this.#webcamCall('server.database.post_item', {
+      namespace: FLUIDD_NAMESPACE,
+      key: FLUIDD_CAMERA_KEY,
+      value,
+    });
+  }
+
+  async #webcamCall(method: WebcamMethod, params: Record<string, unknown>): Promise<unknown> {
+    this.#guard.rpc(method, params, { ...this.#guarded(), farmWebcamUids: this.#farmWebcamUids });
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    return this.#rpc.call(method, params);
+  }
+
   lightDriver(light: ResolvedLight): LightDriver | null {
     return createLightDriver(this.#lightPort, light);
   }
@@ -1931,7 +2007,20 @@ class MoonrakerAdapter implements PrinterAdapter {
       return;
     }
     if (rpc !== this.#rpc || this.#stopped) return;
-    this.#emit({ type: 'cameras', cameras: camerasFrom(answer, this.#config.baseUrl) });
+    this.#webcamsRead(answer);
+  }
+
+  /** Sends the cameras of a webcam list and the farm's own entries in it, which it keeps for the guard. */
+  #webcamsRead(answer: unknown): void {
+    const farmWebcams = farmWebcamsFrom(answer);
+    this.#farmWebcamUids = new Set(
+      farmWebcams.flatMap((webcam) => (webcam.uid === null ? [] : [webcam.uid])),
+    );
+    this.#emit({
+      type: 'cameras',
+      cameras: camerasFrom(answer, this.#config.baseUrl),
+      farmWebcams,
+    });
   }
 
   async #refreshDisk(): Promise<void> {
@@ -2110,7 +2199,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         break;
       }
       case 'notify_webcams_changed':
-        this.#emit({ type: 'cameras', cameras: camerasFrom(params[0], this.#config.baseUrl) });
+        this.#webcamsRead(params[0]);
         break;
       case 'notify_active_spool_set':
         this.#refreshSpool();

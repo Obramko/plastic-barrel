@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
+import type { CameraFeeds } from '../../app/cameraFeeds.ts';
 import type { SharedLight } from '../../app/lightDescriptors.ts';
 import {
   BED_DEFAULTS,
@@ -91,9 +92,39 @@ const admin = me({
   permissions: ['lights.manage', 'printers.view', 'settings.manage'],
 });
 
+const FEEDS: CameraFeeds = {
+  rows: [
+    {
+      printerId: WHISKERS.id,
+      printerName: 'Whiskers',
+      camera: 'Cam',
+      status: 'on',
+      failure: null,
+    },
+    {
+      printerId: WHISKERS.id,
+      printerName: 'Whiskers',
+      camera: 'Nose',
+      status: 'not_mjpeg',
+      failure: null,
+    },
+    { printerId: SOCKS.id, printerName: 'Socks', camera: 'Cam', status: 'off', failure: null },
+    {
+      printerId: TIGER.id,
+      printerName: 'Tiger',
+      camera: 'Toolhead',
+      status: 'failed',
+      failure: 'Moonraker refused the entry',
+    },
+  ],
+  leftovers: [{ printerId: TIGER.id, printerName: 'Tiger', uid: 'old-1', name: 'Cam (farm)' }],
+  publicUrlSet: true,
+};
+
 interface Options {
   permissions?: string[];
   shared?: SharedLight[];
+  feeds?: CameraFeeds;
   /** Answers a save of a shared light with this refusal. */
   refuse?: { status: number; body: unknown };
 }
@@ -102,7 +133,9 @@ function serve({
   permissions = admin.permissions,
   shared = [RACK_STRIP, TABLE_LAMP],
   refuse,
+  feeds = FEEDS,
 }: Options = {}) {
+  let cameras = feeds;
   let farm: Record<string, unknown> = { ...FARM };
   let lights = [...shared];
   const settings = () => ({ farm, mine: {}, effective: farm });
@@ -136,6 +169,34 @@ function serve({
     if (path.startsWith('/api/shared-lights/') && method === 'DELETE') {
       const id = path.split('/').at(-1);
       lights = lights.filter((light) => light.id !== id);
+      return { status: 204 };
+    }
+    if (path === '/api/camera-feeds' && method === 'GET') return { status: 200, body: cameras };
+    if (path === '/api/camera-feeds/turn-on-all' && method === 'POST') {
+      cameras = {
+        ...cameras,
+        rows: cameras.rows.map((row) =>
+          row.status === 'off' ? { ...row, status: 'on' as const } : row,
+        ),
+      };
+      return { status: 204 };
+    }
+    if (path.startsWith('/api/camera-feeds/') && (method === 'PUT' || method === 'DELETE')) {
+      const [printerId, camera] = path.split('/').slice(-2).map(decodeURIComponent);
+      const status = method === 'PUT' ? ('on' as const) : ('off' as const);
+      cameras = {
+        ...cameras,
+        rows: cameras.rows.map((row) =>
+          row.printerId === printerId && row.camera === camera
+            ? { ...row, status, failure: null }
+            : row,
+        ),
+      };
+      return method === 'PUT' ? { status: 200, body: cameras.rows[0] } : { status: 204 };
+    }
+    if (path.includes('/farm-webcams/') && method === 'DELETE') {
+      const uid = path.split('/').at(-1);
+      cameras = { ...cameras, leftovers: cameras.leftovers.filter((one) => one.uid !== uid) };
       return { status: 204 };
     }
     if (path.endsWith('/light-candidates')) {
@@ -390,5 +451,85 @@ describe('the Lights tab of the farm settings', () => {
         body: undefined,
       }),
     );
+  });
+
+  describe('cameras in other apps', () => {
+    it('lists every camera by printer with its status, and turns the off ones on together', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=lights', fetch);
+      const user = userEvent.setup();
+      const whiskers = await screen.findByRole('list', { name: 'Whiskers' });
+      const rows = within(whiskers).getAllByRole('listitem');
+      expect(rows[0]).toHaveTextContent('Whiskers · Cam');
+      expect(rows[0]).toHaveTextContent('On');
+      expect(
+        within(rows[0] as HTMLElement).getByRole('button', { name: 'Turn off Whiskers · Cam' }),
+      ).toBeInTheDocument();
+      expect(rows[1]).toHaveTextContent('Not MJPEG, cannot be relayed');
+      expect(within(rows[1] as HTMLElement).queryByRole('button')).toBeNull();
+      const tiger = screen.getByRole('list', { name: 'Tiger' });
+      expect(tiger).toHaveTextContent('Could not write to the printer');
+      expect(tiger).toHaveTextContent('Moonraker refused the entry');
+      expect(tiger).toHaveTextContent('Old farm entry, does not work');
+
+      await user.click(screen.getByRole('button', { name: 'Turn on for all' }));
+      await waitFor(() =>
+        expect(screen.getByRole('list', { name: 'Socks' })).toHaveTextContent('On'),
+      );
+      expect(fetch.calls.some((call) => call.path === '/api/camera-feeds/turn-on-all')).toBe(true);
+      expect(screen.getByRole('button', { name: 'Turn on for all' })).toBeDisabled();
+    });
+
+    it('turns one camera off', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=lights', fetch);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Turn off Whiskers · Cam' }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Turn on Whiskers · Cam' })).toBeInTheDocument(),
+      );
+      expect(
+        fetch.calls.some(
+          (call) =>
+            call.method === 'DELETE' && call.path === `/api/camera-feeds/${WHISKERS.id}/Cam`,
+        ),
+      ).toBe(true);
+    });
+
+    it('sends to General for the public address and turns nothing on without it', async () => {
+      renderAt('/settings?tab=lights', serve({ feeds: { ...FEEDS, publicUrlSet: false } }));
+      expect(await screen.findByText(/Set the farm's public address first/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'General' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Turn on Socks · Cam' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Turn on for all' })).toBeDisabled();
+    });
+
+    it('removes an old farm entry after asking', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=lights', fetch);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Remove Cam (farm) from Tiger' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Remove entry' }));
+      await waitFor(() =>
+        expect(screen.getByRole('list', { name: 'Tiger' })).not.toHaveTextContent('Old farm entry'),
+      );
+      expect(
+        fetch.calls.some(
+          (call) =>
+            call.method === 'DELETE' &&
+            call.path === `/api/printers/${TIGER.id}/farm-webcams/old-1`,
+        ),
+      ).toBe(true);
+    });
+
+    it('says when no printer lists a camera', async () => {
+      renderAt(
+        '/settings?tab=lights',
+        serve({ feeds: { rows: [], leftovers: [], publicUrlSet: true } }),
+      );
+      expect(await screen.findByText('No printer lists a camera.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Turn on for all' })).toBeNull();
+    });
   });
 });

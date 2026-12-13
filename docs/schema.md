@@ -49,6 +49,17 @@ erDiagram
     text recipe
     text argument
   }
+  camera_feeds {
+    uuid id PK
+    uuid printer_id FK
+    text camera
+    text key
+    text state
+    text uid
+    text failure
+    uuid created_by FK
+    timestamptz created_at
+  }
   channel_bots {
     text channel PK
     text username
@@ -996,6 +1007,8 @@ erDiagram
   products ||--o{ bom_lines : "product_id"
   stored_files ||--o{ built_files : "sha256"
   stored_files ||--o{ built_files : "source_sha256"
+  users |o--o{ camera_feeds : "created_by"
+  printers ||--o{ camera_feeds : "printer_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
   locations |o--o{ channel_messages : "location_id"
@@ -1236,6 +1249,30 @@ How the bytes of a stored file with backend `built` are made when it is read (12
 - `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete cascade)
 - `source_sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - Check: `CHECK ((sha256 <> source_sha256))`
+
+## camera_feeds
+
+A camera that Fluidd, Mobileraker and other apps watch through the farm, by a key in the URL, with the light on while they do.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Feed id. |
+| `printer_id` | `uuid` | no |  | The printer of the camera; the feed goes with it. |
+| `camera` | `text` | no |  | The camera's name on the printer. |
+| `key` | `text` | yes |  | The key in the URLs of the stream and the picture; it lets its holder watch this camera and nothing else. Null once the feed was turned off and waits for its entry to be removed. |
+| `state` | `text` | no |  | `pending_write`: the entry waits for the printer to be written; `written`: the entry is on the printer; `pending_remove`: turned off, the entry waits for the printer to be removed. |
+| `uid` | `text` | yes |  | The printer software's id of the webcam entry the farm wrote; null before it was written. |
+| `failure` | `text` | yes |  | Why the last write to the printer failed; null when it worked. |
+| `created_by` | `uuid` | yes |  | Who turned the feed on; null for a person since deleted. |
+| `created_at` | `timestamp with time zone` | no |  | When the feed was turned on. |
+
+- Primary key: `id`
+- Unique: `key`
+- Unique: `printer_id`, `camera`
+- `created_by` → [`users`](#users)`.id` (on delete set null)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK (((key IS NULL) = (state = 'pending_remove'::text)))`
+- Check: `CHECK ((state = ANY (ARRAY['pending_write'::text, 'written'::text, 'pending_remove'::text])))`
 
 ## channel_bots
 
@@ -2742,7 +2779,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -3175,4 +3212,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

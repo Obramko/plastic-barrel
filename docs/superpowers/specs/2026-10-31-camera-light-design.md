@@ -120,7 +120,8 @@ Changing the mode needs `lights.control` (section 8).
 ## 6. Printers that control their own light
 
 Some printers switch their own light: the firmware of some printers turns it on when a print starts and off at
-the end (OpenNeptune does). The manager never changes a printer's configuration, so it cannot silence that.
+the end (OpenNeptune does). The manager never changes a printer's configuration (ADR 0023 allows one exception: the farm's own webcam
+entries), so it cannot silence that.
 Instead a setting says who is in charge of the light, per printer, per model and per profile, with three values:
 
 | Value | Meaning |

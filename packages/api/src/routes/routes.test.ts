@@ -29,6 +29,10 @@ const PUBLIC = new Set([
   // A restore replaces the farm's users and sign-ins, so the page that sent the archive reads how it
   // went without one; it answers only the state and its time (backup and restore design, 6.4).
   'GET /api/backup/restore/outcome',
+  // Fluidd, Mobileraker and other apps watch a camera by the key in the URL, which is the permission
+  // (cameras in other apps spec, section 3).
+  'GET /api/camera-feeds/:key/stream',
+  'GET /api/camera-feeds/:key/snapshot',
 ]);
 
 /**

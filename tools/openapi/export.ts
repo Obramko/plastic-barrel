@@ -94,6 +94,7 @@ const app = await buildApp({
     sharedLights: async () => [],
     modes: async () => [],
   } as never,
+  cameraFeeds: unused,
   files: unused,
   // No session is opened while the schema is read, so the folder is never made.
   uploadSessionsDir: '/nonexistent',

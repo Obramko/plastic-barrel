@@ -4491,6 +4491,10 @@ msgstr "Звідки"
 msgid "Camera"
 msgstr "Камера"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Camera is gone"
+msgstr "Камери більше немає"
+
 #: src/features/settings/CameraAccessField.tsx
 msgid "Camera pictures"
 msgstr "Зображення з камер"
@@ -4501,6 +4505,10 @@ msgstr "Зображення з камер"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
 msgstr "Камери"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Cameras in other apps"
+msgstr "Камери в інших програмах"
 
 #: src/features/settings/LightFields.tsx
 msgid "Cameras it lights"
@@ -5769,6 +5777,10 @@ msgstr "Не вдалося завантажити сітку столу."
 msgid "Could not load the calendar."
 msgstr "Не вдалося завантажити календар."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Could not load the cameras."
+msgstr "Не вдалося завантажити камери."
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Could not load the changes of the mode."
 msgstr "Не вдалося завантажити зміни режиму."
@@ -6122,6 +6134,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/GoogleChatSettings.tsx
@@ -6197,6 +6210,10 @@ msgstr "Не вдалося вимкнути світло"
 #: src/features/printer/warningText.ts
 msgid "Could not switch the light off: {subject}"
 msgstr "Не вдалося вимкнути світло: {subject}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Could not write to the printer"
+msgstr "Не вдалося записати на принтер"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "Count {printer}, {when}"
@@ -7946,6 +7963,10 @@ msgstr "Фіксована температура (°C)"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Floor"
 msgstr "Підлога"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Fluidd, Mobileraker and other apps can show these cameras through the farm. The light stays on while one of them shows the camera."
+msgstr "Fluidd, Mobileraker та інші програми можуть показувати ці камери через ферму. Світло горить, поки одна з них показує камеру."
 
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/production/PlateBrowser.tsx
@@ -10346,6 +10367,10 @@ msgstr "Завантаження гвинтів столу…"
 msgid "Loading the calendar…"
 msgstr "Завантажуємо календар…"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Loading the cameras…"
+msgstr "Завантажуємо камери…"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Loading the changes of the mode…"
 msgstr "Завантажуємо зміни режиму…"
@@ -12334,6 +12359,10 @@ msgstr "Жоден принтер ще не має профілю цієї пл�
 msgid "No printer has this plate’s profile."
 msgstr "Жоден принтер не має профілю цієї плити."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "No printer lists a camera."
+msgstr "Жоден принтер не має камери."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 msgstr "Моделей принтерів ще немає. Імпортуйте їх із бази принтерів Orca Slicer або додайте вручну."
@@ -12802,6 +12831,10 @@ msgstr "Не наживо, дані можуть бути застарілими
 #: src/features/settings/system/HealthSection.tsx
 msgid "Not measured yet"
 msgstr "Ще не виміряно"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Not MJPEG, cannot be relayed"
+msgstr "Не MJPEG, ферма не може її передавати"
 
 #: src/features/queues/RowLine.tsx
 msgid "not more than <0>{cap}</0>"
@@ -13280,6 +13313,7 @@ msgstr "вимкнено"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -13358,6 +13392,10 @@ msgstr "офлайн"
 msgid "Offline"
 msgstr "Не на зв’язку"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Old farm entry, does not work"
+msgstr "Старий запис ферми, не працює"
+
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Older decisions"
 msgstr "Давніші рішення"
@@ -13379,6 +13417,7 @@ msgstr "увімкнено"
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/GoogleSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
@@ -15786,6 +15825,7 @@ msgstr "Нагадувати про принтер, залишений вруч�
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
+#: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
@@ -15801,6 +15841,18 @@ msgstr "Видаляти"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Remove {0}"
 msgstr "Прибрати {0}"
+
+#. placeholder {0}: leftover.name
+#. placeholder {1}: leftover.printerName
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove {0} from {1}"
+msgstr "Прибрати {0} з {1}"
+
+#. placeholder {0}: removing?.name ?? ''
+#. placeholder {1}: removing?.printerName ?? ''
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove {0} from {1}?"
+msgstr "Прибрати {0} з {1}?"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove {dayName} stretch {number}"
@@ -15835,6 +15887,10 @@ msgstr "Прибрати колір {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Вилучити колір {name}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Remove entry"
+msgstr "Прибрати запис"
 
 #: src/features/queues/RowLine.tsx
 msgid "Remove from the queue"
@@ -15932,6 +15988,10 @@ msgstr "Прибрати варіант"
 msgid "Remove this row?"
 msgstr "Прибрати цей рядок?"
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Removed on the printer"
+msgstr "Прибрано на принтері"
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Removed within the hour"
 msgstr "Видалиться протягом години"
@@ -15943,6 +16003,10 @@ msgstr "Вилучено:"
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Removes {name} and its history. This cannot be undone."
 msgstr "Буде видалено {name} та його історію. Цю дію не можна скасувати."
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Removing when the printer is back"
+msgstr "Буде прибрано, коли принтер повернеться"
 
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
@@ -17002,9 +17066,17 @@ msgstr "Поставлено на принтері"
 msgid "Set one here for a source that feeds only this place."
 msgstr "Задайте тут джерело, яке живить лише це місце."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "Set the farm's public address first, in <0>General</0>."
+msgstr "Спершу вкажіть публічну адресу ферми в розділі <0>Загальне</0>."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Set the farm’s public address first: these addresses are made from it. It is on the <0>General tab, under Public address</0>."
 msgstr "Спершу задайте публічну адресу ферми: ці адреси складаються з неї. Вона на <0>вкладці «Загальне», у полі «Публічна адреса»</0>."
+
+#: src/app/api.ts
+msgid "Set the farm's public address first."
+msgstr "Спершу вкажіть публічну адресу ферми."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
@@ -19686,6 +19758,10 @@ msgstr "Принтер не підтвердив перезапуск. Перш 
 msgid "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 msgstr "Принтер не підтвердив зупинку. Можливо, він ще працює: вимкніть його вручну."
 
+#: src/features/settings/CameraFeeds.tsx
+msgid "The printer did not remove the entry."
+msgstr "Принтер не прибрав запис."
+
 #: src/features/settings/LightFields.tsx
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
@@ -19815,6 +19891,10 @@ msgstr "Принтер не на зв’язку, тож звідси він н�
 msgid "The printer is offline."
 msgstr "Принтер не на звʼязку."
 
+#: src/app/api.ts
+msgid "The printer is offline. Try again when it is back."
+msgstr "Принтер не в мережі. Спробуйте, коли він повернеться."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
@@ -19881,6 +19961,10 @@ msgstr "Спершу принтер потребує перевірки. Поз�
 #: src/app/api.ts
 msgid "The printer no longer has this camera. Reload the page."
 msgstr "У принтера більше немає цієї камери. Оновіть сторінку."
+
+#: src/app/api.ts
+msgid "The printer no longer has this entry. Reload the page."
+msgstr "На принтері вже немає цього запису. Оновіть сторінку."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer no longer has this file."
@@ -19986,6 +20070,10 @@ msgstr "Макроси принтера"
 #: src/app/api.ts
 msgid "The printer's plate is not cleared yet."
 msgstr "Плиту принтера ще не знято."
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "The printer's webcam list loses this entry. It does not work with this farm."
+msgstr "Запис зникне зі списку камер принтера. З цією фермою він однаково не працює."
 
 #: src/features/models/LightsBlock.tsx
 msgid "The printers that get this light from here will no longer have it."
@@ -20196,6 +20284,7 @@ msgid "The server could not be reached."
 msgstr "Не вдалося зв’язатися із сервером."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
 
@@ -20904,6 +20993,10 @@ msgstr "Цей браузер не може зв’язатися з камер�
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
 msgstr "Цей браузер не знає часового поясу {unknown}."
+
+#: src/app/api.ts
+msgid "This camera does not stream MJPEG, so the farm cannot relay it."
+msgstr "Ця камера не віддає MJPEG, тож ферма не може її передавати."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This cannot be undone."
@@ -21645,8 +21738,13 @@ msgid "Turn auto starts on?"
 msgstr "Увімкнути автозапуск?"
 
 #: src/features/printing/StrayHeat.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "Turn off"
 msgstr "Вимкнути"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn off {label}"
+msgstr "Вимкнути {label}"
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Turn off the heaters of {name}?"
@@ -21658,8 +21756,17 @@ msgid "Turn off what this farm does not use. A switched-off feature leaves the m
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
 
 #: src/features/farm/SchedulerSwitch.tsx
+#: src/features/settings/CameraFeeds.tsx
 msgid "Turn on"
 msgstr "Увімкнути"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn on {label}"
+msgstr "Увімкнути {label}"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Turn on for all"
+msgstr "Увімкнути для всіх"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Turn over with NOT"
@@ -22346,6 +22453,10 @@ msgstr "Чекає на Google"
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
+
+#: src/features/settings/CameraFeeds.tsx
+msgid "Waiting for the printer"
+msgstr "Чекає на принтер"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"

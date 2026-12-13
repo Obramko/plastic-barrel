@@ -11,6 +11,7 @@ import { BUILTIN_ROLES, createFarmHooks, FarmRuntime, systemClock } from '@plast
 import {
   AccountRepository,
   BedMeasurementRepository,
+  CameraFeedRepository,
   CatalogInputRepository,
   ChannelMessageRepository,
   ChannelRepository,
@@ -285,6 +286,7 @@ const app = await buildApp({
   spoolHistory,
   farmActions,
   lights: new LightRepository(db),
+  cameraFeeds: new CameraFeedRepository(db),
   allowPublicLightAddresses: config.allowPublicLightAddresses,
   printBlocks: new PrintBlockRepository(db),
   shiftEndQuestions: new ShiftEndQuestionRepository(db),

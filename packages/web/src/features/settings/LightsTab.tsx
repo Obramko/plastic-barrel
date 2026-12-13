@@ -22,6 +22,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { CameraFeeds } from './CameraFeeds.tsx';
 import { LightFields } from './LightFields.tsx';
 import { LightSettingsFields } from './LightSettingsFields.tsx';
 import {
@@ -467,6 +468,7 @@ export function LightsTab({ farm }: { farm: FarmSettings }) {
         <LightDefaultsForm farm={farm} />
       </Section>
       <SharedLights follows={farmFollows(farm)} />
+      <CameraFeeds />
     </>
   );
 }
