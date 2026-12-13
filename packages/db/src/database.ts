@@ -1054,6 +1054,18 @@ export interface PrintBlocksTable {
   lifted_by: string | null;
 }
 
+export interface CameraFeedsTable {
+  id: Generated<string>;
+  printer_id: string;
+  camera: string;
+  key: string | null;
+  state: string;
+  uid: string | null;
+  failure: string | null;
+  created_by: string | null;
+  created_at: Date;
+}
+
 export interface LightDescriptorsTable {
   id: Generated<string>;
   model_id: string | null;
@@ -1097,6 +1109,7 @@ export interface LightModesTable {
 export interface Database {
   printers: PrintersTable;
   light_descriptors: LightDescriptorsTable;
+  camera_feeds: CameraFeedsTable;
   shared_lights: SharedLightsTable;
   shared_light_printers: SharedLightPrintersTable;
   light_modes: LightModesTable;
