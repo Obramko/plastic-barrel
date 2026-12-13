@@ -5,6 +5,7 @@ import {
   capabilitiesFrom,
   configFilesFrom,
   diskFrom,
+  farmWebcamsFrom,
   historyFrom,
   hostFrom,
   hostInfoFrom,
@@ -1004,5 +1005,42 @@ describe('screwsTiltResultsFrom', () => {
         },
       }),
     ).toEqual([{ id: 'screw1', z: 2.36, sign: 'CW', adjust: '00:00', base: true }]);
+  });
+});
+
+describe("the farm's own webcam entries", () => {
+  const direct = {
+    name: 'Cam',
+    uid: 'u1',
+    service: 'mjpegstreamer',
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+  };
+  const farm = {
+    name: 'Cam (farm)',
+    uid: 'u2',
+    service: 'mjpegstreamer',
+    stream_url: 'https://farm.catfarm.example/api/camera-feeds/k/stream',
+    snapshot_url: 'https://farm.catfarm.example/api/camera-feeds/k/snapshot',
+  };
+  const snapshotOnly = {
+    name: 'Toolhead (farm)',
+    service: 'mjpegstreamer',
+    stream_url: '/webcam2/?action=stream',
+    snapshot_url: 'http://10.0.0.5:18080/api/camera-feeds/j/snapshot',
+  };
+  const answer = { webcams: [direct, farm, snapshotOnly] };
+
+  it('leaves them out of the cameras, so the farm never relays itself', () => {
+    const cameras = camerasFrom(answer, 'http://mittens.local');
+    expect(cameras.map((camera) => camera.name)).toEqual(['Cam']);
+    expect(cameras[0]?.uid).toBe('u1');
+  });
+
+  it('lists them apart with their uid, name and key', () => {
+    expect(farmWebcamsFrom(answer)).toEqual([
+      { uid: 'u2', name: 'Cam (farm)', key: 'k' },
+      { uid: null, name: 'Toolhead (farm)', key: 'j' },
+    ]);
   });
 });

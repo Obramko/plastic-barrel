@@ -2331,10 +2331,12 @@ describe('FarmRuntime', () => {
         aspectRatio: 16 / 9,
       },
     ];
-    adapters.get('a')?.emit({ type: 'cameras', cameras });
+    adapters.get('a')?.emit({ type: 'cameras', cameras, farmWebcams: [] });
     await farm.whenIdle();
     expect(farm.view('a')?.cameras).toEqual(cameras);
-    adapters.get('a')?.emit({ type: 'cameras', cameras: structuredClone(cameras) });
+    adapters
+      .get('a')
+      ?.emit({ type: 'cameras', cameras: structuredClone(cameras), farmWebcams: [] });
     await farm.whenIdle();
     expect(published).toHaveLength(1);
   });

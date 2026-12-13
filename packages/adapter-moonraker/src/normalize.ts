@@ -7,6 +7,7 @@ import type {
   ConnectionState,
   DriverFault,
   DriverReading,
+  FarmWebcam,
   FilamentSensorReading,
   GcodeEntry,
   GcodeFolderFile,
@@ -32,7 +33,7 @@ import type {
   TemperatureSeries,
   ThrottleFlag,
 } from '@plastic-barrel/core';
-import { RUNOUT_MACRO, SCREW_THREADS } from '@plastic-barrel/core';
+import { feedKeyOf, RUNOUT_MACRO, SCREW_THREADS } from '@plastic-barrel/core';
 
 /** Klipper printer objects as Moonraker reports them: object name → field → value. */
 export type ObjectState = Record<string, Record<string, unknown>>;
@@ -959,11 +960,13 @@ export function camerasFrom(answer: unknown, baseUrl: string): Camera[] {
   const cameras: Camera[] = [];
   for (const webcam of webcams.map(fields)) {
     const name = text(webcam.name);
-    if (name === null) continue;
+    if (name === null || farmKey(webcam) !== null) continue;
+    const uid = text(webcam.uid);
     const service = text(webcam.service);
     const rotation = webcam.rotation;
     cameras.push({
       name,
+      ...(uid === null ? {} : { uid }),
       enabled: webcam.enabled !== false,
       service,
       streamFormat: MJPEG_SERVICES.has(service ?? 'mjpegstreamer') ? 'mjpeg' : 'other',
@@ -976,6 +979,28 @@ export function camerasFrom(answer: unknown, baseUrl: string): Camera[] {
     });
   }
   return cameras;
+}
+
+/** The key of a webcam entry the farm wrote, by its stream or snapshot URL; null for any other. */
+function farmKey(webcam: Record<string, unknown>): string | null {
+  return feedKeyOf(text(webcam.stream_url)) ?? feedKeyOf(text(webcam.snapshot_url));
+}
+
+/**
+ * The farm's own entries of a `server.webcams.list` answer or a `notify_webcams_changed`
+ * notification: those whose stream or snapshot URL is one of the farm's camera feeds.
+ */
+export function farmWebcamsFrom(answer: unknown): FarmWebcam[] {
+  const webcams = fields(answer).webcams;
+  if (!Array.isArray(webcams)) return [];
+  const found: FarmWebcam[] = [];
+  for (const webcam of webcams.map(fields)) {
+    const name = text(webcam.name);
+    const key = farmKey(webcam);
+    if (name === null || key === null) continue;
+    found.push({ uid: text(webcam.uid), name, key });
+  }
+  return found;
 }
 
 /**

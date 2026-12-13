@@ -62,6 +62,7 @@ import {
   configFilesFrom,
   diskFrom,
   driverStepper,
+  farmWebcamsFrom,
   filamentIdFrom,
   filamentSensorName,
   gcodeEntriesFrom,
@@ -406,6 +407,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #system: SystemFacts = systemFrom(null);
   #stats: ProcStats = procStatsFrom(null);
   #disk: HostInfo['disk'] = null;
+  /** The uids of the webcam entries the farm wrote, as last read; the guard lets only these be changed. */
+  #farmWebcamUids: ReadonlySet<string> = new Set();
   #hostname: string | null = null;
   #klipperVersion: string | null = null;
   #moonrakerVersion: string | null = null;
@@ -1931,7 +1934,20 @@ class MoonrakerAdapter implements PrinterAdapter {
       return;
     }
     if (rpc !== this.#rpc || this.#stopped) return;
-    this.#emit({ type: 'cameras', cameras: camerasFrom(answer, this.#config.baseUrl) });
+    this.#webcamsRead(answer);
+  }
+
+  /** Sends the cameras of a webcam list and the farm's own entries in it, which it keeps for the guard. */
+  #webcamsRead(answer: unknown): void {
+    const farmWebcams = farmWebcamsFrom(answer);
+    this.#farmWebcamUids = new Set(
+      farmWebcams.flatMap((webcam) => (webcam.uid === null ? [] : [webcam.uid])),
+    );
+    this.#emit({
+      type: 'cameras',
+      cameras: camerasFrom(answer, this.#config.baseUrl),
+      farmWebcams,
+    });
   }
 
   async #refreshDisk(): Promise<void> {
@@ -2110,7 +2126,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         break;
       }
       case 'notify_webcams_changed':
-        this.#emit({ type: 'cameras', cameras: camerasFrom(params[0], this.#config.baseUrl) });
+        this.#webcamsRead(params[0]);
         break;
       case 'notify_active_spool_set':
         this.#refreshSpool();

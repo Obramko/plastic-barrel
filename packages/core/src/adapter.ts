@@ -1,6 +1,6 @@
 import type { BedPoint } from './bed.ts';
 import type { BedMeshReading } from './bed-level.ts';
-import type { Camera } from './camera.ts';
+import type { Camera, FarmWebcam } from './camera.ts';
 import type { MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
@@ -39,8 +39,12 @@ export type AdapterEvent =
   | { type: 'snapshot'; snapshot: PrinterSnapshot }
   | { type: 'console'; line: string }
   | { type: 'capabilities'; capabilities: ReadonlySet<Capability> }
-  /** Every camera the printer lists, sent after a connection and whenever the list changes. */
-  | { type: 'cameras'; cameras: Camera[] }
+  /**
+   * Every camera the printer lists, sent after a connection and whenever the list changes. The
+   * entries the farm wrote itself (cameras in other apps spec, section 7) come apart, as
+   * `farmWebcams`, and never as cameras.
+   */
+  | { type: 'cameras'; cameras: Camera[]; farmWebcams: FarmWebcam[] }
   /**
    * Recent temperatures the printer kept itself, one value every `intervalS` seconds, the last one
    * taken now. Sent after a connection so the history has no hole where the manager was away.
