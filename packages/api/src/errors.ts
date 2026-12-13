@@ -96,6 +96,11 @@ export const ERROR_CODES = [
   'power_source_not_found',
   'camera_not_found',
   'camera_unreachable',
+  // Cameras in other apps
+  'not_mjpeg',
+  'public_url_missing',
+  'webcam_not_found',
+  'printer_offline',
   'lease_not_found',
   'light_not_found',
   'light_address_refused',

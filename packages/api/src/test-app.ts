@@ -15,6 +15,7 @@ import {
 import {
   AccountRepository,
   BedMeasurementRepository,
+  CameraFeedRepository,
   CatalogInputRepository,
   ChannelMessageRepository,
   ChannelRepository,
@@ -412,6 +413,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     spoolHistory,
     farmActions,
     lights,
+    cameraFeeds: new CameraFeedRepository(database.db),
     lightSchedule,
     onDistributions: (distributions, files) => {
       running = { distributions, files };

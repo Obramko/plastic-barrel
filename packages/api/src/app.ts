@@ -31,6 +31,7 @@ import {
 import {
   type AccountRepository,
   type BedMeasurementRepository,
+  type CameraFeedRepository,
   type CatalogInputRepository,
   type ChannelMessageRepository,
   type ChannelRepository,
@@ -89,6 +90,7 @@ import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
 import { BedMeasureRuns } from './bed-measure.ts';
+import { feedLight, startCameraFeeds } from './camera-feeds.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource } from './catalog-input.ts';
@@ -151,6 +153,7 @@ import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
 import { backupRoutes } from './routes/backup.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
+import { cameraFeedRoutes } from './routes/camera-feeds.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { cameraRoutes } from './routes/cameras.ts';
 import { catalogRoutes } from './routes/catalog.ts';
@@ -410,6 +413,8 @@ export interface AppDeps {
   configBackupCheckMs?: number;
   /** Lights on models, profiles and printers, shared lights and manual modes (camera light spec). */
   lights: LightRepository;
+  /** The cameras other apps watch through the farm (cameras in other apps spec). */
+  cameraFeeds: CameraFeedRepository;
   /** The timers lights and print starts run on; the real ones by default, a fake one in tests. */
   /** Told the running services, for tests that reach them. */
   onDistributions?: (service: PrinterDistributions, files: PrinterFileService) => void;
@@ -1240,6 +1245,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());
   cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy });
+  const cameraFeeds = startCameraFeeds({
+    store: deps.cameraFeeds,
+    farm: deps.farm,
+    hooks: deps.hooks,
+    clock: deps.clock,
+    settings,
+    onError: (error) => app.log.warn({ err: error }, 'Could not keep a camera feed on its printer'),
+  });
+  cameraFeedRoutes(app, {
+    feeds: cameraFeeds,
+    farm: deps.farm,
+    proxy: cameraProxy,
+    light: feedLight(lights),
+  });
   deps.onLights?.(lights);
   lightRoutes(app, {
     lights,
