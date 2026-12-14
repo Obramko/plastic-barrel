@@ -24,6 +24,7 @@ class SilentSocket {
 }
 
 const viewer = me({ permissions: ['notifications.view', 'printers.view'] });
+const manager = me({ permissions: ['notifications.view', 'printers.view', 'printers.manage'] });
 
 const biscuit = archivedPrinter({
   id: BISCUIT_ID,
@@ -56,22 +57,30 @@ describe('the archive', () => {
     activateLocale('en');
   });
 
-  it('shows an Archive (N) link on the farm page that leads to the archive', async () => {
-    renderAt(serveArchive(viewer, { archive: [archivedPrinter(), biscuit, pumpkin] }), '/');
+  it('shows an Archive (N) link on Edit farm that leads to the archive', async () => {
+    renderAt(
+      serveArchive(manager, { archive: [archivedPrinter(), biscuit, pumpkin] }),
+      '/farm/edit',
+    );
     const user = userEvent.setup();
-    // The shell and the farm page load on demand; the first test of the file also compiles them.
-    expect(
-      await screen.findByText('1 printer, 1 online', {}, { timeout: 10_000 }),
-    ).toBeInTheDocument();
-    const link = await screen.findByRole('link', { name: 'Archive (3)' });
+    // The shell and the page load on demand; the first test of the file also compiles them.
+    const link = await screen.findByRole('link', { name: 'Archive (3)' }, { timeout: 10_000 });
     await user.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Archive' })).toBeInTheDocument();
+    // The way back leads where the archive was opened from.
+    expect(screen.getByRole('link', { name: 'Edit farm' })).toHaveAttribute('href', '/farm/edit');
   });
 
-  it('the Archive (N) filter is hidden when nothing is archived', async () => {
-    const fetch = serveArchive(viewer, { archive: [] });
-    renderAt(fetch, '/');
+  it('the farm page has no Archive link: the archive is part of setting up the farm', async () => {
+    renderAt(serveArchive(manager, { archive: [archivedPrinter(), biscuit, pumpkin] }), '/');
     expect(await screen.findByText('1 printer, 1 online')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Archive/ })).toBeNull();
+  });
+
+  it('the Archive (N) link is hidden when nothing is archived', async () => {
+    const fetch = serveArchive(manager, { archive: [] });
+    renderAt(fetch, '/farm/edit');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit farm' })).toBeInTheDocument();
     await waitFor(() =>
       expect(fetch.calls.some((call) => call.path === '/api/archive/printers')).toBe(true),
     );
@@ -79,9 +88,9 @@ describe('the archive', () => {
   });
 
   it('hides the link when the archive list cannot be read', async () => {
-    const fetch = serveArchive(viewer, { listStatus: 500 });
-    renderAt(fetch, '/');
-    expect(await screen.findByText('1 printer, 1 online')).toBeInTheDocument();
+    const fetch = serveArchive(manager, { listStatus: 500 });
+    renderAt(fetch, '/farm/edit');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit farm' })).toBeInTheDocument();
     await waitFor(() =>
       expect(fetch.calls.some((call) => call.path === '/api/archive/printers')).toBe(true),
     );

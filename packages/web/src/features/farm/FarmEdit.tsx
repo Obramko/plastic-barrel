@@ -24,6 +24,8 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ArchiveLink } from '../archive/ArchiveLink.tsx';
+import { archivePrintersQuery } from '../archive/queries.ts';
 import { AddPrinterDialog } from './AddPrinterDialog.tsx';
 import { type Placement, useFarmChanges } from './farmChanges.ts';
 import { MoveDialog } from './MoveDialog.tsx';
@@ -311,6 +313,8 @@ export function FarmEdit() {
   const api = useApi();
   const printersList = useQuery({ ...printersQuery(api), enabled: canManage });
   const placesList = useQuery({ ...placesQuery(api), enabled: canManage });
+  // A list that cannot be read is the same as an empty one here: there is no link to show.
+  const archived = useQuery({ ...archivePrintersQuery(api), enabled: canManage }).data?.length ?? 0;
   const changes = useFarmChanges();
   const [adding, setAdding] = useState(false);
   const [placeDialog, setPlaceDialog] = useState<PlaceDialogTarget | null>(null);
@@ -378,10 +382,13 @@ export function FarmEdit() {
       <PageHeader
         title={t`Edit farm`}
         actions={
-          <Button onPress={() => setAdding(true)}>
-            <Add size={16} aria-hidden="true" />
-            <Trans>Add printer</Trans>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {archived > 0 && <ArchiveLink count={archived} />}
+            <Button onPress={() => setAdding(true)}>
+              <Add size={16} aria-hidden="true" />
+              <Trans>Add printer</Trans>
+            </Button>
+          </div>
         }
       />
       {failed && (
