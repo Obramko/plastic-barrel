@@ -142,7 +142,8 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
           target={runTarget(run)}
           className="relative before:absolute before:-inset-y-3 before:inset-x-0 before:content-['']"
         >
-          <span className="text-text">{printTitle}</span>
+          {/* A file name has no spaces: without a break inside it, it widens the page on a phone. */}
+          <span className="text-text wrap-anywhere">{printTitle}</span>
         </TargetLink>
       )}
       {printer.place !== null && (

@@ -306,6 +306,19 @@ describe('printer page', () => {
     }
   });
 
+  it('breaks a long print name under the printer name, so it wraps on a phone', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    const name = 'cat-wand-handle_feather-clip_left_and_right_x12_v03';
+    const run = printRun({ plate: { id: 'p', name, versionNumber: 1 } });
+    renderPrinter(serve(operator, base, [], { openRuns: [run] }));
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    const header = title.closest('header') as HTMLElement;
+    const link = await within(header).findByRole('link', { name });
+    // A name with no spaces is one word: without a break inside it, it widens the page.
+    expect(within(link).getByText(name)).toHaveClass('wrap-anywhere');
+  });
+
   it('shows the thumbnail the slicer drew beside the current print', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     base.snapshot.job.thumbnail = { modifiedS: 1794700000 };
