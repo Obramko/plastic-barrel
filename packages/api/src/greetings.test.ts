@@ -5,6 +5,7 @@ import {
   afterBreak,
   emptySince,
   greetingHead,
+  greetingSentAt,
   raisedWhileEmpty,
   stillGreeting,
   stretchAt,
@@ -138,6 +139,19 @@ describe('the greeting (notifications design 5.8)', () => {
     expect(
       stillGreeting([message('planned', '08:00', '08:01'), message('time_to_go', '10:45')], farm),
     ).toBe(false);
+  });
+
+  it('the head follows the message that holds the greeting, or now while none does', () => {
+    expect(greetingSentAt([], farm)).toBeNull();
+    expect(greetingSentAt([message('planned', '14:00')], farm)).toEqual(at('14:00'));
+    expect(greetingSentAt([message('planned', '11:50'), notice('12:41')], farm)).toEqual(
+      at('11:50'),
+    );
+    // The call that took the planned greeting's place holds it now.
+    expect(
+      greetingSentAt([message('planned', '11:50', '12:10'), message('time_to_go', '12:10')], farm),
+    ).toEqual(at('12:10'));
+    expect(greetingSentAt([notice('08:41')], farm)).toBeNull();
   });
 
   it('the location is empty since the last stretch there ended', () => {

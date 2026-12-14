@@ -38,6 +38,7 @@ import {
   emptySince,
   type Greeting,
   greetingHead,
+  greetingSentAt,
   raisedWhileEmpty,
   stillGreeting,
   stretchAt,
@@ -544,7 +545,10 @@ export async function visitMessages(
             : deps.farm.hold() === null && hearsOfPlanned
               ? (content.plan.next?.shouldGoAt ?? null)
               : null;
-        if (planned !== null || greeting !== null) {
+        // A greeting with nothing after it is not sent: with no visit and nothing that went to
+        // nobody, the person hears nothing, and the greeting waits for a message that carries
+        // something (no-empty-greeting spec).
+        if (planned !== null || (greeting !== null && greeting.whileNobody.length > 0)) {
           out.push({
             ...base,
             callId: null,
@@ -674,7 +678,10 @@ class GreetingReader {
       stretch.from,
     );
     return {
-      head: greetingHead(stretch.from, zoneOf(location, this.#farmZone)),
+      head: greetingHead(
+        greetingSentAt(since, location.id) ?? this.#now,
+        zoneOf(location, this.#farmZone),
+      ),
       whileNobody,
       nothingHappened: others.length === 0 && whileNobody.length === 0 && !happened,
     };

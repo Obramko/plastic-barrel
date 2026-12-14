@@ -95,6 +95,20 @@ export function stillGreeting(messages: readonly ChannelMessage[], locationId: s
   );
 }
 
+/**
+ * When the message that holds the stretch's greeting went out: the first message, or the call that
+ * took a planned greeting's place. Null while no message holds it, so the greeting's head follows
+ * the time its message goes out (no-empty-greeting spec).
+ */
+export function greetingSentAt(
+  messages: readonly ChannelMessage[],
+  locationId: string,
+): Date | null {
+  const [first, second] = messages;
+  if (first === undefined || !stillGreeting(messages, locationId)) return null;
+  return current(first, locationId) ? first.sentAt : (second as ChannelMessage).sentAt;
+}
+
 /** How far back "while nobody was here" looks when no stretch at the location ended before. */
 export const EMPTY_LOOKBACK_MS = 7 * 24 * 3_600_000;
 
