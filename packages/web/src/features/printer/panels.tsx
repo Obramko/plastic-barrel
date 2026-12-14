@@ -195,7 +195,9 @@ export function PlateClearPanel({ printer, canOperate }: NeedsCheckPanelProps) {
 /** M1 has no camera API: one quiet line keeps its place on the page (owner's note). */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    // `min-w-0` lets a fact in a wrapping row narrow below its longest word, so a long file name
+    // wraps on a phone instead of widening the page.
+    <div className="flex min-w-0 flex-col gap-0.5">
       <span className="font-medium text-meta text-muted">{label}</span>
       {children}
     </div>

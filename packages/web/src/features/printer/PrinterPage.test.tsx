@@ -295,6 +295,17 @@ describe('printer page', () => {
     expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('lets the facts of the print narrow, so a long file name wraps on a phone', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    renderPrinter(serve(operator, base));
+
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    // A fact in a wrapping row is as wide as its longest word unless it may shrink below it.
+    for (const label of ['File', 'State', 'Print time']) {
+      expect(within(print).getByText(label).parentElement).toHaveClass('min-w-0');
+    }
+  });
+
   it('shows the thumbnail the slicer drew beside the current print', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     base.snapshot.job.thumbnail = { modifiedS: 1794700000 };
