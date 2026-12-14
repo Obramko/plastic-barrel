@@ -136,7 +136,7 @@ export function useNavItems(me: Me): {
   const { t } = useLingui();
   const blocks = usePrintBlocksFeature();
   const main: NavItem[] = [
-    { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
+    { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId'] },
   ];
   const [farm] = main;
   // The count reads the printer list, so only people who may see printers get it.
@@ -226,7 +226,7 @@ export function useNavItems(me: Me): {
   withSub(
     setup,
     can(me, 'printers.manage')
-      ? { to: '/farm/edit', label: t`Printers and places`, icon: Grid }
+      ? { to: '/farm/edit', label: t`Printers and places`, icon: Grid, alsoOn: ['/archive'] }
       : null,
     printerPages,
   );

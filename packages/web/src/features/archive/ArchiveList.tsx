@@ -27,7 +27,14 @@ export function ArchiveList() {
   const canView = me != null && can(me, 'printers.view');
   const list = useQuery({ ...archivePrintersQuery(api), enabled: canView });
 
-  const back = (
+  // The archive opens from Edit farm; whoever may not change the farm goes back to the farm page.
+  const canManage = me != null && can(me, 'printers.manage');
+  const back = canManage ? (
+    <Link to="/farm/edit" className={BACK_LINK}>
+      <ArrowLeft size={16} aria-hidden="true" />
+      <Trans>Edit farm</Trans>
+    </Link>
+  ) : (
     <Link to="/" className={BACK_LINK}>
       <ArrowLeft size={16} aria-hidden="true" />
       <Trans>Farm</Trans>

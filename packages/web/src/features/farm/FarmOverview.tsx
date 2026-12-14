@@ -24,8 +24,6 @@ import { useSettings } from '../../app/settings.ts';
 import { useWatchPrinters } from '../../app/watch.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
-import { ArchiveLink } from '../archive/ArchiveLink.tsx';
-import { archivePrintersQuery } from '../archive/queries.ts';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { attentionList } from './attention.ts';
@@ -153,8 +151,6 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
   const api = useApi();
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
   const places = useQuery({ ...placesQuery(api), enabled: canView });
-  // A list that cannot be read is the same as an empty one here: there is no link to show.
-  const archived = useQuery({ ...archivePrintersQuery(api), enabled: canView }).data?.length ?? 0;
   const now = useNow();
   const openRuns = useOpenRuns();
   const atChange = new Set(
@@ -200,7 +196,7 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
           // The scheduler switch first: a row of its own on a phone (scheduler switch spec 5.2).
           <div className="flex w-full flex-wrap items-start gap-2 desk:w-auto">
             <SchedulerSwitch />
-            {(all.length > 0 || canManage || canHold || archived > 0) && (
+            {(all.length > 0 || canManage || canHold) && (
               <div className="flex flex-wrap items-center gap-2">
                 {all.length > 0 && (
                   <Link to="/walk" search={live} className={buttonClass('plain', 'md')}>
@@ -208,7 +204,6 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
                     {t({ context: 'walk-through button', message: 'Walk-through' })}
                   </Link>
                 )}
-                {archived > 0 && <ArchiveLink count={archived} />}
                 {(canManage || canHold) && <FarmMenu canManage={canManage} canHold={canHold} />}
               </div>
             )}

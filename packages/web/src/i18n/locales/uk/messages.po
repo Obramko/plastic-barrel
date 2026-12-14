@@ -6958,6 +6958,7 @@ msgstr "Змінити {label}"
 msgid "Edit {name}"
 msgstr "Змінити {name}"
 
+#: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/FarmOverview.tsx
 msgid "Edit farm"
