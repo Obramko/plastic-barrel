@@ -50,8 +50,11 @@ afterEach(async () => {
   }
   // A test that failed while Klipper was away must not leave the next tests without it.
   if (farm.t.farm.view(luna)?.snapshot.klippy !== 'ready') {
+    // The dispatcher notes Klipper's return when the farm publishes it, after the view shows it;
+    // moving the clock before that would leave its hold to the tests that follow.
+    const back = farm.published(luna, (view) => view.snapshot.klippy === 'ready');
     sim.setKlippy('ready');
-    await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
+    await back;
     // Klipper is back from a start: the farm holds its heat until it settles.
     farm.t.clock.advance(KLIPPER_SETTLE_MS);
   }
@@ -173,8 +176,11 @@ describe('MoonrakerDispatcher', () => {
     expect(settled).toBe(false);
     await farm.t.lightSchedule.advance(60_000);
     await rejected;
+    // The dispatcher notes Klipper's return when the farm publishes it, after the view shows it;
+    // moving the clock before that would leave its hold to the tests that follow.
+    const back = farm.published(luna, (view) => view.snapshot.klippy === 'ready');
     sim.setKlippy('ready');
-    await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
+    await back;
     // Klipper is back from a start: the farm holds its heat until it settles.
     farm.t.clock.advance(KLIPPER_SETTLE_MS);
   });
