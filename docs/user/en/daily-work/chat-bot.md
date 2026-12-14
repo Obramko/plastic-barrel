@@ -257,6 +257,12 @@ it says "Nothing happened while nobody was here." When someone else was already 
 the next visit alone. After a break, such as lunch, you are
 not greeted again. Google Chat cannot send it without a sound, so there it rings.
 
+A greeting with nothing after it is not sent. When no visit is planned and nothing went to nobody, as
+on a farm whose queues are done, your shift begins without a message. The greeting then goes with
+the first message of your shift that has something in it, such as the planned visit once someone
+starts a print, and it says the part of the day that message goes out in: "Good afternoon" at 14:00,
+even if your shift began at 08:00. A farm that stands still for days sends no messages at all.
+
 ### The farewell
 
 When the farm needs nothing more from you that day, the bot says goodbye. It goes by what you did,

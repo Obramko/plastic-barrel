@@ -232,8 +232,13 @@ Visit at 08:40: Luna, Ginger
   "Until 22:00, noted.", then the block and the next visit. **[owner]**
 - A stretch announced ahead, such as "coming" or "drop by", is greeted when it begins, as a scheduled
   one. A stretch after a break (scheduler design 4.1b) gets no greeting. **[default]**
-- The head follows the location's local time when the stretch began: "Good morning" before 12:00,
-  "Good afternoon" until 18:00, "Good evening" after. **[default]**
+- The head follows the location's local time when the greeting's message goes out: "Good morning"
+  before 12:00, "Good afternoon" until 18:00, "Good evening" after. **[owner, 2026-12-14]** It was the
+  time the stretch began.
+- A planned greeting with nothing after it, no visit and no block, is not sent, also when it would say
+  "Nothing happened while nobody was here". The greeting then waits for the first visit message of the
+  stretch that carries something. A farm that stands still sends nothing. **[owner, 2026-12-14]**
+  See `2026-12-14-no-empty-greeting-design.md`.
 - A Google Chat direct message cannot be silent, so the greeting rings there; it comes once per stretch.
   **[default]**
 
@@ -439,8 +444,8 @@ messages a person gets in a day, and how long after a call a visit begins.
 - 5.5: the "no need to go" message rings only for those already called.
 - 5.8: only the first message of a stretch greets, whatever it is; the greeting's line "Nothing happened"
   only after an empty location where nothing went to nobody; the greeting stays on its message, moves
-  to the call and never comes back once taken away; it is always a new message; a stretch after a break is not greeted; the head by the local time
-  the stretch began; the greeting rings in Google Chat.
+  to the call and never comes back once taken away; it is always a new message; a stretch after a break is not greeted; the greeting rings in Google
+  Chat.
 - 5.8: only work during the stretch counts for the farewell, none while a call is live; what it names,
   without spools for now; without a sound; private chats only; later work edits it; the apology only on
   the first message after a farewell.
