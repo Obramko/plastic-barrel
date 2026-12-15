@@ -119,6 +119,14 @@ services:
       TELEGRAM_API_ROOT: ${TELEGRAM_API_ROOT:-}
     depends_on:
       app: { condition: service_healthy }
+    # Unhealthy when the bot has not polled Telegram, or the farm has not answered it, for two minutes.
+    # Docker only reports it: nothing restarts an unhealthy container by itself.
+    healthcheck:
+      test: ["CMD", "node", "packages/channel-kit/src/health-check.ts", "telegram"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # The Google Chat bot (docs/user/en/getting-started/google.md). Google sends its events to
   # {public address}/ext/google-chat/events, which nginx passes on to this service.
@@ -136,6 +144,13 @@ services:
       PB_GOOGLE_CHAT_PORT: 8090
     depends_on:
       app: { condition: service_healthy }
+    # Unhealthy when the farm stops answering the bot for two minutes; Docker only reports it.
+    healthcheck:
+      test: ["CMD", "node", "packages/channel-kit/src/health-check.ts", "google-chat"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
 volumes:
   db:

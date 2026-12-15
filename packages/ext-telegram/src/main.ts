@@ -1,12 +1,15 @@
 import {
   Apologies,
   announceBot,
+  beatOnFarmAnswers,
   DispatcherMessages,
   detailsRunOf,
   EventsClient,
   Farewells,
   farmPublicUrl,
   farmStartsNextOf,
+  Heartbeat,
+  healthFile,
   isDanger,
   latestNotificationsOf,
   Notifier,
@@ -28,6 +31,7 @@ import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { DayReplies, LeftOut } from './day-replies.ts';
 import { DayThreads, isHead } from './day-thread.ts';
+import { pollingBeats } from './heartbeat.ts';
 import { LinkCache } from './links.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
@@ -83,6 +87,14 @@ process.on('uncaughtException', (error) => {
 });
 
 const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
+// The container's healthcheck reads this: the bot keeps polling Telegram and the farm answers it.
+const heartbeat = new Heartbeat({
+  file: healthFile('telegram'),
+  signals: ['telegram', 'farm'],
+  clock: systemClock,
+  onError: (error) => log('could not write the heartbeat', error),
+});
+beatOnFarmAnswers(client, heartbeat);
 // Links in messages go to the farm's public address as the server reports it when the bot starts.
 const webUrl = await farmPublicUrl(client).catch((error: unknown) => {
   log('could not read the farm’s public address; messages go without links', error);
@@ -201,6 +213,7 @@ const visits = new VisitMessages({
     if (!(error instanceof LeftOut)) log('could not keep a visit message', error);
   },
 });
+bot.api.config.use(pollingBeats(heartbeat));
 // The goodbye when the farm needs nothing more from a person that day (notifications design 5.8).
 const farewells = new Farewells({
   apologies,

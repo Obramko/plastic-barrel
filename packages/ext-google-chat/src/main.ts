@@ -4,12 +4,15 @@
  */
 import {
   Apologies,
+  beatOnFarmAnswers,
   ChannelRecord,
   DispatcherMessages,
   detailsRunOf,
   EventsClient,
   Farewells,
   farmStartsNextOf,
+  Heartbeat,
+  healthFile,
   inQuietStretch,
   isDanger,
   LinkCache,
@@ -96,6 +99,16 @@ process.on('uncaughtException', (error) => {
 });
 
 const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
+// The container's healthcheck reads this: the farm keeps answering the bot.
+beatOnFarmAnswers(
+  client,
+  new Heartbeat({
+    file: healthFile('google-chat'),
+    signals: ['farm'],
+    clock: systemClock,
+    onError: (error) => log('could not write the heartbeat', error),
+  }),
+);
 const address = new EventAddress(client, SETTINGS_TTL_MS);
 const links = new LinkCache(client, LINKS_TTL_MS, CHANNEL);
 const chat = new ChatApi({
