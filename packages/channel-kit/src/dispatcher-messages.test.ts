@@ -171,6 +171,7 @@ describe('DispatcherMessages', () => {
       state: null,
       locationId: 'farm',
       printerIds: ['Mittens', 'Socks', 'Tiger'],
+      notificationIds: [],
       sentAt: '2026-11-25T20:05:00.000Z',
       removedAt: null,
     } as unknown as RecordedMessage;
@@ -194,6 +195,7 @@ describe('DispatcherMessages', () => {
       state: null,
       locationId: 'farm',
       printerIds: ['Mittens', 'Socks'],
+      notificationIds: [],
       sentAt: '2026-11-25T20:35:00.000Z',
       removedAt: null,
     } as unknown as RecordedMessage;
@@ -213,5 +215,65 @@ describe('DispatcherMessages', () => {
     expect(edits).toEqual([
       { ref: 78, text: 'Free and waiting for a print: Mittens, Socks. Cleared by bob at 20:30' },
     ]);
+  });
+
+  it('after a restart leaves the notifications that share the dispatcher shelf alone', async () => {
+    // "Mittens went offline" went to the dispatcher at 20:10, about the same printer and after the
+    // clear: it is the notifier's message, not one about free printers.
+    const notice = {
+      id: 'm3',
+      address: '501',
+      ref: '79',
+      shelf: 'dispatcher',
+      state: null,
+      locationId: 'farm',
+      printerIds: ['Mittens'],
+      notificationIds: ['offline-1'],
+      sentAt: '2026-11-25T20:10:00.000Z',
+      removedAt: null,
+    } as unknown as RecordedMessage;
+    const { messages, sent, edits, poll } = setup({
+      record: { editable: async () => [notice], sent: () => {}, edited: () => {} } as never,
+    });
+    await messages.restore();
+    await poll([item({ done: true, printers: [started('Mittens')] })]);
+    await poll([item({ key: 'clear-2', clearedAt: '2026-11-25T20:05:00.000Z' })]);
+    expect(edits).toEqual([]);
+    expect(sent.map((message) => message.ref)).toEqual([101]);
+  });
+
+  it('after a restart a group that is done takes one message back, not another one each poll', async () => {
+    const kept = (id: string, ref: string, sentAt: string) =>
+      ({
+        id,
+        address: '501',
+        ref,
+        shelf: 'dispatcher',
+        state: null,
+        locationId: 'farm',
+        printerIds: ['Mittens', 'Socks', 'Tiger'],
+        notificationIds: [],
+        sentAt,
+        removedAt: null,
+      }) as unknown as RecordedMessage;
+    const { messages, edits, poll } = setup({
+      record: {
+        editable: async () => [
+          kept('m4', '80', '2026-11-25T20:05:00.000Z'),
+          kept('m5', '81', '2026-11-25T20:06:00.000Z'),
+        ],
+        sent: () => {},
+        edited: () => {},
+      } as never,
+    });
+    await messages.restore();
+    const done = item({
+      done: true,
+      printers: [started('Mittens'), started('Socks'), started('Tiger')],
+    });
+    await poll([done]);
+    await poll([done]);
+    await poll([done]);
+    expect(edits.map((edit) => edit.ref)).toEqual([80]);
   });
 });
