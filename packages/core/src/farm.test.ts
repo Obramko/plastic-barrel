@@ -6990,6 +6990,22 @@ describe('the farm’s Spoolman check', () => {
     ).toHaveLength(1);
   });
 
+  it('a printer whose Moonraker was pointed at the farm’s Spoolman passes when it connects again', async () => {
+    const { farm, adapters } = await connect(['a'], other);
+    expect(mismatch(farm.view('a'))).toHaveLength(1);
+    // Someone fixed the printer's `[spoolman]` section and restarted Moonraker.
+    const adapter = fakeAdapter(adapters, 'a');
+    for (const spool of FARM_SPOOLS) adapter.spoolIdentities.set(spool.id, same(spool));
+    adapter.push(emptySnapshot('unreachable'));
+    adapter.push(online());
+    adapter.emit({ type: 'spool', spool: activeSpool });
+    adapter.emit({ type: 'capabilities', capabilities: new Set(['spoolman'] as const) });
+    await farm.whenIdle();
+    expect(farm.spoolmanChecks()).toEqual([{ printerId: 'a', check: 'same' }]);
+    expect(mismatch(farm.view('a'))).toEqual([]);
+    expect(farm.view('a')?.spool).toMatchObject({ filamentId: '3' });
+  });
+
   it('a printer that cannot be asked changes nothing', async () => {
     const { farm, adapters } = await connect(['a'], other);
     const adapter = adapters.get('a');

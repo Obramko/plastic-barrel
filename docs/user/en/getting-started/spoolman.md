@@ -52,8 +52,9 @@ You need the `settings.manage` permission; admins have it.
 
 The same tab lists **Printers and this Spoolman**. A printer marked **Same** reports this Spoolman, and its
 spools are known by filament. **Uses another Spoolman** means its Moonraker points elsewhere: fix the
-printer's `[spoolman]` section. **No Spoolman** means the printer reports none and uses a filament entered
-by hand.
+printer's `[spoolman]` section and restart Moonraker. The manager checks the printer again when it
+reconnects, and the mark and its warning go. **No Spoolman** means the printer reports none and uses a
+filament entered by hand.
 
 Under **Empty spools**, tick **Archive an empty spool when it is replaced** if the manager should archive
 spools at 0 g in Spoolman when they leave a printer.
