@@ -3177,11 +3177,12 @@ export class FarmRuntime {
           this.#observeSnapshot?.(entry.printer.id, event.snapshot);
           await this.#onSnapshot(entry, event.snapshot);
         } else if (event.type === 'capabilities') {
-          const hadSpoolman = entry.capabilities.includes('spoolman');
           entry.capabilities = [...event.capabilities].sort();
           entry.bed.capabilitiesKnown = true;
           await this.#publish(entry);
-          if (!hadSpoolman && entry.capabilities.includes('spoolman')) {
+          // The adapter reports capabilities each time the printer connects, so a printer whose
+          // `[spoolman]` section was fixed and Moonraker restarted is checked again (M2a R2a).
+          if (entry.capabilities.includes('spoolman')) {
             // Not awaited: asking the printer's Spoolman must not hold up its other events.
             entry.spoolmanChecking = this.checkSpoolman(entry.printer.id).catch((error: unknown) =>
               this.#hookError(error, 'spoolman-check'),
