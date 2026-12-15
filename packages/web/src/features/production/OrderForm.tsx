@@ -1,3 +1,4 @@
+import { Add } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -23,6 +24,7 @@ import {
   ruleBody,
   ruleProblem,
 } from './ColourRuleEditor.tsx';
+import { NameDialog } from './NameDialog.tsx';
 import {
   customersQuery,
   filamentProfilesQuery,
@@ -36,6 +38,7 @@ import {
   type Product,
   partsQuery,
   productsQuery,
+  putCustomer,
 } from './queries.ts';
 
 const NO_CUSTOMER = 'none';
@@ -125,6 +128,9 @@ function OrderFormView({
   const queryClient = useQueryClient();
   const me = useMe().data;
   const manage = me != null && can(me, 'orders.manage');
+  // Adding a customer is a catalog change, so it needs the catalog permission the customers panel checks.
+  const addCustomers = me != null && can(me, 'catalog.manage');
+  const [addingCustomer, setAddingCustomer] = useState(false);
   const customers = useQuery(customersQuery(api));
   const named = useQuery(namedColoursQuery(api));
   const profiles = useQuery(filamentProfilesQuery(api));
@@ -388,23 +394,31 @@ function OrderFormView({
               isRequired
               errorMessage={tried && name.trim() === '' ? t`Give the order a name.` : null}
             />
-            <Select
-              label={t`Customer`}
-              layout="stacked"
-              options={[
-                { id: NO_CUSTOMER, label: t`No customer` },
-                ...(customers.data ?? [])
-                  .filter((customer) => !customer.archived || customer.id === chosenCustomer)
-                  .map((customer) => ({ id: customer.id, label: customer.name })),
-              ]}
-              value={chosenCustomer ?? NO_CUSTOMER}
-              onChange={setCustomerId}
-              description={
-                customerId === null && productCustomer !== null && kind === 'product'
-                  ? t`Taken from the product.`
-                  : undefined
-              }
-            />
+            <div className="flex flex-col gap-3">
+              <Select
+                label={t`Customer`}
+                layout="stacked"
+                options={[
+                  { id: NO_CUSTOMER, label: t`No customer` },
+                  ...(customers.data ?? [])
+                    .filter((customer) => !customer.archived || customer.id === chosenCustomer)
+                    .map((customer) => ({ id: customer.id, label: customer.name })),
+                ]}
+                value={chosenCustomer ?? NO_CUSTOMER}
+                onChange={setCustomerId}
+                description={
+                  customerId === null && productCustomer !== null && kind === 'product'
+                    ? t`Taken from the product.`
+                    : undefined
+                }
+              />
+              {addCustomers && (
+                <Button className="self-start" onPress={() => setAddingCustomer(true)}>
+                  <Add size={16} aria-hidden="true" />
+                  <Trans>Add customer</Trans>
+                </Button>
+              )}
+            </div>
             <TextField
               label={t`Deadline`}
               type="date"
@@ -413,6 +427,24 @@ function OrderFormView({
               description={t`Optional.`}
             />
           </div>
+          <NameDialog
+            title={t`Add customer`}
+            isOpen={addingCustomer}
+            onClose={() => setAddingCustomer(false)}
+            label={t`Name`}
+            submitLabel={t`Add customer`}
+            onSubmit={async (customerName) => {
+              const { data, error: refused } = await api.POST('/api/customers', {
+                body: { name: customerName },
+              });
+              if (data === undefined) {
+                return errorMessage(refused) ?? t`The customer was not added.`;
+              }
+              putCustomer(queryClient, data);
+              setCustomerId(data.id);
+              return null;
+            }}
+          />
         </Section>
         <Section title={t`Spare parts against rejects`}>
           <p className="m-0 max-w-prose text-muted">
