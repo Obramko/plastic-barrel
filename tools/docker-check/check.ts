@@ -249,6 +249,24 @@ async function botsHaveAHealthcheck(): Promise<void> {
   }
 }
 
+/**
+ * The app's healthcheck starts a fresh node every 10 s. `fetch` loads undici first, which took 4.4 to
+ * 5.6 s of its 5 s under QEMU on arm64, and the app turned unhealthy while it answered in 100 ms;
+ * `node:http` took 1.8 to 2.4 s there.
+ */
+async function appHealthcheckIsLight(): Promise<void> {
+  const { stdout } = compose(['config', '--format', 'json']);
+  const { services } = JSON.parse(stdout) as {
+    services: Record<string, { healthcheck?: { test?: string[]; timeout?: string } }>;
+  };
+  const test = (services.app?.healthcheck?.test ?? []).join(' ');
+  expect(
+    test.includes('node:http') && !test.includes('fetch('),
+    'the app healthcheck to ask with node:http, not fetch',
+    test,
+  );
+}
+
 async function stackStarts(): Promise<void> {
   composeOk(['up', '-d', '--build', ...WAIT]);
 }
@@ -515,6 +533,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['no service mounts a file from the host', noServiceMountsAHostFile],
   ['every service limits its logs', logsHaveALimit],
   ['the bots have a healthcheck', botsHaveAHealthcheck],
+  ['the app healthcheck is light', appHealthcheckIsLight],
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],
   ['web app is served', webAppIsServed],
