@@ -473,6 +473,25 @@ describe('printing from a printer’s page', () => {
     expect(await screen.findByText('calibration-cube.gcode')).toBeInTheDocument();
   });
 
+  // A button keeps its text on one line, so a name with no spaces would widen the page on a phone.
+  it('wraps the printer name in Files on Luna', async () => {
+    open();
+    const files = await screen.findByRole('button', { name: /Files on Luna/ });
+    const label = within(files).getByText(/Files on Luna/);
+    expect(label).toHaveClass('whitespace-normal', 'wrap-anywhere');
+  });
+
+  it('wraps a file name the search finds', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.type(await screen.findByRole('searchbox'), 'cube');
+    const file = await screen.findByRole('button', { name: 'calibration-cube.gcode' });
+    expect(within(file).getByText('calibration-cube.gcode')).toHaveClass(
+      'whitespace-normal',
+      'wrap-anywhere',
+    );
+  });
+
   it('Print once opens the dialog without Where the parts go and sends the path', async () => {
     const user = userEvent.setup();
     const { fetch } = open();

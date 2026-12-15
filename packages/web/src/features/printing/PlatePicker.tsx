@@ -579,9 +579,10 @@ export function PlatePicker({
                 <Button
                   variant="quiet"
                   onPress={() => setFilesOpen(true)}
-                  className="mono w-full justify-start break-all text-left"
+                  className="mono w-full justify-start text-left"
                 >
-                  {file.name}
+                  {/* A button keeps its text on one line: a file name has no spaces to break at. */}
+                  <span className="min-w-0 whitespace-normal wrap-anywhere">{file.name}</span>
                 </Button>
               </li>
             ))}
@@ -866,9 +867,16 @@ export function PlatePicker({
           className={`flex items-center gap-2 ${inline ? '' : '-mx-4 desk:-mx-6 sticky bottom-0 z-10 border-rule border-t bg-surface px-4 pt-3 desk:px-6'}`}
         >
           {!filesOpen && (
-            <Button variant="plain" onPress={() => setFilesOpen(true)}>
-              <Folder size={16} aria-hidden="true" />
-              <Trans>Files on {printerName}</Trans>
+            <Button
+              variant="plain"
+              onPress={() => setFilesOpen(true)}
+              className="min-w-0 text-left"
+            >
+              <Folder size={16} aria-hidden="true" className="shrink-0" />
+              {/* A long printer name wraps instead of widening the page on a phone. */}
+              <span className="min-w-0 whitespace-normal wrap-anywhere">
+                <Trans>Files on {printerName}</Trans>
+              </span>
             </Button>
           )}
           <span className="grow" />
