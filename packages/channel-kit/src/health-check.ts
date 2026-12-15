@@ -4,7 +4,9 @@
  * which signal is late, which `docker inspect` shows.
  */
 import { readFileSync } from 'node:fs';
-import { systemClock } from '@plastic-barrel/core';
+// Only the clock: Docker gives the check 10 s, and loading all of core took longer than that on a
+// slow ARM board.
+import { systemClock } from '@plastic-barrel/core/clock';
 import { healthFile, healthOf } from './health.ts';
 
 const bot = process.argv[2];

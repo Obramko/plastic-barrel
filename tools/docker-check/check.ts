@@ -249,6 +249,24 @@ async function botsHaveAHealthcheck(): Promise<void> {
   }
 }
 
+/**
+ * The app's healthcheck starts a fresh node every 10 s. `fetch` loads undici first, which took 4.4 to
+ * 5.6 s of its 5 s under QEMU on arm64, and the app turned unhealthy while it answered in 100 ms;
+ * `node:http` took 1.8 to 2.4 s there.
+ */
+async function appHealthcheckIsLight(): Promise<void> {
+  const { stdout } = compose(['config', '--format', 'json']);
+  const { services } = JSON.parse(stdout) as {
+    services: Record<string, { healthcheck?: { test?: string[]; timeout?: string } }>;
+  };
+  const test = (services.app?.healthcheck?.test ?? []).join(' ');
+  expect(
+    test.includes('node:http') && !test.includes('fetch('),
+    'the app healthcheck to ask with node:http, not fetch',
+    test,
+  );
+}
+
 async function stackStarts(): Promise<void> {
   composeOk(['up', '-d', '--build', ...WAIT]);
 }
@@ -399,7 +417,11 @@ function eventStreamUpgrades(): Promise<void> {
   });
 }
 
-/** `fetch` still holds connections to the old nginx, and each one fails once when it is reused. */
+/**
+ * `fetch` still holds connections that nginx closed, and each one fails once when it is reused.
+ * `compose` blocks the event loop, so `fetch` learns of a close only after it. A compose step that
+ * runs longer than nginx's 65 s keep-alive, as on arm64 under emulation, leaves such connections.
+ */
 async function dropDeadConnections(): Promise<void> {
   for (let tries = 0; tries < 5; tries += 1) {
     const healthy = await fetch(`${BASE}/api/health`).then(
@@ -456,6 +478,7 @@ async function nginxFollowsTheApp(): Promise<void> {
   expect(taken.status === 0, 'a container to take the address of app', taken.output);
   try {
     composeOk(['up', '-d', '--no-deps', ...WAIT, 'app']);
+    await dropDeadConnections();
     await healthAnswers();
   } finally {
     spawnSync('docker', ['rm', '-f', name]);
@@ -515,6 +538,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['no service mounts a file from the host', noServiceMountsAHostFile],
   ['every service limits its logs', logsHaveALimit],
   ['the bots have a healthcheck', botsHaveAHealthcheck],
+  ['the app healthcheck is light', appHealthcheckIsLight],
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],
   ['web app is served', webAppIsServed],

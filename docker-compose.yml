@@ -43,18 +43,20 @@ services:
       # clean stop. Without it the old database goes first and every printer needs a check.
       db: { condition: service_healthy, restart: true }
     healthcheck:
-      # The image has no curl.
+      # The image has no curl. node:http, not fetch: loading fetch alone took about 3 s on arm64 under
+      # emulation, and a slow ARM board starts node slowly too.
       test:
         [
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+          "require('node:http').get('http://127.0.0.1:8080/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
         ]
       interval: 10s
-      timeout: 5s
+      timeout: 10s
       retries: 6
-      start_period: 60s
+      # The server took up to two minutes to start on arm64 under emulation.
+      start_period: 180s
 
   db:
     image: postgres:18

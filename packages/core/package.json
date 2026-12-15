@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./clock": "./src/clock.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {
