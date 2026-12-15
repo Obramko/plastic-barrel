@@ -231,6 +231,24 @@ async function logsHaveALimit(): Promise<void> {
   }
 }
 
+/**
+ * Each chat bot has a healthcheck, so `up --wait` and Portainer see a bot that restarts in a loop
+ * or hangs.
+ */
+async function botsHaveAHealthcheck(): Promise<void> {
+  const { stdout } = compose(
+    ['config', '--format', 'json'],
+    ['--profile', 'telegram', '--profile', 'google-chat'],
+  );
+  const { services } = JSON.parse(stdout) as {
+    services: Record<string, { healthcheck?: { test?: string[] } }>;
+  };
+  for (const name of ['telegram', 'google-chat']) {
+    const test = services[name]?.healthcheck?.test ?? [];
+    expect(test.includes(name), `a healthcheck of ${name}`, JSON.stringify(test));
+  }
+}
+
 async function stackStarts(): Promise<void> {
   composeOk(['up', '-d', '--build', ...WAIT]);
 }
@@ -453,6 +471,24 @@ async function sameImageRunsTheBot(): Promise<void> {
   expect(output.includes('TELEGRAM_BOT_TOKEN is not set'), 'the missing token named', output);
 }
 
+/** The image runs the bots' healthcheck, which fails while nothing has beaten yet. */
+async function botHealthcheckRuns(): Promise<void> {
+  const { status, output } = compose(
+    [
+      'run',
+      '--rm',
+      '--no-deps',
+      'telegram',
+      'node',
+      'packages/channel-kit/src/health-check.ts',
+      'telegram',
+    ],
+    ['--profile', 'telegram'],
+  );
+  expect(status === 1, 'the healthcheck to exit with code 1', `${status}: ${output}`);
+  expect(output.includes('no heartbeat yet'), 'the missing heartbeat named', output);
+}
+
 /** The Google Chat bot runs from the same image and names the token it lacks. */
 async function sameImageRunsTheGoogleChatBot(): Promise<void> {
   const { status, output } = compose(
@@ -478,6 +514,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['the image can come from a registry', imageCanComeFromARegistry],
   ['no service mounts a file from the host', noServiceMountsAHostFile],
   ['every service limits its logs', logsHaveALimit],
+  ['the bots have a healthcheck', botsHaveAHealthcheck],
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],
   ['web app is served', webAppIsServed],
@@ -495,6 +532,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['nginx follows app to a new address', nginxFollowsTheApp],
   ['nginx answers 502 for the Google Chat bot that is off', googleChatPathWaitsForTheBot],
   ['same image starts the telegram bot', sameImageRunsTheBot],
+  ['same image runs the bot healthcheck', botHealthcheckRuns],
   ['same image starts the Google Chat bot', sameImageRunsTheGoogleChatBot],
 ];
 

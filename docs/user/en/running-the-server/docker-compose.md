@@ -23,6 +23,13 @@ The compose project is `plastic-barrel-farm`. Two named volumes hold the data:
 `plastic-barrel-farm_db` for the database and `plastic-barrel-farm_files` for stored files. `docker volume ls`
 shows them.
 
+Every service except `cloudflared` has a healthcheck, and `docker compose ps` shows its state. A bot turns
+`unhealthy` when it has gone about two minutes without polling Telegram or without an answer from the
+farm: it hangs, Telegram no longer takes its token, it cannot reach `app`, or `app` refuses its API
+token. The Google Chat bot checks only the farm. Docker reports an unhealthy container but does not
+restart it: run `docker compose restart telegram`, and `docker compose logs telegram` says what went
+wrong.
+
 ## Images and versions
 
 The stack runs two images that every release publishes:

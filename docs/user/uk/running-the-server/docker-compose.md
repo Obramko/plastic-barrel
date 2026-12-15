@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: a0cd96e414735a20ba27c3b2bda60985e044eacb
+translates: 243c3913e0f8b8eccb4c17fd91ff1120667948ca
 ---
 
 # Ферма в Docker Compose
@@ -23,6 +23,13 @@ Compose v2.
 Проєкт Compose називається `plastic-barrel-farm`. Дані лежать у двох іменованих томах:
 `plastic-barrel-farm_db` для бази даних і `plastic-barrel-farm_files` для збережених файлів. Їх показує
 `docker volume ls`.
+
+Кожна служба, крім `cloudflared`, має перевірку стану (healthcheck), і `docker compose ps` показує її
+результат. Бот стає `unhealthy`, коли близько двох хвилин не опитував Telegram або не отримував відповіді
+від ферми: він завис, Telegram більше не приймає його токен, бот не може достукатися до `app` або `app` не
+приймає його токен API. Бот Google Chat перевіряє лише ферму. Docker позначає такий контейнер, але не
+перезапускає його: виконайте `docker compose restart telegram`, а `docker compose logs telegram` покаже,
+що пішло не так.
 
 ## Образи й версії
 
