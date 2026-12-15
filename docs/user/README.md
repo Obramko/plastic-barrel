@@ -45,23 +45,25 @@ For the people who work with the printers.
    the calendar.
 3. [Clear a plate](en/daily-work/clear-plates.md): rejects, a repeat, several printers at once.
 4. [Check a printer](en/daily-work/checks.md): why a printer needs a check and what to look at.
-5. [Lay out the queues](en/daily-work/queues.md): queues, rows, conditions, and putting an order or a
+5. [Orders and customers](en/daily-work/orders.md): make an order, its customer and deadline, and add
+   a customer from the order form.
+6. [Lay out the queues](en/daily-work/queues.md): queues, rows, conditions, and putting an order or a
    plate into a queue.
-6. [Let the farm start prints](en/daily-work/scheduler.md): the scheduler switch, how it picks a plate,
+7. [Let the farm start prints](en/daily-work/scheduler.md): the scheduler switch, how it picks a plate,
    the decision log and the time bars.
-7. [Confirm a start](en/daily-work/confirm-starts.md): the starts that wait for a person, and what
+8. [Confirm a start](en/daily-work/confirm-starts.md): the starts that wait for a person, and what
    a start shows before the bed heats.
-8. [Spools and runouts](en/daily-work/spools.md): a new spool, a runout, "Spool replaced?".
-9. [Clearing holds and print blocks](en/daily-work/holds-and-blocks.md): what each stops and what still
+9. [Spools and runouts](en/daily-work/spools.md): a new spool, a runout, "Spool replaced?".
+10. [Clearing holds and print blocks](en/daily-work/holds-and-blocks.md): what each stops and what still
    works.
-10. [Watch the printers' condition](en/daily-work/printer-condition.md): the printer that needs care
+11. [Watch the printers' condition](en/daily-work/printer-condition.md): the printer that needs care
    first.
-11. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
+12. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
    filament, a cold pull and the allowed macros.
-12. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
-13. [Choose what reaches your chats](en/daily-work/notification-settings.md): the shelf table, single
+13. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
+14. [Choose what reaches your chats](en/daily-work/notification-settings.md): the shelf table, single
    kinds, group chats and the farm's defaults.
-14. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+15. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
 
 ## Running the server
 
