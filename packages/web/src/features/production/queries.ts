@@ -1,5 +1,5 @@
 import type { paths } from '@plastic-barrel/sdk';
-import { queryOptions, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useQueryClient } from '@tanstack/react-query';
 import { type Api, ApiError } from '../../app/api.ts';
 
 type Ok<P extends keyof paths, M extends 'get' | 'post'> = paths[P][M] extends {
@@ -76,6 +76,17 @@ export function customersQuery(api: Api) {
     queryKey: CUSTOMERS_KEY,
     queryFn: () => read('GET /api/customers', api.GET('/api/customers')),
   });
+}
+
+/** Puts a customer the server returned into the cached list: a new one at the end, a changed one in place. */
+export function putCustomer(queryClient: QueryClient, next: Customer) {
+  queryClient.setQueryData<Customer[]>(CUSTOMERS_KEY, (list) =>
+    list === undefined
+      ? [next]
+      : list.some((customer) => customer.id === next.id)
+        ? list.map((customer) => (customer.id === next.id ? next : customer))
+        : [...list, next],
+  );
 }
 
 /** Every order with what it needs and has made; the screens filter by state. */

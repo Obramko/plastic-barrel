@@ -3230,6 +3230,7 @@ msgid "Add colour"
 msgstr "Додати колір"
 
 #: src/features/production/CustomersPanel.tsx
+#: src/features/production/OrderForm.tsx
 msgid "Add customer"
 msgstr "Додати замовника"
 
@@ -18749,6 +18750,10 @@ msgstr "Кількість не змінилася."
 #: src/app/api.ts
 msgid "The current password is wrong."
 msgstr "Поточний пароль неправильний."
+
+#: src/features/production/OrderForm.tsx
+msgid "The customer was not added."
+msgstr "Замовника не додано."
 
 #. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/PutIntoQueueDialog.tsx

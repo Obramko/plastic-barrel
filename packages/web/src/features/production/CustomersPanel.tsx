@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { Chip, LoadState } from './bits.tsx';
 import { NameDialog } from './NameDialog.tsx';
-import { CUSTOMERS_KEY, type Customer, customersQuery } from './queries.ts';
+import { type Customer, customersQuery, putCustomer } from './queries.ts';
 
 /**
  * The farm's customers (spec 2.2): a name a product or an order may carry. Adding, renaming and
@@ -27,15 +27,7 @@ export function CustomersPanel() {
   >(null);
   const [error, setError] = useState<string | null>(null);
 
-  function replace(next: Customer) {
-    queryClient.setQueryData<Customer[]>(CUSTOMERS_KEY, (list) =>
-      list === undefined
-        ? [next]
-        : list.some((customer) => customer.id === next.id)
-          ? list.map((customer) => (customer.id === next.id ? next : customer))
-          : [...list, next],
-    );
-  }
+  const replace = (next: Customer) => putCustomer(queryClient, next);
 
   async function setArchived(customer: Customer, archived: boolean) {
     const { data, error: refused } = await api.PATCH('/api/customers/{id}', {

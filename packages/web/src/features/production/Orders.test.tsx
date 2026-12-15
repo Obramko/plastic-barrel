@@ -26,10 +26,16 @@ const SHOP = '00000000-0000-4000-8000-00000000c001';
 const BLACK = '00000000-0000-4000-8000-00000000e001';
 const GREY = '00000000-0000-4000-8000-00000000e002';
 const ORDER = '00000000-0000-4000-8000-00000000f001';
+const CAFE = '00000000-0000-4000-8000-00000000c002';
 
 const manager = me({
   username: 'tabby',
   permissions: ['printers.view', ...PRODUCTION_VIEWS, 'orders.manage'],
+});
+
+const cataloguer = me({
+  username: 'tabby',
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'orders.manage', 'catalog.manage'],
 });
 
 const viewer = me({ username: 'socks', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
@@ -177,6 +183,10 @@ function serve(options: Options = {}) {
     }
     if (path === '/api/parts') return { status: 200, body: parts };
     if (path === '/api/products') return { status: 200, body: products };
+    if (path === '/api/customers' && method === 'POST') {
+      const { name } = body as { name: string };
+      return { status: 201, body: { id: CAFE, name, archived: false } };
+    }
     if (path === '/api/customers') {
       return { status: 200, body: [{ id: SHOP, name: 'Purr Pet Shop', archived: false }] };
     }
@@ -599,5 +609,42 @@ describe('order screens', () => {
     renderAt(`/orders/${ORDER}`, serve({ user: viewer }));
     await screen.findByRole('table', { name: 'Parts' });
     expect(screen.queryByRole('button', { name: 'Correct the parts made' })).toBeNull();
+  });
+
+  it('a person who manages the catalog adds a customer from the order form and it is chosen', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ user: cataloguer });
+    renderAt('/orders/new', fetch);
+    await chooseProduct(user, 'Laser mouse');
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Laser mice for the cat café');
+    await user.click(screen.getByRole('button', { name: 'Add customer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add customer' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Whisker Café');
+    await user.click(within(dialog).getByRole('button', { name: 'Add customer' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The dialog's own form does not submit the order.
+    expect(writes(fetch)).toEqual([
+      { method: 'POST', path: '/api/customers', body: { name: 'Whisker Café' } },
+    ]);
+    expect(screen.getByRole('button', { name: /Customer/ })).toHaveTextContent('Whisker Café');
+
+    const [body, ears] = await blocks();
+    for (const block of [body, ears] as HTMLElement[]) {
+      await user.click(within(block).getByRole('checkbox', { name: 'Any material' }));
+      await user.click(within(block).getByRole('radio', { name: 'Any filament' }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Create order' }));
+    await waitFor(() => expect(writes(fetch)).toHaveLength(2));
+    expect(writes(fetch)[1]).toMatchObject({
+      method: 'POST',
+      path: '/api/orders',
+      body: { name: 'Laser mice for the cat café', customerId: CAFE },
+    });
+  });
+
+  it('a person who cannot manage the catalog sees no way to add a customer in the order form', async () => {
+    renderAt('/orders/new', serve());
+    await screen.findByRole('button', { name: /Customer/ }, { timeout: 5000 });
+    expect(screen.queryByRole('button', { name: 'Add customer' })).toBeNull();
   });
 });
