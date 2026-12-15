@@ -24,11 +24,27 @@ export function visitOutbox(
           ...(ring ? {} : { disable_notification: true }),
         })
       ).message_id,
-    edit: (address, messageId, message, rows) =>
-      api.editMessageText(address, messageId, message, markup(rows)),
+    edit: async (address, messageId, message, rows) => {
+      try {
+        await api.editMessageText(address, messageId, message, markup(rows));
+      } catch (error) {
+        // After a restart the bot does not know what a kept message shows, so an edit may repeat
+        // it; the message already says the right thing.
+        if (!notModified(error)) throw error;
+      }
+    },
     remove: (address, messageId) => api.deleteMessage(address, messageId),
     cannotEdit,
   };
+}
+
+/** The Bot API's answer when an edit would change nothing. */
+const NOT_MODIFIED = /message is not modified/i;
+
+function notModified(error: unknown): boolean {
+  return (
+    error instanceof GrammyError && error.error_code === 400 && NOT_MODIFIED.test(error.description)
+  );
 }
 
 /** Bot API refusals that say a message will never be editable again. */
