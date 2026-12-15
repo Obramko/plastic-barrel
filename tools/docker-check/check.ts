@@ -417,7 +417,11 @@ function eventStreamUpgrades(): Promise<void> {
   });
 }
 
-/** `fetch` still holds connections to the old nginx, and each one fails once when it is reused. */
+/**
+ * `fetch` still holds connections that nginx closed, and each one fails once when it is reused.
+ * `compose` blocks the event loop, so `fetch` learns of a close only after it. A compose step that
+ * runs longer than nginx's 65 s keep-alive, as on arm64 under emulation, leaves such connections.
+ */
 async function dropDeadConnections(): Promise<void> {
   for (let tries = 0; tries < 5; tries += 1) {
     const healthy = await fetch(`${BASE}/api/health`).then(
@@ -474,6 +478,7 @@ async function nginxFollowsTheApp(): Promise<void> {
   expect(taken.status === 0, 'a container to take the address of app', taken.output);
   try {
     composeOk(['up', '-d', '--no-deps', ...WAIT, 'app']);
+    await dropDeadConnections();
     await healthAnswers();
   } finally {
     spawnSync('docker', ['rm', '-f', name]);
