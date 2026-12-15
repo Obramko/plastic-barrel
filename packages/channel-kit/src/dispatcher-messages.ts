@@ -173,11 +173,20 @@ export class DispatcherMessages<Ref extends MessageRef = number> {
     return this.#running;
   }
 
-  /** Takes back the dispatcher messages the record kept, to edit them after a restart. */
+  /**
+   * Takes back the messages about free printers the record kept, to edit them after a restart.
+   * Notifications for the dispatcher (a printer offline, a light left on) share the shelf; they
+   * carry their notifications and stay the notifier's.
+   */
   async restore(): Promise<void> {
     const recorded = (await this.#options.record?.editable()) ?? [];
     this.#restored = recorded
-      .filter((message) => message.shelf === 'dispatcher' && message.removedAt == null)
+      .filter(
+        (message) =>
+          message.shelf === 'dispatcher' &&
+          message.notificationIds.length === 0 &&
+          message.removedAt == null,
+      )
       .map((message) => ({
         address: message.address,
         ref: this.#options.refOf?.(message.ref) ?? (Number(message.ref) as Ref),
@@ -213,9 +222,11 @@ export class DispatcherMessages<Ref extends MessageRef = number> {
     item: DispatcherMessageItem,
     feed: readonly DispatcherMessageItem[],
   ): Promise<void> {
+    // A group told to its end takes no message back: one more each poll would be rewritten.
+    if (this.#finished.has(key)) return;
     let held = this.#held.get(key) ?? this.#adopt(key, item, feed);
     if (held === undefined) {
-      if (item.done || this.#finished.has(key)) return;
+      if (item.done) return;
       if (!item.printers.some((printer) => printer.state === 'free')) return;
       const text = dispatcherMessageText(item);
       const ref = await this.#options.send(item.address, text, [], false);
