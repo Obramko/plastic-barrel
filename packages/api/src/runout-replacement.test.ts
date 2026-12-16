@@ -5,6 +5,7 @@ import {
   type SpoolmanStockSpool,
   type SpoolReplaced,
   type SpoolStretch,
+  spoolLabelFactsOf,
 } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import { RunoutReplacements } from './runout-replacement.ts';
@@ -21,6 +22,7 @@ const spoolmanSpool = (patch: Partial<Spool> = {}): Spool => ({
   remainingG: 0,
   initialG: 1000,
   source: 'spoolman',
+  ...spoolLabelFactsOf({}),
   ...patch,
 });
 

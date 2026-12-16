@@ -185,7 +185,15 @@ describe('a start on several tools', () => {
       save_variables: { variables: { t1__spool_id: thirdId } },
     });
     const answer = await preview();
-    expect(answer.tools[1]).toMatchObject({ from: 'macro', spool: { id: String(thirdId) } });
+    expect(answer.tools[1]).toMatchObject({
+      from: 'macro',
+      spool: {
+        id: String(thirdId),
+        filamentName: 'Plain PLA',
+        vendor: 'Whisker Works',
+        comment: null,
+      },
+    });
   });
 
   it('the preview says what each tool prints and how much it needs', async () => {

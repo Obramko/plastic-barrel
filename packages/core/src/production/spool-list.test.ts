@@ -24,6 +24,7 @@ function row(n: number, overrides: Partial<SpoolRow> = {}): SpoolRow {
       namedColour: colour?.name ?? null,
     },
     remainingG: 1000 - (n % 10) * 50,
+    comment: null,
     state: n % 3 === 0 ? 'new' : 'started',
     link: kind === 0 ? 'linked' : kind === 2 ? 'other_material' : 'not_linked',
     printer: null,

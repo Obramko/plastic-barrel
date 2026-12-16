@@ -110,3 +110,21 @@ export function runoutAdvice(args: {
   const advice = past || idleS > maxIdleS ? 'change_now' : 'leave_it';
   return { advice, idleS, runoutAt: runout };
 }
+
+type LabelFactKey = 'filamentName' | 'vendor' | 'multiColourHexes' | 'multiColourKind' | 'comment';
+
+/** A loaded spool as a printer's view shows it: every label fact present, null where unknown. */
+export type SpoolView = Spool & Required<Pick<Spool, LabelFactKey>>;
+
+/** The label facts of a spool reading, each null where the reading has none (spool label design). */
+export function spoolLabelFactsOf(
+  reading: Pick<Spool, LabelFactKey>,
+): Required<Pick<Spool, LabelFactKey>> {
+  return {
+    filamentName: reading.filamentName ?? null,
+    vendor: reading.vendor ?? null,
+    multiColourHexes: reading.multiColourHexes ?? null,
+    multiColourKind: reading.multiColourKind ?? null,
+    comment: reading.comment ?? null,
+  };
+}

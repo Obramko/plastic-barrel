@@ -25,7 +25,7 @@ import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { CameraAccess } from './settings.ts';
 import type { SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import type { Spool } from './spools.ts';
+import type { Spool, SpoolView } from './spools.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {
@@ -287,7 +287,7 @@ export interface PrinterView {
    * The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament a person
    * entered by hand (I18), which wins; null when neither is known.
    */
-  spool: Spool | null;
+  spool: SpoolView | null;
   /**
    * Filament the farm does not track (untracked filament design 7): what a person said may be
    * loaded, since when tracking is off and when the list was last saved. `spool` is null meanwhile.

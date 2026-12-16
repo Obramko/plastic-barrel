@@ -4630,6 +4630,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -20283,6 +20288,8 @@ export interface paths {
                                         namedColour: string | null;
                                     };
                                     remainingG: number | null;
+                                    /** @description The spool’s comment in Spoolman; null for none. */
+                                    comment: string | null;
                                     /** @description `new` when nothing was used from it. */
                                     state: "new" | "started";
                                     /** @description How its filament stands to the profile: linked, not linked, of another material, or `unknown` when the profile has no links or none was given. */
@@ -20318,6 +20325,8 @@ export interface paths {
                                         namedColour: string | null;
                                     };
                                     remainingG: number | null;
+                                    /** @description The spool’s comment in Spoolman; null for none. */
+                                    comment: string | null;
                                     /** @description `new` when nothing was used from it. */
                                     state: "new" | "started";
                                     /** @description How its filament stands to the profile: linked, not linked, of another material, or `unknown` when the profile has no links or none was given. */
@@ -23089,6 +23098,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -23486,6 +23500,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -23876,6 +23895,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -24289,6 +24313,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -30384,6 +30413,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -31045,6 +31094,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -31610,6 +31679,26 @@ export interface paths {
                         dropInMin?: number | null;
                         /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                         fullSpoolG?: number | null;
+                        /**
+                         * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                         * @enum {string|null}
+                         */
+                        spoolTitle?: "filament" | "colourName" | null;
+                        /**
+                         * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        spoolShowVendor?: "on" | "off" | null;
+                        /**
+                         * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        spoolShowNumber?: "on" | "off" | null;
+                        /**
+                         * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        spoolShowComment?: "on" | "off" | null;
                         /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                         runoutIdleMaxMin?: number | null;
                         /**
@@ -32076,6 +32165,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -32737,6 +32846,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -33465,6 +33594,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -34126,6 +34275,26 @@ export interface paths {
                                 dropInMin: number;
                                 /** @description The weight in grams assumed for a new spool after a swap, when Spoolman does not say. */
                                 fullSpoolG: number;
+                                /**
+                                 * @description What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).
+                                 * @enum {string}
+                                 */
+                                spoolTitle: "filament" | "colourName";
+                                /**
+                                 * @description Whether a spool label shows the filament’s maker: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowVendor: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowNumber: "on" | "off";
+                                /**
+                                 * @description Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                spoolShowComment: "on" | "off";
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
@@ -43923,6 +44092,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         }[];
                     };
@@ -44266,6 +44440,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -44655,6 +44834,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -45077,6 +45261,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -45949,6 +46138,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -46361,6 +46555,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -46722,6 +46921,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -47086,6 +47290,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -47450,6 +47659,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -47812,6 +48026,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         }[];
                     };
@@ -48190,6 +48409,11 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    filamentName: string | null;
+                                    vendor: string | null;
+                                    multiColourHexes: string[] | null;
+                                    multiColourKind: ("coaxial" | "longitudinal") | null;
+                                    comment: string | null;
                                 } | null;
                             }[];
                             repeats: ({
@@ -48787,6 +49011,11 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    filamentName: string | null;
+                                    vendor: string | null;
+                                    multiColourHexes: string[] | null;
+                                    multiColourKind: ("coaxial" | "longitudinal") | null;
+                                    comment: string | null;
                                 } | null;
                             };
                             repeat: ({
@@ -49221,6 +49450,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -49640,6 +49874,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };
@@ -50405,6 +50644,11 @@ export interface paths {
                                 colour: string;
                                 remainingG: number | null;
                                 source: string;
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                             /** @description For a version fed by several tools, the spool of each (M2b spec 6.2): what `spools` of the query names, else what the printer keeps; empty for any other version. A person confirms them in `spools` of the start. */
                             tools: {
@@ -50421,6 +50665,11 @@ export interface paths {
                                     colour: string;
                                     remainingG: number | null;
                                     source: string;
+                                    filamentName: string | null;
+                                    vendor: string | null;
+                                    multiColourHexes: string[] | null;
+                                    multiColourKind: ("coaxial" | "longitudinal") | null;
+                                    comment: string | null;
                                 } | null;
                                 from: ("macro" | "active") | null;
                             }[];
@@ -53820,6 +54069,11 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                filamentName: string | null;
+                                vendor: string | null;
+                                multiColourHexes: string[] | null;
+                                multiColourKind: ("coaxial" | "longitudinal") | null;
+                                comment: string | null;
                             } | null;
                         };
                     };

@@ -12,6 +12,8 @@ export interface SpoolRow {
   id: string;
   filament: SpoolmanFilament & { namedColour: string | null };
   remainingG: number | null;
+  /** The spool's comment in Spoolman; null for none. */
+  comment: string | null;
   /** `new` when nothing was used from it. */
   state: 'new' | 'started';
   link: SpoolLink;

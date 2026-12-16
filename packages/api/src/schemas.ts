@@ -140,6 +140,22 @@ export const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
   Type.Union([schema, Type.Null()]);
 
+/**
+ * What a spool label shows beyond the material and the colour (spool label design), as Spoolman has
+ * it; each null for a filament entered by hand and when Spoolman has none.
+ */
+export const SpoolLabelFields = {
+  filamentName: Nullable(Type.String({ description: 'The filament’s name in Spoolman.' })),
+  vendor: Nullable(Type.String({ description: 'The filament’s maker in Spoolman.' })),
+  multiColourHexes: Nullable(
+    Type.Array(Type.String(), {
+      description: 'A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order.',
+    }),
+  ),
+  multiColourKind: Nullable(Type.Union([Type.Literal('coaxial'), Type.Literal('longitudinal')])),
+  comment: Nullable(Type.String({ description: 'The spool’s comment in Spoolman.' })),
+};
+
 /** The most rows or columns a place has; keeps a typo from producing a huge layout (spec 3.1a). */
 export const MAX_PLACE_SIZE = 20;
 
@@ -1136,6 +1152,7 @@ export const PrinterView = Type.Object({
           Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
         ),
         source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
+        ...SpoolLabelFields,
       },
       {
         description:

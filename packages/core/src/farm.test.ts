@@ -53,6 +53,7 @@ import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
+import { spoolLabelFactsOf } from './spools.ts';
 import { nextVisits } from './visit.ts';
 
 /** An action in the app by nobody known. */
@@ -5598,7 +5599,11 @@ describe('spools', () => {
     const { adapters, farm } = await setup([printer('a')]);
     adapters.get('a')?.emit({ type: 'spool', spool });
     await farm.whenIdle();
-    expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+    expect(farm.view('a')?.spool).toEqual({
+      ...spool,
+      ...spoolLabelFactsOf({}),
+      source: 'spoolman',
+    });
   });
 
   describe('after a restart, before the printer reports its spool', () => {
@@ -5629,10 +5634,18 @@ describe('spools', () => {
       const { adapters, farm, store } = await restart();
       await farm.whenIdle();
       // The printer's read of its spool timed out: it has said nothing yet.
-      expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+      expect(farm.view('a')?.spool).toEqual({
+        ...spool,
+        ...spoolLabelFactsOf({}),
+        source: 'spoolman',
+      });
       adapters.get('a')?.emit({ type: 'spool', spool });
       await farm.whenIdle();
-      expect(farm.view('a')?.spool).toEqual({ ...spool, source: 'spoolman' });
+      expect(farm.view('a')?.spool).toEqual({
+        ...spool,
+        ...spoolLabelFactsOf({}),
+        source: 'spoolman',
+      });
       expect(store.spoolmanSpools.get('a')).toBeUndefined();
     });
 
@@ -5671,6 +5684,7 @@ describe('spools', () => {
       filamentId: null,
       ...filament,
       source: 'manual',
+      ...spoolLabelFactsOf({}),
     });
     expect(store.filaments.get('a')).toEqual(filament);
     await farm.changeFilament('a', null);
