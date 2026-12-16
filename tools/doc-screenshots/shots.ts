@@ -1151,6 +1151,24 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // How the farm shows a spool, with the spool on Luna as its example (spool label design).
+    name: 'spoolman-spool-display',
+    route: '/settings?tab=external-services&section=spoolman',
+    viewport: 'desktop',
+    crop: 'section:has(h2:text-matches("^(How to show a spool|Як показувати котушку)$"))',
+    setUp: async (farm) => {
+      await catPlaColours(farm);
+      await lunaOnSpool11(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page
+        .getByText(
+          /^(Example: a spool on a printer now|Приклад: котушка, що зараз стоїть на принтері)$/,
+        )
+        .waitFor();
+    },
+  },
+  {
     name: 'space-settings',
     route: '/settings?tab=external-services&section=google',
     viewport: 'desktop',
