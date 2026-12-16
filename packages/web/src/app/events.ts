@@ -489,6 +489,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           if (upload === undefined) {
             void queryClient.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
             void queryClient.invalidateQueries({ queryKey: PRINT_START_KEY });
+            // A start sends its plate's file to the printer: the plate's page lists who holds it.
+            void queryClient.invalidateQueries({ queryKey: DISTRIBUTION_KEY });
             // A one-off file's row says what its runs did.
             void queryClient.invalidateQueries({ queryKey: ONE_OFF_KEY });
           } else {

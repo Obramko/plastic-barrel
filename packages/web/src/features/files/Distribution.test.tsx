@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me } from '../../app/api.ts';
+import type { Me, PrinterView } from '../../app/api.ts';
 import {
   fakeFetch,
   me,
@@ -12,8 +12,10 @@ import {
   printer,
   printerProfile,
   printing,
+  printRun,
   TEST_NOW,
 } from '../../test/fixtures.ts';
+import type { PrintRun } from '../printing/queries.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -121,14 +123,22 @@ const version = {
   pauseChanges: [],
 };
 
-function serve(user: Me, overview = OVERVIEW, posted: unknown[] = []) {
-  return fakeFetch((method, path, body) => {
+function serve(
+  user: Me,
+  overview = OVERVIEW,
+  posted: unknown[] = [],
+  farm: { views?: PrinterView[]; runs?: PrintRun[] } = {},
+) {
+  return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
       const values = { language: 'en', timeZone: 'UTC' };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
-    if (path === '/api/printers') return { status: 200, body: VIEWS };
+    if (path === '/api/printers') return { status: 200, body: farm.views ?? VIEWS };
+    if (path === '/api/print-runs') {
+      return { status: 200, body: query.get('open') === 'true' ? (farm.runs ?? []) : [] };
+    }
     if (['/api/notifications', '/api/places', '/api/filament-profiles'].includes(path)) {
       return { status: 200, body: [] };
     }
@@ -205,6 +215,40 @@ describe('distributing a plate from its page', () => {
     expect(within(dialog).getByRole('checkbox', { name: /Ginger/ })).toHaveAccessibleName(
       /Cat tower · A1/,
     );
+  });
+
+  it('a start under way says its step, as the farm does', async () => {
+    const bed = {
+      id: 'heater_bed',
+      kind: 'bed',
+      temperature: 48,
+      target: 60,
+      power: 1,
+      maxPower: 1,
+    };
+    const views = VIEWS.map((view) =>
+      view.id === GINGER
+        ? { ...view, state: 'heating', snapshot: { ...view.snapshot, heaters: [bed] } }
+        : view,
+    );
+    const runs = [
+      printRun({ id: 'run-ginger', printerId: GINGER, printerName: 'Ginger', state: 'preheating' }),
+      printRun({
+        id: 'run-socks',
+        printerId: SOCKS,
+        printerName: 'Socks',
+        state: 'uploading',
+        upload: { sentBytes: 3_100_000, totalBytes: 12_400_000 },
+      }),
+    ];
+    renderAt(`/plates/${PLATE}`, serve(operator, OVERVIEW, [], { views, runs }));
+    const list = await screen.findByRole('region', { name: 'On printers' });
+    const rowOf = async (name: RegExp) =>
+      (await within(list).findByRole('rowheader', { name })).closest('tr') as HTMLElement;
+    expect(
+      await within(await rowOf(/Ginger/)).findByText('Heating the bed 48/60 °C'),
+    ).toBeVisible();
+    expect(await within(await rowOf(/Socks/)).findByText('Sending the file 25%')).toBeVisible();
   });
 
   it('no button without files.distribute', async () => {
