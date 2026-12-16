@@ -114,6 +114,22 @@ describe('start routes', () => {
     expect(answer.json().hurdles).toEqual([]);
   });
 
+  it('a plate offers the version a person marked as current, and a newer one is no refusal', async () => {
+    const { id } = await farm.addPrinter('Luna chosen');
+    const chosen = await farm.plateOf('Chosen wand', Buffer.from('G1 X1 ; chosen one\n'));
+    const newer = await farm.versionAdded(chosen.id, Buffer.from('G1 X2 ; chosen two\n'));
+    await farm.t.plates.choose(chosen.id, chosen.versionId);
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    const offered = answer.printable.find(
+      (entry: { plateId: string }) => entry.plateId === chosen.id,
+    );
+    expect(offered?.versionId).toBe(chosen.versionId);
+    expect(
+      answer.refused.filter((entry: { versionId: string | null }) => entry.versionId === newer),
+    ).toEqual([]);
+    await farm.t.plates.update(chosen.id, { archived: true });
+  });
+
   it('the plates of a printer say which are service plates', async () => {
     const { id } = await farm.addPrinter('Cleaner');
     const sweep = await farm.t.plates.create({
