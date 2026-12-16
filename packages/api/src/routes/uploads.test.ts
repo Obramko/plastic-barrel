@@ -581,7 +581,8 @@ describe('upload routes', () => {
     expect(
       detail.candidates.plates.find((p: { name: string }) => p.name === 'Confirmed wand x4'),
     ).toMatchObject({
-      newest: {
+      nextNumber: 2,
+      current: {
         number: 1,
         objects: [
           { name: 'handle_1' },

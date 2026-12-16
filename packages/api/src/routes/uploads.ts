@@ -1,6 +1,11 @@
 import type { Readable } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { effectiveSettings, oneOffRemoveAt, oneOffStartBlock } from '@plastic-barrel/core';
+import {
+  currentVersion,
+  effectiveSettings,
+  oneOffRemoveAt,
+  oneOffStartBlock,
+} from '@plastic-barrel/core';
 import {
   type AccountRepository,
   CatalogRuleError,
@@ -338,14 +343,24 @@ const CandidatesSchema = Type.Object(
         service: Type.Boolean({
           description: 'A service plate: its versions yield no parts, so every object is no part.',
         }),
-        newest: Nullable(
-          Type.Object({
-            number: Type.Integer(),
-            objects: Type.Array(Type.Object({ name: Type.String(), partId: Nullable(Uuid) })),
-          }),
+        current: Type.Union(
+          [
+            Type.Object({
+              number: Type.Integer(),
+              objects: Type.Array(Type.Object({ name: Type.String(), partId: Nullable(Uuid) })),
+            }),
+            Type.Null(),
+          ],
+          {
+            description:
+              'The version a re-slice is compared with: the current one, else the newest; null without versions.',
+          },
         ),
+        nextNumber: Type.Integer({
+          description: 'The number the next version gets; deleted versions count.',
+        }),
       }),
-      { description: 'The active plates, each with its newest version’s object map.' },
+      { description: 'The active plates, each with its current version’s object map.' },
     ),
     parts: Type.Array(Type.Object({ id: Uuid, name: Type.String() }), {
       description: 'The active parts.',
@@ -861,7 +876,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       schema: {
         tags,
         description:
-          'One upload with what the manager read and proposes, and what the dialog offers to link it: the printer profiles, the active plates with their newest version’s object map, the active parts and the filament profiles.',
+          'One upload with what the manager read and proposes, and what the dialog offers to link it: the printer profiles, the active plates with their current version’s object map, the active parts and the filament profiles.',
         params: IdParams,
         response: { 200: UploadDetail, 404: ErrorBody },
       },
@@ -869,12 +884,13 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
     async (request, reply) => {
       const upload = await deps.uploads.get(request.params.id);
       if (upload === null) return reply.code(404).send(UploadNotFound);
-      const [models, profiles, plates, parts, filamentProfiles] = await Promise.all([
+      const [models, profiles, plates, parts, filamentProfiles, nextNumbers] = await Promise.all([
         deps.models.listModels(),
         deps.models.listProfiles(),
         deps.plates.list({ archived: false }),
         deps.parts.list({ archived: false }),
         deps.colours.listProfiles(),
+        deps.plates.nextNumbers(),
       ]);
       const modelNames = new Map(models.map((model) => [model.id, model.name]));
       const candidates = {
@@ -887,19 +903,20 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
         })),
         plates: await Promise.all(
           plates.map(async (plate) => {
-            const newest = plate.versions.at(-1);
+            const compared = currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
             return {
               id: plate.id,
               name: plate.name,
               printerProfileId: plate.printerProfileId,
               requiredTags: plate.requiredTags,
               service: plate.service,
-              newest:
-                newest === undefined
+              nextNumber: nextNumbers.get(plate.id) ?? 1,
+              current:
+                compared === undefined
                   ? null
                   : {
-                      number: newest.number,
-                      objects: (await deps.plateFiles.objects(newest.id)).map((object) => ({
+                      number: compared.number,
+                      objects: (await deps.plateFiles.objects(compared.id)).map((object) => ({
                         name: object.name,
                         partId: object.partId,
                       })),

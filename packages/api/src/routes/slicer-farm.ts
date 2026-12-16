@@ -3,6 +3,7 @@ import { createGunzip } from 'node:zlib';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
+  currentVersion,
   effectiveSettings,
   type FarmRuntime,
   LANGUAGES,
@@ -566,9 +567,9 @@ export function slicerFarmRoutes(
       if (proposedId === null && objects.length > 0) {
         const fitting: string[] = [];
         for (const plate of plates) {
-          const newest = plate.versions.at(-1);
-          if (newest === undefined) continue;
-          const names = (await deps.plateFiles.objects(newest.id)).map((object) => object.name);
+          const compared = currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
+          if (compared === undefined) continue;
+          const names = (await deps.plateFiles.objects(compared.id)).map((object) => object.name);
           if (sameObjectBases(objects, names)) fitting.push(plate.id);
         }
         proposedId = fitting.length === 1 ? (fitting[0] ?? null) : null;

@@ -453,6 +453,16 @@ export class PlateRepository {
     return version === undefined ? null : { ...version, plateId: row.id };
   }
 
+  /** The number each plate's next version gets, deleted versions counted; plates with none are left out. */
+  async nextNumbers(): Promise<Map<string, number>> {
+    const rows = await this.#db
+      .selectFrom('plate_versions')
+      .select(['plate_id', (eb) => eb.fn.max('number').as('last')])
+      .groupBy('plate_id')
+      .execute();
+    return new Map(rows.map((row) => [row.plate_id, row.last + 1]));
+  }
+
   /**
    * Marks one of the plate's versions as current (plate current version spec 4.3). A version of
    * another plate or a deleted one is refused with `not_found`; whether it can print is the caller's

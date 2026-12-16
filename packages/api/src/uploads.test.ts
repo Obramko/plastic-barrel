@@ -541,6 +541,44 @@ describe('UploadService', () => {
     );
   });
 
+  it('a re-slice is compared with the version a person marked as current and copies its maps', async () => {
+    const first = await uploads.receive(await store(resliced(WAND, 'chosen 1')), {
+      name: 'Chosen wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    const v1 = await uploads.confirm(first.upload.id, await confirmWand('Chosen wand x4'), mittens);
+    const plateId = (await t.plates.version(v1.id))?.plateId ?? '';
+    // A newer version laid out otherwise, as when a re-slice moved the handles into one object.
+    const v2 = await t.plates.addVersion(plateId, {
+      yields: v1.yields,
+      slots: v1.slots,
+      durationS: 8000,
+      bedTempC: 60,
+    });
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.setObjects(trx, v2.id, [
+        { name: 'handles_all', outline: null, partId: null },
+      ]);
+    });
+    await t.plates.choose(plateId, v1.id);
+
+    const resent = await uploads.receive(await store(resliced(WAND, 'chosen 3')), {
+      name: 'Chosen wand x4.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    if (resent.kind !== 'version_added') throw new Error(`answered ${resent.kind}`);
+    expect(resent.version).toMatchObject({ number: 3, yields: v1.yields, roles: v1.roles });
+    expect((await t.plateFiles.objects(resent.version.id)).map((o) => o.partId)).toEqual(
+      (await t.plateFiles.objects(v1.id)).map((o) => o.partId),
+    );
+    expect((await t.plates.get(plateId))?.chosenVersionId).toBeNull();
+  });
+
   it('a plate version a person looked at closes its notification, and only its plate’s', async () => {
     async function versionNotice(plateName: string) {
       const first = await uploads.receive(await store(resliced(WAND, `${plateName} 1`)), {
