@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--ground:#121110;--surface:#1c1a17;--surface-hover:#25221e;--field:#100f0d;--rule:#2f2b26;--control-edge:#7a7268;--text:#efebe4;--muted:#b0a99e;--faint:#958e83;--brass:#d9b064;--brass-hi:#e6c381;--brass-tint:rgb(217 176 100 / .13);--err:#f27474;--done:#5ec796}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:0.875rem/1.25rem "Geist",system-ui,sans-serif;padding:24px;width:1440px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1{font-size:1rem;line-height:1.5rem;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 12px;font-size:.75rem;line-height:1rem;max-width:80ch}
+.rec{color:var(--brass-hi);font-weight:500}
+.variant{margin-bottom:36px}
+.vt{color:var(--text);font-size:.875rem;font-weight:600}
+h2{margin:0 0 4px;font-size:1.25rem;line-height:1.75rem;font-weight:600}
+.intro{color:var(--muted);margin:0 0 12px;max-width:65ch}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);font-size:.75rem}
+td{padding:12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.r{text-align:right}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:999px;padding:0 8px;font-size:.75rem;line-height:1.25rem;color:var(--muted);white-space:nowrap}
+.chip.brass{background:var(--brass-tint);border-color:transparent;color:var(--brass-hi)}
+.vname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:500}
+.vcol{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.quiet{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 12px;margin-left:-12px;border-radius:6px;color:var(--text);background:none;border:0;font:inherit;font-weight:500}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:6px;color:var(--muted)}
+.icon.danger{color:var(--err)}
+.files{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.meta{font-size:.75rem;color:var(--muted)}
+.diff{outline:2px dashed var(--brass);outline-offset:3px;border-radius:6px}
+.menuwrap{position:relative;display:inline-block}
+.menu{position:absolute;right:0;top:2.9rem;z-index:2;background:var(--surface);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .5),inset 0 0 0 1px var(--rule);padding:4px;min-width:15rem}
+.menu div{display:flex;align-items:center;gap:8px;min-height:2.75rem;padding:0 12px;border-radius:6px}
+.menu div.hl{background:var(--surface-hover)}
+.menu .del{color:var(--err)}
+svg{width:16px;height:16px;fill:currentColor}
+</style></head><body>
+<h1>Q4/6 · Де кнопка «Зробити поточною» на сторінці плити</h1>
+<p class="lead">«Ручки вудки x4»: версія 4 найновіша, але друкує погано, тому поточною вручну зробили версію 3. Обведено те, що змінюється. Кошик тепер видаляє версію, а не тільки її файл.</p>
+
+<div class="variant">
+<p class="lead"><span class="vt">A · кнопка під назвою версії</span> <span class="rec">(раджу)</span>. Видно одразу, один клік.</p>
+<h2>Версії</h2>
+<p class="intro">Нова версія приходить із нового файлу, прив'язаного до цієї плити. Версія ніколи не змінюється. Нова робота бере поточну версію, а та, що в черзі чи друкується, лишає свою.</p>
+<table>
+<thead><tr><th>Версія</th><th>Дає</th><th>Слоти філаменту</th><th class="r">Час</th><th class="r">На принтерах</th><th>Хто надіслав</th><th>Файл</th></tr></thead>
+<tbody>
+<tr><td><div class="vcol"><span class="vname">Версія 4 <span class="chip">найновіша</span></span><button type="button" class="quiet diff">Зробити поточною</button></div></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">52 g</span></td><td class="r mono">2:10</td><td class="r mono">3</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="icon danger diff"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 12h2v13h-2zm6 0h2v13h-2z"/><path d="M4 6v2h2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8h2V6zm4 22V8h16v20zm4-26h8v2h-8z"/></svg></span></div></td></tr>
+<tr><td><div class="vcol"><span class="vname">Версія 3 <span class="chip brass diff">поточна</span></span></div></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">50 g</span></td><td class="r mono">2:05</td><td class="r mono">5</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="icon danger diff"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 12h2v13h-2zm6 0h2v13h-2z"/><path d="M4 6v2h2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8h2V6zm4 22V8h16v20zm4-26h8v2h-8z"/></svg></span></div></td></tr>
+<tr><td><div class="vcol"><span class="vname">Версія 2</span><button type="button" class="quiet diff">Зробити поточною</button></div></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">55 g</span></td><td class="r mono">2:20</td><td class="r mono">0</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="icon danger diff"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 12h2v13h-2zm6 0h2v13h-2z"/><path d="M4 6v2h2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8h2V6zm4 22V8h16v20zm4-26h8v2h-8z"/></svg></span></div></td></tr>
+</tbody></table>
+</div>
+
+<div class="variant">
+<p class="lead"><span class="vt">B · меню «⋯» у кінці рядка</span>. Таблиця тихіша, але дія схована за двома кліками. На малюнку меню відкрите на версії 4.</p>
+<h2>Версії</h2>
+<table>
+<thead><tr><th>Версія</th><th>Дає</th><th>Слоти філаменту</th><th class="r">Час</th><th class="r">На принтерах</th><th>Хто надіслав</th><th>Файл</th></tr></thead>
+<tbody>
+<tr><td><span class="vname">Версія 4 <span class="chip">найновіша</span></span></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">52 g</span></td><td class="r mono">2:10</td><td class="r mono">3</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="menuwrap"><span class="icon diff" style="color:var(--text)">⋯</span>
+<span class="menu"><div class="hl">Зробити поточною</div><div class="del">Видалити версію</div></span></span></div></td></tr>
+<tr><td><span class="vname">Версія 3 <span class="chip brass diff">поточна</span></span></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">50 g</span></td><td class="r mono">2:05</td><td class="r mono">5</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="icon diff">⋯</span></div></td></tr>
+<tr><td><span class="vname">Версія 2</span></td>
+<td><span class="chip">Ручка вудки ×4</span></td><td><span class="chip">Слот 1</span> PLA Cat Tower <span class="mono meta">55 g</span></td><td class="r mono">2:20</td><td class="r mono">0</td><td>Мурчик</td>
+<td><div class="files"><span class="mono">ручки-x4.gcode</span><span class="icon">⚙</span><span class="icon diff">⋯</span></div></td></tr>
+</tbody></table>
+</div>
+</body></html>
