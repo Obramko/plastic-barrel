@@ -463,3 +463,83 @@ describe('PlateRepository', () => {
     expect((await plates.get(plate.id))?.printerProfileId).toBe(luna);
   });
 });
+
+describe('current and deleted versions', () => {
+  async function wandWithVersions(name: string, count: number) {
+    const handle = await parts.create(`Handle of ${name}`);
+    const plate = await plates.create({ name, printerProfileId: luna, requiredTags: [] });
+    const versions = [];
+    for (let i = 0; i < count; i++) {
+      versions.push(
+        await plates.addVersion(plate.id, {
+          yields: { [handle.id]: 4 },
+          slots: [{ slot: 0, filamentProfileId: basic, grams: 40 }],
+          durationS: 3600,
+          bedTempC: 60,
+        }),
+      );
+    }
+    return { plate, handle, ids: versions.map((version) => version.id) };
+  }
+
+  it('remembers the version a person chose', async () => {
+    const { plate, ids } = await wandWithVersions('Wand handles C1', 2);
+    expect((await plates.get(plate.id))?.chosenVersionId).toBeNull();
+    const chosen = await plates.choose(plate.id, ids[0] ?? '');
+    expect(chosen.chosenVersionId).toBe(ids[0]);
+    expect((await plates.list()).find((p) => p.id === plate.id)?.chosenVersionId).toBe(ids[0]);
+  });
+
+  it('refuses a version of another plate and a deleted one', async () => {
+    const one = await wandWithVersions('Wand handles C2', 2);
+    const other = await wandWithVersions('Wand handles C3', 1);
+    expect(await codeOf(plates.choose(one.plate.id, other.ids[0] ?? ''))).toBe('not_found');
+    await plates.markDeleted(one.ids[0] ?? '', new Date('2026-12-16T10:00:00Z'));
+    expect(await codeOf(plates.choose(one.plate.id, one.ids[0] ?? ''))).toBe('not_found');
+  });
+
+  it('a deleted version leaves the plate but is still found by its id', async () => {
+    const { plate, ids } = await wandWithVersions('Wand handles C4', 2);
+    const at = new Date('2026-12-16T10:00:00Z');
+    await plates.markDeleted(ids[1] ?? '', at);
+    expect((await plates.get(plate.id))?.versions.map((v) => v.number)).toEqual([1]);
+    expect(
+      (await plates.list()).find((p) => p.id === plate.id)?.versions.map((v) => v.number),
+    ).toEqual([1]);
+    const found = await plates.version(ids[1] ?? '');
+    expect([found?.number, found?.deletedAt]).toEqual([2, at]);
+    expect((await plates.version(ids[0] ?? ''))?.deletedAt).toBeNull();
+  });
+
+  it('deleting the chosen version empties the choice', async () => {
+    const { plate, ids } = await wandWithVersions('Wand handles C5', 2);
+    await plates.choose(plate.id, ids[0] ?? '');
+    await plates.markDeleted(ids[0] ?? '', new Date('2026-12-16T10:00:00Z'));
+    expect((await plates.get(plate.id))?.chosenVersionId).toBeNull();
+  });
+
+  it('numbers never repeat after a deletion', async () => {
+    const { plate, handle, ids } = await wandWithVersions('Wand handles C6', 2);
+    await plates.markDeleted(ids[1] ?? '', new Date('2026-12-16T10:00:00Z'));
+    const next = await plates.addVersion(plate.id, {
+      yields: { [handle.id]: 4 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 40 }],
+    });
+    expect(next.number).toBe(3);
+  });
+
+  it('a new version that can print empties the choice; one without a print time keeps it', async () => {
+    const { plate, handle, ids } = await wandWithVersions('Wand handles C7', 2);
+    await plates.choose(plate.id, ids[0] ?? '');
+    const slots = [{ slot: 0, filamentProfileId: basic, grams: 40 }];
+    await plates.addVersion(plate.id, { yields: { [handle.id]: 4 }, slots, bedTempC: 60 });
+    expect((await plates.get(plate.id))?.chosenVersionId).toBe(ids[0]);
+    await plates.addVersion(plate.id, {
+      yields: { [handle.id]: 4 },
+      slots,
+      durationS: 3600,
+      bedTempC: 60,
+    });
+    expect((await plates.get(plate.id))?.chosenVersionId).toBeNull();
+  });
+});

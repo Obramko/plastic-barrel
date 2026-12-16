@@ -314,11 +314,12 @@ async function checkRow(
   if (targetParts.length === 0 || Object.values(input.targets).some(bad)) {
     throw new QueueRuleError('no_target', 'A row needs a target of more than 0 for each part');
   }
+  // The current version decides: the one a person chose, else the newest that was not deleted.
   const newest = await sql<{ plate_id: string; archived: boolean; parts: string[] | null }>`
     select plates.id as plate_id, plates.archived_at is not null as archived,
       (select array_agg(part_id order by part_id) from plate_version_parts
-        where version_id = (select id from plate_versions
-          where plate_id = plates.id order by number desc limit 1)
+        where version_id = coalesce(plates.chosen_version_id, (select id from plate_versions
+          where plate_id = plates.id and deleted_at is null order by number desc limit 1))
           and count > 0) as parts
     from plates where plates.id = any(${input.plateIds})`.execute(db);
   if (newest.rows.length !== new Set(input.plateIds).size) throw notFound();

@@ -535,6 +535,7 @@ erDiagram
     timestamptz created_at
     jsonb pause_changes
     timestamptz files_deleted_at
+    timestamptz deleted_at
   }
   plates {
     uuid id PK
@@ -544,6 +545,7 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
     boolean service
+    uuid chosen_version_id FK
   }
   player_decisions {
     uuid id PK
@@ -1097,6 +1099,7 @@ erDiagram
   filament_profiles ||--o{ plate_version_slots : "filament_profile_id"
   plate_versions ||--o{ plate_version_slots : "version_id"
   plates ||--o{ plate_versions : "plate_id"
+  plate_versions |o--o{ plates : "chosen_version_id"
   printer_profiles ||--o{ plates : "printer_profile_id"
   printers |o--o{ player_decisions : "printer_id"
   locations ||--o{ power_sources : "location_id"
@@ -2285,12 +2288,13 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 | `created_at` | `timestamp with time zone` | no | `now()` | When the version was made. |
 | `pause_changes` | `jsonb` | no | `'[]'::jsonb` | The filament changes at a pause, in file order, as JSON: the slot each changes to and the share of the print time before it (M2b spec 2.2). |
 | `files_deleted_at` | `timestamp with time zone` | yes |  | When a person deleted the files of this version; null while it has them. |
+| `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted this version. It keeps its row and number for history but leaves the plate and never prints. |
 
 - Primary key: `id`
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`plates`](#plates)`.chosen_version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -2305,8 +2309,10 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 | `archived_at` | `timestamp with time zone` | yes |  | When the plate was archived; null while active. An archived plate gives the scheduler nothing. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
 | `service` | `boolean` | no | `false` | True for a service plate, such as a bed-cleaning print: it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. |
+| `chosen_version_id` | `uuid` | yes |  | The version a person marked as current; null while the newest printable version is current. |
 
 - Primary key: `id`
+- `chosen_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
 - Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`queue_row_variants`](#queue_row_variants)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 

@@ -243,6 +243,7 @@ export interface PlatesTable {
   archived_at: Date | null;
   created_at: Generated<Date>;
   service: Generated<boolean>;
+  chosen_version_id: Generated<string | null>;
 }
 
 export interface PlateVersionsTable {
@@ -254,6 +255,7 @@ export interface PlateVersionsTable {
   created_at: Generated<Date>;
   pause_changes: JsonWithDefault;
   files_deleted_at: Generated<Date | null>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface PlateVersionPartsTable {

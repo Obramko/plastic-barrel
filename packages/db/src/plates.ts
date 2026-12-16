@@ -1,6 +1,7 @@
 import {
   autoRoleMap,
   copyRoleMap,
+  currentVersion,
   materialKey,
   type Part,
   type Plate,
@@ -66,6 +67,11 @@ export interface StoredPlateVersion extends PlateVersion {
   /** When a person deleted its files (M2b spec 2.5); null while it has them. */
   filesDeletedAt: Date | null;
   /**
+   * When a person deleted the version (plate current version spec 5). A plate's `versions` never
+   * holds a deleted one; only a lookup by id finds it.
+   */
+  deletedAt: Date | null;
+  /**
    * The username of the person who sent the file it was made from (personal slicer addresses); null
    * when the file had no known sender, the account is gone or no upload made it.
    */
@@ -75,7 +81,7 @@ export interface StoredPlateVersion extends PlateVersion {
 }
 
 export interface PlateWithVersions extends Plate {
-  /** Every version, oldest first. */
+  /** Every version that was not deleted, oldest first. */
   versions: StoredPlateVersion[];
   /** When the newest complete print of any of its versions started; null when none finished. */
   lastPrintedAt: Date | null;
@@ -114,6 +120,7 @@ function toPlate(row: Selectable<PlatesTable>): Plate {
     printerProfileId: row.printer_profile_id,
     requiredTags: row.required_tags,
     archived: row.archived_at !== null,
+    chosenVersionId: row.chosen_version_id,
     service: row.service,
   };
 }
@@ -307,8 +314,10 @@ export class PlateRepository {
 
   /**
    * Adds the next version. Without `roles` the map fills itself (one slot, one role per part) or
-   * copies the newest version's; a version `validateVersion` refuses throws its problem as a
-   * `CatalogRuleError`.
+   * copies the current version's, else the newest one's; a version `validateVersion` refuses throws
+   * its problem as a `CatalogRuleError`. Its number counts deleted versions too, so none repeats. A
+   * version with a print time and a bed temperature becomes current: the plate forgets the version a
+   * person chose (plate current version spec 4.2).
    */
   async addVersion(
     plateId: string,
@@ -326,12 +335,12 @@ export class PlateRepository {
       if (parts.length !== Object.keys(input.yields).length) {
         throw new CatalogRuleError('unknown_part', 'A yielded part does not exist');
       }
-      const versions = (await this.#readOrThrow(trx, plateId)).versions;
-      const newest = versions.at(-1);
+      const read = await this.#readOrThrow(trx, plateId);
+      const basis = currentVersion(read, read.versions) ?? read.versions.at(-1);
       const roles =
         input.roles ??
         autoRoleMap(slots, parts) ??
-        (newest === undefined ? null : copyRoleMap(newest, slots, parts)) ??
+        (basis === undefined ? null : copyRoleMap(basis, slots, parts)) ??
         [];
       const profileIds = slots.map((slot) => slot.filamentProfileId);
       const profiles =
@@ -352,12 +361,24 @@ export class PlateRepository {
       if (problem !== 'ok') {
         throw new CatalogRuleError(problem, `The version cannot be stored: ${problem}`);
       }
+      const { last } = await trx
+        .selectFrom('plate_versions')
+        .select((eb) => eb.fn.max('number').as('last'))
+        .where('plate_id', '=', plateId)
+        .executeTakeFirstOrThrow();
+      if (input.durationS != null && input.bedTempC != null) {
+        await trx
+          .updateTable('plates')
+          .set({ chosen_version_id: null })
+          .where('id', '=', plateId)
+          .execute();
+      }
       const row = await trx
         .insertInto('plate_versions')
         .values({
           ...(input.id === undefined ? {} : { id: input.id }),
           plate_id: plateId,
-          number: (newest?.number ?? 0) + 1,
+          number: (last ?? 0) + 1,
           duration_s: input.durationS ?? null,
           bed_temp_c: input.bedTempC ?? null,
           pause_changes: JSON.stringify(input.pauseChanges ?? []),
@@ -421,14 +442,68 @@ export class PlateRepository {
   ): Promise<(StoredPlateVersion & { plateId: string }) | null> {
     const db = within ?? this.#db;
     const row = await db
-      .selectFrom('plate_versions')
-      .select('plate_id')
-      .where('id', '=', versionId)
+      .selectFrom('plates')
+      .innerJoin('plate_versions', 'plate_versions.plate_id', 'plates.id')
+      .selectAll('plates')
+      .where('plate_versions.id', '=', versionId)
       .executeTakeFirst();
     if (row === undefined) return null;
-    const plate = await this.#read(db, row.plate_id);
+    const [plate] = await this.#withVersions(db, [row], true);
     const version = plate?.versions.find((v) => v.id === versionId);
-    return version === undefined ? null : { ...version, plateId: row.plate_id };
+    return version === undefined ? null : { ...version, plateId: row.id };
+  }
+
+  /**
+   * Marks one of the plate's versions as current (plate current version spec 4.3). A version of
+   * another plate or a deleted one is refused with `not_found`; whether it can print is the caller's
+   * check.
+   */
+  async choose(plateId: string, versionId: string): Promise<PlateWithVersions> {
+    return this.#db.transaction().execute(async (trx) => {
+      await this.#lock(trx, plateId);
+      const found = await trx
+        .selectFrom('plate_versions')
+        .select('id')
+        .where('id', '=', versionId)
+        .where('plate_id', '=', plateId)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst();
+      if (found === undefined) throw new CatalogRuleError('not_found', 'No such version');
+      await trx
+        .updateTable('plates')
+        .set({ chosen_version_id: versionId })
+        .where('id', '=', plateId)
+        .execute();
+      return this.#readOrThrow(trx, plateId);
+    });
+  }
+
+  /**
+   * Marks a version deleted (plate current version spec 5): it leaves its plate's versions, and the
+   * plate forgets it as its chosen version. Its files are the caller's to delete first.
+   */
+  async markDeleted(versionId: string, at: Date): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const row = await trx
+        .selectFrom('plate_versions')
+        .select('plate_id')
+        .where('id', '=', versionId)
+        .executeTakeFirst();
+      if (row === undefined) return;
+      await this.#lock(trx, row.plate_id);
+      await trx
+        .updateTable('plate_versions')
+        .set({ deleted_at: at })
+        .where('id', '=', versionId)
+        .where('deleted_at', 'is', null)
+        .execute();
+      await trx
+        .updateTable('plates')
+        .set({ chosen_version_id: null })
+        .where('id', '=', row.plate_id)
+        .where('chosen_version_id', '=', versionId)
+        .execute();
+    });
   }
 
   /** Runs `work` in the caller's transaction, or in one of its own. */
@@ -475,19 +550,26 @@ export class PlateRepository {
     return plate ?? null;
   }
 
-  /** The plates with their versions, in as many queries for many plates as for one. */
-  async #withVersions(db: Db, plates: Selectable<PlatesTable>[]): Promise<PlateWithVersions[]> {
+  /**
+   * The plates with their versions, in as many queries for many plates as for one. Deleted versions
+   * are left out unless `withDeleted`, which only a lookup by id asks for.
+   */
+  async #withVersions(
+    db: Db,
+    plates: Selectable<PlatesTable>[],
+    withDeleted = false,
+  ): Promise<PlateWithVersions[]> {
     if (plates.length === 0) return [];
-    const versionRows = await db
+    let query = db
       .selectFrom('plate_versions')
       .selectAll()
       .where(
         'plate_id',
         'in',
         plates.map((plate) => plate.id),
-      )
-      .orderBy('number')
-      .execute();
+      );
+    if (!withDeleted) query = query.where('deleted_at', 'is', null);
+    const versionRows = await query.orderBy('number').execute();
     const ids = versionRows.map((version) => version.id);
     const [yields, slots, roles, files, printed, senders] =
       ids.length === 0
@@ -593,6 +675,7 @@ export class PlateRepository {
           unmapped: unmappedRoles(stored, parts),
           pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
           filesDeletedAt: version.files_deleted_at,
+          deletedAt: version.deleted_at,
           sentByName: senderOf.get(version.id) ?? null,
           hasThumbnail: withThumbnail.has(version.id),
         },
