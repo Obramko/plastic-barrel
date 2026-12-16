@@ -29,7 +29,8 @@ const version = (id: string, number: number, change: Record<string, unknown> = {
 function serve(
   permissions: string[],
   versions = [version(OLD, 1), version(NEW, 2)],
-  deleted: string[] = [],
+  currentVersionId: string | null = versions.at(-1)?.id ?? null,
+  answer: { status: number; body?: unknown } = { status: 204 },
 ) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
@@ -44,14 +45,12 @@ function serve(
             requiredTags: [],
             archived: false,
             versions,
+            currentVersionId,
           },
         ],
       };
     }
-    if (method === 'DELETE') {
-      deleted.push(path);
-      return { status: 204 };
-    }
+    if (method === 'DELETE' || method === 'PUT') return answer;
     if (path === '/api/print-runs') {
       return {
         status: 200,
@@ -103,19 +102,76 @@ describe('a plate’s files and prints', () => {
     expect(screen.getByText('Wand handles x4, version 2')).toBeInTheDocument();
   });
 
-  it('an old version’s file is deleted after a word; the newest has no such button', async () => {
-    const deleted: string[] = [];
+  it('the current version has the chip and no "Make current"; an older one is made current after a word', async () => {
     const user = userEvent.setup();
+    const fetch = serve(CONFIRM);
+    renderInApp(<PlateDetail plateId={PLATE} />, { fetch, clock: clock() });
+    expect(await screen.findAllByText('current')).not.toHaveLength(0);
+    await user.click(await screen.findByRole('button', { name: 'Actions for version 2' }));
+    expect(screen.queryByRole('menuitem', { name: 'Make current' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Actions for version 1' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Make current' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Make version 1 current?' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Make current' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/plates/${PLATE}/current-version`,
+        body: { versionId: OLD },
+      }),
+    );
+  });
+
+  it('a version is deleted after a word that names the version that becomes current', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(CONFIRM);
+    renderInApp(<PlateDetail plateId={PLATE} />, { fetch, clock: clock() });
+    await user.click(await screen.findByRole('button', { name: 'Actions for version 2' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete version' }));
+    expect(await screen.findByText(/Version 1 becomes current\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete version' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({ method: 'DELETE', path: `/api/plate-versions/${NEW}` }),
+      ),
+    );
+  });
+
+  it('a refusal shows in the dialog', async () => {
+    const user = userEvent.setup();
+    const refusal = { status: 409, body: { error: 'parts', code: 'parts_differ' } };
     renderInApp(<PlateDetail plateId={PLATE} />, {
-      fetch: serve(CONFIRM, undefined, deleted),
+      fetch: serve(CONFIRM, undefined, undefined, refusal),
       clock: clock(),
     });
-    const button = await screen.findByRole('button', { name: 'Delete the file of version 1' });
-    expect(screen.queryByRole('button', { name: 'Delete the file of version 2' })).toBeNull();
-    await user.click(button);
-    expect(deleted).toEqual([]);
-    await user.click(await screen.findByRole('button', { name: 'Delete file' }));
-    await waitFor(() => expect(deleted).toEqual([`/api/plate-versions/${OLD}/files`]));
+    await user.click(await screen.findByRole('button', { name: 'Actions for version 1' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Make current' }));
+    await user.click(await screen.findByRole('button', { name: 'Make current' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/queue rows print this plate/i);
+  });
+
+  it('a plate whose only version is current has nothing to offer on it', async () => {
+    renderInApp(<PlateDetail plateId={PLATE} />, {
+      fetch: serve(CONFIRM, [version(OLD, 1)]),
+      clock: clock(),
+    });
+    await screen.findAllByText('Version 1');
+    expect(screen.queryByRole('button', { name: 'Actions for version 1' })).toBeNull();
+  });
+
+  it('a version that cannot print offers only "Delete version"', async () => {
+    const user = userEvent.setup();
+    const unsliced = version(NEW, 2, { durationS: null });
+    renderInApp(<PlateDetail plateId={PLATE} />, {
+      fetch: serve(CONFIRM, [version(OLD, 1), unsliced], OLD),
+      clock: clock(),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Actions for version 2' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete version' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Make current' })).toBeNull();
   });
 
   it('a version whose file was deleted says so', async () => {
@@ -133,7 +189,7 @@ describe('a plate’s files and prints', () => {
       clock: clock(),
     });
     await screen.findByText('Version 1');
-    expect(screen.queryByRole('button', { name: /Delete the file/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Actions for version/ })).toBeNull();
   });
 
   it('a confirmer who opens the page has looked at its versions; someone else has not', async () => {

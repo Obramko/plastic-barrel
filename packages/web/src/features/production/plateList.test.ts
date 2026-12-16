@@ -37,6 +37,8 @@ function plate(
     archived?: boolean;
     lastPrintedAt?: string | null;
     versions?: VersionInput[];
+    /** The number of the version the server names as current. */
+    current?: number;
   } = {},
 ): Plate {
   const versions = (options.versions ?? [{}]).map((v, i) => ({
@@ -71,6 +73,7 @@ function plate(
     service: false,
     archived: options.archived ?? false,
     versions,
+    currentVersionId: options.current === undefined ? null : `${name}-v${options.current}`,
     lastPrintedAt: options.lastPrintedAt ?? null,
   };
 }
@@ -84,6 +87,9 @@ describe('the plates list', () => {
       700,
     );
     expect(printSeconds(plate('a'))).toBeNull();
+    expect(
+      printSeconds(plate('a', { versions: [{ durationS: 600 }, { durationS: 700 }], current: 1 })),
+    ).toBe(600);
   });
 
   it('a plate’s picture is its newest version’s, else the newest one that has one', () => {

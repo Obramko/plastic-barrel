@@ -18,6 +18,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { BedPicture } from '../bed/BedPicture.tsx';
 import { type OneOffChoice, PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { LoadState } from '../production/bits.tsx';
+import { shownVersion } from '../production/currentVersion.ts';
 import {
   FILAMENT_PROFILES_KEY,
   PARTS_KEY,
@@ -310,7 +311,7 @@ function LinkForm({
   const [serviceWish, setServiceWish] = useState(detail.slicerPlate?.service === true);
   /** A service plate yields no parts (plain printing 9), so nothing maps to a part or product. */
   const service = draft.plateId === NEW ? serviceWish : plate?.service === true;
-  const nextNumber = (plate?.newest?.number ?? 0) + 1;
+  const nextNumber = plate?.nextNumber ?? 1;
   const filamentProfiles = candidates.filamentProfiles.filter(
     (p) => p.printerProfileId === draft.profileId,
   );
@@ -374,7 +375,8 @@ function LinkForm({
   /** The colours of the parts the version will yield, each with the slot that prints it. */
   const colourRows = useMemo(() => {
     if (draft.slots.length < 2 || service) return [];
-    const newest = plates?.find((p) => p.id === draft.plateId)?.versions.at(-1);
+    const chosen = plates?.find((p) => p.id === draft.plateId);
+    const newest = chosen === undefined ? undefined : shownVersion(chosen);
     const rows: Array<{ key: string; label: string; slot: number }> = [];
     const seen = new Set<string>();
     for (const raw of Object.values(draft.groups)) {
@@ -621,11 +623,12 @@ function LinkForm({
   const ofProfile = candidates.plates.filter((p) => p.printerProfileId === draft.profileId);
   const known = new Set(fileParts.flatMap((part) => part.partId ?? []));
   const holdsParts = (p: (typeof ofProfile)[number]) =>
-    p.newest?.objects.some((object) => object.partId !== null && known.has(object.partId)) === true;
+    p.current?.objects.some((object) => object.partId !== null && known.has(object.partId)) ===
+    true;
   const asOption = (p: (typeof ofProfile)[number]) => ({
     id: p.id,
     name: p.name,
-    next: (p.newest?.number ?? 0) + 1,
+    next: p.nextNumber,
     ...(p.service ? { note: t`service, no parts` } : {}),
   });
   const plateSections: PlateSection[] = [
@@ -684,7 +687,7 @@ function LinkForm({
       ? `${t`A service plate, so the file gives no parts.`} ${version}`
       : version;
   })();
-  const previous = plate?.newest ?? null;
+  const previous = plate?.current ?? null;
   const creating =
     canManage && !service
       ? confirmProducts(productDraft, fileParts, products).filter(
@@ -1054,7 +1057,7 @@ function LinkForm({
                           onPress={() => setDraft((d) => ({ ...d, plateId: taken.id }))}
                         >
                           {(() => {
-                            const next = (taken.newest?.number ?? 0) + 1;
+                            const next = taken.nextNumber;
                             return t`Make it version ${next} of that plate`;
                           })()}
                         </Button>

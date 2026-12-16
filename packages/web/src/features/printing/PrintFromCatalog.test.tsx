@@ -56,6 +56,7 @@ const plate = (
     requiredTags: [],
     archived: false,
     versions: [version(versionOf(id), yields)],
+    currentVersionId: versionOf(id),
     ...change,
   }) as Plate;
 
@@ -79,6 +80,7 @@ describe('platesForPart', () => {
     const archived = plate('gone', 'Old handles', { [HANDLE]: 2 }, { archived: true });
     const unsliced = plate('raw', 'Raw handles', { [HANDLE]: 2 });
     unsliced.versions = [{ ...unsliced.versions[0], hasFile: false } as Plate['versions'][number]];
+    unsliced.currentVersionId = null;
     expect(platesForPart([archived, unsliced], HANDLE)).toEqual([]);
   });
 });
@@ -379,6 +381,7 @@ describe('printing from a plate’s page', () => {
   it('a plate with no version ready to print cannot be printed, and the page says why', async () => {
     const raw = handles();
     raw.versions = [{ ...raw.versions[0], hasFile: false } as Plate['versions'][number]];
+    raw.currentVersionId = null;
     renderInApp(<PlateDetail plateId={FOUR} />, {
       fetch: serve({ plates: [raw], permissions: START }),
       clock: clock(),

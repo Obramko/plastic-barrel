@@ -27,6 +27,7 @@ function plate(id: string, name: string, gives: number, profileId: string, hours
     service: false,
     archived: false,
     lastPrintedAt: null,
+    currentVersionId: `${id}-v1`,
     versions: [
       {
         id: `${id}-v1`,

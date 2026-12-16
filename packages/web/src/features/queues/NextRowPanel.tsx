@@ -11,6 +11,7 @@ import { useDuration } from '../../app/units.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { PlatePicture } from '../printing/PlatePicture.tsx';
+import { currentVersion } from '../production/currentVersion.ts';
 import { useNothingWhy, useStartWhy } from '../scheduler/decisionText.tsx';
 import { useQueueCatalog } from './catalog.ts';
 import { nextRowQuery, printerQueuesQuery, type Queue } from './queries.ts';
@@ -69,10 +70,8 @@ export function NextRowPanel({
         const plate = row.plateIds
           .map((id) => catalog.plate(id))
           .find((candidate) => candidate?.profileId === printer.profileId);
-        const versionId = catalog.plates
-          .find((candidate) => candidate.id === plate?.id)
-          ?.versions.filter((v) => v.hasFile && v.durationS !== null && v.bedTempC !== null)
-          .sort((a, b) => b.number - a.number)[0]?.id;
+        const found = catalog.plates.find((candidate) => candidate.id === plate?.id);
+        const versionId = found === undefined ? undefined : currentVersion(found)?.id;
         return plate === undefined || versionId === undefined
           ? []
           : [{ row, queue, plate, versionId }];

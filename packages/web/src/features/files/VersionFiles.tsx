@@ -80,17 +80,21 @@ export function VersionFilesCell({
 }
 
 /**
- * The newest version's card on the plate page (M2b spec 2.5, frame `plate-files`): the thumbnail,
- * where the file came from, who linked it, its path on printers and the two downloads.
+ * The current version's card on the plate page (M2b spec 2.5, frame `plate-files`): the thumbnail,
+ * where the file came from, who linked it, its path on printers and the two downloads. A plate
+ * with no version that can print shows its newest.
  */
-export function NewestVersionCard({
+export function CurrentVersionCard({
   plateName,
   version,
+  isCurrent,
   isOn = null,
   action = null,
 }: {
   plateName: string;
   version: { id: string; number: number };
+  /** False when the plate has no version that can print and the card shows the newest. */
+  isCurrent: boolean;
   /** How many printers hold the version, in words; null while it is not known. */
   isOn?: string | null;
   /** Beside the downloads: what can be done with the version. */
@@ -140,7 +144,7 @@ export function NewestVersionCard({
       <div className="flex min-w-0 flex-col gap-3">
         <h2 className="m-0 flex items-center gap-2 font-semibold text-label">
           <span id={headingId}>{t`Version ${number}`}</span>
-          <Chip tone="brass">{t`newest`}</Chip>
+          <Chip tone="brass">{isCurrent ? t`current` : t`newest`}</Chip>
         </h2>
         {files !== undefined && (
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

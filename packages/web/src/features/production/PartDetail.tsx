@@ -17,6 +17,7 @@ import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { PrintForPart, platesForPart } from '../printing/PrintForPart.tsx';
 import { BackLink, Chip, LoadState, PartThumb } from './bits.tsx';
+import { shownVersion } from './currentVersion.ts';
 import { PartColoursEditor } from './PartColoursEditor.tsx';
 import { PARTS_KEY, type Part, partsQuery, platesQuery, productsQuery } from './queries.ts';
 
@@ -260,8 +261,8 @@ function PartUses({
     product.lines.some((line) => line.partId === part.id),
   );
   const onPlates = (plates.data ?? []).flatMap((plate) => {
-    const newest = plate.versions.at(-1);
-    const count = (newest?.yields as Record<string, number> | undefined)?.[part.id];
+    const shown = shownVersion(plate);
+    const count = (shown?.yields as Record<string, number> | undefined)?.[part.id];
     return count === undefined ? [] : [{ plate, count }];
   });
   const printable = new Set(platesForPart(plates.data ?? [], part.id).map(({ plate }) => plate.id));

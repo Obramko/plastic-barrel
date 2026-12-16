@@ -2589,8 +2589,8 @@ msgid "A new spool weighs, g"
 msgstr "Нова котушка важить, г"
 
 #: src/features/production/PlateDetail.tsx
-msgid "A new version comes from a new file linked to this plate. A version never changes: new work uses the newest one, queued and running work keeps its own."
-msgstr "Нова версія зʼявляється з нового файлу, привʼязаного до цієї плити. Версія не змінюється: нова робота йде за найновішою, черга й друк, що вже йде, лишаються на своїй."
+msgid "A new version comes from a new file linked to this plate. A version never changes: new work uses the current one, queued and running work keeps its own."
+msgstr "Нова версія зʼявляється з нового файлу, привʼязаного до цієї плити. Версія не змінюється: нова робота йде за поточною, черга й друк, що вже йде, лишаються на своїй."
 
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
@@ -2695,6 +2695,10 @@ msgstr "Плита підходить лише принтерам цього п�
 #: src/features/notifications/kinds.tsx
 msgid "A plate got a new version"
 msgstr "Плита отримала нову версію"
+
+#: src/app/api.ts
+msgid "A plate keeps at least one version. Archive the plate instead."
+msgstr "У плити лишається хоча б одна версія. Натомість заархівуйте плиту."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "a plate that left the catalog"
@@ -3090,6 +3094,10 @@ msgstr "Дії"
 #: src/features/queues/ConditionTree.tsx
 msgid "Actions for {label}"
 msgstr "Дії для {label}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Actions for version {number}"
+msgstr "Дії з версією {number}"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
@@ -6293,6 +6301,11 @@ msgstr "створювати, змінювати, призупиняти й ск
 msgid "create, rename, reorder and delete queues, and choose the printers each serves"
 msgstr "створювати, перейменовувати, впорядковувати й видаляти черги та вибирати принтери, які обслуговує кожна"
 
+#: src/features/files/VersionFiles.tsx
+#: src/features/production/PlateDetail.tsx
+msgid "current"
+msgstr "поточна"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "current name"
 msgstr "поточна назва"
@@ -6557,10 +6570,6 @@ msgstr "Видаляти архівні принтери назавжди"
 msgid "Delete colour"
 msgstr "Видалити колір"
 
-#: src/features/production/PlateDetail.tsx
-msgid "Delete file"
-msgstr "Видалити файл"
-
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -6600,14 +6609,6 @@ msgstr "Видалити роль {label}?"
 msgid "Delete the file"
 msgstr "Видалити файл"
 
-#: src/features/production/PlateDetail.tsx
-msgid "Delete the file of version {number}"
-msgstr "Видалити файл версії {number}"
-
-#: src/features/production/PlateDetail.tsx
-msgid "Delete the file of version {number}?"
-msgstr "Видалити файл версії {number}?"
-
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Delete the kiosk"
 msgstr "Видалити кіоск"
@@ -6629,6 +6630,14 @@ msgstr "Видалити чергу «{0}»?"
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
 msgstr "Видалити користувача"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete version"
+msgstr "Видалити версію"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete version {number}?"
+msgstr "Видалити версію {number}?"
 
 #: src/features/printer/warningText.ts
 msgid "Deleted {subject} to keep space free"
@@ -9431,6 +9440,10 @@ msgstr "Це вже не на паузі. Оновіть сторінку."
 msgid "It is printing"
 msgstr "Друк іде"
 
+#: src/features/production/PlateDetail.tsx
+msgid "It leaves the list, its files go and it cannot print again. Print history keeps it. Copies on printers stay. This cannot be undone."
+msgstr "Вона зникне зі списку, її файли буде видалено, і друкувати її більше не можна. Історія друку її зберігає. Копії на принтерах лишаються. Цю дію не можна скасувати."
+
 #: src/features/queues/PauseDialog.tsx
 msgid "It lifts by itself then."
 msgstr "Тоді пауза зніметься сама."
@@ -10885,9 +10898,17 @@ msgstr "Налаштування обслуговування"
 msgid "Make a new version by itself when a re-sliced file matches its plate"
 msgstr "Самому створювати нову версію, коли перенарізаний файл підходить до своєї плити"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Make current"
+msgstr "Зробити поточною"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Make it version {next} of that plate"
 msgstr "Зробити версією {next} тієї плити"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Make version {number} current?"
+msgstr "Зробити версію {number} поточною?"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -11798,6 +11819,10 @@ msgstr "нова плита"
 #: src/features/files/describe.tsx
 msgid "new plate: {name}"
 msgstr "нова плита: {name}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "New prints of this plate, sends to printers and re-slices use version {number}. Queued and running work keeps its own version."
+msgstr "Нові друки цієї плити, надсилання на принтери й перенарізані файли йтимуть за версією {number}. Черга й друк, що вже йде, лишаються на своїй версії."
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -15565,6 +15590,10 @@ msgid "Queue paused"
 msgstr "Черга на паузі"
 
 #: src/app/api.ts
+msgid "Queue rows print this plate, and that version makes other parts than they count. Change or finish those rows first."
+msgstr "Цю плиту друкують рядки черги, а ця версія дає інші деталі, ніж вони рахують. Спершу змініть або завершіть ці рядки."
+
+#: src/app/api.ts
 msgid "Queue rows print this plate. Say what they do, then archive it."
 msgstr "Цю плиту друкують рядки черг. Скажіть, що з ними зробити, і тоді архівуйте її."
 
@@ -19037,10 +19066,6 @@ msgstr "файл прив’язано або відкинуто"
 msgid "The file was not copied."
 msgstr "Файл не скопійовано."
 
-#: src/features/production/PlateDetail.tsx
-msgid "The file was not deleted."
-msgstr "Файл не видалено."
-
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not moved."
 msgstr "Файл не переміщено."
@@ -19379,10 +19404,6 @@ msgstr "Найновіше вимірювання: найвища точка м�
 msgid "The newest version has no file for printers."
 msgstr "Найновіша версія не має файлу для принтерів."
 
-#: src/app/api.ts
-msgid "The newest version keeps its file."
-msgstr "Найновіша версія зберігає свій файл."
-
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "Наступний друк закінчиться о <0>{clock}</0>."
@@ -19651,6 +19672,10 @@ msgstr "Плиту не поставлено в чергу."
 #: src/features/production/PlateDetail.tsx
 msgid "The plate was not saved."
 msgstr "Плиту не збережено."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The plate will have no version to print."
+msgstr "У плити не лишиться версії, яку можна друкувати."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate’s filament profile is not on the printer’s list"
@@ -20857,8 +20882,12 @@ msgid "The version and its gcode stay. The project file goes once no other versi
 msgstr "Версія та її gcode лишаються. Файл проєкту зникне, коли жодна інша версія його не використовуватиме. Це не можна скасувати."
 
 #: src/features/production/PlateDetail.tsx
-msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
-msgstr "Версія лишиться в списку, але друкувати її більше не можна. Копії на принтерах лишаться на місці. Цю дію не скасувати."
+msgid "The version was not deleted."
+msgstr "Версію не видалено."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The version was not made current."
+msgstr "Версію не зроблено поточною."
 
 #: src/app/api.ts
 msgid "The version yields no part."
@@ -21440,6 +21469,10 @@ msgstr "Ця версія не має файлу для принтерів."
 #: src/features/printing/refusals.ts
 msgid "This version has no file to print."
 msgstr "У цієї версії немає файлу для друку."
+
+#: src/app/api.ts
+msgid "This version has no file, print time or bed temperature, so it cannot print."
+msgstr "У цієї версії немає файлу, часу друку або температури столу, тож друкувати її не можна."
 
 #: src/features/printing/refusals.ts
 msgid "This version has no file, print time or bed temperature."
@@ -22274,7 +22307,6 @@ msgid "version {0}"
 msgstr "версія {0}"
 
 #. placeholder {0}: entry.number
-#. placeholder {0}: newest.number
 #. placeholder {0}: version.number
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/production/PlateDetail.tsx
@@ -22301,6 +22333,10 @@ msgstr "Версія {late}"
 #: src/features/production/VersionSettings.tsx
 msgid "Version {late}:"
 msgstr "Версія {late}:"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Version {nextNumber} becomes current."
+msgstr "Поточною стане версія {nextNumber}."
 
 #: src/features/files/VersionFiles.tsx
 msgid "Version {number}"
