@@ -11,7 +11,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { Chip, hexOf, Swatch } from '../production/bits.tsx';
+import { Chip } from '../production/bits.tsx';
 import {
   FILAMENT_PROFILES_KEY,
   filamentProfilesQuery,
@@ -24,6 +24,8 @@ import {
   useRefreshCatalog,
 } from '../production/queries.ts';
 import { ALL, NO_FILTERS, SpoolFilters, type SpoolFilterValues } from './SpoolFilters.tsx';
+import { SpoolLabel } from './SpoolLabel.tsx';
+import { labelSpoolOfRow } from './spoolLabel.ts';
 
 /** Spools per group before "Show more", as the server's default. */
 const PAGE = 20;
@@ -335,19 +337,19 @@ function PickerBody({
         <Alert tone={takeFrom.printing || onChoose !== undefined ? 'error' : 'warning'}>
           {onChoose !== undefined ? (
             <Trans>
-              Spool #{selected.id} is on {takeFrom.name}. Pick another spool.
+              Spool №{selected.id} is on {takeFrom.name}. Pick another spool.
             </Trans>
           ) : takeFrom.printing ? (
             <Trans>
               <strong>
-                {takeFrom.name} is printing from spool #{selected.id}.
+                {takeFrom.name} is printing from spool №{selected.id}.
               </strong>{' '}
               It cannot be taken off until the print ends. Pick another spool.
             </Trans>
           ) : (
             <Trans>
               <strong>
-                Spool #{selected.id} is on {takeFrom.name} now.
+                Spool №{selected.id} is on {takeFrom.name} now.
               </strong>{' '}
               To put it on {printer.name} it has to come off {takeFrom.name}, which is left without
               a known filament. {takeFrom.name} is idle.
@@ -499,15 +501,7 @@ function SpoolOption({
 }) {
   const { t } = useLingui();
   const { filament } = row;
-  const hexes = (filament.multiColourHexes ?? [filament.colourHex]).flatMap((hex) => {
-    const value = hexOf(hex);
-    return value === null ? [] : [value];
-  });
   const elsewhere = row.printer !== null && row.printer.id !== printerId;
-  const name =
-    filament.namedColour === null
-      ? `${filament.material} #${row.id}`
-      : `${filament.material}, ${filament.namedColour} #${row.id}`;
   const badges: ReactNode[] = [];
   if (elsewhere) badges.push(<Chip key="printer">{t`on another printer`}</Chip>);
   if (row.link === 'not_linked') badges.push(<Chip key="link">{t`not linked`}</Chip>);
@@ -526,13 +520,18 @@ function SpoolOption({
       >
         <span className="hidden size-2.5 rounded-full bg-brass-hi group-data-[selected]:block" />
       </span>
-      <Swatch hexes={hexes} className="size-7" />
-      <span className="flex min-w-0 grow flex-col">
-        <span className="flex flex-wrap items-center gap-2 font-medium">
-          {name}
-          {filament.multiColourKind === 'coaxial' && <Chip>{t`coextruded`}</Chip>}
-        </span>
-        <span className="text-meta text-muted">{filament.name}</span>
+      <span className="min-w-0 grow">
+        <SpoolLabel
+          spool={labelSpoolOfRow(row)}
+          left={null}
+          extra={
+            filament.multiColourKind === 'coaxial' ? (
+              <span className="flex">
+                <Chip>{t`coextruded`}</Chip>
+              </span>
+            ) : undefined
+          }
+        />
       </span>
       {badges.length > 0 && <span className="flex flex-wrap justify-end gap-1">{badges}</span>}
       <span className="flex shrink-0 flex-col items-end">
