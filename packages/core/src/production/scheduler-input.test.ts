@@ -17,6 +17,7 @@ const plate = (overrides: Partial<Plate>): Plate => ({
   printerProfileId: 'cat-tower',
   requiredTags: [],
   archived: false,
+  chosenVersionId: null,
   service: false,
   ...overrides,
 });
@@ -65,6 +66,15 @@ describe('the scheduler input', () => {
     plate: plate({ id: 'bed-cleaning', name: 'Bed cleaning', service: true }),
     versions: [version({ id: 'cleaning-1', yields: {}, roles: [] })],
   };
+
+  it('offers the version a person chose, not the newest', () => {
+    const chosen = {
+      plate: plate({ chosenVersionId: 'wand-1' }),
+      versions: [version({}), version({ id: 'wand-2', number: 2, durationS: 4800 })],
+    };
+    const [offered] = buildCatalogInput(snapshot([chosen]), null).plates;
+    expect([offered?.versionId, offered?.durationS]).toEqual(['wand-1', 3600]);
+  });
 
   it('never offers a service plate as a candidate, though it can print', () => {
     const { plates } = buildCatalogInput(snapshot([wand, cleaning]), null);
