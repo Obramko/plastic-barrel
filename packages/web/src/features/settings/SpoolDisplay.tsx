@@ -79,6 +79,7 @@ export function SpoolDisplay() {
       >
         <SegmentedControl<SpoolTitle>
           label={t`First line`}
+          layout="stacked"
           options={[
             { id: 'filament', label: t`Filament name` },
             { id: 'colourName', label: t`Farm colour name` },
@@ -88,7 +89,7 @@ export function SpoolDisplay() {
           description={t`The filament's name as Spoolman has it, such as “Whiskers Red PETG”, or the material with the colour name the farm gave the filament, such as “PETG, red”.`}
         />
         <fieldset className="m-0 flex flex-col border-0 p-0">
-          <legend className="mb-1 p-0 font-medium">
+          <legend className="mb-1 p-0 font-semibold text-heading text-text">
             <Trans>Second line</Trans>
           </legend>
           <Checkbox
