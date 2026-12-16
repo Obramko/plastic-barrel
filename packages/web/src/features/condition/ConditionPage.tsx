@@ -33,7 +33,6 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { BedMeshPicture } from '../printer/BedMeshPicture.tsx';
 import { latestMeshesQuery } from '../printer/bedChart.ts';
-import { spoolmanFilamentsQuery } from '../production/queries.ts';
 import { type ConditionColumnText, useConditionColumns } from './columns.tsx';
 import {
   type ConditionRow,

@@ -161,7 +161,7 @@ import {
   SETTINGS,
 } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import { type Spool, type SpoolView, spoolLabelFactsOf } from './spools.ts';
+import { type SpoolView, spoolLabelFactsOf } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 

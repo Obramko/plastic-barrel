@@ -7,7 +7,6 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useCheckReason } from '../farm/states.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { useWarningSummary } from '../farm/WarningMark.tsx';
-import type { SpoolmanFilament } from '../production/queries.ts';
 import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import {
   bedOverLimit,

@@ -25,7 +25,7 @@ import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { CameraAccess } from './settings.ts';
 import type { SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import type { Spool, SpoolView } from './spools.ts';
+import type { SpoolView } from './spools.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {

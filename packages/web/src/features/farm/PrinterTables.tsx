@@ -1,16 +1,14 @@
 import { ArrowDown, ArrowUp, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
 import { Button } from 'react-aria-components';
-import { type PrinterView, useApi } from '../../app/api.ts';
+import type { PrinterView } from '../../app/api.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
-import { spoolmanFilamentsQuery } from '../production/queries.ts';
 import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
