@@ -395,24 +395,10 @@ msgid "{0} Your choice counts while you are the one on the way. {source}"
 msgstr "{0} Your choice counts while you are the one on the way. {source}"
 
 #. placeholder {0}: queueName(destination.queue)
-#. placeholder {0}: stretch.manual.material
 #. placeholder {1}: destination.queue.owner.kind === 'printer' ? printer.name : printer.location.name
-#. placeholder {1}: stretch.manual.colour
-#: src/features/printer/SpoolHistory.tsx
 #: src/features/queues/PlateActions.tsx
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
-
-#. placeholder {0}: filament.material
-#: src/features/printer/SpoolHistory.tsx
-msgid "{0}, {colour}"
-msgstr "{0}, {colour}"
-
-#. placeholder {0}: spool.material
-#: src/features/scheduler/StartConfirmation.tsx
-#: src/features/spools/spoolTitle.ts
-msgid "{0}, {colourName}"
-msgstr "{0}, {colourName}"
 
 #. placeholder {0}: look.label
 #: src/features/farm/status.ts
@@ -1096,14 +1082,6 @@ msgstr "{made} of {total} parts made"
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{made}, {time}"
 msgstr "{made}, {time}"
-
-#: src/features/printing/StartDialog.tsx
-msgid "{material}, Spoolman №{id}"
-msgstr "{material}, Spoolman №{id}"
-
-#: src/features/printing/ToolSpools.tsx
-msgid "{material}, Spoolman №{spoolId}"
-msgstr "{material}, Spoolman №{spoolId}"
 
 #: src/features/condition/columns.tsx
 msgid "{metres} m"
@@ -2127,8 +2105,8 @@ msgstr "+{hidden} more"
 #. placeholder {0}: takeFrom.name
 #. placeholder {1}: selected.id
 #: src/features/spools/SpoolPicker.tsx
-msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
-msgstr "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
+msgid "<0>{0} is printing from spool №{1}.</0> It cannot be taken off until the print ends. Pick another spool."
+msgstr "<0>{0} is printing from spool №{1}.</0> It cannot be taken off until the print ends. Pick another spool."
 
 #: src/features/queues/RowLine.tsx
 msgid "<0>{left}</0> <1>left from this queue</1>"
@@ -2176,8 +2154,8 @@ msgstr "<0>Someone may be there.</0> Visits are planned on these hours until som
 #. placeholder {3}: takeFrom.name
 #. placeholder {4}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
-msgid "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
-msgstr "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
+msgid "<0>Spool №{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
+msgstr "<0>Spool №{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
 
 #. placeholder {0}: entry.parts
 #. placeholder {1}: duration(entry.printS)
@@ -2192,13 +2170,9 @@ msgstr "= {0}, {1}"
 msgid "= {0}, {1} spare, {2}"
 msgstr "= {0}, {1} spare, {2}"
 
-#: src/features/printing/StartDialog.tsx
+#: src/features/spools/SpoolLabel.tsx
 msgid "≈ {left} g left"
 msgstr "≈ {left} g left"
-
-#: src/features/printing/ToolSpools.tsx
-msgid "≈ {left} g left, needs {grams} g"
-msgstr "≈ {left} g left, needs {grams} g"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print."
@@ -7350,8 +7324,8 @@ msgstr "Enter your password."
 msgid "Enter your username."
 msgstr "Enter your username."
 
-#: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolHistory.tsx
+#: src/features/spools/SpoolLabel.tsx
 msgid "Entered by hand"
 msgstr "Entered by hand"
 
@@ -7402,6 +7376,10 @@ msgstr "Every location"
 #: src/features/queues/AddToQueueDialog.tsx
 msgid "Every other queue here has a row of this order for these parts already."
 msgstr "Every other queue here has a row of this order for these parts already."
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
+msgstr "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
@@ -7476,6 +7454,14 @@ msgstr "Exact filaments"
 #: src/features/production/BomEditor.tsx
 msgid "Example order"
 msgstr "Example order"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Example: a spool on a printer now"
+msgstr "Example: a spool on a printer now"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Example. No printer has a spool on now, so this one is made up."
+msgstr "Example. No printer has a spool on now, so this one is made up."
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Exceptions"
@@ -7577,6 +7563,10 @@ msgstr "Farm"
 #: src/features/access/permissions.ts
 msgid "Farm and access"
 msgstr "Farm and access"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Farm colour name"
+msgstr "Farm colour name"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
@@ -7704,6 +7694,10 @@ msgstr "Filament loaded by {subject}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Filament motion sensor"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Filament name"
+msgstr "Filament name"
 
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament not moving"
@@ -7942,6 +7936,10 @@ msgstr "First connection"
 #: src/features/queues/RowDialog.tsx
 msgid "First group"
 msgstr "First group"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "First line"
+msgstr "First line"
 
 #: src/features/farm/display.ts
 msgid "First one open"
@@ -9107,6 +9105,10 @@ msgstr "How many, all together: {partName}"
 msgid "How many: {partName}"
 msgstr "How many: {partName}"
 
+#: src/features/settings/SpoolDisplay.tsx
+msgid "How much is left is always shown."
+msgstr "How much is left is always shown."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "How much is left is not known. The scheduler assumes there is enough."
 msgstr "How much is left is not known. The scheduler assumes there is enough."
@@ -9130,6 +9132,10 @@ msgstr "How swatches draw this colour. Optional."
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "How to create a GitHub token"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "How to show a spool"
+msgstr "How to show a spool"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "HTTP endpoint address of the Google Chat app"
@@ -10911,6 +10917,7 @@ msgid "Make version {number} current?"
 msgstr "Make version {number} current?"
 
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/settings/SpoolDisplay.tsx
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Maker"
@@ -16550,6 +16557,7 @@ msgstr "Same as Monday on every day"
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/SpoolArchiveForm.tsx
+#: src/features/settings/SpoolDisplay.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Save"
@@ -16836,6 +16844,10 @@ msgstr "Search spools: number, name, colour"
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Search vendors and models"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Second line"
+msgstr "Second line"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Seconds per printer"
@@ -17683,24 +17695,13 @@ msgstr "spool"
 msgid "Spool"
 msgstr "Spool"
 
-#. placeholder {0}: stretch.spoolId ?? ''
-#: src/features/printer/SpoolHistory.tsx
-msgid "Spool {0}"
-msgstr "Spool {0}"
-
 #: src/features/control/ControlTab.tsx
 msgid "Spool {quickText} °C"
 msgstr "Spool {quickText} °C"
 
-#. placeholder {0}: selected.id
-#. placeholder {1}: takeFrom.name
-#: src/features/spools/SpoolPicker.tsx
-msgid "Spool #{0} is on {1}. Pick another spool."
-msgstr "Spool #{0} is on {1}. Pick another spool."
-
-#: src/features/printer/warningText.ts
-msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
-msgstr "Spool #{subject} archived in Spoolman: nothing was left on it"
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Spool comment from Spoolman"
+msgstr "Spool comment from Spoolman"
 
 #: src/features/queues/queueText.ts
 msgid "spool lasts until people come"
@@ -17711,9 +17712,30 @@ msgstr "spool lasts until people come"
 msgid "Spool lasts until people come"
 msgstr "Spool lasts until people come"
 
+#. placeholder {0}: stretch.spoolId ?? ''
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spool №{0}"
+msgstr "Spool №{0}"
+
+#. placeholder {0}: printer.spool.id
+#. placeholder {1}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+
+#. placeholder {0}: selected.id
+#. placeholder {1}: takeFrom.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spool №{0} is on {1}. Pick another spool."
+msgstr "Spool №{0} is on {1}. Pick another spool."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Spool №{spoolId} is recorded for this colour."
 msgstr "Spool №{spoolId} is recorded for this colour."
+
+#: src/features/printer/warningText.ts
+msgid "Spool №{subject} archived in Spoolman: nothing was left on it"
+msgstr "Spool №{subject} archived in Spoolman: nothing was left on it"
 
 #: src/features/printing/ToolSpools.tsx
 msgid "Spool not known"
@@ -17723,6 +17745,10 @@ msgstr "Spool not known"
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Spool not tracked"
 msgstr "Spool not tracked"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Spool number in Spoolman"
+msgstr "Spool number in Spoolman"
 
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
@@ -17754,17 +17780,6 @@ msgstr "spool to confirm"
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
-
-#. placeholder {0}: spool.id
-#: src/features/printer/SpoolCard.tsx
-msgid "Spoolman #{0}"
-msgstr "Spoolman #{0}"
-
-#. placeholder {0}: printer.spool.id
-#. placeholder {1}: printer.name
-#: src/features/printer/UnlinkDialog.tsx
-msgid "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
-msgstr "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman answered. Version {version}."
@@ -18950,6 +18965,10 @@ msgstr "The filament profile has no compatible filaments yet; a person confirms 
 #: src/features/printer/SpoolCard.tsx
 msgid "The filament ran out. Same filament loaded?"
 msgstr "The filament ran out. Same filament loaded?"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "The filament's name as Spoolman has it, such as “Whiskers Red PETG”, or the material with the colour name the farm gave the filament, such as “PETG, red”."
+msgstr "The filament's name as Spoolman has it, such as “Whiskers Red PETG”, or the material with the colour name the farm gave the filament, such as “PETG, red”."
 
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"

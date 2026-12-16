@@ -395,24 +395,10 @@ msgid "{0} Your choice counts while you are the one on the way. {source}"
 msgstr "{0} Ваш вибір діє, поки в дорозі саме ви. {source}"
 
 #. placeholder {0}: queueName(destination.queue)
-#. placeholder {0}: stretch.manual.material
 #. placeholder {1}: destination.queue.owner.kind === 'printer' ? printer.name : printer.location.name
-#. placeholder {1}: stretch.manual.colour
-#: src/features/printer/SpoolHistory.tsx
 #: src/features/queues/PlateActions.tsx
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
-
-#. placeholder {0}: filament.material
-#: src/features/printer/SpoolHistory.tsx
-msgid "{0}, {colour}"
-msgstr "{0}, {colour}"
-
-#. placeholder {0}: spool.material
-#: src/features/scheduler/StartConfirmation.tsx
-#: src/features/spools/spoolTitle.ts
-msgid "{0}, {colourName}"
-msgstr "{0}, {colourName}"
 
 #. placeholder {0}: look.label
 #: src/features/farm/status.ts
@@ -1096,14 +1082,6 @@ msgstr "{made} із {total} деталей зроблено"
 #: src/features/queues/PlatesIntoQueue.tsx
 msgid "{made}, {time}"
 msgstr "{made}, {time}"
-
-#: src/features/printing/StartDialog.tsx
-msgid "{material}, Spoolman №{id}"
-msgstr "{material}, Spoolman №{id}"
-
-#: src/features/printing/ToolSpools.tsx
-msgid "{material}, Spoolman №{spoolId}"
-msgstr "{material}, Spoolman №{spoolId}"
 
 #: src/features/condition/columns.tsx
 msgid "{metres} m"
@@ -2127,7 +2105,7 @@ msgstr "ще {hidden}"
 #. placeholder {0}: takeFrom.name
 #. placeholder {1}: selected.id
 #: src/features/spools/SpoolPicker.tsx
-msgid "<0>{0} is printing from spool #{1}.</0> It cannot be taken off until the print ends. Pick another spool."
+msgid "<0>{0} is printing from spool №{1}.</0> It cannot be taken off until the print ends. Pick another spool."
 msgstr "<0>{0} друкує з котушки №{1}.</0> Її не можна зняти, доки друк не закінчиться. Оберіть іншу котушку."
 
 #: src/features/queues/RowLine.tsx
@@ -2176,7 +2154,7 @@ msgstr "<0>Хтось може бути.</0> Обходи плануються �
 #. placeholder {3}: takeFrom.name
 #. placeholder {4}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
-msgid "<0>Spool #{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
+msgid "<0>Spool №{0} is on {1} now.</0> To put it on {2} it has to come off {3}, which is left without a known filament. {4} is idle."
 msgstr "<0>Котушка №{0} зараз на {1}.</0> Щоб поставити її на {2}, її треба зняти з {3}, який лишиться без відомого філаменту. {4} простоює."
 
 #. placeholder {0}: entry.parts
@@ -2192,13 +2170,9 @@ msgstr "= {0}, {1}"
 msgid "= {0}, {1} spare, {2}"
 msgstr "= {0}, {1} зайвих, {2}"
 
-#: src/features/printing/StartDialog.tsx
+#: src/features/spools/SpoolLabel.tsx
 msgid "≈ {left} g left"
 msgstr "≈ {left} г залишилось"
-
-#: src/features/printing/ToolSpools.tsx
-msgid "≈ {left} g left, needs {grams} g"
-msgstr "≈ {left} г, потрібно {grams} г"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "0 keeps one-off files until someone deletes them. 30 removes a file 30 days after its last print."
@@ -7350,8 +7324,8 @@ msgstr "Введіть пароль."
 msgid "Enter your username."
 msgstr "Введіть ім’я користувача."
 
-#: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolHistory.tsx
+#: src/features/spools/SpoolLabel.tsx
 msgid "Entered by hand"
 msgstr "Введено вручну"
 
@@ -7402,6 +7376,10 @@ msgstr "Усі локації"
 #: src/features/queues/AddToQueueDialog.tsx
 msgid "Every other queue here has a row of this order for these parts already."
 msgstr "Усі інші черги тут уже мають рядок цього замовлення для цих деталей."
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Every page and the chat bot show a spool the same way: its colour, a first line and a second line with the details."
+msgstr "Кожна сторінка і чат-бот показують котушку однаково: її колір, перший рядок і другий рядок із подробицями."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "every part is good"
@@ -7476,6 +7454,14 @@ msgstr "Конкретні філаменти"
 #: src/features/production/BomEditor.tsx
 msgid "Example order"
 msgstr "Приклад замовлення"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Example: a spool on a printer now"
+msgstr "Приклад: котушка, що зараз стоїть на принтері"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Example. No printer has a spool on now, so this one is made up."
+msgstr "Приклад. Зараз на жодному принтері немає котушки, тож цю вигадано."
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Exceptions"
@@ -7577,6 +7563,10 @@ msgstr "Ферма"
 #: src/features/access/permissions.ts
 msgid "Farm and access"
 msgstr "Ферма й доступ"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Farm colour name"
+msgstr "Назва кольору на фермі"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
@@ -7704,6 +7694,10 @@ msgstr "{subject} заправляє філамент"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Датчик руху філаменту"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Filament name"
+msgstr "Назва філаменту"
 
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament not moving"
@@ -7942,6 +7936,10 @@ msgstr "Перше під’єднання"
 #: src/features/queues/RowDialog.tsx
 msgid "First group"
 msgstr "Перша група"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "First line"
+msgstr "Перший рядок"
 
 #: src/features/farm/display.ts
 msgid "First one open"
@@ -9107,6 +9105,10 @@ msgstr "Скільки на всіх: {partName}"
 msgid "How many: {partName}"
 msgstr "Скільки: {partName}"
 
+#: src/features/settings/SpoolDisplay.tsx
+msgid "How much is left is always shown."
+msgstr "Скільки лишилося, показується завжди."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "How much is left is not known. The scheduler assumes there is enough."
 msgstr "Невідомо, скільки лишилось. Планувальник вважає, що вистачить."
@@ -9130,6 +9132,10 @@ msgstr "Яким цей колір показують зразки. Необов
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "How to show a spool"
+msgstr "Як показувати котушку"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "HTTP endpoint address of the Google Chat app"
@@ -10911,6 +10917,7 @@ msgid "Make version {number} current?"
 msgstr "Зробити версію {number} поточною?"
 
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/settings/SpoolDisplay.tsx
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Виробник"
@@ -16550,6 +16557,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SpaceSettingsDialog.tsx
 #: src/features/settings/SpoolArchiveForm.tsx
+#: src/features/settings/SpoolDisplay.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Зберегти"
@@ -16836,6 +16844,10 @@ msgstr "Шукати котушки: номер, назва, колір"
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Пошук виробників і моделей"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Second line"
+msgstr "Другий рядок"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Seconds per printer"
@@ -17683,24 +17695,13 @@ msgstr "котушка"
 msgid "Spool"
 msgstr "Котушка"
 
-#. placeholder {0}: stretch.spoolId ?? ''
-#: src/features/printer/SpoolHistory.tsx
-msgid "Spool {0}"
-msgstr "Котушка №{0}"
-
 #: src/features/control/ControlTab.tsx
 msgid "Spool {quickText} °C"
 msgstr "Котушка {quickText} °C"
 
-#. placeholder {0}: selected.id
-#. placeholder {1}: takeFrom.name
-#: src/features/spools/SpoolPicker.tsx
-msgid "Spool #{0} is on {1}. Pick another spool."
-msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
-
-#: src/features/printer/warningText.ts
-msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
-msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Spool comment from Spoolman"
+msgstr "Коментар до котушки зі Spoolman"
 
 #: src/features/queues/queueText.ts
 msgid "spool lasts until people come"
@@ -17711,9 +17712,30 @@ msgstr "котушки вистачить до приходу людей"
 msgid "Spool lasts until people come"
 msgstr "Котушки вистачить до приходу людей"
 
+#. placeholder {0}: stretch.spoolId ?? ''
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spool №{0}"
+msgstr "Котушка №{0}"
+
+#. placeholder {0}: printer.spool.id
+#. placeholder {1}: printer.name
+#: src/features/printer/UnlinkDialog.tsx
+msgid "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+msgstr "Котушка №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
+
+#. placeholder {0}: selected.id
+#. placeholder {1}: takeFrom.name
+#: src/features/spools/SpoolPicker.tsx
+msgid "Spool №{0} is on {1}. Pick another spool."
+msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
+
 #: src/features/printing/PauseChange.tsx
 msgid "Spool №{spoolId} is recorded for this colour."
 msgstr "Котушку №{spoolId} записано для цього кольору."
+
+#: src/features/printer/warningText.ts
+msgid "Spool №{subject} archived in Spoolman: nothing was left on it"
+msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
 
 #: src/features/printing/ToolSpools.tsx
 msgid "Spool not known"
@@ -17723,6 +17745,10 @@ msgstr "Котушка невідома"
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Spool not tracked"
 msgstr "Котушка без обліку"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "Spool number in Spoolman"
+msgstr "Номер котушки в Spoolman"
 
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
@@ -17754,17 +17780,6 @@ msgstr "підтвердити котушку"
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman"
 msgstr "Spoolman"
-
-#. placeholder {0}: spool.id
-#: src/features/printer/SpoolCard.tsx
-msgid "Spoolman #{0}"
-msgstr "Spoolman №{0}"
-
-#. placeholder {0}: printer.spool.id
-#. placeholder {1}: printer.name
-#: src/features/printer/UnlinkDialog.tsx
-msgid "Spoolman #{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
-msgstr "Котушка Spoolman №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman answered. Version {version}."
@@ -18950,6 +18965,10 @@ msgstr "Профіль філаменту ще не має сумісних фі
 #: src/features/printer/SpoolCard.tsx
 msgid "The filament ran out. Same filament loaded?"
 msgstr "Філамент закінчився. Заправлено той самий?"
+
+#: src/features/settings/SpoolDisplay.tsx
+msgid "The filament's name as Spoolman has it, such as “Whiskers Red PETG”, or the material with the colour name the farm gave the filament, such as “PETG, red”."
+msgstr "Назва філаменту, як її записано в Spoolman, наприклад «Whiskers Red PETG», або матеріал із назвою кольору, яку ферма дала філаменту, наприклад «PETG, червоний»."
 
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"
