@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type FarmHooks, QueueRuleError } from '@plastic-barrel/core';
+import { currentVersion, type FarmHooks, QueueRuleError } from '@plastic-barrel/core';
 import {
   CatalogRuleError,
   type PlateRepository,
@@ -108,7 +108,13 @@ export const PlateSchema = Type.Object({
       'A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made.',
   }),
   archived: Type.Boolean(),
-  versions: Type.Array(VersionSchema, { description: 'Every version, oldest first.' }),
+  versions: Type.Array(VersionSchema, {
+    description: 'Every version that was not deleted, oldest first.',
+  }),
+  currentVersionId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+    description:
+      'The version new work prints: the one a person marked as current, else the newest that can print; null when none can.',
+  }),
   lastPrintedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
     description:
       'When the newest complete print of any of its versions started; null when none has finished.',
@@ -136,7 +142,7 @@ export function versionOut(version: StoredPlateVersion) {
   };
 }
 
-function plateOut(plate: PlateWithVersions) {
+export function plateOut(plate: PlateWithVersions) {
   return {
     id: plate.id,
     name: plate.name,
@@ -145,6 +151,7 @@ function plateOut(plate: PlateWithVersions) {
     service: plate.service,
     archived: plate.archived,
     versions: plate.versions.map(versionOut),
+    currentVersionId: currentVersion(plate, plate.versions)?.id ?? null,
     lastPrintedAt: plate.lastPrintedAt?.toISOString() ?? null,
   };
 }
