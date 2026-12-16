@@ -6,13 +6,14 @@ import { type Api, ApiError, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
-import { hexOf, Swatch } from '../production/bits.tsx';
 import {
   filamentProfilesQuery,
   namedColoursQuery,
   type SpoolmanFilament,
   spoolmanFilamentsQuery,
 } from '../production/queries.ts';
+import { SpoolSwatch } from '../spools/SpoolSwatch.tsx';
+import { type LabelSpool, labelSpoolOfRow, useSpoolLabel } from '../spools/spoolLabel.ts';
 import { listLines, useListText } from './untracked.ts';
 
 type Stretch =
@@ -122,6 +123,7 @@ function StretchRow({
 }) {
   const { t } = useLingui();
   const dates = useDates();
+  const look = useSpoolLabel();
   const on = useCauseOn();
   const off = useCauseOff();
   const when = (at: string) =>
@@ -134,19 +136,29 @@ function StretchRow({
     });
   const from = when(stretch.loadedAt);
   const to = stretch.unloadedAt === null ? t`now` : when(stretch.unloadedAt);
-  let title: string;
-  let hex: string | null = null;
-  if (list !== null) {
-    title = t`Not tracked`;
-  } else if (stretch.manual !== null) {
-    title = t`${stretch.manual.material}, ${stretch.manual.colour}`;
-  } else if (filament !== undefined) {
-    const colour = filament.namedColour?.name ?? filament.name;
-    title = t`${filament.material}, ${colour}`;
-    hex = hexOf(filament.colourHex);
-  } else {
-    title = t`Spool ${stretch.spoolId ?? ''}`;
-  }
+  // A spool reads by its label's first line, as everywhere else (spool label design).
+  const spool: LabelSpool | null =
+    list !== null
+      ? null
+      : stretch.manual !== null
+        ? {
+            source: 'manual',
+            id: null,
+            filamentId: null,
+            material: stretch.manual.material,
+            colour: stretch.manual.colour,
+            filamentName: null,
+            vendor: null,
+            multiColourHexes: null,
+            multiColourKind: null,
+            comment: null,
+          }
+        : filament !== undefined
+          ? labelSpoolOfRow({ id: stretch.spoolId ?? '', filament })
+          : null;
+  const drawn = spool === null ? null : look(spool);
+  const title =
+    list !== null ? t`Not tracked` : (drawn?.parts.title ?? t`Spool №${stretch.spoolId ?? ''}`);
   const what =
     list !== null
       ? list === ''
@@ -155,7 +167,7 @@ function StretchRow({
       : stretch.manual !== null
         ? t`Entered by hand`
         : filament !== undefined
-          ? t`Spool ${stretch.spoolId ?? ''}`
+          ? `№${stretch.spoolId ?? ''}`
           : null;
   const tool = showTool && stretch.tool !== null ? t`Tool T${stretch.tool}` : null;
   // A filament entered by hand is always a person's doing.
@@ -168,7 +180,9 @@ function StretchRow({
         : t`${put} · ${off(stretch.unloadedBy)}`;
   return (
     <li className="flex items-start gap-3 border-rule border-t py-2 first:border-t-0">
-      <Swatch hexes={hex === null ? [] : [hex]} className="mt-1 size-3.5" />
+      <span className="mt-1 flex shrink-0">
+        <SpoolSwatch hexes={drawn?.hexes ?? []} kind={drawn?.kind ?? null} size="tile" />
+      </span>
       <span className="flex min-w-0 flex-col">
         <span className="[overflow-wrap:anywhere] font-medium">{title}</span>
         <span className="text-meta">

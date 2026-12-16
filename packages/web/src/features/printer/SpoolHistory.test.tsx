@@ -89,11 +89,11 @@ describe('SpoolHistory', () => {
       ]),
       clock: new FakeClock(TEST_NOW),
     });
-    await screen.findAllByText('PLA, Ginger');
+    await screen.findAllByText('Ginger tabby PLA');
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(3);
-    expect(within(rows[0] as HTMLElement).getByText('PLA, Ginger')).toBeInTheDocument();
-    expect(within(rows[0] as HTMLElement).getByText(/Spool 52/)).toBeInTheDocument();
+    expect(within(rows[0] as HTMLElement).getByText('Ginger tabby PLA')).toBeInTheDocument();
+    expect(within(rows[0] as HTMLElement).getByText(/№52/)).toBeInTheDocument();
     expect(within(rows[0] as HTMLElement).getByText(/now/)).toBeInTheDocument();
     expect(within(rows[0] as HTMLElement).getByText(/Set on the printer/)).toBeInTheDocument();
     expect(within(rows[1] as HTMLElement).getByText('PETG, black')).toBeInTheDocument();
