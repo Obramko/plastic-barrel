@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DISTRIBUTION_KEY } from '../features/files/distribution.ts';
 import { ONE_OFF_KEY } from '../features/files/queries.ts';
 import { DETAILS_COUNT_KEY, DETAILS_KEY, PRINT_RUNS_KEY } from '../features/printing/queries.ts';
 import { ORDERS_KEY } from '../features/production/queries.ts';
@@ -403,6 +404,14 @@ describe('useEvents', () => {
     queryClient.setQueryData(ONE_OFF_KEY, []);
     act(() => sockets[0]?.deliver({ type: 'upload_changed', waiting: 0 }));
     expect(queryClient.getQueryState(ONE_OFF_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('makes the plate pages’ printer files stale when a run moves on, since a start sends its file', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData([...DISTRIBUTION_KEY, 'plate-1'], { printers: [] });
+    act(() => sockets[0]?.deliver({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
+    expect(queryClient.getQueryState([...DISTRIBUTION_KEY, 'plate-1'])?.isInvalidated).toBe(true);
   });
 
   it('makes the runs stale when a file is linked or deleted, so Repeat follows its file', () => {
