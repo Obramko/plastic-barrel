@@ -176,6 +176,7 @@ beforeEach(() => {
         material: 'PLA',
         colour: '1a1a1a',
         colourName: 'чорний',
+        label: 'Cat PLA Black · Whisker Works · №7',
       },
     }),
     start(LUNA, 'Laser mice x8', ['block', 'pause_change']),
@@ -190,7 +191,7 @@ describe('start confirmation in the bot', () => {
     expect(message.text).toContain('Чекають підтвердження старту');
     expect(message.text).toContain('Mittens: Wand handles x4, нагрів о 08:10');
     expect(message.text).toContain(
-      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері PLA, чорний, котушка 7',
+      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері Cat PLA Black · Whisker Works · №7',
     );
     expect(message.text).not.toContain('1a1a1a');
     expect(message.text).toContain(`${WEB}/printers/${MITTENS}`);
@@ -217,11 +218,12 @@ describe('start confirmation in the bot', () => {
           material: 'PLA',
           colour: '1a1a1a',
           colourName: null,
+          label: 'PLA · №7',
         },
       }),
     ];
     const message = await say(WHISKERS, '/confirm');
-    expect(message.text).toContain('на принтері PLA, котушка 7');
+    expect(message.text).toContain('на принтері PLA · №7');
     expect(message.text).not.toContain('1a1a1a');
   });
 

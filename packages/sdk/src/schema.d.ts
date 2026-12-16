@@ -16657,6 +16657,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
@@ -43634,6 +43636,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
@@ -48544,6 +48548,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
@@ -57059,6 +57065,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
@@ -57266,6 +57274,8 @@ export interface paths {
                                             colour: string;
                                             /** @description The farm’s name for the colour; null when the farm has none. */
                                             colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
                                         } | null;
                                         /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                         unmappedSlots: {
@@ -57464,6 +57474,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
@@ -57719,6 +57731,8 @@ export interface paths {
                                         colour: string;
                                         /** @description The farm’s name for the colour; null when the farm has none. */
                                         colourName: string | null;
+                                        /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                        label: string;
                                     } | null;
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {

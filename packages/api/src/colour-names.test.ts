@@ -1,6 +1,6 @@
-import type { Spool } from '@plastic-barrel/core';
+import { DEFAULT_SETTINGS, type Spool } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { colourNamesOf, spoolColourName, spoolWords } from './colour-names.ts';
+import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import { takeOf } from './routes/visit-messages.ts';
 
 /** A Spoolman spool of the cat wand's feather filament: Spoolman knows only its colour code. */
@@ -55,13 +55,6 @@ describe('spoolColourName', () => {
   });
 });
 
-describe('spoolWords', () => {
-  it('says the material and the colour’s name, or the material alone', () => {
-    expect(spoolWords(feathers, names)).toBe('PETG, Midnight whisker');
-    expect(spoolWords(feathers, new Map())).toBe('PETG');
-  });
-});
-
 describe('takeOf (the visit message’s “Take:” line)', () => {
   it('counts the spools to bring by the filament in words, never by its code', () => {
     const tabby = { ...feathers, source: 'manual' as const, filamentId: null, colour: 'tabby' };
@@ -70,5 +63,20 @@ describe('takeOf (the visit message’s “Take:” line)', () => {
       { filament: 'PETG, tabby', spools: 1 },
     ]);
     expect(takeOf([feathers], new Map())).toEqual([{ filament: 'PETG', spools: 1 }]);
+  });
+
+  it('names the filament as the spool label’s first line, with its maker', () => {
+    const named = { ...feathers, filamentName: 'Feather Black', vendor: 'Meow Filaments' };
+    expect(takeOf([named, { ...named, id: '13', comment: 'dried' }], names)).toEqual([
+      { filament: 'Feather Black PETG · Meow Filaments', spools: 2 },
+    ]);
+    const byColour = {
+      ...DEFAULT_SETTINGS,
+      spoolTitle: 'colourName' as const,
+      spoolShowVendor: 'off' as const,
+    };
+    expect(takeOf([named], names, byColour)).toEqual([
+      { filament: 'PETG, Midnight whisker', spools: 1 },
+    ]);
   });
 });

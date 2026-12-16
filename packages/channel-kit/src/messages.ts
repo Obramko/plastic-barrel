@@ -244,8 +244,6 @@ const TEXT = {
     confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
-    confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
-      `${material || 'filament'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, spool ${spoolId}`}`,
     confirmNoSpool: 'no known spool',
     confirmButton: 'Confirm start',
     confirmOnceButton: 'This time only',
@@ -417,8 +415,6 @@ const TEXT = {
     confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
-    confirmSpool: (material: string, colourName: string | null, spoolId: string | null) =>
-      `${material || 'філамент'}${colourName === null ? '' : `, ${colourName}`}${spoolId === null ? '' : `, котушка ${spoolId}`}`,
     confirmNoSpool: 'невідома котушка',
     confirmButton: 'Підтвердити старт',
     confirmOnceButton: 'Лише цього разу',

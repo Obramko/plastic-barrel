@@ -44,6 +44,8 @@ export interface ConfirmDetails {
     material: string;
     colour: string;
     colourName: string | null;
+    /** The spool's label on one line, as the farm's settings say (spool label design). */
+    label: string;
   } | null;
   unmappedSlots: Array<{ slot: number; filamentProfileId: string; filamentProfileName: string }>;
 }

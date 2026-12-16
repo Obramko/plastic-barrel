@@ -1,8 +1,10 @@
 import { type Static, Type, type TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
+  DEFAULT_SETTINGS,
   effectiveSettings,
   type FarmRuntime,
+  filamentWords,
   LANGUAGES,
   type Language,
   type Location,
@@ -14,6 +16,7 @@ import {
   type Settings,
   type ShiftResolver,
   type Spool,
+  type SpoolLabelSettings,
   type VisitMessageState,
   type VisitPlan,
   zoneOf,
@@ -30,7 +33,7 @@ import type {
   PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { colourNamesOf, spoolWords } from '../colour-names.ts';
+import { colourNamesOf, spoolColourName } from '../colour-names.ts';
 import { fail } from '../errors.ts';
 import {
   afterBreak,
@@ -373,7 +376,8 @@ async function contentOf(
     const spool = views.find((view) => view.id === printer.id)?.spool ?? null;
     return spool === null ? [] : [spool];
   });
-  const take = spools.length === 0 ? [] : takeOf(spools, await colourNamesOf(deps.colours));
+  const take =
+    spools.length === 0 ? [] : takeOf(spools, await colourNamesOf(deps.colours), settings);
   return {
     call,
     plan,
@@ -428,14 +432,21 @@ export function repeatLinesOf(
   return lines;
 }
 
-/** What to bring for the spools that run out: each filament in words, with how many spools. */
+/**
+ * What to bring for the spools that run out: each filament in words, as the first line of its spool
+ * label with its maker (spool label design), with how many spools.
+ */
 export function takeOf(
   spools: readonly Spool[],
   names: ReadonlyMap<string, string>,
+  settings: SpoolLabelSettings = DEFAULT_SETTINGS,
 ): Array<{ filament: string; spools: number }> {
   const filaments = new Map<string, number>();
   for (const spool of spools) {
-    const filament = spoolWords(spool, names);
+    const filament = filamentWords(
+      { ...spool, colourName: spoolColourName(spool, names) },
+      settings,
+    );
     filaments.set(filament, (filaments.get(filament) ?? 0) + 1);
   }
   return [...filaments].map(([filament, count]) => ({ filament, spools: count }));
