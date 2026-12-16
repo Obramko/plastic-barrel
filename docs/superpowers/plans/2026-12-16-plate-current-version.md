@@ -155,7 +155,7 @@ Both routes need `files.confirm`.
   - `PUT` with a version without a print time answers 409 `version_not_printable`.
   - `PUT` with a version of another plate or a deleted one answers 404 `version_not_found`.
   - `PUT` with a version that yields other parts while a queue row holds the plate answers 409
-    `parts_differ`, and the message names the row's queue.
+    `parts_differ`.
   - `DELETE` of a version an open run uses answers 409 `version_in_use`.
   - `DELETE` of the only version left answers 409 `last_version`.
   - `DELETE` of version 2 answers 200; version 2 is gone from `versions`, its marked file's bytes are

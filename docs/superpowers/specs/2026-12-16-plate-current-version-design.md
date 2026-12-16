@@ -82,7 +82,8 @@ What follows from the change:
 A queue row requires its plates to make the same parts (`checkRow` in `db/queues.ts`), checked when the
 row is saved. A version that yields other parts than the current one, such as a version 1 that also
 made feather clips, would break that rule for rows that already hold the plate. "Make current" refuses
-such a version while any queue row holds the plate (`parts_differ`) and names the rows. Deleting a
+such a version while any queue row holds the plate (`parts_differ`). The web app shows a fixed
+text per code, so the refusal says that queue rows print the plate and does not name them. Deleting a
 version is refused the same way when the version that would become current yields other parts.
 **[my call]**
 
