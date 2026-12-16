@@ -58,7 +58,7 @@ printer, does not work with it: the address stands for a printer profile, not fo
 **Upload** sends the file to the manager, which reads it on the server. Then:
 
 - It is a re-slice of a plate you have, with the same object names, slots, filament profiles and feeds as
-  the newest version. It waits under **Files that need attention** with that plate proposed, and one click
+  the current version (see [Versions of a plate](first-print.md#versions-of-a-plate)). It waits under **Files that need attention** with that plate proposed, and one click
   makes the next version. With the farm setting `plateAutoVersion` on, it becomes the next version by itself,
   with the object map and the colour map copied, and the people who link files get a notification such as
   "Wand handles x4: version 3 from OrcaSlicer, maps copied".

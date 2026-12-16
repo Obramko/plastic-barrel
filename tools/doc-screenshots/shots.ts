@@ -343,6 +343,32 @@ async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
   });
 }
 
+/**
+ * Gives "Wand handles x4" versions 2 and 3, re-slices with the same parts and file, so the plate
+ * page lists three versions with version 3 current.
+ */
+async function threeHandleVersions(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const plate = await t.plates.get(catalog.plates.handles);
+  const first = plate?.versions[0];
+  if (first === undefined) throw new Error('The wand handles have no version');
+  const files = await t.plateFiles.files(first.id);
+  for (const durationS of [7500, 7200]) {
+    const version = await t.plates.addVersion(catalog.plates.handles, {
+      yields: first.yields,
+      slots: first.slots,
+      durationS,
+      bedTempC: first.bedTempC,
+    });
+    await t.database.db.transaction().execute(async (trx) => {
+      if (files.marked !== null) await t.plateFiles.attach(trx, version.id, 'marked', files.marked);
+      if (files.thumbnail !== null) {
+        await t.plateFiles.attach(trx, version.id, 'thumbnail', files.thumbnail);
+      }
+    });
+  }
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -1537,6 +1563,18 @@ export const shots: readonly Shot[] = [
   },
 
   // Plates and files from the OrcaSlicer plugin.
+  {
+    // The menu of an older version on the plate page: make it current or delete it.
+    name: 'plate-versions-menu',
+    route: '/plates/{plate:handles}',
+    viewport: 'desktop',
+    height: 1100,
+    setUp: threeHandleVersions,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Actions for version 2|Дії з версією 2)$/ }).click();
+      await page.getByRole('menu').waitFor();
+    },
+  },
   {
     name: 'plate-slicer-links',
     route: '/plates/{plate:handles}',
