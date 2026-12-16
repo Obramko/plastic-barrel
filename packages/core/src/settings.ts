@@ -11,6 +11,7 @@ import {
 import { KLIPPER_TEXT_MAX, klipperConfigProblem } from './printer-config/text.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import { checkThumbnailList } from './printing/service-files.ts';
+import { SPOOL_TITLES, type SpoolTitle } from './spool-label.ts';
 
 /** The languages the product ships. There is no Russian translation and there will be none. */
 export const LANGUAGES = ['en', 'uk'] as const;
@@ -427,6 +428,14 @@ export interface Settings {
    * plans a spool change for this long.
    */
   spoolChangeMaxS: number;
+  /** What the first line of a spool label names (spool label design): the filament or the farm's colour name. */
+  spoolTitle: SpoolTitle;
+  /** Whether a spool label shows the filament's maker. */
+  spoolShowVendor: OnOff;
+  /** Whether a spool label shows the spool's number in Spoolman. */
+  spoolShowNumber: OnOff;
+  /** Whether a spool label shows the spool's comment from Spoolman. */
+  spoolShowComment: OnOff;
   /** The weight in grams assumed for a new spool after a swap when Spoolman does not say (scheduler spec 8.2). */
   fullSpoolG: number;
   /** The longest idle time after a runout for which runout advice is given, in minutes (spec 4.5.8). */
@@ -665,6 +674,10 @@ export type UserSettingKey =
   | 'visitLights'
   | 'shiftEndAskLeadMin'
   | 'spoolChangeMaxS'
+  | 'spoolTitle'
+  | 'spoolShowVendor'
+  | 'spoolShowNumber'
+  | 'spoolShowComment'
   | 'displayStyleComputer'
   | 'displayPlacesComputer'
   | 'displaySortComputer'
@@ -1218,6 +1231,14 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 300,
     scopes: BOTH,
   },
+  spoolTitle: {
+    type: { kind: 'choice', values: SPOOL_TITLES },
+    default: 'filament',
+    scopes: ['farm'],
+  },
+  spoolShowVendor: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  spoolShowNumber: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  spoolShowComment: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   fullSpoolG: {
     type: { kind: 'integer', minimum: 100, maximum: 10000 },
     default: 1000,

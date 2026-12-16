@@ -220,6 +220,10 @@ describe('settings registry', () => {
       startCost: 1,
       dropInMin: 20,
       spoolChangeMaxS: 300,
+      spoolTitle: 'filament',
+      spoolShowVendor: 'on',
+      spoolShowNumber: 'on',
+      spoolShowComment: 'off',
       fullSpoolG: 1000,
       runoutIdleMaxMin: 120,
       lightAuto: 'off',
@@ -1580,6 +1584,16 @@ describe('the scheduler settings', () => {
 
   it('keeps one spool change time, the slowest, and no wait for the shift-end answer', () => {
     expect(SETTINGS.spoolChangeMaxS.default).toBe(300);
+    for (const key of [
+      'spoolTitle',
+      'spoolShowVendor',
+      'spoolShowNumber',
+      'spoolShowComment',
+    ] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm']);
+    }
+    expect(isValidSetting('spoolTitle', 'colourName')).toBe(true);
+    expect(isValidSetting('spoolTitle', 'vendor')).toBe(false);
     expect(SETTING_KEYS).not.toContain('spoolChangeMinS');
     expect(SETTING_KEYS).not.toContain('shiftEndWaitMin');
     expect(readSettings({ spoolChangeMinS: 120, shiftEndWaitMin: 15 }, 'farm')).toEqual({});

@@ -14,6 +14,16 @@ export interface Spool {
   /** The spool's weight when full, from Spoolman; null when unknown (H18). */
   initialG: number | null;
   source: 'spoolman' | 'manual';
+  /** The filament's name in Spoolman; null when it has none. Left out for a hand-entered filament and where nobody read it. */
+  filamentName?: string | null;
+  /** The filament's maker in Spoolman; null when it has none. */
+  vendor?: string | null;
+  /** Spoolman's `multi_color_hexes` as `#rrggbb` values; null for a single colour. */
+  multiColourHexes?: string[] | null;
+  /** Spoolman's `multi_color_direction`; null for a single colour. */
+  multiColourKind?: 'coaxial' | 'longitudinal' | null;
+  /** The spool's comment in Spoolman; null when it has none. */
+  comment?: string | null;
 }
 
 /** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */

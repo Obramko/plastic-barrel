@@ -28,6 +28,8 @@ export interface SpoolmanStockSpool {
   usedG: number;
   /** When it was registered in Spoolman; null when Spoolman does not say. */
   registeredAt: Date | null;
+  /** The spool's comment in Spoolman; null when it has none. Left out by lists that do not carry it. */
+  comment?: string | null;
 }
 
 /**
