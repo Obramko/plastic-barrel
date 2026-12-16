@@ -16,16 +16,11 @@ import { ComboBox } from '../../ui/ComboBox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { useTimeText } from '../farm/time.ts';
-import { Chip, hexOf } from '../production/bits.tsx';
-import {
-  type NamedColour,
-  namedColoursQuery,
-  type SpoolmanFilament,
-  spoolmanFilamentsQuery,
-} from '../production/queries.ts';
+import { hexOf } from '../production/bits.tsx';
+import { type NamedColour, namedColoursQuery } from '../production/queries.ts';
 import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
+import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
-import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { Panel } from './panels.tsx';
 import { SpoolQuestionButtons } from './SpoolQuestion.tsx';
 import { type UnlinkCard, UnlinkDialog } from './UnlinkDialog.tsx';
@@ -42,7 +37,6 @@ const FarmColourChooser = lazy(() =>
 const CHOOSER_LOADING = <span aria-hidden="true" className="field inline-flex size-11 shrink-0" />;
 
 type Spool = NonNullable<PrinterView['spool']>;
-type ColourKind = SpoolmanFilament['multiColourKind'];
 
 /**
  * Below this share of a full spool, or below LOW_G when a full spool's weight is unknown, the card
@@ -73,10 +67,6 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   const queryClient = useQueryClient();
   const spool = printer.spool;
   const services = useQuery(externalServicesQuery(api));
-  const filaments = useQuery({
-    ...spoolmanFilamentsQuery(api),
-    enabled: spool?.filamentId != null,
-  });
   const named = useQuery(namedColoursQuery(api)).data ?? [];
   const advice = useQuery(visitForecastQuery(api)).data?.advice[printer.id];
 
@@ -95,8 +85,6 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   const unlinkable = ready && !manual;
   const untracked = printer.untracked ?? null;
   const empty = printer.empty ?? null;
-
-  const filament = filamentOf(spool, filaments.data?.filaments);
 
   function change() {
     setResult(null);
@@ -140,11 +128,8 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
     }
   }
 
-  const source =
-    spool === null ? null : spool.id !== null ? t`Spoolman #${spool.id}` : t`Entered by hand`;
-
   return (
-    <Panel title={t`Filament`} aside={source === null ? undefined : <Chip>{source}</Chip>}>
+    <Panel title={t`Filament`}>
       {untracked !== null || empty !== null ? (
         <>
           <UnlinkedPanel
@@ -168,7 +153,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
         />
       ) : (
         <>
-          <SpoolLine spool={spool} filament={filament} named={named} />
+          <SpoolLine spool={spool} named={named} />
           <Grams spool={spool} />
           {advice !== undefined && <Advice advice={advice} />}
           {asked && (
@@ -317,78 +302,24 @@ function SameFilament({ printer, canOperate }: { printer: PrinterView; canOperat
   );
 }
 
-/** The disc, the material with the colour name, and the colours in words for several. */
-function SpoolLine({
-  spool,
-  filament,
-  named,
-}: {
-  spool: Spool;
-  filament: SpoolmanFilament | undefined;
-  named: NamedColour[];
-}) {
+/** The spool's label, with the colours in words under it for a multi-colour filament. */
+function SpoolLine({ spool, named }: { spool: Spool; named: NamedColour[] }) {
   const { t } = useLingui();
-  const spoolTitle = useSpoolTitle();
-  const several = filament?.multiColourHexes != null && filament.multiColourHexes.length > 1;
-  const hexes = several
-    ? (filament?.multiColourHexes ?? []).flatMap((hex) => hexOf(hex) ?? [])
-    : filament !== undefined
-      ? [hexOf(filament.colourHex)].flatMap((hex) => hex ?? [])
-      : hexesOf(spool.colour, named);
-  const title = spoolTitle(spool, filament);
+  const hexes = spool.multiColourHexes ?? [];
   let detail: string | null = null;
-  if (several) {
+  if (hexes.length > 1) {
     const words = hexes.map((hex) => nameOfHex(hex, named)).join(COLOUR_JOIN);
     detail =
-      filament?.multiColourKind === 'coaxial'
-        ? t`Coextruded: ${words}`
-        : filament?.multiColourKind === 'longitudinal'
-          ? t`Longitudinal: ${words}`
-          : words;
+      spool.multiColourKind === 'longitudinal'
+        ? t`Longitudinal: ${words}`
+        : t`Coextruded: ${words}`;
   }
   return (
-    <div className="flex items-center gap-3">
-      <SpoolDisc hexes={hexes} kind={several ? (filament?.multiColourKind ?? null) : null} />
-      <div className="flex min-w-0 flex-col">
-        <span className="font-semibold text-label">{title}</span>
-        {detail !== null && <span className="text-meta text-muted">{detail}</span>}
-      </div>
-    </div>
-  );
-}
-
-/**
- * A spool seen from the side. Several colours side by side (coextruded) split it into sectors;
- * colours one after another along the filament make rings from the first colour in the centre.
- */
-function SpoolDisc({ hexes, kind }: { hexes: readonly string[]; kind: ColourKind }) {
-  const last = hexes.length - 1;
-  const background =
-    hexes.length === 0
-      ? 'transparent'
-      : hexes.length === 1
-        ? (hexes[0] ?? 'transparent')
-        : kind === 'longitudinal'
-          ? `radial-gradient(circle closest-side, ${hexes
-              .map((hex, i) => `${hex} ${Math.round((i / last) * 100)}%`)
-              .join(', ')})`
-          : `conic-gradient(${hexes
-              .map(
-                (hex, i) =>
-                  `${hex} ${(i / hexes.length) * 100}% ${((i + 1) / hexes.length) * 100}%`,
-              )
-              .join(', ')})`;
-  return (
-    <span
-      aria-hidden="true"
-      data-testid="spool-disc"
-      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-control-edge"
-      style={{ background }}
-    >
-      {hexes.length > 0 && (
-        <span className="size-3 rounded-full border border-control-edge bg-ground" />
-      )}
-    </span>
+    <SpoolLabel
+      spool={spool}
+      left={null}
+      extra={detail === null ? undefined : <span className="text-meta text-muted">{detail}</span>}
+    />
   );
 }
 

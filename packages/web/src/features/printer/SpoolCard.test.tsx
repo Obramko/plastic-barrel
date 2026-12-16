@@ -25,8 +25,8 @@ const mustardSpool: Spool = {
   remainingG: 640,
   initialG: 1000,
   source: 'spoolman',
-  filamentName: null,
-  vendor: null,
+  filamentName: 'Furball PLA Mustard',
+  vendor: 'Furball',
   multiColourHexes: null,
   multiColourKind: null,
   comment: null,
@@ -40,10 +40,10 @@ const rainbowSpool: Spool = {
   remainingG: 880,
   initialG: 1000,
   source: 'spoolman',
-  filamentName: null,
-  vendor: null,
-  multiColourHexes: null,
-  multiColourKind: null,
+  filamentName: 'Furball PLA Rainbow',
+  vendor: 'Furball',
+  multiColourHexes: ['#d03030', '#e0c020', '#3070d0'],
+  multiColourKind: 'coaxial',
   comment: null,
 };
 
@@ -186,10 +186,11 @@ describe('spool card', () => {
     expect(await screen.findByRole('dialog', { name: 'Filament on Luna' })).toBeInTheDocument();
   });
 
-  it('shows the material, the colour name, the Spoolman number and the grams left', async () => {
+  it('shows the spool label, the grams left and the meter', async () => {
     await renderCard(mustardSpool);
-    expect(await within(card()).findByText('PLA, mustard')).toBeInTheDocument();
-    expect(within(card()).getByText('Spoolman #42')).toBeInTheDocument();
+    expect(await within(card()).findByText('Furball PLA Mustard')).toBeInTheDocument();
+    expect(within(card()).getByText('Furball')).toBeInTheDocument();
+    expect(within(card()).getByText('№42')).toBeInTheDocument();
     expect(within(card()).getByText('640 g')).toBeInTheDocument();
     expect(within(card()).getByText('of 1000 g')).toBeInTheDocument();
     expect(within(card()).getByRole('meter', { name: 'Left on the spool' })).toHaveAttribute(
@@ -227,16 +228,16 @@ describe('spool card', () => {
   });
 
   it('splits a coextruded disc into sectors and names the colours', async () => {
-    await renderCard(rainbowSpool, { rainbow: 'coaxial' });
+    await renderCard(rainbowSpool);
     expect(await within(card()).findByText('Coextruded: red, yellow, blue')).toBeInTheDocument();
-    const disc = within(card()).getByTestId('spool-disc');
+    const disc = within(card()).getByTestId('spool-swatch');
     expect(disc.style.background).toContain('conic-gradient');
   });
 
   it('draws a longitudinal filament as a radial gradient with the first colour in the centre', async () => {
-    await renderCard(rainbowSpool, { rainbow: 'longitudinal' });
+    await renderCard({ ...rainbowSpool, multiColourKind: 'longitudinal' });
     expect(await within(card()).findByText('Longitudinal: red, yellow, blue')).toBeInTheDocument();
-    const disc = within(card()).getByTestId('spool-disc');
+    const disc = within(card()).getByTestId('spool-swatch');
     expect(disc.style.background).toMatch(/^radial-gradient\(.*#d03030 0%/);
   });
 
@@ -458,7 +459,7 @@ describe('spool card', () => {
 
   it('reads only without permission to operate printers', async () => {
     await renderCard(mustardSpool, { user: viewer, canOperate: false });
-    expect(await within(card()).findByText('PLA, mustard')).toBeInTheDocument();
+    expect(await within(card()).findByText('Furball PLA Mustard')).toBeInTheDocument();
     expect(within(card()).queryByRole('button')).toBeNull();
   });
 });

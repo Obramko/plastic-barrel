@@ -731,7 +731,7 @@ describe('printer page', () => {
     };
     renderPrinter(serve(operator, { ...luna, spool }));
     const card = await screen.findByRole('region', { name: 'Filament' });
-    expect(within(card).getByText('Spoolman #42')).toBeInTheDocument();
+    expect(within(card).getByText('№42')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Change filament' })).toBeInTheDocument();
   });
 
