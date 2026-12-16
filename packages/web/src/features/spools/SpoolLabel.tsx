@@ -28,7 +28,9 @@ export function SpoolLabel({
     return (
       <span className="flex min-w-0 items-center gap-1.5">
         <SpoolSwatch hexes={look.hexes} kind={look.kind} size="tile" />
-        <span className="min-w-0 text-meta text-muted">{parts.title}</span>
+        <span className="min-w-0 truncate text-meta text-muted" title={parts.title}>
+          {parts.title}
+        </span>
       </span>
     );
   }

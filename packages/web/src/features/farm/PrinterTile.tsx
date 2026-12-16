@@ -12,6 +12,7 @@ import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
 import { useNextLine } from '../scheduler/decisionText.tsx';
 import { useSchedulerNext } from '../scheduler/queries.ts';
+import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import {
   overrunS,
   pausedFilamentStuck,
@@ -80,8 +81,19 @@ function useTileExtras(printer: PrinterView) {
  */
 export function useTileBox(printer: PrinterView): string {
   const { extras, warnings } = useTileExtras(printer);
-  if (warnings !== null) return 'min-h-24 items-stretch px-4 py-3';
+  if (warnings !== null || tileSpool(printer) !== null) return 'min-h-24 items-stretch px-4 py-3';
   return `${TILE_HEIGHT} items-center ${extras ? 'px-4 py-3' : 'p-4'}`;
+}
+
+/**
+ * The spool a tile names under its state (spool label design): the loaded one, unless the printer is
+ * out of service, empty or not tracked.
+ */
+function tileSpool(printer: PrinterView): NonNullable<PrinterView['spool']> | null {
+  if (printer.mode === 'out_of_service' || printer.untracked != null || printer.empty != null) {
+    return null;
+  }
+  return printer.spool;
 }
 
 export interface TileBodyProps extends PrinterTileProps {
@@ -181,6 +193,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
     <span className="flex min-w-0 flex-1 text-label">{printingLine ? printingWord : state}</span>
   );
   const twoLines = named || printingLine;
+  const spool = tileSpool(printer);
 
   return (
     <>
@@ -204,6 +217,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           <ModeMark printer={printer} />
         </span>
         {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
+        {named && spool !== null && <SpoolLabel spool={spool} size="tile" left={null} />}
         {extras && (
           // Warnings wrap in a line of their own when they do not fit beside the rest, so a
           // runout or a reason never squeezes them to nothing; without warnings the line stays one.
