@@ -79,7 +79,7 @@ function colourNameOf(spool: LabelSpool, named: readonly NamedColour[]): string 
   if (spool.source === 'manual') return spool.colour.trim() === '' ? null : spool.colour.trim();
   const { filamentId } = spool;
   if (filamentId === null) return null;
-  return named.find((colour) => colour.filamentIds.includes(filamentId))?.name ?? null;
+  return named.find((colour) => colour.filamentIds?.includes(filamentId))?.name ?? null;
 }
 
 /** A hand-entered filament's colours: hex codes as they are, words by the farm's named colours. */
@@ -103,7 +103,8 @@ function manualHexes(colour: string, named: readonly NamedColour[]): string[] {
 export function useSpoolLabel(): (spool: LabelSpool) => SpoolLook {
   const api = useApi();
   const settings = useSpoolLabelSettings();
-  const named = useQuery(namedColoursQuery(api)).data ?? [];
+  const answer = useQuery(namedColoursQuery(api)).data;
+  const named = Array.isArray(answer) ? answer : [];
   return (spool) => {
     const parts = spoolLabelParts(
       {
@@ -113,7 +114,8 @@ export function useSpoolLabel(): (spool: LabelSpool) => SpoolLook {
       },
       settings,
     );
-    const multi = spool.multiColourHexes;
+    // A server older than the label leaves the label facts out.
+    const multi = spool.multiColourHexes ?? null;
     if (spool.source === 'manual') {
       return { parts, hexes: manualHexes(spool.colour, named), kind: null };
     }
