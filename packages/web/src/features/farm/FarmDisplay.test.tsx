@@ -136,6 +136,11 @@ function spoolmanSpool(id: string, filamentId: string, material: string, hex: st
     remainingG: 640,
     initialG: 1000,
     source: 'spoolman',
+    filamentName: null,
+    vendor: null,
+    multiColourHexes: null,
+    multiColourKind: null,
+    comment: null,
   };
 }
 
@@ -467,6 +472,12 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
         remainingG: 620,
         initialG: 1000,
         source: 'manual' as const,
+
+        filamentName: null,
+        vendor: null,
+        multiColourHexes: null,
+        multiColourKind: null,
+        comment: null,
       },
       snapshot: {
         ...patches.snapshot,
@@ -542,6 +553,11 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
             remainingG: 880,
             initialG: 1000,
             source: 'manual' as const,
+            filamentName: null,
+            vendor: null,
+            multiColourHexes: null,
+            multiColourKind: null,
+            comment: null,
           },
         },
       ],

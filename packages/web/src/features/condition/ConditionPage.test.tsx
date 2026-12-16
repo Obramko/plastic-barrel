@@ -50,6 +50,11 @@ const gingerOrange: Spool = {
   remainingG: 640,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 /** A Spoolman spool whose filament has no named colour on the farm. */
 const unnamed: Spool = {
@@ -60,6 +65,11 @@ const unnamed: Spool = {
   remainingG: 210,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 /** A spool typed in by hand on a farm without Spoolman. */
 const cream: Spool = {
@@ -70,6 +80,11 @@ const cream: Spool = {
   remainingG: 880,
   initialG: 1000,
   source: 'manual',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 const withSpools = [
   { ...luna, spool: gingerOrange },

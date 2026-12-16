@@ -25,6 +25,11 @@ const mustardSpool: Spool = {
   remainingG: 640,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 
 const rainbowSpool: Spool = {
@@ -35,6 +40,11 @@ const rainbowSpool: Spool = {
   remainingG: 880,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 
 function filament(

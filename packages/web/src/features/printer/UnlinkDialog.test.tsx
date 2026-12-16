@@ -23,6 +23,11 @@ const spool: NonNullable<PrinterView['spool']> = {
   remainingG: 120,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 
 const PROFILES = {

@@ -1,0 +1,126 @@
+import {
+  DEFAULT_SETTINGS,
+  type SpoolLabelParts,
+  type SpoolLabelSettings,
+  spoolLabelParts,
+} from '@plastic-barrel/core';
+import { useQuery } from '@tanstack/react-query';
+import { useApi } from '../../app/api.ts';
+import { useSettings } from '../../app/settings.ts';
+import { hexOf } from '../production/bits.tsx';
+import { type NamedColour, namedColoursQuery } from '../production/queries.ts';
+
+/**
+ * What a spool label is drawn from (spool label design): a printer's loaded spool, a start
+ * preview's or a spool of the farm's Spoolman.
+ */
+export interface LabelSpool {
+  source: 'spoolman' | 'manual' | (string & {});
+  id: string | null;
+  filamentId: string | null;
+  material: string;
+  /** A Spoolman colour code, or the words typed for a hand-entered filament. */
+  colour: string;
+  filamentName: string | null;
+  vendor: string | null;
+  multiColourHexes: string[] | null;
+  multiColourKind: 'coaxial' | 'longitudinal' | null;
+  comment: string | null;
+}
+
+/** A spool as the spool list gives it, made into what a label is drawn from. */
+export function labelSpoolOfRow(row: {
+  id: string;
+  comment?: string | null;
+  filament: {
+    id: string;
+    name: string;
+    vendor: string | null;
+    material: string;
+    colourHex: string | null;
+    multiColourHexes: string[] | null;
+    multiColourKind: 'coaxial' | 'longitudinal' | null;
+  };
+}): LabelSpool {
+  const { filament } = row;
+  return {
+    source: 'spoolman',
+    id: row.id,
+    filamentId: filament.id,
+    material: filament.material,
+    colour: filament.colourHex ?? '',
+    filamentName: filament.name,
+    vendor: filament.vendor,
+    multiColourHexes: filament.multiColourHexes,
+    multiColourKind: filament.multiColourKind,
+    comment: row.comment ?? null,
+  };
+}
+
+export interface SpoolLook {
+  parts: SpoolLabelParts;
+  /** The colours to draw, `#rrggbb`; none draws an empty ring. */
+  hexes: string[];
+  kind: 'coaxial' | 'longitudinal' | null;
+}
+
+const KEYS = ['spoolTitle', 'spoolShowVendor', 'spoolShowNumber', 'spoolShowComment'] as const;
+
+/** The farm's spool label settings, the defaults until the settings arrive. */
+export function useSpoolLabelSettings(): SpoolLabelSettings {
+  const effective = useSettings().data?.effective;
+  const out = {} as Record<(typeof KEYS)[number], string>;
+  for (const key of KEYS) out[key] = effective?.[key] ?? DEFAULT_SETTINGS[key];
+  return out as SpoolLabelSettings;
+}
+
+/** The farm's name for a filament's colour; null when it has none. */
+function colourNameOf(spool: LabelSpool, named: readonly NamedColour[]): string | null {
+  if (spool.source === 'manual') return spool.colour.trim() === '' ? null : spool.colour.trim();
+  const { filamentId } = spool;
+  if (filamentId === null) return null;
+  return named.find((colour) => colour.filamentIds.includes(filamentId))?.name ?? null;
+}
+
+/** A hand-entered filament's colours: hex codes as they are, words by the farm's named colours. */
+function manualHexes(colour: string, named: readonly NamedColour[]): string[] {
+  return colour
+    .split(',')
+    .map((word) => word.trim())
+    .filter((word) => word !== '')
+    .flatMap((word) => {
+      const hex = /^#?[0-9a-f]{6}$/i.test(word)
+        ? hexOf(word)
+        : (named.find((entry) => entry.name.toLowerCase() === word.toLowerCase())?.hex ?? null);
+      return hex === null ? [] : [hex];
+    });
+}
+
+/**
+ * How to draw a spool: its label's parts under the farm's settings and its colours. The farm's
+ * named colours give the colour name and a hand-entered filament's swatch.
+ */
+export function useSpoolLabel(): (spool: LabelSpool) => SpoolLook {
+  const api = useApi();
+  const settings = useSpoolLabelSettings();
+  const named = useQuery(namedColoursQuery(api)).data ?? [];
+  return (spool) => {
+    const parts = spoolLabelParts(
+      {
+        ...spool,
+        source: spool.source === 'manual' ? 'manual' : 'spoolman',
+        colourName: colourNameOf(spool, named),
+      },
+      settings,
+    );
+    const multi = spool.multiColourHexes;
+    if (spool.source === 'manual') {
+      return { parts, hexes: manualHexes(spool.colour, named), kind: null };
+    }
+    if (multi !== null && multi.length > 1) {
+      return { parts, hexes: multi, kind: spool.multiColourKind ?? 'coaxial' };
+    }
+    const hex = hexOf(multi?.[0] ?? spool.colour);
+    return { parts, hexes: hex === null ? [] : [hex], kind: null };
+  };
+}
