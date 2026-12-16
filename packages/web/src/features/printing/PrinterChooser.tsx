@@ -17,6 +17,7 @@ import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import { currentVersion } from '../production/currentVersion.ts';
 import type { Plate } from '../production/queries.ts';
 import { PlatesIntoQueue } from '../queues/PlatesIntoQueue.tsx';
+import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { PrintFlow } from './PrintFlow.tsx';
 import {
   type BedOverrun,
@@ -86,7 +87,8 @@ function PrinterLabel({
   const { t } = useLingui();
   const refusalText = useRefusalText(entry.name);
   const place = usePlaceLine()(view?.place);
-  const filament = withFilament ? (view?.spool?.material ?? null) : null;
+  const spoolTitle = useSpoolTitle();
+  const filament = withFilament && view?.spool != null ? spoolTitle(view.spool) : null;
   const hurdles: Record<string, string> = {
     needs_check: t`Needs a check`,
     not_cleared: t`The plate is not cleared`,

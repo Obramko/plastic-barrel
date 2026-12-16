@@ -11,7 +11,7 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { spoolmanFilamentsQuery } from '../production/queries.ts';
-import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
+import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
@@ -203,12 +203,6 @@ export function PrinterTable({
   const status = usePrinterStatus();
   const warningsOf = useWarningSummary();
   const spoolTitle = useSpoolTitle();
-  // Only the tall table shows the spool, and only a Spoolman spool needs the filaments, for its
-  // colour's name.
-  const filaments = useQuery({
-    ...spoolmanFilamentsQuery(useApi()),
-    enabled: tall && printers.some((printer) => printer.spool?.filamentId != null),
-  });
   const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
   const headerText = (column: TableSortColumn) =>
     column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
@@ -337,12 +331,7 @@ export function PrinterTable({
                     ) : null}
                     {printer.spool !== null && (
                       <span className="flex min-w-0 items-baseline gap-2">
-                        <span className="truncate">
-                          {spoolTitle(
-                            printer.spool,
-                            filamentOf(printer.spool, filaments.data?.filaments),
-                          )}
-                        </span>
+                        <span className="truncate">{spoolTitle(printer.spool)}</span>
                         {printer.spool.remainingG !== null && (
                           <span className="mono shrink-0 text-muted">
                             {grams(printer.spool.remainingG)}

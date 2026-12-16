@@ -92,20 +92,6 @@ const withSpools = [
   { ...tiger, spool: unnamed },
 ];
 
-function spoolmanFilament(id: string, hex: string, named: string | null) {
-  return {
-    id,
-    name: `Whisker PETG ${id}`,
-    vendor: 'Whisker',
-    material: 'PETG',
-    colourHex: `#${hex}`,
-    multiColourHexes: null,
-    multiColourKind: null,
-    namedColour:
-      named === null ? null : { id: '00000000-0000-4000-8000-000000000101', name: named },
-  };
-}
-
 function stats(printerId: string, fields = {}) {
   return {
     printerId,
@@ -184,17 +170,17 @@ function serve(list: PrinterView[] = printers, saved: Record<string, unknown> = 
         },
       };
     }
-    if (path === '/api/spoolman/filaments') {
+    if (path === '/api/named-colours') {
       return {
         status: 200,
-        body: {
-          spoolman: 'available',
-          total: 2,
-          filaments: [
-            spoolmanFilament('ginger', 'e07020', 'Ginger orange'),
-            spoolmanFilament('plain', '000000', null),
-          ],
-        },
+        body: [
+          {
+            id: '00000000-0000-4000-8000-0000000000c1',
+            name: 'Ginger orange',
+            hex: '#e07020',
+            filamentIds: ['ginger'],
+          },
+        ],
       };
     }
     if (path.endsWith('/bed-measurements/latest'))

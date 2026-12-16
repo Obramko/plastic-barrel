@@ -379,13 +379,8 @@ export function ConditionPage({ printerId }: { printerId?: string | undefined } 
   const printers = useQuery(printersQuery(api));
   const stats = useQuery(printerStatsQuery(api, period));
   const profiles = useQuery(profilesQuery(api)).data ?? [];
-  // Only a Spoolman spool needs the filaments, for its colour's name.
-  const filaments = useQuery({
-    ...spoolmanFilamentsQuery(api),
-    enabled: printers.data?.some((printer) => printer.spool?.filamentId != null) ?? false,
-  });
   const settings = useConditionSettings();
-  const all = useConditionColumns(now, filaments.data?.filaments);
+  const all = useConditionColumns(now);
   const shown = all.filter((column) => settings.columns.includes(column.id));
   const { column: sortColumn, direction } = parseSort(settings.sort);
   const sortBy = all.find((column) => column.id === sortColumn) ?? all[0];

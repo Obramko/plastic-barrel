@@ -109,21 +109,6 @@ const loki = printer({
 });
 const all = [patches, biscuit, mochi, ginger, loki];
 
-/** A Spoolman filament of the farm, with the farm's name for its colour or none. */
-function spoolmanFilament(id: string, hex: string, named: string | null) {
-  return {
-    id,
-    name: `Whisker PETG ${id}`,
-    vendor: 'Whisker',
-    material: 'PETG',
-    colourHex: `#${hex}`,
-    multiColourHexes: null,
-    multiColourKind: null,
-    namedColour:
-      named === null ? null : { id: '00000000-0000-4000-8000-000000000101', name: named },
-  };
-}
-
 type Spool = NonNullable<PrinterView['spool']>;
 
 /** A Spoolman spool, whose colour the API carries as the raw hex code. */
@@ -169,17 +154,17 @@ function serve(
     if (path === '/api/printer-models') return { status: 200, body: [model] };
     if (path === '/api/printer-profiles') return { status: 200, body: [profile] };
     if (path === '/api/settings') return { status: 200, body: body() };
-    if (path === '/api/spoolman/filaments') {
+    if (path === '/api/named-colours') {
       return {
         status: 200,
-        body: {
-          spoolman: 'available',
-          total: 2,
-          filaments: [
-            spoolmanFilament('ginger', 'e07020', 'Ginger orange'),
-            spoolmanFilament('plain', '000000', null),
-          ],
-        },
+        body: [
+          {
+            id: '00000000-0000-4000-8000-0000000000c1',
+            name: 'Ginger orange',
+            hex: '#e07020',
+            filamentIds: ['ginger'],
+          },
+        ],
       };
     }
     if (method === 'PUT' && path === '/api/settings/mine') {

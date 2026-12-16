@@ -8,7 +8,7 @@ import { useCheckReason } from '../farm/states.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { useWarningSummary } from '../farm/WarningMark.tsx';
 import type { SpoolmanFilament } from '../production/queries.ts';
-import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
+import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import {
   bedOverLimit,
   type ConditionRow,
@@ -52,13 +52,9 @@ function None() {
 }
 
 /**
- * Every column the table can show, in its order, with the words and the cells of each. The farm's
- * Spoolman filaments name the colours of Spoolman spools; until they load a spool shows its material.
+ * Every column the table can show, in its order, with the words and the cells of each.
  */
-export function useConditionColumns(
-  now: Date,
-  filaments?: readonly SpoolmanFilament[],
-): ConditionColumnText[] {
+export function useConditionColumns(now: Date): ConditionColumnText[] {
   const { t, i18n } = useLingui();
   const spoolTitle = useSpoolTitle();
   const dates = useDates();
@@ -266,7 +262,7 @@ export function useConditionColumns(
       cell: ({ printer }) => {
         const spool = printer.spool;
         if (spool === null) return <None />;
-        const name = spoolTitle(spool, filamentOf(spool, filaments));
+        const name = spoolTitle(spool);
         const left = spool.remainingG === null ? null : Math.round(spool.remainingG);
         return (
           <span className="flex min-w-0 items-baseline gap-2">
@@ -278,7 +274,7 @@ export function useConditionColumns(
       short: ({ printer }) => {
         const spool = printer.spool;
         if (spool === null) return null;
-        const title = spoolTitle(spool, filamentOf(spool, filaments));
+        const title = spoolTitle(spool);
         if (spool.remainingG === null) return title;
         const left = Math.round(spool.remainingG);
         return t`${title} ${left} g`;
