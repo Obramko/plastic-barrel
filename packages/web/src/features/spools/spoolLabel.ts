@@ -98,11 +98,13 @@ function manualHexes(colour: string, named: readonly NamedColour[]): string[] {
 
 /**
  * How to draw a spool: its label's parts under the farm's settings and its colours. The farm's
- * named colours give the colour name and a hand-entered filament's swatch.
+ * named colours give the colour name and a hand-entered filament's swatch. `chosen` draws it under
+ * settings not saved yet, such as the choices of the setting's own example.
  */
-export function useSpoolLabel(): (spool: LabelSpool) => SpoolLook {
+export function useSpoolLabel(chosen?: SpoolLabelSettings): (spool: LabelSpool) => SpoolLook {
   const api = useApi();
-  const settings = useSpoolLabelSettings();
+  const farm = useSpoolLabelSettings();
+  const settings = chosen ?? farm;
   const answer = useQuery(namedColoursQuery(api)).data;
   const named = Array.isArray(answer) ? answer : [];
   return (spool) => {

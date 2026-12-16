@@ -1,4 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { SpoolLabelSettings } from '@plastic-barrel/core';
 import { Fragment, type ReactNode } from 'react';
 import { SpoolSwatch } from './SpoolSwatch.tsx';
 import { type LabelSpool, useSpoolLabel } from './spoolLabel.ts';
@@ -13,6 +14,7 @@ export function SpoolLabel({
   left,
   size = 'line',
   extra,
+  settings,
 }: {
   spool: LabelSpool;
   /** Grams left, the end of the second line; null when unknown or not shown here. */
@@ -20,9 +22,11 @@ export function SpoolLabel({
   size?: 'line' | 'tile';
   /** A line under the label, such as the colours of a multi-colour filament in words. */
   extra?: ReactNode;
+  /** Settings to draw with in place of the farm's, for an example of choices not saved yet. */
+  settings?: SpoolLabelSettings;
 }) {
   const { t } = useLingui();
-  const look = useSpoolLabel()(spool);
+  const look = useSpoolLabel(settings)(spool);
   const { parts } = look;
   if (size === 'tile') {
     return (

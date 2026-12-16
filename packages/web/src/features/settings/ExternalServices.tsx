@@ -26,6 +26,7 @@ import { EXTERNAL_SERVICES_KEY, externalServicesQuery } from './externalServices
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { GoogleSettings } from './GoogleSettings.tsx';
 import { SpoolArchiveForm } from './SpoolArchiveForm.tsx';
+import { SpoolDisplay } from './SpoolDisplay.tsx';
 import type { ExternalServiceSection } from './settingsTabs.ts';
 import { TelegramBot } from './TelegramBot.tsx';
 
@@ -114,6 +115,7 @@ function SpoolmanSection() {
           </>
         )}
       </section>
+      {service !== undefined && settings.data !== undefined && <SpoolDisplay />}
       {service !== undefined && settings.data !== undefined && (
         <SpoolArchiveForm farm={settings.data.farm} />
       )}
