@@ -27,6 +27,7 @@ import { useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { useTimeText } from '../farm/time.ts';
 import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import { uploadRate } from '../printing/uploadRate.ts';
+import { useRunStep } from '../printing/useOpenRuns.ts';
 import { Chip, TH } from '../production/bits.tsx';
 import { DistributeDialog } from './DistributeDialog.tsx';
 import {
@@ -185,12 +186,16 @@ function VersionCell({
   return <StatusMark icon={CircleDash} tone="text-muted" label={t`Not here yet`} />;
 }
 
-/** What a printer does now, as the farm says it. */
+/**
+ * What a printer does now, as the farm says it: a start under way by its step ("Heating the bed
+ * 48/60 °C"), since the printer itself still looks idle or merely warm then.
+ */
 function NowCell({ view, now }: { view: PrinterView | undefined; now: Date }) {
   const look = usePrinterLook();
+  const runStep = useRunStep();
   const broken = useOutOfServiceLook();
   if (view === undefined) return null;
-  const shown = view.mode === 'out_of_service' ? broken : look(view, now);
+  const shown = view.mode === 'out_of_service' ? broken : (runStep(view) ?? look(view, now));
   return <StatusMark icon={shown.icon} tone={shown.tone} label={shown.label} />;
 }
 
