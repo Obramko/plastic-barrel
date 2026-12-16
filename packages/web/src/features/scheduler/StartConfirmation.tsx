@@ -1,11 +1,12 @@
 import { Play } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { printersQuery } from '../../app/printers.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { hexOf, Swatch } from '../production/bits.tsx';
 import { useQueueName } from '../queues/queueText.ts';
+import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { useConfirmationLines, usePlateName, useStartWhy } from './decisionText.tsx';
 import { SCHEDULER_DECISIONS_KEY, type StartDecision } from './queries.ts';
 
@@ -35,8 +36,9 @@ export function StartConfirmation({
   const why = useStartWhy()(start, now);
   const lines = useConfirmationLines()(start);
   const spool = start.loadedSpool;
-  const hex = spool === null ? null : hexOf(spool.colour);
-  const colourName = spool?.colourName ?? null;
+  // The printer's own spool draws the label; the decision's words stand in until the list loads.
+  const loaded = useQuery(printersQuery(api)).data?.find((p) => p.id === printerId)?.spool ?? null;
+  const live = loaded !== null && spool !== null && loaded.id === spool.spoolId ? loaded : null;
 
   async function confirm(): Promise<string | null> {
     const { data, error } = await api.POST('/api/printers/{id}/start-confirmation', {
@@ -67,12 +69,11 @@ export function StartConfirmation({
         {spool !== null && (
           <div className="flex flex-col gap-0.5">
             <span className="font-medium text-meta text-muted">{t`Loaded`}</span>
-            <span className="inline-flex flex-wrap items-center gap-x-2">
-              {hex !== null && <Swatch hexes={[hex]} />}
-              <span>
-                {colourName === null ? spool.material : t`${spool.material}, ${colourName}`}
-              </span>
-            </span>
+            {live === null ? (
+              <span>{spool.label}</span>
+            ) : (
+              <SpoolLabel spool={live} left={live.remainingG} />
+            )}
           </div>
         )}
         {lines.map((line) => (
