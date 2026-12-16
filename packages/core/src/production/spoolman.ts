@@ -1,3 +1,5 @@
+import { parseHex } from './colour.ts';
+
 /** A filament as the farm's Spoolman lists it (M2a spec 2.4). */
 export interface SpoolmanFilament {
   /** Spoolman's id of the filament, as text. */
@@ -48,4 +50,21 @@ export interface SpoolmanDirectory {
   filaments(): Promise<SpoolmanFilament[] | null>;
   /** Spools that are not archived; null as above. */
   spools(): Promise<SpoolmanStockSpool[] | null>;
+}
+
+/**
+ * A multi-colour filament's colours from Spoolman's `multi_color_hexes` (codes joined by commas) and
+ * `multi_color_direction`; null for a single colour.
+ */
+export function multiColourOf(
+  hexes: unknown,
+  direction: unknown,
+): { hexes: string[]; kind: 'coaxial' | 'longitudinal' } | null {
+  if (typeof hexes !== 'string') return null;
+  const parsed = hexes
+    .split(',')
+    .map((hex) => parseHex(hex))
+    .filter((hex): hex is string => hex !== null);
+  if (parsed.length === 0) return null;
+  return { hexes: parsed, kind: direction === 'longitudinal' ? 'longitudinal' : 'coaxial' };
 }

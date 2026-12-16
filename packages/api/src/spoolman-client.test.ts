@@ -40,6 +40,7 @@ async function spoolman(): Promise<SimSpoolmanServer> {
         remainingG: 800,
         initialG: 1000,
         registered: '2026-10-01T10:00:00Z',
+        comment: 'dried 12.12',
       },
       {
         id: 12,
@@ -184,6 +185,7 @@ describe('createSpoolmanClient', () => {
         remainingG: 800,
         usedG: 200,
         registeredAt: new Date('2026-10-01T10:00:00Z'),
+        comment: 'dried 12.12',
       },
       {
         id: '12',
@@ -191,6 +193,7 @@ describe('createSpoolmanClient', () => {
         remainingG: 1000,
         usedG: 0,
         registeredAt: new Date('2026-10-02T10:00:00Z'),
+        comment: null,
       },
     ]);
   });
@@ -237,6 +240,7 @@ describe('createSpoolmanClient', () => {
       remainingG: 800,
       usedG: 200,
       registeredAt: new Date('2026-10-01T10:00:00Z'),
+      comment: 'dried 12.12',
       archived: false,
     });
     expect(await client.spool('13')).toMatchObject({ remainingG: 0, archived: true });

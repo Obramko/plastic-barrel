@@ -32,6 +32,8 @@ export interface SimStockSpool {
   /** Spoolman's `first_used` and `last_used` as ISO times; a fixed day when left out and used. */
   firstUsed?: string;
   lastUsed?: string;
+  /** The spool's comment; left out of the answer when not given. */
+  comment?: string;
 }
 
 /** What one request asked for. */
@@ -204,6 +206,15 @@ export class SimSpoolmanServer {
         initialG: spool.initialG,
         registered: spool.registered,
         ...(spool.archived === true ? { archived: true } : {}),
+        ...(filament === undefined || filament.name === '' ? {} : { filamentName: filament.name }),
+        ...(filament?.vendor == null ? {} : { vendor: filament.vendor }),
+        ...(filament?.multiColourHexes === undefined
+          ? {}
+          : {
+              multiColourHexes: filament.multiColourHexes,
+              multiColourDirection: filament.multiColourDirection ?? 'coaxial',
+            }),
+        ...(spool.comment === undefined ? {} : { comment: spool.comment }),
       };
     });
     return { spools, activeId };
@@ -222,6 +233,7 @@ export class SimSpoolmanServer {
       initial_weight: spool.initialG,
       used_weight: used,
       archived: spool.archived === true,
+      ...(spool.comment === undefined ? {} : { comment: spool.comment }),
       filament: filament === undefined ? { id: spool.filamentId } : this.#filament(filament),
     };
   }

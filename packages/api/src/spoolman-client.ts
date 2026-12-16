@@ -3,6 +3,7 @@ import { request as httpsRequest } from 'node:https';
 import { isIPv4 } from 'node:net';
 import {
   type ArchivedSpool,
+  multiColourOf,
   parseHex,
   type SpoolmanFilament,
   type SpoolmanStockSpool,
@@ -204,20 +205,15 @@ export function filamentFrom(raw: unknown): SpoolmanFilament | null {
   const filament = fields(raw);
   const id = idOf(filament.id);
   if (id === null) return null;
-  const multi = textOf(filament.multi_color_hexes)
-    ?.split(',')
-    .map((hex) => parseHex(hex))
-    .filter((hex): hex is string => hex !== null);
-  const direction = filament.multi_color_direction;
-  const isMulti = multi !== undefined && multi.length > 0;
+  const multi = multiColourOf(filament.multi_color_hexes, filament.multi_color_direction);
   return {
     id,
     name: textOf(filament.name) ?? '',
     vendor: textOf(fields(filament.vendor).name),
     material: textOf(filament.material) ?? '',
-    colourHex: isMulti ? null : parseHex(textOf(filament.color_hex) ?? ''),
-    multiColourHexes: isMulti ? multi : null,
-    multiColourKind: isMulti ? (direction === 'longitudinal' ? 'longitudinal' : 'coaxial') : null,
+    colourHex: multi !== null ? null : parseHex(textOf(filament.color_hex) ?? ''),
+    multiColourHexes: multi?.hexes ?? null,
+    multiColourKind: multi?.kind ?? null,
     density: numberOf(filament.density),
     diameterMm: numberOf(filament.diameter),
   };
@@ -235,6 +231,7 @@ export function stockSpoolFrom(raw: unknown): SpoolmanStockSpool | null {
     remainingG: numberOf(spool.remaining_weight),
     usedG: numberOf(spool.used_weight) ?? 0,
     registeredAt: dateOf(spool.registered),
+    comment: textOf(spool.comment),
   };
 }
 

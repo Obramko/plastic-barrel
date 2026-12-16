@@ -300,6 +300,15 @@ export interface SimSpool {
   archived?: boolean;
   /** When Spoolman registered the spool, as its ISO time; a fixed time when left out. */
   registered?: string;
+  /** The filament's name; left out of the answer when not given. */
+  filamentName?: string;
+  /** The filament's maker. */
+  vendor?: string;
+  /** The colours of a multi-colour filament in order, hex digits without `#`. */
+  multiColourHexes?: string[];
+  multiColourDirection?: 'coaxial' | 'longitudinal';
+  /** The spool's comment. */
+  comment?: string;
 }
 
 /** What the simulated Spoolman starts with. */
@@ -320,7 +329,20 @@ function spoolmanSpool(spool: SimSpool): Record<string, unknown> {
     initial_weight: spool.initialG,
     used_weight: used,
     archived: spool.archived === true,
-    filament: { id: spool.filamentId ?? 1, material: spool.material, color_hex: spool.colourHex },
+    ...(spool.comment === undefined ? {} : { comment: spool.comment }),
+    filament: {
+      id: spool.filamentId ?? 1,
+      material: spool.material,
+      color_hex: spool.colourHex,
+      ...(spool.filamentName === undefined ? {} : { name: spool.filamentName }),
+      ...(spool.vendor === undefined ? {} : { vendor: { id: 1, name: spool.vendor } }),
+      ...(spool.multiColourHexes === undefined
+        ? {}
+        : {
+            multi_color_hexes: spool.multiColourHexes.join(','),
+            multi_color_direction: spool.multiColourDirection ?? 'coaxial',
+          }),
+    },
   };
 }
 
