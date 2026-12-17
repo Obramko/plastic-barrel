@@ -1522,7 +1522,7 @@ export const shots: readonly Shot[] = [
     // Change filament on Ginger while its laser mice pause: compatible black spools only.
     name: 'spool-paused-print',
     route: '/printers/{Ginger}',
-    viewport: 'desktop',
+    viewport: 'phone',
     as: 'operator',
     crop: 'role=dialog',
     setUp: miceOrderPausedOnGinger,
