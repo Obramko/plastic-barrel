@@ -1133,6 +1133,11 @@ describe('Moonraker adapter host details and config files', () => {
           colour: 'FF8800',
           remainingG: 640,
           initialG: 1000,
+          filamentName: null,
+          vendor: null,
+          multiColourHexes: null,
+          multiColourKind: null,
+          comment: null,
         },
       ]);
       expect(sim.received.map((r) => r.method)).toContain('server.spoolman.get_spool_id');

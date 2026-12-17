@@ -50,6 +50,11 @@ describe('spools', () => {
       remainingG: 120,
       initialG: null,
       source: 'manual',
+      filamentName: null,
+      vendor: null,
+      multiColourHexes: null,
+      multiColourKind: null,
+      comment: null,
     });
     expect(t.farm.view(printerId)?.spool?.remainingG).toBe(120);
   });
