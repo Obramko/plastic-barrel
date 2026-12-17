@@ -16,6 +16,7 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { Select, type SelectOption } from '../../ui/Select.tsx';
 import { useStateLook } from '../farm/states.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
+import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { type QueueCatalog, useQueueCatalog } from './catalog.ts';
 import {
   type GroupChoice,
@@ -136,6 +137,7 @@ export function PlatesIntoQueue({
   onClose: () => void;
 }) {
   const { t } = useLingui();
+  const spoolTitle = useSpoolTitle();
   const api = useApi();
   const queryClient = useQueryClient();
   const dates = useDates();
@@ -419,7 +421,10 @@ export function PlatesIntoQueue({
                   .filter((printer) => printer.profileId === profileId)
                   .map((printer) => ({
                     printer,
-                    line: [stateLook(printer.state).label, printer.spool?.material]
+                    line: [
+                      stateLook(printer.state).label,
+                      printer.spool === null ? null : spoolTitle(printer.spool),
+                    ]
                       .filter((part) => part != null)
                       .join(', '),
                     canTick: sets.some((set) =>

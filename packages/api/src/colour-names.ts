@@ -27,12 +27,3 @@ export function spoolColourName(
   if (spool.source === 'manual') return spool.colour.trim() === '' ? null : spool.colour.trim();
   return spool.filamentId === null ? null : (names.get(spool.filamentId) ?? null);
 }
-
-/** A spool in words that need no translation: "PETG, black", or the material alone without a name. */
-export function spoolWords(
-  spool: Pick<Spool, 'source' | 'filamentId' | 'colour' | 'material'>,
-  names: ReadonlyMap<string, string>,
-): string {
-  const name = spoolColourName(spool, names);
-  return name === null ? spool.material : `${spool.material}, ${name}`;
-}

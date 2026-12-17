@@ -124,8 +124,8 @@ function UnlinkForm({
       <p className="m-0 max-w-prose text-muted">
         {printer.spool?.id != null ? (
           <Trans>
-            Spoolman #{printer.spool.id} comes off {printer.name} and nothing counts its filament
-            any more. Say what is loaded: the scheduler sends plates that fit it.
+            Spool №{printer.spool.id} comes off {printer.name} and nothing counts its filament any
+            more. Say what is loaded: the scheduler sends plates that fit it.
           </Trans>
         ) : (
           <Trans>Say what is loaded: the scheduler sends plates that fit it.</Trans>

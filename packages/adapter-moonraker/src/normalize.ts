@@ -33,7 +33,7 @@ import type {
   TemperatureSeries,
   ThrottleFlag,
 } from '@plastic-barrel/core';
-import { feedKeyOf, RUNOUT_MACRO, SCREW_THREADS } from '@plastic-barrel/core';
+import { feedKeyOf, multiColourOf, RUNOUT_MACRO, SCREW_THREADS } from '@plastic-barrel/core';
 
 /** Klipper printer objects as Moonraker reports them: object name → field → value. */
 export type ObjectState = Record<string, Record<string, unknown>>;
@@ -1017,6 +1017,7 @@ export function spoolFrom(answer: unknown, filamentSeen: boolean): SpoolReading 
   const filament = fields(spool.filament);
   const remaining = num(spool.remaining_weight);
   const filamentId = num(filament.id);
+  const multi = multiColourOf(filament.multi_color_hexes, filament.multi_color_direction);
   return {
     id: String(id),
     filamentId: filamentId === null ? null : String(filamentId),
@@ -1024,6 +1025,11 @@ export function spoolFrom(answer: unknown, filamentSeen: boolean): SpoolReading 
     colour: text(filament.color_hex) ?? '',
     remainingG: remaining === 0 && filamentSeen ? null : remaining,
     initialG: num(spool.initial_weight),
+    filamentName: text(filament.name),
+    vendor: text(fields(filament.vendor).name),
+    multiColourHexes: multi?.hexes ?? null,
+    multiColourKind: multi?.kind ?? null,
+    comment: text(spool.comment),
   };
 }
 

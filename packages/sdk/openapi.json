@@ -32858,7 +32858,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -32925,6 +32930,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -132909,7 +132984,8 @@
                                             "filamentId",
                                             "material",
                                             "colour",
-                                            "colourName"
+                                            "colourName",
+                                            "label"
                                           ],
                                           "properties": {
                                             "spoolId": {
@@ -132949,6 +133025,10 @@
                                                 }
                                               ],
                                               "description": "The farm’s name for the colour; null when the farm has none."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                             }
                                           }
                                         },
@@ -161959,6 +162039,7 @@
                               "id",
                               "filament",
                               "remainingG",
+                              "comment",
                               "state",
                               "link",
                               "printer"
@@ -162067,6 +162148,17 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "comment": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The spool’s comment in Spoolman; null for none."
                               },
                               "state": {
                                 "anyOf": [
@@ -162167,6 +162259,7 @@
                               "id",
                               "filament",
                               "remainingG",
+                              "comment",
                               "state",
                               "link",
                               "printer"
@@ -162275,6 +162368,17 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "comment": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The spool’s comment in Spoolman; null for none."
                               },
                               "state": {
                                 "anyOf": [
@@ -183990,7 +184094,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -184057,6 +184166,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -187136,7 +187315,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -187203,6 +187387,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -190015,7 +190269,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -190082,6 +190341,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -193225,7 +193554,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -193292,6 +193626,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -239766,6 +240170,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -240243,6 +240651,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -241445,6 +241885,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -241964,6 +242408,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -243417,6 +243893,54 @@
                     "maximum": 10000,
                     "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
                   },
+                  "spoolTitle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                    "enum": [
+                      "filament",
+                      "colourName",
+                      null
+                    ]
+                  },
+                  "spoolShowVendor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "spoolShowNumber": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "spoolShowComment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "runoutIdleMaxMin": {
                     "type": [
                       "integer",
@@ -244415,6 +244939,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -244892,6 +245420,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -246094,6 +246654,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -246613,6 +247177,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -248469,6 +249065,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -248946,6 +249546,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -250148,6 +250780,10 @@
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
+                        "spoolTitle",
+                        "spoolShowVendor",
+                        "spoolShowNumber",
+                        "spoolShowComment",
                         "runoutIdleMaxMin",
                         "displayStyleComputer",
                         "displayPlacesComputer",
@@ -250667,6 +251303,38 @@
                           "minimum": 100,
                           "maximum": 10000,
                           "description": "The weight in grams assumed for a new spool after a swap, when Spoolman does not say."
+                        },
+                        "spoolTitle": {
+                          "type": "string",
+                          "description": "What the first line of a spool label names: `filament`, the filament’s name in Spoolman with its material, or `colourName`, the material and the farm’s name for the colour (the filament’s name when the colour has none).",
+                          "enum": [
+                            "filament",
+                            "colourName"
+                          ]
+                        },
+                        "spoolShowVendor": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the filament’s maker: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowNumber": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s number in Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "spoolShowComment": {
+                          "type": "string",
+                          "description": "Whether a spool label shows the spool’s comment from Spoolman: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "runoutIdleMaxMin": {
                           "type": "integer",
@@ -305605,7 +306273,8 @@
                                           "filamentId",
                                           "material",
                                           "colour",
-                                          "colourName"
+                                          "colourName",
+                                          "label"
                                         ],
                                         "properties": {
                                           "spoolId": {
@@ -305645,6 +306314,10 @@
                                               }
                                             ],
                                             "description": "The farm’s name for the colour; null when the farm has none."
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                           }
                                         }
                                       },
@@ -307894,7 +308567,12 @@
                               "colour",
                               "remainingG",
                               "initialG",
-                              "source"
+                              "source",
+                              "filamentName",
+                              "vendor",
+                              "multiColourHexes",
+                              "multiColourKind",
+                              "comment"
                             ],
                             "properties": {
                               "id": {
@@ -307961,6 +308639,76 @@
                                     "enum": [
                                       "manual"
                                     ]
+                                  }
+                                ]
+                              },
+                              "filamentName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The filament’s name in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "vendor": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The filament’s maker in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multiColourHexes": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multiColourKind": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "coaxial"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "longitudinal"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "comment": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The spool’s comment in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
                                   }
                                 ]
                               }
@@ -310099,7 +310847,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -310166,6 +310919,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -313228,7 +314051,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -313295,6 +314123,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -315788,7 +316686,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -315855,6 +316758,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -323528,7 +324501,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -323595,6 +324573,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -327332,7 +328380,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -327399,6 +328452,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -329822,7 +330945,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -329889,6 +331017,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -332301,7 +333499,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -332368,6 +333571,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -334780,7 +336053,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -334847,6 +336125,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -337248,7 +338596,12 @@
                               "colour",
                               "remainingG",
                               "initialG",
-                              "source"
+                              "source",
+                              "filamentName",
+                              "vendor",
+                              "multiColourHexes",
+                              "multiColourKind",
+                              "comment"
                             ],
                             "properties": {
                               "id": {
@@ -337315,6 +338668,76 @@
                                     "enum": [
                                       "manual"
                                     ]
+                                  }
+                                ]
+                              },
+                              "filamentName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The filament’s name in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "vendor": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The filament’s maker in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multiColourHexes": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multiColourKind": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "coaxial"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "longitudinal"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "comment": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The spool’s comment in Spoolman."
+                                  },
+                                  {
+                                    "type": "null"
                                   }
                                 ]
                               }
@@ -339799,7 +341222,12 @@
                                   "colour",
                                   "remainingG",
                                   "initialG",
-                                  "source"
+                                  "source",
+                                  "filamentName",
+                                  "vendor",
+                                  "multiColourHexes",
+                                  "multiColourKind",
+                                  "comment"
                                 ],
                                 "properties": {
                                   "id": {
@@ -339866,6 +341294,76 @@
                                         "enum": [
                                           "manual"
                                         ]
+                                      }
+                                    ]
+                                  },
+                                  "filamentName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The filament’s name in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "vendor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The filament’s maker in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "multiColourHexes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "multiColourKind": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "coaxial"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "longitudinal"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "comment": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The spool’s comment in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
                                       }
                                     ]
                                   }
@@ -340530,7 +342028,8 @@
                                           "filamentId",
                                           "material",
                                           "colour",
-                                          "colourName"
+                                          "colourName",
+                                          "label"
                                         ],
                                         "properties": {
                                           "spoolId": {
@@ -340570,6 +342069,10 @@
                                               }
                                             ],
                                             "description": "The farm’s name for the colour; null when the farm has none."
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                           }
                                         }
                                       },
@@ -344296,7 +345799,12 @@
                                 "colour",
                                 "remainingG",
                                 "initialG",
-                                "source"
+                                "source",
+                                "filamentName",
+                                "vendor",
+                                "multiColourHexes",
+                                "multiColourKind",
+                                "comment"
                               ],
                               "properties": {
                                 "id": {
@@ -344363,6 +345871,76 @@
                                       "enum": [
                                         "manual"
                                       ]
+                                    }
+                                  ]
+                                },
+                                "filamentName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "The filament’s name in Spoolman."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "vendor": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "The filament’s maker in Spoolman."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "multiColourHexes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "multiColourKind": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "coaxial"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "longitudinal"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "comment": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "The spool’s comment in Spoolman."
+                                    },
+                                    {
+                                      "type": "null"
                                     }
                                   ]
                                 }
@@ -347872,7 +349450,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -347939,6 +349522,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -351386,7 +353039,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -351453,6 +353111,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -356020,7 +357748,12 @@
                             "material",
                             "colour",
                             "remainingG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -356061,6 +357794,76 @@
                             },
                             "source": {
                               "type": "string"
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           }
                         },
@@ -356118,7 +357921,12 @@
                                   "material",
                                   "colour",
                                   "remainingG",
-                                  "source"
+                                  "source",
+                                  "filamentName",
+                                  "vendor",
+                                  "multiColourHexes",
+                                  "multiColourKind",
+                                  "comment"
                                 ],
                                 "properties": {
                                   "id": {
@@ -356159,6 +357967,76 @@
                                   },
                                   "source": {
                                     "type": "string"
+                                  },
+                                  "filamentName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The filament’s name in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "vendor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The filament’s maker in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "multiColourHexes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "multiColourKind": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "coaxial"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "longitudinal"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "comment": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "description": "The spool’s comment in Spoolman."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               },
@@ -391647,7 +393525,12 @@
                             "colour",
                             "remainingG",
                             "initialG",
-                            "source"
+                            "source",
+                            "filamentName",
+                            "vendor",
+                            "multiColourHexes",
+                            "multiColourKind",
+                            "comment"
                           ],
                           "properties": {
                             "id": {
@@ -391714,6 +393597,76 @@
                                   "enum": [
                                     "manual"
                                   ]
+                                }
+                              ]
+                            },
+                            "filamentName": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s name in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "vendor": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The filament’s maker in Spoolman."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourHexes": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "A multi-colour filament’s colours as `#rrggbb`, in Spoolman’s order."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "multiColourKind": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "coaxial"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "longitudinal"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The spool’s comment in Spoolman."
+                                },
+                                {
+                                  "type": "null"
                                 }
                               ]
                             }
@@ -414612,7 +416565,8 @@
                                           "filamentId",
                                           "material",
                                           "colour",
-                                          "colourName"
+                                          "colourName",
+                                          "label"
                                         ],
                                         "properties": {
                                           "spoolId": {
@@ -414652,6 +416606,10 @@
                                               }
                                             ],
                                             "description": "The farm’s name for the colour; null when the farm has none."
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                           }
                                         }
                                       },
@@ -415653,7 +417611,8 @@
                                                   "filamentId",
                                                   "material",
                                                   "colour",
-                                                  "colourName"
+                                                  "colourName",
+                                                  "label"
                                                 ],
                                                 "properties": {
                                                   "spoolId": {
@@ -415693,6 +417652,10 @@
                                                       }
                                                     ],
                                                     "description": "The farm’s name for the colour; null when the farm has none."
+                                                  },
+                                                  "label": {
+                                                    "type": "string",
+                                                    "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                                   }
                                                 }
                                               },
@@ -416555,7 +418518,8 @@
                                             "filamentId",
                                             "material",
                                             "colour",
-                                            "colourName"
+                                            "colourName",
+                                            "label"
                                           ],
                                           "properties": {
                                             "spoolId": {
@@ -416595,6 +418559,10 @@
                                                 }
                                               ],
                                               "description": "The farm’s name for the colour; null when the farm has none."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                             }
                                           }
                                         },
@@ -418519,7 +420487,8 @@
                                             "filamentId",
                                             "material",
                                             "colour",
-                                            "colourName"
+                                            "colourName",
+                                            "label"
                                           ],
                                           "properties": {
                                             "spoolId": {
@@ -418559,6 +420528,10 @@
                                                 }
                                               ],
                                               "description": "The farm’s name for the colour; null when the farm has none."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
                                             }
                                           }
                                         },

@@ -9,6 +9,7 @@ import {
   type SchedulerInput,
   type SchedulerPrinterState,
   type SettingValues,
+  spoolLabelFactsOf,
   uploadAnalysis,
 } from '@plastic-barrel/core';
 import { LASER_MOUSE_FILAMENTS, laserMouse } from '@plastic-barrel/core/testing';
@@ -156,6 +157,7 @@ describe('the scheduler state of a printer', () => {
       remainingG: 0,
       initialG: 1000,
       source: 'manual' as const,
+      ...spoolLabelFactsOf({}),
     };
     expect(stateOf({ ...paused, spool: empty }, now)).toMatchObject({ needsSpool: true });
   });

@@ -111,6 +111,16 @@ export interface SpoolReading {
   remainingG: number | null;
   /** Grams on the spool when it was new; null when Spoolman does not say. */
   initialG: number | null;
+  /** The filament's name in Spoolman; null when it has none. Left out where nobody read it. */
+  filamentName?: string | null;
+  /** The filament's maker in Spoolman; null when it has none. */
+  vendor?: string | null;
+  /** Spoolman's `multi_color_hexes` as `#rrggbb` values; null for a single colour. */
+  multiColourHexes?: string[] | null;
+  /** Spoolman's `multi_color_direction`; null for a single colour. */
+  multiColourKind?: 'coaxial' | 'longitudinal' | null;
+  /** The spool's comment in Spoolman; null when it has none. */
+  comment?: string | null;
 }
 
 /**

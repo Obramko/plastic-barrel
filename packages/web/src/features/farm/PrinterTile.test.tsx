@@ -41,7 +41,33 @@ async function tile(view: PrinterView, now = TEST_NOW) {
   return screen.findByRole('link', { name: view.name });
 }
 
+const WHISKERS: NonNullable<PrinterView['spool']> = {
+  id: '1378',
+  filamentId: '7',
+  material: 'PETG',
+  colour: 'C8322D',
+  remainingG: 728,
+  initialG: 1000,
+  source: 'spoolman',
+  filamentName: 'Whiskers Red',
+  vendor: 'Meow Filaments',
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
+};
+
 describe('PrinterTile', () => {
+  it('names the loaded spool under the state, by the first line of its label alone', async () => {
+    const link = await tile(printer({ spool: WHISKERS }));
+    expect(within(link).getByText('Whiskers Red PETG')).toBeInTheDocument();
+    expect(within(link).queryByText(/Meow Filaments/)).toBeNull();
+  });
+
+  it('names no spool on a printer out of service', async () => {
+    const link = await tile(printer({ spool: WHISKERS, mode: 'out_of_service' }));
+    expect(within(link).queryByText('Whiskers Red PETG')).toBeNull();
+  });
+
   it('shows the tap on the tile first and opens the printer page on the next frame', async () => {
     const view = printer();
     const { router } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });

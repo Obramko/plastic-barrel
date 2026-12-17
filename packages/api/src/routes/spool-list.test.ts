@@ -130,6 +130,27 @@ describe('the spool list', () => {
     ).toBe(true);
   });
 
+  it('a spool carries what its label shows, on the list and on the printer', async () => {
+    const listed = (await send('GET', '/api/spools?search=tabby&limit=1', operator)).json();
+    expect(listed.linked.spools[0]).toMatchObject({
+      filament: { name: 'Tabby PETG Grey', vendor: 'Purr Plastics' },
+      comment: null,
+    });
+    const stock = spoolman.spools.get(6);
+    if (stock === undefined) throw new Error('spool 6 is missing');
+    stock.comment = 'dried 12.12';
+    const { id } = await addPrinter('Biscuit', 6);
+    const printer = (await send('GET', `/api/printers/${id}`, operator)).json();
+    expect(printer.spool).toMatchObject({
+      id: '6',
+      filamentName: 'Tabby PETG Grey',
+      vendor: 'Purr Plastics',
+      multiColourHexes: null,
+      multiColourKind: null,
+      comment: 'dried 12.12',
+    });
+  });
+
   it('without a profile every spool is unknown', async () => {
     const listed = (await send('GET', '/api/spools?state=new&search=pink', operator)).json();
     expect(listed.found).toBe(15);

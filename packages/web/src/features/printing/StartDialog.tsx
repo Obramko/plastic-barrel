@@ -14,6 +14,7 @@ import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { listLines, type UntrackedEntry, useListText } from '../printer/untracked.ts';
 import { filamentProfilesQuery, namedColoursQuery } from '../production/queries.ts';
 import { RowCreditTick, useRowCandidate } from '../queues/RowCredit.tsx';
+import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { usePlateTime } from './PlatePicker.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
@@ -285,7 +286,11 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
                   <SpoolLine spool={spool} />
                 )}
                 {printer.capabilities.includes('spoolman') && (
-                  <Button variant="plain" onPress={() => setChoosingSpool(true)}>
+                  <Button
+                    variant="plain"
+                    className="w-full desk:w-auto"
+                    onPress={() => setChoosingSpool(true)}
+                  >
                     <Trans>Other spool</Trans>
                   </Button>
                 )}
@@ -473,17 +478,7 @@ function OneOffLine({
 }
 
 function SpoolLine({ spool }: { spool: NonNullable<StartPreview['spool']> }) {
-  const { t } = useLingui();
-  const { material, id } = spool;
-  const left = spool.remainingG === null ? null : Math.round(spool.remainingG);
-  return (
-    <span className="flex min-w-0 flex-col">
-      <span className="font-medium">
-        {id === null ? material : t`${material}, Spoolman №${id}`}
-      </span>
-      {left !== null && <span className="text-muted text-sm">{t`≈ ${left} g left`}</span>}
-    </span>
-  );
+  return <SpoolLabel spool={spool} left={spool.remainingG} />;
 }
 
 function FileNote({

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 import type { TechnicalState } from './printer.ts';
+import { spoolLabelFactsOf } from './spools.ts';
 import {
   afterClearingHold,
   dueReminder,
@@ -99,6 +100,7 @@ describe('nextVisits', () => {
             remainingG: 0,
             initialG: 1000,
             source: 'manual',
+            ...spoolLabelFactsOf({}),
           },
         }),
         // Paused by its own firmware, for no reason it reports, with plenty of filament left.
@@ -112,6 +114,7 @@ describe('nextVisits', () => {
             remainingG: 1695,
             initialG: 3000,
             source: 'manual',
+            ...spoolLabelFactsOf({}),
           },
         }),
         view('Cleo', 'paused', { pauseCause: 'jam' }),

@@ -161,7 +161,7 @@ import {
   SETTINGS,
 } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import type { Spool } from './spools.ts';
+import { type SpoolView, spoolLabelFactsOf } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 
@@ -743,13 +743,20 @@ function armedOf(runtime: PrinterRuntime): NonNullable<PrinterView['restartAfter
   return { kind: armed.kind, name: armed.name, since: armed.since };
 }
 
-function spoolOf(entry: Entry): Spool | null {
+function spoolOf(entry: Entry): SpoolView | null {
   const manual = entry.printer.manualFilament;
-  if (manual !== null) return { id: null, filamentId: null, ...manual, source: 'manual' };
+  if (manual !== null) {
+    return { id: null, filamentId: null, ...manual, source: 'manual', ...spoolLabelFactsOf({}) };
+  }
   const reading = entry.spoolman;
   if (reading === null) return null;
   const foreign = entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch');
-  return { ...reading, filamentId: foreign ? null : reading.filamentId, source: 'spoolman' };
+  return {
+    ...reading,
+    ...spoolLabelFactsOf(reading),
+    filamentId: foreign ? null : reading.filamentId,
+    source: 'spoolman',
+  };
 }
 
 /**

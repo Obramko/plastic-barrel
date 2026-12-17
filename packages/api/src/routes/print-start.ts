@@ -59,7 +59,7 @@ import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
 import { RepeatError, type Repeats } from '../repeat.ts';
 import type { RestartAfterPrint } from '../restart-after-print.ts';
-import { RepeatResult } from '../schemas.ts';
+import { RepeatResult, SpoolLabelFields } from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   noVersion,
@@ -225,6 +225,7 @@ const SpoolView = Nullable(
     colour: Type.String(),
     remainingG: Nullable(Type.Number()),
     source: Type.String(),
+    ...SpoolLabelFields,
   }),
 );
 

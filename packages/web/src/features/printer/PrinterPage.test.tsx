@@ -723,10 +723,15 @@ describe('printer page', () => {
       remainingG: 640,
       initialG: 1000,
       source: 'spoolman' as const,
+      filamentName: null,
+      vendor: null,
+      multiColourHexes: null,
+      multiColourKind: null,
+      comment: null,
     };
     renderPrinter(serve(operator, { ...luna, spool }));
     const card = await screen.findByRole('region', { name: 'Filament' });
-    expect(within(card).getByText('Spoolman #42')).toBeInTheDocument();
+    expect(within(card).getByText('№42')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Change filament' })).toBeInTheDocument();
   });
 

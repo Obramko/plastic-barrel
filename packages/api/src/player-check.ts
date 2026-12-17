@@ -1,10 +1,13 @@
 import {
   type Clock,
+  effectiveSettings,
   loadedSlots,
   QueueRuleError,
   type RunSlot,
   rowNeedsPlate,
   type StartDecision,
+  spoolDetailText,
+  spoolLabelParts,
   startHurdles,
 } from '@plastic-barrel/core';
 import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
@@ -13,6 +16,7 @@ import type { ConfirmDetails } from './player-runtime.ts';
 import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { stateOf } from './scheduler-input.ts';
+import type { SettingsService } from './settings.ts';
 import { type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
 
 /** Why the server refused a scheduler's start (spec 11.3); also a start's own refusal codes. */
@@ -116,6 +120,7 @@ export function confirmDetails(deps: {
   farm: Pick<PlayerCheckDeps['farm'], 'view'>;
   plates: Pick<PlayerCheckDeps['plates'], 'version'>;
   colours: Pick<ColourRepository, 'getProfile' | 'listNamed' | 'namedFilaments'>;
+  settings: Pick<SettingsService, 'farm'>;
 }) {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
     const spool = deps.farm.view(decision.printerId)?.spool ?? null;
@@ -141,6 +146,12 @@ export function confirmDetails(deps: {
               material: spool.material,
               colour: spool.colour,
               colourName: spoolColourName(spool, names),
+              label: spoolDetailText(
+                spoolLabelParts(
+                  { ...spool, colourName: spoolColourName(spool, names) },
+                  effectiveSettings(await deps.settings.farm(), {}),
+                ),
+              ),
             },
       unmappedSlots,
     };

@@ -14,6 +14,16 @@ export interface Spool {
   /** The spool's weight when full, from Spoolman; null when unknown (H18). */
   initialG: number | null;
   source: 'spoolman' | 'manual';
+  /** The filament's name in Spoolman; null when it has none. Left out for a hand-entered filament and where nobody read it. */
+  filamentName?: string | null;
+  /** The filament's maker in Spoolman; null when it has none. */
+  vendor?: string | null;
+  /** Spoolman's `multi_color_hexes` as `#rrggbb` values; null for a single colour. */
+  multiColourHexes?: string[] | null;
+  /** Spoolman's `multi_color_direction`; null for a single colour. */
+  multiColourKind?: 'coaxial' | 'longitudinal' | null;
+  /** The spool's comment in Spoolman; null when it has none. */
+  comment?: string | null;
 }
 
 /** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */
@@ -99,4 +109,22 @@ export function runoutAdvice(args: {
     swapAt === null ? Number.POSITIVE_INFINITY : (swapAt.getTime() - from.getTime()) / 1000;
   const advice = past || idleS > maxIdleS ? 'change_now' : 'leave_it';
   return { advice, idleS, runoutAt: runout };
+}
+
+type LabelFactKey = 'filamentName' | 'vendor' | 'multiColourHexes' | 'multiColourKind' | 'comment';
+
+/** A loaded spool as a printer's view shows it: every label fact present, null where unknown. */
+export type SpoolView = Spool & Required<Pick<Spool, LabelFactKey>>;
+
+/** The label facts of a spool reading, each null where the reading has none (spool label design). */
+export function spoolLabelFactsOf(
+  reading: Pick<Spool, LabelFactKey>,
+): Required<Pick<Spool, LabelFactKey>> {
+  return {
+    filamentName: reading.filamentName ?? null,
+    vendor: reading.vendor ?? null,
+    multiColourHexes: reading.multiColourHexes ?? null,
+    multiColourKind: reading.multiColourKind ?? null,
+    comment: reading.comment ?? null,
+  };
 }

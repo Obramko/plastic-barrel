@@ -134,6 +134,11 @@ export function startChecks(deps: StartCheckDeps) {
       remainingG: spool.remainingG,
       initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
       source: 'spoolman',
+      filamentName: filament?.name ?? null,
+      vendor: filament?.vendor ?? null,
+      multiColourHexes: filament?.multiColourHexes ?? null,
+      multiColourKind: filament?.multiColourKind ?? null,
+      comment: spool.comment ?? null,
     };
   }
 

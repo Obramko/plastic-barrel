@@ -13,9 +13,10 @@ Everything on this page needs the `printers.operate` permission; operators and a
 
 ## The Filament panel
 
-Each printer's page has a **Filament** panel, under the cameras. It shows the material and colour, how
-much is **Left on the spool**, and where that comes from: **Spoolman #11** when the farm runs Spoolman,
-or **Entered by hand** when it does not. When a spool is nearly empty, the panel says **Nearly empty:
+Each printer's page has a **Filament** panel, under the cameras. It shows the spool the way the farm
+chose to show one (see [How a spool is shown](../getting-started/spoolman.md#how-a-spool-is-shown)),
+such as `Cat PLA Black`, then `Whisker Works · №11`, and how much is **Left on the spool**. A filament
+entered by hand says **Entered by hand** in place of the maker and the number. When a spool is nearly empty, the panel says **Nearly empty:
 have a new spool ready.** The panel may also say **Change the spool now.** or **Leave the spool on.**,
 with the time it runs out. Once that time has passed and the print still runs, the spool can run out
 any moment, so the panel says **Change the spool now.** A print that has already paused for a new

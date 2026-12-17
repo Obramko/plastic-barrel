@@ -164,7 +164,7 @@ export function useWarningText(): (warning: LogItem) => string {
         if (warning.subject === 'runout') return t`Paused: out of filament`;
         return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;
       case 'spool_archived':
-        return t`Spool #${subject} archived in Spoolman: nothing was left on it`;
+        return t`Spool №${subject} archived in Spoolman: nothing was left on it`;
       case 'file_deleted':
         return warning.message === 'others'
           ? t`Deleted ${subject}, a file the manager did not put there, to keep space free`

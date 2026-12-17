@@ -24,6 +24,9 @@ const SpoolRowSchema = Type.Object({
     }),
   }),
   remainingG: Type.Union([Type.Number(), Type.Null()]),
+  comment: Type.Union([Type.String(), Type.Null()], {
+    description: 'The spool’s comment in Spoolman; null for none.',
+  }),
   state: Type.Union([Type.Literal('new'), Type.Literal('started')], {
     description: '`new` when nothing was used from it.',
   }),
@@ -158,6 +161,7 @@ export function spoolListRoutes(
             id: spool.id,
             filament: { ...filament, namedColour: namedOf.get(filament.id) ?? null },
             remainingG: spool.remainingG,
+            comment: spool.comment ?? null,
             state: spool.usedG > 0 ? 'started' : 'new',
             link: linkOf(filament.id, filament.material),
             printer: onPrinter.get(spool.id) ?? null,

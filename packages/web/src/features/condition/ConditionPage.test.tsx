@@ -50,6 +50,11 @@ const gingerOrange: Spool = {
   remainingG: 640,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 /** A Spoolman spool whose filament has no named colour on the farm. */
 const unnamed: Spool = {
@@ -60,6 +65,11 @@ const unnamed: Spool = {
   remainingG: 210,
   initialG: 1000,
   source: 'spoolman',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 /** A spool typed in by hand on a farm without Spoolman. */
 const cream: Spool = {
@@ -70,26 +80,17 @@ const cream: Spool = {
   remainingG: 880,
   initialG: 1000,
   source: 'manual',
+  filamentName: null,
+  vendor: null,
+  multiColourHexes: null,
+  multiColourKind: null,
+  comment: null,
 };
 const withSpools = [
   { ...luna, spool: gingerOrange },
   { ...ginger, spool: cream },
   { ...tiger, spool: unnamed },
 ];
-
-function spoolmanFilament(id: string, hex: string, named: string | null) {
-  return {
-    id,
-    name: `Whisker PETG ${id}`,
-    vendor: 'Whisker',
-    material: 'PETG',
-    colourHex: `#${hex}`,
-    multiColourHexes: null,
-    multiColourKind: null,
-    namedColour:
-      named === null ? null : { id: '00000000-0000-4000-8000-000000000101', name: named },
-  };
-}
 
 function stats(printerId: string, fields = {}) {
   return {
@@ -169,17 +170,17 @@ function serve(list: PrinterView[] = printers, saved: Record<string, unknown> = 
         },
       };
     }
-    if (path === '/api/spoolman/filaments') {
+    if (path === '/api/named-colours') {
       return {
         status: 200,
-        body: {
-          spoolman: 'available',
-          total: 2,
-          filaments: [
-            spoolmanFilament('ginger', 'e07020', 'Ginger orange'),
-            spoolmanFilament('plain', '000000', null),
-          ],
-        },
+        body: [
+          {
+            id: '00000000-0000-4000-8000-0000000000c1',
+            name: 'Ginger orange',
+            hex: '#e07020',
+            filamentIds: ['ginger'],
+          },
+        ],
       };
     }
     if (path.endsWith('/bed-measurements/latest'))

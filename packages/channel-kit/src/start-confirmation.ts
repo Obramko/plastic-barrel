@@ -48,9 +48,7 @@ function reasonsOf(language: Language, decision: Decision): string[] {
     const spool = start.loadedSpool;
     return texts.confirmUnmapped(
       start.unmappedSlots.map((slot) => slot.filamentProfileName),
-      spool === null
-        ? texts.confirmNoSpool
-        : texts.confirmSpool(spool.material, spool.colourName, spool.spoolId),
+      spool === null ? texts.confirmNoSpool : spool.label,
     );
   });
 }

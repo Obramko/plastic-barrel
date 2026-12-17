@@ -258,15 +258,15 @@ describe('the spool picker', () => {
     expect(dialog).toHaveTextContent('Next on Luna: Laser mice, slot 1 uses the profile');
     expect(dialog).toHaveTextContent('Cat PLA Basic (Cat printer 220)');
     expect(within(linked).getAllByRole('radio')).toHaveLength(4);
-    expect(within(linked).getByRole('radio', { name: /#42/ })).toBeInTheDocument();
-    const grey = within(linked).getByRole('radio', { name: /#47/ });
+    expect(within(linked).getByRole('radio', { name: /№42/ })).toBeInTheDocument();
+    const grey = within(linked).getByRole('radio', { name: /№47/ });
     expect(grey.closest('label')).toHaveTextContent('on another printer');
     expect(grey.closest('label')).toHaveTextContent('on Tiger');
     const other = within(dialog).getByRole('group', { name: 'Other spools' });
-    const pink = within(other).getByRole('radio', { name: /#45/ });
+    const pink = within(other).getByRole('radio', { name: /№45/ });
     expect(pink.closest('label')).toHaveTextContent('not linked');
     // The PETG spool is hidden by the material, which the line under the filters says.
-    expect(within(dialog).queryByRole('radio', { name: /#70/ })).toBeNull();
+    expect(within(dialog).queryByRole('radio', { name: /№70/ })).toBeNull();
     expect(dialog).toHaveTextContent('1 spool of other materials is hidden by it.');
   });
 
@@ -275,18 +275,18 @@ describe('the spool picker', () => {
     const fetch = serve();
     open(fetch);
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await within(dialog).findByRole('radio', { name: /#42/ });
+    await within(dialog).findByRole('radio', { name: /№42/ });
     expect(within(dialog).getByRole('button', { name: /Material/ })).toHaveTextContent('PLA');
     await user.click(within(dialog).getByRole('button', { name: /Material/ }));
     await user.click(await screen.findByRole('option', { name: 'All' }));
-    expect(await within(dialog).findByRole('radio', { name: /#70/ })).toBeInTheDocument();
+    expect(await within(dialog).findByRole('radio', { name: /№70/ })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Open the picker' }));
     const again = await screen.findByRole('dialog', { name: 'Filament on Luna' });
     expect(within(again).getByRole('button', { name: /Material/ })).toHaveTextContent('PLA');
-    await within(again).findByRole('radio', { name: /#42/ });
-    expect(within(again).queryByRole('radio', { name: /#70/ })).toBeNull();
+    await within(again).findByRole('radio', { name: /№42/ });
+    expect(within(again).queryByRole('radio', { name: /№70/ })).toBeNull();
     // Nothing about the profile was written.
     expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([]);
   });
@@ -297,7 +297,7 @@ describe('the spool picker', () => {
     let done = 0;
     open(fetch, { onDone: () => done++ });
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await user.click(await within(dialog).findByRole('radio', { name: /#45/ }));
+    await user.click(await within(dialog).findByRole('radio', { name: /№45/ }));
     const question = within(dialog).getByRole('radiogroup', {
       name: 'Catnip PLA Hot Pink is not linked to Cat PLA Basic',
     });
@@ -321,7 +321,7 @@ describe('the spool picker', () => {
     const fetch = serve({ user: viewer });
     open(fetch);
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await user.click(await within(dialog).findByRole('radio', { name: /#45/ }));
+    await user.click(await within(dialog).findByRole('radio', { name: /№45/ }));
     expect(within(dialog).getByRole('radio', { name: /Save the link/ })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() =>
@@ -336,8 +336,8 @@ describe('the spool picker', () => {
     const fetch = serve();
     open(fetch);
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await user.click(await within(dialog).findByRole('radio', { name: /#47/ }));
-    expect(dialog).toHaveTextContent('Spool #47 is on Tiger now.');
+    await user.click(await within(dialog).findByRole('radio', { name: /№47/ }));
+    expect(dialog).toHaveTextContent('Spool №47 is on Tiger now.');
     expect(dialog).toHaveTextContent('Tiger is idle.');
     await user.click(within(dialog).getByRole('button', { name: 'Take it off Tiger and use it' }));
     await waitFor(() =>
@@ -356,8 +356,8 @@ describe('the spool picker', () => {
     const fetch = serve({ spools: fewSpools(true) });
     open(fetch);
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await user.click(await within(dialog).findByRole('radio', { name: /#47/ }));
-    expect(dialog).toHaveTextContent('Tiger is printing from spool #47.');
+    await user.click(await within(dialog).findByRole('radio', { name: /№47/ }));
+    expect(dialog).toHaveTextContent('Tiger is printing from spool №47.');
     expect(dialog).toHaveTextContent('It cannot be taken off until the print ends.');
     expect(within(dialog).getByRole('button', { name: 'Use this spool' })).toBeDisabled();
     expect(within(dialog).queryByRole('button', { name: /Take it off/ })).toBeNull();
@@ -421,7 +421,7 @@ describe('the spool picker', () => {
     );
     const linked = await within(dialog).findByRole('group', { name: 'Linked to Cat PLA Basic' });
     const first = within(linked).getAllByRole('radio')[0];
-    expect(first).toHaveAccessibleName(/#57/);
+    expect(first).toHaveAccessibleName(/№57/);
     expect(first).toBeChecked();
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() =>
@@ -438,7 +438,7 @@ describe('the spool picker', () => {
   it('there is no by-hand tab on a farm with Spoolman', async () => {
     open(serve());
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await within(dialog).findByRole('radio', { name: /#42/ });
+    await within(dialog).findByRole('radio', { name: /№42/ });
     expect(within(dialog).queryByRole('tab')).toBeNull();
     expect(within(dialog).queryByText(/by hand/i)).toBeNull();
   });

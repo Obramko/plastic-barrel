@@ -66,6 +66,11 @@ function preview(change: Record<string, unknown> = {}) {
       remainingG: 640,
       initialG: 1000,
       source: 'spoolman',
+      filamentName: 'Whiskers Yellow',
+      vendor: 'Meow Filaments',
+      multiColourHexes: null,
+      multiColourKind: null,
+      comment: null,
     },
     tools: [],
     warnings: [],
@@ -792,6 +797,17 @@ describe('printing from a printer’s page', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the loaded spool by its label: filament, maker, number and grams left', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+    expect(await screen.findByText('Whiskers Yellow PLA')).toBeInTheDocument();
+    expect(screen.getByTestId('spool-label-details')).toHaveTextContent(
+      'Meow Filaments · №42 · ≈ 640 g left',
+    );
+    expect(screen.getByTestId('spool-swatch').style.background.toLowerCase()).toBe('#ffcc00');
+  });
+
   it('a short spool shows about 30 g left, the plate needs 45 g', async () => {
     const user = userEvent.setup();
     open({
@@ -1058,8 +1074,9 @@ describe('the print dialog', () => {
     it('Twins shows two spools filled from the printer', async () => {
       await toStart({ tools });
       expect(await screen.findByText('A spool for each tool')).toBeInTheDocument();
-      expect(screen.getByText('PLA, Spoolman №42')).toBeInTheDocument();
-      expect(screen.getByText('PETG, Spoolman №57')).toBeInTheDocument();
+      expect(screen.getByText('№42')).toBeInTheDocument();
+      expect(screen.getByText('PETG')).toBeInTheDocument();
+      expect(screen.getByText('№57')).toBeInTheDocument();
       expect(screen.getByText('From the printer: macro T1.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Other spool for T1' })).toBeInTheDocument();
     });

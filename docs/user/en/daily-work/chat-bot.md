@@ -205,9 +205,11 @@ you get one message, "ann is on the way (since 10:41), no need to go." When ever
 it.
 
 A printer that becomes ready after the call joins the message. The message names printers whose spool
-must be changed, those to look at and those to check, and what to bring, such as "Take: PLA, black, 2
-spools". The colour is the farm's name for it: the named colour of the spool's filament, or the words
-typed for a filament entered by hand. A filament whose colour has no name shows its material alone.
+must be changed, those to look at and those to check, and what to bring, such as "Take: Cat PLA Black ·
+Whisker Works, 2 spools". The filament reads the way the farm shows a spool: the first line chosen under
+[How a spool is shown](../getting-started/spoolman.md#how-a-spool-is-shown), and the maker when that is
+ticked. The spool number and the comment stay out, since you bring any spool of that filament. A
+filament entered by hand reads as its material and colour, such as "PLA, black".
 When the farm heats a paused nozzle for the person on the way, the printer says so: "Change the spool:
 Tiger (nozzle heating to 220 °C)". A printer the farm does not heat gets no words about its nozzle. See
 [The farm gets ready for you](your-day.md#the-farm-gets-ready-for-you).
@@ -221,7 +223,7 @@ filament is in the Take line:
 “Cleared, repeat” will not work: Tiger (no spool known)
 Luna: change the spool before the repeat, or it stops at 20:50 and waits until 08:00
 Mittens: the repeat uses the spool up; it runs out between 15:10 and 15:40
-Take: PLA, black, 2 spools
+Take: Cat PLA Black · Whisker Works, 2 spools
 ```
 
 The first kind of line comes when nobody would change the spool soon after it runs out: the repeat

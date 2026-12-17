@@ -1,6 +1,6 @@
 ---
 title: Connect Spoolman
-description: What the manager reads from Spoolman, how to connect it, how to give filaments colour names, and how a farm works without it.
+description: What the manager reads from Spoolman, how to connect it, how it shows a spool, how to give filaments colour names, and how a farm works without it.
 ---
 
 # Connect Spoolman
@@ -58,6 +58,26 @@ filament entered by hand.
 
 Under **Empty spools**, tick **Archive an empty spool when it is replaced** if the manager should archive
 spools at 0 g in Spoolman when they leave a printer.
+
+### How a spool is shown
+
+Every page and the chat bot show a spool the same way: its colour, a first line, and a second line with
+the details and how much is left. The start dialog, the printer's **Filament** panel, the farm tiles,
+the tables and the spool list all use it. Under **How to show a spool**, on the same tab, you choose what
+it says:
+
+- **First line**: **Filament name** is the name Spoolman has for the filament, such as
+  `Whiskers Red PETG`; the material is added when the name lacks it. **Farm colour name** is the
+  material with the colour name the farm gave the filament, such as `PETG, red`. A filament with no
+  colour name yet shows its filament name.
+- **Second line**: tick **Maker**, **Spool number in Spoolman** and **Spool comment from Spoolman** for
+  the fields you want. How much is left is always shown.
+
+The example under the choices shows a spool that is on a printer now, as it will look once you save. A
+tile on the **Farm** page shows the first line only. A filament entered by hand always reads as its
+material and colour, such as `PETG, orange`, with **Entered by hand** on the second line.
+
+![How to show a spool: the first line, the three fields of the second line and an example spool](../../screenshots/en/spoolman-spool-display.png)
 
 ## 3. Give filaments colour names
 

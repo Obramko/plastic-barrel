@@ -24,7 +24,7 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
 
 - On the **Farm** page and on the kiosk, under **Needs you**, in the **Confirm start** group. **Confirm
   start** opens **Confirm the start on** and the printer's name, with the plate, its queue, why the
-  scheduler took it and the loaded spool. The bed heats as soon as you confirm, if the scheduler still
+  scheduler took it and the loaded spool, shown the way the farm shows a spool. The bed heats as soon as you confirm, if the scheduler still
   picks this plate.
 - In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
   to confirm, the bot offers **This time only** and **Save this compatibility**.

@@ -916,9 +916,42 @@ describe('spoolFrom', () => {
       colour: 'FF8800',
       remainingG: 640,
       initialG: 1000,
+      filamentName: null,
+      vendor: null,
+      multiColourHexes: null,
+      multiColourKind: null,
+      comment: null,
     });
     const noFilament = { response: { id: 8, remaining_weight: 10 }, error: null };
     expect(spoolFrom(noFilament, false)?.filamentId).toBeNull();
+  });
+
+  it('reads what a spool label shows: the filament name, the maker, the colours and the comment', () => {
+    const answer = {
+      response: {
+        id: 1378,
+        remaining_weight: 728,
+        comment: ' dried 12.12 ',
+        filament: {
+          id: 42,
+          name: 'Whiskers Red',
+          material: 'PETG',
+          vendor: { id: 3, name: 'Meow Filaments' },
+          multi_color_hexes: 'FF0000,00ff00',
+          multi_color_direction: 'longitudinal',
+        },
+      },
+      error: null,
+    };
+    expect(spoolFrom(answer, false)).toMatchObject({
+      filamentName: 'Whiskers Red',
+      vendor: 'Meow Filaments',
+      multiColourHexes: ['#ff0000', '#00ff00'],
+      multiColourKind: 'longitudinal',
+      comment: 'dried 12.12',
+    });
+    const blank = { response: { id: 9, comment: '', filament: { id: 1, name: ' ' } }, error: null };
+    expect(spoolFrom(blank, false)).toMatchObject({ filamentName: null, comment: null });
   });
 });
 
