@@ -1,3 +1,4 @@
+import { PlayerDecisionRepository } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type PrintFarm, printFarm, until } from '../print-test-support.ts';
 
@@ -130,6 +131,98 @@ describe('scheduler routes', () => {
     const saved = await confirmFrom('7001', { saveCompatibility: true });
     expect(saved.statusCode).toBe(409);
     expect(saved.json().code).toBe('nothing_to_confirm');
+  });
+
+  it('the decision log serves a start written before spool labels, its label filled in', async () => {
+    // A waiting start as the log stored it before the spool label: its spool has no `label`.
+    const start = (loadedSpool: object) => ({
+      printerId: mittens.id,
+      printerName: 'Mittens',
+      kind: 'start',
+      sentence: 'Mittens takes Wand handles x4 from Day: it waits for a person.',
+      outcome: 'waiting',
+      outcomeReason: null,
+      passedOver: [],
+      start: {
+        queue: { id: 'queue-day', name: null, preset: 'day' },
+        rowId: 'row-wands',
+        orderId: null,
+        plateId: '00000000-0000-4000-8000-0000000000f1',
+        plateName: 'Wand handles x4',
+        versionId: 'version-wands',
+        group: 1,
+        heatAt: '2026-12-16T09:00:00.000Z',
+        printAt: '2026-12-16T09:05:00.000Z',
+        endsAt: '2026-12-16T11:05:00.000Z',
+        readyAt: '2026-12-16T11:05:00.000Z',
+        rule: 'order',
+        visitAt: null,
+        withPrinters: [],
+        others: [],
+        measurementFirst: null,
+        awaitsConfirmation: ['pause_change'],
+        loadedSpool,
+        unmappedSlots: [],
+        confirmation: null,
+      },
+      nothing: null,
+    });
+    const log = new PlayerDecisionRepository(farm.t.database.db);
+    const write = (at: string, reasons: object) =>
+      log.add({
+        at: new Date(at),
+        scheduler: 'player',
+        acted: true,
+        printerId: mittens.id,
+        printerName: 'Mittens',
+        kind: 'start',
+        queueId: null,
+        rowId: null,
+        plateId: null,
+        versionId: null,
+        sentence: 'Mittens takes Wand handles x4 from Day: it waits for a person.',
+        reasons,
+        input: { now: at },
+        outcome: 'waiting',
+        outcomeReason: null,
+      });
+    await write(
+      '2026-12-16T09:00:00.000Z',
+      start({
+        spoolId: '1378',
+        filamentId: '12',
+        material: 'PETG',
+        colour: 'FF8800',
+        colourName: 'Tabby orange',
+      }),
+    );
+    await write(
+      '2026-12-16T08:00:00.000Z',
+      start({
+        spoolId: null,
+        filamentId: null,
+        material: 'PLA',
+        colour: 'catnip green',
+        colourName: null,
+      }),
+    );
+
+    const response = await send(
+      'nala',
+      'GET',
+      `/api/scheduler/decision-log?printerId=${mittens.id}`,
+    );
+    expect(response.statusCode).toBe(200);
+    const spools = response
+      .json()
+      .entries.map(
+        (entry: { decision: { start: { loadedSpool: unknown } } }) =>
+          entry.decision.start.loadedSpool,
+      );
+    expect(spools).toEqual([
+      expect.objectContaining({ spoolId: '1378', label: 'PETG, Tabby orange · №1378' }),
+      expect.objectContaining({ spoolId: null, label: 'PLA, catnip green' }),
+    ]);
   });
 
   it('plate cleared answers with no decisions', async () => {
