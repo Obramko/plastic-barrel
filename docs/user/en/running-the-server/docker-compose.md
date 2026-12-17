@@ -385,7 +385,9 @@ recreates `db`; keep it when you change the file.
 The stop has to end inside `stop_grace_period`, 30 seconds; Docker kills the server after that, and a
 killed stop counts as unclean. The server gives requests still in progress up to 15 seconds, and each
 open copy of the web app one second to answer the close of its live connection: a phone that went to
-sleep with the app open never answers. Then it closes the printers and records the stop.
+sleep with the app open never answers. Then it asks each printer what it can tell of itself and waits
+up to 8 seconds for the answers; the next start compares them, so a printer nothing happened on needs
+no check. Last, it closes the printers and records the stop.
 
 Never run `docker compose down -v` on a farm, except to [roll back](#rolling-back) an upgrade: it deletes
 the database and the stored files.

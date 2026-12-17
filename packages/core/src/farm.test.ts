@@ -1069,6 +1069,58 @@ describe('FarmRuntime', () => {
       expect(notified.map((n) => [n.printerId, n.detail])).toEqual([['mittens', 'klipper']]);
     });
 
+    it('keeps the trail of a printer that takes a few seconds to list its config files', async () => {
+      const trail: PrinterTrail = { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' };
+      const { adapters, farm, store } = await setup([printer('whiskers', waiting)]);
+      const whiskers = adapters.get('whiskers');
+      if (whiskers === undefined) throw new Error('no adapter');
+      whiskers.push(finished());
+      await farm.whenIdle();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        // A host with hundreds of config files lists them in about two seconds, more while the
+        // stop asks every printer at once.
+        whiskers.trail = () => new Promise((resolve) => setTimeout(() => resolve(trail), 3_000));
+        const stopped = farm.stop();
+        await vi.advanceTimersByTimeAsync(3_000);
+        await stopped;
+      } finally {
+        vi.useRealTimers();
+      }
+      const kept = store.lastStop;
+      expect(kept?.printers.whiskers?.trail).toEqual(trail);
+
+      // Nothing happened on it while the manager was off, so the start lets it be.
+      const next = await setup([printer('whiskers', waiting)], (again) => {
+        again.lastStop = kept === null ? null : { ...kept, at: new Date('2026-10-26T00:59:50Z') };
+      });
+      const same = next.adapters.get('whiskers');
+      if (same === undefined) throw new Error('no adapter');
+      same.trailAnswer = trail;
+      same.push(finished());
+      await next.farm.whenIdle();
+      expect(next.farm.view('whiskers')?.needsCheck).toBeNull();
+      expect(next.store.notifications.filter((n) => n.kind === 'needs_check')).toEqual([]);
+    });
+
+    it('keeps no trail of a printer that does not answer, and the stop does not wait for it', async () => {
+      const { adapters, farm, store } = await setup([printer('whiskers', waiting)]);
+      const whiskers = adapters.get('whiskers');
+      if (whiskers === undefined) throw new Error('no adapter');
+      whiskers.push(finished());
+      await farm.whenIdle();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        whiskers.trail = () => new Promise(() => {});
+        const stopped = farm.stop();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await stopped;
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(store.lastStop?.printers.whiskers?.trail).toBeNull();
+    });
+
     it('latches a printer that changed, went unseen or waited too long', async () => {
       const { adapters, farm } = await setup(
         [
