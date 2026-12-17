@@ -11,7 +11,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import type { PlayerRuntime } from '../player-runtime.ts';
-import { type DecisionOut, DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
+import { DecisionSchema, decisionOut, storedDecisionOut } from '../scheduler-decisions.ts';
 import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
@@ -254,11 +254,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         entries: entries.map(({ versionId: _, acted: __, at, reasons, ...entry }) => ({
           ...entry,
           at: at.toISOString(),
-          // An outside scheduler's answer dropped before it became a decision keeps no reasons.
-          decision:
-            reasons !== null && typeof reasons === 'object' && 'printerId' in reasons
-              ? (reasons as DecisionOut)
-              : null,
+          decision: storedDecisionOut(reasons),
         })),
       };
     },

@@ -10,6 +10,8 @@ import {
   type Decision,
   emptyConditions,
   type Queue,
+  spoolDetailText,
+  spoolLabelParts,
   type TriedConditions,
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
@@ -400,4 +402,51 @@ export function decisionOut(
               input.printers.find((printer) => printer.id === decision.printerId)?.spool ?? null,
           },
   };
+}
+
+type LoadedSpoolOut = NonNullable<NonNullable<DecisionOut['start']>['loadedSpool']>;
+
+/**
+ * A decision the log stored, in the shape the API answers today. The log keeps what `decisionOut`
+ * gave when it wrote the row, and rows outlive that shape: a start written before the spool label
+ * (spool label design) has a spool without `label`, and one such row would fail the answer's schema
+ * for the whole page. Null for a row that holds no decision, such as an outside scheduler's answer
+ * dropped before it became one.
+ */
+export function storedDecisionOut(reasons: unknown): DecisionOut | null {
+  if (reasons === null || typeof reasons !== 'object' || !('printerId' in reasons)) return null;
+  const decision = reasons as DecisionOut;
+  const spool = decision.start?.loadedSpool as
+    | (Omit<LoadedSpoolOut, 'label'> & { label?: unknown })
+    | null
+    | undefined;
+  if (decision.start == null || spool == null || typeof spool.label === 'string') return decision;
+  return {
+    ...decision,
+    start: { ...decision.start, loadedSpool: { ...spool, label: storedSpoolLabel(spool) } },
+  };
+}
+
+/**
+ * The label of a spool stored without one. The row has neither the farm's settings nor Spoolman's
+ * filament name and maker, so the material, the colour and the spool's number stand in.
+ */
+function storedSpoolLabel(spool: Omit<LoadedSpoolOut, 'label'>): string {
+  return spoolDetailText(
+    spoolLabelParts(
+      {
+        source: spool.spoolId === null ? 'manual' : 'spoolman',
+        id: spool.spoolId,
+        material: spool.material,
+        colour: spool.colour,
+        colourName: spool.colourName,
+      },
+      {
+        spoolTitle: 'colourName',
+        spoolShowVendor: 'off',
+        spoolShowNumber: 'on',
+        spoolShowComment: 'off',
+      },
+    ),
+  );
 }
