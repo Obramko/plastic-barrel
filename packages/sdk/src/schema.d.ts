@@ -20238,7 +20238,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name and the named colour; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for "Spool replaced") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list. */
+        /** @description The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name and the named colour; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for "Spool replaced") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list. With `runId`, a print run that is paused, the list is for the slot the spool goes to: the one the filament change it waits at leads to, else the one printing now; that slot's filament profile stands in for a `profileId` left out, and `run` says which slot it is. `compatibleOnly` keeps the spools of filaments linked to the profile (a profile without links keeps every spool); `orderColoursOnly` keeps those the colour rules of the run's orders take for the parts that slot prints. Both narrow nothing while the run is not paused, and `run` is then null. 404 `not_found` for an unknown run. */
         get: {
             parameters: {
                 query?: {
@@ -20250,6 +20250,9 @@ export interface paths {
                     state?: "all" | "new" | "started";
                     firstOf?: string;
                     limit?: number;
+                    runId?: string;
+                    compatibleOnly?: boolean;
+                    orderColoursOnly?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -20349,6 +20352,14 @@ export interface paths {
                                 hex: string | null;
                                 count: number;
                             }[];
+                            /** @description The paused run `runId` names, for its slot; null without one. */
+                            run: {
+                                slot: number;
+                                /** @description The slot's filament profile; null when the version has none. */
+                                profileId: string | null;
+                                /** @description Whether a colour rule of its orders names a part the slot prints. */
+                                colourRules: boolean;
+                            } | null;
                         };
                     };
                 };
@@ -20373,6 +20384,44 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spoolman/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reads the filaments and the spools from the farm's Spoolman now instead of waiting for the cached lists to age out (a minute), so a spool just added in Spoolman shows on the next read of `GET /api/spools` and `GET /api/spoolman/filaments`. Answers with how Spoolman answered; while it is down the last lists stay and the status is `unavailable`. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            spoolman: "available" | "unavailable" | "unconfigured" | "rejected";
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

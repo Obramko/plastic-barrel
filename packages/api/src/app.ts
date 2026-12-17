@@ -1229,7 +1229,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hooks: deps.hooks,
     onHookError,
   });
-  spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
+  spoolListRoutes(app, {
+    farm: deps.farm,
+    colours: deps.colours,
+    spoolman,
+    runs: deps.runs,
+    plates: deps.plates,
+    orders: deps.orders,
+  });
   const printerDensities = new PrinterDensities({
     spoolman,
     corrections: deps.densityCorrections,

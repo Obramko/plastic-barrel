@@ -4,15 +4,24 @@ import {
   type FarmRuntime,
   listSpools,
   materialKey,
+  nextChangeSlot,
+  printingSlot,
   type SpoolLink,
   type SpoolmanDirectory,
   type SpoolRow,
+  slotColourCheck,
 } from '@plastic-barrel/core';
-import type { ColourRepository } from '@plastic-barrel/db';
+import type {
+  ColourRepository,
+  OrderRepository,
+  PlateRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { ErrorBody } from '../schemas.ts';
+import type { ServerSpoolmanDirectory } from '../spoolman-directory.ts';
 import { SpoolmanFilamentSchema } from './colours.ts';
 
 const SpoolRowSchema = Type.Object({
@@ -57,6 +66,13 @@ const SpoolRowSchema = Type.Object({
   ),
 });
 
+const SpoolmanStatusSchema = Type.Union([
+  Type.Literal('available'),
+  Type.Literal('unavailable'),
+  Type.Literal('unconfigured'),
+  Type.Literal('rejected'),
+]);
+
 const Group = Type.Object({
   count: Type.Integer({ description: 'Every spool of the group, beyond `limit` too.' }),
   spools: Type.Array(SpoolRowSchema),
@@ -68,7 +84,14 @@ const Group = Type.Object({
  */
 export function spoolListRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; colours: ColourRepository; spoolman: SpoolmanDirectory },
+  deps: {
+    farm: FarmRuntime;
+    colours: ColourRepository;
+    spoolman: SpoolmanDirectory & Pick<ServerSpoolmanDirectory, 'refresh'>;
+    runs: Pick<PrintRunRepository, 'get'>;
+    plates: Pick<PlateRepository, 'version'>;
+    orders: Pick<OrderRepository, 'shelf'>;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -79,7 +102,7 @@ export function spoolListRoutes(
       schema: {
         tags: ['filaments'],
         description:
-          "The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name and the named colour; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for \"Spool replaced\") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list.",
+          "The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name and the named colour; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for \"Spool replaced\") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list. With `runId`, a print run that is paused, the list is for the slot the spool goes to: the one the filament change it waits at leads to, else the one printing now; that slot's filament profile stands in for a `profileId` left out, and `run` says which slot it is. `compatibleOnly` keeps the spools of filaments linked to the profile (a profile without links keeps every spool); `orderColoursOnly` keeps those the colour rules of the run's orders take for the parts that slot prints. Both narrow nothing while the run is not paused, and `run` is then null. 404 `not_found` for an unknown run.",
         querystring: Type.Object({
           profileId: Type.Optional(Type.String({ format: 'uuid' })),
           search: Type.Optional(Type.String({ maxLength: 100 })),
@@ -91,15 +114,13 @@ export function spoolListRoutes(
           ),
           firstOf: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,15}$' })),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
+          runId: Type.Optional(Type.String({ format: 'uuid' })),
+          compatibleOnly: Type.Optional(Type.Boolean()),
+          orderColoursOnly: Type.Optional(Type.Boolean()),
         }),
         response: {
           200: Type.Object({
-            spoolman: Type.Union([
-              Type.Literal('available'),
-              Type.Literal('unavailable'),
-              Type.Literal('unconfigured'),
-              Type.Literal('rejected'),
-            ]),
+            spoolman: SpoolmanStatusSchema,
             total: Type.Integer({ description: 'Every spool, before the query.' }),
             found: Type.Integer({ description: 'The spools the query keeps.' }),
             linked: Group,
@@ -112,6 +133,22 @@ export function spoolListRoutes(
               }),
               { description: 'Quick colour chips, most spools first.' },
             ),
+            run: Type.Union(
+              [
+                Type.Object({
+                  slot: Type.Integer(),
+                  profileId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+                    description: "The slot's filament profile; null when the version has none.",
+                  }),
+                  colourRules: Type.Boolean({
+                    description:
+                      'Whether a colour rule of its orders names a part the slot prints.',
+                  }),
+                }),
+                Type.Null(),
+              ],
+              { description: 'The paused run `runId` names, for its slot; null without one.' },
+            ),
           }),
           404: ErrorBody,
         },
@@ -119,8 +156,13 @@ export function spoolListRoutes(
     },
     async (request, reply) => {
       const query = request.query;
-      const profile =
-        query.profileId === undefined ? null : await deps.colours.getProfile(query.profileId);
+      const run = query.runId === undefined ? null : await deps.runs.get(query.runId);
+      if (query.runId !== undefined && run === null) {
+        return reply.code(404).send(fail('not_found', 'No such print run'));
+      }
+      const paused = run === null ? null : await pausedSlot(run);
+      const profileId = query.profileId ?? paused?.profileId ?? undefined;
+      const profile = profileId === undefined ? null : await deps.colours.getProfile(profileId);
       if (query.profileId !== undefined && profile === null) {
         return reply.code(404).send(fail('filament_profile_not_found', 'No such filament profile'));
       }
@@ -181,8 +223,64 @@ export function spoolListRoutes(
           state: query.state ?? 'all',
           firstOf: query.firstOf ?? null,
           limit: query.limit ?? 20,
+          compatibleOnly: paused !== null && query.compatibleOnly === true,
+          filamentFits: query.orderColoursOnly === true ? (paused?.colours ?? null) : null,
         }),
+        run:
+          paused === null
+            ? null
+            : {
+                slot: paused.slot,
+                profileId: paused.profileId,
+                colourRules: paused.colours !== null,
+              },
       };
+    },
+  );
+
+  /**
+   * The slot of a paused run a spool goes to, with its filament profile and what its orders' colour
+   * rules take there; null for a run that is not paused or prints no plate version.
+   */
+  async function pausedSlot(run: NonNullable<Awaited<ReturnType<typeof deps.runs.get>>>) {
+    if (run.state !== 'paused' || run.versionId === null) return null;
+    const version = await deps.plates.version(run.versionId);
+    if (version === null) return null;
+    const activeTool =
+      run.printerId === null ? null : (deps.farm.view(run.printerId)?.snapshot.activeTool ?? null);
+    const slot = run.atChange
+      ? nextChangeSlot(run, version)
+      : printingSlot(run, version, activeTool);
+    const shelf = await deps.orders.shelf();
+    const filaments = await deps.spoolman.filaments();
+    return {
+      slot,
+      profileId: version.slots.find((entry) => entry.slot === slot)?.filamentProfileId ?? null,
+      colours: slotColourCheck({
+        slot,
+        roles: version.roles,
+        allocation: run.allocation,
+        orders: shelf.orders,
+        world: (orderId) => ({ ...shelf.world(orderId), filaments }),
+        namedOf: shelf.namedOf,
+      }),
+    };
+  }
+
+  api.post(
+    '/api/spoolman/refresh',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags: ['filaments'],
+        description:
+          "Reads the filaments and the spools from the farm's Spoolman now instead of waiting for the cached lists to age out (a minute), so a spool just added in Spoolman shows on the next read of `GET /api/spools` and `GET /api/spoolman/filaments`. Answers with how Spoolman answered; while it is down the last lists stay and the status is `unavailable`.",
+        response: { 200: Type.Object({ spoolman: SpoolmanStatusSchema }) },
+      },
+    },
+    async () => {
+      await deps.spoolman.refresh();
+      return { spoolman: deps.spoolman.status() };
     },
   );
 }

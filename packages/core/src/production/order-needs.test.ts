@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BomLine, Order } from './model.ts';
-import { orderAccepts, orderComplete, orderDemand, orderNeeds } from './order-needs.ts';
+import {
+  orderAccepts,
+  orderComplete,
+  orderDemand,
+  orderNeeds,
+  slotColourCheck,
+} from './order-needs.ts';
 
 const BOM: BomLine[] = [
   { partId: 'clip', quantity: 2, margin: { kind: 'percent', value: 10 } },
@@ -108,5 +114,99 @@ describe('orderAccepts', () => {
 
   it('takes anything for a part without rules', () => {
     expect(orderAccepts(blackClips, 'handle', {}, world, namedOf)).toBe(true);
+  });
+});
+
+describe('slotColourCheck', () => {
+  const world = () => ({
+    namedFilaments: new Map([
+      ['black', ['f-black', 'f-black-matte']],
+      ['pink', ['f-pink']],
+    ]),
+    filaments: null,
+    deltaE: 5,
+  });
+  const names: Record<string, string> = {
+    'f-black': 'black',
+    'f-black-matte': 'black',
+    'f-pink': 'pink',
+  };
+  const namedOf = (id: string) => names[id] ?? null;
+  const rule = (roleId: string, colour: string) => ({
+    roleId,
+    materials: null,
+    mode: 'named' as const,
+    values: [colour],
+  });
+  // A clip prints its body on slot 0 and its tip on slot 1.
+  const roles = [
+    { partId: 'clip', roleId: 'body', slot: 0 },
+    { partId: 'clip', roleId: 'tip', slot: 1 },
+    { partId: 'handle', roleId: 'grip', slot: 0 },
+  ];
+  const clips = (id: string, body: string, tip: string): Order =>
+    wands(
+      {},
+      {
+        id,
+        parts: [{ partId: 'clip', margin: null, rules: [rule('body', body), rule('tip', tip)] }],
+      },
+    );
+
+  it('takes the filaments the rules name for the roles of the slot, and judges no other slot', () => {
+    const check = slotColourCheck({
+      slot: 0,
+      roles,
+      allocation: [{ orderId: 'a', partId: 'clip' }],
+      orders: [clips('a', 'black', 'pink')],
+      world,
+      namedOf,
+    });
+    expect(check?.('f-black')).toBe(true);
+    expect(check?.('f-black-matte')).toBe(true);
+    expect(check?.('f-pink')).toBe(false);
+  });
+
+  it('needs every order of the print to take the filament', () => {
+    const check = slotColourCheck({
+      slot: 1,
+      roles,
+      allocation: [
+        { orderId: 'a', partId: 'clip' },
+        { orderId: 'b', partId: 'clip' },
+      ],
+      orders: [clips('a', 'black', 'pink'), clips('b', 'black', 'black')],
+      world,
+      namedOf,
+    });
+    expect(check?.('f-pink')).toBe(false);
+    expect(check?.('f-black')).toBe(false);
+  });
+
+  it('is null when no rule names a role of the slot', () => {
+    const input = {
+      roles,
+      orders: [clips('a', 'black', 'pink')],
+      world,
+      namedOf,
+    };
+    // The handle has no rule, and a line for no order has none either.
+    expect(
+      slotColourCheck({
+        ...input,
+        slot: 0,
+        allocation: [
+          { orderId: 'a', partId: 'handle' },
+          { orderId: null, partId: 'clip' },
+        ],
+      }),
+    ).toBeNull();
+    expect(
+      slotColourCheck({
+        ...input,
+        slot: 2,
+        allocation: [{ orderId: 'a', partId: 'clip' }],
+      }),
+    ).toBeNull();
   });
 });

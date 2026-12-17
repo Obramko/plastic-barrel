@@ -344,6 +344,84 @@ async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
 }
 
 /**
+ * Laser mice with black bodies and pink ears for an order, paused on Ginger while it prints the bodies,
+ * with more spools in Spoolman: two black, two pink and a plain PLA no profile links.
+ */
+async function miceOrderPausedOnGinger(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const ids = await catPlaColours(farm);
+  farm.sims.Ginger.setActiveSpool(11);
+  await until('Ginger to have spool 11', () => {
+    return farm.t.farm.view(farm.printerIds.Ginger)?.spool?.id === '11';
+  });
+  farm.spoolman.filaments.set(3, {
+    id: 3,
+    name: 'Plain PLA',
+    vendor: 'Whisker Works',
+    material: 'PLA',
+    colourHex: 'F5F5F0',
+  });
+  for (const [id, filamentId, remainingG] of [
+    [13, 1, 1000],
+    [14, 2, 310],
+    [15, 3, 720],
+  ] as const) {
+    farm.spoolman.spools.set(id, {
+      id,
+      filamentId,
+      remainingG,
+      initialG: 1000,
+      registered: '2026-10-20T10:00:00Z',
+    });
+  }
+  const order = await t.orders.create(
+    {
+      name: 'Laser mice for the shelter',
+      deadline: null,
+      target: { kind: 'part', partId: catalog.parts.mouse, count: 4 },
+      parts: [
+        {
+          partId: catalog.parts.mouse,
+          margin: null,
+          rules: [
+            { roleId: catalog.roles.body, materials: null, mode: 'named', values: [ids.black] },
+            { roleId: catalog.roles.ears, materials: null, mode: 'named', values: [ids.pink] },
+          ],
+        },
+      ],
+    },
+    null,
+  );
+  const plate = await t.plates.get(catalog.plates.mice);
+  const version = plate?.versions.find((one) => one.roles.length > 0);
+  if (version === undefined) throw new Error('The laser mice have no version with colours');
+  const path = 'Laser mice.gcode';
+  const sim = farm.sims.Ginger;
+  const printerId = farm.printerIds.Ginger;
+  sim.files.put(path, new Uint8Array(4));
+  const run = await t.runs.create({
+    printerId,
+    printerName: 'Ginger',
+    versionId: version.id,
+    source: 'manager',
+    startedBy: null,
+    path,
+    state: 'starting',
+    yields: { [catalog.parts.mouse]: 4 },
+    allocation: [{ orderId: order.id, partId: catalog.parts.mouse, count: 4 }],
+    slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+    overrides: { block: null, overBudget: false },
+    at: t.clock.now(),
+  });
+  await t.hooks.runChanged.promise({ runId: run.id, printerId });
+  const runState = async () => (await t.runs.get(run.id))?.state;
+  sim.startPrint(path);
+  await until('the run to print', async () => (await runState()) === 'printing');
+  sim.pausePrint();
+  await until('the run to pause', async () => (await runState()) === 'paused');
+}
+
+/**
  * Gives "Wand handles x4" versions 2 and 3, re-slices with the same parts and file, so the plate
  * page lists three versions with version 3 current.
  */
@@ -1438,6 +1516,24 @@ export const shots: readonly Shot[] = [
     },
     prepare: async (_farm, page) => {
       await page.getByText(/^(Cat PETG)$/).waitFor();
+    },
+  },
+  {
+    // Change filament on Ginger while its laser mice pause: compatible black spools only.
+    name: 'spool-paused-print',
+    route: '/printers/{Ginger}',
+    viewport: 'desktop',
+    as: 'operator',
+    crop: 'role=dialog',
+    setUp: miceOrderPausedOnGinger,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Change filament|Змінити філамент)$/ }).click();
+      await page
+        .getByRole('checkbox', { name: /^(Order colours only|Лише кольори замовлень)$/ })
+        .waitFor();
+      await page
+        .getByText(/^(Checking Spoolman for new spools…|Перевірка нових котушок у Spoolman…)$/)
+        .waitFor({ state: 'detached' });
     },
   },
   {

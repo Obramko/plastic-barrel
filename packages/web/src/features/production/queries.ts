@@ -194,6 +194,12 @@ export interface SpoolSearch {
   firstOf?: string;
   /** Spools per group. */
   limit?: number;
+  /** A paused print run: the list is for the slot its spool goes to. */
+  runId?: string;
+  /** With `runId`: only spools of filaments linked to the profile. */
+  compatibleOnly?: boolean;
+  /** With `runId`: only spools the colour rules of the run's orders take. */
+  orderColoursOnly?: boolean;
 }
 
 /** The farm's spools for the spool picker, searched, filtered and grouped on the server. */

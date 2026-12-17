@@ -36,6 +36,13 @@ export interface SpoolQuery {
   firstOf: string | null;
   /** The most spools each group returns. */
   limit: number;
+  /**
+   * Only spools of filaments linked to the profile, for a print that is paused; a spool whose link
+   * is `unknown` stays, since a profile without links says nothing.
+   */
+  compatibleOnly?: boolean;
+  /** Only spools of the filaments this takes, such as the colour rules of a print's orders. */
+  filamentFits?: ((filamentId: string) => boolean) | null;
 }
 
 export interface SpoolGroup {
@@ -59,6 +66,10 @@ export interface SpoolList {
 
 /** Whether the spool passes the query; `withColour` false skips the colour filter, for the chips. */
 function keeps(row: SpoolRow, query: SpoolQuery, withColour: boolean): boolean {
+  if (query.compatibleOnly === true && row.link !== 'linked' && row.link !== 'unknown') {
+    return false;
+  }
+  if (query.filamentFits != null && !query.filamentFits(row.filament.id)) return false;
   if (
     query.material !== null &&
     materialKey(row.filament.material) !== materialKey(query.material)

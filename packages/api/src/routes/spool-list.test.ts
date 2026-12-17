@@ -164,6 +164,115 @@ describe('the spool list', () => {
     expect(listed.other.spools[0]).toMatchObject({ filament: { id: '2' }, state: 'new' });
   });
 
+  it('a spool just added in Spoolman shows once the farm refreshes from Spoolman', async () => {
+    const find = async () =>
+      (await send('GET', '/api/spools?search=188', operator)).json().found as number;
+    expect(await find()).toBe(0);
+    spoolman.spools.set(188, {
+      id: 188,
+      filamentId: 1,
+      remainingG: 1000,
+      initialG: 1000,
+      registered: '2026-11-04T09:59:00Z',
+    });
+    expect(await find()).toBe(0);
+    const refreshed = await send('POST', '/api/spoolman/refresh', operator);
+    expect(refreshed.statusCode).toBe(200);
+    expect(refreshed.json()).toEqual({ spoolman: 'available' });
+    expect(await find()).toBe(1);
+    spoolman.spools.delete(188);
+    await send('POST', '/api/spoolman/refresh', operator);
+    expect(await find()).toBe(0);
+    const anonymous = await t.app.inject({ method: 'POST', url: '/api/spoolman/refresh' });
+    expect(anonymous.statusCode).toBe(401);
+  });
+
+  it('for a paused print it takes the slot’s profile and narrows to linked spools and the order’s colour', async () => {
+    // Cat PLA Any takes the black and the pink filament; the order wants a black body.
+    const any = await t.colours.createProfile({
+      name: 'Cat PLA Any',
+      printerProfileId: (await t.colours.getProfile(profileId))?.printerProfileId ?? '',
+      material: 'PLA',
+    });
+    await t.colours.linkProfile(any.id, ['1', '2']);
+    const black = (await t.colours.listNamed()).find((colour) => colour.name === 'black');
+    const mouse = await t.parts.create('Laser mouse');
+    const body = mouse.roles[0]?.id ?? '';
+    const plate = await t.plates.create({
+      name: 'Laser mice x2',
+      printerProfileId: any.printerProfileId,
+      requiredTags: [],
+    });
+    const version = await t.plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 2 },
+      slots: [{ slot: 0, filamentProfileId: any.id, grams: 40 }],
+      roles: [{ partId: mouse.id, roleId: body, slot: 0 }],
+      durationS: 600,
+    });
+    const order = await t.orders.create(
+      {
+        name: 'Black mice',
+        deadline: null,
+        target: { kind: 'part', partId: mouse.id, count: 2 },
+        parts: [
+          {
+            partId: mouse.id,
+            margin: null,
+            rules: [{ roleId: body, materials: null, mode: 'named', values: [black?.id ?? ''] }],
+          },
+        ],
+      },
+      null,
+    );
+    const printer = await t.printers.create({
+      name: 'Pounce',
+      adapter: 'moonraker',
+      baseUrl: 'http://127.0.0.1:9',
+      apiKey: null,
+    });
+    const run = await t.runs.create({
+      printerId: printer.id,
+      printerName: printer.name,
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: 'mice.gcode',
+      state: 'paused',
+      yields: { [mouse.id]: 2 },
+      allocation: [{ orderId: order.id, partId: mouse.id, count: 2 }],
+      slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    const list = async (query: string) =>
+      (await send('GET', `/api/spools?runId=${run.id}${query}`, operator)).json();
+    // Filament 1 (black) has 46 spools, filament 2 (pink) 47, the other PLA 47.
+    const plain = await list('');
+    expect(plain).toMatchObject({
+      run: { slot: 0, profileId: any.id, colourRules: true },
+      found: 140,
+      linked: { count: 93 },
+      other: { count: 47 },
+    });
+    expect(await list('&compatibleOnly=true')).toMatchObject({ found: 93, other: { count: 0 } });
+    expect(await list('&compatibleOnly=true&orderColoursOnly=true')).toMatchObject({
+      found: 46,
+      linked: { count: 46 },
+    });
+    expect(
+      (await list('&compatibleOnly=true&orderColoursOnly=true')).linked.spools.every(
+        (spool: { filament: { id: string } }) => spool.filament.id === '1',
+      ),
+    ).toBe(true);
+    // A run that goes on printing names no slot and narrows nothing.
+    await t.runs.setState(run.id, 'printing', t.clock.now());
+    expect(await list('&compatibleOnly=true&orderColoursOnly=true')).toMatchObject({
+      run: null,
+      found: 187,
+    });
+    expect((await send('GET', `/api/spools?runId=${profileId}`, operator)).statusCode).toBe(404);
+  });
+
   it('the list says unavailable while Spoolman cannot be reached', async () => {
     spoolman.setDown(true);
     t.clock.advance(61_000);
