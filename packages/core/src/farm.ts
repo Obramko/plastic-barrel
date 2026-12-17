@@ -620,10 +620,13 @@ function lowestSpool(spools: SpoolmanStockSpool[]): SpoolmanStockSpool | undefin
 }
 
 /**
- * How long a clean stop waits for the printers' trails: a stop must end well inside the few seconds
- * a container gets, or it turns unclean.
+ * How long a clean stop waits for the printers' trails, all asked at once. A host with hundreds of
+ * config files takes about two seconds to list them, more while the stop asks every printer, and a
+ * trail that comes too late latches the printer at the next start. The stop must still end inside the
+ * 30 seconds the compose file gives it, after up to 16 seconds for requests and open web apps, or it
+ * turns unclean.
  */
-const STOP_TRAIL_MS = 2_000;
+const STOP_TRAIL_MS = 8_000;
 /** How long the first snapshot after a start waits for a printer's trail. */
 const START_TRAIL_MS = 10_000;
 
