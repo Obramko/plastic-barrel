@@ -142,6 +142,7 @@ export function PauseChangeCard({
             profileId={change.profile?.id ?? null}
             mode="change"
             runId={run.id}
+            pausedRunId={run.id}
             onDone={() => {}}
           />
           <Modal

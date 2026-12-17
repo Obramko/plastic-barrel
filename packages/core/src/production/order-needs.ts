@@ -98,3 +98,46 @@ export function orderAccepts(
     ),
   );
 }
+
+/**
+ * Whether the colour rules of the orders a print serves take a filament on one of its slots: each
+ * order of the allocation judges the roles that slot prints of its part, as `orderAccepts` does, and
+ * every order must take it. Roles on other slots are left alone. Null when no rule names a role of
+ * the slot, so nothing narrows the choice.
+ */
+export function slotColourCheck(input: {
+  slot: number;
+  /** Which slot prints each role of each part, as a plate version says. */
+  roles: ReadonlyArray<{ partId: string; roleId: string; slot: number }>;
+  /** The print's allocation: the orders it prints parts for; a line for no order has no rules. */
+  allocation: ReadonlyArray<{ orderId: string | null; partId: string }>;
+  orders: ReadonlyArray<Pick<Order, 'id' | 'parts'>>;
+  world: (orderId: string) => ColourWorld;
+  namedOf: (filamentId: string) => string | null;
+}): ((filamentId: string) => boolean) | null {
+  const judged = input.allocation.flatMap((line) => {
+    const order = input.orders.find((candidate) => candidate.id === line.orderId);
+    if (order === undefined) return [];
+    const rules = order.parts.find((part) => part.partId === line.partId)?.rules ?? [];
+    const onSlot = input.roles
+      .filter((role) => role.partId === line.partId && role.slot === input.slot)
+      .map((role) => role.roleId);
+    if (!rules.some((rule) => onSlot.includes(rule.roleId))) return [];
+    const undecided = rules.map((rule) => rule.roleId).filter((id) => !onSlot.includes(id));
+    return [{ order, partId: line.partId, onSlot, undecided }];
+  });
+  if (judged.length === 0) return null;
+  return (filamentId) =>
+    judged.every(({ order, partId, onSlot, undecided }) =>
+      orderAccepts(
+        order,
+        partId,
+        Object.fromEntries(
+          onSlot.map((roleId) => [roleId, { kind: 'filaments', filamentIds: [filamentId] }]),
+        ),
+        input.world(order.id),
+        input.namedOf,
+        undecided,
+      ),
+    );
+}

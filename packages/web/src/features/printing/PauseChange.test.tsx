@@ -55,6 +55,9 @@ const atChange = (change: Partial<PrintRun> = {}): PrintRun => ({
 
 const paused = printer({ id: LUNA, name: 'Luna', state: 'paused' });
 
+/** The run each spool list was asked for, in order; null for none. */
+const listedFor: Array<string | null> = [];
+
 function serve(runs: PrintRun[], sent: unknown[] = []) {
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
@@ -62,6 +65,7 @@ function serve(runs: PrintRun[], sent: unknown[] = []) {
       return { status: 200, body: query.get('open') === 'true' ? runs : [] };
     }
     if (path === '/api/spools') {
+      listedFor.push(query.get('runId'));
       const spool = {
         id: '57',
         filament: {
@@ -147,6 +151,8 @@ describe('load filament at a pause change', () => {
     await user.click(await screen.findByRole('radio', { name: /Cat PLA Pink/ }));
     await user.click(screen.getByRole('button', { name: 'Use this spool' }));
     await waitFor(() => expect(sent).toEqual([{ spoolId: '57' }]));
+    // The list is for the paused print, so it offers its compatible spools first.
+    expect(listedFor.at(-1)).toBe(atChange().id);
   });
 
   it('resuming from the page asks first, then sends it', async () => {

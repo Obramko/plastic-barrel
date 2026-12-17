@@ -99,12 +99,27 @@ interface ServeOptions {
   user?: Me;
   spools?: Spool[];
   spoolman?: 'available' | 'unavailable' | 'unconfigured' | 'rejected';
+  /** What Spoolman holds once the farm refreshes from it; the same spools when left out. */
+  afterRefresh?: Spool[];
+  /** The paused run `runId` names: its slot's profile and the filaments its orders' colours take. */
+  run?: { profileId: string; takes: string[] | null };
 }
 
-function serve({ user = mapper, spools = fewSpools(), spoolman = 'available' }: ServeOptions = {}) {
+function serve({
+  user = mapper,
+  spools: before = fewSpools(),
+  spoolman = 'available',
+  afterRefresh,
+  run,
+}: ServeOptions = {}) {
   const profiles = structuredClone(PROFILES);
+  let spools = before;
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/spoolman/refresh' && method === 'POST') {
+      spools = afterRefresh ?? spools;
+      return { status: 200, body: { spoolman } };
+    }
     if (path === '/api/filament-profiles') return { status: 200, body: profiles };
     if (path === '/api/printer-profiles') return { status: 200, body: [CAT_PRINTER] };
     if (path === '/api/named-colours') return { status: 200, body: [] };
@@ -128,7 +143,7 @@ function serve({ user = mapper, spools = fewSpools(), spoolman = 'available' }: 
       };
     }
     if (path === '/api/spools')
-      return { status: 200, body: list(spools, profiles, query, spoolman) };
+      return { status: 200, body: list(spools, profiles, query, spoolman, run) };
     const link = /^\/api\/filament-profiles\/([^/]+)\/filaments$/.exec(path);
     if (link !== null && method === 'POST') {
       const profile = profiles.find((entry) => entry.id === link[1]);
@@ -149,8 +164,14 @@ function list(
   profiles: typeof PROFILES,
   query: URLSearchParams,
   spoolman: string,
+  run?: ServeOptions['run'],
 ) {
-  const profile = profiles.find((entry) => entry.id === query.get('profileId'));
+  const paused = query.get('runId') === null ? undefined : run;
+  const profile = profiles.find(
+    (entry) => entry.id === (query.get('profileId') ?? paused?.profileId),
+  );
+  const compatibleOnly = paused !== undefined && query.get('compatibleOnly') === 'true';
+  const takes = query.get('orderColoursOnly') === 'true' ? (paused?.takes ?? null) : null;
   const material = query.get('material') ?? profile?.material ?? '';
   const search = (query.get('search') ?? '').toLowerCase();
   const state = query.get('state') ?? 'all';
@@ -169,6 +190,8 @@ function list(
     .filter(
       (entry) =>
         (material === '' || entry.filament.material === material) &&
+        (!compatibleOnly || linkOf(entry) === 'linked' || linkOf(entry) === 'unknown') &&
+        (takes === null || takes.includes(entry.filament.id)) &&
         (state === 'all' || entry.state === state) &&
         (colour === null || entry.filament.namedColour === colour) &&
         (search === '' ||
@@ -216,6 +239,10 @@ function list(
     linked: { count: linked.length, spools: linked.slice(0, limit) },
     other: { count: other.length, spools: other.slice(0, limit) },
     colours,
+    run:
+      paused === undefined
+        ? null
+        : { slot: 0, profileId: paused.profileId, colourRules: paused.takes !== null },
   };
 }
 
@@ -248,6 +275,13 @@ function open(fetch: typeof globalThis.fetch, props: Partial<SpoolPickerProps> =
 
 function spoolsRequests(fetch: ReturnType<typeof serve>) {
   return fetch.calls.filter((call) => call.path === '/api/spools');
+}
+
+/** What the picker wrote: every request but the reads and the refresh from Spoolman. */
+function writes(fetch: ReturnType<typeof serve>) {
+  return fetch.calls.filter(
+    (call) => call.method !== 'GET' && call.path !== '/api/spoolman/refresh',
+  );
 }
 
 describe('the spool picker', () => {
@@ -288,7 +322,7 @@ describe('the spool picker', () => {
     await within(again).findByRole('radio', { name: /№42/ });
     expect(within(again).queryByRole('radio', { name: /№70/ })).toBeNull();
     // Nothing about the profile was written.
-    expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    expect(writes(fetch)).toEqual([]);
   });
 
   it('a not-linked spool asks this time only or save the link, and save needs filaments.map', async () => {
@@ -305,8 +339,7 @@ describe('the spool picker', () => {
     await user.click(within(question).getByRole('radio', { name: /Save the link/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() => expect(done).toBe(1));
-    const writes = fetch.calls.filter((call) => call.method !== 'GET');
-    expect(writes).toEqual([
+    expect(writes(fetch)).toEqual([
       {
         method: 'POST',
         path: '/api/filament-profiles/fp-basic/filaments',
@@ -325,7 +358,7 @@ describe('the spool picker', () => {
     expect(within(dialog).getByRole('radio', { name: /Save the link/ })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() =>
-      expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([
+      expect(writes(fetch)).toEqual([
         { method: 'PUT', path: `/api/printers/${LUNA.id}/filament`, body: { spoolId: '45' } },
       ]),
     );
@@ -341,7 +374,7 @@ describe('the spool picker', () => {
     expect(dialog).toHaveTextContent('Tiger is idle.');
     await user.click(within(dialog).getByRole('button', { name: 'Take it off Tiger and use it' }));
     await waitFor(() =>
-      expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([
+      expect(writes(fetch)).toEqual([
         {
           method: 'PUT',
           path: `/api/printers/${LUNA.id}/filament`,
@@ -425,7 +458,7 @@ describe('the spool picker', () => {
     expect(first).toBeChecked();
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() =>
-      expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([
+      expect(writes(fetch)).toEqual([
         {
           method: 'POST',
           path: `/api/printers/${LUNA.id}/spool-replaced`,
@@ -441,6 +474,88 @@ describe('the spool picker', () => {
     await within(dialog).findByRole('radio', { name: /№42/ });
     expect(within(dialog).queryByRole('tab')).toBeNull();
     expect(within(dialog).queryByText(/by hand/i)).toBeNull();
+  });
+
+  it('shows the list at once, refreshes from Spoolman and adds a spool just put in it', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const served = serve({ afterRefresh: [...fewSpools(), spool('88', FILAMENTS.black, 1000)] });
+    const fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.pathname === '/api/spoolman/refresh') await gate;
+        return served(input, init);
+      },
+      { calls: served.calls },
+    );
+    open(fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    await within(dialog).findByRole('radio', { name: /№42/ });
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'Checking Spoolman for new spools…',
+    );
+    expect(within(dialog).queryByRole('radio', { name: /№88/ })).toBeNull();
+    release();
+    expect(await within(dialog).findByRole('radio', { name: /№88/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(dialog).queryByText('Checking Spoolman for new spools…')).toBeNull(),
+    );
+    expect(served.calls.filter((call) => call.path === '/api/spoolman/refresh')).toEqual([
+      { method: 'POST', path: '/api/spoolman/refresh', body: undefined },
+    ]);
+  });
+
+  it('during a paused print it lists compatible spools of the order’s colours, both boxes on', async () => {
+    const user = userEvent.setup();
+    const served = serve({ run: { profileId: 'fp-basic', takes: ['black', 'grey', 'hot-pink'] } });
+    const asked: URLSearchParams[] = [];
+    const fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.pathname === '/api/spools') asked.push(url.searchParams);
+        return served(input, init);
+      },
+      { calls: served.calls },
+    );
+    open(fetch, { profileId: null, pausedRunId: 'run-1' });
+    const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    const compatible = await within(dialog).findByRole('checkbox', { name: 'Compatible only' });
+    const colours = within(dialog).getByRole('checkbox', { name: 'Order colours only' });
+    expect(compatible).toBeChecked();
+    expect(colours).toBeChecked();
+    // The run's slot names the profile, so the context line and the material follow it.
+    expect(dialog).toHaveTextContent('uses the profile Cat PLA Basic (Cat printer 220).');
+    // The boxes hide more than other materials, so the line about the material does not show.
+    expect(dialog).not.toHaveTextContent('hidden by it');
+    const linked = await within(dialog).findByRole('group', { name: 'Linked to Cat PLA Basic' });
+    await waitFor(() => expect(within(linked).getAllByRole('radio')).toHaveLength(2));
+    expect(within(dialog).queryByRole('group', { name: 'Other spools' })).toBeNull();
+    expect(Object.fromEntries(asked.at(-1) ?? [])).toMatchObject({
+      runId: 'run-1',
+      compatibleOnly: 'true',
+      orderColoursOnly: 'true',
+    });
+    await user.click(compatible);
+    expect(await within(dialog).findByRole('radio', { name: /№45/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio', { name: /№42/ })).toBeNull();
+    await user.click(colours);
+    expect(await within(dialog).findByRole('radio', { name: /№42/ })).toBeInTheDocument();
+  });
+
+  it('shows no order colours box when no colour rule names the slot, and no box outside a pause', async () => {
+    open(serve({ run: { profileId: 'fp-basic', takes: null } }), { pausedRunId: 'run-1' });
+    const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    expect(await within(dialog).findByRole('checkbox', { name: 'Compatible only' })).toBeChecked();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Order colours only' })).toBeNull();
+  });
+
+  it('outside a paused print it has neither box', async () => {
+    open(serve());
+    const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    await within(dialog).findByRole('radio', { name: /№42/ });
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
   });
 
   it('says when the farm’s Spoolman refused the login', async () => {

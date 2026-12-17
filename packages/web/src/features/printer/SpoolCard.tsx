@@ -16,6 +16,7 @@ import { ComboBox } from '../../ui/ComboBox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { useTimeText } from '../farm/time.ts';
+import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { hexOf } from '../production/bits.tsx';
 import { type NamedColour, namedColoursQuery } from '../production/queries.ts';
 import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
@@ -69,6 +70,9 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   const services = useQuery(externalServicesQuery(api));
   const named = useQuery(namedColoursQuery(api)).data ?? [];
   const advice = useQuery(visitForecastQuery(api)).data?.advice[printer.id];
+  // A spool changed while the print is paused goes into that print.
+  const open = useOpenRuns().get(printer.id);
+  const pausedRunId = open?.state === 'paused' ? open.id : undefined;
 
   // Only a farm that has no Spoolman at all enters filament by hand; while Spoolman is down or
   // refuses the login, the picker says so and nothing offers to type the filament instead.
@@ -215,6 +219,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
             profileId={null}
             mode={picker ?? 'change'}
             {...(spool?.filamentId != null ? { loadedFilamentId: spool.filamentId } : {})}
+            {...(pausedRunId === undefined ? {} : { pausedRunId })}
             onDone={() => {}}
           />
           <UnlinkDialog

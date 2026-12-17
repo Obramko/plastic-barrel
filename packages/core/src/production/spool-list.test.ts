@@ -121,3 +121,21 @@ describe('listSpools', () => {
     expect(list.other.count).toBe(0);
   });
 });
+
+describe('listSpools for a paused print', () => {
+  const rows = Array.from({ length: 187 }, (_, i) => row(i + 1));
+
+  it('compatible only drops the spools of filaments the profile does not link', () => {
+    const list = listSpools(rows, { ...ALL, compatibleOnly: true });
+    expect(list).toMatchObject({ total: 187, found: 46, other: { count: 0 } });
+    // A profile without links says nothing, so its spools stay.
+    const unknown = rows.map((one) => ({ ...one, link: 'unknown' as const }));
+    expect(listSpools(unknown, { ...ALL, compatibleOnly: true }).found).toBe(187);
+  });
+
+  it('keeps only the filaments the order colours take, chips included', () => {
+    const list = listSpools(rows, { ...ALL, filamentFits: (id) => id === '2' });
+    expect(list).toMatchObject({ total: 187, found: 47, linked: { count: 0 } });
+    expect(list.colours).toEqual([{ name: 'pink', hex: '#ff88aa', count: 47 }]);
+  });
+});

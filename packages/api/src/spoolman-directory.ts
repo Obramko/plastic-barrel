@@ -26,6 +26,12 @@ export interface SpoolmanReadInfo {
 export interface ServerSpoolmanDirectory extends SpoolmanDirectory {
   /** Reads the configured address again and drops the cached lists; call it after a change. */
   reload(): Promise<void>;
+  /**
+   * Asks Spoolman for the filaments and the spools now, whatever the age of the cached lists, and
+   * keeps the answers. A read already under way is waited for and then followed by a new one. With
+   * Spoolman down the last lists stay, as for any read; never throws.
+   */
+  refresh(): Promise<void>;
   lastRead(): SpoolmanReadInfo;
   /** Archived spools, cached like the other lists; null as for them. They leave the status alone. */
   archivedSpools(): Promise<ArchivedSpool[] | null>;
@@ -140,6 +146,16 @@ export function createSpoolmanDirectory(
     return entry.pending;
   }
 
+  /** Waits for a read under way, so a list it brings cannot be older than the one asked for now. */
+  async function readNow<T>(
+    cache: () => Cached<T>,
+    fetch: (client: SpoolmanClient) => Promise<T>,
+  ): Promise<void> {
+    await cache().pending;
+    cache().askedAt = null;
+    await read(cache, fetch);
+  }
+
   return {
     status(): SpoolmanStatus {
       if (target === null) return 'unconfigured';
@@ -180,6 +196,19 @@ export function createSpoolmanDirectory(
       for (const entry of [filaments, spools, archived]) entry.askedAt = null;
     },
     reload,
+    async refresh() {
+      await ensureLoaded();
+      await Promise.all([
+        readNow(
+          () => filaments,
+          (c) => c.filaments(),
+        ),
+        readNow(
+          () => spools,
+          (c) => c.spools(),
+        ),
+      ]);
+    },
     lastRead: () => ({
       at: readAt,
       filaments: filaments.value?.length ?? null,

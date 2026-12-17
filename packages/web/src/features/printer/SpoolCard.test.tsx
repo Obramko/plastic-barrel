@@ -80,11 +80,29 @@ interface ServeOptions {
   spoolman?: SpoolmanStatus;
   rainbow?: 'coaxial' | 'longitudinal';
   advice?: { advice: 'change_now' | 'leave_it' | 'none'; idleS: number; runoutAt: string | null };
+  /** The state of Luna's open run; no open run when left out. */
+  run?: 'printing' | 'paused';
 }
 
-function serve({ user = operator, spoolman = 'available', rainbow, advice }: ServeOptions = {}) {
-  return fakeFetch((method, path) => {
+/** The queries of the spool list's requests, in order. */
+let spoolQueries: URLSearchParams[] = [];
+
+function serve({
+  user = operator,
+  spoolman = 'available',
+  rainbow,
+  advice,
+  run,
+}: ServeOptions = {}) {
+  spoolQueries = [];
+  return fakeFetch((method, path, _body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/print-runs' && query.get('open') === 'true') {
+      return {
+        status: 200,
+        body: run === undefined ? [] : [{ id: 'run-1', printerId: LUNA_ID, state: run }],
+      };
+    }
     if (path === '/api/external-services') {
       return {
         status: 200,
@@ -124,6 +142,7 @@ function serve({ user = operator, spoolman = 'available', rainbow, advice }: Ser
       return { status: 200, body: [] };
     }
     if (path === '/api/spools') {
+      spoolQueries.push(query);
       return {
         status: 200,
         body: {
@@ -291,6 +310,23 @@ describe('spool card', () => {
         'Pick the spool that is on the printer now. Spoolman tracks it from here.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('during a paused print the picker lists spools for that print', async () => {
+    await renderCard(mustardSpool, { run: 'paused' });
+    const user = userEvent.setup();
+    await user.click(await within(card()).findByRole('button', { name: 'Change filament' }));
+    await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    await waitFor(() => expect(spoolQueries.at(-1)?.get('runId')).toBe('run-1'));
+  });
+
+  it('while the print goes on the picker lists every spool', async () => {
+    await renderCard(mustardSpool, { run: 'printing' });
+    const user = userEvent.setup();
+    await user.click(await within(card()).findByRole('button', { name: 'Change filament' }));
+    await screen.findByRole('dialog', { name: 'Filament on Luna' });
+    await waitFor(() => expect(spoolQueries).not.toHaveLength(0));
+    expect(spoolQueries.every((query) => query.get('runId') === null)).toBe(true);
   });
 
   it('enters the filament by hand on a farm without Spoolman, colours in their order', async () => {

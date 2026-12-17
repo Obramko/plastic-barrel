@@ -1,8 +1,8 @@
 import { Information } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type ReactNode, useId, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
@@ -10,12 +10,14 @@ import { PRINTERS_KEY } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Chip } from '../production/bits.tsx';
 import {
   FILAMENT_PROFILES_KEY,
   filamentProfilesQuery,
   namedColoursQuery,
+  SPOOLMAN_FILAMENTS_KEY,
   SPOOLS_KEY,
   type SpoolList,
   type SpoolRow,
@@ -51,6 +53,12 @@ export interface SpoolPickerProps {
   loadedFilamentId?: string;
   /** The run whose next slot the spool is for: it goes on the printer and into the run (spec 6.1). */
   runId?: string;
+  /**
+   * A print paused mid-print that the spool goes into. The list is then for the slot it goes to,
+   * whose filament profile stands in for a null `profileId`, and offers "Compatible only" and
+   * "Order colours only", both on.
+   */
+  pausedRunId?: string;
   /** Answers with the spool instead of putting it on the printer, for a choice made elsewhere. */
   onChoose?: (spoolId: string) => void;
   /** Called once the farm took the spool. */
@@ -91,6 +99,7 @@ function PickerBody({
   mode,
   loadedFilamentId,
   runId,
+  pausedRunId,
   onChoose,
   onDone,
 }: SpoolPickerProps) {
@@ -99,14 +108,20 @@ function PickerBody({
   const me = useMe().data;
   const mayMap = me != null && can(me, 'filaments.map');
   const refresh = useRefreshCatalog();
+  const fromSpoolman = useSpoolmanRefresh();
   const profiles = useQuery(filamentProfilesQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
   const filaments = useQuery(spoolmanFilamentsQuery(api));
   const named = useQuery(namedColoursQuery(api));
-  const profile = profiles.data?.find((entry) => entry.id === profileId);
-  const startMaterial = profile?.material ?? ALL;
+  const [compatibleOnly, setCompatibleOnly] = useState(true);
+  const [orderColoursOnly, setOrderColoursOnly] = useState(true);
 
   const [filters, setFilters] = useState<SpoolFilterValues | null>(null);
+  // A paused print names its slot's profile in the list's answer, which the list before keeps.
+  const [lastRun, setLastRun] = useState<SpoolList['run']>(null);
+  const shownProfileId = profileId ?? lastRun?.profileId ?? null;
+  const profile = profiles.data?.find((entry) => entry.id === shownProfileId);
+  const startMaterial = profile?.material ?? ALL;
   const values = filters ?? { ...NO_FILTERS, material: startMaterial };
   const [limit, setLimit] = useState(PAGE);
   const [otherOpen, setOtherOpen] = useState(false);
@@ -128,19 +143,25 @@ function PickerBody({
       ...(mode === 'replaced' && loadedFilamentId !== undefined
         ? { firstOf: loadedFilamentId }
         : {}),
+      ...(pausedRunId === undefined
+        ? {}
+        : { runId: pausedRunId, compatibleOnly, orderColoursOnly }),
       limit,
     }),
     enabled: !waitsForProfile,
     placeholderData: keepPreviousData,
   });
   const data = list.data;
+  const run = data?.run ?? null;
+  if (run !== null && run.profileId !== lastRun?.profileId) setLastRun(run);
   const many = data !== undefined && data.total > PAGE;
   const everyRow = data === undefined ? [] : [...data.linked.spools, ...data.other.spools];
   const selected = picked ?? (data === undefined ? null : firstPick(data, mode, printer.id));
   const takeFrom =
     selected?.printer != null && selected.printer.id !== printer.id ? selected.printer : null;
   const asksLink = profile !== undefined && selected?.link === 'not_linked';
-  const unknown = profileId === null || data?.linked.spools.some((row) => row.link === 'unknown');
+  const unknown =
+    shownProfileId === null || data?.linked.spools.some((row) => row.link === 'unknown');
 
   function change(nextValues: SpoolFilterValues) {
     setFilters(nextValues);
@@ -202,8 +223,12 @@ function PickerBody({
     ...new Set((filaments.data?.filaments ?? []).map((filament) => filament.material)),
   ];
   const makers = [...new Set((filaments.data?.filaments ?? []).flatMap((f) => f.vendor ?? []))];
+  const compatibleBox = run !== null && profile !== undefined && profile.filamentIds.length > 0;
+  const coloursBox = run?.colourRules === true;
+  const narrowed = (compatibleBox && compatibleOnly) || (coloursBox && orderColoursOnly);
   const hidden =
     data !== undefined &&
+    !narrowed &&
     profile !== undefined &&
     filters === null &&
     values.material === profile.material
@@ -247,6 +272,20 @@ function PickerBody({
         found={data?.found ?? 0}
         total={data?.total ?? 0}
       />
+      {(compatibleBox || coloursBox) && (
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {compatibleBox && (
+            <Checkbox isSelected={compatibleOnly} onChange={setCompatibleOnly}>
+              <Trans>Compatible only</Trans>
+            </Checkbox>
+          )}
+          {coloursBox && (
+            <Checkbox isSelected={orderColoursOnly} onChange={setOrderColoursOnly}>
+              <Trans>Order colours only</Trans>
+            </Checkbox>
+          )}
+        </div>
+      )}
       {hidden > 0 && (
         <p className="m-0 text-meta text-muted">
           {t({
@@ -256,6 +295,11 @@ function PickerBody({
                 'The material starts as the profile’s own. # spools of other materials are hidden by it.',
             }),
           })}
+        </p>
+      )}
+      {data !== undefined && fromSpoolman.isPending && (
+        <p role="status" className="m-0 text-meta text-muted">
+          <Trans>Checking Spoolman for new spools…</Trans>
         </p>
       )}
       {data === undefined ? (
@@ -285,7 +329,7 @@ function PickerBody({
             <SpoolGroup
               title={
                 unknown
-                  ? profileId === null
+                  ? shownProfileId === null
                     ? t`All spools`
                     : t`All spools: the profile has no links yet`
                   : many
@@ -294,7 +338,7 @@ function PickerBody({
               }
               group={data.linked}
               printerId={printer.id}
-              withProfile={profileId !== null}
+              withProfile={shownProfileId !== null}
               onMore={() => setLimit((value) => value + PAGE)}
             />
           )}
@@ -379,6 +423,34 @@ function PickerBody({
       </div>
     </>
   );
+}
+
+/**
+ * Asks the server to read Spoolman now, once per opening, and then reads the spool lists again, so a
+ * spool just added in Spoolman shows without waiting for the server's cached list to age out. The
+ * cached list shows meanwhile; `isPending` holds until the new list is in.
+ */
+function useSpoolmanRefresh() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const refresh = useMutation({
+    mutationFn: async () => {
+      await api.POST('/api/spoolman/refresh');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: SPOOLS_KEY }),
+        queryClient.invalidateQueries({ queryKey: SPOOLMAN_FILAMENTS_KEY }),
+      ]);
+    },
+  });
+  const { mutate } = refresh;
+  // Development runs an effect twice; the farm needs one read of Spoolman per opening.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    mutate();
+  }, [mutate]);
+  return refresh;
 }
 
 /**

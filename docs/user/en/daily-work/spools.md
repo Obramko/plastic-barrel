@@ -42,6 +42,26 @@ Press **Change filament** and pick the spool that is on the printer now, or ente
 hand. A spool that sits on another printer can be taken from it, unless that printer prints from it.
 The printer it was taken from is then empty: see below.
 
+The list opens with what the manager last read from Spoolman and reads Spoolman again at once, so a
+spool you added there a moment ago shows up. While it reads, the list says **Checking Spoolman for new
+spools…**.
+
+## You change the spool while a print is paused
+
+A print can pause for a filament change the plate plans, or because you paused it. Press **Pick the
+spool** on the printer's page during a planned change, or **Change filament** in the **Filament** panel.
+The list is for the slot the new spool goes to, and two boxes narrow it, both ticked:
+
+- **Compatible only** keeps the spools whose filament is linked to that slot's filament profile, the
+  same link the start dialog checks. It shows when the profile has links.
+- **Order colours only** keeps the spools the colour rules of the print's orders take for the parts that
+  slot prints, for example only black for an order of black laser mice. It shows when an order has
+  such a rule.
+
+Untick a box to see more spools, for the rare case when the print goes on with another filament.
+
+![The dialog Filament on Ginger during a paused print: Compatible only and Order colours only ticked, two Cat PLA Black spools linked to Cat PLA Basic](../../screenshots/en/spool-paused-print.png)
+
 ## Unlinking a spool
 
 Sometimes a spool should stop counting: you want to use up a leftover that Spoolman no longer tracks,

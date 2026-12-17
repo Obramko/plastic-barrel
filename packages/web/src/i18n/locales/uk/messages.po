@@ -4944,6 +4944,10 @@ msgstr "Перевірено"
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
 
+#: src/features/spools/SpoolPicker.tsx
+msgid "Checking Spoolman for new spools…"
+msgstr "Перевірка нових котушок у Spoolman…"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Checking the archive…"
 msgstr "Перевіряємо архів…"
@@ -5397,6 +5401,10 @@ msgstr "Порівняти з"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Comparing…"
 msgstr "Порівнюємо…"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Compatible only"
+msgstr "Лише сумісні"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Compress sliced files"
@@ -13941,6 +13949,10 @@ msgstr "замовлення «{0}»"
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "Order {0}"
 msgstr "Замовлення {0}"
+
+#: src/features/spools/SpoolPicker.tsx
+msgid "Order colours only"
+msgstr "Лише кольори замовлень"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Order of the “Needs you” groups"

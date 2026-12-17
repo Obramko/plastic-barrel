@@ -180,4 +180,38 @@ describe('createSpoolmanDirectory', () => {
     await directory.filaments();
     expect(spoolman.state.calls).toBe(2);
   });
+
+  it('refreshing asks Spoolman for both lists now, within the minute too', async () => {
+    const { clock, spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.filaments();
+    await directory.spools();
+    clock.advance(5_000);
+    const green = { ...BLACK, id: '2', name: 'Cat PLA Green' };
+    spoolman.state.filaments = [BLACK, green];
+    await directory.refresh();
+    expect(spoolman.state.calls).toBe(4);
+    expect(await directory.filaments()).toEqual([BLACK, green]);
+    expect(spoolman.state.calls).toBe(4);
+    expect(directory.lastRead().at).toEqual(new Date('2026-11-04T10:00:05Z'));
+  });
+
+  it('refreshing waits for a read under way and then asks again', async () => {
+    const { spoolman, directory } = setup('http://10.0.0.5:7912');
+    const first = directory.filaments();
+    const refreshed = directory.refresh();
+    await first;
+    await refreshed;
+    // The read under way, then filaments and spools again.
+    expect(spoolman.state.calls).toBe(3);
+  });
+
+  it('refreshing with Spoolman down keeps the last lists', async () => {
+    const { spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.spools();
+    spoolman.state.down = true;
+    await directory.refresh();
+    expect(directory.status()).toBe('unavailable');
+    expect(await directory.spools()).toHaveLength(1);
+    await setup(null).directory.refresh();
+  });
 });
