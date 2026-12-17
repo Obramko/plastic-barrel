@@ -45,7 +45,7 @@ function useRows(overview: PrintersWithFiles, sizeBytes: number, now: Date): Row
   const size = useSize();
   const time = useTimeText();
   const views = useQuery(printersQuery(useApi())).data ?? [];
-  const versionId = overview.newest?.versionId;
+  const versionId = overview.current?.versionId;
   const viewOf = (id: string) => views.find((view) => view.id === id);
   const holdsIt = (printer: PrinterWithFiles) =>
     printer.holds.some((held) => held.versionId === versionId);
@@ -174,7 +174,7 @@ export function DistributeDialog({
   const api = useApi();
   const queryClient = useQueryClient();
   const size = useSize();
-  const newest = overview.newest;
+  const newest = overview.current;
   const sizeBytes = newest?.sizeBytes ?? 0;
   const rows = useRows(overview, sizeBytes, now);
   const placeOf = usePlaceLine();

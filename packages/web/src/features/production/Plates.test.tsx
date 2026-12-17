@@ -196,6 +196,23 @@ function sweepPlate() {
   };
 }
 
+/** A plate as the server sends it: its current version is its newest one that can print. */
+function withCurrent<
+  P extends {
+    versions: Array<{
+      id: string;
+      hasFile: boolean;
+      durationS: number | null;
+      bedTempC: number | null;
+    }>;
+  },
+>(plate: P) {
+  const current = plate.versions.findLast(
+    (v) => v.hasFile && v.durationS !== null && v.bedTempC !== null,
+  );
+  return { ...plate, currentVersionId: current?.id ?? null };
+}
+
 function serve(
   user: Me = manager,
   options: { kitten?: boolean; orders?: unknown[]; sweep?: boolean; rows?: unknown[] } = {},
@@ -254,7 +271,8 @@ function serve(
         ],
       };
     }
-    if (path === '/api/plates' && method === 'GET') return { status: 200, body: list };
+    if (path === '/api/plates' && method === 'GET')
+      return { status: 200, body: list.map(withCurrent) };
     if (path.endsWith('/rows') && method === 'GET') {
       return { status: 200, body: options.rows ?? [] };
     }
@@ -345,7 +363,8 @@ describe('plate screens', () => {
       .closest('tr');
     expect(mice).toHaveTextContent('Laser mouse ×2');
     expect(mice).toHaveTextContent('PLA');
-    expect(mice).toHaveTextContent('3 h 20');
+    // Version 3 has no file yet, so the time is version 2's, the current one: its real 2 h 58.
+    expect(mice).toHaveTextContent('2 h 58');
     expect(mice).toHaveTextContent('Nov 3');
     expect(mice).toHaveTextContent('3');
     expect(mice).toHaveTextContent('does not say which slot prints a new colour');

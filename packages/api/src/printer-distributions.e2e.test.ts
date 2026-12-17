@@ -100,7 +100,7 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
         since: expect.any(String),
       },
     ]);
-    expect(seen.newest).toMatchObject({ versionId: plate.versionId, number: 1 });
+    expect(seen.current).toMatchObject({ versionId: plate.versionId, number: 1 });
   });
 
   it('a file that changed on the printer does not count as the version', async () => {
@@ -180,6 +180,21 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
 
     await until('the file', () => holds(luna.sim, 'After restart'));
     await restarted.stop();
+  });
+
+  it('sends the version a person marked as current, not the newest', async () => {
+    const plate = await farm.plateOf('Chosen handles', WAND);
+    await farm.versionAdded(plate.id);
+    await farm.t.plates.choose(plate.id, plate.versionId);
+    const luna = await farm.addPrinter('Luna chosen');
+
+    await distribute(plate.id, [luna.id]);
+
+    await until('the file', () => holds(luna.sim, 'Chosen handles'));
+    const seen = await overview(plate.id);
+    expect(seen.current).toMatchObject({ versionId: plate.versionId, number: 1 });
+    const row = seen.printers.find((printer: { id: string }) => printer.id === luna.id);
+    expect(row.holds.map((held: { number: number }) => held.number)).toEqual([1]);
   });
 
   it('a newer version drops the waits for the older one', async () => {

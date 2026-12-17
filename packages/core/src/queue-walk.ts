@@ -6,7 +6,7 @@ export interface WalkPlate {
   id: string;
   profileId: string;
   requiredTags: string[];
-  /** The newest version that can print; null when none can. */
+  /** The current version: the one a person chose, else the newest that can print; null when none can. */
   versionId: string | null;
   /** Its print time in seconds; null when unknown, which never passes a condition. */
   printS: number | null;

@@ -96,7 +96,7 @@ the reasons a printer cannot start in the same language.
 time. OrcaSlicer shows the window **Where does plate 1 of “Cat wand” go?** with these choices:
 
 - the plate the manager proposes, such as "Wand handles x4": one with the file's name, one whose newest
-  version came from a file of that name, or the one plate whose newest version has the same objects;
+  version came from a file of that name, or the one plate whose current version has the same objects;
 - **Another plate…**, with a list of the plates of "Cat Tower 0.4";
 - **New plate**, with a name field and the box **Service plate, no parts**;
 - **Decide on the farm**: the file waits under **Files that need attention**, as without the plugin;
@@ -106,7 +106,7 @@ time. OrcaSlicer shows the window **Where does plate 1 of “Cat wand” go?** w
 Below them are two boxes, both ticked:
 
 - **New version right away**: when the objects, the filament slots and their profiles are those of the
-  plate's newest version, the file becomes the next version at once, with the object and slot maps copied.
+  plate's current version, the file becomes the next version at once, with the object and slot maps copied.
   When they changed, the file waits with the plate picked and the reason ("objects changed"). For a new
   plate, the manager makes the plate and its version 1 at once when every object is named like exactly one
   part and every slot like exactly one filament profile of "Cat Tower 0.4"; otherwise the file waits with

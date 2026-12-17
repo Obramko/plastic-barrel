@@ -3,6 +3,7 @@ import {
   type Clock,
   type ControlActor,
   callSafely,
+  currentVersion,
   effectiveSettings,
   emergencyStopRefusal,
   type FarmHooks,
@@ -741,11 +742,12 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const printed = new Set<string>();
       const prints = (await printedProfiles(deps.models))(view.profileId);
       for (const plate of plates) {
-        const version = printableVersion(plate.versions);
+        const version = currentVersion(plate, plate.versions);
         const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null, prints);
-        // A version newer than the printable one, just linked without a print time, says so itself.
-        for (const { id, number } of plate.versions) {
-          if (number <= (version?.number ?? 0)) continue;
+        // A version newer than the current one, just linked without a print time, says so itself.
+        for (const newer of plate.versions) {
+          const { id, number } = newer;
+          if (number <= (version?.number ?? 0) || printableVersion([newer]) !== null) continue;
           const lacking = await plateRefusals(view, plate.printerProfileId, null, prints);
           refused.push({ plateId: plate.id, plateName: plate.name, versionId: id, ...lacking });
         }
@@ -832,7 +834,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     async (request, reply) => {
       const plate = await deps.plates.get(request.params.id);
       if (plate === null) return reply.code(404).send(fail('plate_not_found', 'No such plate'));
-      const version = printableVersion(plate.versions);
+      const version = currentVersion(plate, plate.versions);
       const printed = await printedProfiles(deps.models);
       const answers = await Promise.all(
         deps.farm.views().map(async (view) => {

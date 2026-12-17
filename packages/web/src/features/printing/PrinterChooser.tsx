@@ -1,7 +1,6 @@
 import { CheckmarkOutline, MisuseOutline, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { printableVersion } from '@plastic-barrel/core';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
@@ -15,6 +14,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { usePlaceLine } from '../farm/usePlaceLine.ts';
+import { currentVersion } from '../production/currentVersion.ts';
 import type { Plate } from '../production/queries.ts';
 import { PlatesIntoQueue } from '../queues/PlatesIntoQueue.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
@@ -40,11 +40,9 @@ export interface PlateChoice {
   label: string;
 }
 
-/** The version a new start of the plate uses: its newest printable one, or none. */
+/** The version a new start of the plate uses: its current one, or none. */
 export function versionToPrint(plate: Plate) {
-  return printableVersion(
-    plate.versions.map((entry) => ({ ...entry, createdAt: new Date(entry.createdAt) })),
-  );
+  return currentVersion(plate);
 }
 
 /** What became of a ticked printer once Start was pressed. */

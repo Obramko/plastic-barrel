@@ -370,6 +370,32 @@ describe('rows', () => {
     ).toBe('mixed_parts');
   });
 
+  it('checks a row against the current version of a plate, not a newer or a deleted one', async () => {
+    const queueId = await day();
+    const plates = new PlateRepository(test.db);
+    const plate = await plates.create({
+      name: 'Wand set',
+      printerProfileId: (await plates.get(seeded.plates.handles))?.printerProfileId ?? '',
+      requiredTags: [],
+    });
+    const slots = [{ slot: 0, filamentProfileId: seeded.profiles.pla, grams: 40 }];
+    const handleOnly = await plates.addVersion(plate.id, {
+      yields: { [seeded.parts.handle]: 4 },
+      slots,
+    });
+    const withClip = await plates.addVersion(plate.id, {
+      yields: { [seeded.parts.handle]: 4, [seeded.parts.clipA]: 2 },
+      slots,
+    });
+    const row = { plateIds: [plate.id], targets: { [seeded.parts.handle]: 8 }, rules: {} };
+    expect(await codeOf(queues.addRow(queueId, row, { newAt: 1 }))).toBe('mixed_parts');
+    await plates.choose(plate.id, handleOnly.id);
+    expect(await codeOf(queues.addRow(queueId, row, { newAt: 1 }))).toBeUndefined();
+    await sql`update plates set chosen_version_id = null where id = ${plate.id}`.execute(test.db);
+    await plates.markDeleted(withClip.id, new Date('2026-12-16T10:00:00Z'));
+    expect(await codeOf(queues.addRow(queueId, row, { newAt: 1 }))).toBeUndefined();
+  });
+
   it('counts made and printing from the runs of the row', async () => {
     const queueId = await day();
     const row = await queues.addRow(queueId, handles(66), { newAt: 1 });

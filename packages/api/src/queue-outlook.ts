@@ -1,10 +1,10 @@
 import {
   type Clock,
+  currentVersion,
   type DecideInput,
   type Decision,
   type Presence,
   type PrinterView,
-  printableVersion,
   type Queue,
   type QueueEnd,
   versionPrintS,
@@ -77,7 +77,7 @@ function printable(plates: PlateWithVersions[]): Map<
 > {
   return new Map(
     plates.map((plate) => {
-      const version = printableVersion(plate.versions);
+      const version = currentVersion(plate, plate.versions);
       return [
         plate.id,
         {

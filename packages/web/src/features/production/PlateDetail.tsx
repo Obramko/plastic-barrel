@@ -1,9 +1,9 @@
-import { Add, Close, Edit, Play } from '@carbon/icons-react';
+import { Add, Close, Edit, OverflowMenuVertical, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useId, useState } from 'react';
-import { Input, TextField } from 'react-aria-components';
+import { Input, Menu, MenuItem, MenuTrigger, Popover, TextField } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -23,6 +23,7 @@ import { PlateRuns } from '../printing/RunHistory.tsx';
 import { ArchivePlateDialog } from './ArchivePlateDialog.tsx';
 import { BackLink, Chip, LoadState, ROW, ServiceMark, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
+import { shownVersion } from './currentVersion.ts';
 import { ArchiveButton } from './PartDetail.tsx';
 import { yieldChips } from './PlatesView.tsx';
 import {
@@ -124,7 +125,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   const profileName = (id: string) =>
     printerProfiles.data?.find((entry) => entry.id === id)?.name ?? '…';
 
-  const newest = plate.versions.at(-1);
+  const shown = shownVersion(plate);
   return (
     <>
       <BackLink to="/plates">
@@ -187,7 +188,13 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
         </div>
         <UnmappedWarning plate={plate} parts={parts.data} />
-        {newest !== undefined && <PlateOnPrinters plate={plate} newest={newest} />}
+        {shown !== undefined && (
+          <PlateOnPrinters
+            plate={plate}
+            version={shown}
+            isCurrent={shown.id === plate.currentVersionId}
+          />
+        )}
         <VersionTable plate={plate} parts={parts.data} />
         <PlateRuns plateId={plate.id} />
       </div>
@@ -249,7 +256,7 @@ function PrintPlate({ plate, onPress }: { plate: Plate; onPress: () => void }) {
   );
 }
 
-/** Only the printer to choose: the plate is this one, at its newest printable version. */
+/** Only the printer to choose: the plate is this one, at its current version. */
 function PrintThisPlate({ plate, onClose }: { plate: Plate; onClose: () => void }) {
   const { t } = useLingui();
   const version = versionToPrint(plate);
@@ -442,7 +449,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
       <p className="m-0 max-w-prose text-muted">
         <Trans>
           A new version comes from a new file linked to this plate. A version never changes: new
-          work uses the newest one, queued and running work keeps its own.
+          work uses the current one, queued and running work keeps its own.
         </Trans>
       </p>
       {newestFirst.length === 0 ? (
@@ -483,8 +490,15 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                 className={`block border-rule border-b py-2 desk:table-row desk:border-b-0 desk:py-0 ${ROW}`}
               >
                 <td className={`${CELL} font-medium`}>
-                  {t`Version ${version.number}`}
-                  {index === 0 && <Chip tone="brass">{t`newest`}</Chip>}
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {t`Version ${version.number}`}
+                    {version.id === plate.currentVersionId && (
+                      <Chip tone="brass">{t`current`}</Chip>
+                    )}
+                    {index === 0 && version.id !== plate.currentVersionId && (
+                      <Chip>{t`newest`}</Chip>
+                    )}
+                  </span>
                 </td>
                 <td className={CELL}>
                   <span className={INLINE}>
@@ -535,7 +549,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                     fallback={<FileState version={version} />}
                   />
                   <VersionSettingsButton version={version} versions={plate.versions} />
-                  {index > 0 && version.hasFile && <DeleteVersionFile version={version} />}
+                  <VersionActions plate={plate} version={version} />
                   <VersionProjectCell versionId={version.id} number={version.number} />
                 </td>
               </tr>
@@ -575,45 +589,110 @@ function Duration({ seconds }: { seconds: number | null }) {
   return <>{hours === 0 ? t`${rest} min` : t`${hours} h ${String(rest).padStart(2, '0')}`}</>;
 }
 
-/** Deletes the file of an old version, after a word (M2b spec 2.5, screen M16). */
-function DeleteVersionFile({ version }: { version: Version }) {
+const MENU_ITEM =
+  'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
+
+/** Whether a version can print: it has its file, a print time and a bed temperature. */
+const canPrint = (version: Version) =>
+  version.hasFile && version.durationS !== null && version.bedTempC !== null;
+
+/**
+ * A version's "⋯" menu on the plate page (plate current version spec 6): "Make current" for a
+ * version that can print and is not current, "Delete version" while the plate has another. Each
+ * asks first; a refusal shows in its dialog.
+ */
+function VersionActions({ plate, version }: { plate: Plate; version: Version }) {
   const { t } = useLingui();
   const api = useApi();
   const client = useQueryClient();
   const me = useMe().data;
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'current' | 'delete' | null>(null);
   const number = version.number;
-  if (me == null || !can(me, 'files.confirm')) return null;
+  const isCurrent = version.id === plate.currentVersionId;
+  const canChoose = canPrint(version) && !isCurrent;
+  const canDelete = plate.versions.length > 1;
+  if (me == null || !can(me, 'files.confirm') || (!canChoose && !canDelete)) return null;
+  // Once the current version is gone, the newest other one that can print takes its place.
+  const next = isCurrent
+    ? (plate.versions.findLast((other) => other.id !== version.id && canPrint(other)) ?? null)
+    : null;
+  const nextNumber = next?.number ?? 0;
 
-  async function remove(): Promise<string | null> {
-    const { response, error } = await api.DELETE('/api/plate-versions/{id}/files', {
-      params: { path: { id: version.id } },
-    });
-    if (!response.ok) return errorMessage(error) ?? t`The file was not deleted.`;
+  async function settle(response: Response, error: unknown, fallback: string) {
+    if (!response.ok) return errorMessage(error) ?? fallback;
     await client.invalidateQueries({ queryKey: PLATES_KEY });
     return null;
   }
 
+  async function choose(): Promise<string | null> {
+    const { response, error } = await api.PUT('/api/plates/{id}/current-version', {
+      params: { path: { id: plate.id } },
+      body: { versionId: version.id },
+    });
+    return settle(response, error, t`The version was not made current.`);
+  }
+
+  async function remove(): Promise<string | null> {
+    const { response, error } = await api.DELETE('/api/plate-versions/{id}', {
+      params: { path: { id: version.id } },
+    });
+    return settle(response, error, t`The version was not deleted.`);
+  }
+
   return (
     <>
-      <Button
-        variant="quietDanger"
-        aria-label={t`Delete the file of version ${number}`}
-        onPress={() => setAsking(true)}
-      >
-        <Trans>Delete file</Trans>
-      </Button>
+      <MenuTrigger>
+        <Button variant="quiet" size="icon" aria-label={t`Actions for version ${number}`}>
+          <OverflowMenuVertical size={16} aria-hidden="true" />
+        </Button>
+        <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+          <Menu
+            className="outline-none"
+            onAction={(key) => setAsking(key === 'current' ? 'current' : 'delete')}
+          >
+            {canChoose && (
+              <MenuItem id="current" className={MENU_ITEM}>
+                <Trans>Make current</Trans>
+              </MenuItem>
+            )}
+            {canDelete && (
+              <MenuItem id="delete" className={`${MENU_ITEM} text-err`}>
+                <Trans>Delete version</Trans>
+              </MenuItem>
+            )}
+          </Menu>
+        </Popover>
+      </MenuTrigger>
       <ConfirmDialog
-        title={t`Delete the file of version ${number}?`}
-        isOpen={asking}
-        onClose={() => setAsking(false)}
-        confirmLabel={t`Delete file`}
+        title={t`Make version ${number} current?`}
+        isOpen={asking === 'current'}
+        onClose={() => setAsking(null)}
+        tone="brass"
+        confirmLabel={t`Make current`}
+        onConfirm={choose}
+      >
+        <Trans>
+          New prints of this plate, sends to printers and re-slices use version {number}. Queued and
+          running work keeps its own version.
+        </Trans>
+      </ConfirmDialog>
+      <ConfirmDialog
+        title={t`Delete version ${number}?`}
+        isOpen={asking === 'delete'}
+        onClose={() => setAsking(null)}
+        confirmLabel={t`Delete version`}
         onConfirm={remove}
       >
         <Trans>
-          The version stays in the list, and it cannot be printed any more. Copies on printers stay
-          where they are. This cannot be undone.
-        </Trans>
+          It leaves the list, its files go and it cannot print again. Print history keeps it. Copies
+          on printers stay. This cannot be undone.
+        </Trans>{' '}
+        {isCurrent &&
+          (next === null ? (
+            <Trans>The plate will have no version to print.</Trans>
+          ) : (
+            <Trans>Version {nextNumber} becomes current.</Trans>
+          ))}
       </ConfirmDialog>
     </>
   );

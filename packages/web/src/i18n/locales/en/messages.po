@@ -2589,8 +2589,8 @@ msgid "A new spool weighs, g"
 msgstr "A new spool weighs, g"
 
 #: src/features/production/PlateDetail.tsx
-msgid "A new version comes from a new file linked to this plate. A version never changes: new work uses the newest one, queued and running work keeps its own."
-msgstr "A new version comes from a new file linked to this plate. A version never changes: new work uses the newest one, queued and running work keeps its own."
+msgid "A new version comes from a new file linked to this plate. A version never changes: new work uses the current one, queued and running work keeps its own."
+msgstr "A new version comes from a new file linked to this plate. A version never changes: new work uses the current one, queued and running work keeps its own."
 
 #: src/features/settings/texts.ts
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
@@ -2695,6 +2695,10 @@ msgstr "A plate fits only printers of this profile."
 #: src/features/notifications/kinds.tsx
 msgid "A plate got a new version"
 msgstr "A plate got a new version"
+
+#: src/app/api.ts
+msgid "A plate keeps at least one version. Archive the plate instead."
+msgstr "A plate keeps at least one version. Archive the plate instead."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "a plate that left the catalog"
@@ -3090,6 +3094,10 @@ msgstr "Actions"
 #: src/features/queues/ConditionTree.tsx
 msgid "Actions for {label}"
 msgstr "Actions for {label}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Actions for version {number}"
+msgstr "Actions for version {number}"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
@@ -6293,6 +6301,11 @@ msgstr "create, change, pause and cancel orders, and correct what they made"
 msgid "create, rename, reorder and delete queues, and choose the printers each serves"
 msgstr "create, rename, reorder and delete queues, and choose the printers each serves"
 
+#: src/features/files/VersionFiles.tsx
+#: src/features/production/PlateDetail.tsx
+msgid "current"
+msgstr "current"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "current name"
 msgstr "current name"
@@ -6557,10 +6570,6 @@ msgstr "Delete archived printers for good"
 msgid "Delete colour"
 msgstr "Delete colour"
 
-#: src/features/production/PlateDetail.tsx
-msgid "Delete file"
-msgstr "Delete file"
-
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -6600,14 +6609,6 @@ msgstr "Delete role {label}?"
 msgid "Delete the file"
 msgstr "Delete the file"
 
-#: src/features/production/PlateDetail.tsx
-msgid "Delete the file of version {number}"
-msgstr "Delete the file of version {number}"
-
-#: src/features/production/PlateDetail.tsx
-msgid "Delete the file of version {number}?"
-msgstr "Delete the file of version {number}?"
-
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Delete the kiosk"
 msgstr "Delete the kiosk"
@@ -6629,6 +6630,14 @@ msgstr "Delete the queue {0}?"
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
 msgstr "Delete user"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete version"
+msgstr "Delete version"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Delete version {number}?"
+msgstr "Delete version {number}?"
 
 #: src/features/printer/warningText.ts
 msgid "Deleted {subject} to keep space free"
@@ -9431,6 +9440,10 @@ msgstr "It is not paused any more. Reload the page."
 msgid "It is printing"
 msgstr "It is printing"
 
+#: src/features/production/PlateDetail.tsx
+msgid "It leaves the list, its files go and it cannot print again. Print history keeps it. Copies on printers stay. This cannot be undone."
+msgstr "It leaves the list, its files go and it cannot print again. Print history keeps it. Copies on printers stay. This cannot be undone."
+
 #: src/features/queues/PauseDialog.tsx
 msgid "It lifts by itself then."
 msgstr "It lifts by itself then."
@@ -10885,9 +10898,17 @@ msgstr "Maintenance settings"
 msgid "Make a new version by itself when a re-sliced file matches its plate"
 msgstr "Make a new version by itself when a re-sliced file matches its plate"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Make current"
+msgstr "Make current"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Make it version {next} of that plate"
 msgstr "Make it version {next} of that plate"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Make version {number} current?"
+msgstr "Make version {number} current?"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -11798,6 +11819,10 @@ msgstr "new plate"
 #: src/features/files/describe.tsx
 msgid "new plate: {name}"
 msgstr "new plate: {name}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "New prints of this plate, sends to printers and re-slices use version {number}. Queued and running work keeps its own version."
+msgstr "New prints of this plate, sends to printers and re-slices use version {number}. Queued and running work keeps its own version."
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -15565,6 +15590,10 @@ msgid "Queue paused"
 msgstr "Queue paused"
 
 #: src/app/api.ts
+msgid "Queue rows print this plate, and that version makes other parts than they count. Change or finish those rows first."
+msgstr "Queue rows print this plate, and that version makes other parts than they count. Change or finish those rows first."
+
+#: src/app/api.ts
 msgid "Queue rows print this plate. Say what they do, then archive it."
 msgstr "Queue rows print this plate. Say what they do, then archive it."
 
@@ -19037,10 +19066,6 @@ msgstr "the file was linked or discarded"
 msgid "The file was not copied."
 msgstr "The file was not copied."
 
-#: src/features/production/PlateDetail.tsx
-msgid "The file was not deleted."
-msgstr "The file was not deleted."
-
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not moved."
 msgstr "The file was not moved."
@@ -19379,10 +19404,6 @@ msgstr "The newest measurement: the highest point minus the lowest"
 msgid "The newest version has no file for printers."
 msgstr "The newest version has no file for printers."
 
-#: src/app/api.ts
-msgid "The newest version keeps its file."
-msgstr "The newest version keeps its file."
-
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "The next print ends at <0>{clock}</0>."
@@ -19651,6 +19672,10 @@ msgstr "The plate was not put into the queue."
 #: src/features/production/PlateDetail.tsx
 msgid "The plate was not saved."
 msgstr "The plate was not saved."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The plate will have no version to print."
+msgstr "The plate will have no version to print."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the plate’s filament profile is not on the printer’s list"
@@ -20857,8 +20882,12 @@ msgid "The version and its gcode stay. The project file goes once no other versi
 msgstr "The version and its gcode stay. The project file goes once no other version uses it. This cannot be undone."
 
 #: src/features/production/PlateDetail.tsx
-msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
-msgstr "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
+msgid "The version was not deleted."
+msgstr "The version was not deleted."
+
+#: src/features/production/PlateDetail.tsx
+msgid "The version was not made current."
+msgstr "The version was not made current."
 
 #: src/app/api.ts
 msgid "The version yields no part."
@@ -21440,6 +21469,10 @@ msgstr "This version has no file for printers."
 #: src/features/printing/refusals.ts
 msgid "This version has no file to print."
 msgstr "This version has no file to print."
+
+#: src/app/api.ts
+msgid "This version has no file, print time or bed temperature, so it cannot print."
+msgstr "This version has no file, print time or bed temperature, so it cannot print."
 
 #: src/features/printing/refusals.ts
 msgid "This version has no file, print time or bed temperature."
@@ -22274,7 +22307,6 @@ msgid "version {0}"
 msgstr "version {0}"
 
 #. placeholder {0}: entry.number
-#. placeholder {0}: newest.number
 #. placeholder {0}: version.number
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/production/PlateDetail.tsx
@@ -22301,6 +22333,10 @@ msgstr "Version {late}"
 #: src/features/production/VersionSettings.tsx
 msgid "Version {late}:"
 msgstr "Version {late}:"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Version {nextNumber} becomes current."
+msgstr "Version {nextNumber} becomes current."
 
 #: src/features/files/VersionFiles.tsx
 msgid "Version {number}"

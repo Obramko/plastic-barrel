@@ -59,8 +59,35 @@ pick a product that exists.
 x1".
 
 With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md), you link the file in OrcaSlicer as you send it:
-a plate you picked there gets the new version at once when the objects and slots match its newest version
-and **New version right away** is ticked, as it is by default.
+a plate you picked there gets the new version at once when the objects and slots match its current
+version and **New version right away** is ticked, as it is by default.
+
+### Versions of a plate
+
+The plate page lists the plate's versions, newest first. New prints, sends to printers and the check
+of a re-slice use the **current** version. That is the newest version that can print, unless a person
+picked another one. A version can print when it has its file, a print time and a bed temperature.
+Queued and running prints keep the version they started with.
+
+Say version 3 of "Wand handles x4" prints worse than version 2. Open **⋯** on the row of version 2 and
+pick **Make current**. After you confirm, version 2 carries the **current** chip and new prints use it.
+The next version that can print becomes current by itself.
+
+**Delete version** in the same menu removes a version for good. Its files go and it cannot print again.
+Print history keeps it under its number, and the next version never takes that number. Copies already
+on printers stay. When you delete the current version, the newest other one that can print becomes
+current. The dialog says which.
+
+The manager refuses when:
+
+- the version is the plate's only one: archive the plate instead;
+- a print uses the version;
+- queue rows print the plate and the version that would become current makes other parts than they
+  count.
+
+Both actions need the `files.confirm` permission.
+
+![The versions of Wand handles x4 with the menu of version 2 open: Make current and Delete version](../../screenshots/en/plate-versions-menu.png)
 
 ## Start a print
 

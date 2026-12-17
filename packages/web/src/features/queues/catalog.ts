@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
+import { currentVersion } from '../production/currentVersion.ts';
 import {
   namedColoursQuery,
   type Order,
@@ -26,13 +27,9 @@ export interface PlateFacts {
   thumbnailUrl: string | null;
 }
 
-/** The newest version that can print: it has its file, a print time and a bed temperature. */
+/** The version new prints use: the current one, which can print, or none. */
 export function printableVersion(plate: Plate): Plate['versions'][number] | null {
-  return (
-    [...plate.versions]
-      .filter((v) => v.hasFile && v.durationS !== null && v.bedTempC !== null)
-      .sort((a, b) => b.number - a.number)[0] ?? null
-  );
+  return currentVersion(plate);
 }
 
 /** What the queue screens name rows by: plates, parts and orders. */

@@ -1,6 +1,7 @@
 import {
   type Clock,
   callSafely,
+  currentVersion,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -15,12 +16,14 @@ import type {
   FileStore,
   PlateFileRepository,
   PlateRepository,
+  PlateWithVersions,
   PrinterModelRepository,
   PrinterRepository,
   PrintRunRepository,
   SendableTarget,
   SettingsRepository,
   StoredDistribution,
+  StoredPlateVersion,
 } from '@plastic-barrel/db';
 import type { PrinterFileService } from './printer-files.ts';
 import { VersionFileDamagedError, VersionFileMissingError } from './printer-files.ts';
@@ -64,8 +67,8 @@ export interface DistributionTargetView {
 
 /** Which printers of a plate's profile hold which version, and what goes out now (M2b spec 3.3). */
 export interface PrintersWithFiles {
-  /** The newest version, while it has a file for printers; null otherwise. */
-  newest: { versionId: string; number: number; sizeBytes: number } | null;
+  /** The current version, while it has a file for printers; null otherwise. */
+  current: { versionId: string; number: number; sizeBytes: number } | null;
   printers: Array<{
     id: string;
     name: string;
@@ -118,11 +121,19 @@ interface Sending {
   totalBytes: number;
 }
 
+/**
+ * The version that goes to printers: the plate's current one, else its newest while none can print
+ * yet (plate current version spec 4.4).
+ */
+function sendable(plate: PlateWithVersions): StoredPlateVersion | undefined {
+  return currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
+}
+
 const keyOf = (target: { distributionId: string; printerId: string }) =>
   `${target.distributionId}/${target.printerId}`;
 
 /**
- * Puts a plate's newest version on printers ahead of a start (M2b spec 3.3). What waits is stored; a
+ * Puts a plate's current version on printers ahead of a start (M2b spec 3.3). What waits is stored; a
  * printer that can take its file and a free turn set it going. At most `printerUploadConcurrency`
  * files are handed over at a time, so a start's upload finds no line of them in front of it.
  */
@@ -168,13 +179,13 @@ export class PrinterDistributions {
     await this.#settled;
   }
 
-  /** Sends the plate's newest version to the folders of these printers. Returns the distribution. */
+  /** Sends the plate's current version to the folders of these printers. Returns the distribution. */
   async distribute(input: {
     plateId: string;
     printerIds: string[];
     by: string | null;
   }): Promise<string> {
-    const { plate, version, sizeBytes } = await this.#newest(input.plateId);
+    const { plate, version, sizeBytes } = await this.#current(input.plateId);
     const folders = new Set<string>();
     const printed = await printedProfiles(this.#deps.models);
     for (const printerId of input.printerIds) {
@@ -213,7 +224,7 @@ export class PrinterDistributions {
     await this.#tellAll();
     await this.#changed(plateId);
     if (effectiveSettings(await settings.farm(), {}).filesAutoDistribute !== 'on') return;
-    const { plate, sizeBytes } = await this.#newest(plateId);
+    const { plate, sizeBytes } = await this.#current(plateId);
     const working = [];
     const printed = await printedProfiles(this.#deps.models);
     for (const printer of await printers.list()) {
@@ -223,6 +234,17 @@ export class PrinterDistributions {
       working.push(printer.id);
     }
     await this.distribute({ plateId, printerIds: working, by: null });
+  }
+
+  /** A version was deleted: what of it still waits or is on its way stops (spec 5.2). */
+  async versionDropped(versionId: string): Promise<void> {
+    const { distributions, clock, plates } = this.#deps;
+    const plateId = (await plates.version(versionId))?.plateId;
+    if (plateId === undefined) return;
+    const dropped = await distributions.dropVersion(versionId, clock.now());
+    for (const target of dropped) this.#sending.get(keyOf(target))?.controller.abort();
+    await this.#tellAll();
+    await this.#changed(plateId);
   }
 
   /** Stops what is unfinished, files on their way included; with `printerId` only that folder. */
@@ -248,9 +270,10 @@ export class PrinterDistributions {
     const { distributions, clock } = this.#deps;
     const found = await distributions.get(id);
     if (found === null) return null;
-    // A start prints only the newest version, so an older one stays where it failed.
-    const newest = (await this.#deps.plates.get(found.plateId))?.versions.at(-1);
-    if (newest?.id !== found.versionId) return found;
+    // A start prints only the current version, so another one stays where it failed.
+    const plate = await this.#deps.plates.get(found.plateId);
+    const current = plate === null ? undefined : sendable(plate);
+    if (current?.id !== found.versionId) return found;
     const owner = printerId === null ? null : await this.#ownerOf(printerId);
     await distributions.retry(id, owner, clock.now());
     const after = await distributions.get(id);
@@ -262,7 +285,7 @@ export class PrinterDistributions {
           'retried',
           (notice) =>
             notice.upload?.plateId === found.plateId &&
-            notice.upload.versionNumber === newest.number,
+            notice.upload.versionNumber === current.number,
         )
         .catch((error: unknown) => this.#deps.onHookError(error, 'closeAbout'));
     }
@@ -284,7 +307,7 @@ export class PrinterDistributions {
     const { plates, printers, plateFiles, files, farm, distributions } = this.#deps;
     const plate = await plates.get(plateId);
     if (plate === null) return null;
-    const version = plate.versions.at(-1) ?? null;
+    const version = sendable(plate) ?? null;
     const { marked } = version === null ? { marked: null } : await plateFiles.files(version.id);
     const stored = marked === null ? null : await files.stat(marked);
     const numbers = new Map(plate.versions.map(({ id, number }) => [id, number]));
@@ -312,14 +335,14 @@ export class PrinterDistributions {
       });
     }
 
-    const current = version === null ? null : await distributions.current(version.id);
+    const unfinished = version === null ? null : await distributions.current(version.id);
     return {
-      newest:
+      current:
         version === null || stored === null
           ? null
           : { versionId: version.id, number: version.number, sizeBytes: stored.sizeBytes },
       printers: rows,
-      distribution: current === null ? null : await this.#view(current),
+      distribution: unfinished === null ? null : await this.#view(unfinished),
     };
   }
 
@@ -347,15 +370,15 @@ export class PrinterDistributions {
     };
   }
 
-  async #newest(plateId: string) {
+  async #current(plateId: string) {
     const plate = await this.#deps.plates.get(plateId);
     if (plate === null) throw new DistributeRefused('plate_not_found', 'No such plate');
-    const version = plate.versions.at(-1);
+    const version = sendable(plate);
     const { marked } =
       version === undefined ? { marked: null } : await this.#deps.plateFiles.files(version.id);
     const stored = marked === null ? null : await this.#deps.files.stat(marked);
     if (version === undefined || stored === null) {
-      throw new DistributeRefused('no_marked_file', 'The newest version has no file for printers');
+      throw new DistributeRefused('no_marked_file', 'The current version has no file for printers');
     }
     return { plate, version, sizeBytes: stored.sizeBytes };
   }

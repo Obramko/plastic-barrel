@@ -189,6 +189,7 @@ import { placeRoutes } from './routes/places.ts';
 import { plateFileRoutes } from './routes/plate-files.ts';
 import { PROJECT_MEDIA_TYPES, plateProjectRoutes } from './routes/plate-projects.ts';
 import { plateVersionSettingsRoutes } from './routes/plate-version-settings.ts';
+import { plateVersionRoutes } from './routes/plate-versions.ts';
 import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
@@ -1634,6 +1635,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   followRunProgress({ ...deps, onHookError });
   await distributions.start();
   distributionRoutes(app, { service: distributions });
+  plateVersionRoutes(app, {
+    ...deps,
+    versionDropped: (versionId) => distributions.versionDropped(versionId),
+  });
   deps.onDistributions?.(distributions, printerFileService);
   app.addHook('onClose', async () => {
     await serviceFiles.stop();

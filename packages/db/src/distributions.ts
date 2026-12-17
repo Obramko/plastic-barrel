@@ -312,6 +312,26 @@ export class DistributionRepository {
   }
 
   /**
+   * Gives up what is unfinished for this version, whose files are gone (plate current version spec
+   * 5.2). Returns the targets it gave up, for stopping what is on its way.
+   */
+  async dropVersion(
+    versionId: string,
+    at: Date,
+  ): Promise<Array<{ distributionId: string; printerId: string }>> {
+    const rows = await this.#db
+      .updateTable('distribution_targets')
+      .set({ state: 'dropped', retry_at: null, updated_at: at })
+      .where('state', 'in', UNFINISHED)
+      .where('distribution_id', 'in', (eb) =>
+        eb.selectFrom('distributions').select('id').where('version_id', '=', versionId),
+      )
+      .returning(['distribution_id', 'printer_id'])
+      .execute();
+    return rows.map((row) => ({ distributionId: row.distribution_id, printerId: row.printer_id }));
+  }
+
+  /**
    * Gives up what is unfinished for an older version of the plate; a start prints only the newest.
    * Returns the targets it gave up, for stopping what is on its way.
    */

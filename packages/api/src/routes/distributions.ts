@@ -41,10 +41,16 @@ const Target = Type.Object({
 });
 
 const Overview = Type.Object({
-  newest: Type.Union([
-    Type.Object({ versionId: Type.String(), number: Type.Integer(), sizeBytes: Type.Number() }),
-    Type.Null(),
-  ]),
+  current: Type.Union(
+    [
+      Type.Object({ versionId: Type.String(), number: Type.Integer(), sizeBytes: Type.Number() }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The version that goes to printers: the current one, else the newest while none can print; null without a file for printers.',
+    },
+  ),
   printers: Type.Array(
     Type.Object({
       id: Type.String(),
@@ -74,7 +80,7 @@ interface DistributionRouteDeps {
   service: PrinterDistributions;
 }
 
-/** Putting a plate's newest version on printers ahead of a start (M2b spec 3.3). */
+/** Putting a plate's current version on printers ahead of a start (M2b spec 3.3). */
 export function distributionRoutes(app: FastifyInstance, deps: DistributionRouteDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['plates'];
@@ -126,7 +132,7 @@ export function distributionRoutes(app: FastifyInstance, deps: DistributionRoute
       config: { permission: 'files.distribute' },
       schema: {
         tags,
-        summary: 'Send a plate’s newest version to printers',
+        summary: 'Send a plate’s current version to printers',
         description:
           'Each printer gets the file now, after its print or when it is back online. A folder several printers share gets it once. Refused with `no_space` for a printer short of space, `wrong_profile` and `no_marked_file`.',
         params: IdParams,

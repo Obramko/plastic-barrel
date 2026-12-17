@@ -59,6 +59,8 @@ export interface Plate {
   printerProfileId: string;
   requiredTags: string[];
   archived: boolean;
+  /** The version a person marked as current; null while the newest printable version is. */
+  chosenVersionId: string | null;
   /**
    * A service plate, such as a bed-cleaning print, yields no parts and the scheduler never picks it
    * (plain printing 9.1). Fixed when the plate is made.
@@ -139,10 +141,39 @@ export function validateVersion(
 }
 
 /** The newest version that can print: it has its file, a print time and a bed temperature. */
-export function printableVersion(versions: PlateVersion[]): PlateVersion | null {
+export function printableVersion<V extends PlateVersion>(versions: V[]): V | null {
   return (
     versions
       .filter((v) => v.hasFile && v.durationS !== null && v.bedTempC !== null)
       .sort((a, b) => b.number - a.number)[0] ?? null
   );
+}
+
+/**
+ * The version new work prints (plate current version spec 4.1): the one a person chose while it is
+ * among `versions` and printable, else the newest printable one; null when none can print.
+ */
+export function currentVersion<V extends PlateVersion>(
+  plate: Pick<Plate, 'chosenVersionId'>,
+  versions: V[],
+): V | null {
+  const printable = versions.filter(
+    (v) => v.hasFile && v.durationS !== null && v.bedTempC !== null,
+  );
+  const chosen = printable.find((v) => v.id === plate.chosenVersionId);
+  return chosen ?? printableVersion(printable);
+}
+
+/** Whether two versions yield the same parts, whatever the counts (a queue row's rule). */
+export function sameParts(
+  a: Pick<PlateVersion, 'yields'>,
+  b: Pick<PlateVersion, 'yields'>,
+): boolean {
+  const parts = (version: Pick<PlateVersion, 'yields'>) =>
+    Object.entries(version.yields)
+      .filter(([, count]) => count > 0)
+      .map(([partId]) => partId)
+      .sort()
+      .join(',');
+  return parts(a) === parts(b);
 }

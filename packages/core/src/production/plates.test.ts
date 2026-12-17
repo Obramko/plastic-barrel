@@ -3,8 +3,10 @@ import type { Part } from './model.ts';
 import {
   autoRoleMap,
   copyRoleMap,
+  currentVersion,
   type PlateVersion,
   printableVersion,
+  sameParts,
   unmappedRoles,
   validateVersion,
   versionPrintS,
@@ -167,6 +169,41 @@ describe('printableVersion', () => {
     const newer = version({ id: 'v2', number: 2 });
     const unsliced = version({ id: 'v3', number: 3, hasFile: false });
     expect(printableVersion([newer, unsliced, older])?.id).toBe('v2');
+  });
+});
+
+describe('currentVersion', () => {
+  const v = (n: number, overrides: Partial<PlateVersion> = {}) =>
+    version({ id: `v${n}`, number: n, ...overrides });
+  const all = [v(1), v(2), v(3), v(4)];
+
+  it('takes the version a person chose', () => {
+    expect(currentVersion({ chosenVersionId: 'v3' }, all)?.id).toBe('v3');
+  });
+
+  it('takes the newest printable version when nobody chose one', () => {
+    expect(currentVersion({ chosenVersionId: null }, all)?.id).toBe('v4');
+  });
+
+  it('falls back when the chosen version is not among the versions', () => {
+    expect(currentVersion({ chosenVersionId: 'v9' }, all)?.id).toBe('v4');
+  });
+
+  it('falls back when the chosen version cannot print', () => {
+    const versions = [v(1), v(2), v(3, { hasFile: false })];
+    expect(currentVersion({ chosenVersionId: 'v3' }, versions)?.id).toBe('v2');
+  });
+
+  it('is null when nothing can print', () => {
+    expect(currentVersion({ chosenVersionId: null }, [v(1, { hasFile: false })])).toBeNull();
+  });
+});
+
+describe('sameParts', () => {
+  it('compares which parts are yielded, not how many', () => {
+    expect(sameParts({ yields: { handle: 4 } }, { yields: { handle: 2 } })).toBe(true);
+    expect(sameParts({ yields: { handle: 4 } }, { yields: { handle: 4, clip: 2 } })).toBe(false);
+    expect(sameParts({ yields: { handle: 4, clip: 0 } }, { yields: { handle: 1 } })).toBe(true);
   });
 });
 

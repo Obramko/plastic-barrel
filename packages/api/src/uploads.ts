@@ -6,6 +6,7 @@ import {
   type Clock,
   callSafely,
   createGcodeReader,
+  currentVersion,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -335,7 +336,11 @@ export class UploadService {
         : { kind: 'waiting', upload: waiting };
     }
 
-    const newestVersion = plate?.versions.at(-1) ?? null;
+    // A re-slice is compared with the current version, else the newest (plate current version 4.4).
+    const newestVersion =
+      plate === null
+        ? null
+        : (currentVersion(plate, plate.versions) ?? plate.versions.at(-1) ?? null);
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
     const proposal = {
       profileId,

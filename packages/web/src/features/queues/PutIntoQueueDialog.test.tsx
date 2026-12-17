@@ -35,6 +35,7 @@ const PLATE = {
   service: false,
   archived: false,
   lastPrintedAt: null,
+  currentVersionId: `${X10}-v1`,
   versions: [
     {
       id: `${X10}-v1`,

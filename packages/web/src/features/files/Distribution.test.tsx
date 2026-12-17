@@ -84,7 +84,7 @@ const row = (
 });
 
 const OVERVIEW = {
-  newest: { versionId: VERSION, number: 3, sizeBytes: 12_400_000 },
+  current: { versionId: VERSION, number: 3, sizeBytes: 12_400_000 },
   printers: [
     row(GINGER, 'Ginger'),
     row(LUNA, 'Luna', { holds: [3, 2] }),
@@ -152,6 +152,7 @@ function serve(
       requiredTags: [],
       archived: false,
       versions: [version],
+      currentVersionId: version.id,
     };
     if (path === '/api/plates') return { status: 200, body: [plate] };
     if (path === `/api/plates/${PLATE}`) return { status: 200, body: plate };

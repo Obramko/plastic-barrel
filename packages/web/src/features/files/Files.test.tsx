@@ -119,7 +119,8 @@ const candidates = {
       name: 'Wand handles x4',
       printerProfileId: CAT_TOWER.id,
       requiredTags: [],
-      newest: { number: 3, objects: handles(4).map((o) => ({ name: o.name, partId: HANDLE })) },
+      current: { number: 3, objects: handles(4).map((o) => ({ name: o.name, partId: HANDLE })) },
+      nextNumber: 4,
     },
   ],
   parts: [{ id: HANDLE, name: 'Wand handle' }],
@@ -134,6 +135,7 @@ const wandPlate = {
   printerProfileId: CAT_TOWER.id,
   requiredTags: [],
   archived: false,
+  currentVersionId: '00000000-0000-4000-8000-0000000f0003',
   versions: [3].map((number) => ({
     id: '00000000-0000-4000-8000-0000000f0003',
     number,

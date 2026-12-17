@@ -25,6 +25,7 @@ function plate(id: string, name: string, partId: string, count: number) {
     service: false,
     archived: false,
     lastPrintedAt: null,
+    currentVersionId: `${id}-v1`,
     versions: [
       {
         id: `${id}-v1`,

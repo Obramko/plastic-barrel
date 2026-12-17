@@ -39,7 +39,7 @@ import {
   type Receiving,
   useReceiving,
 } from './distribution.ts';
-import { NewestVersionCard, useSize } from './VersionFiles.tsx';
+import { CurrentVersionCard, useSize } from './VersionFiles.tsx';
 
 /** How many printers the list shows before it folds. */
 const FOLD_AT = 8;
@@ -78,7 +78,7 @@ function useProblemText(): (problem: string | null) => string {
   };
 }
 
-/** The cell of the newest version: where the file is on its way to this printer, or that it is there. */
+/** The cell of the current version: where the file is on its way to this printer, or that it is there. */
 function VersionCell({
   printer,
   view,
@@ -324,16 +324,19 @@ function Strip({
 }
 
 /**
- * The newest version's card and, under it, which printers of the profile hold which version (screen
+ * The current version's card and, under it, which printers of the profile hold which version (screen
  * M15): the list, what is on its way and "Distribute to printers…". The list stays for a person who
  * may not send.
  */
 export function PlateOnPrinters({
   plate,
-  newest,
+  version,
+  isCurrent,
 }: {
   plate: { id: string; name: string };
-  newest: { id: string; number: number };
+  /** The current version, else the newest when none can print. */
+  version: { id: string; number: number };
+  isCurrent: boolean;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -351,7 +354,7 @@ export function PlateOnPrinters({
 
   const printers = overview?.printers ?? [];
   const total = printers.length;
-  const versionId = overview?.newest?.versionId;
+  const versionId = overview?.current?.versionId;
   const distribution = overview?.distribution ?? null;
   const targets = distribution?.targets ?? [];
   const targetOf = (printer: PrinterWithFiles) =>
@@ -392,7 +395,7 @@ export function PlateOnPrinters({
             }),
           });
   const action =
-    canDistribute && overview?.newest != null && total > 0 && !everywhere ? (
+    canDistribute && overview?.current != null && total > 0 && !everywhere ? (
       <Button variant="brass" onPress={() => setChoosing(true)}>
         <Upload size={16} aria-hidden="true" />
         <Trans>Distribute to printers…</Trans>
@@ -401,7 +404,13 @@ export function PlateOnPrinters({
 
   return (
     <>
-      <NewestVersionCard plateName={plate.name} version={newest} isOn={isOn} action={action} />
+      <CurrentVersionCard
+        plateName={plate.name}
+        version={version}
+        isCurrent={isCurrent}
+        isOn={isOn}
+        action={action}
+      />
       <section id="on-printers" aria-labelledby={headingId} className="flex flex-col gap-3">
         <h2 id={headingId} className="m-0 font-semibold text-label">
           <Trans>On printers</Trans>
@@ -409,7 +418,7 @@ export function PlateOnPrinters({
         {distribution !== null && (
           <Strip
             distribution={distribution}
-            number={newest.number}
+            number={version.number}
             canDistribute={canDistribute}
             nameOf={(id) => printers.find((printer) => printer.folderOwnerId === id)?.name ?? ''}
           />
@@ -431,7 +440,7 @@ export function PlateOnPrinters({
                 <th className={TH}>
                   <Trans>Now</Trans>
                 </th>
-                <th className={TH}>{t`Version ${newest.number}`}</th>
+                <th className={TH}>{t`Version ${version.number}`}</th>
                 <th className={TH}>
                   <Trans>Older versions</Trans>
                 </th>
@@ -475,7 +484,7 @@ export function PlateOnPrinters({
                         versionId={versionId}
                         target={target}
                         receiving={going[0]}
-                        sizeBytes={overview?.newest?.sizeBytes ?? 0}
+                        sizeBytes={overview?.current?.sizeBytes ?? 0}
                         now={now}
                       />
                     </td>

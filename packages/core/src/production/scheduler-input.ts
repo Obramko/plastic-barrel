@@ -8,7 +8,7 @@ import type {
 import { type ColourWorld, resolveRule } from './colour-rules.ts';
 import type { BomLine, Order, Part } from './model.ts';
 import { orderDemand } from './order-needs.ts';
-import { type Plate, type PlateVersion, printableVersion, unmappedRoles } from './plates.ts';
+import { currentVersion, type Plate, type PlateVersion, unmappedRoles } from './plates.ts';
 import type { SpoolmanFilament } from './spoolman.ts';
 
 /** What the catalog holds for the scheduler at one moment (M2a spec section 7). */
@@ -36,7 +36,7 @@ function plateFor(
 ): SchedulerPlate | null {
   // A service plate yields no part, so no order needs it, and only a person starts it (9.4).
   if (plate.archived || plate.service) return null;
-  const version = printableVersion(versions);
+  const version = currentVersion(plate, versions);
   if (version === null || version.durationS === null || version.bedTempC === null) return null;
   // A part that gained a colour after the version was made leaves it without a slot (R19).
   if (unmappedRoles(version, parts).length > 0) return null;

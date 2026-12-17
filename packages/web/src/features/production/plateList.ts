@@ -1,3 +1,4 @@
+import { shownVersion } from './currentVersion.ts';
 import type { FilamentProfile, Order, Plate } from './queries.ts';
 
 export type PlateSortKey = 'name' | 'printed' | 'time';
@@ -31,10 +32,10 @@ export interface ListedPlate {
   materials: string[];
 }
 
-/** The time the farm counts with for the plate's newest version: its finished prints, else the slicer's. */
+/** The time the farm counts with for the plate's current version: its finished prints, else the slicer's. */
 export function printSeconds(plate: Plate): number | null {
-  const newest = plate.versions.at(-1);
-  return newest?.historyS ?? newest?.durationS ?? null;
+  const shown = shownVersion(plate);
+  return shown?.historyS ?? shown?.durationS ?? null;
 }
 
 /** The newest version's picture, else the newest earlier one that has one. */
@@ -42,9 +43,9 @@ export function plateThumbnail(plate: Plate): string | null {
   return plate.versions.findLast((version) => version.thumbnailUrl != null)?.thumbnailUrl ?? null;
 }
 
-/** The materials the newest version's slots take, by name. */
+/** The materials the current version's slots take, by name. */
 export function materialsOf(plate: Plate, profiles: readonly FilamentProfile[]): string[] {
-  const ids = new Set(plate.versions.at(-1)?.slots.map((slot) => slot.filamentProfileId) ?? []);
+  const ids = new Set(shownVersion(plate)?.slots.map((slot) => slot.filamentProfileId) ?? []);
   const materials = profiles
     .filter((profile) => ids.has(profile.id))
     .map((profile) => profile.material);
@@ -86,7 +87,7 @@ export function selectPlates(
     .map(
       (plate): ListedPlate => ({
         plate,
-        newest: plate.versions.at(-1),
+        newest: shownVersion(plate),
         thumbnailUrl: plateThumbnail(plate),
         printS: printSeconds(plate),
         materials: materialsOf(plate, context.filamentProfiles),
