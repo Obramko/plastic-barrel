@@ -1247,8 +1247,8 @@ export const shots: readonly Shot[] = [
   },
   {
     name: 'help-dialog',
-    route: '/',
-    viewport: 'desktop',
+    route: '/more',
+    viewport: 'phone',
     as: 'operator',
     crop: '[role="dialog"]',
     setUp: answeringModel,
