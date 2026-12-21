@@ -21485,6 +21485,10 @@ msgstr "Ці не імпортовано:"
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
 
+#: src/features/access/UsersPanel.tsx
+msgid "They sign in with this name. Their history, shifts and chats stay theirs."
+msgstr "З цим іменем людина входить у систему. Її історія, зміни й чати лишаються при ній."
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."

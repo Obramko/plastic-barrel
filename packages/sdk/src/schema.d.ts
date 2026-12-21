@@ -828,6 +828,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        username?: string;
                         password?: string;
                         roles?: string[];
                     };

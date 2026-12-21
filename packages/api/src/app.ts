@@ -155,6 +155,7 @@ import {
   shiftResolver,
 } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
+import { nameOfUser } from './redact.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
 import { aiConnectionRoutes, colourAi, servingColourAi } from './routes/ai-connections.ts';
@@ -1108,7 +1109,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });
-  userRoutes(app, { ...deps, accountChanges });
+  userRoutes(app, {
+    ...deps,
+    accountChanges,
+    renamed: async ({ id, username }) => {
+      logBook.rememberName(nameOfUser({ id, username }));
+      // Presence is kept in memory with names.
+      for (const location of deps.farm.locations()) {
+        await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
+      }
+    },
+  });
   kioskRoutes(app, {
     kiosks: deps.kiosks,
     accounts: deps.accounts,
