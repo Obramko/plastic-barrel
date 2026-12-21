@@ -54,7 +54,7 @@
 ### Task 2: Notification kinds, closings, audience
 
 **Files:**
-- Modify: `packages/core/src/hooks.ts` (kinds with doc comments), `packages/core/src/notification-closing.ts` (`CLOSE_REASONS` + `CLOSING_KINDS`), `packages/core/src/notification-route.ts` (`LOG_KINDS`), `packages/core/src/farm.ts` (`NotificationAudiences.settingsManagers`, `openFarmNotifications`, `settleRemoved` exclusion, `announce` accepts `about.name`), `packages/api/src/recipients.ts`, `packages/api/src/schemas.ts` (reason/detail descriptions)
+- Modify: `packages/core/src/hooks.ts` (kinds with doc comments), `packages/core/src/notification-closing.ts` (`CLOSE_REASONS` + `CLOSING_KINDS`), `packages/core/src/notification-route.ts` (`LOG_KINDS`), `packages/core/src/farm.ts` (`openFarmNotifications`, `settleRemoved` exclusion, `announce` accepts `about.name`), `packages/api/src/recipients.ts` (`settingsManagers`), `packages/api/src/schemas.ts` (reason/detail descriptions), `packages/channel-kit/src/messages.ts` (a line and the closings, which every kind needs)
 - Test: `packages/core/src/notification-route.test.ts`, `packages/core/src/farm.test.ts`, `packages/api/src/recipients.test.ts` if present
 
 **Interfaces:**
@@ -63,7 +63,7 @@
   - close reasons `'reminded_again' | 'key_replaced' | 'key_works' | 'key_rejected' | 'connection_removed'`
   - `farm.openFarmNotifications(kind: NotificationKind): FarmNotification[]` (open, `printerId` null)
   - `farm.announce(kind, reason, audience, { name?: string, detail? })`: `name` sets `printerName` for a farm notification that names its own subject
-  - `NotificationAudiences.settingsManagers: () => Promise<string[]>`
+  - `settingsManagers(deps: { accounts }): Promise<string[]>` in `packages/api/src/recipients.ts`
 
 - [ ] **Step 1: Failing tests**: `routeOf('ai_key_expiring', 'c1', {printing:false}).shelf === 'log'` and the same for `ai_key_rejected`; in `farm.test.ts`: an announced `ai_key_rejected` with `name: 'Haiku (Anthropic)'` is stored with that `printerName` and `printerId` null, shows in `openFarmNotifications('ai_key_rejected')`, survives `settleRemoved()`, and `closeAbout('ai_key_rejected', null, 'key_works', n => n.reason === 'c1')` closes it.
 - [ ] **Step 2: Run** those files: FAIL.
@@ -108,7 +108,7 @@
 
 - [ ] **Step 1: Failing tests** (fake farm, fake clock, fake probe): month reminder raised once over two passes; week renews it (`reminded_again`) even with a fresh `AiKeyWatch` (restart); a past date raises one; a keyless or dateless connection raises nothing; a picked connection is probed once in 24 h, an unpicked one never; a 401-like failure (`key_rejected`) calls `markRejected` and raises `ai_key_rejected` once with `detail` `'<day of first failure> colour_suggestions'` and closes an open expiring one (`key_rejected`); `unreachable` changes nothing; a later success closes it (`key_works`); `keyChanged` closes both (`key_replaced`); `removed` closes both (`connection_removed`); recipients are `people()`, `toGroupChats` and `toPrivateChats` false. Route test: PATCH with a key and `keyValidUntil: '2027-03-21'` answers it back; GET never carries the key.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/api/src/ai-key-watch.test.ts packages/api/src/routes/ai-connections.test.ts`: FAIL.
-- [ ] **Step 3: Implement**; wire in `app.ts` next to `startNowRepeats`, hourly (`checkMs` 3 600 000), `probe` = `checkConnection` with the route's time limit, `people` = `notificationAudiences(...).settingsManagers`.
+- [ ] **Step 3: Implement**; wire in `app.ts` next to `startNowRepeats`, hourly (`checkMs` 3 600 000), `probe` = `checkConnection` with the route's time limit, `people` = `settingsManagers(deps)`.
 - [ ] **Step 4: Run** the tests, `pnpm api:generate`, api typecheck: PASS.
 - [ ] **Step 5: Commit** `feat(api): remind of AI keys and check them daily`.
 

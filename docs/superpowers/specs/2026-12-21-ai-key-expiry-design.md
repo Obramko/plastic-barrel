@@ -115,8 +115,9 @@ says what was affected after the connection changed.
 Only the people with `settings.manage`, and only in the app: **[owner]**
 
 - the route puts both kinds on the `log` shelf (`LOG_KINDS`), so no chat sends them, private or group;
-- `recipientIds` are the people with `settings.manage`, read through a new audience
-  `NotificationAudiences.settingsManagers`, as `managers` names the people of `printers.manage`.
+- `recipientIds` are the people with `settings.manage` and `notifications.view`, read by
+  `settingsManagers` in the server's `recipients.ts`, as `managers` names the people of
+  `printers.manage`.
 
 ### What they say
 

@@ -567,7 +567,7 @@ describe('closedSuffix', () => {
       ['✓ key replaced', '✓ ключ замінено'],
       ['✓ key works', '✓ ключ працює'],
       ['✓ key rejected', '✓ ключ відхилено'],
-      ['✓ connection removed', '✓ з’єднання видалено'],
+      ['✓ connection removed', '✓ з’єднання вилучено'],
     ]);
   });
 

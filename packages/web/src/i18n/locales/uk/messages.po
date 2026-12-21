@@ -19098,7 +19098,7 @@ msgstr "З’єднання збереже модель і все, що його
 
 #: src/features/notifications/kinds.tsx
 msgid "the connection was removed"
-msgstr "з’єднання видалено"
+msgstr "з’єднання вилучено"
 
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."

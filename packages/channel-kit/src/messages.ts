@@ -1557,7 +1557,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     key_replaced: 'ключ замінено',
     key_works: 'ключ працює',
     key_rejected: 'ключ відхилено',
-    connection_removed: 'з’єднання видалено',
+    connection_removed: 'з’єднання вилучено',
   },
 };
 
