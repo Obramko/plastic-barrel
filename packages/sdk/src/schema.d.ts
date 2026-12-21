@@ -16549,8 +16549,10 @@ export interface paths {
                                 state: "not_used" | "answered" | "failed";
                                 /** @description The name of the AI connection that was asked. */
                                 connection: string | null;
-                                /** @description Why the AI did not answer. */
+                                /** @description Why the AI did not answer: `timeout`, `rate_limited`, `refused`, `unreachable` or `bad_answer`. */
                                 reason: string | null;
+                                /** @description The name of the AI connection that serves colour suggestions, asked or not; null while the use is not used. A client that asked without the AI shows from it that an AI answer may follow. */
+                                serving: string | null;
                             };
                         };
                     };

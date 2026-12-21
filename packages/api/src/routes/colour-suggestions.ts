@@ -80,7 +80,14 @@ const SuggestionsBody = Type.Object({
     connection: Type.Union([Type.String(), Type.Null()], {
       description: 'The name of the AI connection that was asked.',
     }),
-    reason: Type.Union([Type.String(), Type.Null()], { description: 'Why the AI did not answer.' }),
+    reason: Type.Union([Type.String(), Type.Null()], {
+      description:
+        'Why the AI did not answer: `timeout`, `rate_limited`, `refused`, `unreachable` or `bad_answer`.',
+    }),
+    serving: Type.Union([Type.String(), Type.Null()], {
+      description:
+        'The name of the AI connection that serves colour suggestions, asked or not; null while the use is not used. A client that asked without the AI shows from it that an AI answer may follow.',
+    }),
   }),
 });
 
@@ -111,7 +118,13 @@ function signalOut(signal: SuggestionSignal) {
  */
 export function colourSuggestionRoutes(
   app: FastifyInstance,
-  deps: { colours: ColourRepository; spoolman: SpoolmanDirectory; askAi?: AskColourAi },
+  deps: {
+    colours: ColourRepository;
+    spoolman: SpoolmanDirectory;
+    askAi?: AskColourAi;
+    /** The name of the connection that serves colour suggestions, or null. */
+    servingAi?: () => Promise<string | null>;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['filaments'];
@@ -168,6 +181,7 @@ export function colourSuggestionRoutes(
           state: outcome.state,
           connection: outcome.state === 'not_used' ? null : outcome.connection,
           reason: outcome.state === 'failed' ? outcome.reason : null,
+          serving: deps.servingAi === undefined ? null : await deps.servingAi(),
         },
       };
     },

@@ -150,7 +150,7 @@ import { holdAudience, notificationAudiences, shiftResolver } from './recipients
 import { Reconciler } from './reconciler.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
-import { aiConnectionRoutes, colourAi } from './routes/ai-connections.ts';
+import { aiConnectionRoutes, colourAi, servingColourAi } from './routes/ai-connections.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -1209,7 +1209,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock: deps.clock,
   };
   aiConnectionRoutes(app, ai);
-  colourSuggestionRoutes(app, { colours: deps.colours, spoolman, askAi: colourAi(ai) });
+  colourSuggestionRoutes(app, {
+    colours: deps.colours,
+    spoolman,
+    askAi: colourAi(ai),
+    servingAi: servingColourAi(ai),
+  });
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,

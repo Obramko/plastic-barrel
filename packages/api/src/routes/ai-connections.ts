@@ -417,3 +417,8 @@ export function colourAi(deps: AiConnectionDeps): AskColourAi {
     }
   };
 }
+
+/** The name of the connection that serves colour suggestions; null while the use is not used. */
+export function servingColourAi(deps: AiConnectionDeps): () => Promise<string | null> {
+  return async () => (await deps.connections.connectionFor('colour_suggestions'))?.name ?? null;
+}

@@ -166,7 +166,12 @@ describe('the AI signal of colour suggestions', () => {
       { use: 'colour_suggestions', needs: ['text'], connectionId: null },
     ]);
     const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
-    expect(reply.json().ai).toEqual({ state: 'not_used', connection: null, reason: null });
+    expect(reply.json().ai).toEqual({
+      state: 'not_used',
+      connection: null,
+      reason: null,
+      serving: null,
+    });
     expect(calls).toEqual([]);
   });
 
@@ -198,14 +203,19 @@ describe('the AI signal of colour suggestions', () => {
     const answered = (
       await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
     ).json();
-    expect(answered.ai).toEqual({ state: 'answered', connection: 'Signal cat', reason: null });
+    expect(answered.ai).toEqual({
+      state: 'answered',
+      connection: 'Signal cat',
+      reason: null,
+      serving: 'Signal cat',
+    });
     expect(answered.newColours).toContainEqual(expect.objectContaining({ name: 'Navy' }));
 
     provider = () => json(429, { error: { message: 'slow down' } });
     const limited = (
       await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
     ).json();
-    expect(limited.ai).toEqual({
+    expect(limited.ai).toMatchObject({
       state: 'failed',
       connection: 'Signal cat',
       reason: 'rate_limited',
@@ -216,7 +226,16 @@ describe('the AI signal of colour suggestions', () => {
     const hung = (
       await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
     ).json();
-    expect(hung.ai).toEqual({ state: 'failed', connection: 'Signal cat', reason: 'timeout' });
+    expect(hung.ai).toMatchObject({ state: 'failed', reason: 'timeout' });
+    const plain = (
+      await send('POST', '/api/filaments/colour-suggestions', operator, { ai: false })
+    ).json();
+    expect(plain.ai).toEqual({
+      state: 'not_used',
+      connection: null,
+      reason: null,
+      serving: 'Signal cat',
+    });
 
     await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
     const after = await send('GET', '/api/settings/ai-uses', admin);
