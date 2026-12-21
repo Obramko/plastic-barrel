@@ -31,7 +31,7 @@ While auto starts are on, the strip at the top of every tab says **Auto starts: 
 A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Control**, the print
 icons with the **Emergency stop** octagon, and under **At the printer** whatever waits there: the
 check, the plate to clear, the filament. On a small screen the camera stays in sight on the left
-while you scroll the rest.
+while you scroll the rest. Tap the camera to see it full screen.
 
 ![Smudge on the kiosk: Back, the Mode switch, Control, the filament button and Emergency stop at the top, Needs a check with Checked, ready to run, then Last print, Filament and Recent events](../../screenshots/en/kiosk-printer.png)
 

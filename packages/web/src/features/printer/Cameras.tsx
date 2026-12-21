@@ -196,6 +196,7 @@ function Stage({
   bare = false,
   stageRef,
   onExit,
+  onEnter,
   children,
 }: {
   camera: Camera;
@@ -204,8 +205,11 @@ function Stage({
   bare?: boolean;
   stageRef?: RefObject<HTMLDivElement | null>;
   onExit: () => void;
+  /** Inline, a tap on the picture opens it full screen, as the Full screen button does. */
+  onEnter?: () => void;
   children: ReactNode;
 }) {
+  const tap = !full && onEnter !== undefined;
   const { box, ratio } = frame(camera);
   return (
     <div
@@ -219,8 +223,13 @@ function Stage({
       }
       style={full ? undefined : box}
     >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for a pointer; the Full screen button beside the picture is the way for a keyboard and a screen reader. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
       <div
-        className={full ? 'relative overflow-hidden' : 'absolute inset-0'}
+        className={
+          full ? 'relative overflow-hidden' : `absolute inset-0 ${tap ? 'cursor-zoom-in' : ''}`
+        }
+        onClick={tap ? onEnter : undefined}
         style={
           full
             ? { ...box, width: `min(100cqw, calc(100cqh * ${ratio}))`, maxHeight: '100cqh' }
@@ -471,6 +480,7 @@ export function CameraView({
         full={fullScreen.mode === 'browser'}
         stageRef={stage}
         onExit={fullScreen.leave}
+        {...(url === null ? {} : { onEnter: fullScreen.enter })}
       >
         {overlay ? null : picture}
       </Stage>
