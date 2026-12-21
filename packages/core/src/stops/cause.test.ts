@@ -39,6 +39,31 @@ describe('recogniseStop', () => {
   });
 
   it.each([
+    [
+      `{"code":"key90", "msg":"MCU 'mcu' shutdown: Timer too close", "values": []}`,
+      'host_too_slow',
+      "MCU 'mcu' shutdown: Timer too close",
+    ],
+    [
+      `{"code":"key22", "msg":"No trigger on z after full movement", "values": ["z"]}`,
+      'no_trigger',
+      'No trigger on z after full movement',
+    ],
+    [
+      `{"code":"key84", "msg":"Can not update MCU mcu config as it is shutdown\n${HINT}", "values": ["mcu"]}`,
+      'board_waiting',
+      'Can not update MCU mcu config as it is shutdown',
+    ],
+    [
+      String.raw`{"code": "key83", "msg": "mcu 'mcu': Unable to connect\nOnce the underlying issue is corrected"}`,
+      'board_unreachable',
+      "mcu 'mcu': Unable to connect",
+    ],
+  ])('looks inside %s', (message, cause, line) => {
+    expect(recogniseStop(message)).toMatchObject({ cause, line });
+  });
+
+  it.each([
     null,
     '',
     '  \n',

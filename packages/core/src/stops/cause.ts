@@ -33,7 +33,7 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, StopCause]> = [
   [/^Lost communication with MCU '([^']*)'/, 'board_lost'],
   [/^mcu '([^']*)': Unable to connect/, 'board_unreachable'],
   [/^Failed automated reset of MCU '([^']*)'/, 'board_unreachable'],
-  [/^Can not update MCU '([^']*)' config as it is shutdown/, 'board_waiting'],
+  [/^Can not update MCU '?([^']*?)'? config as it is shutdown/, 'board_waiting'],
   [/^Shutdown due to (?:webhooks request|M112 command)/, 'emergency_stop'],
   [/^Command request/, 'emergency_stop'],
   [/^Heater (\S+) not heating at expected rate/, 'heater_slow'],
@@ -47,15 +47,20 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, StopCause]> = [
   [/^Extrude below minimum temp/, 'cold_extrude'],
 ];
 
-/** Some firmware sends `{"code":"key1","msg":"…"}` with bare line breaks inside, which is no JSON. */
-const WRAPPED = /^\s*\{\s*"code"\s*:[^,]*,\s*"msg"\s*:\s*"([\s\S]*)"\s*\}\s*$/;
+/**
+ * Some firmware sends `{"code":"key1","msg":"…","values":[…]}`, the values left out now and then, with
+ * bare line breaks inside, which is no JSON, or escaped ones.
+ */
+const WRAPPED =
+  /^\s*\{\s*"code"\s*:[^,]*,\s*"msg"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"values"\s*:[\s\S]*)?\}\s*$/;
+const LINE_BREAK = /\n|\\n/;
 /** A board's own reason stands after this. */
 const BOARD = /^(?:Previous )?MCU '[^']*' shutdown: /;
 
 /** The stop a message of Klipper tells of; null for one the farm has no explanation for. */
 export function recogniseStop(message: string | null): RecognisedStop | null {
   if (message === null) return null;
-  const line = ((WRAPPED.exec(message)?.[1] ?? message).trim().split('\n')[0] ?? '').trim();
+  const line = ((WRAPPED.exec(message)?.[1] ?? message).trim().split(LINE_BREAK)[0] ?? '').trim();
   const said = line.replace(BOARD, '');
   for (const [pattern, cause] of PATTERNS) {
     const found = pattern.exec(said);

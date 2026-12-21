@@ -19,6 +19,18 @@ describe('stopText', () => {
     },
   );
 
+  it('has the printer switched off before anyone touches a wire', () => {
+    const wires = { en: /\b(?:cables?|wires?)\b/, uk: /кабел|др[оі]т/ };
+    const off = { en: /printer off|while it is off/i, uk: /вимкніть принтер|вимкненому принтері/i };
+    for (const language of LANGUAGES) {
+      for (const cause of STOP_CAUSES) {
+        for (const check of stopText(stop(cause), [], language).checks) {
+          if (wires[language].test(check)) expect(check).toMatch(off[language]);
+        }
+      }
+    }
+  });
+
   it('names what the message names', () => {
     const heater = (name: string, language: 'en' | 'uk' = 'en') =>
       stopText(

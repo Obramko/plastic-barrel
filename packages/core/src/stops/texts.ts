@@ -57,15 +57,15 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
       what: 'The printer lost contact with its control board.',
       checks: [
         'Check the power to the printer: the switch, the plug, the extension lead.',
-        'Check the cable to the control board, if it is a separate one.',
-        'Then restart the firmware.',
+        'Switch the printer off and check the cable to the control board, if it is a separate one.',
+        'Then switch it on and restart the firmware.',
       ],
     }),
     board_unreachable: () => ({
       what: 'The printer’s computer cannot reach the control board.',
       checks: [
         'Switch the printer off, wait half a minute and switch it on again.',
-        'Check the control board’s power and cable.',
+        'If that does not help, switch the printer off again and check the control board’s power and cable.',
       ],
     }),
     board_waiting: () => ({
@@ -83,7 +83,7 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     heater_slow: (subject) => ({
       what: `${HEATER.en(subject)} is not warming up as fast as it should.`,
       checks: [
-        'Let it cool down, then check the wires of the heater and of its temperature sensor.',
+        'Let it cool down, switch the printer off and unplug it, then check the wires of the heater and of its temperature sensor.',
         'Check that nothing cools it: a draught, a fan that blows at it, a missing silicone sock.',
         'Stay near the printer the next time it warms up.',
       ],
@@ -91,8 +91,8 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     sensor_out_of_range: () => ({
       what: 'A temperature sensor shows a value that cannot be right, so the printer switched its heaters off.',
       checks: [
-        'Check the wires and the plug of the nozzle’s and the bed’s temperature sensors.',
-        'If the wires are fine, the sensor may need to be replaced.',
+        'Switch the printer off and unplug it, then check the wires and the plugs of the nozzle’s and the bed’s temperature sensors.',
+        'If they are fine, the sensor may need to be replaced.',
       ],
     }),
     driver_silent: (subject) => ({
@@ -106,9 +106,9 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     driver_error: (subject) => ({
       what: `A motor driver${motor(subject)} reported a fault, such as overheating or a short circuit.`,
       checks: [
-        'With the printer off, check that the axis moves freely.',
-        'Check the motor’s cable and plug.',
-        'Check that the fan of the control board turns.',
+        'Switch the printer off and unplug it, then check that the axis moves freely.',
+        'With the printer off, check the motor’s cable and plug.',
+        'Switch it on and check that the fan of the control board turns.',
       ],
     }),
     host_too_slow: () => ({
@@ -116,14 +116,14 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
       checks: [
         'Restart the firmware. A single case may never come back.',
         'If it repeats, check the computer’s power supply and whether it overheats.',
-        'Check the cable to the control board, if it is a separate one.',
+        'With the printer off, check the cable to the control board, if it is a separate one.',
       ],
     }),
     no_trigger: (subject) => ({
       what: `The printer moved as far as it could, and ${SENSOR.en(subject)} did not react.`,
       checks: [
         'Check that nothing blocks the movement.',
-        `Check that ${SENSOR.en(subject)} is in place and its wire is plugged in.`,
+        `With the printer off, check that ${SENSOR.en(subject)} is in place and its wire is plugged in.`,
       ],
     }),
     probe_uneven: () => ({
@@ -153,15 +153,15 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
       what: 'Принтер втратив зв’язок зі своєю платою керування.',
       checks: [
         'Перевірте живлення принтера: вимикач, вилку, подовжувач.',
-        'Перевірте кабель до плати керування, якщо вона окрема.',
-        'Потім перезапустіть прошивку.',
+        'Вимкніть принтер і перевірте кабель до плати керування, якщо вона окрема.',
+        'Потім увімкніть його й перезапустіть прошивку.',
       ],
     }),
     board_unreachable: () => ({
       what: 'Комп’ютер принтера не може достукатися до плати керування.',
       checks: [
         'Вимкніть принтер, зачекайте пів хвилини й увімкніть знову.',
-        'Перевірте живлення й кабель плати керування.',
+        'Якщо не допомогло, знову вимкніть принтер і перевірте живлення й кабель плати керування.',
       ],
     }),
     board_waiting: () => ({
@@ -179,7 +179,7 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     heater_slow: (subject) => ({
       what: `${HEATER.uk(subject)} нагрівається повільніше, ніж ${/^extruder\d*$/.test(subject ?? '') ? 'мало' : 'мав'} би.`,
       checks: [
-        'Дайте охолонути, а тоді перевірте дроти нагрівача і його датчика температури.',
+        'Дайте охолонути, вимкніть принтер з розетки, а тоді перевірте дроти нагрівача і його датчика температури.',
         'Перевірте, чи ніщо його не охолоджує: протяг, вентилятор, що дме на нього, відсутній силіконовий чохол.',
         'Під час наступного нагріву побудьте біля принтера.',
       ],
@@ -187,8 +187,8 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     sensor_out_of_range: () => ({
       what: 'Датчик температури показує неможливе значення, тож принтер вимкнув нагрівачі.',
       checks: [
-        'Перевірте дроти й роз’єми датчиків температури сопла і столу.',
-        'Якщо дроти цілі, можливо, датчик треба замінити.',
+        'Вимкніть принтер з розетки й перевірте дроти та роз’єми датчиків температури сопла і столу.',
+        'Якщо вони цілі, можливо, датчик треба замінити.',
       ],
     }),
     driver_silent: (subject) => ({
@@ -202,9 +202,9 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
     driver_error: (subject) => ({
       what: `Драйвер мотора${motor(subject)} повідомив про несправність, наприклад перегрів чи коротке замикання.`,
       checks: [
-        'На вимкненому принтері перевірте, чи вісь рухається вільно.',
-        'Перевірте кабель і роз’єм мотора.',
-        'Перевірте, чи крутиться вентилятор плати керування.',
+        'Вимкніть принтер з розетки й перевірте, чи вісь рухається вільно.',
+        'На вимкненому принтері перевірте кабель і роз’єм мотора.',
+        'Увімкніть і перевірте, чи крутиться вентилятор плати керування.',
       ],
     }),
     host_too_slow: () => ({
@@ -212,14 +212,14 @@ const TEXTS: Record<Language, Record<StopCause, Told>> = {
       checks: [
         'Перезапустіть прошивку. Поодинокий випадок може й не повторитися.',
         'Якщо повторюється, перевірте блок живлення комп’ютера і чи він не перегрівається.',
-        'Перевірте кабель до плати керування, якщо вона окрема.',
+        'На вимкненому принтері перевірте кабель до плати керування, якщо вона окрема.',
       ],
     }),
     no_trigger: (subject) => ({
       what: `Принтер проїхав, скільки міг, а ${SENSOR.uk(subject)} не спрацював.`,
       checks: [
         'Перевірте, чи ніщо не заважає руху.',
-        `Перевірте, чи ${SENSOR.uk(subject)} на місці та чи під’єднаний його дріт.`,
+        `На вимкненому принтері перевірте, чи ${SENSOR.uk(subject)} на місці та чи під’єднаний його дріт.`,
       ],
     }),
     probe_uneven: () => ({

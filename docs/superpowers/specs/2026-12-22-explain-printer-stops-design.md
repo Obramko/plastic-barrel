@@ -71,7 +71,7 @@ The owner picked A, with a separate way to ask the AI anything. **[owner]**
 ### What the farm knows
 
 The farm compares the first lines of the message with the texts in Klipper's source. Some printers wrap the
-message as `{"code":"key1","msg":"…"}`; the farm looks inside. **[default]**
+message as `{"code":"key1","msg":"…","values":[…]}`; the farm looks inside. **[default]**
 
 | Cause | Klipper says | What happened | What to check |
 |---|---|---|---|
@@ -90,7 +90,8 @@ message as `{"code":"key1","msg":"…"}`; the farm looks inside. **[default]**
 | `cold_extrude` | Extrude below minimum temp | The file tried to push filament through a cold nozzle. | the temperatures in the slicer's start code |
 
 The exact texts, in both languages, are left to the builder. They say "check", give at most three checks,
-and name the heater or the axis when the message does.
+and name the heater or the axis when the message does. A check that touches a wire says to switch the
+printer off first.
 
 An unknown message has no cause. In part 1 it gets no button. An empty message has none either.
 
@@ -125,8 +126,8 @@ Tiger stopped at the same moment, so start with the power they share.
 
 What to check
 1. Power to the printer: the switch, the plug, the extension lead.
-2. The cable to the control board, if it has one.
-3. Then restart the firmware from the printer's menu.
+2. Switch the printer off and check the cable to the control board, if it is a separate one.
+3. Then switch it on and restart the firmware.
 
 Klipper's message
 Lost communication with MCU 'mcu'
