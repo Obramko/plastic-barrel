@@ -20,11 +20,12 @@ import { kioskCountQuery } from '../kiosk/queries.ts';
 import { BlockUserDialog } from './BlockUserDialog.tsx';
 import { useRoleLabel } from './labels.ts';
 import { type Role, USERS_KEY, type User, usersQuery } from './queries.ts';
+import { ResetLinkDialog } from './ResetLinkDialog.tsx';
 import { UserMenu } from './UserMenu.tsx';
 
 const MIN_PASSWORD = 8;
 
-type Target = { kind: 'add' } | { kind: 'edit' | 'delete' | 'block'; user: User };
+type Target = { kind: 'add' } | { kind: 'edit' | 'delete' | 'block' | 'reset'; user: User };
 
 function sameSet(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
@@ -383,6 +384,7 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
                       {user.id !== meId && (
                         <UserMenu
                           user={user}
+                          onResetLink={() => setTarget({ kind: 'reset', user })}
                           onBlock={() => setTarget({ kind: 'block', user })}
                           onUnblock={() => void unblockUser(user).then(setUnblockError)}
                           onDelete={() => setTarget({ kind: 'delete', user })}
@@ -407,6 +409,10 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
       >
         {form !== null && <UserForm target={form} roles={roles} onDone={() => setTarget(null)} />}
       </Modal>
+      <ResetLinkDialog
+        user={target?.kind === 'reset' ? target.user : null}
+        onClose={() => setTarget(null)}
+      />
       <BlockUserDialog
         user={target?.kind === 'block' ? target.user : null}
         onClose={() => setTarget(null)}

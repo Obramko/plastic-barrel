@@ -56,6 +56,7 @@ import {
   type OrderRepository,
   type OutsideSchedulerRepository,
   type PartRepository,
+  type PasswordResetRepository,
   type PauseRepository,
   type PlaceRepository,
   type PlateFileRepository,
@@ -196,6 +197,7 @@ import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
+import { passwordResetRoutes } from './routes/password-reset.ts';
 import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
@@ -368,6 +370,8 @@ export interface AppDeps {
   aiLimitMs?: number;
   /** Outside accounts, such as Google accounts, linked to users (Google spec 5). */
   identities: IdentityRepository;
+  /** One-time links that set a new password (accounts spec 4). */
+  passwordResets: PasswordResetRepository;
   /** The OpenID Connect issuer of sign-in with Google; Google itself unless a test fakes it. */
   googleIssuer?: OidcIssuer;
   /** Exchanges the Chat app's service account key for a token; Google itself unless a test fakes it. */
@@ -1112,6 +1116,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       issuer: deps.googleIssuer ?? { url: GOOGLE_ISSUER },
       clock: deps.clock,
     }),
+    clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
+    log: app.log,
+  });
+  passwordResetRoutes(app, {
+    ...deps,
+    settings,
+    accountChanges,
+    signInThrottle,
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });

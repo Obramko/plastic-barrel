@@ -113,10 +113,12 @@ to draw a preview.
 The page behind the link shows whose password it is and asks for the new one. Saving it:
 
 - ends all of the person's sessions, everywhere;
-- drops every other reset link of that person;
 - keeps API tokens, as changing a password does (main design 6.3a);
 - clears the sign-in lock for that name and address, so the person can sign in at once;
 - leads to the sign-in page. It does not sign in by itself.
+
+A person has one link at a time: a new one replaces the one before it. A link also stops working when the
+password changes in another way and when the person is blocked.
 
 An unknown, used or expired link, and a link of a person who was blocked since, get one answer: 400
 `invalid_reset_link`. Failures count against the address in the sign-in limits.
@@ -141,7 +143,7 @@ The link needs the farm's public address (the setting or `PB_WEB_URL`). Without 
 
 ### 4.3 From an administrator
 
-"Make a reset link" in the user's edit dialog (`POST /api/users/{id}/password-reset`, `users.manage`). The
+"Password link" in the menu beside the user (`POST /api/users/{id}/password-reset`, `users.manage`). The
 link is shown once with a copy button and works for 1 hour. The administrator never learns the password.
 Typing a new password for someone stays possible. A blocked user gets 400 `user_blocked`.
 

@@ -37,6 +37,7 @@ the day thread do the same as those commands.
 | `/skip tomorrow morning` | you are away for that part of a day |
 | `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
+| `/password` | get a link that sets a new password, in Telegram only (see [Let the bot reset passwords](../getting-started/telegram-bot.md#let-the-bot-reset-passwords)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
 | `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there; in a linked Google Chat, that typing `/` lists them |

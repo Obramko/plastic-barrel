@@ -150,6 +150,7 @@ describe('built-in roles', () => {
       'system.view',
       'channels.link',
       'channels.credentials',
+      'passwords.reset',
       'scheduler.decide',
     ];
     for (const role of BUILTIN_ROLES) {

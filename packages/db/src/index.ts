@@ -171,6 +171,7 @@ export {
   OutsideSchedulerTaken,
 } from './outside-schedulers.ts';
 export { type PartListOptions, PartRepository } from './parts.ts';
+export { type PasswordReset, PasswordResetRepository } from './password-resets.ts';
 export { PAUSE_KINDS, type Pause, type PauseKind, PauseRepository } from './pauses.ts';
 export {
   type NewPlace,

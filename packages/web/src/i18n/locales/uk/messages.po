@@ -4105,6 +4105,7 @@ msgstr "У заданий час"
 msgid "At a time"
 msgstr "У певний час"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
@@ -4726,6 +4727,7 @@ msgstr "Камери, затримка, пауза, хто керує, ріве�
 msgid "Can go"
 msgstr "Можна йти"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
@@ -5179,6 +5181,10 @@ msgstr "Перевірка нових котушок у Spoolman…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Checking the archive…"
 msgstr "Перевіряємо архів…"
+
+#: src/app/ResetPassword.tsx
+msgid "Checking the link…"
+msgstr "Перевіряємо посилання…"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
@@ -5883,6 +5889,10 @@ msgstr "Копіювання й дзеркало — для принтера з 
 msgid "Copy it by hand"
 msgstr "Скопіюйте вручну"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Copy link"
+msgstr "Скопіювати посилання"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Copy Monday to every day"
 msgstr "Копіювати понеділок на всі дні"
@@ -6328,6 +6338,7 @@ msgstr "Не вдалося зв'язатися з фермою. Спробуй�
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Не вдалося зв’язатися з базою принтерів. Спробуйте ще раз за хвилину."
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
@@ -6337,7 +6348,9 @@ msgstr "Не вдалося зв’язатися із сервером."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Не вдалося зв’язатися із сервером. Екран спробує ще раз за мить."
 
+#: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
@@ -7036,6 +7049,7 @@ msgstr "Ще не знаю"
 msgid "done"
 msgstr "готово"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -8387,6 +8401,10 @@ msgstr "Для"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "Для «Знято, повторити» з принтера, бота й застосунку. Увімкнено: коли на котушці лишилося 40 г, плита на 55 г повторюється, лише якщо хтось прийде замінити котушку невдовзі після того, як вона закінчиться, у межах часу «Порада про закінчення філаменту для принтерів у простої до»; інакше вона не повторюється, а сповіщення пояснює чому. Вимкнено: плита повторюється, а котушку ви заміните, коли вона закінчиться. Будь-яка інша причина й далі зупиняє повтор."
 
+#: src/app/ResetPassword.tsx
+msgid "For <0>{username}</0>. Saving it signs you out everywhere."
+msgstr "Для користувача <0>{username}</0>. Після збереження всі ваші сеанси завершаться."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "Для друку, що не дає деталей, як-от прохід, який чистить стіл. Плита лишається сервісною назавжди."
@@ -8476,6 +8494,10 @@ msgstr "прогноз"
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Забути збережений пароль"
+
+#: src/app/SignIn.tsx
+msgid "Forgot your password?"
+msgstr "Забули пароль?"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -8974,6 +8996,10 @@ msgstr "Далі до друку"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Перейти до плит"
+
+#: src/app/ResetPassword.tsx
+msgid "Go to sign-in"
+msgstr "Перейти до входу"
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
@@ -9541,6 +9567,10 @@ msgstr "Ліміт бездіяльності"
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "Якщо піти без збереження, зміни пропадуть."
+
+#: src/app/SignIn.tsx
+msgid "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
+msgstr "Якщо ви користуєтеся Telegram-ботом ферми, надішліть йому <0>/password</0> у своєму особистому чаті. Він надішле посилання, щоб задати новий пароль."
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Ignore and start"
@@ -10673,6 +10703,10 @@ msgstr "Прив’язування не завершилося. Спробуй�
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Привʼяже {linkedNames}. Наступні старти не потребуватимуть підтвердження."
 
+#: src/features/access/permissions.ts
+msgid "links for a new password, for a chat bot people ask with /password"
+msgstr "посилання для нового пароля: їх надсилає чат-бот у відповідь на /password"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Посилання ведуть до {stored}."
@@ -11318,6 +11352,10 @@ msgstr "Обслуговування"
 #: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Make a link"
+msgstr "Створити посилання"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
@@ -12251,6 +12289,7 @@ msgstr "Нова деталь…"
 msgid "New parts of this file"
 msgstr "Нові деталі цього файлу"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -14540,6 +14579,10 @@ msgstr "Інші котушки: {0}"
 msgid "Other time…"
 msgstr "Інший час…"
 
+#: src/app/SignIn.tsx
+msgid "Otherwise ask whoever looks after the farm to make you a link."
+msgstr "Інакше попросіть посилання в того, хто керує фермою."
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
 msgstr "поза обслуговуванням"
@@ -14719,6 +14762,14 @@ msgstr "Пароль змінено."
 #: src/features/account/PasswordPanel.tsx
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Пароль змінено. В інших браузерах і на пристроях вас виведено із системи."
+
+#: src/features/access/UserMenu.tsx
+msgid "Password link"
+msgstr "Посилання для пароля"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Password link for {name}"
+msgstr "Посилання для пароля: {name}"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Password set."
@@ -16641,6 +16692,7 @@ msgstr "Повторити {what}, {when}"
 msgid "Repeat did not start"
 msgstr "Повтор не почався"
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Repeat the new password"
 msgstr "Повторіть новий пароль"
@@ -16743,6 +16795,10 @@ msgstr "Зарезервовані друки стартують самі"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
 msgstr "Скинути фільтри"
+
+#: src/features/access/permissions.ts
+msgid "Reset passwords from a chat"
+msgstr "Скидати паролі з чату"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Reset the filters"
@@ -17171,6 +17227,10 @@ msgstr "Зберегти типові"
 msgid "Save the link"
 msgstr "Зберегти привʼязку"
 
+#: src/app/ResetPassword.tsx
+msgid "Save the new password"
+msgstr "Зберегти новий пароль"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Зберегти токен"
@@ -17462,6 +17522,10 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+msgstr "Надішліть його лише цій людині: пароль задасть той, хто відкриє посилання першим. Коли ви закриєте це вікно, побачити посилання знову буде неможливо."
+
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Надсилати сповіщення сюди"
@@ -17600,6 +17664,10 @@ msgstr "Встановити"
 #: src/features/production/OrderForm.tsx
 msgid "Set a margin for this order, or leave none."
 msgstr "Задайте запас для цього замовлення або залиште без нього."
+
+#: src/app/ResetPassword.tsx
+msgid "Set a new password"
+msgstr "Новий пароль"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Set a password"
@@ -19457,6 +19525,10 @@ msgstr "Ферма не має пояснення для цієї зупинки
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "У ферми немає групового чату, тож сповіщення ніхто не отримає."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
+msgstr "Ферма не має публічної адреси, тому посилання починається з адреси, за якою ви її відкрили. З іншого місця воно може не відкритися."
+
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
 msgstr "Ферма не має Spoolman"
@@ -20075,6 +20147,7 @@ msgstr "список «Потребує уточнення» і його ліч�
 msgid "The new part of another row."
 msgstr "Нова деталь з іншого рядка."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The new passwords do not match."
 msgstr "Нові паролі не збігаються."
@@ -21146,6 +21219,7 @@ msgstr "Сервер не змінив режим."
 msgid "The server did not change the order. Try again."
 msgstr "Сервер не змінив порядок. Спробуйте ще раз."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "Сервер не змінив пароль."
@@ -21206,6 +21280,10 @@ msgstr "Сервер не видав код."
 #: src/features/models/OrcaPicker.tsx
 msgid "The server did not import the models."
 msgstr "Сервер не імпортував моделі."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The server did not make a link."
+msgstr "Сервер не створив посилання."
 
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
@@ -22035,9 +22113,17 @@ msgstr "Цього кіоска вже немає. Перезавантажте 
 msgid "This LED has only white light, so it has no colour."
 msgstr "Цей LED світить лише білим, тож кольору в нього немає."
 
+#: src/app/ResetPassword.tsx
+msgid "This link is incomplete. Open it again from the message it came in."
+msgstr "Посилання неповне. Відкрийте його ще раз із повідомлення, у якому воно прийшло."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "Це посилання невідоме, уже використане або застаріле. Попросіть у бота нове."
+
+#: src/app/api.ts
+msgid "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
+msgstr "Це посилання більше не діє: його вже використали, минув його час або є новіше. Попросіть нове."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "This link no longer works."
@@ -22244,6 +22330,10 @@ msgstr "Це завантаження вже завершилося. Надіш�
 #: src/app/api.ts
 msgid "This use needs a model that accepts images."
 msgstr "Цьому застосуванню потрібна модель, що приймає зображення."
+
+#: src/app/api.ts
+msgid "This user is blocked. Unblock them first."
+msgstr "Цього користувача заблоковано. Спершу розблокуйте його."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -22549,6 +22639,7 @@ msgstr "Біда"
 msgid "Try {failedName} again"
 msgstr "Спробувати {failedName} ще раз"
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -22890,6 +22981,7 @@ msgstr "Використати 2 × L"
 msgid "Use an http or https address without a login. Enter the login and password in their own fields."
 msgstr "Вкажіть адресу http або https без логіна. Логін і пароль введіть в окремі поля."
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
@@ -23877,6 +23969,10 @@ msgstr "З ключем"
 msgid "With these numbers there is nothing to delete."
 msgstr "З такими числами видаляти нічого."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
+msgstr "За цим посиланням людина сама задасть новий пароль, а ви його не побачите. Воно спрацює один раз, протягом години. Доти діє її теперішній пароль."
+
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
 msgstr "З вашими налаштуваннями: <0>{yoursClock}</0>"
@@ -24167,6 +24263,10 @@ msgstr "Ваш акаунт Google прив’язано."
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"
 msgstr "Своя адреса"
+
+#: src/app/ResetPassword.tsx
+msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+msgstr "Пароль змінено, а всі ваші сеанси завершено. Увійдіть з новим паролем."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

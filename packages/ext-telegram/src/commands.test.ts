@@ -22,7 +22,7 @@ describe('setChatMenus', () => {
       { log: () => {} },
     );
     expect(calls).toEqual([
-      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 12 },
+      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 13 },
       { chat: { type: 'chat', chat_id: -7 }, status: 'Printer states', count: 5 },
     ]);
   });
@@ -62,6 +62,7 @@ describe('commandMenu', () => {
       'skip',
       'confirm',
       'quiet',
+      'password',
       'link',
       'unlink',
       'help',

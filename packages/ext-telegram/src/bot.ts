@@ -17,6 +17,7 @@ import { Bot, type Context } from 'grammy';
 import { addClearButtons } from './clear-buttons.ts';
 import { commandMenu, removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
+import { addPasswordCommand } from './password-command.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
@@ -70,6 +71,8 @@ export interface BotDeps {
  * linked only ever get the help text, never anything about the farm. Messages without text, edited
  * messages and channel posts with media get no answer at all. A chat links as `private` or `group`
  * from its Telegram chat type.
+ *
+ * /password, which sends a one-time link for a new password, is in `password-command.ts`.
  *
  * Presence commands (/leaving, /staying, /skip, /coming, /dropby) are in `presence-commands.ts`.
  *
@@ -252,6 +255,11 @@ export function createBot(deps: BotDeps): Bot {
     client: deps.client,
     links: deps.links,
     clock: deps.clock ?? systemClock,
+  });
+
+  addPasswordCommand(bot, {
+    client: deps.client,
+    links: deps.links,
   });
 
   addPresenceCommands(bot, {
