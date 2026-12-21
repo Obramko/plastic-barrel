@@ -2570,6 +2570,10 @@ msgstr "Нова версія зʼявляється з нового файлу,
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "Нова версія зберігається, лише коли файл змінюється. Старіші видаляються під час наступного резервного копіювання."
 
+#: src/app/NewBuild.tsx
+msgid "A new version of the app is available."
+msgstr "Доступна нова версія застосунку."
+
 #: src/app/api.ts
 msgid "A newer part replaced this one."
 msgstr "Цю частину замінила новіша."
@@ -15860,6 +15864,7 @@ msgstr "Брак на {printerName}"
 msgid "Rejects recovered, check the rejects"
 msgstr "Брак відновлено, перевірте його"
 
+#: src/app/NewBuild.tsx
 #: src/app/RouteStatus.tsx
 msgid "Reload"
 msgstr "Перезавантажити"
