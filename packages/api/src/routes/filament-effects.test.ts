@@ -103,6 +103,26 @@ describe('the farm’s effects', () => {
     expect(gone.json().code).toBe('filament_effect_not_found');
   });
 
+  it('says which order keeps an effect from being deleted', async () => {
+    const { id } = await builtin('wood');
+    const part = await t.parts.create('Scratching post');
+    const rule = { roleId: part.roles[0]?.id, materials: null, mode: 'any', values: [] };
+    const order = await send('POST', '/api/orders', admin, {
+      name: 'Oak posts',
+      target: { kind: 'part', partId: part.id, count: 2 },
+      deadline: null,
+      customerId: null,
+      parts: [{ partId: part.id, margin: null, rules: [{ ...rule, effects: [id] }] }],
+    });
+    expect(order.statusCode, order.body).toBe(201);
+    const refused = await send('DELETE', `/api/filament-effects/${id}`, admin);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      code: 'filament_effect_in_use',
+      usage: { order: { id: order.json().id, name: 'Oak posts' }, queue: null },
+    });
+  });
+
   it('gives a built-in effect its own name back with null', async () => {
     const { id } = await builtin('neon');
     const renamed = await send('PATCH', `/api/filament-effects/${id}`, admin, { name: 'Bright' });

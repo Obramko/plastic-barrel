@@ -1,16 +1,9 @@
-import {
-  Add,
-  Close,
-  Edit,
-  Link as LinkIcon,
-  Printer,
-  TrashCan,
-  WarningAlt,
-} from '@carbon/icons-react';
+import { Add, Edit, Link as LinkIcon, Printer, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { ORDINARY } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -24,13 +17,17 @@ import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Chip, hexOf, LoadState, makerAndMaterial, ROW, SearchBox, Swatch, TH } from './bits.tsx';
 import { ColourSuggestionsDialog } from './ColourSuggestionsDialog.tsx';
+import { EffectsSection } from './EffectsSection.tsx';
+import { useEffectName, useMarkFilament } from './effects.ts';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
 import { FilamentDensity } from './FilamentDensity.tsx';
+import { Card, FilamentChip } from './filamentCards.tsx';
 import type { FilamentSection } from './filamentSections.ts';
 import { filamentHexes, LinkFilamentsDialog } from './LinkFilamentsDialog.tsx';
 import {
   FILAMENT_PROFILES_KEY,
   type FilamentProfile,
+  filamentEffectsQuery,
   filamentProfilesQuery,
   NAMED_COLOURS_KEY,
   type NamedColour,
@@ -48,8 +45,8 @@ export interface FilamentsViewProps {
 }
 
 /**
- * The Filaments page (decision 18): named colours, filament profiles and filament density as a list
- * of sections on the left. Creating colours and profiles needs `catalog.manage`; linking filaments
+ * The Filaments page (decision 18): named colours, effects, filament profiles and filament density as
+ * a list of sections on the left. Creating colours, effects and profiles needs `catalog.manage`; linking filaments
  * needs `filaments.map`; writing a density to Spoolman needs `filaments.density`.
  */
 export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) {
@@ -60,6 +57,7 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
   const [adding, setAdding] = useState(false);
   const sections: { id: FilamentSection; label: string }[] = [
     { id: 'colours', label: t`Named colours` },
+    { id: 'effects', label: t`Effects` },
     { id: 'profiles', label: t`Filament profiles` },
     { id: 'density', label: t`Density` },
   ];
@@ -73,7 +71,13 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
           section !== 'density' && (
             <Button variant="brass" onPress={() => setAdding(true)}>
               <Add size={16} aria-hidden="true" />
-              {section === 'colours' ? <Trans>Add a colour</Trans> : <Trans>Add a profile</Trans>}
+              {section === 'colours' ? (
+                <Trans>Add a colour</Trans>
+              ) : section === 'effects' ? (
+                <Trans>Add an effect</Trans>
+              ) : (
+                <Trans>Add a profile</Trans>
+              )}
             </Button>
           )
         }
@@ -105,6 +109,13 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
               adding={adding}
               onAdded={() => setAdding(false)}
             />
+          ) : section === 'effects' ? (
+            <EffectsSection
+              map={map}
+              manage={manage}
+              adding={adding}
+              onAdded={() => setAdding(false)}
+            />
           ) : (
             <FilamentProfiles
               map={map}
@@ -117,39 +128,6 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
       </div>
     </>
   );
-}
-
-/** A linked filament: its swatch and name, with a way to unlink it for someone who may map. */
-function FilamentChip({
-  filament,
-  name,
-  onUnlink,
-}: {
-  filament: SpoolmanFilament | undefined;
-  name: string;
-  onUnlink?: (() => void) | undefined;
-}) {
-  const { t } = useLingui();
-  return (
-    <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule pl-3">
-      <Swatch hexes={filament === undefined ? [] : filamentHexes(filament)} />
-      <span>{name}</span>
-      {filament !== undefined && (
-        <span className="text-meta text-muted">{makerAndMaterial(filament)}</span>
-      )}
-      {onUnlink !== undefined ? (
-        <Button variant="quiet" size="icon" aria-label={t`Unlink ${name}`} onPress={onUnlink}>
-          <Close size={14} aria-hidden="true" />
-        </Button>
-      ) : (
-        <span className="w-3" />
-      )}
-    </span>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return <article className="surface flex min-w-0 flex-col gap-3 p-4">{children}</article>;
 }
 
 function NamedColours({
@@ -536,7 +514,7 @@ function ColourDialog({
   );
 }
 
-/** Gives a filament without a colour name one of the named colours. */
+/** Gives a filament without a colour name one of the named colours, and an effect if one is chosen. */
 function NameItDialog({
   filament,
   colours,
@@ -549,11 +527,19 @@ function NameItDialog({
   onLink: (colour: NamedColour, filamentId: string) => Promise<string | null>;
 }) {
   const { t } = useLingui();
+  const api = useApi();
+  const effects = useQuery(filamentEffectsQuery(api));
+  const effectName = useEffectName();
+  const mark = useMarkFilament();
   const [chosen, setChosen] = useState('');
+  const [effect, setEffect] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // What the farm knows of its effect already; empty while nobody marked it.
+  const marked = filament?.effect?.id ?? (filament?.ordinary ? ORDINARY : '');
   // biome-ignore lint/correctness/useExhaustiveDependencies: the choice starts again for each filament
   useEffect(() => {
     setChosen('');
+    setEffect(marked);
     setError(null);
   }, [filament]);
   const name = filament?.name ?? '';
@@ -578,6 +564,17 @@ function NameItDialog({
           onChange={setChosen}
         />
       )}
+      <Select
+        label={t`Effect`}
+        layout="stacked"
+        options={[
+          ...(marked === '' ? [{ id: '', label: t`Not marked` }] : []),
+          { id: ORDINARY, label: t`Ordinary` },
+          ...(effects.data ?? []).map((entry) => ({ id: entry.id, label: effectName(entry) })),
+        ]}
+        value={effect}
+        onChange={setEffect}
+      />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={onClose}>
@@ -589,7 +586,11 @@ function NameItDialog({
           onPress={async () => {
             const colour = colours.find((entry) => entry.id === chosen);
             if (colour === undefined || filament === null) return;
-            const problem = await onLink(colour, filament.id);
+            const problem =
+              (await onLink(colour, filament.id)) ??
+              (effect === marked
+                ? null
+                : await mark(filament.id, effect === ORDINARY ? null : effect));
             if (problem === null) onClose();
             else setError(problem);
           }}

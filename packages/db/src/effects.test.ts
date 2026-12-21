@@ -142,6 +142,7 @@ describe('deleting an effect', () => {
     await expect(effects.delete(wood)).rejects.toMatchObject({
       code: 'in_use',
       message: 'The order Oak wands names Wood',
+      usage: { order: { id: order, name: 'Oak wands' }, queue: null },
     });
   });
 
@@ -159,6 +160,7 @@ describe('deleting an effect', () => {
     await expect(effects.delete(neon)).rejects.toMatchObject({
       code: 'in_use',
       message: 'A row of the queue Neon cats names Neon',
+      usage: { order: null, queue: { id: queue, name: 'Neon cats', preset: null } },
     });
   });
 });

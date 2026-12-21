@@ -4,9 +4,11 @@ import {
   type BuiltinEffect,
   type FilamentEffect,
   markReader,
+  PRESET_COLOURS,
+  type QueuePreset,
   type SpoolmanDirectory,
 } from '@plastic-barrel/core';
-import { CatalogRuleError, type EffectRepository } from '@plastic-barrel/db';
+import { CatalogRuleError, EffectInUseError, type EffectRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -52,6 +54,34 @@ const EffectSchema = Type.Object({
     description: 'Other words that mean this effect; suggestions look for them in filament names.',
   }),
   filamentIds: Type.Array(Type.String(), { description: 'Its Spoolman filaments.' }),
+});
+
+const EffectInUseBody = Type.Object({
+  error: Type.String(),
+  code: Type.Literal('filament_effect_in_use'),
+  usage: Type.Object(
+    {
+      order: Type.Union([
+        Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
+        Type.Null(),
+      ]),
+      queue: Type.Union([
+        Type.Object({
+          id: Type.String({ format: 'uuid' }),
+          name: Type.Union([Type.String(), Type.Null()]),
+          preset: Type.Union([
+            Type.Unsafe<QueuePreset>({ type: 'string', enum: Object.keys(PRESET_COLOURS) }),
+            Type.Null(),
+          ]),
+        }),
+        Type.Null(),
+      ]),
+    },
+    {
+      description:
+        'Where a colour rule names the effect: the first order, or the queue of a row outside orders.',
+    },
+  ),
 });
 
 const OtherNames = Type.Array(Type.String({ maxLength: 100 }), {
@@ -151,14 +181,21 @@ export function filamentEffectRoutes(
       schema: {
         tags,
         description:
-          'Deletes an effect; its filaments are then not marked. One that a colour rule of an order or a queue row names answers 409 `filament_effect_in_use`.',
+          'Deletes an effect; its filaments are then not marked. One that a colour rule of an order or a queue row names answers 409 `filament_effect_in_use` with `usage`: the order, or the queue.',
         params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+        response: { 204: Type.Null(), 404: ErrorBody, 409: EffectInUseBody },
       },
     },
     async (request, reply) =>
       handle(reply, async () => {
-        await deps.effects.delete(request.params.id);
+        try {
+          await deps.effects.delete(request.params.id);
+        } catch (error) {
+          if (!(error instanceof EffectInUseError)) throw error;
+          return reply
+            .code(409)
+            .send({ error: error.message, code: 'filament_effect_in_use', usage: error.usage });
+        }
         return reply.code(204).send(null);
       }),
   );

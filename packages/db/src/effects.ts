@@ -1,3 +1,4 @@
+import type { QueuePreset } from '@plastic-barrel/core';
 import {
   effectName,
   effectWords,
@@ -21,6 +22,22 @@ type Db = Kysely<Database> | Transaction<Database>;
 
 /** Ordinary is no effect of the list, so no effect may take its names. */
 const ORDINARY_WORDS = { id: ORDINARY, name: 'Ordinary', words: ['Ordinary', 'Звичайний'] };
+
+/** Where a colour rule names an effect: an order, or the queue of a row outside orders. */
+export interface EffectUsage {
+  order: { id: string; name: string } | null;
+  queue: { id: string; name: string | null; preset: QueuePreset | null } | null;
+}
+
+/** An effect that a colour rule names cannot be deleted; `usage` says where the first one is. */
+export class EffectInUseError extends CatalogRuleError {
+  readonly usage: EffectUsage;
+
+  constructor(message: string, usage: EffectUsage) {
+    super('in_use', message);
+    this.usage = usage;
+  }
+}
 
 async function readEffects(db: Db): Promise<FilamentEffect[]> {
   const rows = await db
@@ -121,7 +138,7 @@ export class EffectRepository {
       const name = effectName(effect, 'en');
       const order = await trx
         .selectFrom('orders')
-        .select('orders.name')
+        .select(['orders.id', 'orders.name'])
         .where((eb) =>
           eb.or([
             eb.exists(
@@ -144,19 +161,19 @@ export class EffectRepository {
         .orderBy('orders.created_at')
         .executeTakeFirst();
       if (order !== undefined) {
-        throw new CatalogRuleError('in_use', `The order ${order.name} names ${name}`);
+        throw new EffectInUseError(`The order ${order.name} names ${name}`, { order, queue: null });
       }
       const queue = await trx
         .selectFrom('queue_row_colour_rules')
         .innerJoin('queue_rows', 'queue_rows.id', 'queue_row_colour_rules.row_id')
         .innerJoin('queues', 'queues.id', 'queue_rows.queue_id')
-        .select(['queues.name', 'queues.preset'])
+        .select(['queues.id', 'queues.name', 'queues.preset'])
         .where(sql<boolean>`${id} = any(queue_row_colour_rules.effects)`)
         .executeTakeFirst();
       if (queue !== undefined) {
-        throw new CatalogRuleError(
-          'in_use',
+        throw new EffectInUseError(
           `A row of the queue ${queue.name ?? queue.preset ?? ''} names ${name}`,
+          { order: null, queue },
         );
       }
       await trx.deleteFrom('filament_effects').where('id', '=', id).execute();

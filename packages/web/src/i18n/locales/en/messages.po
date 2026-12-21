@@ -2943,6 +2943,10 @@ msgstr "A restart waits for this printer to be free. No print starts until it we
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
 
+#: src/features/production/EffectsSection.tsx
+msgid "A row of the queue “{queueLabel}” still asks for this effect."
+msgstr "A row of the queue “{queueLabel}” still asks for this effect."
+
 #: src/features/queues/AddToQueueDialog.tsx
 msgid "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
 msgstr "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
@@ -3256,6 +3260,11 @@ msgstr "Add a variant"
 #: src/features/settings/AiConnections.tsx
 msgid "Add an AI connection"
 msgstr "Add an AI connection"
+
+#: src/features/production/EffectsSection.tsx
+#: src/features/production/FilamentsView.tsx
+msgid "Add an effect"
+msgstr "Add an effect"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Add and check"
@@ -3708,6 +3717,10 @@ msgstr "An archived plate does not print. Choose another plate."
 #: src/app/api.ts
 msgid "An archived product or part cannot go in a new order."
 msgstr "An archived product or part cannot go in a new order."
+
+#: src/features/production/EffectsSection.tsx
+msgid "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
+msgstr "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
 
 #: src/app/api.ts
 msgid "An emergency stop or a restart is finishing on this printer. Try again in a moment."
@@ -4703,6 +4716,7 @@ msgstr "Can go"
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
@@ -4846,6 +4860,7 @@ msgstr "Change {editedName}"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Change {name}"
 msgstr "Change {name}"
@@ -4939,6 +4954,10 @@ msgstr "Change the colour"
 #: src/features/calendar/DayList.tsx
 msgid "Change the day: {name}"
 msgstr "Change the day: {name}"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Change the effect"
+msgstr "Change the effect"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Change the exception on {day}"
@@ -6734,6 +6753,10 @@ msgstr "Delete archived printers for good"
 msgid "Delete colour"
 msgstr "Delete colour"
 
+#: src/features/production/EffectsSection.tsx
+msgid "Delete effect"
+msgstr "Delete effect"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -7159,8 +7182,13 @@ msgid "Edit power source"
 msgstr "Edit power source"
 
 #: src/features/production/EffectChips.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Effect"
 msgstr "Effect"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Effects"
+msgstr "Effects"
 
 #: src/features/printing/runText.ts
 msgid "emergency stop"
@@ -7867,6 +7895,7 @@ msgstr "Filament"
 msgid "filament {0}"
 msgstr "filament {0}"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
@@ -10427,6 +10456,7 @@ msgstr "Line styles"
 msgid "Link"
 msgstr "Link"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link a filament"
 msgstr "Link a filament"
@@ -10449,6 +10479,7 @@ msgstr "Link chats"
 msgid "Link filaments"
 msgstr "Link filaments"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link filaments to {linkingName}"
 msgstr "Link filaments to {linkingName}"
@@ -10699,6 +10730,10 @@ msgstr "Loading the debug logs…"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Loading the decisions…"
 msgstr "Loading the decisions…"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Loading the effects…"
+msgstr "Loading the effects…"
 
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
@@ -11816,6 +11851,7 @@ msgstr "name"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/CreatePartDialog.tsx
 #: src/features/production/CustomersPanel.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
@@ -13185,6 +13221,10 @@ msgstr "Not listed, or the printer is offline? Type the name."
 msgid "Not live, may be out of date"
 msgstr "Not live, may be out of date"
 
+#: src/features/production/FilamentsView.tsx
+msgid "Not marked"
+msgstr "Not marked"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Not measured yet"
 msgstr "Not measured yet"
@@ -14330,6 +14370,7 @@ msgid "ordinary"
 msgstr "ordinary"
 
 #: src/features/production/EffectChips.tsx
+#: src/features/production/FilamentsView.tsx
 msgid "Ordinary"
 msgstr "Ordinary"
 
@@ -14358,9 +14399,14 @@ msgstr "Other hours on this day…"
 msgid "other material"
 msgstr "other material"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Other names"
 msgstr "Other names"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Other names: {others}"
+msgstr "Other names: {others}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Other plates of {profileName}"
@@ -16945,6 +16991,7 @@ msgstr "Same as Monday on every day"
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/RenamePlateDialog.tsx
@@ -20032,6 +20079,10 @@ msgstr "The one-off file of the last print was deleted, so it cannot repeat."
 msgid "The only profile whose model and nozzle match the file."
 msgstr "The only profile whose model and nozzle match the file."
 
+#: src/features/production/EffectsSection.tsx
+msgid "The order “{orderName}” still asks for this effect."
+msgstr "The order “{orderName}” still asks for this effect."
+
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
 msgstr "The order did not change."
@@ -22477,7 +22528,7 @@ msgid "Unlink"
 msgstr "Unlink"
 
 #: src/features/account/LinkedChats.tsx
-#: src/features/production/FilamentsView.tsx
+#: src/features/production/filamentCards.tsx
 msgid "Unlink {name}"
 msgstr "Unlink {name}"
 
@@ -23707,6 +23758,10 @@ msgstr "word “{0}”"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "word says: {name}"
 msgstr "word says: {name}"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Words that mean this effect in filament names, separated by commas. Suggestions look for them."
+msgstr "Words that mean this effect in filament names, separated by commas. Suggestions look for them."
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx
