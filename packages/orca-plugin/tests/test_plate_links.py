@@ -259,6 +259,7 @@ class WindowTest(unittest.TestCase):
             ({1: HANDLE_GCODE}, {}, "Котяча вудка", "#1"),
             (two, {}, "Котяча вудка_plate_1", "#1"),
             (two, {1: "Руків’я"}, "Котяча вудка_Руків’я", "Руків’я"),
+            (two, {1: "Руків’я: [ліве/праве]"}, "Котяча вудка_Руків’я лівеправе", "Руків’я: [ліве/праве]"),
         ]
         orca.host.ui.answer = {"choice": "plate", "plateId": WANDS, "autoVersion": True, "remember": True}
         for plates, names, project, key in cases:

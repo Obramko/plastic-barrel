@@ -517,16 +517,20 @@ def names_project(job_name: str) -> bool:
 
 def saved_name(project_path: str, archive: zipfile.ZipFile, plate: int) -> str:
     """The name OrcaSlicer would give the job of a saved project: its file's name, then the plate's
-    name, or its number when the project has several plates. Empty for a project never saved."""
+    name, or its number when the project has several plates, less the characters its send dialogs
+    drop. Empty for a project never saved. A plate's name with a slash is the one difference:
+    OrcaSlicer keeps only what follows the slash, which no longer names the project."""
     name = bare_name(os.path.basename(project_path))
     if name == "":
         return ""
     key, _ = slicer_plate(archive, plate)
     if key != f"#{plate}":
-        return f"{name}_{key}"
-    settings = _config(archive, "Metadata/model_settings.config")
-    several = settings is not None and len(settings.findall("plate")) > 1
-    return f"{name}_plate_{plate}" if several else name
+        name = f"{name}_{key}"
+    else:
+        settings = _config(archive, "Metadata/model_settings.config")
+        if settings is not None and len(settings.findall("plate")) > 1:
+            name = f"{name}_plate_{plate}"
+    return "".join(c for c in name if c not in '<>[]:/\\|?*"')
 
 
 Progress = Callable[[str, int], None]

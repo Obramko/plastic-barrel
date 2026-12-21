@@ -301,7 +301,7 @@ What the plugin gets for the project "Котяча вудка":
 Neither name identifies a project. The plugin then asks OrcaSlicer where the project is saved
 (`orca.host.plater().project_path()`, on the UI thread), which keeps the name whole, and names the job as
 OrcaSlicer would: the file's name, then `_<plate name>` for a named plate or `_plate_<n>` when the project
-has several. The same project sent from a computer that does not lose the name so finds the same link.
+has several, less the characters `<>[]:/\|?*"` that its send dialogs drop. The same project sent from a computer that does not lose the name so finds the same link.
 
 A project never saved has no path and stays without a name. For such a send the plugin ignores the link and the remembered **Print
 once** in the lookup's answer, hides **Remember for this slicer plate**, and opens the session without
