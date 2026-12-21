@@ -2328,6 +2328,10 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
 
 #: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this effect."
+msgstr "Цей ефект ще названо в правилі кольору замовлення або черги."
+
+#: src/app/api.ts
 #: src/features/queues/QueueDialog.tsx
 msgid "A condition has no value yet: fill it in or remove it."
 msgstr "Одна з умов ще без значення: заповніть її або вилучіть."
@@ -3857,6 +3861,10 @@ msgstr "Будь-який колір"
 #: src/features/queues/RowLine.tsx
 msgid "any colour of the plate’s material"
 msgstr "будь-який колір матеріалу плити"
+
+#: src/features/production/EffectChips.tsx
+msgid "Any effect"
+msgstr "Будь-який ефект"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any filament"
@@ -7149,6 +7157,10 @@ msgstr "Змінити локацію"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Edit power source"
 msgstr "Змінити джерело живлення"
+
+#: src/features/production/EffectChips.tsx
+msgid "Effect"
+msgstr "Ефект"
 
 #: src/features/printing/runText.ts
 msgid "emergency stop"
@@ -14089,6 +14101,10 @@ msgstr "Видалити можна лише архівований принте
 msgid "Only during a print"
 msgstr "Лише під час друку"
 
+#: src/features/production/EffectChips.tsx
+msgid "Only filaments with these effects are taken. Listed are the effects your filaments have."
+msgstr "Підходять лише філаменти з цими ефектами. У списку — ефекти, які мають ваші філаменти."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Only its own queues"
 msgstr "Лише власні черги"
@@ -14308,6 +14324,14 @@ msgstr "Цей колір ще вказано в замовленнях."
 #: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
 msgstr "Цей виріб ще використовують замовлення. Натомість заархівуйте його."
+
+#: src/features/production/effects.ts
+msgid "ordinary"
+msgstr "звичайний"
+
+#: src/features/production/EffectChips.tsx
+msgid "Ordinary"
+msgstr "Звичайний"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Original"
@@ -18803,6 +18827,10 @@ msgid "That day"
 msgstr "У цей день"
 
 #: src/app/api.ts
+msgid "That effect no longer exists. Reload the page."
+msgstr "Цього ефекту вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "Цього профілю філаменту вже немає. Перезавантажте сторінку."
 
@@ -19321,6 +19349,10 @@ msgstr "Ферма ще не знає профілів філаменту для
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
+
+#: src/app/api.ts
+msgid "The farm no longer has an effect this colour rule names. Reload the page."
+msgstr "На фермі вже немає ефекту, названого в цьому правилі кольору. Перезавантажте сторінку."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"

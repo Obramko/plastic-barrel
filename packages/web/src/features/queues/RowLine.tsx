@@ -9,6 +9,7 @@ import { SplitBar } from '../../ui/SplitBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { Chip } from '../production/bits.tsx';
+import { useEffectsText } from '../production/effects.ts';
 import { OrderLate } from '../production/OrderLate.tsx';
 import type { QueueCatalog } from './catalog.ts';
 import { type Pause, usePauses } from './pauses.ts';
@@ -240,9 +241,10 @@ export function rowTitle(row: Pick<QueueRow, 'targets'>, catalog: QueueCatalog):
     .join(', ');
 }
 
-/** The colour rules of a row as a short line: "Wand handle: red (PLA)", or any colour. */
+/** The colour rules of a row as a short line: "Wand handle: red · matte (PLA)", or any colour. */
 export function useRuleLine(): (row: Pick<QueueRow, 'rules'>, catalog: QueueCatalog) => string {
   const { t } = useLingui();
+  const effectsText = useEffectsText();
   return (row, catalog) => {
     const lines = Object.entries(row.rules).flatMap(([partId, rules]) =>
       rules.map((rule) => {
@@ -258,7 +260,8 @@ export function useRuleLine(): (row: Pick<QueueRow, 'rules'>, catalog: QueueCata
                 ? rule.values.join(', ')
                 : t`chosen filaments`;
         const materials = rule.materials === null ? '' : ` (${rule.materials.join(', ')})`;
-        return `${title}: ${values}${materials}`;
+        const effects = effectsText(rule.effects);
+        return `${title}: ${values}${effects === '' ? '' : ` · ${effects}`}${materials}`;
       }),
     );
     return lines.length === 0 ? t`any colour of the plate’s material` : lines.join('; ');

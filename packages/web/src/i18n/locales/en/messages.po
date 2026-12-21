@@ -2328,6 +2328,10 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "A colour rule names a part or a colour this order does not have."
 
 #: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this effect."
+msgstr "A colour rule of an order or a queue still names this effect."
+
+#: src/app/api.ts
 #: src/features/queues/QueueDialog.tsx
 msgid "A condition has no value yet: fill it in or remove it."
 msgstr "A condition has no value yet: fill it in or remove it."
@@ -3857,6 +3861,10 @@ msgstr "Any colour"
 #: src/features/queues/RowLine.tsx
 msgid "any colour of the plate’s material"
 msgstr "any colour of the plate’s material"
+
+#: src/features/production/EffectChips.tsx
+msgid "Any effect"
+msgstr "Any effect"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any filament"
@@ -7149,6 +7157,10 @@ msgstr "Edit location"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Edit power source"
 msgstr "Edit power source"
+
+#: src/features/production/EffectChips.tsx
+msgid "Effect"
+msgstr "Effect"
 
 #: src/features/printing/runText.ts
 msgid "emergency stop"
@@ -14089,6 +14101,10 @@ msgstr "Only an archived printer can be deleted. Archive it first."
 msgid "Only during a print"
 msgstr "Only during a print"
 
+#: src/features/production/EffectChips.tsx
+msgid "Only filaments with these effects are taken. Listed are the effects your filaments have."
+msgstr "Only filaments with these effects are taken. Listed are the effects your filaments have."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Only its own queues"
 msgstr "Only its own queues"
@@ -14308,6 +14324,14 @@ msgstr "Orders still name this colour."
 #: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
 msgstr "Orders still use this product. Archive it instead."
+
+#: src/features/production/effects.ts
+msgid "ordinary"
+msgstr "ordinary"
+
+#: src/features/production/EffectChips.tsx
+msgid "Ordinary"
+msgstr "Ordinary"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Original"
@@ -18803,6 +18827,10 @@ msgid "That day"
 msgstr "That day"
 
 #: src/app/api.ts
+msgid "That effect no longer exists. Reload the page."
+msgstr "That effect no longer exists. Reload the page."
+
+#: src/app/api.ts
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "That filament profile no longer exists. Reload the page."
 
@@ -19321,6 +19349,10 @@ msgstr "The farm knows no filament profiles for this printer yet. Upload a slice
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "The farm needs no visit right now."
+
+#: src/app/api.ts
+msgid "The farm no longer has an effect this colour rule names. Reload the page."
+msgstr "The farm no longer has an effect this colour rule names. Reload the page."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"

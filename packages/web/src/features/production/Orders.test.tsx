@@ -33,6 +33,20 @@ const manager = me({
   permissions: ['printers.view', ...PRODUCTION_VIEWS, 'orders.manage'],
 });
 
+const MATTE = '00000000-0000-4000-8000-00000000d001';
+const GLOW = '00000000-0000-4000-8000-00000000d002';
+
+/** The farm's effects: filament 2 is matte, 3 glows and no filament is silk. */
+const effects = [
+  effect(MATTE, 'matte', ['2']),
+  effect(GLOW, 'glow', ['3']),
+  effect('00000000-0000-4000-8000-00000000d003', 'silk', []),
+];
+
+function effect(id: string, builtin: string, filamentIds: string[]) {
+  return { id, builtin, name: null, otherNames: [], filamentIds };
+}
+
 const cataloguer = me({
   username: 'tabby',
   permissions: ['printers.view', ...PRODUCTION_VIEWS, 'orders.manage', 'catalog.manage'],
@@ -126,7 +140,7 @@ function preview(body: PreviewBody) {
   return groups;
 }
 
-function order(overrides: object = {}) {
+function order(overrides: object = {}, ruleEffects: string[] | null = null) {
   return {
     id: ORDER,
     name: 'Cat wands for Purr Pet Shop',
@@ -138,7 +152,15 @@ function order(overrides: object = {}) {
       {
         partId: HANDLE,
         margin: null,
-        rules: [{ roleId: 'r-handle', materials: ['PLA'], mode: 'named', values: [BLACK] }],
+        rules: [
+          {
+            roleId: 'r-handle',
+            materials: ['PLA'],
+            mode: 'named',
+            values: [BLACK],
+            effects: ruleEffects,
+          },
+        ],
       },
     ],
     createdAt: '2026-10-20T10:00:00.000Z',
@@ -166,10 +188,17 @@ interface Options {
   spoolman?: 'available' | 'unavailable' | 'unconfigured' | 'rejected';
   /** What `GET /api/orders/forecast` answers. */
   forecast?: Array<{ orderId: string; at: string | null; late: boolean }>;
+  /** What `GET /api/filament-effects` answers; none of the filaments has an effect by default. */
+  farmEffects?: ReturnType<typeof effect>[];
+  /** The effects the order's rule asks for. */
+  ruleEffects?: string[] | null;
 }
 
 function serve(options: Options = {}) {
   const { user = manager, language = 'en', spoolman = 'available', forecast = [] } = options;
+  const farmEffects =
+    options.farmEffects ?? effects.map((one) => ({ ...one, filamentIds: [] as string[] }));
+  const shown = order({}, options.ruleEffects);
   const settings = {
     farm: { language, timeZone: 'UTC', colourMatchDeltaE: 5 },
     mine: {},
@@ -202,6 +231,7 @@ function serve(options: Options = {}) {
         ],
       };
     }
+    if (path === '/api/filament-effects') return { status: 200, body: farmEffects };
     if (path === '/api/spoolman/filaments') {
       return {
         status: 200,
@@ -226,9 +256,9 @@ function serve(options: Options = {}) {
       return { status: 200, body: { spoolman, groups } };
     }
     if (path === '/api/orders/forecast') return { status: 200, body: forecast };
-    if (path === '/api/orders' && method === 'GET') return { status: 200, body: [order()] };
+    if (path === '/api/orders' && method === 'GET') return { status: 200, body: [shown] };
     if (path === '/api/orders' && method === 'POST') return { status: 201, body: order() };
-    if (path === `/api/orders/${ORDER}`) return { status: 200, body: order() };
+    if (path === `/api/orders/${ORDER}`) return { status: 200, body: shown };
     if (path === `/api/orders/${ORDER}/settings`) return { status: 200, body: {} };
     return { status: 404, body: { error: 'Not found' } };
   });
@@ -466,6 +496,94 @@ describe('order screens', () => {
     await user.click(block.getByRole('radio', { name: 'Exact filaments' }));
     expect(block.queryByRole('group', { name: 'Material' })).toBeNull();
     expect(block.getByText('With exact filaments the material is theirs.')).toBeInTheDocument();
+  });
+
+  const effectNames = (block: ReturnType<typeof within>) =>
+    within(block.getByRole('group', { name: 'Effect' }))
+      .getAllByRole('checkbox')
+      .map((chip) => chip.closest('label')?.textContent);
+
+  it('offers the effects the farm’s filaments have, and saves the chosen ones', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ farmEffects: effects });
+    renderAt('/orders/new', fetch);
+    await chooseProduct(user, 'Laser mouse');
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Laser mice');
+    const [first, second] = await blocks();
+    const block = within(first as HTMLElement);
+    await block.findByRole('group', { name: 'Effect' });
+    expect(effectNames(block)).toEqual(['Ordinary', 'Matte', 'Glow', 'Any effect']);
+    const chip = (name: string) => block.getByRole('checkbox', { name });
+    expect(chip('Any effect')).toBeChecked();
+
+    await user.click(block.getByRole('checkbox', { name: 'PLA' }));
+    await user.click(block.getByRole('radio', { name: 'Any filament' }));
+    await user.click(chip('Matte'));
+    expect(chip('Any effect')).not.toBeChecked();
+    await waitFor(() => expect(previews(fetch).at(-1)?.body).toMatchObject({ effects: [MATTE] }));
+    // The last chip turned off leaves any effect, so the rule is never unfinished.
+    await user.click(chip('Matte'));
+    expect(chip('Any effect')).toBeChecked();
+    await user.click(chip('Ordinary'));
+    await user.click(chip('Glow'));
+
+    const other = within(second as HTMLElement);
+    await user.click(other.getByRole('checkbox', { name: 'PLA' }));
+    await user.click(other.getByRole('radio', { name: 'Any filament' }));
+    await user.click(screen.getByRole('button', { name: 'Create order' }));
+    await waitFor(() => expect(writes(fetch)).toHaveLength(1));
+    expect(writes(fetch)[0]?.body).toMatchObject({
+      parts: [{ rules: [{ effects: ['ordinary', GLOW] }, { effects: null }] }],
+    });
+  });
+
+  it('has no effects while no filament has one, except those the rule names', async () => {
+    const view = renderAt('/orders/new', serve());
+    const [first] = await blocks();
+    expect(within(first as HTMLElement).queryByRole('group', { name: 'Effect' })).toBeNull();
+    view.unmount();
+
+    renderAt(`/orders/${ORDER}/edit`, serve({ ruleEffects: [GLOW] }));
+    const [handle] = await blocks();
+    const block = within(handle as HTMLElement);
+    await block.findByRole('group', { name: 'Effect' });
+    expect(effectNames(block)).toEqual(['Ordinary', 'Glow', 'Any effect']);
+    expect(block.getByRole('checkbox', { name: 'Glow' })).toBeChecked();
+  });
+
+  it('exact filaments have no effects of their own', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ farmEffects: effects, ruleEffects: [MATTE] });
+    renderAt(`/orders/${ORDER}/edit`, fetch);
+    const [handle] = await blocks();
+    const block = within(handle as HTMLElement);
+    await block.findByRole('group', { name: 'Effect' });
+    await user.click(block.getByRole('radio', { name: 'Exact filaments' }));
+    expect(block.queryByRole('group', { name: 'Effect' })).toBeNull();
+    await user.click(block.getByRole('button', { name: 'Add a filament' }));
+    await user.click(await screen.findByRole('button', { name: /Furball PLA Black/ }));
+    await waitFor(() =>
+      expect(previews(fetch).at(-1)?.body).toMatchObject({ mode: 'filament', effects: null }),
+    );
+  });
+
+  it('copying to all parts copies the effects', async () => {
+    const user = userEvent.setup();
+    renderAt('/orders/new', serve({ farmEffects: effects }));
+    const [first, second] = await blocks();
+    await user.click(await within(first as HTMLElement).findByRole('checkbox', { name: 'Matte' }));
+    await user.click(
+      within(first as HTMLElement).getByRole('button', { name: 'Copy to all parts' }),
+    );
+    expect(within(second as HTMLElement).getByRole('checkbox', { name: 'Matte' })).toBeChecked();
+  });
+
+  it('an order’s rule says its effects after the colours', async () => {
+    const view = renderAt(`/orders/${ORDER}`, serve({ ruleEffects: [MATTE, 'ordinary'] }));
+    expect(await screen.findByText('Wand handle: black · matte, ordinary (PLA)')).toBeVisible();
+    view.unmount();
+    renderAt(`/orders/${ORDER}`, serve());
+    expect(await screen.findByText('Wand handle: black (PLA)')).toBeVisible();
   });
 
   it('ticking only PETG narrows the preview and adding PLA widens it', async () => {

@@ -17,6 +17,7 @@ export type Margin = BomLine['margin'];
 export type Customer = Ok<'/api/customers', 'get'>[number];
 export type Plate = Ok<'/api/plates', 'get'>[number];
 export type NamedColour = Ok<'/api/named-colours', 'get'>[number];
+export type FilamentEffect = Ok<'/api/filament-effects', 'get'>[number];
 export type FilamentProfile = Ok<'/api/filament-profiles', 'get'>[number];
 export type SpoolmanFilaments = Ok<'/api/spoolman/filaments', 'get'>;
 export type SpoolmanFilament = SpoolmanFilaments['filaments'][number];
@@ -40,6 +41,7 @@ export const PRODUCTS_KEY = ['products'] as const;
 export const CUSTOMERS_KEY = ['customers'] as const;
 export const PLATES_KEY = ['plates'] as const;
 export const NAMED_COLOURS_KEY = ['named-colours'] as const;
+export const FILAMENT_EFFECTS_KEY = ['filament-effects'] as const;
 export const FILAMENT_PROFILES_KEY = ['filament-profiles'] as const;
 export const SPOOLMAN_FILAMENTS_KEY = ['spoolman-filaments'] as const;
 export const FILAMENT_DENSITY_KEY = ['filament-density'] as const;
@@ -139,6 +141,14 @@ export function namedColoursQuery(api: Api) {
   return queryOptions({
     queryKey: NAMED_COLOURS_KEY,
     queryFn: () => read('GET /api/named-colours', api.GET('/api/named-colours')),
+  });
+}
+
+/** The farm's effects of filaments, such as matte, with the filaments that have them. */
+export function filamentEffectsQuery(api: Api) {
+  return queryOptions({
+    queryKey: FILAMENT_EFFECTS_KEY,
+    queryFn: () => read('GET /api/filament-effects', api.GET('/api/filament-effects')),
   });
 }
 

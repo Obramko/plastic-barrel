@@ -732,6 +732,55 @@ describe('the queues of a location', () => {
     );
   });
 
+  it('a row keeps an effect of any colour, and its line says it', async () => {
+    const user = userEvent.setup();
+    const MATTE = '00000000-0000-4000-8000-00000000d001';
+    const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
+    const matteOnly = {
+      roleId: 'r-handle',
+      materials: null,
+      mode: 'any',
+      values: [],
+      effects: [MATTE],
+    };
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: one.rows.map((r) =>
+              r.id === 'handles' ? { ...r, rules: { [HANDLE]: [matteOnly] } } : r,
+            ),
+          }
+        : one,
+    );
+    const patched: unknown[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === '/api/filament-effects') {
+        return Response.json([
+          { id: MATTE, builtin: 'matte', name: null, otherNames: [], filamentIds: ['2'] },
+        ]);
+      }
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (path === '/api/queue-rows/handles' && request.method === 'PATCH') {
+        patched.push(await request.json());
+        return Response.json(row('handles', 1, HANDLES_X10, HANDLE));
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    expect(await within(day).findByText('Wand handle: any · matte')).toBeVisible();
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched).toEqual([expect.objectContaining({ rules: { [HANDLE]: [matteOnly] } })]),
+    );
+  });
+
   it('Change takes a row out of its order and asks how many to make', async () => {
     const user = userEvent.setup();
     const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
