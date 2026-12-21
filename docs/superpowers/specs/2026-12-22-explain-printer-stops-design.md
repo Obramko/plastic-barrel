@@ -134,13 +134,15 @@ Lost communication with MCU 'mcu'
 
 ### API
 
-- `cause`, one of the names above or null, on a printer's warnings and log entries (`stopCause`), on print
-  runs and on notifications. A client shows the button when it is not null.
-- `GET /api/printers/{id}/log/{entryId}/explanation`, `GET /api/print-runs/{id}/explanation` and
-  `GET /api/notifications/{id}/explanation`, each with `?language=en|uk`. They answer
+- `stopCause`, one of the names above or null, on print runs and on notifications, over REST and on the
+  event stream. A client shows the button when it is not null. A printer's warnings and log entries carry
+  Klipper's message already, which the web app matches with the same function from `core`.
+- `GET /api/printers/{id}/log/{entryId}/explanation` and `GET /api/print-runs/{id}/explanation`, with
+  `?language=en|uk`, the reader's own when left out. They answer
   `{ cause, message, what, together, checks }`, or 404 `not_explained`. `together` is null or the sentence
   about the printers that stopped at the same moment, with their ids and names.
-- `GET /api/channel-links/{channel}/{address}/notifications/{id}/explanation?actor=` for a bot.
+- `GET /api/channel-links/{channel}/{address}/notifications/{id}/explanation?actor=&language=` for a bot.
+  Its answer also has `printerName`, since one message may tell of several printers.
 - Permission: `printers.view`; a print's needs what reading that print needs today. A kiosk may read the
   explanations of the printers it shows; it can never ask the AI. **[default]**
 

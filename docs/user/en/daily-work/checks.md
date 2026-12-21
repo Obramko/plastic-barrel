@@ -81,6 +81,24 @@ restart also helps a Klipper that runs but is stuck in a command; see [When Klip
 busy](printer-control.md#when-klipper-is-busy). Once Klipper is back, the farm heats the printer's bed
 only after half a minute; see [Before the bed heats](confirm-starts.md#before-the-bed-heats).
 
+## Ask why a printer stopped
+
+**Explain** says in plain words what a stop means and what to look at first. The button is next to
+**Restart firmware** on the printer's page, on the printer's row in **Needs you**, and under a failed print
+in the printer's **History**. Nothing is explained until you press it.
+
+![The Why Tom stopped dialog on a phone: the printer lost contact with its control board, Smudge stopped at the same moment, three things to check in order, and Klipper's message at the bottom](../../screenshots/en/explain-stop.png)
+
+- **What to check** lists the steps in order, the easiest first.
+- When other printers stopped within ten seconds for a similar reason, the window names them: look at what
+  they share, such as the power.
+- **Klipper's message** at the bottom keeps the original words, for a search or for someone who knows
+  Klipper.
+
+The texts are part of the app and nothing is sent anywhere. The button shows only for the stops the farm
+knows, such as a lost control board, a heater that does not heat, a wrong thermistor reading or a failed
+homing. Without the button, go by Klipper's own message.
+
 ## Next
 
 [Lay out the queues](queues.md).
