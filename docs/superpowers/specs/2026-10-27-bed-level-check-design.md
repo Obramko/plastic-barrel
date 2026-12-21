@@ -180,6 +180,22 @@ and the manager adopts the print (spec 4.2.12). Once the printer is no longer id
 nothing more: switching heaters off or restoring the mesh would spoil the print that has just started. A lost connection is handled as for a print: when the
 printer is back, the manager reconciles with what it reports.
 
+{5.8a} A Klipper restart (added 22 December 2026). Klipper forgets its targets when it restarts, and its
+own start-up G-code may switch a heater off some seconds after it is ready. Three rules follow:
+
+1. A measurement sends nothing while the farm holds its heat after a Klipper start (the same hold that
+   pre-heats wait for). It waits before it takes a power slot and again before every command, and shows
+   "waiting for Klipper to finish starting".
+2. A restart during the measurement ends it as interrupted, as soon as the manager sees it, with
+   "Klipper restarted during the measurement". An automatic one stays due, so the scheduler places it
+   again by itself, after the hold. A manual one is not repeated: the person may have restarted Klipper
+   on purpose and may have their hands in the printer. A restart that cuts a command short counts as a
+   restart and not as a failed command, so it sets no "needs check". A shutdown is a failure, told in the
+   printer's words.
+3. The bed is probed only when the printer reports the measurement's own target and a temperature within
+   2 °C of it, checked right before the probe. A bed that went off, or that someone set to another
+   target, ends the measurement; one that cooled gets up to 30 minutes to come back.
+
 {5.9} Measure now. The printer page has a "measure bed" button whenever the bed level check is on,
 whether or not automatic measurement is. It needs a new permission, `printers.measure`, granted to
 admin and operator by default: it is the first action that moves a machine and does not belong under

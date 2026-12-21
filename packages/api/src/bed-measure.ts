@@ -61,6 +61,8 @@ export interface BedMeasureDeps {
   /** The printer's lock: a person's action, a start and a measurement never overlap. */
   printStarts: Pick<PrinterStarts, 'withLock' | 'conflict'>;
   power: PowerGate;
+  /** Until when the farm holds its heat on a printer whose Klipper has just started. */
+  heatHeldUntil?(printerId: string): Date | null;
   clock: Clock;
   sleep?(ms: number, signal: AbortSignal): Promise<void>;
   onHookError(error: unknown, tap: string): void;
@@ -383,6 +385,7 @@ export class BedMeasureRuns {
                 return runState(view);
               },
               guard,
+              heatHeldUntil: () => this.#deps.heatHeldUntil?.(printerId) ?? null,
               power: this.#deps.power,
               clock,
               sleep: this.#deps.sleep ?? sleepFor,

@@ -22941,6 +22941,10 @@ msgid "Waiting for Google"
 msgstr "Waiting for Google"
 
 #: src/features/printer/MeasureBed.tsx
+msgid "Waiting for Klipper to finish starting"
+msgstr "Waiting for Klipper to finish starting"
+
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"

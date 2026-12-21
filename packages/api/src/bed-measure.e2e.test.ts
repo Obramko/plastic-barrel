@@ -1,5 +1,6 @@
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { KLIPPER_SETTLE_MS } from './dispatcher.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
@@ -128,5 +129,68 @@ describe('measuring a bed on request', () => {
       return latest.controlled !== null && farm.t.farm.view(id)?.bedLevel.running === null;
     });
     expect((await farm.t.bedMeasurements.latest(id)).controlled?.outcome).toBe('interrupted');
+  });
+
+  describe('around a Klipper restart', { timeout: 30_000 }, () => {
+    const klippy = (id: string) => farm.t.farm.view(id)?.snapshot.klippy;
+
+    async function restart(id: string, sim: MoonrakerSim): Promise<void> {
+      sim.restartKlipper();
+      await until('Klipper away', () => klippy(id) !== 'ready');
+      sim.tick(7);
+      await until('Klipper back', () => klippy(id) === 'ready');
+    }
+
+    /** The run looks at the printer every five seconds of real time. */
+    const ended = (id: string) =>
+      expect
+        .poll(
+          async () => {
+            const { controlled } = await farm.t.bedMeasurements.latest(id);
+            return controlled !== null && farm.t.farm.view(id)?.bedLevel.running === null;
+          },
+          { timeout: 20_000, interval: 50 },
+        )
+        .toBe(true);
+
+    it('waits for the start-up G-code that switches the bed off, then measures', async () => {
+      const { id, sim } = await mittens('Smokey');
+      sim.setKlipperSections({
+        'delayed_gcode bed_off': {
+          initial_duration: '5.0',
+          gcode: 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
+        },
+      });
+      await restart(id, sim);
+      await until('Smokey idle', () => farm.t.farm.view(id)?.state === 'idle');
+      sim.nextProbe(MESH);
+      expect((await measure(id, operator)).statusCode).toBe(202);
+      await until(
+        'the run to wait for Klipper',
+        () => farm.t.farm.view(id)?.bedLevel.running?.phase === 'waiting_for_klipper',
+      );
+      expect(sim.sentScripts).toEqual([]);
+      sim.tick(5);
+      sim.setStatus({ heater_bed: { temperature: 60 } });
+      farm.t.clock.advance(KLIPPER_SETTLE_MS);
+      await ended(id);
+      expect((await farm.t.bedMeasurements.latest(id)).controlled).toMatchObject({
+        outcome: 'done',
+        error: null,
+      });
+    });
+
+    it('says that Klipper restarted when it does so in the middle, and probes nothing', async () => {
+      // A cold bed keeps the run waiting for heat.
+      const { id, sim } = await mittens('Socks', false);
+      expect((await measure(id, operator)).statusCode).toBe(202);
+      await until('the bed set to heat', () => sim.status().heater_bed?.target === 60);
+      await restart(id, sim);
+      await ended(id);
+      const { controlled } = await farm.t.bedMeasurements.latest(id);
+      expect(controlled).toMatchObject({ outcome: 'interrupted' });
+      expect(controlled?.error).toMatch(/^Klipper restarted /);
+      expect(sim.sentScripts.some((line) => line.startsWith('BED_MESH_CALIBRATE'))).toBe(false);
+    });
   });
 });

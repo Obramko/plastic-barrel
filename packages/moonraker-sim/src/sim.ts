@@ -992,6 +992,16 @@ export class MoonrakerSim {
     this.setKlippy('disconnected');
     if (this.#job !== null) this.finishPrint('error');
     this.setStatus({ print_stats: { state: 'standby', filename: '' } });
+    // A restarted Klipper knows no target and no position: heaters and motors start switched off.
+    this.setStatus({
+      toolhead: { homed_axes: '' },
+      ...(this.#objects.stepper_enable === undefined
+        ? {}
+        : { stepper_enable: steppersEnabled(false) }),
+    });
+    for (const [name, object] of Object.entries(this.#objects)) {
+      if (object.target !== undefined) this.setStatus({ [name]: { target: 0, power: 0 } });
+    }
     // Klipper keeps the last screw measurement only until it restarts.
     if (this.#objects.screws_tilt_adjust !== undefined) {
       this.setStatus({ screws_tilt_adjust: { results: {} } });
