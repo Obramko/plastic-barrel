@@ -33,7 +33,7 @@ const preset = (
 export const AI_PRESETS: readonly AiPreset[] = [
   preset({
     id: 'kilo',
-    label: 'Kilo, no key',
+    label: 'Kilo',
     baseUrl: 'https://ai-gateway.kilo.ai/api/v1',
     keyUrl: null,
     needsKey: false,

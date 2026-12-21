@@ -9750,10 +9750,6 @@ msgstr "Не торкайтеся столу, поки принтер міряє
 msgid "Key"
 msgstr "Ключ"
 
-#: src/features/settings/AiConnections.tsx
-msgid "Kilo, no key"
-msgstr "Kilo, без ключа"
-
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/notification-settings/RoutingTable.tsx

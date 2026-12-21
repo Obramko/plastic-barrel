@@ -9750,10 +9750,6 @@ msgstr "Keep your hands off the bed while the printer measures."
 msgid "Key"
 msgstr "Key"
 
-#: src/features/settings/AiConnections.tsx
-msgid "Kilo, no key"
-msgstr "Kilo, no key"
-
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/notification-settings/RoutingTable.tsx

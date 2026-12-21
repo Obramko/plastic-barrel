@@ -9,7 +9,7 @@ import { AiConnections } from './AiConnections.tsx';
 const PRESETS = [
   {
     id: 'kilo',
-    label: 'Kilo, no key',
+    label: 'Kilo',
     kind: 'openai',
     baseUrl: 'https://kilo.example/v1',
     keyUrl: null,
@@ -124,7 +124,7 @@ describe('AI connections', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Add an AI connection' });
     const tiles = within(dialog).getAllByRole('radio');
     expect(tiles.map((tile) => tile.closest('label')?.textContent)).toEqual([
-      'Kilo, no keyNo key needed',
+      'KiloNo key needed',
       'Anthropic',
       'OllamaNo key needed',
     ]);
@@ -152,7 +152,7 @@ describe('AI connections', () => {
       method: 'POST',
       path: '/api/settings/ai-connections',
       body: {
-        name: 'tabby/whisker-mini (Kilo, no key)',
+        name: 'tabby/whisker-mini (Kilo)',
         preset: 'kilo',
         model: 'tabby/whisker-mini',
         acceptsImages: false,
@@ -176,7 +176,7 @@ describe('AI connections', () => {
     const ask = await screen.findByRole('dialog', {
       name: 'Use Whisker mini for Colour suggestions',
     });
-    expect(ask).toHaveTextContent('Sent to Kilo, no key each time someone presses');
+    expect(ask).toHaveTextContent('Sent to Kilo each time someone presses');
     expect(ask).toHaveTextContent('Filament comments, spools, orders and people are not sent.');
     expect(within(ask).getByText(/may use requests for training/)).toBeVisible();
     expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);

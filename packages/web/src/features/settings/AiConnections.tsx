@@ -47,17 +47,11 @@ function aiQuery(api: Api) {
   });
 }
 
-/** A preset's name; the two that are words, not brands, in the person's language. */
+/** A preset's name; the one that is words, not a brand, in the person's language. */
 function usePresetLabel() {
   const { t } = useLingui();
   return (preset: Preset | undefined, fallback: string) =>
-    preset === undefined
-      ? fallback
-      : preset.id === 'kilo'
-        ? t`Kilo, no key`
-        : preset.id === 'custom'
-          ? t`Your own address`
-          : preset.label;
+    preset === undefined ? fallback : preset.id === 'custom' ? t`Your own address` : preset.label;
 }
 
 /** What a use is called and what it sends, in the words of the opt-in (colour suggestions spec, "Uses"). */
@@ -162,7 +156,7 @@ export function AiConnections() {
 
 /** Runs the check of a stored connection and words its outcome. */
 function useCheck() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const failureText = useAiFailureText();
@@ -175,7 +169,10 @@ function useCheck() {
         return { ok: false, text: errorMessage(error) ?? t`The check failed.` };
       void queryClient.invalidateQueries({ queryKey: AI_KEY });
       if (data.ok) {
-        const seconds = ((data.ms ?? 0) / 1000).toFixed(1);
+        const seconds = i18n.number((data.ms ?? 0) / 1000, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        });
         return { ok: true, text: t`Works, ${seconds} s` };
       }
       const reason = failureText(data.reason ?? 'unreachable');
