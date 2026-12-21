@@ -7,6 +7,8 @@ import {
   type PrinterLogCondition,
   REPAIR_REASONS,
   type RepairReason,
+  STOP_CAUSES,
+  type StopCause,
   WARNING_CONDITIONS,
   type WarningCondition,
 } from '@plastic-barrel/core';
@@ -279,6 +281,8 @@ const WarningFields = {
   ),
   raisedAt: DateTime,
 };
+
+export const StopCauseSchema = Type.Unsafe<StopCause>({ type: 'string', enum: [...STOP_CAUSES] });
 
 const BedSummary = Type.Object(
   {
@@ -1289,6 +1293,10 @@ export const Notification = Type.Object({
       }),
     ),
   ),
+  stopCause: Type.Union([StopCauseSchema, Type.Null()], {
+    description:
+      'Why the printer stopped, when the notification carries Klipper’s words and the farm can explain them (`GET /api/channel-links/{channel}/{address}/notifications/{id}/explanation`); null otherwise.',
+  }),
   recipientIds: Nullable(
     Type.Array(Type.String(), {
       description:
