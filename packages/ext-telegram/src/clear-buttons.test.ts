@@ -910,7 +910,8 @@ describe('Explain (explain printer stops spec)', () => {
     const one = await stopOf(first, LOST, 'board_lost');
     const two = await stopOf(second, LOST, 'board_lost');
     const failed = { ...one, id: crypto.randomUUID(), kind: 'print_failed' };
-    await announce(failed, one, two);
+    // The farm raises the check first; its button stays until the printer is checked.
+    await announce(one, failed, two);
     expect(shown(SOCKS).rows).toEqual([
       [{ text: `${first}: Explain`, data: explainButtonData(one.id) }],
       [{ text: `${second}: Explain`, data: explainButtonData(two.id) }],
@@ -935,8 +936,8 @@ describe('Explain (explain printer stops spec)', () => {
           '',
           'What to check:',
           '1. Check the power to the printer: the switch, the plug, the extension lead.',
-          '2. Check the cable to the control board, if it is a separate one.',
-          '3. Then restart the firmware.',
+          '2. Switch the printer off and check the cable to the control board, if it is a separate one.',
+          '3. Then switch it on and restart the firmware.',
         ].join('\n'),
       );
     }

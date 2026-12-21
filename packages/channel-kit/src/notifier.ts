@@ -775,9 +775,15 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const controls = new Map<string, Control>();
     for (const event of shown) {
       if (event.printerId === null) continue;
-      if (explain && event.stopCause != null) {
-        // A failed print and the check after it tell of one stop: one button for the printer.
-        controls.set(`explain:${event.printerId}`, {
+      const explained = `explain:${event.printerId}`;
+      // A failed print and its check tell of one stop: one button for the printer, the check's,
+      // which stays until the printer is checked.
+      if (
+        explain &&
+        event.stopCause != null &&
+        (event.kind === 'needs_check' || !controls.has(explained))
+      ) {
+        controls.set(explained, {
           kind: 'explain',
           id: event.id,
           eventId: event.id,

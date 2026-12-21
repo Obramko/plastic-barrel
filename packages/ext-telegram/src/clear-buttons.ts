@@ -720,7 +720,8 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     }
     await ctx.answerCallbackQuery();
     const messageId = ctx.callbackQuery.message?.message_id;
-    await bot.api.sendMessage(chat.address, explanationText(chat.language, data), {
+    // Through the update's own context, so the record knows the answer.
+    await ctx.reply(explanationText(chat.language, data), {
       ...(messageId === undefined
         ? {}
         : { reply_parameters: { message_id: messageId, allow_sending_without_reply: true } }),

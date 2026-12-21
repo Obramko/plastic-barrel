@@ -21,6 +21,14 @@ import { showsPrinter } from './kiosk-shows.ts';
 const TOGETHER_MS = 10_000;
 /** How far from a print's end a stop of its printer still explains the end. */
 const RUN_STOP_MS = 60_000;
+/** How long after a stop a message may still tell of it: a failed print is told once Klipper runs again. */
+const TOLD_LATE_MS = 24 * 3600 * 1000;
+/** The notifications whose `detail` is Klipper's; in others it is what a person wrote. */
+const TELL_OF_STOPS: ReadonlySet<string> = new Set([
+  'needs_check',
+  'print_failed',
+  'print_cancelled',
+]);
 
 /**
  * The farm's own words for a print that failed, which say that it ended and not why. The printer's
@@ -56,9 +64,14 @@ interface FoundStop {
   at: Date;
 }
 
+type Told = Pick<FarmNotification, 'detail'> & { kind: string };
+
+const toldStop = ({ kind, detail }: Told): RecognisedStop | null =>
+  TELL_OF_STOPS.has(kind) ? recogniseStop(detail ?? null) : null;
+
 /** Whether a notification carries a stop the farm can explain; null when it does not. */
-export function notifiedCause(notification: Pick<FarmNotification, 'detail'>): StopCause | null {
-  return recogniseStop(notification.detail ?? null)?.cause ?? null;
+export function notifiedCause(notification: Told): StopCause | null {
+  return toldStop(notification)?.cause ?? null;
 }
 
 export interface StopExplanationDeps {
@@ -103,10 +116,23 @@ export class StopExplanations {
     reader: StopReader,
   ): Promise<(StopExplanation & { printerName: string }) | null> {
     const notification = await this.#deps.notifications.get(id);
-    const stop = recogniseStop(notification?.detail ?? null);
+    const stop = notification === null ? null : toldStop(notification);
     if (notification === null || stop === null) return null;
     const { printerId, printerName, createdAt } = notification;
-    return { ...(await this.#explain({ stop, printerId, at: createdAt }, reader)), printerName };
+    const at = await this.#stoppedAt(stop, printerId, createdAt);
+    return { ...(await this.#explain({ stop, printerId, at }, reader)), printerName };
+  }
+
+  /** When the printer last logged the stop a message of `told` is about; `told` when it did not. */
+  async #stoppedAt(stop: RecognisedStop, printerId: string | null, told: Date): Promise<Date> {
+    if (printerId === null) return told;
+    const logged = await this.#deps.printerLog.stops(
+      new Date(told.getTime() - TOLD_LATE_MS),
+      new Date(told.getTime() + TOGETHER_MS),
+      [printerId],
+    );
+    const same = logged.filter((entry) => recogniseStop(entry.message)?.line === stop.line);
+    return same.at(-1)?.raisedAt ?? told;
   }
 
   /** The causes of the failed runs among `runs` that the farm can explain, by run id. */

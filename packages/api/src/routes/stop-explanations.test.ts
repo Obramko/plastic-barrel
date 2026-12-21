@@ -279,6 +279,28 @@ describe('why a print failed', () => {
 });
 
 describe('the stop a notification told of', () => {
+  it('names who stopped together also when the message came minutes after the stop', async () => {
+    day += 1;
+    await stopped(luna, LOST, 0);
+    await stopped(tiger, LOST, 2);
+    // The printer tells of the failed print only once its Klipper runs again.
+    const { id } = await notify(LOST, { kind: 'print_failed', createdAt: at(300) });
+    expect((await ofMessage('7001', id)).json().together.printers).toEqual([
+      { id: tiger, name: 'Tiger' },
+    ]);
+  });
+
+  it('is not looked for in what a person wrote', async () => {
+    day += 1;
+    const { id } = await notify(LOST, { kind: 'sent_to_repair', createdAt: at(1) });
+    expect((await ofMessage('7001', id)).json()).toMatchObject({ code: 'not_explained' });
+    const list = (await get('/api/notifications')).json() as Array<{
+      id: string;
+      stopCause: unknown;
+    }>;
+    expect(list.find((one) => one.id === id)?.stopCause).toBeNull();
+  });
+
   it('is named in the list, and explained in a private chat and a group', async () => {
     day = 11;
     await stopped(tiger, LOST, 0);
