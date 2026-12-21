@@ -16318,6 +16318,7 @@ msgstr "Removing when the printer is back"
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Rename"
 msgstr "Rename"
 
@@ -16330,6 +16331,10 @@ msgstr "Rename {name}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Rename the colour"
 msgstr "Rename the colour"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Rename the connection"
+msgstr "Rename the connection"
 
 #: src/features/production/CustomersPanel.tsx
 msgid "Rename the customer"

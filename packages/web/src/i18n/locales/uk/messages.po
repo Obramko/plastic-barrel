@@ -16318,6 +16318,7 @@ msgstr "Буде прибрано, коли принтер повернетьс�
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Rename"
 msgstr "Перейменувати"
 
@@ -16330,6 +16331,10 @@ msgstr "Перейменувати {name}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Rename the colour"
 msgstr "Перейменувати колір"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Rename the connection"
+msgstr "Перейменувати з’єднання"
 
 #: src/features/production/CustomersPanel.tsx
 msgid "Rename the customer"
