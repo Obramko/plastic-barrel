@@ -26,6 +26,7 @@ described below; the server ignores anything else.
 
 | `type` | Sent to | Payload |
 |---|---|---|
+| `build` | every principal | `id`: the id of the web app's build this server serves (`build-id.txt` in the build, from `PB_COMMIT` or git), or `null` when it serves none or the build has no id; always the first message of a stream. A screen of the web app whose own build id differs runs an older build and takes the new one (spec `2026-12-21-new-build-reload-design.md`) |
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}`; sent when anything but its readings changed |
 | `printer_readings` | principals with `printers.view` | `printers`: the newest readings of the printers whose readings changed since the last batch, each `{ id, heaters, sensors, drivers, cpuTemperature, job: { progress, printDurationS, estimatedTotalS, filamentUsedMm }, remainingS, endsAt, spoolRunout }`; a client puts them over that printer's last view (see Readings) |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that left the farm, as when it was archived |
@@ -56,7 +57,7 @@ described below; the server ignores anything else.
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
-On connect the server sends one `printer` message per printer, one `hold` message, one
+On connect the server sends one `build` message, then one `printer` message per printer, one `hold` message, one
 `block_warnings` message, one `on_my_way` message per location, then one `visit` message per
 location and one `visits` message. After that, `printer` messages for one printer are throttled to at
 most one per 500 ms per client; when updates arrive faster, the client gets the latest state at the end of each window.

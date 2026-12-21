@@ -351,6 +351,11 @@ export async function registerEvents(
     debug?: DebugLog;
     /** How often readings and the forecast go out; `DEFAULT_EVENTS_PACE` when not given. */
     pace?: EventsPace;
+    /**
+     * The id of the web build this server serves, or null without one. Every stream hears it first,
+     * so an open screen of an older build finds out after a deploy.
+     */
+    buildId?: string | null;
   },
 ): Promise<{ streams: () => { clients: number; tokens: number } }> {
   const debug = deps.debug ?? NO_DEBUG_LOG;
@@ -904,6 +909,7 @@ export async function registerEvents(
         lookup: (printerId) => deps.farm.view(printerId),
       };
       clients.add(client);
+      send(client, { type: 'build', id: deps.buildId ?? null });
       debug.write('notifications', 'Event stream opened', {
         userId: principal.userId,
         via: principal.via,

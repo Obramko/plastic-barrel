@@ -266,6 +266,7 @@ import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
 import { WaitHeat } from './wait-heat.ts';
+import { readWebBuildId } from './web-build.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -1733,6 +1734,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const events = await registerEvents(app, {
     ...deps,
+    buildId: deps.webDist == null ? null : readWebBuildId(deps.webDist),
     starts: visitStarts,
     settings,
     presenceInputs,
