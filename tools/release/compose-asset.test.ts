@@ -54,8 +54,11 @@ describe('composeForRelease', () => {
     expect(() => composeForRelease(pinned, '0.1.0')).toThrow(/PB_IMAGE_TAG:-latest/);
   });
 
-  it('refuses a build written over several lines, which one deleted line would break', () => {
-    const nested = catCompose.replace('    build: .\n', '    build:\n      context: .\n');
-    expect(() => composeForRelease(nested, '0.1.0')).toThrow(/build/);
+  it('drops a build written over several lines with everything under it', () => {
+    const nested = catCompose.replace(
+      '    build: .\n',
+      '    build:\n      context: .\n      # The commit.\n      args:\n        PB_COMMIT: x\n',
+    );
+    expect(composeForRelease(nested, '0.1.0')).toBe(composeForRelease(catCompose, '0.1.0'));
   });
 });
