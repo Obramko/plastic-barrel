@@ -226,6 +226,20 @@ describe('the hints', () => {
     expect((await suggest(upload.id)).json().ai.reason).toBe('timeout');
   });
 
+  it('record how the key fared, as a check does', async () => {
+    const rejectedAt = async () =>
+      (await send('GET', '/api/settings/ai-connections'))
+        .json()
+        .find((connection: { id: string }) => connection.id === connectionId).keyRejectedAt;
+    const upload = await receive(['Paw.stl'], 'paw.gcode');
+    answer = () => new Response('{}', { status: 401 });
+    expect((await suggest(upload.id)).json().ai.reason).toBe('key_rejected');
+    expect(await rejectedAt()).not.toBeNull();
+    answer = says([{ id: '1', answer: 'not_a_part' }]);
+    expect((await suggest(upload.id)).json().ai.state).toBe('answered');
+    expect(await rejectedAt()).toBeNull();
+  });
+
   it('are for people who link files, about files that wait', async () => {
     const upload = await receive(['Ear.stl'], 'ear.gcode');
     expect((await suggest(upload.id, viewer)).statusCode).toBe(403);

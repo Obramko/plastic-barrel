@@ -502,11 +502,19 @@ export function colourAi(deps: AiConnectionDeps): AskColourAi {
   };
 }
 
-/** Which part each unknown object of a file is, asked with only what the farm lets the use send. */
+/**
+ * Which part each unknown object of a file is, asked with only what the farm lets the use send. How
+ * the key fared is recorded as a check would record it.
+ */
 export function partAi(deps: AiConnectionDeps): AskPartAi {
   return async (question, signal) => {
     const connection = await deps.connections.connectionFor('part_suggestions');
     if (connection === null) return { state: 'not_used' };
+    // The person gets the hints even when the key's state cannot be written.
+    const record = (outcome: CheckOutcome) =>
+      deps.keys
+        .recordCheck(connection.id, outcome)
+        .catch((error: unknown) => deps.onError(error, 'part-suggestions'));
     try {
       const hints = await askForParts(
         textModelFor(connection.config, deps.fetchFn),
@@ -514,9 +522,12 @@ export function partAi(deps: AiConnectionDeps): AskPartAi {
         connection.sends,
         AbortSignal.any([signal, AbortSignal.timeout(deps.limitMs)]),
       );
+      await record({ ok: true });
       return { state: 'answered', connection: connection.name, hints };
     } catch (error) {
-      return { state: 'failed', connection: connection.name, reason: failureOf(error).reason };
+      const { reason } = failureOf(error);
+      await record({ ok: false, failure: reason });
+      return { state: 'failed', connection: connection.name, reason };
     }
   };
 }
