@@ -388,6 +388,35 @@ async function catPlaColours(
   return { pla, petg: of('Cat PETG'), black: colour('black'), pink: colour('pink') };
 }
 
+/**
+ * Three more filaments in Spoolman whose names say an effect: a matte black without a colour name, a
+ * silk pink linked to pink, and a white marked as glow.
+ */
+async function filamentsWithEffects(farm: DocsFarm): Promise<void> {
+  for (const [id, name, colourHex] of [
+    [3, 'Cat PLA Matte Black', '1a1a1a'],
+    [4, 'Cat PLA Silk Pink', 'f0a0bc'],
+    [5, 'Cat PLA Glow White', 'f4f8e8'],
+  ] as const) {
+    farm.spoolman.filaments.set(id, {
+      id,
+      name,
+      vendor: 'Whisker Works',
+      material: 'PLA',
+      colourHex,
+    });
+  }
+  const pink = (await farm.t.colours.listNamed()).find((colour) => colour.name === 'pink');
+  const glow = (await farm.t.effects.list()).find((effect) => effect.builtin === 'glow');
+  await farm.send('admin', 'POST', '/api/filaments/colour-links', {
+    newColours: [],
+    links: [
+      { filamentId: '4', colourId: pink?.id },
+      { filamentId: '5', effectId: glow?.id },
+    ],
+  });
+}
+
 /** Luna with spool 11 of Cat PLA Black active. */
 async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
   farm.sims.Luna.setActiveSpool(11);
@@ -1067,12 +1096,23 @@ export const shots: readonly Shot[] = [
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
+    name: 'filaments-effects',
+    route: '/filaments?section=effects',
+    viewport: 'desktop',
+    setUp: filamentsWithEffects,
+  },
+  {
     name: 'colour-suggestions',
     route: '/filaments',
     viewport: 'desktop',
     crop: '[role="dialog"]',
+    setUp: filamentsWithEffects,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Suggest colours|Запропонувати кольори)$/ }).click();
+      await page
+        .getByRole('button', {
+          name: /^(Suggest colours and effects|Запропонувати кольори й ефекти)$/,
+        })
+        .click();
       await page.getByRole('dialog').getByRole('checkbox').first().waitFor();
     },
   },

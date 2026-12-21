@@ -8,23 +8,25 @@ description: How to give the farm a model at an AI provider, what it sends there
 The manager can ask a language model at an AI provider for help. It asks in two places:
 
 - **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
-  Olive" or the same name in another language, which a colour word or a hex value cannot.
+  Olive" or the same name in another language, which a colour word or a hex value cannot, and names
+  effects such as matte.
 - **Part suggestions** in **Link the file**: the model guesses which part an object is when the farm
   has not seen its name before.
 
 At the end of this page the farm has a connection to a model, and the uses you picked it for ask it.
 
-A farm can skip this page. Without an AI the manager suggests colours from the colour words in a
-filament's name and from its hex value, proposes the parts people linked before, and sends nothing to
-an AI provider.
+A farm can skip this page. Without an AI the manager suggests colours and effects from the words in a
+filament's name, and colours also from its hex value. It proposes the parts people linked before, and
+sends nothing to an AI provider.
 
 ## What is sent, and when
 
 Nothing is sent until you pick a connection for a use. For colour suggestions, the farm sends the model
-the following each time someone presses **Suggest colours**:
+the following each time someone presses **Suggest colours and effects**:
 
 - the farm's colour names, their other names and hex values;
-- the maker, name, material and colours of each filament without a colour name.
+- the farm's effects and their other names;
+- the maker, name, material and colours of each filament without a colour name or an effect mark.
 
 Filament comments, spools, orders and people are not sent.
 

@@ -164,7 +164,8 @@ A row is one thing to print. It holds:
   "Wand handles x10" sliced for a bigger bed. The order of the variants breaks a tie between them;
 - how many parts it makes, not how many plates: a target of its own, or the count of the order it is
   from (see below);
-- a colour rule, by default **any colour of the plate's material**;
+- a colour rule, by default **any colour of the plate's material**. It may also ask for effects, such as
+  matte: a printer with an ordinary black spool then skips a row for matte black;
 - a group number, its priority in the queue.
 
 Rows that share a number form a group with equal priority. A printer takes whichever row of the group
