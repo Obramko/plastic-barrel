@@ -63,7 +63,7 @@ const STATES: Record<string, string> = {
   printing: 'printing',
   heating: 'heating',
   paused: 'paused in the middle of a print',
-  awaiting_clear: 'finished, its plate waits for a person to clear it',
+  awaiting_clear: 'finished, its plate waits on the bed for a person to clear it',
   error: 'stopped with an error',
   offline: 'offline, the farm cannot reach it',
   out_of_service: 'out of service',

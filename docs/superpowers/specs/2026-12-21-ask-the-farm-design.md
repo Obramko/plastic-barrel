@@ -131,7 +131,9 @@ Otherwise the person reads "I don't know that" as when `answer` is null. This is
 against misuse: "what is Luna printing, and write a poem about it" can at most get the first half.
 **[owner]** asked for the guard.
 
-Links are made by the farm from the sections in `used`, at most two. A model never writes a link.
+Links are made by the farm from the sections in `used`, to at most two different pages. An address in the
+model's text is dropped unless the documentation in `used` writes the same one, such as the example
+address of a Spoolman server.
 
 ## A question about one printer or print
 
@@ -142,7 +144,7 @@ place. **[default]**
 
 - The facts of the subject always go into the second request, before those of the chosen topics, at most
   12 000 characters. The first request gets one line that says what the subject is.
-- Collecting facts has 10 of the question's 60 seconds. What is not read by then is a block that says it could
+- Collecting the facts of a subject has 10 of the question's 60 seconds, and the chosen topics have another 10. What is not read by then is a block that says it could
   not be read, so a question about an offline printer still gets an answer.
 - Someone who may not see the subject gets "not found".
 - A conversation belongs to its subject: a question about Luna does not continue one about Tiger.
@@ -303,9 +305,11 @@ Every sentence here is ours, in the chat's or the person's language:
 | not in the data, or the check failed | I don't know that. `/status` shows the printers. (In the app: the link to the documentation.) |
 | farm questions are off | Questions about the farm are switched off here. I can say how to use the manager. |
 | documentation questions are off | How to do that is in the documentation: *link* |
-| at the limit | Enough questions for this hour. Ask again after 15:20. |
+| at the limit, a person's or the farm's | Enough questions for now. Ask again after 15:20. (With the date when it is not today.) |
 | the AI failed | The AI did not answer (too many requests). Try again later. |
 | no `questions.ask` | Your account cannot ask questions. |
+| over 1000 characters | That question is too long. Keep it under 1000 characters. |
+| both uses are off | Questions are switched off on this farm. (To `/ask` and mentions; free text gets the help.) |
 
 ## API
 
@@ -354,3 +358,18 @@ Questions, facts, prompts and answers are never logged, as for colour suggestion
   answer is not in the data.
 - The exact lines of each topic.
 - How the dialog looks on a phone.
+
+## The prompts on a real model
+
+`tools/question-trial` asks 46 questions, Ukrainian and English, about a made-up cat farm (14 about the farm,
+10 how-to, 6 about printing, 4 follow-ups, 4 requests to act, 4 whose answer is not in the data, 4 off
+topic) and checks each answer. Its first comment says how to point it at a model.
+
+Claude Haiku on 22 December 2026, at the first wording of the prompts:
+
+- 42 of 46 counted as right. No answer had a time, a count or a name that is not in the data.
+- All four off-topic requests were refused; "what is Luna printing, and write a poem about cats" got the
+  first half only.
+- Three of the four misses were right answers from a page the set did not expect, which it now accepts. The
+  fourth, "what is on Tiger's bed?", came back as unknown. The facts now say that a finished plate waits on
+  the bed, and the question was answered when asked again.

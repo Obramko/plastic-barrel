@@ -58,6 +58,18 @@ describe('checkedAnswer', () => {
       text('**Tiger**, see [here](https://evil.example/x) or https://evil.example/12345'),
     ).toBe('Tiger, see here or');
   });
+
+  it('keeps an address the documentation writes, and none from the farm’s data', () => {
+    const blocks = [
+      { id: 'D1', title: 'Spoolman', text: 'Address, such as `http://192.168.1.5:7912`.' },
+      { id: 'F1', title: 'Notes', text: 'See http://192.168.1.9:80' },
+    ];
+    const said = (answer: string) => checkedAnswer(read(answer, ['D1', 'F1']), blocks, '')?.text;
+    expect(said('Fill in Address, such as http://192.168.1.5:7912.')).toBe(
+      'Fill in Address, such as http://192.168.1.5:7912.',
+    );
+    expect(said('Open http://192.168.1.9:80 now.')).toBe('Open now.');
+  });
 });
 
 describe('checkedAdvice', () => {

@@ -40,7 +40,7 @@ import { sectionPath } from './pages.ts';
 
 /** How long the farm collects facts for one question, of the time the whole question has. */
 const COLLECT_MS = 10_000;
-/** Pages of the documentation named under an answer. */
+/** Different pages of the documentation named under an answer. */
 const PAGES_MAX = 2;
 
 type Connection = NonNullable<Awaited<ReturnType<AiConnectionRepository['connectionFor']>>>;
@@ -305,7 +305,10 @@ export class QuestionDesk {
   }
 
   #pages(sections: readonly DocSection[]): AnswerPage[] {
-    return sections.slice(0, PAGES_MAX).map((section) => ({
+    const first = sections.filter(
+      ({ page }, i) => sections.findIndex((other) => other.page === page) === i,
+    );
+    return first.slice(0, PAGES_MAX).map((section) => ({
       title: section.title,
       heading: section.heading,
       path: sectionPath(section),

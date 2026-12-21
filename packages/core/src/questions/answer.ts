@@ -19,7 +19,7 @@ const ANSWER_SYSTEM = `You answer questions of the people who work at a 3D-print
 - Copy times, dates, names, amounts and numbers exactly as they are written. Do not calculate, round, add up or convert: the totals you may need are already in the blocks.
 - Name what the person needs to act: which printer, when, what is in the way.
 - Steps in the manager: keep the names of pages and buttons as the documentation writes them.
-- At most four short sentences of plain text. No Markdown, no lists, no links, no block ids.
+- At most four short sentences of plain text. No Markdown, no lists, no block ids, and no address except one the documentation writes.
 - "used" lists the ids of the blocks the answer rests on.
 
 You cannot do anything at the farm. You only answer.
@@ -87,11 +87,18 @@ export function readAnswer(answer: string): ReadAnswer {
   };
 }
 
-/** The text as a chat shows it: no Markdown marks and no addresses, which only the farm may give. */
-function plain(text: string): string {
+const ADDRESS = /https?:\/\/[^\s<>()`"'«»]+/gi;
+
+/** An address without the punctuation of the sentence around it. */
+function bare(address: string): string {
+  return address.replace(/[.,;:!?…]+$/, '');
+}
+
+/** The text as a chat shows it: no Markdown marks, and no addresses but those in `keep`. */
+function plain(text: string, keep: ReadonlySet<string> = new Set()): string {
   return text
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/https?:\/\/\S+/gi, '')
+    .replace(ADDRESS, (address) => (keep.has(bare(address)) ? address : ''))
     .replace(/\*\*|`/g, '')
     .replace(/^#+ /gm, '')
     .replace(/[ \t]{2,}/g, ' ')
@@ -124,8 +131,12 @@ export function checkedAnswer(
   question: string,
 ): { text: string; used: string[] } | null {
   if (read.answer === null) return null;
-  const text = plain(read.answer);
   const used = blocks.filter((block) => read.used.includes(block.id));
+  // An example such as the address of a service on the farm's network; a note may hold any link.
+  const written = used
+    .filter(({ id }) => id.startsWith('D'))
+    .flatMap((block) => [...block.text.matchAll(ADDRESS)].map(([address]) => bare(address)));
+  const text = plain(read.answer, new Set(written));
   if (used.length === 0 || text === '' || text.length > ANSWER_MAX) return null;
   const known = figures([question, ...used.map((b) => `${b.title}\n${b.text}`)].join('\n'));
   for (const figure of figures(text)) if (!known.has(figure)) return null;
