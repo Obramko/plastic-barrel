@@ -75,6 +75,8 @@ export interface RouteEntry {
   permission: RouteAccess;
   /** Whether a kiosk screen may call it. */
   kiosk: boolean;
+  /** What a kiosk screen needs here in place of `permission`, when the route says. */
+  kioskPermission?: Permission;
 }
 
 declare module 'fastify' {
@@ -98,6 +100,13 @@ declare module 'fastify' {
      * `kiosk_forbidden`, whatever its roles hold. The route's permission still applies.
      */
     kiosk?: boolean;
+    /**
+     * What a kiosk screen needs here in place of `permission`, on a route marked `kiosk`. It lets a
+     * screen do one narrow thing that a permission no kiosk may hold covers for people: taking a
+     * camera lease needs `lights.use` from a person and `printers.view` from a kiosk (owner,
+     * 21 Dec 2026). The kiosk gets nothing else of that permission.
+     */
+    kioskPermission?: Permission;
   }
 }
 
@@ -232,6 +241,9 @@ export function registerAuth(
         url: route.url,
         permission,
         kiosk: route.config?.kiosk === true,
+        ...(route.config?.kioskPermission === undefined
+          ? {}
+          : { kioskPermission: route.config.kioskPermission }),
       });
     }
   });
@@ -260,9 +272,12 @@ export function registerAuth(
         .code(403)
         .send(fail('kiosk_forbidden', 'This is not available on a kiosk screen'));
     }
-    if (permission === 'authenticated') return;
-    const anyOf: readonly Permission[] = typeof permission === 'string' ? [permission] : permission;
     const principal = request.principal;
+    const needed =
+      (principal.kiosk === null ? undefined : request.routeOptions.config?.kioskPermission) ??
+      permission;
+    if (needed === 'authenticated') return;
+    const anyOf: readonly Permission[] = typeof needed === 'string' ? [needed] : needed;
     if (!anyOf.some((p) => principal.permissions.has(p))) {
       return reply
         .code(403)

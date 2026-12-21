@@ -859,8 +859,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const query = request.query as { printerId?: unknown } | undefined;
     if (typeof query?.printerId === 'string') named.push(query.printerId);
     const body = request.body as
-      | { ids?: unknown; printers?: unknown; takeFromPrinterId?: unknown }
+      | { ids?: unknown; printers?: unknown; printerId?: unknown; takeFromPrinterId?: unknown }
       | undefined;
+    if (typeof body?.printerId === 'string') named.push(body.printerId);
     if (Array.isArray(body?.ids)) named.push(...body.ids.filter((id) => typeof id === 'string'));
     if (typeof body?.takeFromPrinterId === 'string') named.push(body.takeFromPrinterId);
     if (Array.isArray(body?.printers)) {

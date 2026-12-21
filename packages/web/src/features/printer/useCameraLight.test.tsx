@@ -7,7 +7,12 @@ import { ApiContext, createApi, type LightView } from '../../app/api.ts';
 import { i18n } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
 import { FakeObserver } from '../../test/intersection.ts';
-import { type PersonWatch, PersonWatchContext, useCameraLight } from './useCameraLight.ts';
+import {
+  CamerasCoveredContext,
+  type PersonWatch,
+  PersonWatchContext,
+  useCameraLight,
+} from './useCameraLight.ts';
 
 const PRINTER = '00000000-0000-4000-8000-000000000001';
 const CAMERA = 'Frame camera';
@@ -45,6 +50,10 @@ interface Setup {
   watch?: RefObject<PersonWatch>;
   /** Load the printer's lights only once the camera is in view, as a tile among many does. */
   lazy?: boolean;
+  /** The screen is a kiosk of this kind. */
+  kiosk?: 'touch' | 'board';
+  /** Whether something covers the cameras, read at every render, as a screen saver does. */
+  covered?: { current: boolean };
 }
 
 function setup(options: Setup = {}) {
@@ -55,7 +64,19 @@ function setup(options: Setup = {}) {
     if (path === '/api/auth/me') {
       return {
         status: 200,
-        body: me({ permissions: options.permissions ?? ['lights.use', 'printers.view'] }),
+        body: me({
+          permissions: options.permissions ?? ['lights.use', 'printers.view'],
+          ...(options.kiosk === undefined
+            ? {}
+            : {
+                kiosk: {
+                  id: 'kiosk-1',
+                  name: 'Farm screen',
+                  kind: options.kiosk,
+                  screenName: 'By the rack',
+                },
+              }),
+        }),
       };
     }
     if (path === `/api/printers/${PRINTER}/lights`) {
@@ -91,7 +112,11 @@ function setup(options: Setup = {}) {
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <ApiContext value={api}>
-          <PersonWatchContext value={options.watch ?? null}>{children}</PersonWatchContext>
+          <PersonWatchContext value={options.watch ?? null}>
+            <CamerasCoveredContext value={options.covered?.current ?? false}>
+              {children}
+            </CamerasCoveredContext>
+          </PersonWatchContext>
         </ApiContext>
       </QueryClientProvider>
     </I18nProvider>
@@ -336,6 +361,47 @@ describe('useCameraLight', () => {
     expect(leaseCalls()).toEqual([]);
     expect(result.current.state).toBe('off');
     expect(result.current.note).toBeNull();
+  });
+
+  it('a kiosk screen takes a lease with printers.view alone', async () => {
+    const { leaseCalls } = setup({
+      permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+      kiosk: 'touch',
+      idleLimitS: null,
+    });
+    FakeObserver.show(true);
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+    // Hours without a touch: the lease is renewed and kept.
+    await pass(3 * 3600_000);
+    const methods = leaseCalls().map((call) => call.method);
+    expect(methods.filter((method) => method === 'POST')).toHaveLength(1);
+    expect(methods).not.toContain('DELETE');
+  });
+
+  it('a display board takes a lease too', async () => {
+    const { leaseCalls } = setup({ permissions: ['printers.view'], kiosk: 'board' });
+    FakeObserver.show(true);
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+  });
+
+  it('holds no lease while something covers the cameras, and opens one when it goes', async () => {
+    const covered = { current: true };
+    const { leaseCalls, rerender } = setup({ covered });
+    FakeObserver.show(true);
+    await pass(0);
+    expect(leaseCalls()).toEqual([]);
+
+    covered.current = false;
+    rerender();
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+
+    covered.current = true;
+    rerender();
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST', 'DELETE']);
   });
 
   it('without lights.use, a manual light still shows its note and no request is made', async () => {

@@ -20719,7 +20719,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Starts looking at a camera: in auto mode its lights come on while at least one lease lives. */
+        /** @description Starts looking at a camera: in auto mode its lights come on while at least one lease lives. A kiosk screen needs `printers.view` in place of `lights.use`; its lease has no idle limit, and a kiosk that shows part of the farm gets 404 `printer_not_found` for any other printer. */
         post: {
             parameters: {
                 query?: never;

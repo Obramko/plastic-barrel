@@ -1,5 +1,6 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { newToken } from '../auth/tokens.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
@@ -300,5 +301,88 @@ describe('camera leases', () => {
     expect(lines.some((line) => line?.startsWith('Head off (idle; held by nobody): done'))).toBe(
       true,
     );
+  });
+});
+
+/** Makes a kiosk and signs a screen in as it, as a pairing would; answers the screen's cookie. */
+async function kioskScreen(name: string, kind: 'touch' | 'board', shows: object | null = null) {
+  const made = await t.app.inject({
+    method: 'POST',
+    url: '/api/kiosks',
+    cookies: { pb_session: admin },
+    payload: { name, kind, shows },
+  });
+  expect(made.statusCode).toBe(201);
+  const session = newToken();
+  await t.kiosks.createScreenSession(
+    { kioskId: made.json().id, tokenHash: session.hash, name: null, connectedBy: 'whiskers' },
+    (n) => `Screen ${n}`,
+    t.clock.now(),
+    new Date(t.clock.now().getTime() + 14 * 24 * 3600 * 1000),
+  );
+  return session.value;
+}
+
+describe('camera leases on a kiosk screen', () => {
+  it('a touch screen takes a lease, the light turns on, and idleness never ends it', async () => {
+    const screen = await kioskScreen('Farm screen', 'touch');
+    const response = await open(screen);
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      id: expect.any(String),
+      ttlS: 45,
+      idleLimitS: null,
+      active: true,
+    });
+    await until('the light on', () => pin() === 1);
+    const id = response.json().id as string;
+    expect((await renew(screen, id, 3 * 3600)).json()).toEqual({ alive: true, active: true });
+    expect((await release(screen, id)).statusCode).toBe(204);
+    await advance(10_000);
+    await until('the light off', () => pin() === 0);
+  });
+
+  it('a display board takes a lease too', async () => {
+    const board = await kioskScreen('Office board', 'board');
+    const response = await open(board);
+    expect(response.statusCode).toBe(201);
+    await until('the light on', () => pin() === 1);
+    expect((await release(board, response.json().id)).statusCode).toBe(204);
+    await advance(10_000);
+    await until('the light off', () => pin() === 0);
+  });
+
+  it('a kiosk that does not show the printer gets 404', async () => {
+    const sill = await t.places.create({ name: 'Window sill', kind: 'rack', rows: 1, columns: 1 });
+    const screen = await kioskScreen('Sill screen', 'touch', {
+      locations: [],
+      places: [sill.id],
+      printers: [],
+    });
+    const response = await open(screen);
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('printer_not_found');
+    await advance(0);
+    expect(pin()).toBe(0);
+  });
+
+  it('a kiosk still cannot set a light by hand', async () => {
+    const screen = await kioskScreen('Rack screen', 'touch');
+    const lights = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${printerId}/lights`,
+      cookies: { pb_session: screen },
+    });
+    const lightId = lights.json()[0].id as string;
+    for (const mode of ['on', 'off', 'auto']) {
+      const response = await t.app.inject({
+        method: 'PUT',
+        url: `/api/lights/${lightId}/mode`,
+        cookies: { pb_session: screen },
+        payload: { mode },
+      });
+      expect(response.statusCode, mode).toBe(403);
+      expect(response.json().code, mode).toBe('kiosk_forbidden');
+    }
   });
 });
