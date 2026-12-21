@@ -42,6 +42,7 @@ import {
   type ConfigBackupRepository,
   type CustomerRepository,
   type DistributionRepository,
+  type EffectRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
   type FilamentCurveRepository,
@@ -324,6 +325,8 @@ export interface AppDeps {
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
+  /** The effects of filaments, such as matte (filament effects spec). */
+  effects: EffectRepository;
   /** The filament densities the farm wrote to Spoolman (spec 12.3). */
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
@@ -1212,6 +1215,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   colourRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     settings,
     settingsRepository: deps.settings,

@@ -49,6 +49,7 @@ export {
   type ChatKind,
   type LinkOffer,
 } from './channels.ts';
+export type { RuleInput } from './colour-rule-rows.ts';
 export {
   ColourRepository,
   FilamentProfileInUseError,
@@ -159,6 +160,7 @@ export {
   loadOrders,
   type NewOrder,
   type OrderChanges,
+  type OrderPartInput,
   OrderRepository,
   type OrderRuleCode,
   OrderRuleError,

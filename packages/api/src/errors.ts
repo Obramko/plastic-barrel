@@ -192,6 +192,7 @@ export const ERROR_CODES = [
   'density_changed',
   'density_not_correctable',
   'materials_required',
+  'unknown_effect',
   // Plates
   'plate_not_found',
   'plate_has_versions',

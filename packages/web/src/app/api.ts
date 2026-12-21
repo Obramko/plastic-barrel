@@ -251,6 +251,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   density_changed: msg`The used-up spools now give another density. Reload the page and check the new value.`,
   density_not_correctable: msg`The used-up spools no longer offer a correction. Reload the page.`,
   materials_required: msg`Choose at least one material, or Any material.`,
+  unknown_effect: msg`The farm no longer has an effect this colour rule names. Reload the page.`,
   plate_not_found: msg`That plate no longer exists. Reload the page.`,
   plate_has_versions: msg`This plate has versions. Archive it instead.`,
   role_unmapped: msg`A colour of a part has no slot in this version.`,

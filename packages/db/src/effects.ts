@@ -111,6 +111,13 @@ export class EffectRepository {
     await this.#db.transaction().execute(async (trx) => {
       const effect = (await this.#locked(trx)).find((candidate) => candidate.id === id);
       if (effect === undefined) throw new CatalogRuleError('not_found', 'No such effect');
+      // Waits for a rule that names it and is not committed yet.
+      await trx
+        .selectFrom('filament_effects')
+        .select('id')
+        .where('id', '=', id)
+        .forUpdate()
+        .execute();
       const name = effectName(effect, 'en');
       const order = await trx
         .selectFrom('orders')

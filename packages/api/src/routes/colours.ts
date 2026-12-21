@@ -14,13 +14,14 @@ import {
 import {
   CatalogRuleError,
   type ColourRepository,
+  type EffectRepository,
   FilamentProfileInUseError,
   type SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { DisplayName, ErrorBody, IdParams, RuleEffects } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
 
@@ -150,6 +151,7 @@ export function colourRoutes(
   app: FastifyInstance,
   deps: {
     colours: ColourRepository;
+    effects: Pick<EffectRepository, 'marks'>;
     spoolman: SpoolmanDirectory;
     settings: SettingsService;
     settingsRepository: SettingsRepository;
@@ -533,13 +535,14 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          'What a colour rule accepts before it is saved (M2a spec 2.6): per value, the farm\'s Spoolman filaments it takes and their spools on hand. `materials` is required: a list of one or more, or null for "Any material" (400 `materials_required` when it is missing or empty); the `filament` mode ignores it. `deltaE` overrides the farm\'s `colourMatchDeltaE`. An `any` rule lists every filament of its materials as one group with a null value. A filament a named colour holds that Spoolman no longer lists stays, with `inSpoolman` false. Answers 200 while Spoolman is down or missing; `hex` then finds nothing.',
+          'What a colour rule accepts before it is saved (M2a spec 2.6): per value, the farm\'s Spoolman filaments it takes and their spools on hand. `materials` is required: a list of one or more, or null for "Any material" (400 `materials_required` when it is missing or empty); the `filament` mode ignores it. `effects` keeps only filaments of these effects; left out, any. `deltaE` overrides the farm\'s `colourMatchDeltaE`. An `any` rule lists every filament of its materials as one group with a null value. A filament a named colour holds that Spoolman no longer lists stays, with `inSpoolman` false. Answers 200 while Spoolman is down or missing; `hex` then finds nothing.',
         body: Type.Object({
           materials: Type.Optional(
             Type.Union([Type.Array(Material, { maxItems: 20 }), Type.Null()]),
           ),
           mode: ColourMode,
           values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
+          effects: Type.Optional(RuleEffects),
           deltaE: Type.Optional(Type.Number({ minimum: 0.5, maximum: 30 })),
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
         }),
@@ -588,7 +591,8 @@ export function colourRoutes(
       const materials = body.mode === 'filament' ? null : (body.materials ?? null);
       const values =
         body.mode === 'hex' ? body.values.map((value) => parseHex(value) ?? value) : body.values;
-      const rule: ColourRule = { roleId: '', materials, mode: body.mode, values };
+      const effects = body.effects ?? null;
+      const rule: ColourRule = { roleId: '', materials, mode: body.mode, values, effects };
       const filaments = await deps.spoolman.filaments();
       const spools = (await deps.spoolman.spools()) ?? [];
       const own =
@@ -601,7 +605,12 @@ export function colourRoutes(
             ).colourMatchDeltaE;
       const deltaE =
         body.deltaE ?? own ?? effectiveSettings(await deps.settings.farm(), {}).colourMatchDeltaE;
-      const world = { namedFilaments: await deps.colours.namedFilaments(), filaments, deltaE };
+      const world = {
+        namedFilaments: await deps.colours.namedFilaments(),
+        filaments,
+        deltaE,
+        effects: await deps.effects.marks(),
+      };
       const byId = new Map((filaments ?? []).map((filament) => [filament.id, filament]));
       const groups = resolveRule(rule, world) ?? [
         (filaments ?? [])

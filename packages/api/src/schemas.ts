@@ -1774,3 +1774,22 @@ export const ConditionsJson = Type.Unsafe<ConditionGroupJson>({
   additionalProperties: true,
   description: CONDITIONS_SHAPE,
 });
+
+/** The effects a colour rule takes, as answers give them. */
+export const RuleEffects = Type.Union(
+  [
+    Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { minItems: 1, maxItems: 100 }),
+    Type.Null(),
+  ],
+  {
+    description:
+      'The effects the filament may have: ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. The `filament` mode stores null.',
+  },
+);
+/** The effects of a colour rule a client sends. */
+export const RuleEffectsIn = Type.Optional(
+  Type.Union(RuleEffects.anyOf, {
+    description:
+      'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have answers 400 `unknown_effect`.',
+  }),
+);
