@@ -3361,6 +3361,10 @@ msgstr "Додавати рядки в черги"
 msgid "Add Spoolman"
 msgstr "Додати Spoolman"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Add the copy"
+msgstr "Додати копію"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Add the kiosk"
 msgstr "Додати кіоск"
@@ -3931,6 +3935,11 @@ msgstr "Архівовано {archivedOn}"
 msgid "Archived by {subject}"
 msgstr "Архівація: {subject}"
 
+#. placeholder {0}: leftOut.map((id) => catalog.plate(id)?.name ?? '').join(', ')
+#: src/features/queues/RowDialog.tsx
+msgid "Archived plates are left out of the copy: {0}."
+msgstr "Архівні плити в копію не потрапили: {0}."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Archived printer"
 msgstr "Принтер в архіві"
@@ -4478,6 +4487,10 @@ msgstr "Синій"
 #: src/features/printing/CheckWindow.tsx
 msgid "Both need permission to operate printers. The print goes on once both are done."
 msgstr "Обидва потребують дозволу керувати принтерами. Друк продовжиться, коли обидва будуть виконані."
+
+#: src/features/queues/RowDialog.tsx
+msgid "Both rows draw on the order’s count, so the order gets no more than it needs."
+msgstr "Обидва рядки беруть з лічильника замовлення, тож воно не отримає більше, ніж йому треба."
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -5765,6 +5778,11 @@ msgctxt "printer mode"
 msgid "Copy"
 msgstr "Копіювання"
 
+#. placeholder {0}: rowTitle(copyOf, catalog)
+#: src/features/queues/RowDialog.tsx
+msgid "Copy «{0}»"
+msgstr "Копіювати «{0}»"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
 msgstr "Копіювання й дзеркало — для принтера з двома незалежними головами, що друкують одночасно. Власний профіль принтера — звичайний; принтер друкує також профілі копіювання й дзеркала свого сопла."
@@ -5805,6 +5823,10 @@ msgstr "Копіювати токен"
 #: src/features/account/TokensPanel.tsx
 msgid "Copy your new token now"
 msgstr "Скопіюйте новий токен зараз"
+
+#: src/features/queues/RowLine.tsx
+msgid "Copy…"
+msgstr "Копіювати…"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct"
@@ -19159,6 +19181,10 @@ msgstr "З’єднання збереже модель і все, що його
 #: src/features/notifications/kinds.tsx
 msgid "the connection was removed"
 msgstr "з’єднання вилучено"
+
+#: src/features/queues/RowDialog.tsx
+msgid "The copy has its own count and prints on top of this row."
+msgstr "Копія має власний лічильник і друкує понад цей рядок."
 
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
