@@ -14,14 +14,17 @@ import {
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import type { AiKeyWatch } from '../ai-key-watch.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { AskColourAi } from './colour-suggestions.ts';
+import { isRealDate } from './schedules.ts';
 
 const NotFound = fail('ai_connection_not_found', 'No such AI connection');
 const UnknownPreset = fail('unknown_ai_preset', 'No such AI preset');
 const NameTaken = fail('ai_connection_name_taken', 'Another AI connection has that name');
 const AddressRequired = fail('ai_address_required', 'This preset needs the address of the API');
+const BadDate = fail('invalid_request', 'Key valid until is not a real date');
 
 export interface AiConnectionDeps {
   connections: AiConnectionRepository;
@@ -30,6 +33,9 @@ export interface AiConnectionDeps {
   /** How long the farm waits for an AI, in milliseconds (colour suggestions spec, "Limits"). */
   limitMs: number;
   clock: Clock;
+  /** What is told of the keys (AI key expiry spec); a change of a key or its date ends it. */
+  keys: Pick<AiKeyWatch, 'recordCheck' | 'keyChanged' | 'removed'>;
+  onError: (error: unknown, tap: string) => void;
 }
 
 const Failure = Type.Union(
@@ -53,6 +59,13 @@ const Key = Type.String({
   maxLength: 1000,
   description: 'The API key. Stored encrypted and never sent back.',
 });
+const KeyValidUntil = Type.Union(
+  [Type.String({ pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' }), Type.Null()],
+  {
+    description:
+      'The last day the key is valid, "YYYY-MM-DD", from the provider; null for none. The farm reminds a month and a week before.',
+  },
+);
 
 const PresetSchema = Type.Object({
   id: Type.String(),
@@ -82,6 +95,12 @@ const ConnectionSchema = Type.Object({
   acceptsImages: Type.Boolean(),
   hasKey: Type.Boolean({ description: 'Whether a key is stored; the key itself is never sent.' }),
   checkedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+  keyValidUntil: Type.Union([Type.String(), Type.Null()], {
+    description: 'The last day the key is valid, "YYYY-MM-DD"; null when nobody entered one.',
+  }),
+  keyRejectedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'Since when checks find the key rejected by the provider; null while it works.',
+  }),
 });
 
 const CheckSchema = Type.Object({
@@ -104,7 +123,14 @@ function connectionOut(connection: AiConnection) {
     acceptsImages: connection.acceptsImages,
     hasKey: connection.hasKey,
     checkedAt: connection.checkedAt?.toISOString() ?? null,
+    keyValidUntil: connection.keyValidUntil,
+    keyRejectedAt: connection.keyRejectedAt?.toISOString() ?? null,
   };
+}
+
+/** A missing or empty date, or a real one. */
+function realOrNone(date: string | null | undefined): boolean {
+  return date == null || isRealDate(date);
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -127,6 +153,9 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
   const tags = ['AI connections'];
   const config = { permission: 'settings.manage' } as const;
   const limit = () => AbortSignal.timeout(deps.limitMs);
+  const warn = (tap: string) => (error: unknown) => deps.onError(error, `ai-keys-${tap}`);
+  // The reminders follow without holding up the answer.
+  const keysChanged = (id: string) => void deps.keys.keyChanged(id).catch(warn('changed'));
 
   api.get(
     '/api/settings/ai-presets',
@@ -169,6 +198,7 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
           model: Type.String({ minLength: 1, maxLength: 200 }),
           acceptsImages: Type.Boolean(),
           key: Type.Optional(Key),
+          keyValidUntil: Type.Optional(KeyValidUntil),
         }),
         response: { 201: ConnectionSchema, 400: ErrorBody, 409: ErrorBody },
       },
@@ -179,6 +209,7 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
       if (preset === undefined) return reply.code(400).send(UnknownPreset);
       const baseUrl = preset.editableAddress ? (body.baseUrl ?? preset.baseUrl) : preset.baseUrl;
       if (baseUrl === null) return reply.code(400).send(AddressRequired);
+      if (!realOrNone(body.keyValidUntil)) return reply.code(400).send(BadDate);
       try {
         const created = await deps.connections.create(
           {
@@ -189,9 +220,11 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
             model: body.model,
             acceptsImages: body.acceptsImages,
             key: body.key ?? null,
+            keyValidUntil: body.keyValidUntil ?? null,
           },
           deps.clock.now(),
         );
+        if (created.keyValidUntil !== null) keysChanged(created.id);
         return reply.code(201).send(connectionOut(created));
       } catch (error) {
         if (isUniqueViolation(error)) return reply.code(409).send(NameTaken);
@@ -215,9 +248,11 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
           acceptsImages: Type.Optional(Type.Boolean()),
           key: Type.Optional(
             Type.Union([Key, Type.Null()], {
-              description: 'A new key; null removes the stored one, left out keeps it.',
+              description:
+                'A new key; null removes the stored one, left out keeps it. A new key without `keyValidUntil` has no date.',
             }),
           ),
+          keyValidUntil: Type.Optional(KeyValidUntil),
         }),
         response: { 200: ConnectionSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -229,9 +264,14 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
       if (request.body.baseUrl !== undefined && preset?.editableAddress === false) {
         return reply.code(400).send(fail('invalid_request', "This preset's address is fixed"));
       }
+      if (!realOrNone(request.body.keyValidUntil)) return reply.code(400).send(BadDate);
       try {
         const updated = await deps.connections.update(current.id, request.body);
-        return updated === null ? reply.code(404).send(NotFound) : connectionOut(updated);
+        if (updated === null) return reply.code(404).send(NotFound);
+        const { key, keyValidUntil } = request.body;
+        if (key === null) void deps.keys.removed(current.id).catch(warn('removed'));
+        else if (key !== undefined || keyValidUntil !== undefined) keysChanged(current.id);
+        return connectionOut(updated);
       } catch (error) {
         if (isUniqueViolation(error)) return reply.code(409).send(NameTaken);
         throw error;
@@ -250,10 +290,13 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
         response: { 204: Type.Null(), 404: ErrorBody },
       },
     },
-    async (request, reply) =>
-      (await deps.connections.remove(request.params.id))
-        ? reply.code(204).send(null)
-        : reply.code(404).send(NotFound),
+    async (request, reply) => {
+      if (!(await deps.connections.remove(request.params.id))) {
+        return reply.code(404).send(NotFound);
+      }
+      void deps.keys.removed(request.params.id).catch(warn('removed'));
+      return reply.code(204).send(null);
+    },
   );
 
   api.post(
@@ -272,10 +315,12 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
       if (secrets === null) return reply.code(404).send(NotFound);
       try {
         const { ms } = await checkConnection(secrets, limit(), deps.fetchFn);
-        await deps.connections.markChecked(request.params.id, deps.clock.now());
+        await deps.keys.recordCheck(request.params.id, { ok: true });
         return { ok: true, ms, reason: null, message: null };
       } catch (error) {
-        return { ok: false, ms: null, ...failureOf(error) };
+        const failure = failureOf(error);
+        await deps.keys.recordCheck(request.params.id, { ok: false, failure: failure.reason });
+        return { ok: false, ms: null, ...failure };
       }
     },
   );

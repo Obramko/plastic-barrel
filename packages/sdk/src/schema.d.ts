@@ -15961,6 +15961,10 @@ export interface paths {
                             /** @description Whether a key is stored; the key itself is never sent. */
                             hasKey: boolean;
                             checkedAt: string | null;
+                            /** @description The last day the key is valid, "YYYY-MM-DD"; null when nobody entered one. */
+                            keyValidUntil: string | null;
+                            /** @description Since when checks find the key rejected by the provider; null while it works. */
+                            keyRejectedAt: string | null;
                         }[];
                     };
                 };
@@ -15986,6 +15990,8 @@ export interface paths {
                         acceptsImages: boolean;
                         /** @description The API key. Stored encrypted and never sent back. */
                         key?: string;
+                        /** @description The last day the key is valid, "YYYY-MM-DD", from the provider; null for none. The farm reminds a month and a week before. */
+                        keyValidUntil?: string | null;
                     };
                 };
             };
@@ -16008,6 +16014,10 @@ export interface paths {
                             /** @description Whether a key is stored; the key itself is never sent. */
                             hasKey: boolean;
                             checkedAt: string | null;
+                            /** @description The last day the key is valid, "YYYY-MM-DD"; null when nobody entered one. */
+                            keyValidUntil: string | null;
+                            /** @description Since when checks find the key rejected by the provider; null while it works. */
+                            keyRejectedAt: string | null;
                         };
                     };
                 };
@@ -16120,8 +16130,10 @@ export interface paths {
                         baseUrl?: string;
                         model?: string;
                         acceptsImages?: boolean;
-                        /** @description A new key; null removes the stored one, left out keeps it. */
+                        /** @description A new key; null removes the stored one, left out keeps it. A new key without `keyValidUntil` has no date. */
                         key?: string | null;
+                        /** @description The last day the key is valid, "YYYY-MM-DD", from the provider; null for none. The farm reminds a month and a week before. */
+                        keyValidUntil?: string | null;
                     };
                 };
             };
@@ -16144,6 +16156,10 @@ export interface paths {
                             /** @description Whether a key is stored; the key itself is never sent. */
                             hasKey: boolean;
                             checkedAt: string | null;
+                            /** @description The last day the key is valid, "YYYY-MM-DD"; null when nobody entered one. */
+                            keyValidUntil: string | null;
+                            /** @description Since when checks find the key rejected by the provider; null while it works. */
+                            keyRejectedAt: string | null;
                         };
                     };
                 };
@@ -16233,7 +16249,7 @@ export interface paths {
                             ok: boolean;
                             /** @description How long the answer took. */
                             ms: number | null;
-                            reason: ("timeout" | "rate_limited" | "refused" | "unreachable" | "bad_answer") | null;
+                            reason: ("timeout" | "rate_limited" | "key_rejected" | "refused" | "unreachable" | "bad_answer") | null;
                             /** @description The provider's own words when it failed, without the key. */
                             message: string | null;
                         };
@@ -16353,8 +16369,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description `timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `refused`: it refused the key, the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read. */
-                            reason: "timeout" | "rate_limited" | "refused" | "unreachable" | "bad_answer";
+                            /** @description `timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `key_rejected`: it rejected the key (401 or 403); `refused`: it refused the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read. */
+                            reason: "timeout" | "rate_limited" | "key_rejected" | "refused" | "unreachable" | "bad_answer";
                             message: string;
                         };
                     };
@@ -16552,7 +16568,7 @@ export interface paths {
                                 state: "not_used" | "answered" | "failed";
                                 /** @description The name of the AI connection that was asked. */
                                 connection: string | null;
-                                /** @description Why the AI did not answer: `timeout`, `rate_limited`, `refused`, `unreachable` or `bad_answer`. */
+                                /** @description Why the AI did not answer: `timeout`, `rate_limited`, `key_rejected`, `refused`, `unreachable` or `bad_answer`. */
                                 reason: string | null;
                                 /** @description The name of the AI connection that serves colour suggestions, asked or not; null while the use is not used. A client that asked without the AI shows from it that an AI answer may follow. */
                                 serving: string | null;
@@ -29030,7 +29046,7 @@ export interface paths {
                             id: string;
                             kind: string;
                             printerId: string | null;
-                            /** @description The printer’s name; empty for notifications about the whole farm. */
+                            /** @description The printer’s name; empty for notifications about the whole farm, but the AI connection’s name for `ai_key_expiring` and `ai_key_rejected`. */
                             printerName: string;
                             reason: string | null;
                             hold: {
@@ -29083,7 +29099,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched" | "out_of_service") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed" | "mode_switched" | "out_of_service" | "reminded_again" | "key_replaced" | "key_works" | "key_rejected" | "connection_removed") | null;
                         }[];
                     };
                 };

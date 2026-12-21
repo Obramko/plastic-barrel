@@ -61,6 +61,20 @@ export async function atLocations(
   return people.flat();
 }
 
+/**
+ * The people who manage farm settings, who hear of AI keys (AI key expiry spec): `settings.manage`
+ * and `notifications.view`, in the app only.
+ */
+export async function settingsManagers(deps: Pick<RecipientDeps, 'accounts'>): Promise<string[]> {
+  return (await deps.accounts.listUsers())
+    .filter(
+      (user) =>
+        user.permissions.includes('notifications.view') &&
+        user.permissions.includes('settings.manage'),
+    )
+    .map((user) => user.id);
+}
+
 /** The people who hold a role that makes them an admin. */
 export async function adminIds(deps: Pick<RecipientDeps, 'accounts'>): Promise<string[]> {
   const adminRoles = new Set(

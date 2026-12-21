@@ -131186,7 +131186,9 @@
                       "model",
                       "acceptsImages",
                       "hasKey",
-                      "checkedAt"
+                      "checkedAt",
+                      "keyValidUntil",
+                      "keyRejectedAt"
                     ],
                     "properties": {
                       "id": {
@@ -131238,6 +131240,29 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "keyValidUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The last day the key is valid, \"YYYY-MM-DD\"; null when nobody entered one."
+                      },
+                      "keyRejectedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Since when checks find the key rejected by the provider; null while it works."
                       }
                     }
                   }
@@ -131292,6 +131317,18 @@
                     "type": "string",
                     "maxLength": 1000,
                     "description": "The API key. Stored encrypted and never sent back."
+                  },
+                  "keyValidUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day the key is valid, \"YYYY-MM-DD\", from the provider; null for none. The farm reminds a month and a week before."
                   }
                 }
               }
@@ -131314,7 +131351,9 @@
                     "model",
                     "acceptsImages",
                     "hasKey",
-                    "checkedAt"
+                    "checkedAt",
+                    "keyValidUntil",
+                    "keyRejectedAt"
                   ],
                   "properties": {
                     "id": {
@@ -131366,6 +131405,29 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "keyValidUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The last day the key is valid, \"YYYY-MM-DD\"; null when nobody entered one."
+                    },
+                    "keyRejectedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Since when checks find the key rejected by the provider; null while it works."
                     }
                   }
                 }
@@ -132106,7 +132168,19 @@
                         "type": "null"
                       }
                     ],
-                    "description": "A new key; null removes the stored one, left out keeps it."
+                    "description": "A new key; null removes the stored one, left out keeps it. A new key without `keyValidUntil` has no date."
+                  },
+                  "keyValidUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day the key is valid, \"YYYY-MM-DD\", from the provider; null for none. The farm reminds a month and a week before."
                   }
                 }
               }
@@ -132140,7 +132214,9 @@
                     "model",
                     "acceptsImages",
                     "hasKey",
-                    "checkedAt"
+                    "checkedAt",
+                    "keyValidUntil",
+                    "keyRejectedAt"
                   ],
                   "properties": {
                     "id": {
@@ -132192,6 +132268,29 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "keyValidUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The last day the key is valid, \"YYYY-MM-DD\"; null when nobody entered one."
+                    },
+                    "keyRejectedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Since when checks find the key rejected by the provider; null while it works."
                     }
                   }
                 }
@@ -133663,6 +133762,12 @@
                             {
                               "type": "string",
                               "enum": [
+                                "key_rejected"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
                                 "refused"
                               ]
                             },
@@ -133679,7 +133784,7 @@
                               ]
                             }
                           ],
-                          "description": "`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `refused`: it refused the key, the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read."
+                          "description": "`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `key_rejected`: it rejected the key (401 or 403); `refused`: it refused the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read."
                         },
                         {
                           "type": "null"
@@ -134847,6 +134952,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "key_rejected"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "refused"
                           ]
                         },
@@ -134863,7 +134974,7 @@
                           ]
                         }
                       ],
-                      "description": "`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `refused`: it refused the key, the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read."
+                      "description": "`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `key_rejected`: it rejected the key (401 or 403); `refused`: it refused the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read."
                     },
                     "message": {
                       "type": "string"
@@ -135956,7 +136067,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "Why the AI did not answer: `timeout`, `rate_limited`, `refused`, `unreachable` or `bad_answer`."
+                          "description": "Why the AI did not answer: `timeout`, `rate_limited`, `key_rejected`, `refused`, `unreachable` or `bad_answer`."
                         },
                         "serving": {
                           "anyOf": [
@@ -235457,13 +235568,13 @@
                       },
                       "printerName": {
                         "type": "string",
-                        "description": "The printer’s name; empty for notifications about the whole farm."
+                        "description": "The printer’s name; empty for notifications about the whole farm, but the AI connection’s name for `ai_key_expiring` and `ai_key_rejected`."
                       },
                       "reason": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or `jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, null without reasons; null for other kinds."
+                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or `jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, null without reasons; the AI connection’s id for `ai_key_expiring` and `ai_key_rejected`; null for other kinds."
                           },
                           {
                             "type": "null"
@@ -235761,7 +235872,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; null otherwise."
+                            "description": "Klipper's own words for a failure, a cancel or a check its stop caused; for a check after a restart of the server, what the printer told of a change meanwhile (`job`, `config`, `klipper`, or `unknown` when it could not say); the note of the reason `other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for `ai_key_rejected` the day a check first found it rejected, \"YYYY-MM-DD\", then a space and the uses that pick the connection joined by commas, when any do, as `2027-03-21 colour_suggestions`; null otherwise."
                           },
                           {
                             "type": "null"
@@ -235820,7 +235931,12 @@
                               "spool_kept",
                               "mode_changed",
                               "mode_switched",
-                              "out_of_service"
+                              "out_of_service",
+                              "reminded_again",
+                              "key_replaced",
+                              "key_works",
+                              "key_rejected",
+                              "connection_removed"
                             ],
                             "description": "Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a newer core that this server does not know."
                           },
