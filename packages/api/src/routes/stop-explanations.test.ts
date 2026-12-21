@@ -295,6 +295,7 @@ describe('the stop a notification told of', () => {
     const inPrivate = await ofMessage('7001', told.id, '?language=en');
     expect(inPrivate.statusCode).toBe(200);
     expect(inPrivate.json()).toMatchObject({
+      printerName: 'Luna',
       cause: 'board_lost',
       together: { printers: [{ id: tiger, name: 'Tiger' }] },
     });

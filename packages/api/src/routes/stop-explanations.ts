@@ -131,7 +131,14 @@ export function stopExplanationRoutes(
           'Explains the stop a notification told of, for a linked chat: the button under a notification whose `stopCause` is not null. It answers as `GET /api/printers/{id}/log/{entryId}/explanation` does. 404 `link_not_found` for a chat or a person nobody linked, 404 `not_explained` for a notification that is gone or tells of no stop the farm knows, 403 when the person lacks `printers.view`.',
         params: Type.Object({ ...ChatParams.properties, id: Uuid }),
         querystring: Type.Object({ ...ActorQuery.properties, language: LanguageField }),
-        response: { 200: Explanation, 403: ErrorBody, 404: ErrorBody },
+        response: {
+          200: Type.Object({
+            printerName: Type.String({ description: 'The printer the notification is about.' }),
+            ...Explanation.properties,
+          }),
+          403: ErrorBody,
+          404: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
