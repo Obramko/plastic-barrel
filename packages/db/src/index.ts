@@ -240,6 +240,8 @@ export {
   type LabelledRun,
   type NewRun,
   OpenRunError,
+  type PastRun,
+  type PastSpool,
   PrintRunRepository,
 } from './print-runs.ts';
 export {

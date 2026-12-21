@@ -484,6 +484,50 @@ describe('queue routes', () => {
     expect(unknown.statusCode).toBe(404);
   });
 
+  it('the history of a location by range, for those who see its queues', async () => {
+    const printer = await tabby();
+    const now = t.clock.now();
+    const back = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
+    const run = await t.runs.create({
+      printerId: printer,
+      printerName: 'Tabby',
+      versionId: null,
+      source: 'external',
+      startedBy: null,
+      path: 'laser-mouse.gcode',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: back(5),
+    });
+    await t.runs.setState(run.id, 'ended', back(4), { outcome: 'error', reason: 'cat hair' });
+    const url = (from: Date, to: Date, location = catRoom) =>
+      `/api/locations/${location}/history?from=${from.toISOString()}&to=${to.toISOString()}`;
+    const response = await send('GET', url(back(24), now), viewer);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ oldestAt: back(5).toISOString(), settled: false });
+    expect(response.json().runs).toEqual([
+      expect.objectContaining({
+        printerId: printer,
+        runId: run.id,
+        plateName: 'laser-mouse.gcode',
+        startedAt: back(5).toISOString(),
+        endedAt: back(4).toISOString(),
+        outcome: 'error',
+        reason: 'cat hair',
+        waiting: true,
+        parts: null,
+      }),
+    ]);
+    expect((await send('GET', url(back(24), now), starter)).statusCode).toBe(403);
+    expect((await send('GET', url(now, back(24)), viewer)).json().code).toBe('invalid_request');
+    expect((await send('GET', url(back(32 * 24), now), viewer)).statusCode).toBe(400);
+    const nowhere = '00000000-0000-4000-8000-000000000000';
+    expect((await send('GET', url(back(24), now, nowhere), viewer)).statusCode).toBe(404);
+  });
+
   it('the time bars know presence for the whole month, so Day plates go on past two days', async () => {
     await tabby();
     await send('PUT', '/api/settings/farm', admin, { schedulerMode: 'on' });

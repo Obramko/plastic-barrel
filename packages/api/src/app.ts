@@ -122,6 +122,7 @@ import { HistoryImport } from './history-import.ts';
 import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
@@ -191,6 +192,7 @@ import { imageRoutes } from './routes/images.ts';
 import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
 import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
+import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -335,7 +337,7 @@ export interface AppDeps {
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
   /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
-  farmActions: RunoutReplacementDeps['farmActions'];
+  farmActions: RunoutReplacementDeps['farmActions'] & LocationHistoryDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
   filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -1286,6 +1288,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
     autoStarts,
     schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
+  });
+  locationHistoryRoutes(app, {
+    history: async (locationId, from, to) =>
+      locationHistory({ ...deps, presenceAt }, locationId, from, to),
   });
   pauseRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
