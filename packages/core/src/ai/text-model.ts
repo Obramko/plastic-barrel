@@ -20,6 +20,8 @@ export interface TextModel {
 export type TextModelFailure =
   | 'timeout'
   | 'rate_limited'
+  /** The provider rejected the key: HTTP 401 or 403 (AI key expiry spec). */
+  | 'key_rejected'
   | 'refused'
   | 'unreachable'
   | 'bad_answer';

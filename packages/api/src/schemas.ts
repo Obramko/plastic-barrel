@@ -1167,7 +1167,8 @@ export const Notification = Type.Object({
   kind: Type.String(),
   printerId: Nullable(Type.String()),
   printerName: Type.String({
-    description: 'The printer’s name; empty for notifications about the whole farm.',
+    description:
+      'The printer’s name; empty for notifications about the whole farm, but the AI connection’s name for `ai_key_expiring` and `ai_key_rejected`.',
   }),
   reason: Nullable(
     Type.String({
@@ -1177,7 +1178,8 @@ export const Notification = Type.Object({
         'for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or ' +
         '`jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; ' +
         'for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, ' +
-        'null without reasons; null for other kinds.',
+        'null without reasons; the AI connection’s id for `ai_key_expiring` and ' +
+        '`ai_key_rejected`; null for other kinds.',
     }),
   ),
   hold: Nullable(
@@ -1335,7 +1337,10 @@ export const Notification = Type.Object({
           "Klipper's own words for a failure, a cancel or a check its stop caused; for a check " +
           'after a restart of the server, what the printer told of a change meanwhile (`job`, ' +
           '`config`, `klipper`, or `unknown` when it could not say); the note of the reason ' +
-          '`other`, for `sent_to_repair`; null otherwise.',
+          '`other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for ' +
+          '`ai_key_rejected` the day a check first found it rejected, "YYYY-MM-DD", then a space ' +
+          'and the uses that pick the connection joined by commas, when any do, as ' +
+          '`2027-03-21 colour_suggestions`; null otherwise.',
       }),
     ),
   ),

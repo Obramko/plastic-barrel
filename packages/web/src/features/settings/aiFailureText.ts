@@ -9,8 +9,10 @@ export function useAiFailureText(): (reason: string) => string {
         return t`no answer within the time limit`;
       case 'rate_limited':
         return t`too many requests`;
+      case 'key_rejected':
+        return t`the provider rejected the key`;
       case 'refused':
-        return t`the provider refused the key or the model`;
+        return t`the provider refused the request`;
       case 'bad_answer':
         return t`an answer the farm cannot read`;
       default:

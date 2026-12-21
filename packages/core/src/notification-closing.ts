@@ -24,6 +24,16 @@ export const CLOSE_REASONS = [
   'mode_switched',
   /** The printer went out of service, which ends what was told about it (`settlePrinter`). */
   'out_of_service',
+  /** A week before an AI key's date a new reminder replaced the month one (AI key expiry spec). */
+  'reminded_again',
+  /** The AI connection got a new key or a new date. */
+  'key_replaced',
+  /** A check of the AI connection got an answer. */
+  'key_works',
+  /** The provider rejected the key, which a notice of its own now tells. */
+  'key_rejected',
+  /** The AI connection, or its key, was removed. */
+  'connection_removed',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -52,7 +62,8 @@ const BLOCK_KINDS: ReadonlySet<NotificationKind> = new Set([
  * itself once someone who confirms files has looked at its plate (`version_seen`), and a
  * distribution that failed once no printer of it is left failed after it was tried again
  * (`retried`). "Spool replaced?" closes on a spool change (`spool_replaced`) or on "No"
- * (`spool_kept`), never by printer state.
+ * (`spool_kept`), never by printer state. An AI key notice closes when the server's watch of the
+ * keys says so.
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
@@ -75,6 +86,8 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'manual_left',
   'scheduler_mode_changed',
   'sent_to_repair',
+  'ai_key_expiring',
+  'ai_key_rejected',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */

@@ -2018,6 +2018,14 @@ msgstr "{userCount, plural, one {# user} other {# users}}"
 msgid "{username} (you)"
 msgstr "{username} (you)"
 
+#: src/features/notifications/kinds.tsx
+msgid "{uses} do not work."
+msgstr "{uses} do not work."
+
+#: src/features/notifications/kinds.tsx
+msgid "{uses} use it."
+msgstr "{uses} use it."
+
 #: src/features/condition/columns.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "{value} %"
@@ -2566,6 +2574,10 @@ msgstr "A new plate"
 #: src/features/notifications/kinds.tsx
 msgid "a new print started"
 msgstr "a new print started"
+
+#: src/features/notifications/kinds.tsx
+msgid "a new reminder replaced it"
+msgstr "a new reminder replaced it"
 
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
@@ -5439,6 +5451,7 @@ msgstr "Colour match (CIEDE2000)"
 msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 msgstr "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Colour suggestions"
 msgstr "Colour suggestions"
@@ -9749,6 +9762,34 @@ msgstr "Keep your hands off the bed while the printer measures."
 #: src/features/settings/AiConnections.tsx
 msgid "Key"
 msgstr "Key"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key does not work since {since}"
+msgstr "Key does not work since {since}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expired on {date}"
+msgstr "Key expired on {date}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires in {left, plural, one {# day} other {# days}}"
+msgstr "Key expires in {left, plural, one {# day} other {# days}}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires today"
+msgstr "Key expires today"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires tomorrow"
+msgstr "Key expires tomorrow"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Key valid until"
+msgstr "Key valid until"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key valid until {date}"
+msgstr "Key valid until {date}"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -14085,6 +14126,10 @@ msgstr "Optional. Empty uses the farm’s {farmFull} g."
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Optional. Empty uses the farm’s full spool weight."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Optional. The farm reminds you a month and a week before. Leave it empty for a key that does not expire."
+msgstr "Optional. The farm reminds you a month and a week before. Leave it empty for a key that does not expire."
+
 #: src/features/files/VersionProject.tsx
 msgid "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
 msgstr "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
@@ -16344,6 +16389,10 @@ msgstr "Repeating a plate"
 msgid "Replace"
 msgstr "Replace"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Replace and check"
+msgstr "Replace and check"
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Replace file"
 msgstr "Replace file"
@@ -16351,6 +16400,15 @@ msgstr "Replace file"
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "Replace it with another plate"
 msgstr "Replace it with another plate"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Replace key"
+msgstr "Replace key"
+
+#. placeholder {0}: connection.name
+#: src/features/settings/AiConnections.tsx
+msgid "Replace key: {0}"
+msgstr "Replace key: {0}"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -18852,6 +18910,10 @@ msgstr "The address people open the farm at, such as https://farm.catfarm.exampl
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "The admin role cannot be deleted, and its permissions cannot be changed."
 
+#: src/features/notifications/kinds.tsx
+msgid "The AI key expires soon"
+msgstr "The AI key expires soon"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The answer was not taken. Try again."
 msgstr "The answer was not taken. Try again."
@@ -19029,6 +19091,14 @@ msgstr "The colours together take at most {MAX_TEXT} characters."
 #: src/features/queues/ConditionTree.tsx
 msgid "the conditions"
 msgstr "the conditions"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The connection keeps its model and the uses that picked it."
+msgstr "The connection keeps its model and the uses that picked it."
+
+#: src/features/notifications/kinds.tsx
+msgid "the connection was removed"
+msgstr "the connection was removed"
 
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
@@ -19443,6 +19513,18 @@ msgstr "The icons beside a name show where the setting can be changed, from the 
 msgid "The JSON key of the Chat app’s service account, from Google Cloud."
 msgstr "The JSON key of the Chat app’s service account, from Google Cloud."
 
+#: src/features/notifications/kinds.tsx
+msgid "The key does not work since {since}."
+msgstr "The key does not work since {since}."
+
+#: src/features/notifications/kinds.tsx
+msgid "The key expired on {date}."
+msgstr "The key expired on {date}."
+
+#: src/features/notifications/kinds.tsx
+msgid "The key expires on {date}."
+msgstr "The key expires on {date}."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
 msgstr "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
@@ -19455,9 +19537,21 @@ msgstr "The key is not in these settings: the farm showed it only once. Type it 
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."
 msgstr "The key is shown only now. If you lose it, replace it; the address stays the same."
 
+#: src/features/notifications/kinds.tsx
+msgid "the key stopped working"
+msgstr "the key stopped working"
+
+#: src/features/notifications/kinds.tsx
+msgid "the key was replaced"
+msgstr "the key was replaced"
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "The key was shown when the address was made. If no slicer has it any more, replace it."
+
+#: src/features/notifications/kinds.tsx
+msgid "the key works again"
+msgstr "the key works again"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The kiosk was not deleted."
@@ -20460,8 +20554,16 @@ msgid "The provider did not list its models."
 msgstr "The provider did not list its models."
 
 #: src/features/settings/aiFailureText.ts
-msgid "the provider refused the key or the model"
-msgstr "the provider refused the key or the model"
+msgid "the provider refused the request"
+msgstr "the provider refused the request"
+
+#: src/features/notifications/kinds.tsx
+msgid "The provider rejected the AI key"
+msgstr "The provider rejected the AI key"
+
+#: src/features/settings/aiFailureText.ts
+msgid "the provider rejected the key"
+msgstr "the provider rejected the key"
 
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
@@ -20813,6 +20915,10 @@ msgstr "The server did not revoke the token."
 #: src/features/settings/AiConnections.tsx
 msgid "The server did not save the choice."
 msgstr "The server did not save the choice."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not save the key."
+msgstr "The server did not save the key."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The server did not save the kiosk."

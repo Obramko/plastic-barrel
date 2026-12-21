@@ -182,6 +182,17 @@ describe('routeOf', () => {
     }
   });
 
+  it('the AI key notifications are log, for no chat', () => {
+    expect(routeOf('ai_key_expiring', 'c1', idle)).toMatchObject({
+      shelf: 'log',
+      dispatchers: false,
+    });
+    expect(routeOf('ai_key_rejected', 'c1', idle)).toMatchObject({
+      shelf: 'log',
+      dispatchers: false,
+    });
+  });
+
   it('catalog_rate_limited is log', () => {
     expect(routeOf('catalog_rate_limited', 'token', idle).shelf).toBe('log');
   });

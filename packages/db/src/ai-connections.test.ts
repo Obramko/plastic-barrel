@@ -62,6 +62,40 @@ describe('AiConnectionRepository', () => {
     expect((await connections.list()).find((c) => c.id === created.id)?.checkedAt).toEqual(now);
   });
 
+  it('keeps the date a key is valid until, and drops it with the key it belonged to', async () => {
+    const created = await connections.create(
+      { ...tabby, name: 'Manx', keyValidUntil: '2027-03-21' },
+      now,
+    );
+    expect(created).toMatchObject({ keyValidUntil: '2027-03-21', keyRejectedAt: null });
+    const byId = async () => (await connections.list()).find((c) => c.id === created.id);
+    expect((await byId())?.keyValidUntil).toBe('2027-03-21');
+    await connections.update(created.id, { name: 'Manx 2' });
+    expect((await byId())?.keyValidUntil).toBe('2027-03-21');
+    await connections.update(created.id, { key: 'sk-new', keyValidUntil: '2027-06-01' });
+    expect((await byId())?.keyValidUntil).toBe('2027-06-01');
+    await connections.update(created.id, { key: 'sk-newer' });
+    expect((await byId())?.keyValidUntil).toBeNull();
+    await connections.update(created.id, { keyValidUntil: '2027-09-01' });
+    expect((await byId())?.keyValidUntil).toBe('2027-09-01');
+    await connections.update(created.id, { key: null });
+    expect((await byId())?.keyValidUntil).toBeNull();
+  });
+
+  it('remembers since when a key is rejected until a check works or the key changes', async () => {
+    const created = await connections.create({ ...tabby, name: 'Sphynx' }, now);
+    const byId = async () => (await connections.list()).find((c) => c.id === created.id);
+    const later = new Date('2026-12-22T10:00:00Z');
+    await connections.markRejected(created.id, now);
+    await connections.markRejected(created.id, later);
+    expect((await byId())?.keyRejectedAt).toEqual(now);
+    await connections.markChecked(created.id, later);
+    expect((await byId())?.keyRejectedAt).toBeNull();
+    await connections.markRejected(created.id, later);
+    await connections.update(created.id, { key: 'sk-fresh' });
+    expect((await byId())?.keyRejectedAt).toBeNull();
+  });
+
   it('gives a use its connection and empties the use when the connection goes', async () => {
     const created = await connections.create({ ...tabby, name: 'Siamese' }, now);
     expect(await connections.connectionFor('colour_suggestions')).toBeNull();

@@ -2018,6 +2018,14 @@ msgstr "{userCount, plural, one {# користувач} few {# користув
 msgid "{username} (you)"
 msgstr "{username} (ви)"
 
+#: src/features/notifications/kinds.tsx
+msgid "{uses} do not work."
+msgstr "Не працюють: {uses}."
+
+#: src/features/notifications/kinds.tsx
+msgid "{uses} use it."
+msgstr "Від нього залежать: {uses}."
+
 #: src/features/condition/columns.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "{value} %"
@@ -2566,6 +2574,10 @@ msgstr "Нова плита"
 #: src/features/notifications/kinds.tsx
 msgid "a new print started"
 msgstr "почався новий друк"
+
+#: src/features/notifications/kinds.tsx
+msgid "a new reminder replaced it"
+msgstr "його замінило нове нагадування"
 
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
@@ -5439,6 +5451,7 @@ msgstr "Допуск кольору (CIEDE2000)"
 msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 msgstr "Колірні правила потребують Spoolman: працює лише «Будь-який філамент». Додайте його в налаштуваннях ферми, «Зовнішні сервіси»."
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Colour suggestions"
 msgstr "Підказки кольорів"
@@ -9749,6 +9762,34 @@ msgstr "Не торкайтеся столу, поки принтер міряє
 #: src/features/settings/AiConnections.tsx
 msgid "Key"
 msgstr "Ключ"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key does not work since {since}"
+msgstr "Ключ не працює з {since}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expired on {date}"
+msgstr "Ключ сплив {date}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires in {left, plural, one {# day} other {# days}}"
+msgstr "Ключ спливає через {left, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires today"
+msgstr "Ключ спливає сьогодні"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key expires tomorrow"
+msgstr "Ключ спливає завтра"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Key valid until"
+msgstr "Ключ дійсний до"
+
+#: src/features/settings/AiKeyState.tsx
+msgid "Key valid until {date}"
+msgstr "Ключ дійсний до {date}"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -14085,6 +14126,10 @@ msgstr "Необовʼязково. Порожнє — береться {farmFul
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Необовʼязково. Порожнє — береться вага повної котушки ферми."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Optional. The farm reminds you a month and a week before. Leave it empty for a key that does not expire."
+msgstr "Необовʼязково. Ферма нагадає за місяць і за тиждень до цієї дати. Для ключа без терміну дії залиште порожнім."
+
 #: src/features/files/VersionProject.tsx
 msgid "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
 msgstr "Необов’язково. Проєкт 3MF зберігає моделі й налаштування, змінені на окремих об’єктах; він піде разом із версією."
@@ -16344,6 +16389,10 @@ msgstr "Повтор плити"
 msgid "Replace"
 msgstr "Замінити"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Replace and check"
+msgstr "Замінити й перевірити"
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Replace file"
 msgstr "Замінити файл"
@@ -16351,6 +16400,15 @@ msgstr "Замінити файл"
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "Replace it with another plate"
 msgstr "Замінити іншою плитою"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Replace key"
+msgstr "Замінити ключ"
+
+#. placeholder {0}: connection.name
+#: src/features/settings/AiConnections.tsx
+msgid "Replace key: {0}"
+msgstr "Замінити ключ: {0}"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Replace or remove it in <0>Farm settings</0>."
@@ -18852,6 +18910,10 @@ msgstr "Адреса, за якою відкривають ферму, напр�
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
 
+#: src/features/notifications/kinds.tsx
+msgid "The AI key expires soon"
+msgstr "Ключ ШІ скоро спливає"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The answer was not taken. Try again."
 msgstr "Відповідь не прийнято. Спробуйте ще раз."
@@ -19029,6 +19091,14 @@ msgstr "Усі кольори разом — не більше {MAX_TEXT} сим
 #: src/features/queues/ConditionTree.tsx
 msgid "the conditions"
 msgstr "умови"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The connection keeps its model and the uses that picked it."
+msgstr "З’єднання збереже модель і все, що його використовує."
+
+#: src/features/notifications/kinds.tsx
+msgid "the connection was removed"
+msgstr "з’єднання вилучено"
 
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
@@ -19443,6 +19513,18 @@ msgstr "Значки біля назви показують, де можна з�
 msgid "The JSON key of the Chat app’s service account, from Google Cloud."
 msgstr "JSON-ключ сервісного акаунта Chat-застосунку з Google Cloud."
 
+#: src/features/notifications/kinds.tsx
+msgid "The key does not work since {since}."
+msgstr "Ключ не працює з {since}."
+
+#: src/features/notifications/kinds.tsx
+msgid "The key expired on {date}."
+msgstr "Ключ сплив {date}."
+
+#: src/features/notifications/kinds.tsx
+msgid "The key expires on {date}."
+msgstr "Ключ спливає {date}."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The key is kept encrypted and never leaves the server: the bot gets a pass from the farm that lasts an hour."
 msgstr "Ключ зберігається зашифрованим і не залишає сервер: бот отримує від ферми лише пропуск на годину."
@@ -19455,9 +19537,21 @@ msgstr "Ключа в цих налаштуваннях немає: ферма �
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."
 msgstr "Ключ показано лише зараз. Якщо ви його загубите, замініть його; адреса лишиться тією самою."
 
+#: src/features/notifications/kinds.tsx
+msgid "the key stopped working"
+msgstr "ключ перестав працювати"
+
+#: src/features/notifications/kinds.tsx
+msgid "the key was replaced"
+msgstr "ключ замінено"
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "Ключ показано, коли створили адресу. Якщо його вже немає в жодному слайсері, замініть його."
+
+#: src/features/notifications/kinds.tsx
+msgid "the key works again"
+msgstr "ключ знову працює"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The kiosk was not deleted."
@@ -20460,8 +20554,16 @@ msgid "The provider did not list its models."
 msgstr "Постачальник не віддав список моделей."
 
 #: src/features/settings/aiFailureText.ts
-msgid "the provider refused the key or the model"
-msgstr "постачальник відхилив ключ або модель"
+msgid "the provider refused the request"
+msgstr "постачальник відхилив запит"
+
+#: src/features/notifications/kinds.tsx
+msgid "The provider rejected the AI key"
+msgstr "Постачальник відхилив ключ ШІ"
+
+#: src/features/settings/aiFailureText.ts
+msgid "the provider rejected the key"
+msgstr "постачальник відхилив ключ"
 
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
@@ -20813,6 +20915,10 @@ msgstr "Сервер не відкликав токен."
 #: src/features/settings/AiConnections.tsx
 msgid "The server did not save the choice."
 msgstr "Сервер не зберіг вибір."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not save the key."
+msgstr "Сервер не зберіг ключ."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The server did not save the kiosk."

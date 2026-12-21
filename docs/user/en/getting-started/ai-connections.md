@@ -1,6 +1,6 @@
 ---
 title: Connect an AI
-description: How to give the farm a model at an AI provider, what it sends there and when, how to check the connection, and how to stop using it.
+description: How to give the farm a model at an AI provider, what it sends there and when, how to check the connection, replace its key before it expires, and stop using it.
 ---
 
 # Connect an AI
@@ -34,11 +34,14 @@ You need the `settings.manage` permission; admins have it.
    as a model running in your own network.
 3. Fill in **Key** if the provider needs one. **Where to get a key** opens the provider's page for it.
    The farm stores the key encrypted and never shows it again.
-4. Press **Load the model list** and pick a model in **Model**, or type one that is not listed. The
+4. Fill in **Key valid until** if the provider gave the key an end date when you created it. The farm
+   reminds you before that day (see [When a key expires](#when-a-key-expires)). Leave it empty for a
+   key that does not expire.
+5. Press **Load the model list** and pick a model in **Model**, or type one that is not listed. The
    field names the models already checked on colour suggestions.
-5. Tick **Accepts images** if the model reads pictures. No use needs pictures yet.
-6. **Name** is filled in from the model and the provider; change it if you like.
-7. Press **Add and check**. The farm asks the model a short question, and the connection's card says
+6. Tick **Accepts images** if the model reads pictures. No use needs pictures yet.
+7. **Name** is filled in from the model and the provider; change it if you like.
+8. Press **Add and check**. The farm asks the model a short question, and the connection's card says
    **Works, 1.2 s** or why it did not answer.
 
 **Check** on the card asks again at any time. When a model does not answer, the card says why:
@@ -46,8 +49,8 @@ You need the `settings.manage` permission; admins have it.
 - **no answer within the time limit**: the model took longer than a minute;
 - **too many requests**: the provider limits how often you may ask; the farm does not ask again by
   itself, so try later or pick another model;
-- **the provider refused the key or the model**: check the key, and whether your account may use the
-  model;
+- **the provider rejected the key**: the key is wrong, expired or revoked; [replace it](#when-a-key-expires);
+- **the provider refused the request**: check whether your account may use the model;
 - **the provider could not be reached**: check the address and whether the server reaches the internet;
 - **an answer the farm cannot read**: the model answered something other than what was asked; try
   another model.
@@ -57,11 +60,34 @@ You need the `settings.manage` permission; admins have it.
 Under **What they are used for**, choose the connection in **Colour suggestions**. The farm shows what it
 will send and to whom, with the training warning when it applies. Press **Turn on**.
 
-![The AI section: a connection that works, and colour suggestions using it](../../screenshots/en/ai-connections.png)
+![The AI section: a connection that works and is used for colour suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
 
 ![What the farm asks before it uses a connection for colour suggestions](../../screenshots/en/ai-turn-on.png)
 
 To stop, choose **Not used**: colour suggestions go back to the built-in matcher.
+
+## When a key expires
+
+Many providers let you choose how long a key lives, and some keys never expire. The farm cannot ask a
+provider when a key ends, so it goes by the date in **Key valid until**.
+
+- The card shows the date: **Key valid until Mar 21, 2027**.
+- A month before that day the line turns amber, **Key expires in 26 days**, and a notification comes.
+  A week before, another one replaces it.
+- Once a day the farm asks the model of each connection that a use picked a short question, the same
+  as **Check**. When the provider rejects the key, the card says **Key does not work since Mar 14** in
+  red, and a notification comes, whether or not a date was entered. A provider that is down or busy
+  does not count: that usually passes by the next day.
+
+The notifications go only to the people with `settings.manage`, in the app; chats never get them. They
+name the connection and the uses that depend on it, and lead to the **AI** section.
+
+To replace a key, create a new one on the provider's page and press **Replace key** on the card.
+Paste the new key, fill in **Key valid until** if it has an end date, and press **Replace and check**.
+The connection keeps its name, its model and the uses that picked it, and the farm checks the new key
+at once. The notifications about the old key close.
+
+![Replacing the key of a connection](../../screenshots/en/ai-replace-key.png)
 
 ## Remove a connection
 

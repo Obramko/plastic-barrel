@@ -1080,6 +1080,9 @@ export interface AiConnectionsTable {
   key_encrypted: string | null;
   checked_at: Date | null;
   created_at: Date;
+  /** A `date` column, read as "YYYY-MM-DD" text (see `AiConnectionRepository`). */
+  key_valid_until: ColumnType<string | null, string | null | undefined, string | null>;
+  key_rejected_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
 }
 
 export interface AiUsesTable {

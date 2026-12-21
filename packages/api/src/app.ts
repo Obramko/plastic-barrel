@@ -1,5 +1,6 @@
 import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
+import { checkConnection } from '@plastic-barrel/adapter-ai';
 import { assertAllowedAddress } from '@plastic-barrel/adapter-wled';
 import {
   AI_LIMIT_MS,
@@ -87,6 +88,7 @@ import {
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
+import { AiKeyWatch } from './ai-key-watch.ts';
 import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
@@ -146,7 +148,12 @@ import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
-import { holdAudience, notificationAudiences, shiftResolver } from './recipients.ts';
+import {
+  holdAudience,
+  notificationAudiences,
+  settingsManagers,
+  shiftResolver,
+} from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
@@ -1203,11 +1210,29 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     settingsRepository: deps.settings,
   });
+  const aiFetch = deps.aiFetch ?? fetch;
+  const aiLimitMs = deps.aiLimitMs ?? AI_LIMIT_MS;
+  const aiKeys = new AiKeyWatch({
+    connections: deps.aiConnections,
+    farm: deps.farm,
+    people: () => settingsManagers(deps),
+    probe: async (config) => {
+      await checkConnection(config, AbortSignal.timeout(aiLimitMs), aiFetch);
+    },
+    clock: deps.clock,
+    zone: async () => effectiveSettings(await settings.farm(), {}).timeZone,
+    onError: (error, tap) => app.log.warn({ error, tap }, 'Could not look at the AI keys'),
+  });
+  aiKeys.start();
+  app.addHook('onClose', () => aiKeys.stop());
   const ai = {
     connections: deps.aiConnections,
-    fetchFn: deps.aiFetch ?? fetch,
-    limitMs: deps.aiLimitMs ?? AI_LIMIT_MS,
+    fetchFn: aiFetch,
+    limitMs: aiLimitMs,
     clock: deps.clock,
+    keys: aiKeys,
+    onError: (error: unknown, tap: string) =>
+      app.log.warn({ error, tap }, 'Could not look at the AI keys'),
   };
   aiConnectionRoutes(app, ai);
   colourSuggestionRoutes(app, {

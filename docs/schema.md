@@ -21,6 +21,8 @@ erDiagram
     text key_encrypted
     timestamptz checked_at
     timestamptz created_at
+    date key_valid_until
+    timestamptz key_rejected_at
   }
   ai_uses {
     text use PK
@@ -1204,6 +1206,8 @@ A model at an AI provider that the farm may ask, such as for colour suggestions.
 | `key_encrypted` | `text` | yes |  | The API key, encrypted with PB_SECRET_KEY. Null for a provider that needs none. No answer of the API carries it. |
 | `checked_at` | `timestamp with time zone` | yes |  | When a check last got an answer from the model; null before the first one. |
 | `created_at` | `timestamp with time zone` | no |  | When the connection was added. |
+| `key_valid_until` | `date` | yes |  | The last day the key is valid, as the person entered it from the provider; null for a key without an end, an unknown end or no key. A new key without a date clears it. |
+| `key_rejected_at` | `timestamp with time zone` | yes |  | When a check first found the key rejected by the provider (HTTP 401 or 403) since the last check that worked; null while it works. A check that works and a new key clear it. |
 
 - Primary key: `id`
 - Unique: `name`

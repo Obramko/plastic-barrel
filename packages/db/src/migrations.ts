@@ -159,6 +159,7 @@ import * as m0153 from './migrations/0153-camera-feeds.ts';
 import * as m0154 from './migrations/0154-plate-current-version.ts';
 import * as m0155 from './migrations/0155-colour-other-names.ts';
 import * as m0156 from './migrations/0156-ai-connections.ts';
+import * as m0157 from './migrations/0157-ai-key-expiry.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -366,6 +367,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0154-plate-current-version': m0154,
   '0155-colour-other-names': m0155,
   '0156-ai-connections': m0156,
+  '0157-ai-key-expiry': m0157,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

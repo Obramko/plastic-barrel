@@ -87,6 +87,9 @@ const LOG_KINDS: readonly NotificationKind[] = [
   'plate_version_added',
   'distribution_failed',
   'catalog_rate_limited',
+  // Admin notices for the people who manage farm settings (AI key expiry spec).
+  'ai_key_expiring',
+  'ai_key_rejected',
 ];
 
 const NOW: Route = {

@@ -389,7 +389,20 @@ export type NotificationKind =
    * printer leaves out of service and then stays in the printer's history as the record of the
    * repair.
    */
-  | 'sent_to_repair';
+  | 'sent_to_repair'
+  /**
+   * An AI connection's key is near the date the person entered for it, or past it (AI key expiry
+   * spec): a month before, renewed a week before. About the farm: `reason` is the connection's id,
+   * `printerName` its name, and `detail` the date followed by the uses that pick it (`keyDetail`).
+   * It closes when the key or the date changes, or the connection goes.
+   */
+  | 'ai_key_expiring'
+  /**
+   * The provider rejected an AI connection's key at a check (AI key expiry spec). Fields as for
+   * `ai_key_expiring`, with the day the check first failed as the date. It closes when a check works,
+   * the key changes or the connection goes.
+   */
+  | 'ai_key_rejected';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A
