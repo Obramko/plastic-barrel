@@ -1,0 +1,233 @@
+import { cutLines, FACTS_MAX, type FactContext, line, moment, weight, when } from './common.ts';
+
+/** What the text needs of a printer from `GET /api/printers`. */
+export interface PrinterFacts {
+  id: string;
+  name: string;
+  location: { id: string; name: string };
+  place: { name: string; row: number; column: number } | null;
+  mode: string;
+  needsCheck: { reason: string } | null;
+  state: string;
+  snapshot: {
+    stateMessage: string | null;
+    job: { progress: number | null; pauseCause: string | null; message: string | null };
+  };
+  remainingS: number | null;
+  endsAt: string | null;
+  waitingSince: string | null;
+  coolingUntil: string | null;
+  empty?: { since: string } | null;
+  untracked?: unknown;
+  filamentOut?: boolean;
+  manualBy?: { name: string | null; since: string } | null;
+  repair?: { since: string; name: string | null; reasons: string[]; note: string | null } | null;
+  warnings: { condition: string; severity: string; subject: string | null }[];
+  spool: {
+    material: string;
+    colour: string;
+    remainingG: number | null;
+    filamentName: string | null;
+    vendor: string | null;
+  } | null;
+}
+
+/** An open run from `GET /api/print-runs?open=true`. */
+export interface OpenRunFacts {
+  printerId: string | null;
+  plate: { name: string } | null;
+  path: string | null;
+  state: string;
+  startedByName: string | null;
+  source: string;
+}
+
+export interface PrintersInput {
+  printers: readonly PrinterFacts[];
+  runs: readonly OpenRunFacts[];
+  /** `GET /api/scheduler/mode`. */
+  mode: { mode: string; changedAt: string | null; changedBy: string | null } | null;
+  /** The decisions of `GET /api/scheduler/next`. */
+  next: readonly { printerId: string; sentence: string; clearedAt: string | null }[];
+  /** `GET /api/hold`. */
+  hold: { note: string; setBy: string; startedAt: string; endsAt: string | null } | null;
+  /** The printers of `GET /api/print-blocks` with the stretches their blocks cover. */
+  blocked: readonly {
+    name: string;
+    stretches: readonly { from: string; to: string | null; notes: readonly string[] }[];
+  }[];
+}
+
+const STATES: Record<string, string> = {
+  idle: 'free',
+  printing: 'printing',
+  heating: 'heating',
+  paused: 'paused in the middle of a print',
+  awaiting_clear: 'finished, its plate waits for a person to clear it',
+  error: 'stopped with an error',
+  offline: 'offline, the farm cannot reach it',
+  out_of_service: 'out of service',
+};
+
+/** Run states before the first layer. */
+const STARTING = new Set(['waiting_for_power', 'uploading', 'preheating', 'starting']);
+
+const PAUSES: Record<string, string> = {
+  runout: 'the filament ran out',
+  jam: 'the filament is jammed',
+};
+
+function words(code: string): string {
+  return code.replaceAll('_', ' ');
+}
+
+/** A file's name without its folders and extension. */
+function fileName(path: string): string {
+  return line((path.split('/').at(-1) ?? path).replace(/\.(gcode|3mf|gco|g)$/i, ''), 120);
+}
+
+/** What a run prints: the plate's name, else the file's. */
+export function printed(run: { plate: { name: string } | null; path: string | null }): string {
+  if (run.plate !== null) return `"${line(run.plate.name, 120)}"`;
+  return run.path === null ? 'an unknown file' : `"${fileName(run.path)}"`;
+}
+
+function loaded(printer: PrinterFacts): string {
+  if (printer.filamentOut === true) return 'no filament in it, it ran out';
+  if (printer.untracked != null) return 'loaded filament is not tracked';
+  if (printer.spool === null) return 'loaded filament unknown';
+  const { material, colour, remainingG, filamentName, vendor } = printer.spool;
+  const name = [vendor, filamentName].filter((part) => part !== null).join(' ');
+  const left = remainingG === null ? 'weight left unknown' : `${weight(remainingG)} left`;
+  return `loaded ${material}, ${colour}${name === '' ? '' : ` (${line(name, 80)})`}, ${left}`;
+}
+
+function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactContext): string[] {
+  const { state, snapshot } = printer;
+  if (run !== undefined && STARTING.has(run.state)) {
+    return [`starting ${printed(run)} (${words(run.state)})`];
+  }
+  const parts = [STATES[state] ?? words(state)];
+  if (state === 'printing' || state === 'paused' || state === 'heating') {
+    if (run !== undefined) {
+      const by = run.startedByName ?? (run.source === 'manager' ? 'the scheduler' : null);
+      parts.push(`prints ${printed(run)}${by === null ? '' : `, started by ${by}`}`);
+      if (snapshot.job.progress !== null) {
+        parts.push(`${Math.round(snapshot.job.progress * 100)}% done`);
+      }
+    }
+    if (state === 'paused') {
+      const cause = snapshot.job.pauseCause;
+      parts.push(cause === null ? 'waits for a person' : (PAUSES[cause] ?? words(cause)));
+    } else if (run !== undefined) {
+      parts.push(printer.endsAt === null ? 'end unknown' : `ends ${when(printer.endsAt, ctx)}`);
+    }
+  }
+  if (state === 'awaiting_clear' && printer.waitingSince !== null) {
+    parts.push(`waits since ${when(printer.waitingSince, ctx)}`);
+  }
+  if (printer.coolingUntil !== null) {
+    parts.push(`the plate cools until ${when(printer.coolingUntil, ctx)}`);
+  }
+  if (state === 'error' && snapshot.stateMessage !== null) {
+    parts.push(`the printer says: ${line(snapshot.stateMessage)}`);
+  }
+  return parts;
+}
+
+/** Why the farm starts nothing on the printer by itself, apart from what it does now. */
+function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
+  const parts: string[] = [];
+  if (printer.needsCheck !== null) {
+    parts.push(
+      `needs a check by a person before the next print (${words(printer.needsCheck.reason)})`,
+    );
+  }
+  if (printer.mode === 'manual') {
+    const by = printer.manualBy;
+    const since =
+      by == null
+        ? ''
+        : ` since ${moment(by.since, ctx)}${by.name === null ? '' : `, by ${by.name}`}`;
+    parts.push(`manual mode${since}: the scheduler starts nothing on it`);
+  }
+  if (printer.mode === 'out_of_service') {
+    const repair = printer.repair;
+    const why =
+      repair == null
+        ? ''
+        : ` since ${moment(repair.since, ctx)}${repair.reasons.length === 0 ? '' : `, ${repair.reasons.map(words).join(', ')}`}${repair.note === null ? '' : `, note: ${line(repair.note)}`}`;
+    parts.push(`out of service${why}`);
+  }
+  if (printer.warnings.length > 0) {
+    parts.push(
+      `warnings: ${[...new Set(printer.warnings.map((w) => words(w.condition)))].join(', ')}`,
+    );
+  }
+  return parts;
+}
+
+/** One printer in one line. */
+export function printerLine(printer: PrinterFacts, input: PrintersInput, ctx: FactContext): string {
+  const run = input.runs.find((one) => one.printerId === printer.id && one.state !== 'ended');
+  const next = input.next.find((one) => one.printerId === printer.id);
+  const place = printer.place === null ? '' : `, ${printer.place.name}`;
+  const parts = [
+    ...(printer.mode === 'out_of_service' ? [] : doing(printer, run, ctx)),
+    ...heldBack(printer, ctx),
+    loaded(printer),
+  ];
+  if (next !== undefined) {
+    const cleared =
+      next.clearedAt === null ? '' : `after it is cleared ${when(next.clearedAt, ctx)}: `;
+    parts.push(`next: ${cleared}${line(next.sentence, 400)}`);
+  }
+  return `- ${printer.name} (${printer.location.name}${place}): ${parts.join('; ')}`;
+}
+
+/** Every printer now, and what keeps the farm from starting or clearing. */
+export function printersText(input: PrintersInput, ctx: FactContext): string {
+  const { printers, mode, hold } = input;
+  const head: string[] = [];
+  if (mode !== null) {
+    const changed =
+      mode.changedAt === null
+        ? ''
+        : ` since ${moment(mode.changedAt, ctx)}${mode.changedBy === null ? '' : `, by ${mode.changedBy}`}`;
+    head.push(
+      mode.mode === 'on'
+        ? `Automatic starts are on${changed}.`
+        : `Automatic starts are off${changed}: the scheduler starts nothing, people start prints.`,
+    );
+  }
+  if (hold !== null) {
+    const until =
+      hold.endsAt === null ? 'until someone ends it' : `until ${when(hold.endsAt, ctx)}`;
+    head.push(
+      `Nobody clears plates now (clearing hold by ${hold.setBy} since ${moment(hold.startedAt, ctx)}, ${until}): ${line(hold.note)}`,
+    );
+  }
+  for (const { name, stretches } of input.blocked) {
+    const next = stretches[0];
+    if (next === undefined) continue;
+    const to = next.to === null ? 'until someone removes the block' : `to ${when(next.to, ctx)}`;
+    const why = next.notes.filter((note) => note !== '').map((note) => line(note));
+    head.push(
+      `No prints on ${name} from ${when(next.from, ctx)} ${to}${why.length === 0 ? '' : `: ${why.join('; ')}`}`,
+    );
+  }
+  const free = printers.filter((p) => p.state === 'idle' && p.mode !== 'out_of_service');
+  const busy = printers.filter((p) => p.state === 'printing');
+  head.push(
+    `${printers.length} printers: ${busy.length} printing, ${free.length} free${free.length === 0 ? '' : ` (${free.map((p) => p.name).join(', ')})`}.`,
+  );
+  const lines = printers.map((printer) => printerLine(printer, input, ctx));
+  if ([...head, ...lines].join('\n').length > FACTS_MAX) {
+    // On a big farm every printer matters more than what each starts next.
+    const short = { ...input, next: [] };
+    const without = printers.map((printer) => printerLine(printer, short, ctx));
+    head.push('What each printer starts next is left out here.');
+    return cutLines(head, without, ctx.search);
+  }
+  return cutLines(head, lines, ctx.search);
+}
