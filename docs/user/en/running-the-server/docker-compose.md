@@ -328,6 +328,15 @@ docker compose up -d --wait
 `--pull` takes the newest base images, nginx's among them, and a changed `deploy/nginx/plastic-barrel.conf`
 comes with the nginx image.
 
+Copies of the app that stay open take the new version by themselves. A kiosk reloads once nobody uses
+it (see [Use the kiosk](../daily-work/kiosk.md)). A browser tab or the installed app shows **A new
+version of the app is available.** with **Reload** at the top of the page, and loads the new version
+anyway when you go to another page, so nothing typed into a form is lost.
+
+`PB_COMMIT` in `.env` names the commit you build from. The **Health** section of the farm settings
+shows it, and it names the build that open copies of the app compare with their own. Left empty, each build is named by the time it was
+made, which works just as well for them.
+
 ### Rolling back
 
 Work done on the farm after the upgrade is lost: the farm goes back to the backup. Check that
@@ -364,7 +373,7 @@ knows no profiles and no `depends_on` conditions.
 - Paste the `docker-compose.yml` of a release into the web editor: it runs that release's images.
 - A stack from the Git repository runs the published images as well. With `PB_IMAGE` and `PB_IMAGE_TAG` of
   your own it builds both images from its copy of the repository instead. Portainer cannot mount files of
-  that copy, so the stack mounts none.
+  that copy, so the stack mounts none. Such a stack can set `PB_COMMIT` to the commit it builds.
 - Put the variables of `.env` in the stack's environment variables, `COMPOSE_PROFILES` among them.
 - For images in a private registry, add the registry under Registries.
 
