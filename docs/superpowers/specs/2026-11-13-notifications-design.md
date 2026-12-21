@@ -391,6 +391,7 @@ gets one message. Had they started the prints at 21:40, as on most days, none wo
 | `printer_warning`: hardware, `left_on`, the hot nozzle | Now, to the dispatcher at any time |
 | `printer_warning`: `bed_out_of_level`, `light_stuck_on` | The dispatcher, without a sound, once it has lasted 5 minutes **[default]** |
 | `printer_warning`: `spoolman_mismatch`, `software_warning` | App only **[default]** |
+| `spool_replaced_refused` (added 22 December 2026) | Now, to the people on site: they changed the spool a moment ago, and only they know which one it is |
 | `run_needs_details` | The person who cleared, without a sound; with no person, people with `rejects.view` **[default]** |
 | `print_start_failed`, `repeat_not_started` | The person who acted and the dispatcher, at once |
 | `upload_waiting`, `plate_version_added`, `distribution_failed` | App only **[default]** |

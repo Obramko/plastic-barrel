@@ -43,6 +43,22 @@ msgstr "«Можливо до» має бути пізніше за кінець
 msgid "“Spool replaced”"
 msgstr "«Котушку замінено»"
 
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded"
+msgstr "«Котушку замінено» не записано"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman did not answer"
+msgstr "«Котушку замінено» не записано: Spoolman не відповів"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+msgstr "«Котушку замінено» не записано: у Spoolman немає нової котушки цього філаменту"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+msgstr "«Котушку замінено» не записано: ферма не знає, який філамент був на принтері"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
 msgstr "«{title}» уже стоїть перед «{target}»."
