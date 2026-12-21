@@ -1,0 +1,140 @@
+import { objectInAnswer } from '../ai/json-object.ts';
+import type { TextPrompt } from '../ai/text-model.ts';
+import type { Language } from '../settings.ts';
+import { KEEP_RULES, LANGUAGE_NAMES } from './sort.ts';
+import { ANSWER_MAX } from './topics.ts';
+
+/** A piece of the farm's data or its documentation an answer may rest on. */
+export interface FactBlock {
+  /** `F1`… for facts of the farm, `D1`… for sections of the documentation. */
+  id: string;
+  title: string;
+  text: string;
+}
+
+const ANSWER_SYSTEM = `You answer questions of the people who work at a 3D-printer farm. You get blocks of the farm's data and of the manager's documentation, and nothing else is known about the farm.
+
+"answer" rests on the blocks:
+- Say only what the blocks say. When they do not hold the answer, "answer" is null. Never guess.
+- Copy times, dates, names, amounts and numbers exactly as they are written. Do not calculate, round, add up or convert: the totals you may need are already in the blocks.
+- Name what the person needs to act: which printer, when, what is in the way.
+- Steps in the manager: keep the names of pages and buttons as the documentation writes them.
+- At most four short sentences of plain text. No Markdown, no lists, no links, no block ids.
+- "used" lists the ids of the blocks the answer rests on.
+
+You cannot do anything at the farm. You only answer.
+
+${KEEP_RULES}
+
+Answer with JSON only, no other text.`;
+
+/** What `advice` is, for a question that may carry it. */
+const ADVICE_RULE = `"advice" is your general knowledge of 3D printing: likely causes and what to check or try first, most likely first, at most four short sentences of plain text. It says nothing about this farm that is not in the blocks. When the question needs no such advice, it is null.`;
+
+const ACTION_RULE =
+  'The question asks to do something. Start by saying that you only answer and change nothing, then how the person does it in the manager, by the blocks.';
+
+/** A block's text with nothing that could end the block. */
+function inside(text: string): string {
+  return text.replace(/<(?=\/?block)/gi, '‹');
+}
+
+/** The second request of a question: the answer, worded from the blocks. */
+export function answerPrompt(input: {
+  question: string;
+  language: Language;
+  now: string;
+  blocks: readonly FactBlock[];
+  /** The question asks to do something. */
+  action: boolean;
+  /** The answer may carry general advice on 3D printing. */
+  advice: boolean;
+}): TextPrompt {
+  const blocks = input.blocks.map(
+    ({ id, title, text }) =>
+      `<block id="${id}" title=${JSON.stringify(inside(title))}>\n${inside(text)}\n</block>`,
+  );
+  const shape = `{"answer":"<text or null>","used":["<ids of blocks>"]${input.advice ? ',"advice":"<text or null>"' : ''}}`;
+  const user = `Now: ${input.now}
+
+${blocks.length === 0 ? '(no blocks)' : blocks.join('\n\n')}
+
+The question, as a JSON string:
+${JSON.stringify(input.question)}
+${input.action ? `\n${ACTION_RULE}\n` : ''}${input.advice ? `\n${ADVICE_RULE}\n` : ''}
+Write in ${LANGUAGE_NAMES[input.language]}. Answer in this shape:
+${shape}`;
+  return { system: ANSWER_SYSTEM, user };
+}
+
+export interface ReadAnswer {
+  answer: string | null;
+  used: string[];
+  advice: string | null;
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+/** Reads the answer to `answerPrompt`; throws `bad_answer` without a JSON object. */
+export function readAnswer(answer: string): ReadAnswer {
+  const data = objectInAnswer(answer);
+  return {
+    answer: textOrNull(data.answer),
+    used: Array.isArray(data.used) ? data.used.filter((id) => typeof id === 'string') : [],
+    advice: textOrNull(data.advice),
+  };
+}
+
+/** The text as a chat shows it: no Markdown marks and no addresses, which only the farm may give. */
+function plain(text: string): string {
+  return text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\*\*|`/g, '')
+    .replace(/^#+ /gm, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+const CLOCK = /(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g;
+
+/** The clock times and the numbers of two or more digits in a text, written one way. */
+function figures(text: string): Set<string> {
+  const found = new Set<string>();
+  const rest = text.replace(CLOCK, (_, hours: string, minutes: string) => {
+    found.add(`${Number(hours)}:${minutes}`);
+    return ' ';
+  });
+  for (const [number] of rest.matchAll(/\d+(?:[.,]\d+)?/g)) {
+    if (number.length > 1) found.add(String(Number(number.replace(',', '.'))));
+  }
+  return found;
+}
+
+/**
+ * The answer when it may be shown: it names a block it rests on, is short, and every clock time and
+ * number of two or more digits in it is in those blocks or in the question. Otherwise null, and the
+ * person reads that the farm does not know.
+ */
+export function checkedAnswer(
+  read: ReadAnswer,
+  blocks: readonly FactBlock[],
+  question: string,
+): { text: string; used: string[] } | null {
+  if (read.answer === null) return null;
+  const text = plain(read.answer);
+  const used = blocks.filter((block) => read.used.includes(block.id));
+  if (used.length === 0 || text === '' || text.length > ANSWER_MAX) return null;
+  const known = figures([question, ...used.map((b) => `${b.title}\n${b.text}`)].join('\n'));
+  for (const figure of figures(text)) if (!known.has(figure)) return null;
+  return { text, used: used.map((block) => block.id) };
+}
+
+/** General advice when the question may carry it and it is short; its numbers are in no block. */
+export function checkedAdvice(read: ReadAnswer, allowed: boolean): string | null {
+  if (!allowed || read.advice === null) return null;
+  const text = plain(read.advice);
+  return text === '' || text.length > ANSWER_MAX ? null : text;
+}
