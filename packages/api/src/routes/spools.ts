@@ -167,7 +167,7 @@ export function spoolRoutes(
   api.put(
     '/api/printers/:id/filament',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:
@@ -228,7 +228,7 @@ export function spoolRoutes(
   api.put(
     '/api/printers/:id/loaded',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:

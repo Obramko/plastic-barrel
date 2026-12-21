@@ -206,7 +206,7 @@ export function archiveRoutes(
   api.get(
     '/api/archive/printers',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description: 'The archived printers, the latest archived first.',

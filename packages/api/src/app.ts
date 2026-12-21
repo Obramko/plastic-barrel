@@ -858,8 +858,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       named.push(params.id);
     const query = request.query as { printerId?: unknown } | undefined;
     if (typeof query?.printerId === 'string') named.push(query.printerId);
-    const body = request.body as { ids?: unknown; printers?: unknown } | undefined;
+    const body = request.body as
+      | { ids?: unknown; printers?: unknown; takeFromPrinterId?: unknown }
+      | undefined;
     if (Array.isArray(body?.ids)) named.push(...body.ids.filter((id) => typeof id === 'string'));
+    if (typeof body?.takeFromPrinterId === 'string') named.push(body.takeFromPrinterId);
     if (Array.isArray(body?.printers)) {
       for (const printer of body.printers as Array<{ id?: unknown }>) {
         if (typeof printer?.id === 'string') named.push(printer.id);
@@ -1642,7 +1645,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });
   followRunProgress({ ...deps, onHookError });
   await distributions.start();
-  distributionRoutes(app, { service: distributions });
+  distributionRoutes(app, { service: distributions, farm: deps.farm });
   plateVersionRoutes(app, {
     ...deps,
     versionDropped: (versionId) => distributions.versionDropped(versionId),

@@ -8,6 +8,7 @@ import {
 } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime } from '../schemas.ts';
@@ -121,7 +122,7 @@ export interface ForecastDeps {
   /** The visit input: printers with their own values, presence and the visit values. */
   schedulerInputs: Pick<SchedulerInputs, 'visitInput'>;
   /** The hold, and the printers' views with their spool runout estimates. */
-  farm: Pick<FarmRuntime, 'hold' | 'views'>;
+  farm: Pick<FarmRuntime, 'hold' | 'views' | 'view'>;
   blocks: Pick<PrintBlocks, 'inForce'>;
   settings: Pick<SettingsService, 'farm'>;
   /** The queue player's starts; without them the forecast holds only what waits now. */
@@ -207,7 +208,7 @@ export function visitForecastRoutes(app: FastifyInstance, deps: ForecastDeps): v
   api.get(
     '/api/visits/forecast',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags: ['printers'],
         description:
@@ -221,10 +222,26 @@ export function visitForecastRoutes(app: FastifyInstance, deps: ForecastDeps): v
           'them. A location without presence data has ' +
           'an empty list. A printer a print block leaves out of `GET /api/visit` is left out ' +
           'here too. `onHold` says a clearing hold calls them off. The event stream sends a ' +
-          '`visits` message when it changes.',
+          '`visits` message when it changes. A kiosk that shows part of the farm gets no visits, which ' +
+          'are planned for the whole farm, and the runout advice of its own printers only.',
         response: { 200: VisitForecastSchema },
       },
     },
-    async () => currentForecast(deps),
+    async (request) => {
+      const forecast = await currentForecast(deps);
+      const shows = shownBy(request.principal);
+      if (shows === null) return forecast;
+      // The visits name printers of every location, so a narrowed kiosk reads none of them, as in
+      // its event stream; the runout advice of its own printers is still its to show.
+      const shown = (printerId: string) => {
+        const view = deps.farm.view(printerId);
+        return view !== null && showsPrinter(shows, view);
+      };
+      return {
+        ...forecast,
+        locations: [],
+        advice: Object.fromEntries(Object.entries(forecast.advice).filter(([id]) => shown(id))),
+      };
+    },
   );
 }

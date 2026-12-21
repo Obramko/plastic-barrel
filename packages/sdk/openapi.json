@@ -119254,7 +119254,7 @@
         "tags": [
           "external services"
         ],
-        "description": "The farm’s external services, the state of its Spoolman (whether it answers, when its lists were last read and how many filaments and spools they hold) and whether each printer uses it. Reading this asks Spoolman when the cached lists are older than a minute.",
+        "description": "The farm’s external services, the state of its Spoolman (whether it answers, when its lists were last read and how many filaments and spools they hold) and whether each printer uses it; a kiosk that shows part of the farm hears of its own printers only. Reading this asks Spoolman when the cached lists are older than a minute.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -300696,7 +300696,7 @@
         "tags": [
           "printers"
         ],
-        "description": "The planned visits of every location with printers: when a person is called, who is present then, and the printers they find (the plates they clear or the spools they change) in walk order with when each is done. A visit exists only when something is ready; a ready time after the last known stretch of presence has none. Planned with the values of the people on shift, from the printers’ state and the presence of the next 48 hours. While auto starts are on it also holds the plates the queue player will start on printers in auto, played forward from its last run, and the visits that clear them. A location without presence data has an empty list. A printer a print block leaves out of `GET /api/visit` is left out here too. `onHold` says a clearing hold calls them off. The event stream sends a `visits` message when it changes.",
+        "description": "The planned visits of every location with printers: when a person is called, who is present then, and the printers they find (the plates they clear or the spools they change) in walk order with when each is done. A visit exists only when something is ready; a ready time after the last known stretch of presence has none. Planned with the values of the people on shift, from the printers’ state and the presence of the next 48 hours. While auto starts are on it also holds the plates the queue player will start on printers in auto, played forward from its last run, and the visits that clear them. A location without presence data has an empty list. A printer a print block leaves out of `GET /api/visit` is left out here too. `onHold` says a clearing hold calls them off. The event stream sends a `visits` message when it changes. A kiosk that shows part of the farm gets no visits, which are planned for the whole farm, and the runout advice of its own printers only.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -411964,7 +411964,7 @@
         "tags": [
           "printers"
         ],
-        "description": "How far each file got. A printer here stays idle and can take a print; `distribution_changed` reports the bytes from then on.",
+        "description": "How far each file got. A printer here stays idle and can take a print; `distribution_changed` reports the bytes from then on. A kiosk that shows part of the farm reads its own printers only.",
         "responses": {
           "200": {
             "description": "Default Response",
