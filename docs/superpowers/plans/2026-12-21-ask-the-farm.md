@@ -241,7 +241,8 @@ type SubjectFacts = (input: { person: Principal; subject: QuestionSubject; ctx: 
 ```
 
 `SubjectFacts` is the place where the work on stops adds its facts. Here it is the printer's lines of the
-`printers` and `history` topics; `null` (not found, or not allowed) answers 404.
+`printers` and `history` topics; `null` (not found, or not allowed) answers 404. The second request is made
+in one method of the desk that takes the finished prompt.
 
 `questions.ask` goes to `manager`, `operator`, `dispatcher` and `viewer`; `PERMISSION_KIOSK` says false. The
 chat route finds the person with `linkedChatUser` and cuts to the group's link when the chat is a group.
@@ -263,6 +264,7 @@ chat route finds the person with `linkedChatUser` and cuts to the group's link w
     person may not see, with no request sent; two subjects keep separate conversations;
   - a subject collector that never answers: its `signal` aborts after 10 s, and the second request still goes
     out with a block that says the facts could not be read;
+  - the chat route takes a subject as the app's does; in a group whose link may not see it, 404;
   - `advice` comes with a subject; a `printing` question without one follows the owner's answer in the spec;
   - nothing of a question or an answer is in the server's log.
 - [ ] Commit `feat(api): answer questions about the farm and its documentation`.

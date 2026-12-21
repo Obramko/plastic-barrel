@@ -305,8 +305,8 @@ Named by capability, for any client.
   connections. The app decides from it what **Help** does.
 - `POST /api/questions`, `questions.ask`: `{ question, subject? }`; the question has 1 to 1000 characters, the
   subject is `{ type: 'printer' | 'print_run', id }`. 404 for a subject the person may not see.
-- `POST /api/channel-links/{channel}/{address}/questions?actor=`, `channels.link`: the same for the person
-  of a chat, who needs `questions.ask`.
+- `POST /api/channel-links/{channel}/{address}/questions?actor=`, `channels.link`: the same body, for the
+  person of a chat, who needs `questions.ask`. In a group a subject must be visible to the group's link too.
 
 Both answer 200 with `{ outcome, answer, advice, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
 `off_topic`, `farm_off`, `docs_off`, `not_used`, `limit` or `failed`; `pages` holds the title, the heading
