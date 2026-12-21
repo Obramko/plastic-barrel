@@ -181,6 +181,135 @@ async function earlierProfile(farm: DocsFarm): Promise<void> {
 }
 
 /**
+ * A week behind the queues of `catQueues`, for the time bars: every printer printed each day, a
+ * print of Tom failed and waited the morning for a check, one of Luna was cancelled, one of Ginger
+ * paused for a new spool, and Smudge was off the network for a day and a half.
+ */
+async function catWeek(farm: DocsFarm): Promise<void> {
+  await catQueues(farm, { player: true });
+  const { t, catalog, printerIds } = farm;
+  const midnight = new Date(farm.now());
+  midnight.setUTCHours(0, 0, 0, 0);
+  /** A moment `daysAgo` days before today, at an hour of that day. */
+  const at = (daysAgo: number, hour: number) =>
+    new Date(midnight.getTime() + (hour - daysAgo * 24) * 3600_000);
+  const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{ id: string }>;
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ rows: Array<{ id: string; plateIds: string[] }> }>;
+  const rows = queues.flatMap((queue) => queue.rows);
+  type Name = keyof typeof printerIds;
+  const print = async (
+    printer: Name,
+    plate: 'handles' | 'clips' | 'mice',
+    [from, to, cleared]: [Date, Date, Date],
+    how: { outcome?: 'complete' | 'cancelled' | 'error'; reason?: string; rejected?: number } = {},
+  ) => {
+    const plateId = catalog.plates[plate];
+    const version = (await t.plates.get(plateId))?.versions.at(-1);
+    if (version === undefined) throw new Error(`The plate ${plate} has no version`);
+    const outcome = how.outcome ?? 'complete';
+    const part = Object.keys(version.yields)[0] ?? '';
+    const run = await t.runs.create({
+      printerId: printerIds[printer],
+      printerName: printer,
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: `${plate}.gcode`,
+      state: 'printing',
+      yields: version.yields,
+      allocation: [],
+      slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: from,
+      rowId: rows.find((row) => row.plateIds.includes(plateId))?.id ?? null,
+      ended: { outcome, at: to, printedS: (to.getTime() - from.getTime()) / 1000 },
+    });
+    await t.database.db
+      .updateTable('print_runs')
+      .set({
+        settled_at: cleared,
+        reason: how.reason ?? null,
+        rejects: JSON.stringify(how.rejected === undefined ? {} : { [part]: how.rejected }),
+      })
+      .where('id', '=', run.id)
+      .execute();
+    await t.farmActions.record({
+      kind: 'plate_cleared',
+      printerId: printerIds[printer],
+      printerName: printer,
+      locationId: farm.locationId,
+      runId: run.id,
+      userId: users[0]?.id ?? null,
+      via: 'web',
+      at: cleared,
+    });
+    return run.id;
+  };
+  const names = Object.keys(printerIds) as Name[];
+  for (const [index, name] of names.entries()) {
+    for (let day = 7; day >= 1; day--) {
+      const late = index * 0.4;
+      if (name === 'Smudge' && (day === 4 || day === 3)) continue;
+      if (name === 'Tom' && day === 3) {
+        await print(name, 'mice', [at(3, 0), at(3, 3.5), at(3, 11.8)], {
+          outcome: 'error',
+          reason: 'Move out of range: 221.400 118.200 12.400',
+          rejected: 4,
+        });
+        await t.printerLog.setStretch(
+          printerIds.Tom,
+          'needs_check',
+          { subject: 'print_failed' },
+          at(3, 3.5),
+        );
+        await t.printerLog.setStretch(printerIds.Tom, 'needs_check', null, at(3, 11.7));
+        await t.printerLog.addEvent(
+          printerIds.Tom,
+          { condition: 'klipper_restart', subject: 'whiskers' },
+          at(3, 11.5),
+        );
+      } else {
+        await print(name, 'mice', [at(day, late), at(day, 7 + late), at(day, 8.4 + late / 2)]);
+      }
+      if (name === 'Luna' && day === 2) {
+        await print(name, 'clips', [at(2, 12.5), at(2, 14), at(2, 14.4)], {
+          outcome: 'cancelled',
+          reason: 'cancelled',
+        });
+      } else {
+        const clips = await print(
+          name,
+          'clips',
+          [at(day, 12.3 + late), at(day, 16 + late), at(day, 17.5)],
+          name === 'Ginger' && day === 5 ? { rejected: 2 } : {},
+        );
+        if (name === 'Ginger' && day === 2) {
+          await t.printerLog.addEvent(
+            printerIds.Ginger,
+            { condition: 'paused', subject: 'runout' },
+            at(2, 13.2),
+            at(2, 14),
+          );
+          await t.runs.recordSpoolChange(clips, {
+            slot: 0,
+            at: at(2, 13.9),
+            spoolId: '14',
+            filamentId: '1',
+            manual: null,
+          });
+        }
+      }
+    }
+  }
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', { subject: null }, at(4, 2));
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', null, at(3, 14));
+}
+
+/**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
  */
@@ -1861,6 +1990,20 @@ export const shots: readonly Shot[] = [
     prepare: async (_farm, page) => {
       await page.locator('label:has(input[type="radio"][value="day"])').click();
       await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
+    },
+  },
+  {
+    // The week before today: a failed, a cancelled and a paused print, a check and a printer offline.
+    name: 'print-schedule-past',
+    route: '/print-schedule',
+    viewport: 'desktop',
+    setUp: catWeek,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="week"])').click();
+      const earlier = page.getByRole('button', { name: /^(Earlier|Раніше)$/ });
+      await earlier.click();
+      // The strip has come to its start: the week before is all there is.
+      await until('the first week to show', () => earlier.isDisabled());
     },
   },
   {
