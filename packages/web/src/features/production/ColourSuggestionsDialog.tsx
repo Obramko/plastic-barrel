@@ -132,7 +132,7 @@ function labelOf(filament: SpoolmanFilament): LabelSpool {
   };
 }
 
-/** The button that opens the suggestions; there whenever the farm has its Spoolman list. */
+/** The button that opens the suggestions; there whenever the farm has a Spoolman list, old or new. */
 export function SuggestButton({
   mayCreate,
 }: {
@@ -143,7 +143,12 @@ export function SuggestButton({
   const colours = useQuery(namedColoursQuery(api));
   const filaments = useQuery(spoolmanFilamentsQuery(api));
   const [isOpen, setIsOpen] = useState(false);
-  if (filaments.data !== undefined && filaments.data.spoolman !== 'available') return null;
+  const noList =
+    filaments.data !== undefined &&
+    filaments.data.spoolman !== 'available' &&
+    filaments.data.filaments.length === 0;
+  // An open dialog stays: it may hold the reasons why some rows were not applied.
+  if (noList && !isOpen) return null;
   return (
     <>
       <Button
@@ -295,6 +300,20 @@ function ColourSuggestionsDialog({
     answer?.newEffects.find((entry) => entry.key === key)?.name ??
     key;
   const filamentOf = (id: string) => filaments.find((filament) => filament.id === id);
+  /** The colour of a filament that has one; it stays, so its row offers only an effect. */
+  const ownColourOf = (filamentId: string) =>
+    colours.find((colour) => colour.filamentIds.includes(filamentId));
+  /** What a person said about the effect before; the Effects section changes it. */
+  const ownEffectOf = (filament: SpoolmanFilament | undefined): string | null => {
+    if (filament?.effect != null) return effectNameOf(filament.effect);
+    return filament?.ordinary === true ? t`Ordinary` : null;
+  };
+  /** What a row would set: nothing the filament already has, since the row shows that as text. */
+  const settable = (filamentId: string, row: RowChoice): RowChoice => ({
+    ...row,
+    choice: ownColourOf(filamentId) === undefined ? row.choice : NONE,
+    effect: ownEffectOf(filamentOf(filamentId)) === null ? row.effect : null,
+  });
   const update = (filamentId: string, change: Partial<RowChoice>) =>
     setChoices((previous) => {
       const next = new Map(previous);
@@ -306,17 +325,24 @@ function ColourSuggestionsDialog({
   const choose = (filamentId: string, change: Partial<RowChoice>) => {
     const current = choices.get(filamentId);
     if (current !== undefined) {
-      update(filamentId, { ...change, ticked: isApplicable({ ...current, ...change }) });
+      update(filamentId, {
+        ...change,
+        ticked: isApplicable(filamentId, { ...current, ...change }),
+      });
     }
   };
-  const isApplicable = (row: RowChoice) =>
-    (row.choice !== NONE || row.effect !== null) && (mayCreate || !row.choice.startsWith(NEW));
+  const isApplicable = (filamentId: string, row: RowChoice) => {
+    const { choice, effect } = settable(filamentId, row);
+    return (choice !== NONE || effect !== null) && (mayCreate || !choice.startsWith(NEW));
+  };
 
-  const selected = [...choices.entries()].filter(([, row]) => row.ticked && isApplicable(row));
+  const selected = [...choices.entries()]
+    .filter(([filamentId, row]) => row.ticked && isApplicable(filamentId, row))
+    .map(([filamentId, row]) => [filamentId, settable(filamentId, row)] as const);
 
   async function apply() {
-    // Rows of one suggested new colour or effect stay one while they keep one name; a row renamed
-    // apart gets its own.
+    // Rows of one suggested new colour stay one while they keep one name; a row renamed apart gets
+    // its own. Effects have nothing but a name, so rows with one name share one effect.
     const newColours: { key: string; name: string; hex: string | null }[] = [];
     const newEffects: { key: string; name: string }[] = [];
     const colourOf = (filamentId: string, choice: string) => {
@@ -337,7 +363,7 @@ function ColourSuggestionsDialog({
       if (!effect.startsWith(NEW)) return { effectId: effect };
       const suggested = effect.slice(NEW.length);
       const name = newEffectName(suggested, filamentId).trim();
-      const key = `${suggested}/${name.toLocaleLowerCase()}`;
+      const key = name.toLocaleLowerCase();
       if (!newEffects.some((entry) => entry.key === key)) newEffects.push({ key, name });
       return { newEffect: key };
     };
@@ -439,13 +465,16 @@ function ColourSuggestionsDialog({
     ];
   }
 
-  const rows = (answer?.rows ?? []).filter((row) => choices.has(row.filamentId));
-  const bare = (answer === null ? [] : bareRows(answer)).filter((row) =>
-    choices.has(row.filamentId),
-  );
-  const coloured = (answer === null ? [] : colouredRows(answer)).filter((row) =>
-    choices.has(row.filamentId),
-  );
+  /** An AI answer computed before an apply brings its rows back: those with nothing left stay out. */
+  const isShown = (row: Row) => {
+    const state = choices.get(row.filamentId);
+    if (state === undefined) return false;
+    if (state.touched || ownColourOf(row.filamentId) === undefined) return true;
+    return row.effect !== null && ownEffectOf(filamentOf(row.filamentId)) === null;
+  };
+  const rows = (answer?.rows ?? []).filter(isShown);
+  const bare = (answer === null ? [] : bareRows(answer)).filter(isShown);
+  const coloured = (answer === null ? [] : colouredRows(answer)).filter(isShown);
   const unchecked = ai.phase === 'done' ? ai.unchecked : 0;
   const count = selected.length;
   const bareId = useId();
@@ -461,15 +490,8 @@ function ColourSuggestionsDialog({
     const note = disagreement(row, state.choice);
     const colourFound = `${row.signals.map(signalText).join(' · ')}${note === null ? '' : ` (${note})`}`;
     const effectFound = effectSignalsText(row, state.effect);
-    /** What a person said about the effect before; the Effects section changes it. */
-    const ownEffect =
-      filament.effect != null
-        ? effectNameOf(filament.effect)
-        : filament.ordinary
-          ? t`Ordinary`
-          : null;
-    /** The colour of a filament that has one; it stays, so the row offers only an effect. */
-    const ownColour = colours.find((colour) => colour.filamentIds.includes(row.filamentId));
+    const ownEffect = ownEffectOf(filament);
+    const ownColour = ownColourOf(row.filamentId);
     const failure = failures.get(row.filamentId);
     return (
       <li
@@ -478,7 +500,7 @@ function ColourSuggestionsDialog({
       >
         <Checkbox
           isSelected={state.ticked}
-          isDisabled={!isApplicable(state)}
+          isDisabled={!isApplicable(row.filamentId, state)}
           onChange={(ticked) => update(row.filamentId, { ticked })}
           aria-label={t`Apply to ${name}`}
           className="min-w-0 desk:w-80"

@@ -363,51 +363,46 @@ export function colourSuggestionRoutes(
       if (filaments === null) return reply.code(503).send(noList);
       const byId = new Map(filaments.map((filament) => [filament.id, filament]));
       const mayCreate = request.principal?.permissions.has('catalog.manage') === true;
-      const created = new Map<string, { id: string } | CatalogRuleError | 'forbidden'>();
-      const wanted = new Set(request.body.links.flatMap((link) => link.newColour ?? []));
-      for (const colour of request.body.newColours) {
-        if (!wanted.has(colour.key) || created.has(colour.key)) continue;
-        if (!mayCreate) {
-          created.set(colour.key, 'forbidden');
-          continue;
-        }
-        try {
-          const hex = colour.hex === null ? null : parseHex(colour.hex);
-          created.set(colour.key, await deps.colours.createNamed({ name: colour.name, hex }));
-        } catch (error) {
-          if (!(error instanceof CatalogRuleError)) throw error;
-          created.set(colour.key, error);
-        }
-      }
       const effects = new Set((await deps.effects.list()).map((effect) => effect.id));
-      const createdEffects = new Map<string, string | CatalogRuleError>();
-      /** The id of a new effect, made when the first link that wants it gets this far. */
-      const createEffect = async (key: string): Promise<string> => {
-        const wantedEffect = request.body.newEffects?.find((effect) => effect.key === key);
-        let made = createdEffects.get(key);
-        if (made === undefined) {
-          try {
-            if (wantedEffect === undefined) {
-              throw new CatalogRuleError('not_found', `No new effect ${key} in the request`);
+      /** Makes each new thing once, when the first link that wants it gets this far. */
+      const once = (make: (key: string) => Promise<{ id: string }>) => {
+        const made = new Map<string, string | CatalogRuleError>();
+        return async (key: string): Promise<string> => {
+          let result = made.get(key);
+          if (result === undefined) {
+            try {
+              result = (await make(key)).id;
+            } catch (error) {
+              if (!(error instanceof CatalogRuleError)) throw error;
+              result = error;
             }
-            made = (await deps.effects.create({ name: wantedEffect.name })).id;
-          } catch (error) {
-            if (!(error instanceof CatalogRuleError)) throw error;
-            made = error;
+            made.set(key, result);
           }
-          createdEffects.set(key, made);
-        }
-        if (made instanceof CatalogRuleError) throw made;
-        return made;
+          if (result instanceof CatalogRuleError) throw result;
+          return result;
+        };
       };
+      const createColour = once((key) => {
+        const colour = request.body.newColours.find((one) => one.key === key);
+        if (colour === undefined) {
+          throw new CatalogRuleError('not_found', `No new colour ${key} in the request`);
+        }
+        const hex = colour.hex === null ? null : parseHex(colour.hex);
+        return deps.colours.createNamed({ name: colour.name, hex });
+      });
+      const createEffect = once((key) => {
+        const effect = request.body.newEffects?.find((one) => one.key === key);
+        if (effect === undefined) {
+          throw new CatalogRuleError('not_found', `No new effect ${key} in the request`);
+        }
+        return deps.effects.create({ name: effect.name });
+      });
       const results = [];
       for (const link of request.body.links) {
-        const target =
-          link.colourId ??
-          (link.newColour === undefined
-            ? undefined
-            : (created.get(link.newColour) ??
-              new CatalogRuleError('not_found', `No new colour ${link.newColour} in the request`)));
+        const wantsColour = link.colourId !== undefined || link.newColour !== undefined;
+        const wantsNew =
+          (link.colourId === undefined && link.newColour !== undefined) ||
+          link.newEffect !== undefined;
         /** The colour the filament has got from this link. */
         let colourId: string | null = null;
         const failed = (code: string, error: string) => ({
@@ -417,20 +412,18 @@ export function colourSuggestionRoutes(
           code,
           error,
         });
-        if (target === undefined && link.effectId === undefined && link.newEffect === undefined) {
+        if (!wantsColour && link.effectId === undefined && link.newEffect === undefined) {
           results.push(failed('not_found', 'The link names no colour and no effect'));
-        } else if (target === 'forbidden' || (link.newEffect !== undefined && !mayCreate)) {
+        } else if (wantsNew && !mayCreate) {
           results.push(
             failed('forbidden', 'Only people who manage the catalog can add colours and effects'),
           );
-        } else if (target instanceof CatalogRuleError) {
-          results.push(failed(target.code, target.message));
         } else if (link.effectId != null && !effects.has(link.effectId)) {
           results.push(failed('not_found', 'No such effect'));
         } else {
           try {
-            if (target !== undefined) {
-              const id = typeof target === 'string' ? target : target.id;
+            if (wantsColour) {
+              const id = link.colourId ?? (await createColour(link.newColour ?? ''));
               await deps.colours.linkFilament(link.filamentId, id, byId);
               colourId = id;
             }

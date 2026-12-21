@@ -185,6 +185,8 @@ describe('applying colour links', () => {
   });
 });
 
+const GONE = '00000000-0000-4000-8000-00000000dead';
+
 describe('effects', () => {
   interface Row {
     filamentId: string;
@@ -285,6 +287,16 @@ describe('effects', () => {
     ]);
     expect(colours.find((one: { id: string }) => one.id === black).filamentIds).not.toContain('8');
     expect(await effectOf('9')).toBe(glow);
+  });
+
+  it('a deleted effect leaves no new colour behind', async () => {
+    const answer = await send('POST', '/api/filaments/colour-links', admin, {
+      newColours: [{ key: 'teal', name: 'Teal', hex: null }],
+      links: [{ filamentId: '8', newColour: 'teal', effectId: GONE }],
+    });
+    const { results, colours } = answer.json();
+    expect(results).toMatchObject([{ ok: false, code: 'not_found', colourId: null }]);
+    expect(colours.some((one: { name: string }) => one.name === 'Teal')).toBe(false);
   });
 
   it('a new effect needs catalog.manage and is made once', async () => {

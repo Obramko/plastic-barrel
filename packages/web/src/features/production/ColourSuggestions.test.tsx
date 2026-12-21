@@ -19,6 +19,7 @@ class SilentSocket {
 
 const BLACK = '00000000-0000-4000-8000-000000000001';
 const KHAKI = '00000000-0000-4000-8000-000000000002';
+const COYOTE = '00000000-0000-4000-8000-0000000000c9';
 const GLOW = '00000000-0000-4000-8000-0000000000e1';
 const MATTE = '00000000-0000-4000-8000-0000000000e2';
 
@@ -482,7 +483,7 @@ describe('effects in the suggestions', () => {
     await apply(dialog);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({
-      newEffects: [{ key: 'photochromic/photochromic', name: 'Photochromic' }],
+      newEffects: [{ key: 'photochromic', name: 'Photochromic' }],
     });
   });
 
@@ -504,9 +505,40 @@ describe('effects in the suggestions', () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({
       newEffects: [
-        { key: 'photochromic/sun', name: 'Sun' },
-        { key: 'photochromic/photochromic', name: 'Photochromic' },
+        { key: 'sun', name: 'Sun' },
+        { key: 'photochromic', name: 'Photochromic' },
       ],
+    });
+  });
+
+  it('new ones the AI named apart become one when a person gives them one name', async () => {
+    const answer = {
+      ...WITH_EFFECTS,
+      rows: [
+        { ...ROW_2, effect: byAi('photochromic') },
+        { ...ROW_4, effect: byAi('uv change') },
+      ],
+      newEffects: [
+        { key: 'photochromic', name: 'Photochromic' },
+        { key: 'uv change', name: 'UV change' },
+      ],
+    };
+    const sent = open(manager, answer);
+    const dialog = await openDialog();
+    const names = await within(dialog).findAllByRole('textbox', { name: 'Name of the new effect' });
+    await userEvent.clear(names[1] as HTMLElement);
+    await userEvent.type(names[1] as HTMLElement, 'photochromic');
+    for (const name of ['Laser Mouse Bottle', 'Whiskers Coyote']) {
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: `Apply to ${name}` }));
+    }
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      newEffects: [{ key: 'photochromic', name: 'Photochromic' }],
+      links: expect.arrayContaining([
+        expect.objectContaining({ filamentId: '2', newEffect: 'photochromic' }),
+        expect.objectContaining({ filamentId: '4', newEffect: 'photochromic' }),
+      ]),
     });
   });
 
@@ -581,6 +613,111 @@ describe('effects in the suggestions', () => {
       await within(dialog).findByText('The AI did not check 40 filaments for effects.'),
     ).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+});
+
+describe('applying again in an open dialog', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  const failure = (filamentId: string, colourId: string | null, error: string) => ({
+    filamentId,
+    ok: false,
+    colourId,
+    code: 'name_taken',
+    error,
+  });
+  const applyButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name: /^Apply selected/ });
+
+  it('a row that got its new colour but not its effect sends only the effect', async () => {
+    const coyote = { ...COLOURS[1], id: COYOTE, name: 'Coyote', filamentIds: ['3'] };
+    const answer = {
+      ...SUGGESTIONS,
+      rows: [{ ...SUGGESTIONS.rows[2], effect: byAi('photochromic') }],
+      newEffects: [{ key: 'photochromic', name: 'Photochromic' }],
+    };
+    const sent: unknown[] = [];
+    const links = (body: unknown) => {
+      sent.push(body);
+      const results = [failure('3', COYOTE, 'Photochromic is already a word of Glow')];
+      return {
+        status: 200,
+        body: { results, colours: [...COLOURS, coyote], effects: EFFECTS },
+      };
+    };
+    // The list of colours is asked for once: the answer to the links brings the new one.
+    renderAt(serve(manager, links, [answer], answer));
+    const dialog = await openDialog();
+    await userEvent.click(
+      await within(dialog).findByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
+    );
+    await userEvent.click(applyButton(dialog));
+    await within(dialog).findByText('Photochromic is already a word of Glow');
+    expect(within(dialog).getByText('Coyote')).toBeVisible();
+    const name = within(dialog).getByRole('textbox', { name: 'Name of the new effect' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Sun');
+    await userEvent.click(applyButton(dialog));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({
+      newColours: [],
+      newEffects: [{ key: 'sun', name: 'Sun' }],
+      links: [{ filamentId: '3', newEffect: 'sun' }],
+    });
+  });
+
+  it('an AI answer that comes after an apply does not undo what was applied', async () => {
+    const sent: unknown[] = [];
+    const links = (body: unknown) => {
+      sent.push(body);
+      const results = [
+        { filamentId: '1', ok: true, colourId: KHAKI, code: null, error: null },
+        failure('2', null, 'The bottle rolled away'),
+      ];
+      const colours = [COLOURS[0], { ...COLOURS[1], filamentIds: ['1'] }];
+      return { status: 200, body: { results, colours, effects: EFFECTS } };
+    };
+    const fetch = serve(manager, links);
+    let release = () => {};
+    const late = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    renderAt((async (input: Request) => {
+      if (input.url.endsWith('/colour-suggestions') && (await input.clone().json()).ai) await late;
+      return fetch(input);
+    }) as typeof globalThis.fetch);
+    const dialog = await openDialog();
+    await userEvent.click(
+      await within(dialog).findByRole('button', { name: /Colour for Whiskers Black/ }),
+    );
+    await userEvent.click(await screen.findByRole('option', { name: 'Khaki' }));
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'Apply to Laser Mouse Bottle' }),
+    );
+    await userEvent.click(applyButton(dialog));
+    await within(dialog).findByText('The bottle rolled away');
+    release();
+    await within(dialog).findByRole('checkbox', { name: 'Apply to Tabby Coyote' });
+    expect(within(dialog).queryByRole('checkbox', { name: 'Apply to Whiskers Black' })).toBeNull();
+    await userEvent.click(applyButton(dialog));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ links: [{ filamentId: '2', colourId: KHAKI }] });
+  });
+
+  it('can be asked for from the last list while Spoolman does not answer', async () => {
+    const fetch = serve(manager);
+    renderAt((async (input: Request) => {
+      const reply = await fetch(input);
+      if (!new URL(input.url).pathname.endsWith('/spoolman/filaments')) return reply;
+      const body = { ...(await reply.json()), spoolman: 'unavailable' };
+      return new Response(JSON.stringify(body), { headers: reply.headers });
+    }) as typeof globalThis.fetch);
+    const dialog = await openDialog();
+    expect(
+      await within(dialog).findByRole('checkbox', { name: 'Apply to Whiskers Black' }),
+    ).toBeChecked();
   });
 });
 
