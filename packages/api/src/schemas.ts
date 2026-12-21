@@ -1041,6 +1041,16 @@ export const PrinterView = Type.Object({
       ),
     ),
   ),
+  preparedUntil: Type.Optional(
+    Nullable(
+      Type.Unsafe<Date>({
+        type: 'string',
+        format: 'date-time',
+        description:
+          'Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk "Starting from the printer’s screen prepares the print" and said it prepared one. Null or missing without such a preparation.',
+      }),
+    ),
+  ),
   manualBy: Type.Optional(
     Nullable(
       Type.Object(
