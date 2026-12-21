@@ -1820,6 +1820,7 @@ msgstr "{rows, plural, one {# рядок} few {# рядки} many {# рядкі�
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
 msgstr "{sameFileTimes}. Їхні деталі підуть як придатні, з позначкою «перевірити брак»."
 
+#: src/features/files/PartHints.tsx
 #: src/features/settings/RepackPanel.tsx
 msgid "{seconds} s"
 msgstr "{seconds} с"
@@ -3479,13 +3480,25 @@ msgstr "ШІ"
 msgid "AI connections"
 msgstr "З’єднання з ШІ"
 
+#: src/features/files/PartHints.tsx
+msgid "AI did not answer ({connection}: {why})."
+msgstr "ШІ не відповів ({connection}: {why})."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
 msgstr "ШІ не відповів ({name}: {why}). Підказки лише від вбудованого добору."
 
+#: src/features/files/PartHints.tsx
+msgid "AI has no suggestion"
+msgstr "ШІ не має підказки"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI is checking… {seconds} s"
 msgstr "ШІ перевіряє… {seconds} с"
+
+#: src/features/files/PartHints.tsx
+msgid "AI is thinking…"
+msgstr "ШІ думає…"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI says: {name}"
@@ -3494,6 +3507,18 @@ msgstr "ШІ каже: {name}"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI suggests new: {name}"
 msgstr "ШІ пропонує новий: {name}"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: {partName}"
+msgstr "ШІ пропонує: {partName}"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: new part “{name}”"
+msgstr "ШІ пропонує: нова деталь «{name}»"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: not a part"
+msgstr "ШІ пропонує: не деталь"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
@@ -3635,6 +3660,10 @@ msgstr "Також друкує плити режиму дзеркала ціє�
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
 msgstr "Також надсилати кожен завершений друк окремо"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Also sent, if ticked. More makes the suggestions better:"
+msgstr "Також надсилається, якщо позначено. Що більше, то кращі підказки:"
 
 #: src/features/access/RequireView.tsx
 msgid "An administrator can give you a role with it."
@@ -4002,6 +4031,10 @@ msgstr "Як ви його називаєте на фермі, наприкла�
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "As you call it, such as “Shelf inverter”."
 msgstr "Як ви його називаєте, наприклад «Інвертор полиці»."
+
+#: src/features/files/PartHints.tsx
+msgid "Ask AI"
+msgstr "Спитати ШІ"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
@@ -7060,6 +7093,10 @@ msgstr "Кожен зарезервований друк чекає підтве
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone presses “Ask AI” while linking a file"
+msgstr "щоразу, коли хтось натискає «Спитати ШІ», прив’язуючи файл"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Suggest colours”"
@@ -12228,8 +12265,8 @@ msgid "no account"
 msgstr "немає облікового запису"
 
 #: src/features/settings/AiConnections.tsx
-msgid "No AI connections. Colour suggestions use the built-in matcher only."
-msgstr "З’єднань з ШІ немає. Підказки кольорів дає лише вбудований добір."
+msgid "No AI connections. The farm makes its suggestions by itself."
+msgstr "З’єднань з ШІ немає. Підказки ферма робить сама."
 
 #: src/features/settings/aiFailureText.ts
 msgid "no answer within the time limit"
@@ -13587,6 +13624,10 @@ msgstr "Об’єкт {0}"
 msgid "Object excluded by {subject}"
 msgstr "{subject} виключає об’єкт"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Object names already linked to parts or marked as not a part"
+msgstr "Назви об’єктів, уже прив’язаних до деталей або позначених як не деталь"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Об’єкти"
@@ -14435,6 +14476,11 @@ msgstr "Обдув деталі"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Part for {0}"
 msgstr "Деталь для {0}"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Part suggestions"
+msgstr "Підказки деталей"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Part: {partName}"
@@ -16883,6 +16929,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/FilesSettings.tsx
@@ -18521,6 +18568,10 @@ msgstr "Запропоновані"
 msgid "Suggested colours"
 msgstr "Запропоновані кольори"
 
+#: src/features/files/PartHints.tsx
+msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
+msgstr "Підкаже деталі для об’єктів, яких ферма не знає. Питає {connection}."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "підтримується"
@@ -19283,6 +19334,10 @@ msgstr "Ферма зараз"
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "На сторінці ферми групи йдуть у цьому порядку. Перетягніть групу за ручку або пересуньте стрілками."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The farm proposes the parts it knows. Nothing leaves the farm."
+msgstr "Ферма пропонує деталі, які знає. Нічого не виходить за межі ферми."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
@@ -19441,6 +19496,10 @@ msgstr "файл нарізано для режиму копіювання аб�
 #: src/features/printer/ConfigFiles.tsx
 msgid "The file is too large to show here."
 msgstr "Файл завеликий, щоб показати його тут."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The file itself, its picture, orders, printers and people are not sent."
+msgstr "Сам файл, його картинка, замовлення, принтери й люди не надсилаються."
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "The file leaves the list and the farm deletes its copy. No plate or version changes."
@@ -19823,6 +19882,18 @@ msgstr "Наступний місяць"
 #: src/features/calendar/CalendarPage.tsx
 msgid "The month before"
 msgstr "Попередній місяць"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The name of the file"
+msgstr "Назва файлу"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of the farm’s parts."
+msgstr "назви деталей ферми."
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of the file’s objects the farm does not know;"
+msgstr "назви об’єктів файлу, яких ферма не знає;"
 
 #: src/features/access/permissions.ts
 msgid "the Needs details list and its count; Reject parts of a print includes it"
@@ -20580,6 +20651,10 @@ msgstr "Виріб не збережено."
 msgid "The product’s margin applies unless you set one for this order only."
 msgstr "Діє запас виробу, якщо ви не задасте свій лише для цього замовлення."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The products each part belongs to"
+msgstr "Вироби, до яких належить кожна деталь"
+
 #: src/features/production/FilamentsView.tsx
 msgid "The profile and its links to Spoolman filaments are removed. A profile that plates use cannot be deleted."
 msgstr "Профіль і його зв’язки з філаментами Spoolman буде видалено. Профіль, який використовують плити, видалити не можна."
@@ -21311,6 +21386,10 @@ msgstr "Трансляція зупинилася. Підключаємося з
 #: src/features/queues/QueueColourField.tsx
 msgid "The stripe of this queue’s plates on the time bars."
 msgstr "Смужка плит цієї черги на смугах принтерів."
+
+#: src/features/files/PartHints.tsx
+msgid "The suggestions are below, under the objects."
+msgstr "Підказки нижче, під об’єктами."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
@@ -22573,10 +22652,9 @@ msgid "Uptime"
 msgstr "Час роботи"
 
 #. placeholder {0}: asking?.name ?? ''
-#. placeholder {1}: texts.label
 #: src/features/settings/AiConnections.tsx
-msgid "Use {0} for {1}"
-msgstr "Використовувати {0} для: {1}"
+msgid "Use {0} for {label}"
+msgstr "Використовувати {0} для: {label}"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
@@ -22598,6 +22676,14 @@ msgstr "Використайте щонайменше 8 символів."
 #: src/features/access/permissions.ts
 msgid "Use camera lights"
 msgstr "Користуватися світлом камер"
+
+#: src/features/files/PartHints.tsx
+msgid "Use it"
+msgstr "Взяти"
+
+#: src/features/files/PartHints.tsx
+msgid "Use it for {object}"
+msgstr "Взяти для {object}"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Use it this time only"
@@ -23137,6 +23223,10 @@ msgstr "Зник зі зв’язку"
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "Чим стають {customerToken} і {productToken}, коли плита належить кільком або жодному."
 
+#: src/features/settings/AiConnections.tsx
+msgid "What {label} send"
+msgstr "Що надсилають {label}"
+
 #: src/features/notification-settings/NotificationSettingsView.tsx
 msgid "What and when"
 msgstr "Що і коли"
@@ -23186,6 +23276,10 @@ msgstr "Що відбувається навколо"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "What is on {0}"
 msgstr "Що заправлено в {0}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "What is sent"
+msgstr "Що надсилається"
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "What is this icon?"
