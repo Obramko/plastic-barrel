@@ -214,6 +214,7 @@ export interface NamedColoursTable {
   id: Generated<string>;
   name: string;
   hex: string | null;
+  other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
 }
 
@@ -1068,6 +1069,24 @@ export interface CameraFeedsTable {
   created_at: Date;
 }
 
+export interface AiConnectionsTable {
+  id: Generated<string>;
+  name: string;
+  preset: string;
+  kind: string;
+  base_url: string;
+  model: string;
+  accepts_images: ColumnType<boolean, boolean | undefined, boolean>;
+  key_encrypted: string | null;
+  checked_at: Date | null;
+  created_at: Date;
+}
+
+export interface AiUsesTable {
+  use: string;
+  connection_id: string;
+}
+
 export interface LightDescriptorsTable {
   id: Generated<string>;
   model_id: string | null;
@@ -1112,6 +1131,8 @@ export interface Database {
   printers: PrintersTable;
   light_descriptors: LightDescriptorsTable;
   camera_feeds: CameraFeedsTable;
+  ai_connections: AiConnectionsTable;
+  ai_uses: AiUsesTable;
   shared_lights: SharedLightsTable;
   shared_light_printers: SharedLightPrintersTable;
   light_modes: LightModesTable;

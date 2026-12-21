@@ -1,7 +1,7 @@
 ---
 title: Як користуватися Plastic Barrel
 description: Зміст документації для користувачів, від встановлення менеджера до роботи сервера.
-translates: 947bd5c83462868a25931c278302888e5440696b
+translates: a1398a7198d51732e9abe967a0f80d1e90515c88
 ---
 
 # Як користуватися Plastic Barrel
@@ -24,18 +24,20 @@ translates: 947bd5c83462868a25931c278302888e5440696b
 4. [Додайте принтери](getting-started/printers.md): Moonraker, профіль, місце, режим і перша перевірка.
 5. [Підключіть Spoolman](getting-started/spoolman.md): котушки, філаменти й назви кольорів; не
    обов'язково.
-6. [Налаштуйте бота в Telegram](getting-started/telegram-bot.md): повідомлення, нагадування й кнопки в
+6. [Підключіть ШІ](getting-started/ai-connections.md): модель, що допомагає назвати кольори
+   філаментів; не обов'язково.
+7. [Налаштуйте бота в Telegram](getting-started/telegram-bot.md): повідомлення, нагадування й кнопки в
    Telegram; не обов'язково.
-7. [Налаштуйте Google](getting-started/google.md): вхід акаунтом Google, нові люди з домену Workspace
+8. [Налаштуйте Google](getting-started/google.md): вхід акаунтом Google, нові люди з домену Workspace
    ферми і бот Google Chat; не обов'язково.
-8. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
+9. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
    принтера.
-9. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
+10. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
    OrcaSlicer 2.5, кожна плита слайсера пов’язана з плитою ферми, проєкт іде разом із файлом; не
    обов'язково.
-10. [Друк із менеджера](getting-started/first-print.md): від нарізаного файлу до друку і до деталей, що
+11. [Друк із менеджера](getting-started/first-print.md): від нарізаного файлу до друку і до деталей, що
    зараховуються рядку й замовленню.
-11. [Камери в інших програмах](getting-started/cameras-in-other-apps.md): Fluidd, Mobileraker та інші
+12. [Камери в інших програмах](getting-started/cameras-in-other-apps.md): Fluidd, Mobileraker та інші
    програми показують камеру через ферму, і світло горить; не обов'язково.
 
 ## Щоденна робота

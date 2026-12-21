@@ -287,6 +287,25 @@ async function handlesOnGinger(farm: DocsFarm): Promise<void> {
   });
 }
 
+/**
+ * Adds the AI connection "Whisker mini", a free model at the keyless preset, checked an hour ago;
+ * returns its id. Nothing asks a provider: the check time is written straight to the database.
+ */
+async function addWhiskerMini(farm: DocsFarm): Promise<string> {
+  const { id } = (await farm.send('admin', 'POST', '/api/settings/ai-connections', {
+    name: 'Whisker mini',
+    preset: 'kilo',
+    model: 'tabby/whisker-mini',
+    acceptsImages: false,
+  })) as { id: string };
+  await farm.t.database.db
+    .updateTable('ai_connections')
+    .set({ checked_at: new Date(farm.now().getTime() - 3_600_000) })
+    .where('id', '=', id)
+    .execute();
+  return id;
+}
+
 /** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
 async function catTower(farm: DocsFarm): Promise<string> {
   const plate = await farm.t.database.db
@@ -991,6 +1010,44 @@ export const shots: readonly Shot[] = [
     viewport: 'desktop',
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
+  {
+    name: 'colour-suggestions',
+    route: '/filaments',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Suggest colours|Запропонувати кольори)$/ }).click();
+      await page.getByRole('dialog').getByRole('checkbox').first().waitFor();
+    },
+  },
+  {
+    name: 'ai-connections',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    setUp: async (farm) => {
+      const whisker = await addWhiskerMini(farm);
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
+        connectionId: whisker,
+      });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('article').first().waitFor();
+    },
+  },
+  {
+    name: 'ai-turn-on',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await addWhiskerMini(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /Not used|Не використовується/ }).click();
+      await page.getByRole('option', { name: 'Whisker mini' }).click();
+      await page.getByRole('dialog').waitFor();
+    },
+  },
   {
     name: 'printer-control',
     route: '/printers/{Ginger}?tab=control',

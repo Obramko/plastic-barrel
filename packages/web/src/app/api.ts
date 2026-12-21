@@ -372,6 +372,12 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   invalid_rule: msg`A colour rule names a part or a colour this order does not have.`,
   spoolman_exists: msg`The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one.`,
   spoolman_address_refused: msg`Use an http or https address without a login. Enter the login and password in their own fields.`,
+  ai_connection_not_found: msg`This AI connection no longer exists. Reload the page.`,
+  ai_connection_name_taken: msg`Another AI connection already has this name.`,
+  unknown_ai_preset: msg`The farm does not know this provider. Reload the page.`,
+  ai_address_required: msg`Enter the address of the API.`,
+  ai_use_not_found: msg`The farm does not know this use. Reload the page.`,
+  ai_use_needs_images: msg`This use needs a model that accepts images.`,
 };
 
 function isErrorCode(code: unknown): code is Exclude<ErrorCode, BackupErrorCode> {

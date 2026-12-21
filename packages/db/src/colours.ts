@@ -13,6 +13,28 @@ export interface NewNamedColour {
   name: string;
   /** `#rrggbb` in lower case; null for none. */
   hex: string | null;
+  /** Other words that mean exactly this colour; trimmed, empty entries and repeats are dropped. */
+  otherNames?: readonly string[];
+}
+
+/** Words as a named colour keeps them: trimmed, without empty entries, repeats or its own name. */
+function cleanWords(name: string, words: readonly string[]): string[] {
+  const seen = new Set([name.trim().toLocaleLowerCase()]);
+  const kept: string[] = [];
+  for (const word of words) {
+    const trimmed = word.trim();
+    const key = trimmed.toLocaleLowerCase();
+    if (trimmed === '' || seen.has(key)) continue;
+    seen.add(key);
+    kept.push(trimmed);
+  }
+  return kept;
+}
+
+type NamedRow = { id: string; name: string; hex: string | null; other_names: string[] };
+
+function namedOf(row: NamedRow, filamentIds: string[]): NamedColour {
+  return { id: row.id, name: row.name, hex: row.hex, otherNames: row.other_names, filamentIds };
 }
 
 export interface NewFilamentProfile {
@@ -47,6 +69,34 @@ export class FilamentProfileInUseError extends CatalogRuleError {
 
 type Db = Kysely<Database> | Transaction<Database>;
 
+/**
+ * Refuses with `name_taken` a word that a named colour other than `ownId` has as its name or other
+ * name, in any case. Writers of named colours take turns, so two of them cannot both take a word.
+ */
+async function wordsFreeOrThrow(
+  trx: Transaction<Database>,
+  ownId: string | null,
+  words: readonly string[],
+): Promise<void> {
+  await sql`lock table named_colours in share row exclusive mode`.execute(trx);
+  const rows = await trx
+    .selectFrom('named_colours')
+    .select(['id', 'name', 'other_names'])
+    .execute();
+  const taken = new Map<string, string>();
+  for (const row of rows) {
+    if (row.id === ownId) continue;
+    for (const word of [row.name, ...row.other_names])
+      taken.set(word.toLocaleLowerCase(), row.name);
+  }
+  for (const word of words) {
+    const owner = taken.get(word.trim().toLocaleLowerCase());
+    if (owner !== undefined) {
+      throw new CatalogRuleError('name_taken', `${word.trim()} is already a word of ${owner}`);
+    }
+  }
+}
+
 /** Spoolman ids in number order, so filament 9 comes before filament 10. */
 function byId(a: string, b: string): number {
   return Number(a) - Number(b) || a.localeCompare(b);
@@ -70,43 +120,59 @@ export class ColourRepository {
   async listNamed(): Promise<NamedColour[]> {
     const rows = await this.#db
       .selectFrom('named_colours')
-      .select(['id', 'name', 'hex'])
+      .select(['id', 'name', 'hex', 'other_names'])
       .orderBy(sql`lower(name)`)
       .orderBy('id')
       .execute();
     const filaments = await this.namedFilaments();
-    return rows.map((row) => ({ ...row, filamentIds: filaments.get(row.id) ?? [] }));
+    return rows.map((row) => namedOf(row, filaments.get(row.id) ?? []));
   }
 
-  /** Refuses a name another named colour has, in any case, with `name_taken`. */
+  /**
+   * Refuses, with `name_taken`, a name or other name that another named colour has as its name or
+   * other name, in any case.
+   */
   async createNamed(input: NewNamedColour): Promise<NamedColour> {
-    const row = await uniqueNameOrThrow('named_colours_name_unique', input.name, () =>
-      this.#db
-        .insertInto('named_colours')
-        .values({ name: input.name, hex: input.hex })
-        .returning(['id', 'name', 'hex'])
-        .executeTakeFirstOrThrow(),
-    );
-    return { ...row, filamentIds: [] };
+    return this.#db.transaction().execute(async (trx) => {
+      const otherNames = cleanWords(input.name, input.otherNames ?? []);
+      await wordsFreeOrThrow(trx, null, [input.name, ...otherNames]);
+      const row = await uniqueNameOrThrow('named_colours_name_unique', input.name, () =>
+        trx
+          .insertInto('named_colours')
+          .values({ name: input.name, hex: input.hex, other_names: otherNames })
+          .returning(['id', 'name', 'hex', 'other_names'])
+          .executeTakeFirstOrThrow(),
+      );
+      return namedOf(row, []);
+    });
   }
 
-  /** Changes a named colour's name or display hex; fields left out stay. */
+  /** Changes a named colour's name, display hex or other names; fields left out stay. */
   async renameNamed(id: string, changes: Partial<NewNamedColour>): Promise<NamedColour> {
-    if (changes.name !== undefined || changes.hex !== undefined) {
-      const row = await uniqueNameOrThrow('named_colours_name_unique', changes.name ?? '', () =>
-        this.#db
+    return this.#db.transaction().execute(async (trx) => {
+      const current = await trx
+        .selectFrom('named_colours')
+        .select(['name', 'other_names'])
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (current === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
+      const name = changes.name ?? current.name;
+      const otherNames = cleanWords(name, changes.otherNames ?? current.other_names);
+      await wordsFreeOrThrow(trx, id, [name, ...otherNames]);
+      await uniqueNameOrThrow('named_colours_name_unique', name, () =>
+        trx
           .updateTable('named_colours')
           .set({
-            ...(changes.name === undefined ? {} : { name: changes.name }),
+            name,
+            other_names: otherNames,
             ...(changes.hex === undefined ? {} : { hex: changes.hex }),
           })
           .where('id', '=', id)
-          .returning('id')
-          .executeTakeFirst(),
+          .execute(),
       );
-      if (row === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
-    }
-    return this.#namedOrThrow(this.#db, id);
+      return this.#namedOrThrow(trx, id);
+    });
   }
 
   /**
@@ -389,7 +455,7 @@ export class ColourRepository {
   async #namedOrThrow(db: Db, id: string): Promise<NamedColour> {
     const row = await db
       .selectFrom('named_colours')
-      .select(['id', 'name', 'hex'])
+      .select(['id', 'name', 'hex', 'other_names'])
       .where('id', '=', id)
       .executeTakeFirst();
     if (row === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
@@ -398,6 +464,6 @@ export class ColourRepository {
       .select('filament_id')
       .where('named_colour_id', '=', id)
       .execute();
-    return { ...row, filamentIds: filaments.map((f) => f.filament_id).sort(byId) };
+    return namedOf(row, filaments.map((f) => f.filament_id).sort(byId));
   }
 }

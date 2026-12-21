@@ -1,0 +1,620 @@
+import { Add, Renew, TrashCan } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import type { paths } from '@plastic-barrel/sdk';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useState } from 'react';
+import { type Api, errorMessage, useApi } from '../../app/api.ts';
+import { useDates } from '../../app/dates.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
+import { ComboBox } from '../../ui/ComboBox.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { Modal } from '../../ui/Modal.tsx';
+import { Select } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
+import { useAiFailureText } from './aiFailureText.ts';
+
+type Preset =
+  paths['/api/settings/ai-presets']['get']['responses'][200]['content']['application/json'][number];
+type Connection =
+  paths['/api/settings/ai-connections']['get']['responses'][200]['content']['application/json'][number];
+type Use =
+  paths['/api/settings/ai-uses']['get']['responses'][200]['content']['application/json'][number];
+type Model =
+  paths['/api/settings/ai-models']['post']['responses'][200]['content']['application/json']['models'][number];
+
+const AI_KEY = ['settings', 'ai'] as const;
+const NOT_USED = 'not-used';
+const TEXT_LINK =
+  'text-text underline decoration-control-edge underline-offset-4 hover:decoration-text';
+
+function aiQuery(api: Api) {
+  return queryOptions({
+    queryKey: AI_KEY,
+    queryFn: async () => {
+      const [presets, connections, uses] = await Promise.all([
+        api.GET('/api/settings/ai-presets'),
+        api.GET('/api/settings/ai-connections'),
+        api.GET('/api/settings/ai-uses'),
+      ]);
+      if (presets.data === undefined || connections.data === undefined || uses.data === undefined) {
+        throw new Error('AI settings did not load');
+      }
+      return { presets: presets.data, connections: connections.data, uses: uses.data };
+    },
+  });
+}
+
+/** A preset's name; the one that is words, not a brand, in the person's language. */
+function usePresetLabel() {
+  const { t } = useLingui();
+  return (preset: Preset | undefined, fallback: string) =>
+    preset === undefined ? fallback : preset.id === 'custom' ? t`Your own address` : preset.label;
+}
+
+/** What a use is called and what it sends, in the words of the opt-in (colour suggestions spec, "Uses"). */
+function useUseTexts() {
+  const { t } = useLingui();
+  return (use: string) =>
+    use === 'colour_suggestions'
+      ? {
+          label: t`Colour suggestions`,
+          when: t`each time someone presses “Suggest colours”`,
+          sends: [
+            t`the farm’s colour names, their other names and hex values;`,
+            t`the maker, name, material and colours of each filament without a colour name.`,
+          ],
+          notSent: t`Filament comments, spools, orders and people are not sent.`,
+        }
+      : { label: use, when: '', sends: [], notSent: '' };
+}
+
+/**
+ * Farm settings > External services > AI (colour suggestions spec, "AI connections"): models at
+ * AI providers the farm may ask, and which of them each use asks. Nothing leaves the farm for a use
+ * until a connection is picked for it.
+ */
+export function AiConnections() {
+  const api = useApi();
+  const query = useQuery(aiQuery(api));
+  const titleId = useId();
+  const usesId = useId();
+  const [adding, setAdding] = useState(false);
+  const [checks, setChecks] = useState<Map<string, { ok: boolean; text: string }>>(new Map());
+
+  if (query.data === undefined) {
+    return (
+      <p role={query.isError ? 'alert' : 'status'} className="m-0 text-muted">
+        {query.isError ? (
+          <Trans>Could not load the AI connections.</Trans>
+        ) : (
+          <Trans>Loading the AI connections…</Trans>
+        )}
+      </p>
+    );
+  }
+  const { presets, connections, uses } = query.data;
+  const setCheck = (id: string, check: { ok: boolean; text: string }) =>
+    setChecks((previous) => new Map(previous).set(id, check));
+
+  return (
+    <div className="flex max-w-[45rem] flex-col gap-6">
+      <section aria-labelledby={titleId} className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id={titleId} className="m-0 font-semibold text-heading">
+              <Trans>AI connections</Trans>
+            </h2>
+            <p className="m-0 max-w-prose text-muted">
+              <Trans>
+                Models at AI providers the farm may ask. Nothing is sent until a use below picks
+                one.
+              </Trans>
+            </p>
+          </div>
+          <Button onPress={() => setAdding(true)}>
+            <Add size={16} aria-hidden="true" />
+            <Trans>Add</Trans>
+          </Button>
+        </div>
+        {connections.length === 0 ? (
+          <p className="m-0 text-muted">
+            <Trans>No AI connections. Colour suggestions use the built-in matcher only.</Trans>
+          </p>
+        ) : (
+          connections.map((connection) => (
+            <ConnectionCard
+              key={connection.id}
+              connection={connection}
+              preset={presets.find((preset) => preset.id === connection.preset)}
+              uses={uses.filter((use) => use.connectionId === connection.id)}
+              check={checks.get(connection.id) ?? null}
+              onCheck={(check) => setCheck(connection.id, check)}
+            />
+          ))
+        )}
+      </section>
+      <section aria-labelledby={usesId} className="flex flex-col gap-3">
+        <h2 id={usesId} className="m-0 font-semibold text-heading">
+          <Trans>What they are used for</Trans>
+        </h2>
+        {uses.map((use) => (
+          <UsePicker key={use.use} use={use} connections={connections} presets={presets} />
+        ))}
+      </section>
+      <AddConnectionDialog
+        isOpen={adding}
+        presets={presets}
+        onClose={() => setAdding(false)}
+        onAdded={(id, check) => setCheck(id, check)}
+      />
+    </div>
+  );
+}
+
+/** Runs the check of a stored connection and words its outcome. */
+function useCheck() {
+  const { t, i18n } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useAiFailureText();
+  return async (id: string): Promise<{ ok: boolean; text: string }> => {
+    try {
+      const { data, error } = await api.POST('/api/settings/ai-connections/{id}/check', {
+        params: { path: { id } },
+      });
+      if (data === undefined)
+        return { ok: false, text: errorMessage(error) ?? t`The check failed.` };
+      void queryClient.invalidateQueries({ queryKey: AI_KEY });
+      if (data.ok) {
+        const seconds = i18n.number((data.ms ?? 0) / 1000, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        });
+        return { ok: true, text: t`Works, ${seconds} s` };
+      }
+      const reason = failureText(data.reason ?? 'unreachable');
+      const said = data.message ?? '';
+      return { ok: false, text: said === '' ? reason : `${reason} ${said}` };
+    } catch {
+      return { ok: false, text: t`Could not reach the server. Try again in a moment.` };
+    }
+  };
+}
+
+function ConnectionCard({
+  connection,
+  preset,
+  uses,
+  check,
+  onCheck,
+}: {
+  connection: Connection;
+  preset: Preset | undefined;
+  uses: Use[];
+  check: { ok: boolean; text: string } | null;
+  onCheck: (check: { ok: boolean; text: string }) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const dates = useDates();
+  const queryClient = useQueryClient();
+  const textsOf = useUseTexts();
+  const runCheck = useCheck();
+  const [checking, setChecking] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const provider = usePresetLabel()(preset, connection.preset);
+  const model = connection.model;
+  const checkedAt =
+    connection.checkedAt === null
+      ? null
+      : dates.format(new Date(connection.checkedAt), { day: 'numeric', month: 'short' });
+  const usedBy = uses.map((use) => textsOf(use.use).label).join(', ');
+
+  return (
+    <article aria-label={connection.name} className="surface flex flex-col gap-3 p-4">
+      <div className="flex min-w-0 flex-col">
+        <h3 className="m-0 font-semibold text-label">{connection.name}</h3>
+        <span className="text-meta text-muted">
+          {checkedAt === null ? (
+            <Trans>
+              {model} at {provider}, not checked yet
+            </Trans>
+          ) : (
+            <Trans>
+              {model} at {provider}, checked {checkedAt}
+            </Trans>
+          )}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          isPending={checking}
+          onPress={() => {
+            setChecking(true);
+            void runCheck(connection.id).then((outcome) => {
+              setChecking(false);
+              onCheck(outcome);
+            });
+          }}
+        >
+          {!checking && <Renew size={16} aria-hidden="true" />}
+          <Trans>Check</Trans>
+        </Button>
+        <Button variant="quietDanger" onPress={() => setRemoving(true)}>
+          <TrashCan size={16} aria-hidden="true" />
+          <Trans>Remove</Trans>
+        </Button>
+      </div>
+      {check !== null && (
+        <Alert tone={check.ok ? 'info' : 'error'}>
+          <span aria-live="polite">{check.text}</span>
+        </Alert>
+      )}
+      <ConfirmDialog
+        title={t`Remove ${connection.name}`}
+        isOpen={removing}
+        onClose={() => setRemoving(false)}
+        confirmLabel={t`Remove`}
+        confirmIcon={TrashCan}
+        onConfirm={async () => {
+          const { response, error } = await api.DELETE('/api/settings/ai-connections/{id}', {
+            params: { path: { id: connection.id } },
+          });
+          if (!response.ok) return errorMessage(error);
+          void queryClient.invalidateQueries({ queryKey: AI_KEY });
+          return null;
+        }}
+      >
+        {uses.length === 0 ? (
+          <Trans>The farm forgets the connection and its key.</Trans>
+        ) : (
+          <Trans>
+            The farm forgets the connection and its key. {usedBy} will not use AI any more.
+          </Trans>
+        )}
+      </ConfirmDialog>
+    </article>
+  );
+}
+
+/** Picks the connection a use asks; picking one asks first, naming what it sends and to whom. */
+function UsePicker({
+  use,
+  connections,
+  presets,
+}: {
+  use: Use;
+  connections: Connection[];
+  presets: Preset[];
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const texts = useUseTexts()(use.use);
+  const [asking, setAsking] = useState<Connection | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const needsImages = use.needs.includes('images');
+
+  async function save(connectionId: string | null): Promise<string | null> {
+    const { response, error: failure } = await api.PUT('/api/settings/ai-uses/{use}', {
+      params: { path: { use: use.use } },
+      body: { connectionId },
+    });
+    if (!response.ok) return errorMessage(failure) ?? t`The server did not save the choice.`;
+    await queryClient.invalidateQueries({ queryKey: AI_KEY });
+    return null;
+  }
+
+  const presetLabel = usePresetLabel();
+  const preset = presets.find((entry) => entry.id === asking?.preset);
+  const provider = presetLabel(preset, asking?.preset ?? '');
+  const when = texts.when;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Select
+        label={texts.label}
+        layout="stacked"
+        value={use.connectionId ?? NOT_USED}
+        options={[
+          { id: NOT_USED, label: t`Not used` },
+          ...connections.map((connection) => ({
+            id: connection.id,
+            label: connection.name,
+            isDisabled: needsImages && !connection.acceptsImages,
+          })),
+        ]}
+        description={
+          use.connectionId === null ? (
+            <Trans>The built-in matcher only. Nothing leaves the farm.</Trans>
+          ) : undefined
+        }
+        onChange={(value) => {
+          setError(null);
+          if (value === NOT_USED) {
+            void save(null).then(setError);
+            return;
+          }
+          setAsking(connections.find((connection) => connection.id === value) ?? null);
+        }}
+      />
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      <ConfirmDialog
+        title={t`Use ${asking?.name ?? ''} for ${texts.label}`}
+        isOpen={asking !== null}
+        onClose={() => setAsking(null)}
+        tone="brass"
+        confirmLabel={t`Turn on`}
+        onConfirm={() => (asking === null ? Promise.resolve(null) : save(asking.id))}
+      >
+        <div className="flex flex-col gap-2">
+          <p className="m-0">
+            <Trans>
+              Sent to {provider} {when}:
+            </Trans>
+          </p>
+          <ul className="m-0 pl-5">
+            {texts.sends.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="m-0 text-muted">{texts.notSent}</p>
+          {preset?.trainingWarning === true && (
+            <Alert tone="warning">
+              <Trans>This provider’s free models may use requests for training.</Trans>
+            </Alert>
+          )}
+        </div>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+interface Draft {
+  presetId: string;
+  baseUrl: string;
+  key: string;
+  model: string;
+  name: string;
+  acceptsImages: boolean;
+}
+
+const EMPTY: Draft = {
+  presetId: 'kilo',
+  baseUrl: '',
+  key: '',
+  model: '',
+  name: '',
+  acceptsImages: false,
+};
+
+/** Adds a connection: a preset tile, the key, a model from the provider's list, then a check. */
+function AddConnectionDialog({
+  isOpen,
+  presets,
+  onClose,
+  onAdded,
+}: {
+  isOpen: boolean;
+  presets: Preset[];
+  onClose: () => void;
+  onAdded: (id: string, check: { ok: boolean; text: string }) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useAiFailureText();
+  const runCheck = useCheck();
+  const presetLabel = usePresetLabel();
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [models, setModels] = useState<Model[] | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setDraft({ ...EMPTY, presetId: presets[0]?.id ?? EMPTY.presetId });
+    setModels(null);
+    setError(null);
+  }, [isOpen, presets]);
+
+  const preset = presets.find((entry) => entry.id === draft.presetId);
+  if (preset === undefined) return null;
+  const change = (next: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...next }));
+  const address = preset.editableAddress ? draft.baseUrl.trim() || (preset.baseUrl ?? '') : null;
+  const label = presetLabel(preset, preset.id);
+  const name = draft.name.trim() || `${draft.model.trim()} (${label})`;
+
+  async function loadModels() {
+    if (preset === undefined) return;
+    setLoadingModels(true);
+    setError(null);
+    try {
+      const {
+        data,
+        error: failure,
+        response,
+      } = await api.POST('/api/settings/ai-models', {
+        body: {
+          preset: preset.id,
+          ...(address === null || address === '' ? {} : { baseUrl: address }),
+          ...(draft.key.trim() === '' ? {} : { key: draft.key.trim() }),
+        },
+      });
+      if (data !== undefined) {
+        setModels(data.models);
+        return;
+      }
+      const reason =
+        response.status === 502 && failure !== undefined && 'reason' in failure
+          ? failureText(failure.reason)
+          : (errorMessage(failure) ?? t`The provider did not list its models.`);
+      setError(reason);
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setLoadingModels(false);
+    }
+  }
+
+  async function add() {
+    if (preset === undefined) return;
+    setPending(true);
+    setError(null);
+    try {
+      const { data, error: failure } = await api.POST('/api/settings/ai-connections', {
+        body: {
+          name,
+          preset: preset.id,
+          model: draft.model.trim(),
+          acceptsImages: draft.acceptsImages,
+          ...(address === null || address === '' ? {} : { baseUrl: address }),
+          ...(draft.key.trim() === '' ? {} : { key: draft.key.trim() }),
+        },
+      });
+      if (data === undefined) {
+        setError(errorMessage(failure) ?? t`The server did not add the connection.`);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: AI_KEY });
+      onAdded(data.id, await runCheck(data.id));
+      onClose();
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const options = [
+    ...preset.checkedModels.filter((id) => !(models ?? []).some((model) => model.id === id)),
+    ...(models ?? []).map((model) => model.id),
+  ].map((id) => ({ id, label: id }));
+  const checkedModels = preset.checkedModels.join(', ');
+  const keyMissing = preset.needsKey && draft.key.trim() === '';
+  const ready = draft.model.trim() !== '' && !keyMissing && address !== '';
+
+  return (
+    <Modal
+      title={t`Add an AI connection`}
+      isOpen={isOpen}
+      wide
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) void add();
+        }}
+      >
+        <ChoiceCards
+          label={t`Provider`}
+          columns={2}
+          value={draft.presetId}
+          onChange={(presetId) => {
+            change({ presetId, model: '', baseUrl: '' });
+            setModels(null);
+          }}
+          options={presets.map((entry) => ({
+            id: entry.id,
+            label: presetLabel(entry, entry.id),
+            ...(entry.needsKey ? {} : { description: t`No key needed` }),
+          }))}
+        />
+        {preset.editableAddress && (
+          <TextField
+            label={t`Address`}
+            value={draft.baseUrl}
+            onChange={(baseUrl) => change({ baseUrl })}
+            placeholder={preset.baseUrl ?? 'http://192.168.1.40:11434/v1'}
+            description={t`The base address of an OpenAI-compatible API.`}
+            isRequired={preset.baseUrl === null}
+          />
+        )}
+        {(preset.needsKey || preset.editableAddress) && (
+          <div className="flex flex-col gap-1">
+            <TextField
+              label={t`Key`}
+              type="password"
+              autoComplete="off"
+              value={draft.key}
+              onChange={(key) => change({ key })}
+              isRequired={preset.needsKey}
+              description={t`Stored encrypted and never shown again.`}
+            />
+            {preset.keyUrl !== null && (
+              <a
+                href={preset.keyUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={`${TEXT_LINK} text-meta`}
+              >
+                <Trans>Where to get a key</Trans>
+              </a>
+            )}
+          </div>
+        )}
+        <div className="flex flex-col gap-2">
+          <ComboBox
+            label={t`Model`}
+            value={draft.model}
+            onChange={(model) => {
+              const listed = models?.find((entry) => entry.id === model);
+              change({ model, acceptsImages: listed?.acceptsImages ?? draft.acceptsImages });
+            }}
+            options={options}
+            optionsLabel={t`Models of ${label}`}
+            footer={t`A model that is not listed can be typed.`}
+            mono
+            isRequired
+            {...(checkedModels === ''
+              ? {}
+              : { description: t`Checked on colour suggestions: ${checkedModels}` })}
+          />
+          <Button
+            className="self-start"
+            isPending={loadingModels}
+            isDisabled={keyMissing}
+            onPress={() => void loadModels()}
+          >
+            {!loadingModels && <Renew size={16} aria-hidden="true" />}
+            <Trans>Load the model list</Trans>
+          </Button>
+        </div>
+        <Checkbox
+          isSelected={draft.acceptsImages}
+          onChange={(acceptsImages) => change({ acceptsImages })}
+        >
+          <Trans>Accepts images</Trans>
+        </Checkbox>
+        <TextField
+          label={t`Name`}
+          value={draft.name}
+          onChange={(value) => change({ name: value })}
+          placeholder={name}
+        />
+        {preset.trainingWarning && (
+          <Alert tone="warning">
+            <Trans>This provider’s free models may use requests for training.</Trans>
+          </Alert>
+        )}
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending} isDisabled={!ready}>
+            <Trans>Add and check</Trans>
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

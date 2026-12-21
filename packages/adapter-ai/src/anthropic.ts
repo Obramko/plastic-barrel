@@ -1,0 +1,86 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { type TextModel, TextModelError, type TextPrompt } from '@plastic-barrel/core';
+import { failureForStatus, requestFailure, withoutKey } from './failures.ts';
+
+export interface AnthropicConfig {
+  baseUrl: string;
+  model: string;
+  key: string | null;
+}
+
+/** The farm never retries on its own (colour suggestions spec, "Limits"). */
+function client(config: Omit<AnthropicConfig, 'model'>, fetchFn: typeof fetch): Anthropic {
+  return new Anthropic({
+    apiKey: config.key ?? '',
+    baseURL: config.baseUrl,
+    maxRetries: 0,
+    fetch: fetchFn,
+  });
+}
+
+function failure(error: unknown, signal: AbortSignal, key: string | null): TextModelError {
+  if (error instanceof Anthropic.APIUserAbortError || signal.aborted) {
+    return new TextModelError('timeout', 'The AI did not answer in time.');
+  }
+  if (error instanceof Anthropic.APIError && typeof error.status === 'number') {
+    return new TextModelError(
+      failureForStatus(error.status),
+      withoutKey(`The AI answered ${error.status}: ${error.message}`, key),
+    );
+  }
+  return requestFailure(error, signal, key);
+}
+
+/**
+ * A Claude model through the Messages API. JSON is asked for in the prompt: the farm sends no
+ * schema, and the answer parser takes the JSON out of the text.
+ */
+export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): TextModel {
+  const api = client(config, fetchFn);
+  return {
+    async complete(prompt: TextPrompt, { signal }) {
+      try {
+        const message = await api.messages.create(
+          {
+            model: config.model,
+            max_tokens: 16000,
+            system: prompt.system,
+            messages: [{ role: 'user', content: prompt.user }],
+          },
+          { signal },
+        );
+        if (message.stop_reason === 'refusal') {
+          throw new TextModelError('refused', 'The AI declined to answer.');
+        }
+        const text = message.content
+          .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+          .join('');
+        if (text.trim() === '')
+          throw new TextModelError('bad_answer', 'The AI sent an empty answer.');
+        return text;
+      } catch (error) {
+        if (error instanceof TextModelError) throw error;
+        throw failure(error, signal, config.key);
+      }
+    },
+  };
+}
+
+export async function anthropicModels(
+  config: Omit<AnthropicConfig, 'model'>,
+  signal: AbortSignal,
+  fetchFn: typeof fetch,
+): Promise<{ id: string; acceptsImages: boolean | null }[]> {
+  try {
+    const models: { id: string; acceptsImages: boolean | null }[] = [];
+    for await (const model of client(config, fetchFn).models.list({}, { signal })) {
+      models.push({
+        id: model.id,
+        acceptsImages: model.capabilities?.image_input.supported ?? null,
+      });
+    }
+    return models;
+  } catch (error) {
+    throw failure(error, signal, config.key);
+  }
+}

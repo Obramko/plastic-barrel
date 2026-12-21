@@ -5,6 +5,7 @@ import {
   SpoolmanAuthError,
   SpoolmanError,
   sendsLoginInClear,
+  translucentHexOf,
 } from './spoolman-client.ts';
 
 const servers: SimSpoolmanServer[] = [];
@@ -263,5 +264,14 @@ describe('createSpoolmanClient', () => {
     server.setDown(true);
     const client = createSpoolmanClient({ url: server.url });
     await expect(client.filaments()).rejects.toThrow(/503/);
+  });
+});
+
+describe('translucentHexOf', () => {
+  it('keeps the colour of a see-through hex and nothing else', () => {
+    expect(translucentHexOf('FF880080')).toBe('#ff8800');
+    expect(translucentHexOf('#ff8800ff')).toBeNull();
+    expect(translucentHexOf('ff8800')).toBeNull();
+    expect(translucentHexOf(null)).toBeNull();
   });
 });

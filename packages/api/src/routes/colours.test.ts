@@ -111,6 +111,7 @@ describe('named colours', () => {
       id: expect.any(String),
       name: 'black',
       hex: '#000000',
+      otherNames: [],
       filamentIds: [],
     });
     black = created.json().id;
@@ -128,6 +129,21 @@ describe('named colours', () => {
     const unknown = await send('PUT', `/api/named-colours/${black}/filaments/99`, operator);
     expect(unknown.statusCode).toBe(400);
     expect(unknown.json().code).toBe('unknown_filament');
+  });
+
+  it('keeps other names, each word pointing at one colour', async () => {
+    const words = await send('PATCH', `/api/named-colours/${black}`, admin, {
+      otherNames: ['чорний', ' noir '],
+    });
+    expect(words.statusCode).toBe(200);
+    expect(words.json().otherNames).toEqual(['чорний', 'noir']);
+    const taken = await send('POST', '/api/named-colours', admin, {
+      name: 'ginger',
+      hex: null,
+      otherNames: ['Чорний'],
+    });
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json().code).toBe('name_taken');
   });
 
   it('renames, unlinks and deletes a named colour', async () => {

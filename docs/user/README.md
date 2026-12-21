@@ -22,17 +22,19 @@ From nothing to a first print.
 4. [Add your printers](en/getting-started/printers.md): Moonraker, a profile, a place, a mode and the
    first check.
 5. [Connect Spoolman](en/getting-started/spoolman.md): spools, filaments and colour names; optional.
-6. [Set up the Telegram bot](en/getting-started/telegram-bot.md): messages, reminders and buttons in
+6. [Connect an AI](en/getting-started/ai-connections.md): a model that helps name filament colours;
+   optional.
+7. [Set up the Telegram bot](en/getting-started/telegram-bot.md): messages, reminders and buttons in
    Telegram; optional.
-7. [Set up Google](en/getting-started/google.md): sign in with a Google account, new people from the
+8. [Set up Google](en/getting-started/google.md): sign in with a Google account, new people from the
    farm's Workspace domain, and the Google Chat bot; optional.
-8. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
+9. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
    profile.
-9. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
+10. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
    from OrcaSlicer 2.5, each slicer plate linked to a farm plate, the project sent along; optional.
-10. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
+11. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
    parts that count for their row and order.
-11. [Watch cameras in other apps](en/getting-started/cameras-in-other-apps.md): Fluidd, Mobileraker and
+12. [Watch cameras in other apps](en/getting-started/cameras-in-other-apps.md): Fluidd, Mobileraker and
    other apps show a camera through the farm, with the light on; optional.
 
 ## Daily work

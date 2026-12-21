@@ -10,6 +10,11 @@ export interface SpoolmanFilament {
   material: string;
   /** The colour as `#rrggbb`; null for none, and for a multi-colour filament. */
   colourHex: string | null;
+  /**
+   * The colour of a see-through filament, whose Spoolman hex has an alpha part, as `#rrggbb`; its
+   * `colourHex` stays null. Null or left out for any other filament.
+   */
+  translucentHex?: string | null;
   /** Spoolman's `multi_color_hexes` as `#rrggbb` values in spool order; null for a single colour. */
   multiColourHexes: string[] | null;
   /** Spoolman's `multi_color_direction`; null for a single colour. */

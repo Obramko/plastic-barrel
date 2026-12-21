@@ -9,6 +9,16 @@ export {
   type UserRecord,
 } from './accounts.ts';
 export {
+  type AiConnection,
+  type AiConnectionChange,
+  AiConnectionError,
+  type AiConnectionErrorCode,
+  type AiConnectionKind,
+  AiConnectionRepository,
+  type AiConnectionSecrets,
+  type NewAiConnection,
+} from './ai-connections.ts';
+export {
   type BedMeasurementListOptions,
   BedMeasurementRepository,
   type BedMeasurementSummary,

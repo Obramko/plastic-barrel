@@ -306,6 +306,13 @@ export const ERROR_CODES = [
   'external_service_not_found',
   'spoolman_exists',
   'spoolman_address_refused',
+  // AI connections
+  'ai_connection_not_found',
+  'ai_connection_name_taken',
+  'unknown_ai_preset',
+  'ai_address_required',
+  'ai_use_not_found',
+  'ai_use_needs_images',
   // Files
   'file_too_large',
   'file_type_not_allowed',

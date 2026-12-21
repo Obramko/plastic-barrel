@@ -64,12 +64,43 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
 }
 
 describe('named colours', () => {
+  it('keeps other names trimmed, without empty entries or repeats', async () => {
+    const soot = await colours.createNamed({
+      name: 'Soot',
+      hex: null,
+      otherNames: [' сажа ', '', 'Сажа', 'suie', 'soot'],
+    });
+    expect(soot.otherNames).toEqual(['сажа', 'suie']);
+    expect((await colours.listNamed()).find((c) => c.id === soot.id)?.otherNames).toEqual([
+      'сажа',
+      'suie',
+    ]);
+  });
+
+  it('lets a word point at one colour only, as a name or another name', async () => {
+    const ink = await colours.createNamed({ name: 'Ink', hex: null, otherNames: ['чорнило'] });
+    const ginger = await colours.createNamed({ name: 'Ginger', hex: null });
+    expect(await codeOf(colours.createNamed({ name: 'ЧОРНИЛО', hex: null }))).toBe('name_taken');
+    expect(await codeOf(colours.renameNamed(ginger.id, { otherNames: ['ink'] }))).toBe(
+      'name_taken',
+    );
+    expect(await codeOf(colours.renameNamed(ginger.id, { name: 'Чорнило' }))).toBe('name_taken');
+    expect(
+      await codeOf(colours.createNamed({ name: 'Marmalade', hex: null, otherNames: ['GINGER'] })),
+    ).toBe('name_taken');
+    const kept = await colours.renameNamed(ink.id, { otherNames: ['чорнило', 'tinte'] });
+    expect(kept.otherNames).toEqual(['чорнило', 'tinte']);
+    const gingerWords = await colours.renameNamed(ginger.id, { otherNames: ['рудий'] });
+    expect(gingerWords).toMatchObject({ name: 'Ginger', otherNames: ['рудий'] });
+  });
+
   it('creates, renames and lists named colours, unique by name without regard to case', async () => {
     const black = await colours.createNamed({ name: 'black', hex: '#000000' });
     expect(black).toEqual({
       id: expect.any(String),
       name: 'black',
       hex: '#000000',
+      otherNames: [],
       filamentIds: [],
     });
     expect(await codeOf(colours.createNamed({ name: 'Black', hex: null }))).toBe('name_taken');

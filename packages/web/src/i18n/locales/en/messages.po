@@ -171,6 +171,11 @@ msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.
 msgid "{0, plural, one {in # night} other {in # nights}}"
 msgstr "{0, plural, one {in # night} other {in # nights}}"
 
+#. placeholder {0}: bare.length
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+msgstr "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
 msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
@@ -1121,6 +1126,14 @@ msgstr "{minutes} min of a turn"
 msgctxt "a mixed number of turns, such as 1¼"
 msgid "{mixed} turns"
 msgstr "{mixed} turns"
+
+#: src/features/settings/AiConnections.tsx
+msgid "{model} at {provider}, checked {checkedAt}"
+msgstr "{model} at {provider}, checked {checkedAt}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "{model} at {provider}, not checked yet"
+msgstr "{model} at {provider}, not checked yet"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
@@ -2526,6 +2539,10 @@ msgstr "A minute less"
 msgid "A minute more"
 msgstr "A minute more"
 
+#: src/features/settings/AiConnections.tsx
+msgid "A model that is not listed can be typed."
+msgstr "A model that is not listed can be typed."
+
 #: src/features/files/ProductCards.tsx
 msgid "A name that is not on the list makes a new product."
 msgstr "A name that is not on the list makes a new product."
@@ -3054,6 +3071,10 @@ msgstr "Accepted colours"
 msgid "Accepted filaments"
 msgstr "Accepted filaments"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Accepts images"
+msgstr "Accepts images"
+
 #: src/app/navItems.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
@@ -3087,6 +3108,7 @@ msgstr "Active"
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/AddToQueueDialog.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Add"
 msgstr "Add"
@@ -3194,6 +3216,14 @@ msgstr "Add a tag"
 msgid "Add a variant"
 msgstr "Add a variant"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Add an AI connection"
+msgstr "Add an AI connection"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Add and check"
+msgstr "Add and check"
+
 #: src/features/access/permissions.ts
 msgid "add and edit lights and their addresses"
 msgstr "add and edit lights and their addresses"
@@ -3245,6 +3275,10 @@ msgstr "Add location"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Add model"
 msgstr "Add model"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Add other names to your colours for better suggestions."
+msgstr "Add other names to your colours for better suggestions."
 
 #: src/features/production/PartsView.tsx
 msgid "Add part"
@@ -3344,6 +3378,7 @@ msgid "Added:"
 msgstr "Added:"
 
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Address"
@@ -3402,6 +3437,31 @@ msgstr "After repair: {why} · {who}"
 #: src/features/settings/ColdPullFields.tsx
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
 msgstr "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/settings/ExternalServices.tsx
+msgid "AI"
+msgstr "AI"
+
+#: src/features/settings/AiConnections.tsx
+msgid "AI connections"
+msgstr "AI connections"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
+msgstr "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI is checking… {seconds} s"
+msgstr "AI is checking… {seconds} s"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI says: {name}"
+msgstr "AI says: {name}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI suggests new: {name}"
+msgstr "AI suggests new: {name}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
@@ -3548,6 +3608,10 @@ msgstr "An administrator can give you a role with it."
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
 
+#: src/features/settings/aiFailureText.ts
+msgid "an answer the farm cannot read"
+msgstr "an answer the farm cannot read"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "An archive already waits for the server to restart and restore it."
 msgstr "An archive already waits for the server to restart and restore it."
@@ -3664,6 +3728,10 @@ msgid "Another action is under way on this printer. Try again when it is done."
 msgstr "Another action is under way on this printer. Try again when it is done."
 
 #: src/app/api.ts
+msgid "Another AI connection already has this name."
+msgstr "Another AI connection already has this name."
+
+#: src/app/api.ts
 msgid "Another API token already answers for this scheduler."
 msgstr "Another API token already answers for this scheduler."
 
@@ -3754,6 +3822,14 @@ msgstr "Applied"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
 msgstr "Applies to"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply selected ({count})"
+msgstr "Apply selected ({count})"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply to {name}"
+msgstr "Apply to {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/ArchiveLink.tsx
@@ -4549,6 +4625,7 @@ msgstr "Can go"
 #: src/features/printing/PrintOnPrinter.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
@@ -4568,6 +4645,7 @@ msgstr "Can go"
 #: src/features/queues/SplitDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/RepackPanel.tsx
@@ -4911,6 +4989,7 @@ msgid "Chat connected"
 msgstr "Chat connected"
 
 #: src/features/farm/groupLooks.ts
+#: src/features/settings/AiConnections.tsx
 msgid "Check"
 msgstr "Check"
 
@@ -4942,6 +5021,10 @@ msgstr "checked"
 #: src/features/printing/CheckWindow.tsx
 msgid "Checked"
 msgstr "Checked"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Checked on colour suggestions: {checkedModels}"
+msgstr "Checked on colour suggestions: {checkedModels}"
 
 #: src/features/printer/panels.tsx
 #: src/features/walk/SlideActions.tsx
@@ -5344,6 +5427,10 @@ msgstr "Colour {0}"
 msgid "Colour code"
 msgstr "Colour code"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Colour for {name}"
+msgstr "Colour for {name}"
+
 #: src/features/settings/texts.ts
 msgid "Colour match (CIEDE2000)"
 msgstr "Colour match (CIEDE2000)"
@@ -5351,6 +5438,10 @@ msgstr "Colour match (CIEDE2000)"
 #: src/features/production/RulePreview.tsx
 msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 msgstr "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Colour suggestions"
+msgstr "Colour suggestions"
 
 #: src/features/settings/texts.ts
 msgid "Colour tolerance (ΔE)"
@@ -5752,6 +5843,10 @@ msgstr "Could not load Orca Slicer’s printer database."
 msgid "Could not load people’s weeks."
 msgstr "Could not load people’s weeks."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Could not load the AI connections."
+msgstr "Could not load the AI connections."
+
 #: src/features/archive/ArchiveList.tsx
 msgid "Could not load the archive."
 msgstr "Could not load the archive."
@@ -6058,6 +6153,10 @@ msgstr "Could not open this page. Check the connection and reload it."
 msgid "Could not reach Spoolman through {0}. Try again in a moment."
 msgstr "Could not reach Spoolman through {0}. Try again in a moment."
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Could not reach the farm. Try again."
+msgstr "Could not reach the farm. Try again."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Could not reach the printer database. Try again in a moment."
@@ -6129,6 +6228,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
@@ -6924,6 +7024,10 @@ msgstr "Each reserved print waits for a start confirmation"
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone presses “Suggest colours”"
+msgstr "each time someone presses “Suggest colours”"
+
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Earlier"
@@ -7307,6 +7411,10 @@ msgstr "Enter rejects of {printer}, {when}"
 #: src/features/printing/RunHistory.tsx
 msgid "Enter rejects of {printerName}, {when}"
 msgstr "Enter rejects of {printerName}, {when}"
+
+#: src/app/api.ts
+msgid "Enter the address of the API."
+msgstr "Enter the address of the API."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter the filament"
@@ -7693,6 +7801,10 @@ msgstr "Filament changes at a pause need a plate"
 #: src/features/printing/refusals.ts
 msgid "Filament changes at a pause need a plate."
 msgstr "Filament changes at a pause need a plate."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Filament comments, spools, orders and people are not sent."
+msgstr "Filament comments, spools, orders and people are not sent."
 
 #: src/features/condition/columns.tsx
 msgctxt "filament sensor"
@@ -8889,6 +9001,14 @@ msgstr "Here since {since}"
 msgid "Here: taken from this printer"
 msgstr "Here: taken from this printer"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex"
+msgstr "hex"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex says: {name}"
+msgstr "hex says: {name}"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
 msgstr "Highest"
@@ -9626,6 +9746,7 @@ msgid "Keep your hands off the bed while the printer measures."
 msgstr "Keep your hands off the bed while the printer measures."
 
 #: src/features/production/VersionSettings.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Key"
 msgstr "Key"
 
@@ -10347,6 +10468,10 @@ msgstr "Load filament into {name}"
 msgid "Load filament…"
 msgstr "Load filament…"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Load the model list"
+msgstr "Load the model list"
+
 #: src/features/notifications/kinds.tsx
 msgid "Load the next filament"
 msgstr "Load the next filament"
@@ -10375,6 +10500,10 @@ msgstr "Loading Orca Slicer’s printer database…"
 #: src/features/calendar/PeopleView.tsx
 msgid "Loading people’s weeks…"
 msgstr "Loading people’s weeks…"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Loading the AI connections…"
+msgstr "Loading the AI connections…"
 
 #: src/features/archive/ArchiveList.tsx
 msgid "Loading the archive…"
@@ -10771,6 +10900,10 @@ msgstr "Longitudinal: {words}"
 #: src/features/access/permissions.ts
 msgid "looking at a camera switches its light"
 msgstr "looking at a camera switches its light"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Looking for colours…"
+msgstr "Looking for colours…"
 
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
@@ -11322,6 +11455,7 @@ msgstr "model"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Model"
 msgstr "Model"
 
@@ -11329,6 +11463,14 @@ msgstr "Model"
 #: src/features/farm/FarmFilters.tsx
 msgid "Model: {0}"
 msgstr "Model: {0}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Models at AI providers the farm may ask. Nothing is sent until a use below picks one."
+msgstr "Models at AI providers the farm may ask. Nothing is sent until a use below picks one."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Models of {label}"
+msgstr "Models of {label}"
 
 #: src/features/access/permissions.ts
 msgid "modes, checks"
@@ -11547,6 +11689,7 @@ msgstr "name"
 #: src/features/production/ProductsView.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Name"
@@ -11567,6 +11710,10 @@ msgstr "Name it"
 #: src/features/production/FilamentsView.tsx
 msgid "Name it: {name}"
 msgstr "Name it: {name}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Name of the new colour"
+msgstr "Name of the new colour"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the new part"
@@ -11870,6 +12017,10 @@ msgstr "New tag"
 msgid "New token"
 msgstr "New token"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "New: {name}"
+msgstr "New: {name}"
+
 #: src/features/files/VersionFiles.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "newest"
@@ -11986,6 +12137,14 @@ msgstr "No"
 msgid "no account"
 msgstr "no account"
 
+#: src/features/settings/AiConnections.tsx
+msgid "No AI connections. Colour suggestions use the built-in matcher only."
+msgstr "No AI connections. Colour suggestions use the built-in matcher only."
+
+#: src/features/settings/aiFailureText.ts
+msgid "no answer within the time limit"
+msgstr "no answer within the time limit"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
@@ -12026,6 +12185,10 @@ msgstr "No chat bot is connected, so only the app shows notifications."
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No colour"
+msgstr "No colour"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "no colour name"
@@ -12153,6 +12316,10 @@ msgstr "No heater of this printer is on."
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
+
+#: src/features/settings/AiConnections.tsx
+msgid "No key needed"
+msgstr "No key needed"
 
 #: src/features/production/VersionSettings.tsx
 msgid "No key or value has “{search}”."
@@ -12550,6 +12717,10 @@ msgstr "No Spoolman filament fits this rule yet."
 #: src/features/printer/SpoolHistory.tsx
 msgid "No spools recorded on this printer yet."
 msgstr "No spools recorded on this printer yet."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No suggestions. Name the filaments in the table one by one."
+msgstr "No suggestions. Name the filaments in the table one by one."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
@@ -12973,6 +13144,10 @@ msgstr "Not tracked"
 #: src/features/printing/StartDialog.tsx
 msgid "Not tracked:"
 msgstr "Not tracked:"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Not used"
+msgstr "Not used"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
@@ -13798,6 +13973,10 @@ msgstr "Only people allowed to manage kiosks can connect a screen."
 msgid "Only people who manage orders can create or change them."
 msgstr "Only people who manage orders can create or change them."
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Only people who manage the catalog can add colours"
+msgstr "Only people who manage the catalog can add colours"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
 msgstr "Only plates sliced for this material, and only spools of it, are used. Required."
@@ -13821,6 +14000,10 @@ msgstr "Only when Spoolman sits behind a login. Leave empty otherwise."
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Only within {name}. To move a row to another queue, change its queue in the row."
 msgstr "Only within {name}. To move a row to another queue, change its queue in the row."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own."
+msgstr "Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
@@ -14014,6 +14197,10 @@ msgstr "Other hours on this day…"
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
 msgstr "other material"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Other names"
+msgstr "Other names"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Other plates of {profileName}"
@@ -14500,6 +14687,10 @@ msgstr "Photo"
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Photo of {name}"
 msgstr "Photo of {name}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Pick a colour here, or leave them for the table."
+msgstr "Pick a colour here, or leave them for the table."
 
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
@@ -15513,6 +15704,10 @@ msgstr "Project added"
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Proposals come from version {number}, the newest one."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Provider"
+msgstr "Provider"
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Public address"
 msgstr "Public address"
@@ -15880,6 +16075,7 @@ msgstr "Remind about a printer left in manual after (minutes)"
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
@@ -15892,8 +16088,10 @@ msgctxt "messages already sent"
 msgid "Remove"
 msgstr "Remove"
 
+#. placeholder {0}: connection.name
 #. placeholder {0}: profile?.name ?? t`this profile`
 #: src/features/printer/UnlinkDialog.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
@@ -17000,6 +17198,10 @@ msgstr "Sent through the API by {who}, {when}"
 #: src/features/files/describe.tsx
 msgid "Sent through the API, {when}"
 msgstr "Sent through the API, {when}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Sent to {provider} {when}:"
+msgstr "Sent to {provider} {when}:"
 
 #: src/features/notifications/kinds.tsx
 msgid "Sent to repair"
@@ -18165,6 +18367,10 @@ msgstr "Stopping after this file"
 msgid "Storage"
 msgstr "Storage"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Stored encrypted and never shown again."
+msgstr "Stored encrypted and never shown again."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Stored files"
 msgstr "Stored files"
@@ -18184,6 +18390,18 @@ msgstr "Stretch {number}, to"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Style"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Suggest colours"
+msgstr "Suggest colours"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested"
+msgstr "Suggested"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested colours"
+msgstr "Suggested colours"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -18662,6 +18880,10 @@ msgstr "The archive’s secrets need the encryption key of the farm it came from
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The base address of an OpenAI-compatible API."
+msgstr "The base address of an OpenAI-compatible API."
+
 #: src/app/api.ts
 msgid "The bed cannot be measured on this printer now."
 msgstr "The bed cannot be measured on this printer now."
@@ -18726,6 +18948,10 @@ msgstr "The bot replies to it with"
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The built-in matcher only. Nothing leaves the farm."
+msgstr "The built-in matcher only. Nothing leaves the farm."
+
 #: src/app/api.ts
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "The camera light lost track of this page. It starts again by itself."
@@ -18759,6 +18985,10 @@ msgstr "The chat will get what you may see, and its buttons will act as you."
 #: src/features/settings/texts.ts
 msgid "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
 msgstr "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The check failed."
+msgstr "The check failed."
 
 #: src/features/notifications/kinds.tsx
 msgid "the clearing hold ended"
@@ -18850,6 +19080,22 @@ msgstr "The farm deletes the file. Its prints stay in history, and Repeat no lon
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "The farm does not know that these suit this profile. You can still use one."
 
+#: src/app/api.ts
+msgid "The farm does not know this provider. Reload the page."
+msgstr "The farm does not know this provider. Reload the page."
+
+#: src/app/api.ts
+msgid "The farm does not know this use. Reload the page."
+msgstr "The farm does not know this use. Reload the page."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The farm forgets the connection and its key."
+msgstr "The farm forgets the connection and its key."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The farm forgets the connection and its key. {usedBy} will not use AI any more."
+msgstr "The farm forgets the connection and its key. {usedBy} will not use AI any more."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
@@ -18926,6 +19172,10 @@ msgstr "The farm’s bot: <0>{handle}</0>"
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
 msgstr "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
+
+#: src/features/settings/AiConnections.tsx
+msgid "the farm’s colour names, their other names and hex values;"
+msgstr "the farm’s colour names, their other names and hex values;"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
@@ -19320,6 +19570,10 @@ msgstr "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 #: src/features/settings/quirkTexts.ts
 msgid "The mainboard fan stops with the nozzle fan"
 msgstr "The mainboard fan stops with the nozzle fan"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the maker, name, material and colours of each filament without a colour name."
+msgstr "the maker, name, material and colours of each filament without a colour name."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
@@ -20197,6 +20451,18 @@ msgstr "The project does not fit this version."
 msgid "The project was not removed."
 msgstr "The project was not removed."
 
+#: src/features/settings/aiFailureText.ts
+msgid "the provider could not be reached"
+msgstr "the provider could not be reached"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The provider did not list its models."
+msgstr "The provider did not list its models."
+
+#: src/features/settings/aiFailureText.ts
+msgid "the provider refused the key or the model"
+msgstr "the provider refused the key or the model"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "The queue did not change."
@@ -20401,6 +20667,10 @@ msgstr "The server did not accept the request. Check the fields."
 msgid "The server did not accept this value. Check the field."
 msgstr "The server did not accept this value. Check the field."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not add the connection."
+msgstr "The server did not add the connection."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "The server did not answer."
@@ -20539,6 +20809,10 @@ msgstr "The server did not restore the role."
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
 msgstr "The server did not revoke the token."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not save the choice."
+msgstr "The server did not save the choice."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The server did not save the kiosk."
@@ -21046,6 +21320,10 @@ msgid "Things one kind of printer does that the farm has to know about. A quirk 
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 
 #: src/app/api.ts
+msgid "This AI connection no longer exists. Reload the page."
+msgstr "This AI connection no longer exists. Reload the page."
+
+#: src/app/api.ts
 msgid "This API token has registered no scheduler yet."
 msgstr "This API token has registered no scheduler yet."
 
@@ -21448,6 +21726,10 @@ msgstr "This printer’s profile has no plates to bind to."
 msgid "this profile"
 msgstr "this profile"
 
+#: src/features/settings/AiConnections.tsx
+msgid "This provider’s free models may use requests for training."
+msgstr "This provider’s free models may use requests for training."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
 msgstr "This removes:"
@@ -21492,6 +21774,10 @@ msgstr "This time only"
 #: src/app/api.ts
 msgid "This upload has already ended. Send the file again."
 msgstr "This upload has already ended. Send the file again."
+
+#: src/app/api.ts
+msgid "This use needs a model that accepts images."
+msgstr "This use needs a model that accepts images."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -21742,6 +22028,10 @@ msgstr "tomorrow {time}"
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Too many failed attempts. Wait a few minutes and try again."
 
+#: src/features/settings/aiFailureText.ts
+msgid "too many requests"
+msgstr "too many requests"
+
 #. placeholder {0}: plateName(start.plateName)
 #. placeholder {0}: plateName(whyStart.plateName)
 #. placeholder {1}: queueName(start.queue)
@@ -21797,6 +22087,7 @@ msgstr "Try {failedName} again"
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -21831,6 +22122,7 @@ msgid "Turn off what this farm does not use. A switched-off feature leaves the m
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 
 #: src/features/farm/SchedulerSwitch.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on"
 msgstr "Turn on"
@@ -22109,6 +22401,12 @@ msgstr "Uploads in parts opened, finished, refused and cleaned up, and files wai
 #: src/features/printer/HostPanel.tsx
 msgid "Uptime"
 msgstr "Uptime"
+
+#. placeholder {0}: asking?.name ?? ''
+#. placeholder {1}: texts.label
+#: src/features/settings/AiConnections.tsx
+msgid "Use {0} for {1}"
+msgstr "Use {0} for {1}"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
@@ -22755,6 +23053,10 @@ msgstr "What the printer has: {own}"
 msgid "What the rows do"
 msgstr "What the rows do"
 
+#: src/features/settings/AiConnections.tsx
+msgid "What they are used for"
+msgstr "What they are used for"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "What to do"
@@ -22901,6 +23203,10 @@ msgstr "Where the previous and next buttons sit on the walk-through screen."
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"
 msgstr "Where this setting can be set"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Where to get a key"
+msgstr "Where to get a key"
 
 #: src/features/settings/texts.ts
 msgid "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
@@ -23093,6 +23399,15 @@ msgstr "WLED over HTTP"
 msgid "WLED strip"
 msgstr "WLED strip"
 
+#. placeholder {0}: signal.word ?? ''
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word “{0}”"
+msgstr "word “{0}”"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word says: {name}"
+msgstr "word says: {name}"
+
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
@@ -23122,6 +23437,10 @@ msgstr "Working hours: {name}"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Works only when the farm is opened over HTTPS."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Works, {seconds} s"
+msgstr "Works, {seconds} s"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Workspace domains"
@@ -23322,6 +23641,10 @@ msgstr "Your account may not do this."
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
 msgstr "Your Google account is linked."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Your own address"
+msgstr "Your own address"
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

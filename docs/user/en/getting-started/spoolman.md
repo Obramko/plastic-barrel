@@ -1,6 +1,6 @@
 ---
 title: Connect Spoolman
-description: What the manager reads from Spoolman, how to connect it, how it shows a spool, how to give filaments colour names, and how a farm works without it.
+description: What the manager reads from Spoolman, how to connect it, how it shows a spool, how to give filaments colour names with the farm's suggestions, and how a farm works without it.
 ---
 
 # Connect Spoolman
@@ -94,7 +94,39 @@ every filament linked to it, whatever brand it is.
 
 A filament belongs to one colour. Linking filaments needs `filaments.map`; operators and admins have it.
 
+### Let the farm suggest colours
+
+With many filaments, press **Suggest colours** next to **Filaments without a colour name**. The farm looks at
+each filament without a colour name and suggests one:
+
+- **word**: the name of a colour, or one of its other names, appears in the filament's name as a whole
+  word, such as "Black" in `Whiskers Black PLA`;
+- **hex**: the filament's hex value is close to the colour's, or to a filament already linked to it;
+- **AI**: the model you [connected](ai-connections.md) picked the colour. Only the AI suggests a colour
+  the farm does not have yet; such a row says **New:** and lets you change the name.
+
+![Suggested colours: two filaments, each with its colour and the signals behind it](../../screenshots/en/colour-suggestions.png)
+
+Each row names the signals behind it. A row is ticked when two signals agree, and when you change its
+colour yourself. Press **Apply selected** to link the ticked rows; the rest stay in the table. Adding a
+new colour also needs `catalog.manage`; admins have it.
+
+The filaments the farm found nothing for are listed last, under **No suggestion for N filaments**. Pick a
+colour there, or leave them for the table.
+
+With an AI connection, the rows from words and hex values show at once and the dialog says
+**AI is checking…** with the seconds. The AI's rows join them when it answers, and a row you changed
+keeps your choice. When the AI gives no answer within a minute, or refuses, the dialog says why; **Try
+again** asks it once more.
+
+A filament of several colours may only join a colour whose filaments have the same colours in the same
+order. A new colour the AI suggests for one gets no hex: the colours come from its filaments.
+
+Suggestions get better when colours have **Other names**: press a colour's edit button and add the
+words that mean exactly that colour, such as the same word in another language. A neighbouring shade,
+such as graphite next to black, is a colour of its own.
+
 ## Next
 
-[Set up the Telegram bot](telegram-bot.md), or skip it and
-[send files from a slicer](slicer-address.md).
+[Connect an AI](ai-connections.md) for better colour suggestions, or skip it and
+[set up the Telegram bot](telegram-bot.md).

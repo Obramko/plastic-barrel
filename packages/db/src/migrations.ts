@@ -157,6 +157,8 @@ import * as m0151 from './migrations/0151-queue-conditions.ts';
 import * as m0152 from './migrations/0152-unlinked-spools.ts';
 import * as m0153 from './migrations/0153-camera-feeds.ts';
 import * as m0154 from './migrations/0154-plate-current-version.ts';
+import * as m0155 from './migrations/0155-colour-other-names.ts';
+import * as m0156 from './migrations/0156-ai-connections.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -362,6 +364,8 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0152-unlinked-spools': m0152,
   '0153-camera-feeds': m0153,
   '0154-plate-current-version': m0154,
+  '0155-colour-other-names': m0155,
+  '0156-ai-connections': m0156,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
