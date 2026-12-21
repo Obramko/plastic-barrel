@@ -348,18 +348,28 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
           <Trans>No print since the printer connected.</Trans>
         </p>
       ) : (
-        // The thumbnail goes beside the facts only where the panel has room for both: a narrow
-        // column, such as a kiosk's at a large size, keeps it above them.
+        // With a thumbnail: where the panel has room, the thumbnail stands beside the progress and
+        // the facts; in a narrow column, such as a kiosk's at a large size, the progress runs
+        // across the top and a smaller thumbnail stands beside the facts, listed one under another.
         <div className="@container">
-          <div className="flex flex-col gap-4 @md:flex-row @md:items-start">
+          <div
+            className={
+              thumbnail === null
+                ? 'flex flex-col gap-4'
+                : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 [grid-template-areas:'progress_progress'_'thumb_facts'_'exclude_exclude'] @md:grid-rows-[auto_auto_auto_1fr] @md:[grid-template-areas:'thumb_progress'_'thumb_facts'_'thumb_exclude'_'thumb_.']"
+            }
+          >
             {thumbnail !== null && (
               <img
                 src={thumbnail}
                 alt={t`Thumbnail of ${job.filename}`}
-                className="size-32 shrink-0 rounded-control border border-rule bg-field object-contain @md:size-40"
+                className="size-24 shrink-0 rounded-control border border-rule bg-field object-contain [grid-area:thumb] @md:size-40"
               />
             )}
-            <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {/* Spaced by margins, not a row gap, so a row left empty takes no room. */}
+            <div
+              className={`min-w-0 [grid-area:progress] empty:hidden ${thumbnail === null ? '' : 'mb-4'}`}
+            >
               {printer.state === 'printing' && job.state === 'printing' ? (
                 <RunningProgress printer={printer} now={now} />
               ) : (
@@ -370,41 +380,49 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
                   </div>
                 )
               )}
-              <div className="flex flex-wrap gap-x-8 gap-y-3">
-                {title === null || run === undefined ? (
-                  <Fact label={t`File`}>
-                    <span className="mono break-all">{job.filename}</span>
-                  </Fact>
-                ) : (
-                  <Fact label={run.plate === null ? t`File` : t`Plate`}>
-                    <PlateTitle
-                      name={title}
-                      file={job.filename}
-                      version={run.plate?.versionNumber ?? null}
-                      target={runTarget(run)}
-                    />
-                  </Fact>
-                )}
-                <Fact label={t`State`}>
-                  <StatusMark
-                    icon={result.icon}
-                    tone={result.tone}
-                    label={result.label}
-                    truncate={false}
+            </div>
+            <div
+              className={`min-w-0 [grid-area:facts] ${thumbnail === null ? 'flex flex-wrap gap-x-8 gap-y-3' : 'flex flex-col gap-3 @md:flex-row @md:flex-wrap @md:gap-x-8'}`}
+            >
+              {title === null || run === undefined ? (
+                <Fact label={t`File`}>
+                  <span className="mono break-all">{job.filename}</span>
+                </Fact>
+              ) : (
+                <Fact label={run.plate === null ? t`File` : t`Plate`}>
+                  <PlateTitle
+                    name={title}
+                    file={job.filename}
+                    version={run.plate?.versionNumber ?? null}
+                    target={runTarget(run)}
                   />
                 </Fact>
-                <Fact label={t`Print time`}>
-                  <span className="mono">
-                    {printed === null
-                      ? '—'
-                      : estimate === null
-                        ? printed
-                        : t`${printed} of ${estimate}`}
-                  </span>
-                </Fact>
-              </div>
-              {current && <ExcludeObjectButton printer={printer} />}
+              )}
+              <Fact label={t`State`}>
+                <StatusMark
+                  icon={result.icon}
+                  tone={result.tone}
+                  label={result.label}
+                  truncate={false}
+                />
+              </Fact>
+              <Fact label={t`Print time`}>
+                <span className="mono">
+                  {printed === null
+                    ? '—'
+                    : estimate === null
+                      ? printed
+                      : t`${printed} of ${estimate}`}
+                </span>
+              </Fact>
             </div>
+            {current && (
+              <div
+                className={`min-w-0 [grid-area:exclude] empty:hidden ${thumbnail === null ? '' : 'mt-4'}`}
+              >
+                <ExcludeObjectButton printer={printer} />
+              </div>
+            )}
           </div>
         </div>
       )}
