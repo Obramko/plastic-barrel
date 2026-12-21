@@ -271,7 +271,8 @@ come from the farm as they are.
 ### What identifies a slicer plate
 
 A link joins a key of a slicer plate to a farm plate: the address's printer profile, the project name and
-the plate key. The project name is the name OrcaSlicer gives the job, which is the project's file name. The
+the plate key. The project name is the name OrcaSlicer gives the job, which is the project's file name. A job
+without a name has no key (see "A send without a name"). The
 plate key is the plate's name when the person named it in OrcaSlicer, otherwise its number (`#1`) **[default]**.
 The plugin reads both from the `.gcode.3mf` it is given (`plater_name` of the plate in
 `Metadata/model_settings.config`, and the plate's `object` entries in `Metadata/slice_info.config`, without
@@ -281,6 +282,26 @@ base names, since the project calls an object `handle.stl` where the gcode says 
 The plugin cannot write into the project (OrcaSlicer's plugin API is read-only), so the link lives on the
 farm. Two people who slice the same project file share its links. A renamed project or plate has no link;
 the window then asks again, with the farm's proposal on top.
+
+### A send without a name
+
+OrcaSlicer 2.5 can lose the project's name. The send and print dialogs pass it through a `boost::filesystem`
+path (`SendToPrinter.cpp` and `SelectMachine.cpp`, `set_default`), which wxWidgets fills in the encoding of
+the process's locale. The Linux AppImage starts with `LC_ALL=C` (its `AppRun`), and the Python that 2.5
+embeds sets `LC_CTYPE` from it, so a name with a letter outside ASCII becomes empty. An unsaved project is
+not affected as such: it goes by the name of its first object.
+
+What the plugin gets for the project "Котяча вудка":
+
+- **Send** (`SendJob.cpp` adds `.gcode.3mf`): `project_name` is `.gcode.3mf`, and the file is named
+  `print.gcode`;
+- **Print** (`PrintJob.cpp`): `project_name` is empty, and the file is named after the temporary file
+  `.<process id>.<counter>.3mf`, for example `12345.4.gcode`.
+
+Neither name identifies a project. For such a send the plugin ignores the link and the remembered **Print
+once** in the lookup's answer, hides **Remember for this slicer plate**, and opens the session without
+`slicerPlate` and `remember`. The proposal by objects, `target` and `autoVersion` work as for any send. A
+waiting file then names no slicer plate in **Link the file**, so no link can be made there either.
 
 ### The window
 
@@ -295,10 +316,10 @@ The window is a modal HTML dialog of OrcaSlicer, styled with OrcaSlicer's theme 
 on_submit=…, on_close=…)`, which returns at once, and waits for the page's `window.orca.submit(answer)`
 or `window.orca.close()` (`PluginHostUi.cpp`, `WebDialog.cpp`, `WebHosting.cpp` in OrcaSlicer 2.5.1). A
 cancel in OrcaSlicer's send dialog while the window is open closes it. The choices go into the session's
-opening body: `slicerPlate` (project name and plate key, sent with every session), `target` (a plate id,
-a new plate's name, or none), `autoVersion` and `remember`. Escape cancels the send before anything is
-sent. A farm without the lookup route (404) gets no window, and a farm without plate links ignores the
-extra fields.
+opening body: `slicerPlate` (project name and plate key, sent with every session that has a name), `target`
+(a plate id, a new plate's name, or none), `autoVersion` and `remember`. Escape cancels the send before
+anything is sent. A farm without the lookup route (404) gets no window, and a farm without plate links
+ignores the extra fields.
 
 ### When a send becomes a version
 
@@ -426,6 +447,10 @@ Decided in this design without the owner:
   set aside for a send whose objects the farm knows as parts the linked plate has none of, since many
   projects arrive under one name such as `print`; the link itself stays. A new plate is not made at once
   when an object was confirmed as another part than the one it is named like.
+- **No link without a name, 2026-12-22.** A send whose job has no name finds and makes no link (see "A send
+  without a name"), and the farm takes `target`, `autoVersion` and `servicePlate` without `slicerPlate`. A
+  service plate's box is not filled in when such a file waits, since that wish is kept with the slicer
+  plate. The plugin is version 1.4.2.
 
 ## Out of scope
 
