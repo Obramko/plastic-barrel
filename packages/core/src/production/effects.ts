@@ -1,4 +1,4 @@
-import type { Language } from '../settings.ts';
+import { LANGUAGES, type Language } from '../settings.ts';
 
 /** A rule's word for filaments without an effect, and the mark of one a person called ordinary. */
 export const ORDINARY = 'ordinary';
@@ -39,6 +39,31 @@ export interface FilamentEffect {
  */
 export type EffectMarks = ReadonlyMap<string, string>;
 
+/** An effect as the filament that has it names it. */
+export type EffectRef = Pick<FilamentEffect, 'id' | 'builtin' | 'name'>;
+
+/** What people said about one filament. */
+export interface FilamentMark {
+  effect: EffectRef | null;
+  /** A person called it ordinary; false for a filament nobody marked. */
+  ordinary: boolean;
+}
+
+/** Reads the mark of a filament from the farm's effects and marks. */
+export function markReader(
+  effects: readonly FilamentEffect[],
+  marks: EffectMarks,
+): (filamentId: string) => FilamentMark {
+  const byId = new Map(effects.map(({ id, builtin, name }) => [id, { id, builtin, name }]));
+  return (filamentId) => {
+    const mark = marks.get(filamentId);
+    return {
+      effect: mark === undefined ? null : (byId.get(mark) ?? null),
+      ordinary: mark === ORDINARY,
+    };
+  };
+}
+
 export function effectName(
   effect: Pick<FilamentEffect, 'builtin' | 'name'>,
   language: Language,
@@ -61,6 +86,11 @@ export function effectWords(
     if (word !== '' && !words.has(key)) words.set(key, word);
   }
   return [...words.values()];
+}
+
+/** The names a search finds an effect by, in every language the farm speaks. */
+export function effectNames(effect: Pick<FilamentEffect, 'builtin' | 'name'> | null): string[] {
+  return effect === null ? [] : LANGUAGES.map((language) => effectName(effect, language));
 }
 
 /** "Orange · Glow"; the colour alone without an effect. */

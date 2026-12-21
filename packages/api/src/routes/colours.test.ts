@@ -245,6 +245,8 @@ describe('filament profiles', () => {
           multiColourHexes: null,
           multiColourKind: null,
           namedColour: { id: pink.id, name: 'pink' },
+          effect: null,
+          ordinary: false,
         },
         expect.objectContaining({ id: '4', namedColour: null }),
       ],

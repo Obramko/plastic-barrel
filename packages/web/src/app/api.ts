@@ -243,6 +243,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   external_service_not_found: msg`That service no longer exists. Reload the page.`,
   named_colour_not_found: msg`That named colour no longer exists. Reload the page.`,
   named_colour_in_use: msg`Orders still name this colour.`,
+  filament_effect_not_found: msg`That effect no longer exists. Reload the page.`,
+  filament_effect_in_use: msg`A colour rule of an order or a queue still names this effect.`,
   filament_profile_not_found: msg`That filament profile no longer exists. Reload the page.`,
   filament_profile_in_use: msg`Plates still use this filament profile.`,
   mixed_combination: msg`This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination.`,

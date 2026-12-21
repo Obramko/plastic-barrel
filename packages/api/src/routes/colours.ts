@@ -5,6 +5,7 @@ import {
   effectiveSettings,
   type FilamentProfile,
   filterFilaments,
+  markReader,
   materialAccepted,
   type NamedColour,
   parseHex,
@@ -24,6 +25,7 @@ import { fail } from '../errors.ts';
 import { DisplayName, ErrorBody, IdParams, RuleEffects } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
+import { FilamentMarkSchema } from './filament-effects.ts';
 
 const namedSubject: CatalogSubject = {
   notFound: 'named_colour_not_found',
@@ -96,6 +98,7 @@ export const SpoolmanFilamentSchema = Type.Object({
     Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
     Type.Null(),
   ]),
+  ...FilamentMarkSchema.properties,
 });
 
 export function namedOut(colour: NamedColour) {
@@ -151,7 +154,7 @@ export function colourRoutes(
   app: FastifyInstance,
   deps: {
     colours: ColourRepository;
-    effects: Pick<EffectRepository, 'marks'>;
+    effects: Pick<EffectRepository, 'list' | 'marks'>;
     spoolman: SpoolmanDirectory;
     settings: SettingsService;
     settingsRepository: SettingsRepository;
@@ -479,7 +482,7 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          "The farm's Spoolman filaments, each with its named colour, narrowed on the server: `search` matches the name, the maker, the material and the named colour; `material` and `maker` without regard to case; `colour` is a named colour's id or `none`; `notLinkedTo` leaves out filaments already linked to that filament profile. `total` counts every filament before narrowing. Answers 200 while Spoolman is down, with the last list.",
+          "The farm's Spoolman filaments, each with its named colour and effect, narrowed on the server: `search` matches the name, the maker, the material, the named colour and the effect in every language; `material` and `maker` without regard to case; `colour` is a named colour's id or `none`; `notLinkedTo` leaves out filaments already linked to that filament profile. `total` counts every filament before narrowing. Answers 200 while Spoolman is down, with the last list.",
         querystring: Type.Object({
           search: Type.Optional(Type.String({ maxLength: 100 })),
           material: Type.Optional(Type.String({ maxLength: 60 })),
@@ -503,6 +506,7 @@ export function colourRoutes(
       for (const [colourId, ids] of await deps.colours.namedFilaments()) {
         for (const id of ids) owner.set(id, { id: colourId, name: names.get(colourId) ?? '' });
       }
+      const markOf = markReader(await deps.effects.list(), await deps.effects.marks());
       const { notLinkedTo, ...query } = request.query;
       const linked =
         notLinkedTo === undefined
@@ -511,7 +515,7 @@ export function colourRoutes(
       return {
         spoolman: deps.spoolman.status(),
         total: filaments.length,
-        filaments: filterFilaments(filaments, (id) => owner.get(id) ?? null, {
+        filaments: filterFilaments(filaments, (id) => owner.get(id) ?? null, markOf, {
           ...query,
           ...(linked === undefined ? {} : { exclude: linked }),
         }),

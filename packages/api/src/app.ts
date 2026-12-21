@@ -183,6 +183,7 @@ import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
+import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { googleSettingsRoutes } from './routes/google-settings.ts';
@@ -1213,6 +1214,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     secrets: deps.secrets,
     clock: deps.clock,
   });
+  filamentEffectRoutes(app, { effects: deps.effects, spoolman });
   colourRoutes(app, {
     colours: deps.colours,
     effects: deps.effects,
@@ -1296,6 +1298,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   spoolListRoutes(app, {
     farm: deps.farm,
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     runs: deps.runs,
     plates: deps.plates,

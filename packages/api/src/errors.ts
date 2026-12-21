@@ -184,6 +184,8 @@ export const ERROR_CODES = [
   // Named colours and filament profiles
   'named_colour_not_found',
   'named_colour_in_use',
+  'filament_effect_not_found',
+  'filament_effect_in_use',
   'filament_profile_not_found',
   'filament_profile_in_use',
   'mixed_combination',

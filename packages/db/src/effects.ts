@@ -165,17 +165,21 @@ export class EffectRepository {
 
   /**
    * Gives a filament this effect in place of any other, or marks it ordinary with null. `filaments`
-   * is the farm's Spoolman list: a filament it lacks is refused with `unknown_filament`.
+   * is the farm's Spoolman list: a filament it lacks is refused with `unknown_filament`, except that
+   * one marked earlier can still be called ordinary.
    */
   async mark(
     filamentId: string,
     effectId: string | null,
     filaments: ReadonlyMap<string, SpoolmanFilament>,
   ): Promise<void> {
-    if (!filaments.has(filamentId)) {
-      throw new CatalogRuleError('unknown_filament', `Spoolman has no filament ${filamentId}`);
-    }
     await this.#db.transaction().execute(async (trx) => {
+      const known =
+        filaments.has(filamentId) ||
+        (effectId === null && (await readEffectMarks(trx)).has(filamentId));
+      if (!known) {
+        throw new CatalogRuleError('unknown_filament', `Spoolman has no filament ${filamentId}`);
+      }
       if (effectId !== null) {
         const effect = await trx
           .selectFrom('filament_effects')

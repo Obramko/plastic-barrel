@@ -101,9 +101,22 @@ describe('marks of filaments', () => {
     expect(list.find((effect) => effect.id === matte)?.filamentIds).toEqual(['7']);
     expect(list.find((effect) => effect.id === glow)?.filamentIds).toEqual([]);
     expect(await codeOf(effects.mark('99', matte, FILAMENTS))).toBe('unknown_filament');
+    expect(await codeOf(effects.mark('99', null, FILAMENTS))).toBe('unknown_filament');
     expect(await codeOf(effects.mark('7', '00000000-0000-4000-8000-000000000000', FILAMENTS))).toBe(
       'not_found',
     );
+  });
+});
+
+describe('a marked filament that Spoolman no longer lists', () => {
+  it('can still be called ordinary, and gets no other effect', async () => {
+    const silk = await builtin('silk');
+    await effects.mark('9', silk, FILAMENTS);
+    expect(await codeOf(effects.mark('9', await builtin('glow'), new Map()))).toBe(
+      'unknown_filament',
+    );
+    await effects.mark('9', null, new Map());
+    expect((await effects.marks()).get('9')).toBe('ordinary');
   });
 });
 
