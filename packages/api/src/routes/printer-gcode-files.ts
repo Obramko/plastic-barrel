@@ -278,7 +278,7 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
   api.get(
     '/api/printers/:id/gcode-files/thumbnail',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'authenticated', kiosk: true },
       schema: {
         tags,
         summary: 'The thumbnail of a file on a printer',

@@ -1,7 +1,9 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FarmRuntime } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { DistributeRefused, type PrinterDistributions } from '../printer-distributions.ts';
 import { IdParams } from '../schemas.ts';
 
@@ -78,6 +80,8 @@ const OnePrinter = Type.Object({ printerId: Type.Optional(Type.String()) });
 
 interface DistributionRouteDeps {
   service: PrinterDistributions;
+  /** The printers, to keep a kiosk that shows part of the farm to its own. */
+  farm: Pick<FarmRuntime, 'view'>;
 }
 
 /** Putting a plate's current version on printers ahead of a start (M2b spec 3.3). */
@@ -202,12 +206,12 @@ export function distributionRoutes(app: FastifyInstance, deps: DistributionRoute
   api.get(
     '/api/printers/receiving',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags: ['printers'],
         summary: 'Printers getting a file from a distribution now',
         description:
-          'How far each file got. A printer here stays idle and can take a print; `distribution_changed` reports the bytes from then on.',
+          'How far each file got. A printer here stays idle and can take a print; `distribution_changed` reports the bytes from then on. A kiosk that shows part of the farm reads its own printers only.',
         response: {
           200: Type.Array(
             Type.Object({
@@ -219,6 +223,13 @@ export function distributionRoutes(app: FastifyInstance, deps: DistributionRoute
         },
       },
     },
-    async () => service.receiving(),
+    async (request) => {
+      const shows = shownBy(request.principal);
+      if (shows === null) return service.receiving();
+      return service.receiving().filter(({ printerId }) => {
+        const view = deps.farm.view(printerId);
+        return view !== null && showsPrinter(shows, view);
+      });
+    },
   );
 }

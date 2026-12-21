@@ -98,7 +98,7 @@ export function spoolListRoutes(
   api.get(
     '/api/spools',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'authenticated', kiosk: true },
       schema: {
         tags: ['filaments'],
         description:
@@ -270,7 +270,7 @@ export function spoolListRoutes(
   api.post(
     '/api/spoolman/refresh',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'authenticated', kiosk: true },
       schema: {
         tags: ['filaments'],
         description:

@@ -221,8 +221,8 @@ msgstr "{0} {1} записано для цього кольору."
 #. placeholder {0}: profile.name
 #. placeholder {1}: selected.filament.name
 #: src/features/spools/SpoolPicker.tsx
-msgid "{0} accepts {1} from now on, on every plate that uses it. Needs permission to map filaments."
-msgstr "{0} прийматиме {1} відтепер, на кожній плиті, що його використовує. Потрібен дозвіл привʼязувати філаменти."
+msgid "{0} accepts {1} from now on, on every plate that uses it."
+msgstr "{0} прийматиме {1} відтепер, на кожній плиті, що його використовує."
 
 #. placeholder {0}: time.duration(late)
 #: src/features/farm/NextVisit.tsx

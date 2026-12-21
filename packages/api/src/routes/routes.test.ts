@@ -171,6 +171,23 @@ describe('route table', () => {
         'POST /api/printers/:id/babystep',
         'POST /api/printers/:id/maintenance/:action',
         'POST /api/printers/:id/save-config',
+        // The plate pictures and the "receiving file" bar of the tiles; a file itself never.
+        'GET /api/printers/:id/gcode-files/thumbnail',
+        'GET /api/printers/receiving',
+        // The filament card: whether the farm has a Spoolman, and the runout advice.
+        'GET /api/external-services',
+        'GET /api/visits/forecast',
+        // The names of archived printers in the notifications.
+        'GET /api/archive/printers',
+        // The spool picker: choosing the spool on a printer, or saying it is empty or untracked.
+        'GET /api/spools',
+        'GET /api/spoolman/filaments',
+        'GET /api/filament-profiles',
+        'POST /api/spoolman/refresh',
+        'PUT /api/printers/:id/filament',
+        'PUT /api/printers/:id/loaded',
+        // The spool for the slot a paused print changes to; resuming stays the print's own route.
+        'POST /api/print-runs/:id/next-spool',
       ].sort(),
     );
   });

@@ -1376,7 +1376,9 @@ holds an `is_admin` role.
 `403 kiosk_forbidden`. At the printer it clears plates, confirms checks, changes the mode, confirms a
 start the scheduler waits on, says a spool was replaced, switches heaters off and stops a printer in an
 emergency. It does not restart Klipper, change the next plate, start prints or touch files (owner,
-14 Nov 2026).
+14 Nov 2026). It reads what its pages show, the plate pictures among them, and chooses the spool on a
+printer, during a paused print too, or says it has none or filament the farm does not track (owner,
+21 Dec 2026). Choosing a spool at a pause resumes nothing.
 
 {4.16.3} A screen signs in without a keyboard. "Kiosk mode" on the sign-in page turns the browser into a
 kiosk screen, which then shows a QR code and a keypad. A phone with `kiosks.manage` scans the code, picks

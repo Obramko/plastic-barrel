@@ -289,7 +289,7 @@ export function colourRoutes(
   api.get(
     '/api/filament-profiles',
     {
-      config: read,
+      config: { ...read, kiosk: true },
       schema: {
         tags,
         description:
@@ -447,7 +447,7 @@ export function colourRoutes(
   api.get(
     '/api/spoolman/filaments',
     {
-      config: read,
+      config: { ...read, kiosk: true },
       schema: {
         tags,
         description:

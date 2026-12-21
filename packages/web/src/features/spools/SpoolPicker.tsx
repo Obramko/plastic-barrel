@@ -159,7 +159,8 @@ function PickerBody({
   const selected = picked ?? (data === undefined ? null : firstPick(data, mode, printer.id));
   const takeFrom =
     selected?.printer != null && selected.printer.id !== printer.id ? selected.printer : null;
-  const asksLink = profile !== undefined && selected?.link === 'not_linked';
+  // Only someone who may save the link is asked about it; anyone else uses the spool this time.
+  const asksLink = mayMap && profile !== undefined && selected?.link === 'not_linked';
   const unknown =
     shownProfileId === null || data?.linked.spools.some((row) => row.link === 'unknown');
 
@@ -369,10 +370,10 @@ function PickerBody({
           <Choice value="once" title={t`Use it this time only`}>
             <Trans>Nothing is saved. Next time it is offered as not linked again.</Trans>
           </Choice>
-          <Choice value="save" title={t`Save the link`} isDisabled={!mayMap}>
+          <Choice value="save" title={t`Save the link`}>
             <Trans>
               {profile.name} accepts {selected.filament.name} from now on, on every plate that uses
-              it. Needs permission to map filaments.
+              it.
             </Trans>
           </Choice>
         </RadioGroup>

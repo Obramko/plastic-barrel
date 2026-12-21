@@ -1,5 +1,5 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { newToken } from '../auth/tokens.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -82,6 +82,10 @@ afterAll(async () => {
   await sim?.stop();
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 const names = (list: Array<{ name: string }>) => list.map((item) => item.name).sort();
 
 describe('what a kiosk shows', () => {
@@ -156,6 +160,82 @@ describe('what a kiosk shows', () => {
     const runs = await call(narrow, 'GET', `/api/print-runs?printerId=${ids.Oreo}`);
     expect(runs.statusCode).toBe(404);
     expect((await call(narrow, 'GET', `/api/printers/${ids.Oreo}/lights`)).statusCode).toBe(404);
+  });
+
+  it('sees the files coming to its own printers only', async () => {
+    vi.spyOn(t.distributionService, 'receiving').mockReturnValue(
+      ['Mittens', 'Oreo', 'Ginger'].map((name) => ({
+        printerId: ids[name] as string,
+        sentBytes: 512,
+        totalBytes: 1024,
+      })),
+    );
+    const receiving = (cookie: string) =>
+      call(cookie, 'GET', '/api/printers/receiving').then((response) =>
+        response.json().map((entry: { printerId: string }) => entry.printerId),
+      );
+    expect(await receiving(narrow)).toEqual([ids.Mittens]);
+    expect(await receiving(wide)).toHaveLength(3);
+  });
+
+  it('reads the Spoolman check of its own printers only', async () => {
+    vi.spyOn(t.farm, 'spoolmanChecks').mockReturnValue(
+      ['Mittens', 'Oreo', 'Ginger'].map((name) => ({
+        printerId: ids[name] as string,
+        check: 'same' as const,
+      })),
+    );
+    const checked = async (cookie: string) =>
+      names((await call(cookie, 'GET', '/api/external-services')).json().printers);
+    expect(await checked(narrow)).toEqual(['Mittens']);
+    expect(await checked(wide)).toEqual(['Ginger', 'Mittens', 'Oreo']);
+  });
+
+  it('reads the runout advice of its own printers and none of the farm-wide visits', async () => {
+    const forecast = (await call(narrow, 'GET', '/api/visits/forecast')).json();
+    expect(forecast.locations).toEqual([]);
+    const named = JSON.stringify(forecast);
+    expect(named).not.toContain(ids.Oreo);
+    expect(named).not.toContain(ids.Ginger);
+    const whole = (await call(wide, 'GET', '/api/visits/forecast')).json();
+    expect(whole.locations.length).toBeGreaterThan(0);
+  });
+
+  it('cannot take a spool from a printer it does not show', async () => {
+    const taken = await call(narrow, 'PUT', `/api/printers/${ids.Luna}/filament`, {
+      spoolId: 11,
+      takeFromPrinterId: ids.Oreo,
+    });
+    expect(taken.statusCode).toBe(404);
+    expect(taken.json().code).toBe('printer_not_found');
+  });
+
+  it('cannot pick the spool for a paused print on a printer it does not show', async () => {
+    const run = await t.runs.create({
+      printerId: ids.Oreo as string,
+      printerName: 'Oreo',
+      versionId: null,
+      source: 'manager',
+      startedBy: null,
+      path: 'laser-mice.gcode',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+      jobId: 'oreo-job',
+    });
+    const picked = await call(narrow, 'POST', `/api/print-runs/${run.id}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(picked.statusCode).toBe(404);
+    expect(picked.json().code).toBe('printer_not_found');
+    // A kiosk that shows Oreo goes past the check, to a print that waits for no change.
+    const seen = await call(wide, 'POST', `/api/print-runs/${run.id}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(seen.statusCode).toBe(409);
   });
 
   it('the event stream sends nothing about a printer it does not show', async () => {

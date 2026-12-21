@@ -9,6 +9,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import { type SpoolmanClient, sendsLoginInClear } from '../spoolman-client.ts';
 import type { ServerSpoolmanDirectory, SpoolmanTarget } from '../spoolman-directory.ts';
@@ -145,11 +146,11 @@ export function externalServiceRoutes(app: FastifyInstance, deps: ExternalServic
   api.get(
     '/api/external-services',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'authenticated', kiosk: true },
       schema: {
         tags,
         description:
-          'The farm’s external services, the state of its Spoolman (whether it answers, when its lists were last read and how many filaments and spools they hold) and whether each printer uses it. Reading this asks Spoolman when the cached lists are older than a minute.',
+          'The farm’s external services, the state of its Spoolman (whether it answers, when its lists were last read and how many filaments and spools they hold) and whether each printer uses it; a kiosk that shows part of the farm hears of its own printers only. Reading this asks Spoolman when the cached lists are older than a minute.',
         response: {
           200: Type.Object({
             services: Type.Array(ServiceSchema),
@@ -161,14 +162,22 @@ export function externalServiceRoutes(app: FastifyInstance, deps: ExternalServic
         },
       },
     },
-    async () => {
+    async (request) => {
       await deps.spoolman.filaments();
       await deps.spoolman.spools();
       const read = deps.spoolman.lastRead();
-      const names = new Map(deps.farm.views().map((view) => [view.id, view.name]));
+      // A kiosk that shows part of the farm hears of its own printers only.
+      const shows = shownBy(request.principal);
+      const names = new Map(
+        deps.farm
+          .views()
+          .filter((view) => showsPrinter(shows, view))
+          .map((view) => [view.id, view.name]),
+      );
       return {
         printers: deps.farm
           .spoolmanChecks()
+          .filter(({ printerId }) => names.has(printerId))
           .map(({ printerId, check }) => ({
             id: printerId,
             name: names.get(printerId) ?? '',

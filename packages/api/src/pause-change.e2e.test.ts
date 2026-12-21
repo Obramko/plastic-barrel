@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { newToken } from './auth/tokens.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
@@ -174,6 +175,34 @@ describe('a filament change at a pause', () => {
     const run = await farm.t.runs.get(runId);
     expect(run?.spoolChanges).toEqual([expect.objectContaining({ slot: 1, spoolId: '2' })]);
     await until('the spool on Luna', () => farm.t.farm.view(luna.id)?.spool?.id === '2');
+    await finish(runId);
+  });
+
+  it('a kiosk screen picks the spool at the pause, and the print stays paused', async () => {
+    const { t } = farm;
+    const kiosk = await t.kiosks.create(
+      { name: 'Rack screen', kind: 'touch', roles: ['kiosk'] },
+      t.clock.now(),
+    );
+    const session = newToken();
+    await t.kiosks.createScreenSession(
+      { kioskId: kiosk.id, tokenHash: session.hash, name: null, connectedBy: 'mittens' },
+      (n) => `Screen ${n}`,
+      t.clock.now(),
+      new Date(t.clock.now().getTime() + 24 * 3600 * 1000),
+    );
+    const runId = await startAndPause();
+    const picked = await t.app.inject({
+      method: 'POST',
+      url: `/api/print-runs/${runId}/next-spool`,
+      cookies: { pb_session: session.value },
+      payload: { spoolId: '2' },
+    });
+    expect(picked.statusCode).toBe(204);
+    const run = await t.runs.get(runId);
+    expect(run?.spoolChanges).toEqual([expect.objectContaining({ slot: 1, spoolId: '2' })]);
+    // Choosing the spool resumes nothing: the person at the printer still loads it first.
+    expect(run?.state).toBe('paused');
     await finish(runId);
   });
 

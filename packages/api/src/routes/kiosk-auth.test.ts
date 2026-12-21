@@ -76,7 +76,8 @@ describe('kiosk sessions', () => {
       ['PUT', '/api/settings/farm', { language: 'uk' }],
       ['POST', '/api/tokens', { name: 'cat bot', permissions: [] }],
       ['GET', '/api/users', undefined],
-      ['GET', '/api/printers/receiving', undefined],
+      // A thumbnail is the kiosk's to read; the files themselves never are (spec 4.16.2).
+      ['GET', `/api/printers/${UNKNOWN}/gcode-files`, undefined],
       ['POST', `/api/printers/${UNKNOWN}/restart`, {}],
       // Batch reads are for bots and the like; a screen reads what it shows one GET at a time.
       ['POST', '/api/reads', { reads: ['/api/printers'] }],
@@ -98,8 +99,64 @@ describe('kiosk sessions', () => {
     expect(cleared.statusCode).toBe(404);
   });
 
+  it('a kiosk reads what its pages show', async () => {
+    const { cookie } = await screen('Tile screen', 'touch', ['kiosk']);
+    for (const url of [
+      // The tiles' "receiving file" bar and the plate pictures.
+      '/api/printers/receiving',
+      // The filament card: whether the farm has a Spoolman, and the runout advice.
+      '/api/external-services',
+      '/api/visits/forecast',
+      // The names of archived printers in the notifications.
+      '/api/archive/printers',
+      // The spool picker.
+      '/api/spools',
+      '/api/spoolman/filaments',
+      '/api/filament-profiles',
+    ]) {
+      expect((await request(cookie, 'GET', url)).statusCode, url).toBe(200);
+    }
+    const thumbnail = await request(
+      cookie,
+      'GET',
+      `/api/printers/${UNKNOWN}/gcode-files/thumbnail?path=wand.gcode`,
+    );
+    expect(thumbnail.json().code).not.toBe('kiosk_forbidden');
+    expect(thumbnail.statusCode).toBe(404);
+  });
+
+  it('a display board sees the plate pictures too', async () => {
+    const { cookie } = await screen('Wall board', 'board', ['kiosk']);
+    const thumbnail = await request(
+      cookie,
+      'GET',
+      `/api/printers/${UNKNOWN}/gcode-files/thumbnail?path=wand.gcode`,
+    );
+    expect(thumbnail.statusCode).toBe(404);
+    expect((await request(cookie, 'GET', '/api/printers/receiving')).statusCode).toBe(200);
+  });
+
+  it('a kiosk chooses the spool on a printer', async () => {
+    const { cookie } = await screen('Spool screen', 'touch', ['kiosk']);
+    expect((await request(cookie, 'POST', '/api/spoolman/refresh')).statusCode).toBe(200);
+    for (const [method, url, payload] of [
+      ['PUT', `/api/printers/${UNKNOWN}/filament`, { spoolId: '11' }],
+      ['PUT', `/api/printers/${UNKNOWN}/loaded`, { kind: 'empty' }],
+      // The spool for the slot a paused print changes to.
+      ['POST', `/api/print-runs/${UNKNOWN}/next-spool`, { spoolId: '11' }],
+    ] as const) {
+      // Past the kiosk check and the permission check, to the printer that does not exist.
+      expect((await request(cookie, method, url, payload)).statusCode, url).toBe(404);
+    }
+  });
+
   it('a kiosk still needs the route’s permission', async () => {
     const { cookie } = await screen('Window board', 'board', ['kiosk']);
+    const picked = await request(cookie, 'POST', `/api/print-runs/${UNKNOWN}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(picked.statusCode).toBe(403);
+    expect(picked.json().code).toBe('missing_permission');
     const cleared = await request(cookie, 'POST', '/api/printers/plate-cleared', {
       printers: [{ id: UNKNOWN }],
     });

@@ -221,8 +221,8 @@ msgstr "{0} {1} is recorded for this colour."
 #. placeholder {0}: profile.name
 #. placeholder {1}: selected.filament.name
 #: src/features/spools/SpoolPicker.tsx
-msgid "{0} accepts {1} from now on, on every plate that uses it. Needs permission to map filaments."
-msgstr "{0} accepts {1} from now on, on every plate that uses it. Needs permission to map filaments."
+msgid "{0} accepts {1} from now on, on every plate that uses it."
+msgstr "{0} accepts {1} from now on, on every plate that uses it."
 
 #. placeholder {0}: time.duration(late)
 #: src/features/farm/NextVisit.tsx

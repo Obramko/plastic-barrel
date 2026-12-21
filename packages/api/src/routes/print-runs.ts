@@ -255,11 +255,12 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
   api.post(
     '/api/print-runs/:id/next-spool',
     {
-      config: start,
+      // Choosing the spool on a printer is `printers.operate`, at a pause too; it resumes nothing.
+      config: { permission: ['printers.operate', 'prints.start'], kiosk: true },
       schema: {
         tags,
         description:
-          'The spool for the slot a filament change leads to (M2b spec 6.1): it goes on the printer and into the run as a change of that slot. A second answer during the same pause replaces the first. `manual` records a filament entered by hand. 409 `not_at_change` when the print waits for no change; as `PUT /api/printers/{id}/filament` for a spool on another printer; 503 `spoolman_unreachable` when Spoolman cannot be asked.',
+          'The spool for the slot a filament change leads to (M2b spec 6.1): it goes on the printer and into the run as a change of that slot. A second answer during the same pause replaces the first. `manual` records a filament entered by hand. 409 `not_at_change` when the print waits for no change; as `PUT /api/printers/{id}/filament` for a spool on another printer; 503 `spoolman_unreachable` when Spoolman cannot be asked. It resumes nothing. A kiosk that shows part of the farm gets 404 `printer_not_found` for a run on a printer it does not show.',
         params: IdParams,
         body: Type.Union([
           Type.Object({
@@ -282,6 +283,13 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       const { farm, runs, plates, clock } = deps;
       const run = await runs.get(request.params.id);
       if (run === null) return reply.code(404).send(fail('not_found', 'No such run'));
+      const shows = shownBy(request.principal);
+      if (shows !== null) {
+        const view = run.printerId === null ? null : farm.view(run.printerId);
+        if (view === null || !showsPrinter(shows, view)) {
+          return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+        }
+      }
       const version = run.versionId === null ? null : await plates.version(run.versionId);
       if (!run.atChange || run.state !== 'paused' || run.printerId === null || version === null) {
         return reply
