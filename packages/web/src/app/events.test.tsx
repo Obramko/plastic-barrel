@@ -11,6 +11,7 @@ import { SCHEDULER_DECISIONS_KEY, SCHEDULER_MODE_KEY } from '../features/schedul
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
+import { BuildWatch } from './build.ts';
 import { CAMERA_FEEDS_KEY } from './cameraFeeds.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
 import { HOLD_KEY } from './hold.ts';
@@ -99,7 +100,7 @@ describe('useEvents', () => {
     vi.useRealTimers();
   });
 
-  function mountHook(options: { registry?: WatchRegistry } = {}) {
+  function mountHook(options: { registry?: WatchRegistry; build?: BuildWatch } = {}) {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -108,6 +109,7 @@ describe('useEvents', () => {
         useEvents({
           clock,
           registry: options.registry ?? new WatchRegistry(),
+          build: options.build ?? new BuildWatch(null),
           connect: (url) => {
             const socket = new FakeSocket(url);
             sockets.push(socket);
@@ -130,6 +132,20 @@ describe('useEvents', () => {
 
     act(() => sockets[0]?.deliver({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)?.[0]?.state).toBe('printing');
+  });
+
+  it('tells the build watch which build the server serves, again after a restart', () => {
+    const build = new BuildWatch('whiskers-1');
+    mountHook({ build });
+    act(() => sockets[0]?.open());
+    act(() => sockets[0]?.deliver({ type: 'build', id: 'whiskers-1' }));
+    expect(build.isNewer()).toBe(false);
+    act(() => sockets[0]?.drop());
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => sockets[1]?.open());
+    act(() => sockets[1]?.deliver({ type: 'build', id: 'whiskers-2' }));
+    expect(build.server).toBe('whiskers-2');
+    expect(build.isNewer()).toBe(true);
   });
 
   it('keeps the repack state from the stream', () => {

@@ -7,8 +7,12 @@ import './styles/app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
+import { markStaleOnPreloadError } from './app/build.ts';
 import { activateLocale, initialLocale, loadLocale } from './i18n/i18n.ts';
 import { registerServiceWorker } from './serviceWorker.ts';
+
+// A chunk of an older build that the server no longer has says a new build is out.
+markStaleOnPreloadError(window);
 
 // Before sign-in the screen speaks the farm language unless this browser remembers a choice. Only
 // that language's messages load, and nothing renders before they are here.

@@ -22,6 +22,11 @@ import { useKioskSize } from './kioskSize.ts';
 import { NotOnThisScreen } from './NotOnThisScreen.tsx';
 import { ScreenSaver } from './ScreenSaver.tsx';
 import { useIdle } from './useIdle.ts';
+import {
+  keepSleepingAcrossReload,
+  takeSleepingAfterReload,
+  useNewBuildReload,
+} from './useNewBuildReload.ts';
 import { useWakeLock } from './useWakeLock.ts';
 
 export interface KioskShellProps {
@@ -57,8 +62,9 @@ function TopStrip() {
 function BoardFrame() {
   const settings = useKioskSettings();
   useKioskSize(settings?.size ?? '100');
-  // A board has nobody to touch it, so it always keeps the screen on.
+  // A board has nobody to touch it, so it always keeps the screen on, and takes a new build at once.
   useWakeLock(true);
+  useNewBuildReload('board', () => {});
   return (
     <div className="flex min-h-dvh flex-col">
       <TopStrip />
@@ -97,7 +103,9 @@ function TouchFrame() {
   useWakeLock(settings?.keepAwake ?? true);
   const page = usePage();
   const { attention } = useKioskFarm();
-  const [sleeping, setSleeping] = useState(false);
+  const [sleeping, setSleeping] = useState(takeSleepingAfterReload);
+  // A new build reloads the screen once nobody uses it; a screen saver that is up stays up.
+  useNewBuildReload('touch', () => keepSleepingAcrossReload(sleeping));
   // "Back" on a printer goes to the tab the person came from.
   const lastTab = useRef<'/' | '/printers'>('/');
   useEffect(() => {

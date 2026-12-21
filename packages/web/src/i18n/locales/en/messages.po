@@ -2570,6 +2570,10 @@ msgstr "A new version comes from a new file linked to this plate. A version neve
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 
+#: src/app/NewBuild.tsx
+msgid "A new version of the app is available."
+msgstr "A new version of the app is available."
+
 #: src/app/api.ts
 msgid "A newer part replaced this one."
 msgstr "A newer part replaced this one."
@@ -15860,6 +15864,7 @@ msgstr "Rejects on {printerName}"
 msgid "Rejects recovered, check the rejects"
 msgstr "Rejects recovered, check the rejects"
 
+#: src/app/NewBuild.tsx
 #: src/app/RouteStatus.tsx
 msgid "Reload"
 msgstr "Reload"

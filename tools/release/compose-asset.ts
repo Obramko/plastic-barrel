@@ -21,11 +21,29 @@ export function composeForRelease(compose: string, version: string): string {
   if (!compose.includes(DEFAULT_TAG)) {
     throw new Error(`the compose file has no image that defaults to ${DEFAULT_TAG}`);
   }
-  // A one-line build is a path; a mapping (`build:` alone) spans the lines below it.
-  if (/^\s+build:\s*$/m.test(compose)) {
-    throw new Error('a build written over several lines: write it as `build: <path>`');
+  return withoutBuilds(compose).replaceAll(DEFAULT_TAG, tagWithDefault(version));
+}
+
+/**
+ * Drops every `build:` of a service. A one-line build is a path; a mapping (`build:` alone) goes with
+ * the lines under it that are indented further.
+ */
+function withoutBuilds(compose: string): string {
+  const kept: string[] = [];
+  /** The indentation of the build mapping being dropped, or null outside one. */
+  let dropping: number | null = null;
+  for (const line of compose.split('\n')) {
+    const indent = line.length - line.trimStart().length;
+    if (dropping !== null && line.trim() !== '' && indent > dropping) continue;
+    dropping = null;
+    const build = /^(\s+)build:(.*)$/.exec(line);
+    if (build === null) {
+      kept.push(line);
+      continue;
+    }
+    if ((build[2] ?? '').trim() === '') dropping = build[1]?.length ?? 0;
   }
-  return compose.replace(/^\s+build: .*\n/gm, '').replaceAll(DEFAULT_TAG, tagWithDefault(version));
+  return kept.join('\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -9,11 +9,13 @@ RUN corepack enable pnpm
 WORKDIR /app
 
 FROM pnpm AS build
+# Names the web app's build, which open screens compare with the server's (see the runtime stage).
+ARG PB_COMMIT=
 COPY . .
 # --ignore-scripts: the root "prepare" script installs git hooks, and no dependency needs a build.
 RUN --mount=type=cache,id=plastic-barrel-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm-store
-RUN pnpm build:web && pnpm build:docs
+RUN PB_COMMIT=${PB_COMMIT} pnpm build:web && pnpm build:docs
 
 # Not `pnpm deploy`: it copies workspace packages into node_modules, where Node.js refuses to strip
 # types. The workspace layout stays, and pnpm's symlinks resolve outside node_modules.
@@ -48,8 +50,9 @@ RUN apt-get update \
  && rm -rf /tmp/pg /tmp/*.deb /var/lib/apt/lists/* \
  && pg_dump --version && pg_restore --version
 ENV NODE_ENV=production
-# The commit the image is built from, for the health view and the log export:
-# `docker build --build-arg PB_COMMIT=$(git rev-parse --short HEAD) .`
+# The commit the image is built from, for the health view and the log export, and the id of the web
+# app's build: `docker build --build-arg PB_COMMIT=$(git rev-parse --short HEAD) .`. Without it the
+# web build is named by the time it was made.
 ARG PB_COMMIT=
 ENV PB_COMMIT=${PB_COMMIT}
 WORKDIR /app

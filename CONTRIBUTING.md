@@ -42,7 +42,9 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    printers you add to it.
    `PB_FILES_ACCEL_PREFIX` (such as `/_files/`) lets a front nginx send stored files; leave it unset locally.
    `PB_COMMIT` names the commit the server was built from; the image build sets it from the build
-   argument of the same name, and the health view and the log export show it.
+   argument of the same name, and the health view and the log export show it. `pnpm build:web` takes it
+   as the id of the web build (`build-id.txt`), or the checked-out commit when it is unset; the event
+   stream announces that id so open copies of the app notice a new build.
    `PB_TRUSTED_PROXIES` lists the proxies (addresses, CIDR ranges or host names) whose `X-Forwarded-For`
    the server believes; leave it unset locally, where the client is the peer of the connection.
    `PB_ALLOW_PUBLIC_LIGHT_ADDRESSES` set to `true` lets WLED lights be driven at any address, not only in

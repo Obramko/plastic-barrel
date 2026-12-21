@@ -35,6 +35,10 @@ check, the plate to clear, the filament.
 A kiosk goes back to the **Overview** after a couple of minutes without a touch, and shows a screen
 saver after a few more. The first touch only wakes it; it presses nothing.
 
+After the manager is updated, a kiosk loads the new version by itself. A touch screen waits until
+nobody has touched it for half a minute and no question is open on it; a screen saver that was up stays
+up. A display board loads it at once. Nobody has to reload a kiosk by hand.
+
 ## What you can do on it
 
 Anyone at the kiosk can:

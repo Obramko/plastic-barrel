@@ -16,7 +16,12 @@ services:
   app:
     # The published image by default. Compose pulls it, and builds it from this folder only when the
     # registry has no such tag: a farm that builds its own image names its own PB_IMAGE and tag.
-    build: .
+    build:
+      context: .
+      # The commit a farm that builds its own image builds from, for the health view and the id of
+      # the web app's build. Unset, the build is named by the time it was made.
+      args:
+        PB_COMMIT: ${PB_COMMIT:-}
     image: ${PB_IMAGE:-ghcr.io/obramko/plastic-barrel}:${PB_IMAGE_TAG:-latest}
     init: true
     restart: unless-stopped

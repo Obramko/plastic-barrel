@@ -36,6 +36,7 @@ import type {
   VisitResponse,
 } from './api.ts';
 import { BLOCK_WARNINGS_KEY, BLOCKS_KEY, type BlockWarning } from './blocks.ts';
+import { type BuildWatch, buildWatch } from './build.ts';
 import { CAMERA_FEEDS_KEY } from './cameraFeeds.ts';
 import { HOLD_KEY } from './hold.ts';
 import {
@@ -94,6 +95,7 @@ export interface PrinterReadings {
 }
 
 export type EventMessage =
+  | { type: 'build'; id: string | null }
   | { type: 'printer'; printer: PrinterView }
   | { type: 'printer_readings'; printers: PrinterReadings[] }
   | { type: 'printer_removed'; printerId: string }
@@ -136,6 +138,7 @@ export type EventMessage =
   | { type: 'scheduler_mode'; state: SchedulerModeState };
 
 const TYPES = new Set<unknown>([
+  'build',
   'printer',
   'printer_readings',
   'printer_removed',
@@ -292,10 +295,13 @@ export interface UseEventsOptions {
   clock?: Clock;
   /** Where screens say what they show; the app's own by default. */
   registry?: WatchRegistry;
+  /** Where the build the server serves goes; the app's own by default. */
+  build?: BuildWatch;
 }
 
 /**
- * Follows `GET /api/events` and keeps the query cache live: printer messages update the
+ * Follows `GET /api/events` and keeps the query cache live: the build message tells `build` which
+ * build of the app the server serves, printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
  * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, visits
  * messages replace the forecast, queue_changed messages make `['queues']` stale, scheduler messages
@@ -328,6 +334,7 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
   const connect = options.connect ?? ((url: string) => new WebSocket(url));
   const clock = options.clock ?? systemClock;
   const registry = options.registry ?? watchRegistry;
+  const build = options.build ?? buildWatch;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the stream opens once per mount
   useEffect(() => {
@@ -426,7 +433,9 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
         ) {
           show({ status: 'live', lastMessageAt: now });
         }
-        if (message.type === 'printer_readings') {
+        if (message.type === 'build') {
+          build.setServer(typeof message.id === 'string' ? message.id : null);
+        } else if (message.type === 'printer_readings') {
           queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
             mergeReadings(list, message.printers),
           );

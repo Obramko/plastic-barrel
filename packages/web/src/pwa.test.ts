@@ -75,6 +75,8 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
 };
 
+const HTML = { headers: { 'content-type': 'text/html; charset=utf-8' } };
+
 /** What the server sends for a path: a file with its media type, or the app page for the rest. */
 function serverAnswer(pathname: string): Response {
   const extension = /\.[a-z]+$/.exec(pathname)?.[0] ?? '';
@@ -302,6 +304,24 @@ describe('the service worker', () => {
     expect(await worker.fetch('https://farm.cats/notifications', { mode: 'navigate' })).toBe(
       'fresh /printers/1',
     );
+  });
+
+  it('hands out the new build after a deploy, never the page it kept', async () => {
+    worker.answers.set('/', () => new Response('<script src="/assets/index-old.js">', HTML));
+    expect(await worker.fetch('https://farm.cats/', { mode: 'navigate' })).toContain('index-old');
+    // The deploy: the server now sends the page of the new build, whose assets have new names.
+    worker.answers.set('/', () => new Response('<script src="/assets/index-new.js">', HTML));
+    expect(await worker.fetch('https://farm.cats/', { mode: 'navigate' })).toContain('index-new');
+    worker.online = false;
+    expect(await worker.fetch('https://farm.cats/printers', { mode: 'navigate' })).toContain(
+      'index-new',
+    );
+  });
+
+  it('passes on that an asset of an old build is gone, so the page can reload', async () => {
+    worker.answers.set('/assets/FarmPage-old.js', () => new Response('', { status: 404 }));
+    expect(await worker.fetch('https://farm.cats/assets/FarmPage-old.js')).toBe('');
+    expect(worker.cached()).not.toContain('/assets/FarmPage-old.js');
   });
 
   it('keeps hashed assets once fetched and serves them from the cache', async () => {
