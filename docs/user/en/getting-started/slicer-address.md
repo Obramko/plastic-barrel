@@ -39,10 +39,14 @@ In OrcaSlicer, open the printer "Cat Tower 0.4" and add a physical printer:
 - **Hostname, IP or URL**: the address you copied
 - **API key**: the key you copied
 
-The manager finds a file's plate by the file name, without `.gcode` and without a version suffix such as
-` v3`. Slicers put the filament and the print time into the name by default (OrcaSlicer writes
-`{input_filename_base}_{filament_type[0]}_{print_time}.gcode`), so a re-slice of the same project would
-look like a new plate. Set the output file name to `{input_filename_base}.gcode` in the slicer's print
+The manager finds a file's plate by what the file prints: the plate of the same printer profile whose
+current version gives the same parts in the same counts. One feather clip and five feather clips are two
+plates, whatever the files are called. The file name, without `.gcode` and without a version suffix such as
+` v3`, helps in three cases: it picks one of several plates with the same parts, it keeps the plate when you
+renamed an object the manager does not know yet, and it is all there is to go by when the slicer does not
+name the objects in the file. Slicers put the filament and the print time into the name by default (OrcaSlicer writes
+`{input_filename_base}_{filament_type[0]}_{print_time}.gcode`), so a re-slice of the same project comes
+under another name. Set the output file name to `{input_filename_base}.gcode` in the slicer's print
 settings, and name the project after the plate.
 
 **Test** should answer that the connection works. With host type "Moonraker" the slicer asks
@@ -59,8 +63,8 @@ printer, does not work with it: the address stands for a printer profile, not fo
 
 - It is a re-slice of a plate you have, with the same object names, slots, filament profiles and feeds as
   the current version (see [Versions of a plate](first-print.md#versions-of-a-plate)). It waits under **Files that need attention** with that plate proposed, and one click
-  makes the next version. With the farm setting `plateAutoVersion` on, it becomes the next version by itself,
-  with the object map and the colour map copied, and the people who link files get a notification such as
+  makes the next version. With the farm setting `plateAutoVersion` on, and the file name or a link
+  remembered by the plugin naming the same plate, it becomes the next version by itself, with the object map and the colour map copied, and the people who link files get a notification such as
   "Wand handles x4: version 3 from OrcaSlicer, maps copied".
 - It is byte for byte the newest version's file. Nothing changes.
 - Anything else waits under **Files that need attention** on the Plates screen, with its reasons: a new

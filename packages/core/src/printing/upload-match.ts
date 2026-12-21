@@ -178,28 +178,6 @@ export function matchProfile(
 }
 
 /**
- * The active plate of the profile with this name, trimmed and in any case, or else the one whose
- * newest version came from a file of this name (`lastFiles`, by plate id). Null without one, and
- * when two fit: a guess would make a version of the wrong plate.
- */
-export function matchPlate(
-  baseName: string,
-  plates: Array<{ id: string; name: string; printerProfileId: string; archived: boolean }>,
-  profileId: string | null,
-  lastFiles: ReadonlyMap<string, string> = new Map(),
-): string | null {
-  if (profileId === null) return null;
-  const active = plates.filter((plate) => !plate.archived && plate.printerProfileId === profileId);
-  const named = active.filter((plate) => same(plate.name, baseName));
-  if (named.length > 0) return named.length === 1 ? (named[0]?.id ?? null) : null;
-  const fromFile = active.filter((plate) => {
-    const file = lastFiles.get(plate.id);
-    return file !== undefined && same(plateBaseName(file), baseName);
-  });
-  return fromFile.length === 1 ? (fromFile[0]?.id ?? null) : null;
-}
-
-/**
  * An object's name as a part would be called: without a file extension, PrusaSlicer's
  * `_id_0_copy_0`, a trailing number (`handle_1`, `handle-2`, `handle 3`) and underscores.
  */
@@ -212,35 +190,134 @@ export function objectBaseName(object: string): string {
     .trim();
 }
 
+/** An object of a plate's version and the part a person confirmed it as; null is "not a part". */
+export interface ConfirmedObject {
+  name: string;
+  partId: string | null;
+}
+
+/** The instance a slicer adds to an object's name, which is no part of the name itself. */
+const INSTANCE = /_id_\d+_copy_\d+$/i;
+
+/** An object's own name, for comparing: without extension and instance, a number at its end kept. */
+function objectKey(object: string): string {
+  return object
+    .replace(/\.(stl|3mf|obj|step|stp)/gi, '')
+    .replace(INSTANCE, '')
+    .replace(/_/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 /**
- * Whether two lists name the same objects by their base names, in any order and in any case: a
- * slicer's project calls an object `handle.stl` where its gcode says `handle_1`.
+ * The name a numbered copy shares with its siblings, or null when the number belongs to the name: a
+ * slicer that numbers instances apart (`clip-8_id_0_copy_0`) wrote the 8 for a clip of its own.
  */
-export function sameObjectBases(a: readonly string[], b: readonly string[]): boolean {
-  const bases = (names: readonly string[]) =>
-    names.map((name) => objectBaseName(name).toLowerCase()).sort();
-  const mine = bases(a);
-  const theirs = bases(b);
-  return mine.length === theirs.length && mine.every((name, i) => name === theirs[i]);
+function copyKey(object: string): string | null {
+  return INSTANCE.test(object) ? null : objectBaseName(object).toLowerCase();
+}
+
+/** An object named only by a number: a copy of the object above it, whose name says nothing. */
+const isBareNumber = (key: string) => /^\d*$/.test(key);
+
+/**
+ * Which part each object name was confirmed as; null is "not a part". A name that was confirmed as
+ * different parts is left out, since a guess would count the wrong one.
+ */
+export interface KnownObjects {
+  names: ReadonlyMap<string, string | null>;
+  /** By the name without a copy number, from objects whose number can only be a copy's. */
+  copies: ReadonlyMap<string, string | null>;
+}
+
+const NOTHING_KNOWN: KnownObjects = { names: new Map(), copies: new Map() };
+
+/**
+ * What the farm knows of object names from the versions its plates have now, one list of objects per
+ * version, so a version that corrected an earlier one is what counts. `parts` are the active parts:
+ * an object of an archived one is unknown. An object that is a part on one plate and "not a part" on
+ * another, such as a trial print's, is the part.
+ */
+export function knownObjects(
+  versions: Iterable<readonly ConfirmedObject[]>,
+  parts: ReadonlyArray<{ id: string }>,
+): KnownObjects {
+  const active = new Set(parts.map((part) => part.id));
+  return learnObjects(versions, (partId) => active.has(partId));
+}
+
+function learnObjects(
+  versions: Iterable<readonly ConfirmedObject[]>,
+  usable: (partId: string) => boolean,
+): KnownObjects {
+  type Seen = Map<string, Set<string | null>>;
+  const names: Seen = new Map();
+  const copies: Seen = new Map();
+  const learn = (into: Seen, key: string | null, partId: string | null) => {
+    if (key === null || isBareNumber(key)) return;
+    into.set(key, (into.get(key) ?? new Set()).add(partId));
+  };
+  for (const objects of versions) {
+    for (const { name, partId } of objects) {
+      if (partId !== null && !usable(partId)) continue;
+      const copy = copyKey(name);
+      learn(copies, copy, partId);
+      // `object_1` may be a handle on one plate and a clip on the next: only its siblings can tell.
+      if (copy === null || copy === objectKey(name)) learn(names, objectKey(name), partId);
+    }
+  }
+  // The same name was a part somewhere; one numbered copy of several that is none says nothing.
+  for (const seen of names.values()) if (seen.size > 1) seen.delete(null);
+  const agreed = (from: Seen) =>
+    new Map(
+      [...from].flatMap(
+        ([key, seen]): Array<[string, string | null]> =>
+          seen.size > 1 ? [] : [[key, [...seen][0] ?? null]],
+      ),
+    );
+  return { names: agreed(names), copies: agreed(copies) };
+}
+
+/** The part an object is known as, null for "not a part"; undefined when nothing is known. */
+function lookUp(object: string, known: KnownObjects): string | null | undefined {
+  const own = known.names.get(objectKey(object));
+  if (own !== undefined) return own;
+  const copy = copyKey(object);
+  return copy === null ? undefined : known.copies.get(copy);
 }
 
 /** Objects that print no part: a purge or wipe tower, a prime line. */
 const NOT_A_PART = /\b(purge|wipe|prime)\b/i;
 
+/** Whether an object is the slicer's own, such as a purge tower, or has no name to go by. */
+function isSlicersOwn(object: string): boolean {
+  const base = objectBaseName(object);
+  return NOT_A_PART.test(base) || base === '';
+}
+
 /**
  * The part each object prints (M2b spec 2.4): the previous version's part for the same object
- * name first, then the part named like the object without its number, else nothing with the name
- * a new part would get. A purge or wipe tower is no part. An object named only by a number is a
- * copy of the object above it, as a slicer numbers them after the first.
+ * name first, then the part the object was confirmed as on any plate (`known`), then the part named
+ * like the object without its number, else nothing with the name a new part would get. A purge or
+ * wipe tower is no part. An object named only by a number is a copy of the object above it, as a
+ * slicer numbers them after the first.
  */
 export function proposeObjectMap(
   objects: string[],
   parts: Array<{ id: string; name: string }>,
-  previous: Array<{ name: string; partId: string | null }> | null,
+  previous: readonly ConfirmedObject[] | null,
+  known: KnownObjects = NOTHING_KNOWN,
 ): UploadProposal['objectMap'] {
+  // The plate's own names, whatever the farm knows of them, in the slicer's other spellings too.
+  const own = previous === null ? NOTHING_KNOWN : learnObjects([previous], () => true);
   const proposed: UploadProposal['objectMap'] = [];
   for (const object of objects) {
-    proposed.push(proposeObject(object, parts, previous, proposed.at(-1)));
+    const before = previous?.find((entry) => entry.name === object);
+    proposed.push(
+      before === undefined
+        ? proposeObject(object, parts, [own, known], proposed.at(-1))
+        : { object, partId: before.partId, newPartName: null },
+    );
   }
   return proposed;
 }
@@ -248,19 +325,148 @@ export function proposeObjectMap(
 function proposeObject(
   object: string,
   parts: Array<{ id: string; name: string }>,
-  previous: Array<{ name: string; partId: string | null }> | null,
+  sources: KnownObjects[],
   above: UploadProposal['objectMap'][number] | undefined,
 ): UploadProposal['objectMap'][number] {
-  const before = previous?.find((entry) => entry.name === object);
-  if (before !== undefined) return { object, partId: before.partId, newPartName: null };
   const base = objectBaseName(object);
-  if (/^\d+$/.test(base) && above !== undefined && (above.partId ?? above.newPartName) !== null) {
+  if (/^\d+$/.test(base) && above !== undefined && !isSlicersOwn(above.object)) {
     return { ...above, object };
+  }
+  for (const known of sources) {
+    const partId = lookUp(object, known);
+    if (partId !== undefined) return { object, partId, newPartName: null };
   }
   const part = parts.find((candidate) => same(candidate.name, base));
   if (part !== undefined) return { object, partId: part.id, newPartName: null };
-  if (NOT_A_PART.test(base) || base === '') return { object, partId: null, newPartName: null };
+  if (isSlicersOwn(object)) return { object, partId: null, newPartName: null };
   return { object, partId: null, newPartName: base.charAt(0).toUpperCase() + base.slice(1) };
+}
+
+/** An active plate of the file's profile, as matching compares a file with it. */
+export interface PlateCandidate {
+  id: string;
+  name: string;
+  /** The name of the file its newest version came from; null without one. */
+  lastFile: string | null;
+  /** The objects of its current version; empty when that version's file had none. */
+  objects: readonly ConfirmedObject[];
+  /** How many of each part that version gives. */
+  yields: Readonly<Record<string, number>>;
+}
+
+/** What a print consists of, one entry per piece, so two prints of the same pieces compare equal. */
+type Pieces = string[];
+
+const partPiece = (partId: string) => `part:${partId}`;
+const otherPiece = (object: string) => `other:${objectBaseName(object).toLowerCase()}`;
+/** A piece the farm knows nothing about; equal to no piece of a plate. */
+const UNKNOWN = 'unknown';
+
+function piecesOf(plate: PlateCandidate): Pieces {
+  if (plate.objects.length === 0) {
+    return Object.entries(plate.yields).flatMap(([partId, count]) =>
+      Array<string>(count).fill(partPiece(partId)),
+    );
+  }
+  return plate.objects
+    .filter(({ name }) => !isSlicersOwn(name))
+    .map(({ name, partId }) => (partId === null ? otherPiece(name) : partPiece(partId)));
+}
+
+/** The file's pieces as they would be on this plate: its own names first, then the farm's. */
+function piecesOn(
+  objects: string[],
+  plate: PlateCandidate,
+  parts: Array<{ id: string; name: string }>,
+  known: KnownObjects,
+): Pieces {
+  return proposeObjectMap(objects, parts, plate.objects, known)
+    .filter(({ object }) => !isSlicersOwn(object))
+    .map(({ object, partId, newPartName }) => {
+      if (partId !== null) return partPiece(partId);
+      return newPartName === null ? otherPiece(object) : UNKNOWN;
+    });
+}
+
+/** The pieces of `a` that `b` has none left for. */
+function without(a: Pieces, b: Pieces): Pieces {
+  const left = [...b];
+  return a.filter((piece) => {
+    const at = left.indexOf(piece);
+    if (at === -1) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}
+
+/**
+ * The plate a file is a re-slice of, among the active plates of its profile, or null for a new one:
+ * the plate whose current version gives the same parts in the same counts. One lid and five lids are
+ * two plates. The file's name, as the plate's or as that of the file its newest version came from,
+ * tells apart plates with the same parts. It also finds a plate that has the same number of pieces
+ * when some are the plate's and the farm knows nothing about the rest, such as a renamed object; it
+ * never finds one by itself, since many projects arrive under one name such as `print`. Only a file
+ * without objects goes by its name alone. Null also when several plates fit: a guess would make a
+ * version of the wrong plate. `named` says whether the file's name points at the plate too.
+ */
+export function matchPlate(
+  file: { baseName: string; objects: string[] },
+  plates: PlateCandidate[],
+  parts: Array<{ id: string; name: string }>,
+  known: KnownObjects,
+): { plateId: string; named: boolean } | null {
+  const byName = plates.filter((plate) => same(plate.name, file.baseName));
+  const byFile = plates.filter(
+    ({ lastFile }) => lastFile !== null && same(plateBaseName(lastFile), file.baseName),
+  );
+  const named = byName.length > 0 ? byName : byFile;
+  const only = (fitting: PlateCandidate[]) => {
+    const [plate] = fitting;
+    if (plate === undefined || fitting.length > 1) return null;
+    return { plateId: plate.id, named: named.includes(plate) };
+  };
+  if (file.objects.every(isSlicersOwn)) return only(named);
+
+  const compared = plates.map((plate) => {
+    const theirs = piecesOf(plate);
+    const mine = piecesOn(file.objects, plate, parts, known);
+    return { plate, theirs, mine, rest: without(mine, theirs) };
+  });
+  const equal = compared
+    .filter(({ mine, theirs, rest }) => mine.length === theirs.length && rest.length === 0)
+    .map(({ plate }) => plate);
+  if (equal.length === 1) return only(equal);
+  if (equal.length > 1) return only(equal.filter((plate) => named.includes(plate)));
+  return only(
+    compared
+      .filter(({ plate, mine, theirs, rest }) => {
+        if (!named.includes(plate)) return false;
+        // Nothing to compare with, such as a plate whose versions were deleted.
+        if (theirs.length === 0) return true;
+        if (mine.length !== theirs.length || rest.some((piece) => piece !== UNKNOWN)) return false;
+        // A version without objects has no names the file's could differ from.
+        return rest.length < mine.length || plate.objects.length === 0;
+      })
+      .map(({ plate }) => plate),
+  );
+}
+
+/**
+ * Whether a file still belongs to the plate its slicer plate was linked to by a person. The link
+ * stands unless the farm knows the file's objects as parts and the plate has none of its objects: a
+ * project name such as `print` is many projects', and the link of one is found by the next.
+ */
+export function linkFits(
+  objects: string[],
+  plate: PlateCandidate,
+  parts: Array<{ id: string; name: string }>,
+  known: KnownObjects,
+): boolean {
+  const mine = piecesOn(objects, plate, parts, known);
+  const theirs = new Set(piecesOf(plate));
+  return (
+    !mine.some((piece) => piece.startsWith('part:')) || mine.some((piece) => theirs.has(piece))
+  );
 }
 
 function sameObjects(analysis: Pick<GcodeAnalysis, 'objects'>, newest: NewestVersion): boolean {

@@ -3,22 +3,22 @@ import { createGunzip } from 'node:zlib';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
-  currentVersion,
   effectiveSettings,
   type FarmRuntime,
   LANGUAGES,
   type Language,
+  linkFits,
   matchPlate,
   type PowerBudget,
   plateBaseName,
   type SpoolmanDirectory,
-  sameObjectBases,
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
   FileStorageError,
   type FileStore,
   GCODE_KIND,
+  type PartRepository,
   type PlateFileRepository,
   type PlateRepository,
   type PlateUploadRepository,
@@ -33,6 +33,7 @@ import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import { sendFileError } from '../files.ts';
 import type { OneOffStarts } from '../one-off-start.ts';
+import { readPlateMatching } from '../plate-matching.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type AttachResult, ProjectRefusedError, type ProjectService } from '../projects.ts';
 import { ErrorBody } from '../schemas.ts';
@@ -316,7 +317,8 @@ export function slicerFarmRoutes(
     models: Pick<PrinterModelRepository, 'getProfile' | 'listProfiles'>;
     settings: SettingsRepository;
     plates: Pick<PlateRepository, 'list' | 'get' | 'version'>;
-    plateFiles: Pick<PlateFileRepository, 'objects'>;
+    parts: Pick<PartRepository, 'list'>;
+    plateFiles: Pick<PlateFileRepository, 'objectsOf'>;
     uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
     projects: ProjectService;
     slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'findOneOff' | 'putOneOff'>;
@@ -550,30 +552,28 @@ export function slicerFarmRoutes(
       const { endpoint, owner } = addressOf(request);
       const { projectName, plateKey, fileName, objects, filamentG, language } = request.body;
       const profileId = endpoint.printerProfileId;
-      const plates = (await deps.plates.list())
+      const matching = await readPlateMatching(deps);
+      const { parts, known } = matching;
+      const plates = matching.plates
         .filter((plate) => !plate.archived && plate.printerProfileId === profileId)
         .sort((a, b) => a.name.localeCompare(b.name));
       const nameOf = (id: string) => plates.find((plate) => plate.id === id)?.name;
       const key = { printerProfileId: profileId, projectName, plateKey };
       const link = await deps.slicerLinks.find(key);
       const oneOff = link === null ? await deps.slicerLinks.findOneOff(key) : null;
-      const linkedName = link === null ? undefined : nameOf(link.plateId);
-      let proposedId = matchPlate(
-        plateBaseName(fileName),
-        plates,
-        profileId,
-        await deps.uploads.lastFileNames(),
-      );
-      if (proposedId === null && objects.length > 0) {
-        const fitting: string[] = [];
-        for (const plate of plates) {
-          const compared = currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
-          if (compared === undefined) continue;
-          const names = (await deps.plateFiles.objects(compared.id)).map((object) => object.name);
-          if (sameObjectBases(objects, names)) fitting.push(plate.id);
-        }
-        proposedId = fitting.length === 1 ? (fitting[0] ?? null) : null;
-      }
+      const linkedPlate = plates.find((plate) => plate.id === link?.plateId);
+      const linkedName =
+        linkedPlate !== undefined &&
+        linkFits(objects, matching.candidate(linkedPlate), parts, known)
+          ? linkedPlate.name
+          : undefined;
+      const proposedId =
+        matchPlate(
+          { baseName: plateBaseName(fileName), objects },
+          matching.candidates(profileId),
+          parts,
+          known,
+        )?.plateId ?? null;
       const proposedName = proposedId === null ? undefined : nameOf(proposedId);
       return {
         linked:

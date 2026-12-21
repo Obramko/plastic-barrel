@@ -6,12 +6,12 @@ import {
   type Clock,
   callSafely,
   createGcodeReader,
-  currentVersion,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
   formatThumbnailList,
   type GcodeAnalysis,
+  linkFits,
   matchPlate,
   matchProfile,
   type NewestVersion,
@@ -57,6 +57,7 @@ import {
   UploadNotFoundError,
   UploadStateError,
 } from '@plastic-barrel/db';
+import { readPlateMatching } from './plate-matching.ts';
 
 /** What a person confirms an upload into (M2b spec 2.4). */
 export interface ConfirmInput {
@@ -266,7 +267,7 @@ export class UploadService {
 
   /** Reads a stored file and answers what became of it. */
   async receive(file: StoredFile, meta: ReceiveMeta): Promise<ReceiveResult> {
-    const { uploads, plateFiles, plates, parts, slicerLinks } = this.#deps;
+    const { uploads, plateFiles, slicerLinks } = this.#deps;
     const slicer = meta.slicerPlate;
     const linkKey: SlicerPlateKey | null =
       slicer === undefined || meta.endpoint === null
@@ -315,18 +316,24 @@ export class UploadService {
     const own = mismatch === null ? null : matchProfile(analysis, candidates, null).profileId;
     if (own !== null && own !== profileId) await this.#createFilamentProfiles(analysis, own);
 
-    const all = await plates.list();
+    const matching = await readPlateMatching(this.#deps);
+    const { plates: all, parts } = matching;
     const baseName = plateBaseName(meta.name);
-    const linked = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
-    const linkedPlate = all.find(
-      (p) => p.id === linked?.plateId && !p.archived && p.printerProfileId === profileId,
+    const objects = analysis.objects.map((object) => object.name);
+    const link = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
+    const linked = all.find(
+      (p) =>
+        p.id === link?.plateId &&
+        !p.archived &&
+        p.printerProfileId === profileId &&
+        linkFits(objects, matching.candidate(p), parts, matching.known),
     );
-    const plateId =
-      target !== null
-        ? 'plate' in target
-          ? target.plate.id
-          : null
-        : (linkedPlate?.id ?? matchPlate(baseName, all, profileId, await uploads.lastFileNames()));
+    const matchedPlate =
+      target === null && linked === undefined && profileId !== null
+        ? matchPlate({ baseName, objects }, matching.candidates(profileId), parts, matching.known)
+        : null;
+    const targetPlate = target !== null && 'plate' in target ? target.plate.id : null;
+    const plateId = targetPlate ?? linked?.id ?? matchedPlate?.plateId ?? null;
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
     const newPlateName = target !== null && 'newPlateName' in target ? target.newPlateName : null;
     const waiting = await uploads.findWaitingBySha(file.sha256);
@@ -337,20 +344,13 @@ export class UploadService {
     }
 
     // A re-slice is compared with the current version, else the newest (plate current version 4.4).
-    const newestVersion =
-      plate === null
-        ? null
-        : (currentVersion(plate, plate.versions) ?? plate.versions.at(-1) ?? null);
+    const newestVersion = plate === null ? null : matching.compared(plate);
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
     const proposal = {
       profileId,
       plateId,
       newPlateName: newPlateName ?? baseName,
-      objectMap: proposeObjectMap(
-        analysis.objects.map((object) => object.name),
-        await parts.list({ archived: false }),
-        previous,
-      ),
+      objectMap: proposeObjectMap(objects, parts, previous, matching.known),
       mismatch,
     };
     const newest =
@@ -389,10 +389,14 @@ export class UploadService {
     if (oneOff) return { kind: 'one_off', upload: await this.makeOneOff(upload.id, meta.by) };
 
     // A person who picked the target decided in the plugin's window; the farm's switch is for the rest.
+    // The same parts alone do not make a version without a person: the link or the file's name must
+    // point at the plate too, since another object may carry a name as general as "Model".
     const settings = effectiveSettings(await this.#deps.settings.farm(), {});
     const autoVersion =
       target === null
-        ? meta.source === 'slicer' && settings.plateAutoVersion === 'on'
+        ? meta.source === 'slicer' &&
+          settings.plateAutoVersion === 'on' &&
+          matchedPlate?.named !== false
         : slicer?.autoVersion === true;
     // A service plate maps nothing to parts, so the window's choice is enough (plain printing 9.2).
     const service = newPlateName !== null && slicer?.service === true;
@@ -720,9 +724,9 @@ export class UploadService {
 
   /**
    * Makes a new plate and its version 1 from a send that named it (OrcaSlicer plugin design, "A new
-   * plate from the slicer"): only when every object finds exactly one part by the rules of **Link
-   * the file**, every slot finds exactly one filament profile of the profile by name, and no active
-   * plate of the profile has the name. The plate gets no tags and no product is made. Null otherwise,
+   * plate from the slicer"): only when every object is named like exactly one part and was not
+   * confirmed as another, every slot finds exactly one filament profile of the profile by name, and
+   * no active plate of the profile has the name. The plate gets no tags and no product is made. Null otherwise,
    * and the upload waits.
    */
   async #newPlate(
@@ -748,7 +752,10 @@ export class UploadService {
       const partName = nameOf.get(entry.partId) ?? '';
       return parts.filter((part) => same(part.name, partName)).length === 1;
     });
-    if (!resolves || objectMap.every((entry) => entry.partId === null)) return null;
+    const agrees = objectMap.every(
+      (entry, i) => entry.partId === (upload.proposal.objectMap[i]?.partId ?? null),
+    );
+    if (!resolves || !agrees || objectMap.every((entry) => entry.partId === null)) return null;
     // The base name of an object named by a number is the number; it copies the part above it.
     if (objectMap.some((entry) => entry.partId === null && objectBaseName(entry.object) === '')) {
       return null;
