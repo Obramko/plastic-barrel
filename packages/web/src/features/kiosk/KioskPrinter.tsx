@@ -132,19 +132,20 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
       <LastKnown>
         {/* By the room of the kiosk's main area (its container, in rem at the kiosk's size): one
             column like a phone; from the desk width, the camera alone on the left, narrower, staying
-            in sight while the right column scrolls, with the heaters on top of the right column;
-            from the wide width, the camera and the heaters on the left as drawn (kiosk design 8). */}
+            in sight while the right column scrolls, the heaters after what waits at the printer and
+            before the events; from the wide width, the camera and the heaters on the left as drawn
+            (kiosk design 8). */}
         <div className="grid items-start gap-6 @desk:grid-cols-[22rem_minmax(0,1fr)] @wide:grid-cols-[27.5rem_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-6 @desk:@max-wide:contents">
-            <div className="min-w-0 @desk:@max-wide:sticky @desk:@max-wide:top-4 @desk:@max-wide:col-start-1 @desk:@max-wide:row-span-2 @desk:@max-wide:row-start-1">
+          <div className="flex min-w-0 flex-col gap-6 @wide:row-span-2 @desk:@max-wide:contents">
+            <div className="min-w-0 @desk:@max-wide:sticky @desk:@max-wide:top-4 @desk:@max-wide:col-start-1 @desk:@max-wide:row-span-3 @desk:@max-wide:row-start-1">
               <Cameras printer={printer} />
             </div>
-            <div className="min-w-0 @desk:@max-wide:col-start-2 @desk:@max-wide:row-start-1">
+            <div className="min-w-0 @desk:@max-wide:col-start-2 @desk:@max-wide:row-start-2">
               <HeatersPanel printer={printer} />
             </div>
           </div>
           <section
-            className="flex min-w-0 flex-col gap-6 @desk:@max-wide:col-start-2 @desk:@max-wide:row-start-2"
+            className="flex min-w-0 flex-col gap-6 @desk:col-start-2 @desk:@max-wide:row-start-1"
             aria-label={t`At the printer`}
           >
             <NeedsCheckPanel printer={printer} canOperate={canOperate} />
@@ -152,8 +153,10 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
             <StrayHeatPanel printer={printer} />
             <PrintPanel printer={printer} now={now} />
             {canOperate && <SpoolCard printer={printer} canOperate={canOperate} />}
-            <RecentEvents printerId={printer.id} now={now} />
           </section>
+          <div className="min-w-0 @desk:col-start-2 @desk:@max-wide:row-start-3">
+            <RecentEvents printerId={printer.id} now={now} />
+          </div>
         </div>
       </LastKnown>
     </div>
