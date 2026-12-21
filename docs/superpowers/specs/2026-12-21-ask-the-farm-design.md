@@ -142,6 +142,8 @@ place. **[default]**
 
 - The facts of the subject always go into the second request, before those of the chosen topics, at most
   12 000 characters. The first request gets one line that says what the subject is.
+- Collecting facts has 10 of the question's 60 seconds. What is not read by then is a block that says it could
+  not be read, so a question about an offline printer still gets an answer.
 - Someone who may not see the subject gets "not found".
 - A conversation belongs to its subject: a question about Luna does not continue one about Tiger.
 - Until that work lands, a subject brings the printer's own lines of the `printers` and `history` topics.
@@ -150,7 +152,7 @@ place. **[default]**
 
 "Why are there gaps" needs knowledge of printing that is in no block. The second request may therefore
 return `advice` next to `answer`: what the model knows about 3D printing in general, at most 700
-characters. The check of numbers does not apply to it, since a temperature to try is in no block. It is
+characters of plain text. What the blocks say belongs in `answer`, what to go and check in `advice`. The check of numbers does not apply to it, since a temperature to try is in no block. It is
 always shown apart, under words of ours: "General advice from the AI, not from your farm's data". An answer
 may hold either or both. The first request sorts such a question as `printing`, a kind of its own, so
 poems stay `off_topic`.
@@ -187,6 +189,10 @@ Not sent: customers, email addresses, passwords and keys, comments of spools, ca
 
 **Documentation questions**, "each time someone asks how to use the manager": the question, and pages of
 this documentation. Not sent: anything about the farm beyond what the person wrote in the question.
+
+The work that adds a printer's log to the facts also adds what it sends to the first dialog, in the same pull
+request. A farm that turned farm questions on before that has not read those words, so the log is not sent
+there until someone agrees to it. **[default]**
 
 An order's name is sent as people wrote it, so the first dialog adds: "Names of orders are sent as you
 wrote them."

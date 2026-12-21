@@ -18,7 +18,7 @@ code in `core/src/questions/`; the server, the bot and the app are thin around i
 ## Global constraints
 
 - `TextModel` stays as it is; both requests use `complete(prompt, { json: true, signal })`.
-- 60 s (`AI_LIMIT_MS`) for both requests together; no retry.
+- 60 s (`AI_LIMIT_MS`) for both requests together; no retry. Collecting facts takes at most 10 s of it.
 - A question is 1 to 1000 characters; an answer at most 700; at most 2 pages; at most 3 topics.
 - A topic is at most 12 000 characters, the sections of one question at most 12 000 together, 6 sections.
 - Limits: `questionsPerPersonHour` 20 (1 to 1000), `questionsPerFarmDay` 200 (1 to 10 000).
@@ -261,6 +261,8 @@ chat route finds the person with `linkedChatUser` and cuts to the group's link w
     404 `link_not_found` for someone without a private chat; a kiosk is refused;
   - a subject: its blocks are in the second request and its summary in the first; 404 for a printer the
     person may not see, with no request sent; two subjects keep separate conversations;
+  - a subject collector that never answers: its `signal` aborts after 10 s, and the second request still goes
+    out with a block that says the facts could not be read;
   - `advice` comes with a subject; a `printing` question without one follows the owner's answer in the spec;
   - nothing of a question or an answer is in the server's log.
 - [ ] Commit `feat(api): answer questions about the farm and its documentation`.
