@@ -213,9 +213,13 @@ describe('AI connection settings', () => {
 describe('the AI signal of colour suggestions', () => {
   it('asks nothing while the use has no connection', async () => {
     const uses = await send('GET', '/api/settings/ai-uses', admin);
-    expect(uses.json()).toEqual([
-      { use: 'colour_suggestions', needs: ['text'], connectionId: null },
-    ]);
+    expect(uses.json()).toContainEqual({
+      use: 'colour_suggestions',
+      needs: ['text'],
+      connectionId: null,
+      extras: [],
+      sends: [],
+    });
     const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
     expect(reply.json().ai).toEqual({
       state: 'not_used',

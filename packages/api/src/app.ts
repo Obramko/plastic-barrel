@@ -157,7 +157,7 @@ import {
 import { Reconciler } from './reconciler.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
-import { aiConnectionRoutes, colourAi, servingColourAi } from './routes/ai-connections.ts';
+import { aiConnectionRoutes, colourAi, partAi, servingAi } from './routes/ai-connections.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -193,6 +193,7 @@ import { lightRoutes } from './routes/lights.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
+import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
 import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
@@ -1165,7 +1166,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   uploadSessionRoutes(app, { uploadSessions });
   backupRoutes(app, { backups: deps.backups, uploadSessions });
-  uploadRoutes(app, { ...deps, uploadService, uploadSessions });
+  uploadRoutes(app, {
+    ...deps,
+    uploadService,
+    uploadSessions,
+    servingPartAi: servingAi(deps.aiConnections, 'part_suggestions'),
+  });
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
@@ -1239,8 +1245,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     colours: deps.colours,
     spoolman,
     askAi: colourAi(ai),
-    servingAi: servingColourAi(ai),
+    servingAi: servingAi(deps.aiConnections, 'colour_suggestions'),
   });
+  partSuggestionRoutes(app, { ...deps, askAi: partAi(ai) });
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,

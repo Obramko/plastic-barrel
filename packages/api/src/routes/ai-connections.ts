@@ -2,10 +2,13 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { AI_PRESETS, checkConnection, listModels, textModelFor } from '@plastic-barrel/adapter-ai';
 import {
   AI_USES,
+  type AiUseId,
   askForColours,
+  askForParts,
   type Clock,
   isAiUseId,
   TextModelError,
+  useExtras,
 } from '@plastic-barrel/core';
 import {
   type AiConnection,
@@ -18,6 +21,7 @@ import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { AskColourAi } from './colour-suggestions.ts';
+import type { AskPartAi } from './part-suggestions.ts';
 import { isRealDate } from './schedules.ts';
 
 const NotFound = fail('ai_connection_not_found', 'No such AI connection');
@@ -395,17 +399,29 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
               connectionId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
                 description: 'Null while the use is not used and nothing leaves the farm for it.',
               }),
+              extras: Type.Array(Type.String(), {
+                description:
+                  'What the use can send besides what it always needs, each only where the farm allows it: `file_name`, `product_names`, `confirmed_objects`.',
+              }),
+              sends: Type.Array(Type.String(), {
+                description: 'The extras the farm allowed; empty while the use is not used.',
+              }),
             }),
           ),
         },
       },
     },
     async () => {
-      const picked = await deps.connections.uses();
+      const [picked, sends] = await Promise.all([
+        deps.connections.uses(),
+        deps.connections.useSends(),
+      ]);
       return AI_USES.map((use) => ({
         use: use.id,
         needs: [...use.needs],
         connectionId: picked.get(use.id) ?? null,
+        extras: [...use.extras],
+        sends: sends.get(use.id) ?? [],
       }));
     },
   );
@@ -420,15 +436,27 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
         params: Type.Object({ use: Type.String() }),
         body: Type.Object({
           connectionId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
+          sends: Type.Optional(
+            Type.Array(Type.String({ maxLength: 100 }), {
+              maxItems: 100,
+              description:
+                'The extras of the use the farm allows it to send; left out, they stay as they were, and a use just picked sends only what it needs.',
+            }),
+          ),
         }),
-        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+        response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       const { use } = request.params;
       if (!isAiUseId(use)) return reply.code(404).send(fail('ai_use_not_found', 'No such AI use'));
+      const asked = request.body.sends;
+      const sends = asked === undefined ? undefined : useExtras(use, asked);
+      if (sends === null) {
+        return reply.code(400).send(fail('invalid_request', 'The use has no such extra to send'));
+      }
       try {
-        await deps.connections.setUse(use, request.body.connectionId);
+        await deps.connections.setUse(use, request.body.connectionId, sends);
         return reply.code(204).send(null);
       } catch (error) {
         if (!(error instanceof AiConnectionError)) throw error;
@@ -474,7 +502,29 @@ export function colourAi(deps: AiConnectionDeps): AskColourAi {
   };
 }
 
-/** The name of the connection that serves colour suggestions; null while the use is not used. */
-export function servingColourAi(deps: AiConnectionDeps): () => Promise<string | null> {
-  return async () => (await deps.connections.connectionFor('colour_suggestions'))?.name ?? null;
+/** Which part each unknown object of a file is, asked with only what the farm lets the use send. */
+export function partAi(deps: AiConnectionDeps): AskPartAi {
+  return async (question, signal) => {
+    const connection = await deps.connections.connectionFor('part_suggestions');
+    if (connection === null) return { state: 'not_used' };
+    try {
+      const hints = await askForParts(
+        textModelFor(connection.config, deps.fetchFn),
+        question,
+        connection.sends,
+        AbortSignal.any([signal, AbortSignal.timeout(deps.limitMs)]),
+      );
+      return { state: 'answered', connection: connection.name, hints };
+    } catch (error) {
+      return { state: 'failed', connection: connection.name, reason: failureOf(error).reason };
+    }
+  };
+}
+
+/** The name of the connection that serves a use; null while the use is not used. */
+export function servingAi(
+  connections: Pick<AiConnectionRepository, 'connectionFor'>,
+  use: AiUseId,
+): () => Promise<string | null> {
+  return async () => (await connections.connectionFor(use))?.name ?? null;
 }

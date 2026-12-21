@@ -12,6 +12,7 @@ import { CatalogRuleError, type ColourRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { goneAway } from '../gone-away.ts';
 import { DisplayName, ErrorBody } from '../schemas.ts';
 import { NamedColourSchema, namedOut } from './colours.ts';
 
@@ -159,12 +160,7 @@ export function colourSuggestionRoutes(
       if (request.body.ai && deps.askAi !== undefined) {
         const linked = new Set(colours.flatMap((colour) => colour.filamentIds));
         const unnamed = filaments.filter((filament) => !linked.has(filament.id));
-        // The person went away when the answer closes before it was sent.
-        const closed = new AbortController();
-        reply.raw.once('close', () => {
-          if (!reply.raw.writableFinished) closed.abort();
-        });
-        outcome = await deps.askAi(colours, unnamed, closed.signal);
+        outcome = await deps.askAi(colours, unnamed, goneAway(reply));
       }
       const result = suggestColours({
         colours,
