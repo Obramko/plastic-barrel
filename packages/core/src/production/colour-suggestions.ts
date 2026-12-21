@@ -203,12 +203,10 @@ export function suggestColours(input: {
       continue;
     }
     if (!pick.isNew) continue;
-    const group = newColours.get(key) ?? {
-      key,
-      name: pick.colour.trim(),
-      hex: pick.newHex,
-      filamentIds: [],
-    };
+    // A colour of several colours takes its combination from its filaments; one hex would only
+    // mislead (owner's decision, colour suggestions spec "Several colours").
+    const hex = combinationOf(filament) === 'single' ? pick.newHex : null;
+    const group = newColours.get(key) ?? { key, name: pick.colour.trim(), hex, filamentIds: [] };
     group.filamentIds.push(filament.id);
     newColours.set(key, group);
     aiSignals.set(filament.id, { source: 'ai', newColour: key });

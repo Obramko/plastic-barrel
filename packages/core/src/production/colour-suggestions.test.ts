@@ -228,6 +228,17 @@ describe('AI picks', () => {
     expect(rowOf(result, '3')?.signals).toContainEqual({ source: 'ai', newColour: 'olive' });
   });
 
+  it('give a new colour no hex when it is for a filament of several colours', () => {
+    const result = suggest(
+      [BLACK],
+      [TABBY],
+      [{ filamentId: 'tabby', colour: 'Tiger', newHex: '#c0392b', isNew: true }],
+    );
+    expect(result.newColours).toEqual([
+      { key: 'tiger', name: 'Tiger', hex: null, filamentIds: ['tabby'] },
+    ]);
+  });
+
   it('treat a new colour named like an existing one as that colour', () => {
     const result = suggest(
       [BLACK],

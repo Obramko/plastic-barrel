@@ -200,7 +200,8 @@ A filament of several colours is one more candidate. **[owner]** It may only joi
 filaments have the same combination (R21, `combinationOf` in core). So its candidates are those colours
 only. A word signal still needs the word in its name. A hex signal is given when a candidate exists,
 since the combination already matched colour by colour. When no named colour has its combination,
-only the AI can suggest something, and that is a new colour.
+only the AI can suggest something, and that is a new colour. Such a new colour gets no hex, whatever
+hex the AI gave: its combination comes from the filaments linked to it. **[owner]**
 
 ### What the AI is asked
 
