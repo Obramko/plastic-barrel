@@ -72,9 +72,16 @@ const SuggestionsBody = Type.Object({
     }),
     { description: 'Colours the AI proposed; nothing creates them until a person applies them.' },
   ),
-  withoutSuggestion: Type.Integer({
-    description: 'Filaments without a colour name and a suggestion.',
-  }),
+  withoutSuggestion: Type.Array(
+    Type.Object({
+      filamentId: Type.String(),
+      allowedColourIds: Type.Array(Type.String({ format: 'uuid' })),
+    }),
+    {
+      description:
+        'Filaments without a colour name that got no suggestion, with the named colours each may join, so a person can still pick one.',
+    },
+  ),
   ai: Type.Object({
     state: Type.Union([Type.Literal('not_used'), Type.Literal('answered'), Type.Literal('failed')]),
     connection: Type.Union([Type.String(), Type.Null()], {

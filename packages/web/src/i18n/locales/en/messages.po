@@ -171,6 +171,11 @@ msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.
 msgid "{0, plural, one {in # night} other {in # nights}}"
 msgstr "{0, plural, one {in # night} other {in # nights}}"
 
+#. placeholder {0}: bare.length
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+msgstr "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
 msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
@@ -2105,10 +2110,6 @@ msgstr "{width} × {depth} mm"
 #: src/app/models.ts
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
-
-#: src/features/production/ColourSuggestionsDialog.tsx
-msgid "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
-msgstr "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
 
 #: src/features/calendar/MonthView.tsx
 msgid "+{hidden} more"
@@ -14691,6 +14692,10 @@ msgstr "Photo"
 msgid "Photo of {name}"
 msgstr "Photo of {name}"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Pick a colour here, or leave them for the table."
+msgstr "Pick a colour here, or leave them for the table."
+
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Pick a PNG, JPEG or WebP picture."
@@ -18393,6 +18398,10 @@ msgstr "Style"
 #: src/features/production/FilamentsView.tsx
 msgid "Suggest colours"
 msgstr "Suggest colours"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested"
+msgstr "Suggested"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Suggested colours"

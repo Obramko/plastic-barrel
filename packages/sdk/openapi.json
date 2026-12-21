@@ -135883,8 +135883,27 @@
                       "description": "Colours the AI proposed; nothing creates them until a person applies them."
                     },
                     "withoutSuggestion": {
-                      "type": "integer",
-                      "description": "Filaments without a colour name and a suggestion."
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "filamentId",
+                          "allowedColourIds"
+                        ],
+                        "properties": {
+                          "filamentId": {
+                            "type": "string"
+                          },
+                          "allowedColourIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        }
+                      },
+                      "description": "Filaments without a colour name that got no suggestion, with the named colours each may join, so a person can still pick one."
                     },
                     "ai": {
                       "type": "object",

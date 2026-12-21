@@ -171,6 +171,11 @@ msgstr "{0, plural, one {Контрольне вимірювання прост�
 msgid "{0, plural, one {in # night} other {in # nights}}"
 msgstr "{0, plural, one {за # ніч} few {за # ночі} many {за # ночей} other {за # ночі}}"
 
+#. placeholder {0}: bare.length
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+msgstr "{0, plural, one {Немає пропозиції для # філаменту} few {Немає пропозиції для # філаментів} many {Немає пропозиції для # філаментів} other {Немає пропозиції для # філаменту}}"
+
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
 msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
@@ -2105,10 +2110,6 @@ msgstr "{width} × {depth} мм"
 #: src/app/models.ts
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} мм, фігурний"
-
-#: src/features/production/ColourSuggestionsDialog.tsx
-msgid "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
-msgstr "{withoutSuggestion, plural, one {Для # філаменту пропозиції немає, він лишається в таблиці.} few {Для # філаментів пропозиції немає, вони лишаються в таблиці.} many {Для # філаментів пропозиції немає, вони лишаються в таблиці.} other {Для # філаменту пропозиції немає, вони лишаються в таблиці.}}"
 
 #: src/features/calendar/MonthView.tsx
 msgid "+{hidden} more"
@@ -14691,6 +14692,10 @@ msgstr "Фото"
 msgid "Photo of {name}"
 msgstr "Фото {name}"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Pick a colour here, or leave them for the table."
+msgstr "Виберіть колір тут або залиште їх для таблиці."
+
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Виберіть зображення PNG, JPEG чи WebP."
@@ -18393,6 +18398,10 @@ msgstr "Вигляд"
 #: src/features/production/FilamentsView.tsx
 msgid "Suggest colours"
 msgstr "Запропонувати кольори"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested"
+msgstr "Запропоновані"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Suggested colours"

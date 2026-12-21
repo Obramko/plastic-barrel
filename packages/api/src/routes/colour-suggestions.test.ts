@@ -90,7 +90,8 @@ describe('colour suggestions', () => {
       false,
     );
     expect(body.newColours).toEqual([]);
-    expect(body.withoutSuggestion).toBe(2);
+    expect(body.withoutSuggestion).toHaveLength(2);
+    expect(body.withoutSuggestion[0].allowedColourIds).toContain(black);
   });
 
   it('are for people who link filaments', async () => {

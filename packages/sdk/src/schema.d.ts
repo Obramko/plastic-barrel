@@ -16543,8 +16543,11 @@ export interface paths {
                                 hex: string | null;
                                 filamentIds: string[];
                             }[];
-                            /** @description Filaments without a colour name and a suggestion. */
-                            withoutSuggestion: number;
+                            /** @description Filaments without a colour name that got no suggestion, with the named colours each may join, so a person can still pick one. */
+                            withoutSuggestion: {
+                                filamentId: string;
+                                allowedColourIds: string[];
+                            }[];
                             ai: {
                                 state: "not_used" | "answered" | "failed";
                                 /** @description The name of the AI connection that was asked. */

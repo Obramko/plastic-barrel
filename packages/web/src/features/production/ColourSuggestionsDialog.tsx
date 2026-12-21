@@ -1,6 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -40,6 +40,17 @@ function suggestedChoice(row: Row): string {
   return NONE;
 }
 
+/** The filaments without a suggestion, as rows a person may still pick a colour in. */
+function bareRows(answer: ColourSuggestions): Row[] {
+  return answer.withoutSuggestion.map((entry) => ({
+    filamentId: entry.filamentId,
+    suggestion: { colourId: null, newColour: null },
+    signals: [],
+    ticked: false,
+    allowedColourIds: entry.allowedColourIds,
+  }));
+}
+
 /**
  * The choices after a (new) answer: rows a person touched keep their choice, the others take the
  * farm's suggestion. Rows the answer lacks are dropped unless touched.
@@ -49,7 +60,7 @@ export function mergeChoices(
   answer: ColourSuggestions,
 ): Map<string, RowChoice> {
   const next = new Map<string, RowChoice>();
-  for (const row of answer.rows) {
+  for (const row of [...answer.rows, ...bareRows(answer)]) {
     const kept = previous.get(row.filamentId);
     next.set(
       row.filamentId,
@@ -284,9 +295,67 @@ export function ColourSuggestionsDialog({
   }
 
   const rows = (answer?.rows ?? []).filter((row) => choices.has(row.filamentId));
-  const withoutSuggestion = answer?.withoutSuggestion ?? 0;
+  const bare = (answer === null ? [] : bareRows(answer)).filter((row) =>
+    choices.has(row.filamentId),
+  );
   const count = selected.length;
-  const bare = colours.some((colour) => colour.otherNames.length === 0);
+  const bareId = useId();
+  const namesMissing = colours.some((colour) => colour.otherNames.length === 0);
+
+  function renderRow(row: Row) {
+    const filament = filamentOf(row.filamentId);
+    const state = choices.get(row.filamentId);
+    if (filament === undefined || state === undefined) return null;
+    const name = filament.name;
+    const isNew = state.choice.startsWith(NEW);
+    const note = disagreement(row, state.choice);
+    const failure = failures.get(row.filamentId);
+    return (
+      <li
+        key={row.filamentId}
+        className="flex flex-col gap-2 border-rule border-t py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4"
+      >
+        <Checkbox
+          isSelected={state.ticked}
+          isDisabled={state.choice === NONE || (isNew && !mayCreate)}
+          onChange={(ticked) => update(row.filamentId, { ticked })}
+          aria-label={t`Apply to ${name}`}
+          className="min-w-0 desk:w-80"
+        >
+          <SpoolLabel spool={labelOf(filament)} left={null} />
+        </Checkbox>
+        <div className="flex min-w-0 flex-col gap-1">
+          <Select
+            label={t`Colour for ${name}`}
+            labelHidden
+            options={optionsOf(row)}
+            value={state.choice}
+            onChange={(choice) => update(row.filamentId, { choice, ticked: choice !== NONE })}
+          />
+          {isNew && mayCreate && (
+            <TextField
+              label={t`Name of the new colour`}
+              value={newColourName(state.choice.slice(NEW.length))}
+              onChange={(value) =>
+                setNewNames((previous) =>
+                  new Map(previous).set(state.choice.slice(NEW.length), value),
+                )
+              }
+            />
+          )}
+        </div>
+        <span className="text-meta text-muted">
+          {row.signals.map(signalText).join(' · ')}
+          {note !== null && ` (${note})`}
+        </span>
+        {failure !== undefined && (
+          <span role="alert" className="text-err text-meta desk:basis-full">
+            {failure}
+          </span>
+        )}
+      </li>
+    );
+  }
 
   return (
     <Modal
@@ -327,82 +396,33 @@ export function ColourSuggestionsDialog({
           <Trans>Looking for colours…</Trans>
         </p>
       )}
-      {answer !== null && rows.length === 0 && failures.size === 0 && (
+      {answer !== null && rows.length === 0 && bare.length === 0 && failures.size === 0 && (
         <p className="m-0 text-muted">
           <Trans>No suggestions. Name the filaments in the table one by one.</Trans>
         </p>
       )}
       {rows.length > 0 && (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {rows.map((row) => {
-            const filament = filamentOf(row.filamentId);
-            const state = choices.get(row.filamentId);
-            if (filament === undefined || state === undefined) return null;
-            const name = filament.name;
-            const isNew = state.choice.startsWith(NEW);
-            const note = disagreement(row, state.choice);
-            const failure = failures.get(row.filamentId);
-            return (
-              <li
-                key={row.filamentId}
-                className="flex flex-col gap-2 border-rule border-t py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4"
-              >
-                <Checkbox
-                  isSelected={state.ticked}
-                  isDisabled={state.choice === NONE || (isNew && !mayCreate)}
-                  onChange={(ticked) => update(row.filamentId, { ticked })}
-                  aria-label={t`Apply to ${name}`}
-                  className="min-w-0 desk:w-80"
-                >
-                  <SpoolLabel spool={labelOf(filament)} left={null} />
-                </Checkbox>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <Select
-                    label={t`Colour for ${name}`}
-                    labelHidden
-                    options={optionsOf(row)}
-                    value={state.choice}
-                    onChange={(choice) =>
-                      update(row.filamentId, { choice, ticked: choice !== NONE })
-                    }
-                  />
-                  {isNew && mayCreate && (
-                    <TextField
-                      label={t`Name of the new colour`}
-                      value={newColourName(state.choice.slice(NEW.length))}
-                      onChange={(value) =>
-                        setNewNames((previous) =>
-                          new Map(previous).set(state.choice.slice(NEW.length), value),
-                        )
-                      }
-                    />
-                  )}
-                </div>
-                <span className="text-meta text-muted">
-                  {row.signals.map(signalText).join(' · ')}
-                  {note !== null && ` (${note})`}
-                </span>
-                {failure !== undefined && (
-                  <span role="alert" className="text-err text-meta desk:basis-full">
-                    {failure}
-                  </span>
-                )}
-              </li>
-            );
-          })}
+        <ul aria-label={t`Suggested`} className="m-0 flex list-none flex-col p-0">
+          {rows.map(renderRow)}
         </ul>
       )}
-      {answer !== null && withoutSuggestion > 0 && (
-        <p className="m-0 text-muted">
-          {t({
-            message: plural(withoutSuggestion, {
-              one: 'No suggestion for # filament; it stays in the table.',
-              other: 'No suggestion for # filaments; they stay in the table.',
-            }),
-          })}
-        </p>
+      {bare.length > 0 && (
+        <section aria-labelledby={bareId} className="flex flex-col">
+          <h3 id={bareId} className="m-0 font-semibold text-label">
+            {t({
+              message: plural(bare.length, {
+                one: 'No suggestion for # filament',
+                other: 'No suggestion for # filaments',
+              }),
+            })}
+          </h3>
+          <p className="m-0 text-meta text-muted">
+            <Trans>Pick a colour here, or leave them for the table.</Trans>
+          </p>
+          <ul className="m-0 mt-2 flex list-none flex-col p-0">{bare.map(renderRow)}</ul>
+        </section>
       )}
-      {answer !== null && bare && (
+      {answer !== null && namesMissing && (
         <p className="m-0 text-muted">
           <Trans>Add other names to your colours for better suggestions.</Trans>
         </p>

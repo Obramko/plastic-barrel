@@ -47,6 +47,7 @@ const FILAMENTS = [
   filament('2', 'Laser Mouse Bottle', '#2e5a3a'),
   filament('3', 'Tabby Coyote', '#81613c'),
   filament('4', 'Whiskers Coyote', '#81613c'),
+  filament('5', 'Calico Dual', '#d08040'),
 ];
 
 const COLOURS = [
@@ -92,7 +93,7 @@ const SUGGESTIONS = {
     },
   ],
   newColours: [{ key: 'coyote', name: 'Coyote', hex: '#81613c', filamentIds: ['3', '4'] }],
-  withoutSuggestion: 2,
+  withoutSuggestion: [{ filamentId: '5', allowedColourIds: [BLACK, KHAKI] }],
   ai: {
     state: 'answered',
     connection: 'Solar Mini (Kilo)',
@@ -106,7 +107,10 @@ const BUILT_IN = {
   ...SUGGESTIONS,
   rows: SUGGESTIONS.rows.slice(0, 2),
   newColours: [],
-  withoutSuggestion: 4,
+  withoutSuggestion: ['3', '4', '5'].map((filamentId) => ({
+    filamentId,
+    allowedColourIds: [BLACK, KHAKI],
+  })),
   ai: { state: 'not_used', connection: null, reason: null, serving: 'Solar Mini (Kilo)' },
 };
 
@@ -172,9 +176,8 @@ describe('colour suggestions', () => {
     expect(
       within(dialog).getByRole('checkbox', { name: 'Apply to Laser Mouse Bottle' }),
     ).not.toBeChecked();
-    expect(
-      within(dialog).getByText('No suggestion for 2 filaments; they stay in the table.'),
-    ).toBeTruthy();
+    const bare = within(dialog).getByRole('region', { name: 'No suggestion for 1 filament' });
+    expect(within(bare).getByRole('checkbox', { name: 'Apply to Calico Dual' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Apply selected (1)' })).toBeEnabled();
   });
 
@@ -253,17 +256,34 @@ describe('colour suggestions', () => {
       'AI did not answer (Solar Mini (Kilo): too many requests). Suggestions come from the built-in matcher only.',
     );
     expect(within(dialog).getByRole('checkbox', { name: 'Apply to Whiskers Black' })).toBeChecked();
-    expect(within(dialog).queryByRole('checkbox', { name: 'Apply to Tabby Coyote' })).toBeNull();
+    expect(
+      within(
+        within(dialog).getByRole('region', { name: 'No suggestion for 3 filaments' }),
+      ).getByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
+    ).toBeDisabled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(warning).not.toBeInTheDocument());
+    const suggested = within(dialog).getByRole('list', { name: 'Suggested' });
     expect(
-      await within(dialog).findByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
+      await within(suggested).findByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
     ).toBeInTheDocument();
     const asked = fetch.calls.filter(
       (call) =>
         call.path === '/api/filaments/colour-suggestions' && (call.body as { ai: boolean }).ai,
     );
     expect(asked).toHaveLength(2);
+  });
+
+  it('lists the filaments without a suggestion last, where a person may still pick a colour', async () => {
+    renderAt(serve(manager));
+    const dialog = await openDialog();
+    const bare = await within(dialog).findByRole('region', {
+      name: 'No suggestion for 1 filament',
+    });
+    await userEvent.click(within(bare).getByRole('button', { name: /Colour for Calico Dual/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Black' }));
+    expect(within(bare).getByRole('checkbox', { name: 'Apply to Calico Dual' })).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: 'Apply selected (2)' })).toBeEnabled();
   });
 
   it('does not let people who cannot manage the catalog add colours', async () => {

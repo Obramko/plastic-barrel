@@ -66,7 +66,7 @@ describe('word signals', () => {
       { source: 'word', colourId: 'black', word: 'Black' },
     ]);
     expect(rowOf(result, '2')).toBeUndefined();
-    expect(result.withoutSuggestion).toBe(1);
+    expect(result.withoutSuggestion).toEqual([{ filamentId: '2', allowedColourIds: ['black'] }]);
   });
 
   it('match a name of several words as a phrase, and other names', () => {

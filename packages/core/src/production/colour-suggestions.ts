@@ -46,8 +46,11 @@ export interface NewColourSuggestion {
 export interface ColourSuggestions {
   rows: ColourSuggestionRow[];
   newColours: NewColourSuggestion[];
-  /** Filaments without a colour name that got no suggestion. */
-  withoutSuggestion: number;
+  /**
+   * Filaments without a colour name that got no suggestion, in the order given, with the named
+   * colours each may join, so a person can still pick one.
+   */
+  withoutSuggestion: { filamentId: string; allowedColourIds: string[] }[];
 }
 
 /** The largest CIEDE2000 distance that still counts as the same colour. */
@@ -213,6 +216,7 @@ export function suggestColours(input: {
   }
 
   const rows: ColourSuggestionRow[] = [];
+  const withoutSuggestion: ColourSuggestions['withoutSuggestion'] = [];
   for (const filament of unnamed) {
     const allowed = allowedOf(filament);
     const signals = [
@@ -239,11 +243,13 @@ export function suggestColours(input: {
         ticked: false,
         allowedColourIds,
       });
+    } else {
+      withoutSuggestion.push({ filamentId: filament.id, allowedColourIds });
     }
   }
   return {
     rows,
     newColours: [...newColours.values()],
-    withoutSuggestion: unnamed.length - rows.length,
+    withoutSuggestion,
   };
 }
