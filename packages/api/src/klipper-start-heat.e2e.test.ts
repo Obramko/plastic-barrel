@@ -83,6 +83,19 @@ afterAll(async () => {
   await farm?.close();
 });
 
+it('counts a restart once, and by the time the printer shows as ready again', async () => {
+  const { id, sim } = await farm.addPrinter('Ginger');
+  expect(dispatcher.klipperRestarts(id)).toBe(0);
+  for (const count of [1, 2]) {
+    sim.restartKlipper();
+    await until('Klipper away', () => view(id).snapshot.klippy !== 'ready');
+    // On its way back it is starting up first, which is still the same restart.
+    sim.tick(7);
+    await until('Klipper back', () => view(id).snapshot.klippy === 'ready');
+    expect(dispatcher.klipperRestarts(id)).toBe(count);
+  }
+});
+
 describe('heat right after a Klipper start', { timeout: 20_000 }, () => {
   it('a pre-heat waits for Klipper to settle, so its own start-up G-code does not undo it', async () => {
     const { id, sim } = await restarted('Mittens');

@@ -1505,6 +1505,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     printStarts,
     power,
     heatHeldUntil: (printerId) => dispatcher.heatHeldUntil(printerId),
+    klipperRestarts: (printerId) => dispatcher.klipperRestarts(printerId),
     settings: (printerId) => {
       const resolved = deps.farm.printerSettings(printerId);
       if (resolved === null) return null;

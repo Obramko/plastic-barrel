@@ -187,6 +187,7 @@ describe('measuring a bed on request', () => {
       const { id, sim } = await mittens('Socks', false);
       expect((await measure(id, operator)).statusCode).toBe(202);
       await until('the bed set to heat', () => sim.status().heater_bed?.target === 60);
+      // It is away and back within a moment, mostly between two looks of the run.
       await restart(id, sim);
       await ended(id);
       const { controlled } = await farm.t.bedMeasurements.latest(id);

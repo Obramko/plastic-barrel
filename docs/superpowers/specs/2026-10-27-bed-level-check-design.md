@@ -191,7 +191,11 @@ own start-up G-code may switch a heater off some seconds after it is ready. Thre
    again by itself, after the hold. A manual one is not repeated: the person may have restarted Klipper
    on purpose and may have their hands in the printer. A restart that cuts a command short counts as a
    restart and not as a failed command, so it sets no "needs check". A shutdown is a failure, told in the
-   printer's words.
+   printer's words. The measurement looks at the printer every five seconds, so it does not rely on seeing
+   Klipper away: the manager counts how many times each Klipper went away, and a count that changed since
+   the measurement homed means a restart. Klipper switches the heaters and the motors off about half a
+   second before it goes away, so a measurement that finds them off with no restart counted looks once
+   more before it says that it does not know the cause.
 3. The bed is probed only when the printer reports the measurement's own target and a temperature within
    2 °C of it, checked right before the probe. A bed that went off, or that someone set to another
    target, ends the measurement; one that cooled gets up to 30 minutes to come back.

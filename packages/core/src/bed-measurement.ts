@@ -53,6 +53,11 @@ export interface BedRunDeps {
    * G-code may still set its heaters. Null when nothing holds it.
    */
   heatHeldUntil?(): Date | null;
+  /**
+   * How many times the farm has seen this printer's Klipper go away. The run looks at the printer
+   * every few seconds, and a whole restart can fit between two looks.
+   */
+  klipperRestarts?(): number;
   power: PowerGate;
   clock: Clock;
   /** Waits `ms`; rejects at once when `signal` aborts. */
@@ -150,8 +155,11 @@ export async function runBedMeasurement(
   let homed = false;
   /** Since when the printer has been out of reach, while the run waits for it. */
   let lostAt: number | null = null;
-  /** Klipper itself was away meanwhile, and not only the link. */
-  let klipperWasAway = false;
+  /** `klipperRestarts` as the run homed; a later one took the heat and the motors with it. */
+  let restartsAtHome = 0;
+  const restarts = () => deps.klipperRestarts?.() ?? 0;
+  /** What the last look found off with no reason known yet. */
+  let offUnexplained: string | null = null;
   let probeSent = false;
   let profileBefore: string | null = null;
   let claim: PowerClaim | null = null;
@@ -171,18 +179,22 @@ export async function runBedMeasurement(
     claim = null;
   };
   /**
-   * Why the run must not go on with the heat it set: a heater went off, the bed was given another
-   * target, or the motors lost their position. Klipper restarted, its idle timeout ran out, or
-   * someone changed the heat. Probing then would measure a bed that is not soaked, or not move at
+   * Stops a run that must not go on with the heat it set: a heater went off, the bed was given
+   * another target, or the motors lost their position. Klipper restarted, its idle timeout ran out,
+   * or someone changed the heat. Probing then would measure a bed that is not soaked, or not move at
    * all. `afterLoss` says the printer was just out of reach, which names the cause.
+   *
+   * Answers `false` when things went off with no reason known: a Klipper told to restart switches
+   * them off about half a second before it goes away, so the run looks once more before it says why.
    */
-  const heatLost = (state: BedRunState, afterLoss: boolean): string | null => {
+  const heatHolds = (state: BedRunState, afterLoss: boolean): boolean => {
     const { heaters, steppersEnabled } = state.snapshot;
     const now = deps.clock.now().getTime();
+    const restarted = homed && restarts() !== restartsAtHome;
     // The first reports after a step may lag, so a heater counts once the printer showed it at its
     // target, or when it should have by now.
     const reported = (shown: boolean, since: number) =>
-      afterLoss || shown || now - since >= REPORT_LAG_MS;
+      afterLoss || restarted || shown || now - since >= REPORT_LAG_MS;
     const lost = heaters.filter((heater) => {
       const wanted = setC.get(heater.id);
       if (wanted === undefined || heater.target === wanted) return false;
@@ -192,20 +204,35 @@ export async function runBedMeasurement(
     });
     const cold = lost.some((heater) => heater.target === 0);
     const loose = homed && steppersEnabled === false && reported(shownMotors, homedAt);
-    if (!cold && !loose) {
+    if (!cold && !loose && offUnexplained === null) {
       const [changed] = lost;
-      if (changed === undefined) return null;
-      return `The bed was set to ${changed.target} °C before the probe, not the ${setC.get(changed.id)} °C of the measurement`;
+      if (changed === undefined) return true;
+      throw new Stop(
+        'interrupted',
+        `The bed was set to ${changed.target} °C before the probe, not the ${setC.get(changed.id)} °C of the measurement`,
+      );
     }
-    const what = cold && loose ? 'the heaters and the motors' : cold ? 'the heaters' : 'the motors';
-    if (klipperWasAway) return `Klipper restarted during the measurement: ${what} are off`;
-    return afterLoss
-      ? `Klipper restarted while the link was down: ${what} are off`
-      : `${what[0]?.toUpperCase()}${what.slice(1)} went off before the probe: Klipper restarted or its idle timeout ran out`;
+    const what =
+      offUnexplained ??
+      (cold && loose ? 'the heaters and the motors' : cold ? 'the heaters' : 'the motors');
+    if (restarted) {
+      throw new Stop('interrupted', `Klipper restarted during the measurement: ${what} are off`);
+    }
+    if (afterLoss) {
+      throw new Stop('interrupted', `Klipper restarted while the link was down: ${what} are off`);
+    }
+    if (offUnexplained === null) {
+      offUnexplained = what;
+      return false;
+    }
+    throw new Stop(
+      'interrupted',
+      `${what[0]?.toUpperCase()}${what.slice(1)} went off before the probe: Klipper restarted or its idle timeout ran out`,
+    );
   };
   /**
-   * The checks before a command and between waits. Answers `false` while the printer is out of reach
-   * within `LINK_GRACE_MS`: the run then waits. A print, a cancel and every other guard stop it at once.
+   * The checks before a command and between waits. Answers `false` while the run has to wait: the
+   * printer is out of reach within `LINK_GRACE_MS`, or its heat went off a moment ago. A print, a cancel and every other guard stop it at once.
    */
   const check = (): boolean => {
     const state = deps.state();
@@ -218,7 +245,6 @@ export async function runBedMeasurement(
     if (linkDown(state)) {
       const now = deps.clock.now().getTime();
       lostAt ??= now;
-      if (klipperAway(state)) klipperWasAway = true;
       if (now - lostAt < LINK_GRACE_MS) return false;
       const reason = verdict.ok ? 'The printer is out of reach' : verdict.reason;
       throw new Stop(
@@ -230,10 +256,8 @@ export async function runBedMeasurement(
       if (setC.get(heater.id) === heater.target) shownSet.add(heater.id);
     }
     if (homed && state.snapshot.steppersEnabled === true) shownMotors = true;
-    const why = heatLost(state, lostAt !== null);
-    if (why !== null) throw new Stop('interrupted', why);
+    if (!heatHolds(state, lostAt !== null)) return false;
     lostAt = null;
-    klipperWasAway = false;
     if (!verdict.ok) throw new Stop('interrupted', verdict.reason);
     return true;
   };
@@ -269,18 +293,24 @@ export async function runBedMeasurement(
   const send = async (step: BedStep) => {
     for (;;) {
       await settled();
+      const before = restarts();
+      if (!homed) restartsAtHome = before;
       try {
         await deps.adapter.runBedStep(step);
         return;
       } catch (error) {
         if (!linkDown(deps.state())) await deps.sleep(NEWS_LAG_MS, signal).catch(() => {});
         const state = deps.state();
+        // A Klipper that restarted may be back already.
+        const restarted = klipperAway(state) || restarts() !== before;
         // A shutdown is the printer's own fault, told in its words; it does not come back by itself.
-        if (!linkDown(state) || shutDown(state)) throw new Stop('failed', messageOf(error));
+        if (shutDown(state) || !(linkDown(state) || restarted)) {
+          throw new Stop('failed', messageOf(error));
+        }
         if (step.kind === 'probe') {
           throw new Stop(
             'interrupted',
-            klipperAway(state)
+            restarted
               ? `Klipper restarted while the printer probed: ${messageOf(error)}`
               : `The link dropped while the printer probed: ${messageOf(error)}`,
           );

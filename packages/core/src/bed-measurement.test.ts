@@ -566,6 +566,7 @@ describe('a controlled bed measurement', () => {
           ? { ...seen, snapshot: { ...seen.snapshot, klippy: 'startup' } }
           : seen;
       };
+      deps.klipperRestarts = () => (now() >= downAt ? 1 : 0);
       deps.heatHeldUntil = () =>
         now() >= readyAt && now() < readyAt + SETTLE_MS ? new Date(readyAt + SETTLE_MS) : null;
       const send = deps.adapter.runBedStep;
@@ -630,6 +631,112 @@ describe('a controlled bed measurement', () => {
       expect(measurement.durationS).toBeLessThan(5 * 60 + 30);
       expect(steps.map((step) => step.kind)).not.toContain('probe');
       expect(offOwed).toEqual([]);
+    });
+
+    describe('whichever news comes first', () => {
+      const INTO_THE_SOAK_MS = 5 * 60_000;
+      const RESTARTED =
+        'Klipper restarted during the measurement: the heaters and the motors are off';
+
+      /**
+       * Mittens in the soak, with what each of the run's looks from then on finds: `off` when the
+       * heat and the motors are off, `away` when Klipper is, and how many restarts the farm noted.
+       */
+      function soaking(looks: Array<{ off?: boolean; away?: boolean; restarts?: number }>) {
+        const world = mittens();
+        const { deps } = world;
+        let look = -1;
+        const now = () => looks[Math.min(look, looks.length - 1)] ?? {};
+        const { sleep, state } = deps;
+        let slept = 0;
+        deps.sleep = async (ms, signal) => {
+          slept += ms;
+          if (slept >= INTO_THE_SOAK_MS) look += 1;
+          return sleep(ms, signal);
+        };
+        deps.state = () => {
+          const seen = state();
+          const { off = false, away = false } = now();
+          return {
+            ...seen,
+            snapshot: {
+              ...seen.snapshot,
+              ...(away ? { klippy: 'startup' as const } : {}),
+              ...(off
+                ? {
+                    steppersEnabled: false,
+                    heaters: seen.snapshot.heaters.map((heater) => ({ ...heater, target: 0 })),
+                  }
+                : {}),
+            },
+          };
+        };
+        deps.klipperRestarts = () => now().restarts ?? 0;
+        return world;
+      }
+
+      it.each([
+        ['the whole restart fits between two looks', [{ off: true, restarts: 1 }]],
+        [
+          'Klipper switches the heat off, and goes away after the look',
+          [{ off: true }, { off: true, away: true, restarts: 1 }, { off: true, restarts: 1 }],
+        ],
+        [
+          'Klipper switches the heat off, and is away and back by the next look',
+          [{ off: true }, { off: true, restarts: 1 }],
+        ],
+        [
+          'Klipper is seen away before the heat is seen off',
+          [
+            { away: true, restarts: 1 },
+            { off: true, restarts: 1 },
+          ],
+        ],
+        ['someone heats the bed again by the next look', [{ off: true }, { restarts: 1 }]],
+      ])('says that Klipper restarted when %s', async (_order, looks) => {
+        const { deps, steps } = soaking(looks);
+        const { measurement } = await runBedMeasurement(
+          REQUEST,
+          deps,
+          new AbortController().signal,
+        );
+        expect(measurement).toMatchObject({ outcome: 'interrupted', error: RESTARTED });
+        expect(steps.map((step) => step.kind)).not.toContain('probe');
+      });
+
+      it('does not blame a restart from before the run homed', async () => {
+        const { deps } = soaking([{ off: true, restarts: 3 }]);
+        deps.klipperRestarts = () => 3;
+        const { measurement } = await runBedMeasurement(
+          REQUEST,
+          deps,
+          new AbortController().signal,
+        );
+        expect(measurement.error).toBe(
+          'The heaters and the motors went off before the probe: Klipper restarted or its idle timeout ran out',
+        );
+      });
+
+      it('takes a probe cut short for a restart when Klipper is back before the run looks', async () => {
+        let restarts = 0;
+        const { deps } = mittens({
+          onStep: (step) => {
+            if (step.kind !== 'probe') return;
+            restarts += 1;
+            throw new Error('Klippy Disconnected');
+          },
+        });
+        deps.klipperRestarts = () => restarts;
+        const { measurement } = await runBedMeasurement(
+          REQUEST,
+          deps,
+          new AbortController().signal,
+        );
+        expect(measurement).toMatchObject({
+          outcome: 'interrupted',
+          error: 'Klipper restarted while the printer probed: Klippy Disconnected',
+        });
+      });
     });
 
     it('takes a command the restart cut short for a restart, not for a failure', async () => {

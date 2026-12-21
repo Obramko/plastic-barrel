@@ -107,6 +107,8 @@ export class MoonrakerDispatcher implements Dispatcher {
   readonly #reheat = new Map<string, Array<{ heat: PrepHeat; until: number }>>();
   /** Printers whose Klipper the farm saw away (starting, shut down, in error) while it reached them. */
   readonly #klipperAway = new Set<string>();
+  /** How many times the farm saw each printer's Klipper go away. */
+  readonly #klipperRestarts = new Map<string, number>();
   /** When the farm saw a printer's Klipper come back ready, while its start settles (ms). */
   readonly #readyAt = new Map<string, number>();
 
@@ -178,12 +180,24 @@ export class MoonrakerDispatcher implements Dispatcher {
     return new Date(until);
   }
 
+  /**
+   * How many times the farm has seen this printer's Klipper go away since the server started. The
+   * farm publishes a printer's states one by one, so by the time a printer shows as ready again the
+   * restart behind it is counted.
+   */
+  klipperRestarts(printerId: string): number {
+    return this.#klipperRestarts.get(printerId) ?? 0;
+  }
+
   /** Notes a Klipper that goes away and comes back ready while the farm reaches the printer. */
   #followKlipper(view: PrinterView): void {
     const { connection, klippy } = view.snapshot;
     if (connection !== 'online' || klippy === null) return;
     if (klippy !== 'ready') {
-      this.#klipperAway.add(view.id);
+      if (!this.#klipperAway.has(view.id)) {
+        this.#klipperAway.add(view.id);
+        this.#klipperRestarts.set(view.id, this.klipperRestarts(view.id) + 1);
+      }
       this.#readyAt.delete(view.id);
     } else if (this.#klipperAway.delete(view.id)) {
       this.#readyAt.set(view.id, this.#deps.clock.now().getTime());
