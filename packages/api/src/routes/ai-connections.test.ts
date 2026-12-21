@@ -1,0 +1,225 @@
+import { SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+const KEY = 'sk-catnip-secret-77';
+const PLA = { vendor: 'Whisker Works', material: 'PLA' };
+
+let t: TestApp;
+let admin: string;
+let operator: string;
+let spoolman: SimSpoolmanServer;
+/** What the fake provider does with the next request. */
+let provider: (url: string, body: unknown) => Response | Promise<Response>;
+let calls: string[] = [];
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const request = new Request(input, init);
+  const text = await request.text();
+  calls.push(`${request.method} ${request.url}`);
+  return Promise.race([
+    Promise.resolve(provider(request.url, text === '' ? null : JSON.parse(text))),
+    new Promise<never>((_, reject) => {
+      if (request.signal.aborted) reject(request.signal.reason);
+      request.signal.addEventListener('abort', () => reject(request.signal.reason));
+    }),
+  ]);
+}) as typeof fetch;
+
+beforeAll(async () => {
+  spoolman = await new SimSpoolmanServer({
+    filaments: [
+      { id: 1, name: 'Whiskers Black', ...PLA, colourHex: '141414' },
+      { id: 2, name: 'Midnight Mouse', ...PLA, colourHex: '3a3a8a' },
+    ],
+    spools: [],
+  }).start();
+  t = await createTestApp({ aiFetch: fakeFetch, aiLimitMs: 300 });
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('mittens', 'mew-mew-mew', ['operator']);
+  admin = await t.login('whiskers', 'purr-purr');
+  operator = await t.login('mittens', 'mew-mew-mew');
+  await send('POST', '/api/external-services', admin, {
+    type: 'spoolman',
+    name: 'Shelf Spoolman',
+    url: spoolman.url,
+  });
+  await send('POST', '/api/named-colours', admin, { name: 'Black', hex: '#000000' });
+});
+
+beforeEach(() => {
+  calls = [];
+  provider = () => json(500, {});
+});
+
+afterAll(async () => {
+  await t?.close();
+  await spoolman?.close();
+});
+
+function send(
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  url: string,
+  session: string,
+  payload?: Record<string, unknown>,
+) {
+  return t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+async function addConnection(name: string) {
+  const reply = await send('POST', '/api/settings/ai-connections', admin, {
+    name,
+    preset: 'openrouter',
+    model: 'tabby-1',
+    acceptsImages: false,
+    key: KEY,
+  });
+  expect(reply.statusCode).toBe(201);
+  return reply.json() as { id: string };
+}
+
+describe('AI connection settings', () => {
+  it('lists presets and keeps the key out of every answer', async () => {
+    const presets = await send('GET', '/api/settings/ai-presets', admin);
+    expect(presets.json()).toContainEqual(expect.objectContaining({ id: 'kilo', needsKey: false }));
+
+    const created = await addConnection('Tabby (OpenRouter)');
+    expect(created).toMatchObject({
+      name: 'Tabby (OpenRouter)',
+      kind: 'openai',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      hasKey: true,
+    });
+    const list = await send('GET', '/api/settings/ai-connections', admin);
+    const patched = await send('PATCH', `/api/settings/ai-connections/${created.id}`, admin, {
+      model: 'tabby-2',
+    });
+    for (const reply of [list, patched]) expect(reply.body).not.toContain(KEY);
+    expect(patched.json()).toMatchObject({ model: 'tabby-2', hasKey: true });
+
+    const same = await send('POST', '/api/settings/ai-connections', admin, {
+      name: 'Tabby (OpenRouter)',
+      preset: 'kilo',
+      model: 'x',
+      acceptsImages: false,
+    });
+    expect(same.json().code).toBe('ai_connection_name_taken');
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+  });
+
+  it('needs an address for a preset that takes one', async () => {
+    const reply = await send('POST', '/api/settings/ai-connections', admin, {
+      name: 'Home cat',
+      preset: 'custom',
+      model: 'x',
+      acceptsImages: false,
+    });
+    expect(reply.json().code).toBe('ai_address_required');
+  });
+
+  it('is for settings managers only', async () => {
+    expect((await send('GET', '/api/settings/ai-connections', operator)).statusCode).toBe(403);
+  });
+
+  it('checks a connection and lists models with the stored key', async () => {
+    const created = await addConnection('Checked cat');
+    provider = (url) =>
+      url.endsWith('/models')
+        ? json(200, { data: [{ id: 'tabby-1' }] })
+        : json(200, { choices: [{ message: { content: 'OK' } }] });
+    const check = await send('POST', `/api/settings/ai-connections/${created.id}/check`, admin);
+    expect(check.json()).toMatchObject({ ok: true, reason: null });
+    const models = await send('POST', '/api/settings/ai-models', admin, {
+      preset: 'openrouter',
+      connectionId: created.id,
+    });
+    expect(models.json()).toEqual({ models: [{ id: 'tabby-1', acceptsImages: null }] });
+    expect(calls).toEqual([
+      'POST https://openrouter.ai/api/v1/chat/completions',
+      'GET https://openrouter.ai/api/v1/models',
+    ]);
+
+    provider = () => json(401, { error: { message: `bad key ${KEY}` } });
+    const refused = await send('POST', `/api/settings/ai-connections/${created.id}/check`, admin);
+    expect(refused.json()).toMatchObject({ ok: false, reason: 'refused' });
+    expect(refused.body).not.toContain(KEY);
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+  });
+});
+
+describe('the AI signal of colour suggestions', () => {
+  it('asks nothing while the use has no connection', async () => {
+    const uses = await send('GET', '/api/settings/ai-uses', admin);
+    expect(uses.json()).toEqual([
+      { use: 'colour_suggestions', needs: ['text'], connectionId: null },
+    ]);
+    const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
+    expect(reply.json().ai).toEqual({ state: 'not_used', connection: null, reason: null });
+    expect(calls).toEqual([]);
+  });
+
+  it('adds the AI picks, and falls back to the built-in rows when the AI fails or hangs', async () => {
+    const created = await addConnection('Signal cat');
+    expect(
+      (
+        await send('PUT', '/api/settings/ai-uses/colour_suggestions', admin, {
+          connectionId: created.id,
+        })
+      ).statusCode,
+    ).toBe(204);
+
+    provider = () =>
+      json(200, {
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                links: [
+                  { id: '1', colour: 'Black', new: false },
+                  { id: '2', colour: 'Navy', new: true, hex: '#20206a' },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+    const answered = (
+      await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
+    ).json();
+    expect(answered.ai).toEqual({ state: 'answered', connection: 'Signal cat', reason: null });
+    expect(answered.newColours).toContainEqual(expect.objectContaining({ name: 'Navy' }));
+
+    provider = () => json(429, { error: { message: 'slow down' } });
+    const limited = (
+      await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
+    ).json();
+    expect(limited.ai).toEqual({
+      state: 'failed',
+      connection: 'Signal cat',
+      reason: 'rate_limited',
+    });
+    expect(limited.rows.map((row: { filamentId: string }) => row.filamentId)).toContain('1');
+
+    provider = () => new Promise<Response>(() => {});
+    const hung = (
+      await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })
+    ).json();
+    expect(hung.ai).toEqual({ state: 'failed', connection: 'Signal cat', reason: 'timeout' });
+
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+    const after = await send('GET', '/api/settings/ai-uses', admin);
+    expect(after.json()[0].connectionId).toBeNull();
+  });
+});

@@ -271,6 +271,12 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `external_service_not_found` | 404 | No external service with that id. |
 | `spoolman_exists` | 409 | The farm already has a Spoolman. Filament and spool numbers of two Spoolman instances overlap, so the farm works with one. |
 | `spoolman_address_refused` | 400 | The Spoolman address is not allowed: it is not an `http` or `https` address, or it carries a login or password (they go in the login fields). `error` says which. Nothing was saved. |
+| `ai_connection_not_found` | 404 | No AI connection with that id. |
+| `ai_connection_name_taken` | 409 | Another AI connection already has that name. |
+| `unknown_ai_preset` | 400 | No AI preset with that id. |
+| `ai_address_required` | 400 | The preset has no fixed address, so the request must give one. |
+| `ai_use_not_found` | 404 | The farm has no AI use with that name. |
+| `ai_use_needs_images` | 409 | The use needs a model that takes pictures, and the connection does not. |
 | `file_too_large` | 413 | An uploaded file is larger than its kind allows. It is refused while it arrives and nothing is stored. `error` names the limit. |
 | `file_type_not_allowed` | 415 | The first bytes of an uploaded file are not a type its kind accepts, whatever the content type says. Nothing is stored. |
 | `storage_full` | 507 | The disk for stored files would drop below the free space the farm keeps (or filled up during the write). Nothing is stored and no existing file is removed; `error` gives the free and the needed size. |

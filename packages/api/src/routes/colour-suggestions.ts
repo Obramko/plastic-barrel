@@ -139,8 +139,11 @@ export function colourSuggestionRoutes(
       if (request.body.ai && deps.askAi !== undefined) {
         const linked = new Set(colours.flatMap((colour) => colour.filamentIds));
         const unnamed = filaments.filter((filament) => !linked.has(filament.id));
+        // The person went away when the answer closes before it was sent.
         const closed = new AbortController();
-        request.raw.once('close', () => closed.abort());
+        reply.raw.once('close', () => {
+          if (!reply.raw.writableFinished) closed.abort();
+        });
         outcome = await deps.askAi(colours, unnamed, closed.signal);
       }
       const result = suggestColours({

@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
 import { assertAllowedAddress } from '@plastic-barrel/adapter-wled';
 import {
+  AI_LIMIT_MS,
   BED_SETTING_KEYS,
   bedLevelSettingsOf,
   type CatalogSource,
@@ -30,6 +31,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
+  type AiConnectionRepository,
   type BedMeasurementRepository,
   type CameraFeedRepository,
   type CatalogInputRepository,
@@ -148,6 +150,7 @@ import { holdAudience, notificationAudiences, shiftResolver } from './recipients
 import { Reconciler } from './reconciler.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
+import { aiConnectionRoutes, colourAi } from './routes/ai-connections.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -343,6 +346,12 @@ export interface AppDeps {
   /** Downloading the farm and restoring an archive into an empty one (backup and restore design, 6). */
   backups: FarmBackups;
   secrets: FarmSecretRepository;
+  /** AI connections and the uses that pick them (colour suggestions spec, "AI connections"). */
+  aiConnections: AiConnectionRepository;
+  /** How the server reaches AI providers; the real network unless a test fakes it. */
+  aiFetch?: typeof fetch;
+  /** How long the farm waits for an AI; `AI_LIMIT_MS` unless a test shortens it. */
+  aiLimitMs?: number;
   /** Outside accounts, such as Google accounts, linked to users (Google spec 5). */
   identities: IdentityRepository;
   /** The OpenID Connect issuer of sign-in with Google; Google itself unless a test fakes it. */
@@ -1193,7 +1202,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     settingsRepository: deps.settings,
   });
-  colourSuggestionRoutes(app, { colours: deps.colours, spoolman });
+  const ai = {
+    connections: deps.aiConnections,
+    fetchFn: deps.aiFetch ?? fetch,
+    limitMs: deps.aiLimitMs ?? AI_LIMIT_MS,
+    clock: deps.clock,
+  };
+  aiConnectionRoutes(app, ai);
+  colourSuggestionRoutes(app, { colours: deps.colours, spoolman, askAi: colourAi(ai) });
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,

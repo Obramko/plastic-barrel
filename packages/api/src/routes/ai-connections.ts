@@ -1,0 +1,419 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import { AI_PRESETS, checkConnection, listModels, textModelFor } from '@plastic-barrel/adapter-ai';
+import {
+  AI_USES,
+  askForColours,
+  type Clock,
+  isAiUseId,
+  TextModelError,
+} from '@plastic-barrel/core';
+import {
+  type AiConnection,
+  AiConnectionError,
+  type AiConnectionRepository,
+} from '@plastic-barrel/db';
+import type { FastifyInstance } from 'fastify';
+import Type from 'typebox';
+import { fail } from '../errors.ts';
+import { ErrorBody, IdParams } from '../schemas.ts';
+import type { AskColourAi } from './colour-suggestions.ts';
+
+const NotFound = fail('ai_connection_not_found', 'No such AI connection');
+const UnknownPreset = fail('unknown_ai_preset', 'No such AI preset');
+const NameTaken = fail('ai_connection_name_taken', 'Another AI connection has that name');
+const AddressRequired = fail('ai_address_required', 'This preset needs the address of the API');
+
+export interface AiConnectionDeps {
+  connections: AiConnectionRepository;
+  /** How the server reaches providers; tests give a fake. */
+  fetchFn: typeof fetch;
+  /** How long the farm waits for an AI, in milliseconds (colour suggestions spec, "Limits"). */
+  limitMs: number;
+  clock: Clock;
+}
+
+const Failure = Type.Union(
+  [
+    Type.Literal('timeout'),
+    Type.Literal('rate_limited'),
+    Type.Literal('refused'),
+    Type.Literal('unreachable'),
+    Type.Literal('bad_answer'),
+  ],
+  {
+    description:
+      '`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `refused`: it refused the key, the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read.',
+  },
+);
+
+const Kind = Type.Union([Type.Literal('openai'), Type.Literal('anthropic')]);
+const Address = Type.String({ minLength: 1, maxLength: 2048, pattern: '^https?://' });
+const Key = Type.String({
+  maxLength: 1000,
+  description: 'The API key. Stored encrypted and never sent back.',
+});
+
+const PresetSchema = Type.Object({
+  id: Type.String(),
+  label: Type.String(),
+  kind: Kind,
+  baseUrl: Type.Union([Type.String(), Type.Null()]),
+  keyUrl: Type.Union([Type.String(), Type.Null()], {
+    description: 'Where to get a key; null when none is needed or there is no single page.',
+  }),
+  needsKey: Type.Boolean(),
+  editableAddress: Type.Boolean(),
+  trainingWarning: Type.Boolean({
+    description: 'The free tier may use requests for training.',
+  }),
+  checkedModels: Type.Array(Type.String(), {
+    description: 'Models that sorted the colour test set well.',
+  }),
+});
+
+const ConnectionSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String(),
+  preset: Type.String(),
+  kind: Kind,
+  baseUrl: Type.String(),
+  model: Type.String(),
+  acceptsImages: Type.Boolean(),
+  hasKey: Type.Boolean({ description: 'Whether a key is stored; the key itself is never sent.' }),
+  checkedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+});
+
+const CheckSchema = Type.Object({
+  ok: Type.Boolean(),
+  ms: Type.Union([Type.Integer(), Type.Null()], { description: 'How long the answer took.' }),
+  reason: Type.Union([Failure, Type.Null()]),
+  message: Type.Union([Type.String(), Type.Null()], {
+    description: "The provider's own words when it failed, without the key.",
+  }),
+});
+
+function connectionOut(connection: AiConnection) {
+  return {
+    id: connection.id,
+    name: connection.name,
+    preset: connection.preset,
+    kind: connection.kind,
+    baseUrl: connection.baseUrl,
+    model: connection.model,
+    acceptsImages: connection.acceptsImages,
+    hasKey: connection.hasKey,
+    checkedAt: connection.checkedAt?.toISOString() ?? null,
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+}
+
+function failureOf(error: unknown): { reason: TextModelError['failure']; message: string } {
+  return error instanceof TextModelError
+    ? { reason: error.failure, message: error.message }
+    : { reason: 'unreachable', message: 'The AI could not be reached.' };
+}
+
+/**
+ * The AI connections section of Farm settings (colour suggestions spec, "AI connections"): the
+ * presets, the connections, their models and checks, and which connection each use asks. All of it
+ * is `settings.manage`, as it chooses where the farm sends data.
+ */
+export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const tags = ['AI connections'];
+  const config = { permission: 'settings.manage' } as const;
+  const limit = () => AbortSignal.timeout(deps.limitMs);
+
+  api.get(
+    '/api/settings/ai-presets',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'The ready AI providers a connection can start from',
+        response: { 200: Type.Array(PresetSchema) },
+      },
+    },
+    async () =>
+      AI_PRESETS.map((preset) => ({ ...preset, checkedModels: [...preset.checkedModels] })),
+  );
+
+  api.get(
+    '/api/settings/ai-connections',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'The AI connections',
+        response: { 200: Type.Array(ConnectionSchema) },
+      },
+    },
+    async () => (await deps.connections.list()).map(connectionOut),
+  );
+
+  api.post(
+    '/api/settings/ai-connections',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Add an AI connection',
+        body: Type.Object({
+          name: Type.String({ minLength: 1, maxLength: 200 }),
+          preset: Type.String({ description: 'The preset id, such as `openrouter`.' }),
+          baseUrl: Type.Optional(Address),
+          model: Type.String({ minLength: 1, maxLength: 200 }),
+          acceptsImages: Type.Boolean(),
+          key: Type.Optional(Key),
+        }),
+        response: { 201: ConnectionSchema, 400: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const body = request.body;
+      const preset = AI_PRESETS.find((p) => p.id === body.preset);
+      if (preset === undefined) return reply.code(400).send(UnknownPreset);
+      const baseUrl = preset.editableAddress ? (body.baseUrl ?? preset.baseUrl) : preset.baseUrl;
+      if (baseUrl === null) return reply.code(400).send(AddressRequired);
+      try {
+        const created = await deps.connections.create(
+          {
+            name: body.name,
+            preset: preset.id,
+            kind: preset.kind,
+            baseUrl,
+            model: body.model,
+            acceptsImages: body.acceptsImages,
+            key: body.key ?? null,
+          },
+          deps.clock.now(),
+        );
+        return reply.code(201).send(connectionOut(created));
+      } catch (error) {
+        if (isUniqueViolation(error)) return reply.code(409).send(NameTaken);
+        throw error;
+      }
+    },
+  );
+
+  api.patch(
+    '/api/settings/ai-connections/:id',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Change an AI connection',
+        params: IdParams,
+        body: Type.Object({
+          name: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+          baseUrl: Type.Optional(Address),
+          model: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+          acceptsImages: Type.Optional(Type.Boolean()),
+          key: Type.Optional(
+            Type.Union([Key, Type.Null()], {
+              description: 'A new key; null removes the stored one, left out keeps it.',
+            }),
+          ),
+        }),
+        response: { 200: ConnectionSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const current = (await deps.connections.list()).find((c) => c.id === request.params.id);
+      if (current === undefined) return reply.code(404).send(NotFound);
+      const preset = AI_PRESETS.find((p) => p.id === current.preset);
+      if (request.body.baseUrl !== undefined && preset?.editableAddress === false) {
+        return reply.code(400).send(fail('invalid_request', "This preset's address is fixed"));
+      }
+      try {
+        const updated = await deps.connections.update(current.id, request.body);
+        return updated === null ? reply.code(404).send(NotFound) : connectionOut(updated);
+      } catch (error) {
+        if (isUniqueViolation(error)) return reply.code(409).send(NameTaken);
+        throw error;
+      }
+    },
+  );
+
+  api.delete(
+    '/api/settings/ai-connections/:id',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Remove an AI connection; the uses that picked it are not used any more',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody },
+      },
+    },
+    async (request, reply) =>
+      (await deps.connections.remove(request.params.id))
+        ? reply.code(204).send(null)
+        : reply.code(404).send(NotFound),
+  );
+
+  api.post(
+    '/api/settings/ai-connections/:id/check',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Ask the model a one-word question to see that the connection works',
+        params: IdParams,
+        response: { 200: CheckSchema, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const secrets = await deps.connections.config(request.params.id);
+      if (secrets === null) return reply.code(404).send(NotFound);
+      try {
+        const { ms } = await checkConnection(secrets, limit(), deps.fetchFn);
+        await deps.connections.markChecked(request.params.id, deps.clock.now());
+        return { ok: true, ms, reason: null, message: null };
+      } catch (error) {
+        return { ok: false, ms: null, ...failureOf(error) };
+      }
+    },
+  );
+
+  api.post(
+    '/api/settings/ai-models',
+    {
+      config,
+      schema: {
+        tags,
+        summary: "A provider's models, with a new key or a stored connection's key",
+        body: Type.Object({
+          preset: Type.String(),
+          baseUrl: Type.Optional(Address),
+          key: Type.Optional(Key),
+          connectionId: Type.Optional(
+            Type.String({ format: 'uuid', description: 'Use the key stored for this connection.' }),
+          ),
+        }),
+        response: {
+          200: Type.Object({
+            models: Type.Array(
+              Type.Object({
+                id: Type.String(),
+                acceptsImages: Type.Union([Type.Boolean(), Type.Null()], {
+                  description: 'Null where the provider does not say.',
+                }),
+              }),
+            ),
+          }),
+          400: ErrorBody,
+          404: ErrorBody,
+          502: Type.Object({ reason: Failure, message: Type.String() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const body = request.body;
+      const preset = AI_PRESETS.find((p) => p.id === body.preset);
+      if (preset === undefined) return reply.code(400).send(UnknownPreset);
+      let key = body.key ?? null;
+      let baseUrl = preset.editableAddress ? (body.baseUrl ?? preset.baseUrl) : preset.baseUrl;
+      if (body.connectionId !== undefined) {
+        const stored = await deps.connections.config(body.connectionId);
+        if (stored === null) return reply.code(404).send(NotFound);
+        key = body.key ?? stored.key;
+        baseUrl = preset.editableAddress ? (body.baseUrl ?? stored.baseUrl) : baseUrl;
+      }
+      if (baseUrl === null) return reply.code(400).send(AddressRequired);
+      try {
+        return {
+          models: await listModels({ kind: preset.kind, baseUrl, key }, limit(), deps.fetchFn),
+        };
+      } catch (error) {
+        return reply.code(502).send(failureOf(error));
+      }
+    },
+  );
+
+  api.get(
+    '/api/settings/ai-uses',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Every place the farm may ask an AI, with the connection it asks',
+        response: {
+          200: Type.Array(
+            Type.Object({
+              use: Type.String(),
+              needs: Type.Array(Type.Union([Type.Literal('text'), Type.Literal('images')])),
+              connectionId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+                description: 'Null while the use is not used and nothing leaves the farm for it.',
+              }),
+            }),
+          ),
+        },
+      },
+    },
+    async () => {
+      const picked = await deps.connections.uses();
+      return AI_USES.map((use) => ({
+        use: use.id,
+        needs: [...use.needs],
+        connectionId: picked.get(use.id) ?? null,
+      }));
+    },
+  );
+
+  api.put(
+    '/api/settings/ai-uses/:use',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Pick the connection a use asks, or none',
+        params: Type.Object({ use: Type.String() }),
+        body: Type.Object({
+          connectionId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
+        }),
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { use } = request.params;
+      if (!isAiUseId(use)) return reply.code(404).send(fail('ai_use_not_found', 'No such AI use'));
+      try {
+        await deps.connections.setUse(use, request.body.connectionId);
+        return reply.code(204).send(null);
+      } catch (error) {
+        if (!(error instanceof AiConnectionError)) throw error;
+        return error.code === 'not_found'
+          ? reply.code(404).send(NotFound)
+          : reply
+              .code(409)
+              .send(fail('ai_use_needs_images', 'This use needs a model that takes pictures'));
+      }
+    },
+  );
+}
+
+/**
+ * The AI part of colour suggestions: the connection the use picked, cut at the limit and when the
+ * person goes away. Nothing is fetched while the use is not used.
+ */
+export function colourAi(deps: AiConnectionDeps): AskColourAi {
+  return async (colours, unnamed, signal) => {
+    const connection = await deps.connections.connectionFor('colour_suggestions');
+    if (connection === null) return { state: 'not_used' };
+    try {
+      const picks = await askForColours(
+        textModelFor(connection.config, deps.fetchFn),
+        colours,
+        unnamed,
+        AbortSignal.any([signal, AbortSignal.timeout(deps.limitMs)]),
+      );
+      return { state: 'answered', connection: connection.name, picks };
+    } catch (error) {
+      return { state: 'failed', connection: connection.name, reason: failureOf(error).reason };
+    }
+  };
+}

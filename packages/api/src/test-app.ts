@@ -14,6 +14,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  AiConnectionRepository,
   BedMeasurementRepository,
   CameraFeedRepository,
   CatalogInputRepository,
@@ -247,6 +248,10 @@ export interface TestAppOptions {
   farmConfig?: boolean;
   /** The issuer of sign-in with Google: a fake one, as no test reaches Google. Google by default. */
   googleIssuer?: OidcIssuer;
+  /** How the server reaches AI providers: by default a fetch that refuses, as no test reaches one. */
+  aiFetch?: typeof fetch;
+  /** How long the farm waits for an AI; 60 s by default, tests that hang a provider shorten it. */
+  aiLimitMs?: number;
   /** The public address the server's environment sets (`PB_WEB_URL`); none by default. */
   publicUrl?: string;
   /** What exchanges the Chat app's key for a token: a fake one, as no test reaches Google. */
@@ -468,6 +473,13 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       restartDelayMs: options.backup?.restartDelayMs ?? 0,
     }),
     secrets,
+    aiConnections: new AiConnectionRepository(database.db, secretKey),
+    aiFetch:
+      options.aiFetch ??
+      (async () => {
+        throw new TypeError('No test reaches an AI provider');
+      }),
+    ...(options.aiLimitMs === undefined ? {} : { aiLimitMs: options.aiLimitMs }),
     identities,
     ...(options.googleIssuer === undefined ? {} : { googleIssuer: options.googleIssuer }),
     ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
