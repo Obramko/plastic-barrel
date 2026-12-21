@@ -56,7 +56,7 @@ react-aria-components, TanStack Query and Lingui, vitest.
 
 **Files:**
 - Create: `packages/core/src/production/effects.ts` and its test,
-  `packages/db/src/migrations/0158-filament-effects.ts` and its test, `packages/db/src/effects.ts` and
+  `packages/db/src/migrations/0159-filament-effects.ts` and its test, `packages/db/src/effects.ts` and
   its test
 - Modify: `packages/core/src/index.ts`, `packages/db/src/index.ts`, `packages/db/src/migrations.ts`,
   `packages/db/src/database.ts`, `docs/schema.md`
