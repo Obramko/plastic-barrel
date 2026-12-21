@@ -140253,7 +140253,7 @@
         "tags": [
           "filaments"
         ],
-        "description": "Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied.",
+        "description": "Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied.",
         "requestBody": {
           "required": true,
           "content": {
@@ -140283,6 +140283,8 @@
                     "rows",
                     "newColours",
                     "withoutSuggestion",
+                    "coloured",
+                    "newEffects",
                     "ai"
                   ],
                   "properties": {
@@ -140295,6 +140297,7 @@
                           "suggestion",
                           "signals",
                           "ticked",
+                          "effect",
                           "allowedColourIds"
                         ],
                         "properties": {
@@ -140403,7 +140406,126 @@
                           },
                           "ticked": {
                             "type": "boolean",
-                            "description": "Two signals name the suggested existing colour. A new colour is never ticked."
+                            "description": "Everything the row would set is certain: two signals name the suggested existing colour, and a suggested effect is certain. A new colour or effect is never ticked."
+                          },
+                          "effect": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "suggestion",
+                                  "signals",
+                                  "certain"
+                                ],
+                                "properties": {
+                                  "suggestion": {
+                                    "type": "object",
+                                    "required": [
+                                      "effectId",
+                                      "newEffect"
+                                    ],
+                                    "properties": {
+                                      "effectId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "An existing effect; null for a new one."
+                                      },
+                                      "newEffect": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                      }
+                                    }
+                                  },
+                                  "signals": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "source",
+                                        "effectId",
+                                        "newEffect",
+                                        "word"
+                                      ],
+                                      "properties": {
+                                        "source": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "word"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ai"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "effectId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "An existing effect; null for a new one."
+                                        },
+                                        "newEffect": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                        },
+                                        "word": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "For a word signal, the name or other name of the effect found in the filament name."
+                                        }
+                                      }
+                                    },
+                                    "description": "Everything found, signals that disagree with the suggestion included."
+                                  },
+                                  "certain": {
+                                    "type": "boolean",
+                                    "description": "A word of the filament name found it and nothing names another effect."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The suggested effect; null when the filament is marked or nothing was found."
                           },
                           "allowedColourIds": {
                             "type": "array",
@@ -140459,7 +140581,9 @@
                         "type": "object",
                         "required": [
                           "filamentId",
-                          "allowedColourIds"
+                          "allowedColourIds",
+                          "effect",
+                          "ticked"
                         ],
                         "properties": {
                           "filamentId": {
@@ -140471,10 +140595,292 @@
                               "type": "string",
                               "format": "uuid"
                             }
+                          },
+                          "effect": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "suggestion",
+                                  "signals",
+                                  "certain"
+                                ],
+                                "properties": {
+                                  "suggestion": {
+                                    "type": "object",
+                                    "required": [
+                                      "effectId",
+                                      "newEffect"
+                                    ],
+                                    "properties": {
+                                      "effectId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "An existing effect; null for a new one."
+                                      },
+                                      "newEffect": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                      }
+                                    }
+                                  },
+                                  "signals": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "source",
+                                        "effectId",
+                                        "newEffect",
+                                        "word"
+                                      ],
+                                      "properties": {
+                                        "source": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "word"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ai"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "effectId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "An existing effect; null for a new one."
+                                        },
+                                        "newEffect": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                        },
+                                        "word": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "For a word signal, the name or other name of the effect found in the filament name."
+                                        }
+                                      }
+                                    },
+                                    "description": "Everything found, signals that disagree with the suggestion included."
+                                  },
+                                  "certain": {
+                                    "type": "boolean",
+                                    "description": "A word of the filament name found it and nothing names another effect."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The suggested effect; null when the filament is marked or nothing was found."
+                          },
+                          "ticked": {
+                            "type": "boolean",
+                            "description": "Its suggested effect is certain."
                           }
                         }
                       },
-                      "description": "Filaments without a colour name that got no suggestion, with the named colours each may join, so a person can still pick one."
+                      "description": "Filaments without a colour name that got no colour suggestion, with the named colours each may join, so a person can still pick one."
+                    },
+                    "coloured": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "filamentId",
+                          "effect",
+                          "ticked"
+                        ],
+                        "properties": {
+                          "filamentId": {
+                            "type": "string"
+                          },
+                          "effect": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "suggestion",
+                                  "signals",
+                                  "certain"
+                                ],
+                                "properties": {
+                                  "suggestion": {
+                                    "type": "object",
+                                    "required": [
+                                      "effectId",
+                                      "newEffect"
+                                    ],
+                                    "properties": {
+                                      "effectId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "An existing effect; null for a new one."
+                                      },
+                                      "newEffect": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                      }
+                                    }
+                                  },
+                                  "signals": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "source",
+                                        "effectId",
+                                        "newEffect",
+                                        "word"
+                                      ],
+                                      "properties": {
+                                        "source": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "word"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "ai"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "effectId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "An existing effect; null for a new one."
+                                        },
+                                        "newEffect": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The key of the new effect the AI proposed; null for an existing effect."
+                                        },
+                                        "word": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "For a word signal, the name or other name of the effect found in the filament name."
+                                        }
+                                      }
+                                    },
+                                    "description": "Everything found, signals that disagree with the suggestion included."
+                                  },
+                                  "certain": {
+                                    "type": "boolean",
+                                    "description": "A word of the filament name found it and nothing names another effect."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The suggested effect; null when the filament is marked or nothing was found."
+                          },
+                          "ticked": {
+                            "type": "boolean",
+                            "description": "Its suggested effect is certain."
+                          }
+                        }
+                      },
+                      "description": "Filaments with a colour name, not marked yet, where an effect was found."
+                    },
+                    "newEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Effects the AI proposed; nothing creates them until a person applies them."
                     },
                     "ai": {
                       "type": "object",
@@ -140902,7 +141308,7 @@
         "tags": [
           "filaments"
         ],
-        "description": "Applies colour links a person confirmed: creates each new colour once, then links each filament to its colour. Every link succeeds or fails on its own, with its reason; the rules of a single link apply. Creating a colour needs `catalog.manage`, otherwise its links fail with `forbidden`.",
+        "description": "Applies the colours and effects a person confirmed: creates each new colour and effect once, then gives each filament its colour and its effect. Every link succeeds or fails on its own, with its reason; the rules of a single link apply. A link sets the colour first, and no effect when the colour is refused. Creating a colour or an effect needs `catalog.manage`, otherwise its links fail with `forbidden`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -140948,6 +141354,29 @@
                     },
                     "maxItems": 500
                   },
+                  "newEffects": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      }
+                    },
+                    "maxItems": 500
+                  },
                   "links": {
                     "type": "array",
                     "items": {
@@ -140966,6 +141395,22 @@
                           "format": "uuid"
                         },
                         "newColour": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "effectId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The effect to give the filament; null calls it ordinary. A link without `effectId` and `newEffect` leaves its effect as it is."
+                        },
+                        "newEffect": {
                           "type": "string",
                           "maxLength": 100
                         }
@@ -140987,7 +141432,8 @@
                   "type": "object",
                   "required": [
                     "results",
-                    "colours"
+                    "colours",
+                    "effects"
                   ],
                   "properties": {
                     "results": {
@@ -141017,7 +141463,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The named colour the filament was linked to; null when it was not."
                           },
                           "code": {
                             "anyOf": [
@@ -141089,6 +141536,76 @@
                         }
                       },
                       "description": "Every named colour after the change."
+                    },
+                    "effects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "builtin",
+                          "name",
+                          "otherNames",
+                          "filamentIds"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "builtin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "matte",
+                                  "silk",
+                                  "transparent",
+                                  "glitter",
+                                  "glow",
+                                  "neon",
+                                  "metallic",
+                                  "wood",
+                                  "marble",
+                                  "chameleon",
+                                  "pearl",
+                                  "thermochromic"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Which of the effects every farm starts with it is; null for one a person added."
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The name a person gave; null for a built-in effect under its built-in name, which a client shows in the reader’s language."
+                          },
+                          "otherNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Other words that mean this effect; suggestions look for them in filament names."
+                          },
+                          "filamentIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Its Spoolman filaments."
+                          }
+                        }
+                      },
+                      "description": "Every effect after the change."
                     }
                   }
                 }

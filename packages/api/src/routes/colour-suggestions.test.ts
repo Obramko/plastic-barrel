@@ -27,6 +27,10 @@ beforeAll(async () => {
       },
       { id: 5, name: 'Feather Wand', ...PLA, colourHex: '2a6f3a' },
       { id: 6, name: 'Soot Mouse', ...PLA, colourHex: '000000' },
+      { id: 7, name: 'Tom Black Matte', ...PLA, colourHex: '101010' },
+      { id: 8, name: 'Tom Black Silk Glitter', ...PLA, colourHex: '101010' },
+      { id: 9, name: 'Tom Glow', ...PLA, colourHex: '88ff44' },
+      { id: 10, name: 'Socks Matte', ...PLA, colourHex: '0f0f0f' },
     ],
     spools: [],
   }).start();
@@ -85,12 +89,13 @@ describe('colour suggestions', () => {
       ],
       ticked: true,
       allowedColourIds: [black],
+      effect: null,
     });
     expect(body.rows.find((row: { filamentId: string }) => row.filamentId === '2').ticked).toBe(
       false,
     );
     expect(body.newColours).toEqual([]);
-    expect(body.withoutSuggestion).toHaveLength(2);
+    expect(body.withoutSuggestion).toHaveLength(3);
     expect(body.withoutSuggestion[0].allowedColourIds).toContain(black);
   });
 
@@ -171,5 +176,132 @@ describe('applying colour links', () => {
       'not_found',
       'not_found',
     ]);
+  });
+});
+
+describe('effects', () => {
+  interface Row {
+    filamentId: string;
+    effect: { suggestion: { effectId: string | null }; signals: object[] } | null;
+    ticked: boolean;
+  }
+  let matte: string;
+  let glow: string;
+
+  const effects = async () =>
+    (await send('GET', '/api/filament-effects', admin)).json() as {
+      id: string;
+      builtin: string | null;
+      name: string | null;
+      filamentIds: string[];
+    }[];
+  const suggestions = async () =>
+    (await send('POST', '/api/filaments/colour-suggestions', operator, { ai: false })).json();
+  const apply = async (session: string, links: object[], newEffects: object[] = []) =>
+    (
+      await send('POST', '/api/filaments/colour-links', session, {
+        newColours: [],
+        newEffects,
+        links,
+      })
+    ).json();
+  const effectOf = async (filamentId: string) =>
+    (await effects()).find((effect) => effect.filamentIds.includes(filamentId))?.id ?? null;
+  const row = (list: Row[], filamentId: string) =>
+    list.find((one) => one.filamentId === filamentId);
+
+  beforeAll(async () => {
+    const idOf = (list: Awaited<ReturnType<typeof effects>>, name: string) =>
+      list.find((effect) => effect.builtin === name)?.id ?? '';
+    const list = await effects();
+    matte = idOf(list, 'matte');
+    glow = idOf(list, 'glow');
+  });
+
+  it('are suggested beside colours; a row is ticked when all it sets is certain', async () => {
+    await apply(operator, [{ filamentId: '10', colourId: black }]);
+    const body = await suggestions();
+    expect(row(body.rows, '7')).toMatchObject({
+      effect: {
+        suggestion: { effectId: matte, newEffect: null },
+        signals: [{ source: 'word', effectId: matte, newEffect: null, word: 'Matte' }],
+        certain: true,
+      },
+      ticked: true,
+    });
+    expect(row(body.rows, '8')).toMatchObject({ effect: { certain: false }, ticked: false });
+    expect(row(body.withoutSuggestion, '9')).toMatchObject({
+      effect: { suggestion: { effectId: glow } },
+      ticked: true,
+    });
+    expect(body.coloured).toEqual([expect.objectContaining({ filamentId: '10', ticked: true })]);
+    expect(body.newEffects).toEqual([]);
+  });
+
+  it('a filament called ordinary is not asked about again', async () => {
+    const { results } = await apply(operator, [{ filamentId: '10', effectId: null }]);
+    expect(results).toEqual([
+      { filamentId: '10', ok: true, colourId: null, code: null, error: null },
+    ]);
+    expect((await suggestions()).coloured).toEqual([]);
+  });
+
+  it('a link sets the colour and the effect, and no effect when the colour is refused', async () => {
+    const body = await apply(operator, [
+      { filamentId: '7', colourId: black, effectId: matte },
+      { filamentId: '4', colourId: black, effectId: matte },
+    ]);
+    expect(body.results).toMatchObject([
+      { filamentId: '7', ok: true, colourId: black },
+      { filamentId: '4', ok: false, code: 'mixed_combination' },
+    ]);
+    expect(body.effects.find((one: { id: string }) => one.id === matte).filamentIds).toEqual(['7']);
+    expect(await effectOf('4')).toBeNull();
+  });
+
+  it('a link without an effect leaves the mark as it is', async () => {
+    await apply(operator, [{ filamentId: '7', colourId: black }]);
+    expect(await effectOf('7')).toBe(matte);
+  });
+
+  it('a deleted effect fails its own link, before the colour is set', async () => {
+    const gone = (await send('POST', '/api/filament-effects', admin, { name: 'Gone' })).json().id;
+    await send('DELETE', `/api/filament-effects/${gone}`, admin);
+    const { results, colours } = await apply(operator, [
+      { filamentId: '8', colourId: black, effectId: gone },
+      { filamentId: '9', effectId: glow },
+      { filamentId: '3' },
+    ]);
+    expect(results.map((one: { code: string | null }) => one.code)).toEqual([
+      'not_found',
+      null,
+      'not_found',
+    ]);
+    expect(colours.find((one: { id: string }) => one.id === black).filamentIds).not.toContain('8');
+    expect(await effectOf('9')).toBe(glow);
+  });
+
+  it('a new effect needs catalog.manage and is made once', async () => {
+    const sun = [{ key: 'sun', name: 'Sun' }];
+    const links = [
+      { filamentId: '2', newEffect: 'sun' },
+      { filamentId: '3', newEffect: 'sun' },
+    ];
+    const refused = await apply(operator, links, sun);
+    expect(refused.results).toMatchObject([{ code: 'forbidden' }, { code: 'forbidden' }]);
+    const made = await apply(admin, links, sun);
+    expect(made.results).toMatchObject([{ ok: true }, { ok: true }]);
+    const named = (await effects()).filter((effect) => effect.name === 'Sun');
+    expect(named).toMatchObject([{ filamentIds: ['2', '3'] }]);
+  });
+
+  it('a new effect is not left behind by a refused colour', async () => {
+    const { results } = await apply(
+      admin,
+      [{ filamentId: '4', colourId: black, newEffect: 'velvet' }],
+      [{ key: 'velvet', name: 'Velvet' }],
+    );
+    expect(results).toMatchObject([{ code: 'mixed_combination' }]);
+    expect((await effects()).some((effect) => effect.name === 'Velvet')).toBe(false);
   });
 });

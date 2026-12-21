@@ -1249,6 +1249,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   aiConnectionRoutes(app, ai);
   colourSuggestionRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     askAi: colourAi(ai),
     servingAi: servingAi(deps.aiConnections, 'colour_suggestions'),

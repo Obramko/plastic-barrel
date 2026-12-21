@@ -4,6 +4,7 @@ import {
   effectWords,
   type FilamentEffect,
   ORDINARY,
+  ORDINARY_NAMES,
   type SpoolmanFilament,
 } from '@plastic-barrel/core';
 import { type Kysely, sql, type Transaction } from 'kysely';
@@ -21,7 +22,7 @@ export interface NewEffect {
 type Db = Kysely<Database> | Transaction<Database>;
 
 /** Ordinary is no effect of the list, so no effect may take its names. */
-const ORDINARY_WORDS = { id: ORDINARY, name: 'Ordinary', words: ['Ordinary', 'Звичайний'] };
+const ORDINARY_WORDS = { id: ORDINARY, name: ORDINARY_NAMES[0], words: [...ORDINARY_NAMES] };
 
 /** Where a colour rule names an effect: an order, or the queue of a row outside orders. */
 export interface EffectUsage {

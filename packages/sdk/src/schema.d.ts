@@ -16950,7 +16950,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied. */
+        /** @description Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied. */
         post: {
             parameters: {
                 query?: never;
@@ -16988,8 +16988,29 @@ export interface paths {
                                     /** @description For a word signal, the name or other name found in the filament name. */
                                     word: string | null;
                                 }[];
-                                /** @description Two signals name the suggested existing colour. A new colour is never ticked. */
+                                /** @description Everything the row would set is certain: two signals name the suggested existing colour, and a suggested effect is certain. A new colour or effect is never ticked. */
                                 ticked: boolean;
+                                /** @description The suggested effect; null when the filament is marked or nothing was found. */
+                                effect: {
+                                    suggestion: {
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                    };
+                                    /** @description Everything found, signals that disagree with the suggestion included. */
+                                    signals: {
+                                        source: "word" | "ai";
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                        /** @description For a word signal, the name or other name of the effect found in the filament name. */
+                                        word: string | null;
+                                    }[];
+                                    /** @description A word of the filament name found it and nothing names another effect. */
+                                    certain: boolean;
+                                } | null;
                                 /** @description The named colours the filament may join: those of its combination of colours, and empty ones. */
                                 allowedColourIds: string[];
                             }[];
@@ -17000,10 +17021,65 @@ export interface paths {
                                 hex: string | null;
                                 filamentIds: string[];
                             }[];
-                            /** @description Filaments without a colour name that got no suggestion, with the named colours each may join, so a person can still pick one. */
+                            /** @description Filaments without a colour name that got no colour suggestion, with the named colours each may join, so a person can still pick one. */
                             withoutSuggestion: {
                                 filamentId: string;
                                 allowedColourIds: string[];
+                                /** @description The suggested effect; null when the filament is marked or nothing was found. */
+                                effect: {
+                                    suggestion: {
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                    };
+                                    /** @description Everything found, signals that disagree with the suggestion included. */
+                                    signals: {
+                                        source: "word" | "ai";
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                        /** @description For a word signal, the name or other name of the effect found in the filament name. */
+                                        word: string | null;
+                                    }[];
+                                    /** @description A word of the filament name found it and nothing names another effect. */
+                                    certain: boolean;
+                                } | null;
+                                /** @description Its suggested effect is certain. */
+                                ticked: boolean;
+                            }[];
+                            /** @description Filaments with a colour name, not marked yet, where an effect was found. */
+                            coloured: {
+                                filamentId: string;
+                                /** @description The suggested effect; null when the filament is marked or nothing was found. */
+                                effect: {
+                                    suggestion: {
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                    };
+                                    /** @description Everything found, signals that disagree with the suggestion included. */
+                                    signals: {
+                                        source: "word" | "ai";
+                                        /** @description An existing effect; null for a new one. */
+                                        effectId: string | null;
+                                        /** @description The key of the new effect the AI proposed; null for an existing effect. */
+                                        newEffect: string | null;
+                                        /** @description For a word signal, the name or other name of the effect found in the filament name. */
+                                        word: string | null;
+                                    }[];
+                                    /** @description A word of the filament name found it and nothing names another effect. */
+                                    certain: boolean;
+                                } | null;
+                                /** @description Its suggested effect is certain. */
+                                ticked: boolean;
+                            }[];
+                            /** @description Effects the AI proposed; nothing creates them until a person applies them. */
+                            newEffects: {
+                                key: string;
+                                name: string;
                             }[];
                             ai: {
                                 state: "not_used" | "answered" | "failed";
@@ -17051,7 +17127,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Applies colour links a person confirmed: creates each new colour once, then links each filament to its colour. Every link succeeds or fails on its own, with its reason; the rules of a single link apply. Creating a colour needs `catalog.manage`, otherwise its links fail with `forbidden`. */
+        /** @description Applies the colours and effects a person confirmed: creates each new colour and effect once, then gives each filament its colour and its effect. Every link succeeds or fails on its own, with its reason; the rules of a single link apply. A link sets the colour first, and no effect when the colour is refused. Creating a colour or an effect needs `catalog.manage`, otherwise its links fail with `forbidden`. */
         post: {
             parameters: {
                 query?: never;
@@ -17067,11 +17143,18 @@ export interface paths {
                             name: string;
                             hex: string | null;
                         }[];
+                        newEffects?: {
+                            key: string;
+                            name: string;
+                        }[];
                         links: {
                             filamentId: string;
                             /** Format: uuid */
                             colourId?: string;
                             newColour?: string;
+                            /** @description The effect to give the filament; null calls it ordinary. A link without `effectId` and `newEffect` leaves its effect as it is. */
+                            effectId?: string | null;
+                            newEffect?: string;
                         }[];
                     };
                 };
@@ -17087,6 +17170,7 @@ export interface paths {
                             results: {
                                 filamentId: string;
                                 ok: boolean;
+                                /** @description The named colour the filament was linked to; null when it was not. */
                                 colourId: string | null;
                                 /** @description Why the link failed: `mixed_combination`, `name_taken`, `forbidden`, `not_found`, `unknown_filament`. */
                                 code: string | null;
@@ -17099,6 +17183,19 @@ export interface paths {
                                 name: string;
                                 hex: string | null;
                                 /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                                otherNames: string[];
+                                /** @description Its Spoolman filaments. */
+                                filamentIds: string[];
+                            }[];
+                            /** @description Every effect after the change. */
+                            effects: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Which of the effects every farm starts with it is; null for one a person added. */
+                                builtin: ("matte" | "silk" | "transparent" | "glitter" | "glow" | "neon" | "metallic" | "wood" | "marble" | "chameleon" | "pearl" | "thermochromic") | null;
+                                /** @description The name a person gave; null for a built-in effect under its built-in name, which a client shows in the reader’s language. */
+                                name: string | null;
+                                /** @description Other words that mean this effect; suggestions look for them in filament names. */
                                 otherNames: string[];
                                 /** @description Its Spoolman filaments. */
                                 filamentIds: string[];

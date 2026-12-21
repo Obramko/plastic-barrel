@@ -48,7 +48,7 @@ export const FilamentMarkSchema = Type.Object({
   }),
 });
 
-const EffectSchema = Type.Object({
+export const EffectSchema = Type.Object({
   ...EffectRefSchema.properties,
   otherNames: Type.Array(Type.String(), {
     description: 'Other words that mean this effect; suggestions look for them in filament names.',
@@ -90,7 +90,7 @@ const OtherNames = Type.Array(Type.String({ maxLength: 100 }), {
     'Other words that mean this effect. A word another effect has as its name or other name answers 409 `name_taken`.',
 });
 
-function effectOut(effect: FilamentEffect) {
+export function effectOut(effect: FilamentEffect) {
   return {
     id: effect.id,
     builtin: effect.builtin,

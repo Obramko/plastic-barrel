@@ -3,6 +3,9 @@ import { LANGUAGES, type Language } from '../settings.ts';
 /** A rule's word for filaments without an effect, and the mark of one a person called ordinary. */
 export const ORDINARY = 'ordinary';
 
+/** What the farm calls a filament without an effect; no effect may take these names. */
+export const ORDINARY_NAMES = ['Ordinary', 'Звичайний'] as const;
+
 /** The effects every farm starts with (filament effects spec, "The list of effects"). */
 export const BUILTIN_EFFECTS = {
   matte: { en: 'Matte', uk: 'Матовий' },
