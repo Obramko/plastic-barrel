@@ -137,6 +137,15 @@ function NotificationLine({
         >
           {content}
         </Link>
+      ) : latest.kind === 'ai_key_expiring' || latest.kind === 'ai_key_rejected' ? (
+        // Where the key is replaced: Farm settings, External services, AI.
+        <Link
+          to="/settings"
+          search={{ tab: 'external-services', section: 'ai' }}
+          className={`${line} no-underline hover:bg-surface-hover`}
+        >
+          {content}
+        </Link>
       ) : latest.printerId === null ? (
         <div className={line}>{content}</div>
       ) : isArchived ? (

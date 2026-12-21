@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, TEST_NOW } from '../../test/fixtures.ts';
@@ -65,6 +65,23 @@ type Connection = {
   hasKey: boolean;
   checkedAt: string | null;
   createdAt: string;
+  keyValidUntil?: string | null;
+  keyRejectedAt?: string | null;
+};
+
+/** A model at a provider that takes a key. */
+const HAIKU: Connection = {
+  id: 'c-haiku',
+  name: 'Haiku cat',
+  preset: 'anthropic',
+  baseUrl: 'https://anthropic.example',
+  model: 'haiku-cat',
+  acceptsImages: false,
+  hasKey: true,
+  checkedAt: '2026-10-25T10:00:00.000Z',
+  createdAt: '2026-10-25T09:00:00.000Z',
+  keyValidUntil: null,
+  keyRejectedAt: null,
 };
 
 function open(start: { connections?: Connection[]; usedBy?: string | null } = {}) {
@@ -102,6 +119,18 @@ function open(start: { connections?: Connection[]; usedBy?: string | null } = {}
         body: { ok: false, ms: null, reason: 'rate_limited', message: 'Slow down, kitten.' },
       };
     }
+    if (path === `/api/settings/ai-connections/${HAIKU.id}` && method === 'PATCH') {
+      const change = body as { keyValidUntil?: string | null };
+      connections = connections.map((connection) =>
+        connection.id === HAIKU.id
+          ? { ...connection, keyValidUntil: change.keyValidUntil ?? null, keyRejectedAt: null }
+          : connection,
+      );
+      return { status: 200, body: connections.find((connection) => connection.id === HAIKU.id) };
+    }
+    if (path === `/api/settings/ai-connections/${HAIKU.id}/check`) {
+      return { status: 200, body: { ok: true, ms: 800, reason: null, message: null } };
+    }
     if (path === '/api/settings/ai-connections/c-new/check') {
       return { status: 200, body: { ok: true, ms: 1200, reason: null, message: null } };
     }
@@ -128,11 +157,11 @@ describe('AI connections', () => {
       'Anthropic',
       'OllamaNo key needed',
     ]);
-    expect(within(dialog).queryByLabelText(/^Key/)).toBeNull();
+    expect(within(dialog).queryByLabelText(/^Key(?! valid)/)).toBeNull();
     expect(within(dialog).getByText(/may use requests for training/)).toBeVisible();
 
     await user.click(within(dialog).getByRole('radio', { name: 'Anthropic' }));
-    expect(within(dialog).getByLabelText(/^Key/)).toBeRequired();
+    expect(within(dialog).getByLabelText(/^Key(?! valid)/)).toBeRequired();
     expect(within(dialog).getByRole('link', { name: 'Where to get a key' })).toHaveAttribute(
       'href',
       'https://anthropic.example/keys',
@@ -203,5 +232,75 @@ describe('AI connections', () => {
         'No AI connections. Colour suggestions use the built-in matcher only.',
       ),
     ).toBeVisible();
+  });
+
+  it.each([
+    ['2027-03-21', null, 'Key valid until Mar 21, 2027', 'text-muted'],
+    ['2026-11-21', null, 'Key expires in 26 days', 'text-check'],
+    ['2026-10-27', null, 'Key expires tomorrow', 'text-check'],
+    ['2026-10-26', null, 'Key expires today', 'text-check'],
+    ['2026-10-01', null, 'Key expired on Oct 1, 2026', 'text-check'],
+    ['2026-11-21', '2026-10-20T08:00:00.000Z', 'Key does not work since Oct 20', 'text-err'],
+  ])('a key valid until %s, rejected since %s, reads "%s"', async (until, rejected, text, tone) => {
+    open({ connections: [{ ...HAIKU, keyValidUntil: until, keyRejectedAt: rejected }] });
+    const card = await screen.findByRole('article', { name: 'Haiku cat' });
+    const line = await within(card).findByText(text);
+    expect(line.closest(`.${tone}`)).not.toBeNull();
+  });
+
+  it('says nothing of a key without a date', async () => {
+    open({ connections: [HAIKU] });
+    const card = await screen.findByRole('article', { name: 'Haiku cat' });
+    expect(within(card).queryByText(/Key /)).toBeNull();
+  });
+
+  it('replaces the key with its date, keeps the connection, then checks it', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ connections: [HAIKU] });
+    const card = await screen.findByRole('article', { name: 'Haiku cat' });
+    await user.click(within(card).getByRole('button', { name: 'Replace key' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Replace key: Haiku cat' });
+    await user.type(within(dialog).getByLabelText(/^Key(?! valid)/), 'sk-new-catnip');
+    fireEvent.change(within(dialog).getByLabelText(/Key valid until/), {
+      target: { value: '2027-06-01' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Replace and check' }));
+    expect(await within(card).findByText('Works, 0.8 s')).toBeVisible();
+    expect(fetch.calls).toContainEqual({
+      method: 'PATCH',
+      path: `/api/settings/ai-connections/${HAIKU.id}`,
+      body: { key: 'sk-new-catnip', keyValidUntil: '2027-06-01' },
+    });
+    expect(await within(card).findByText('Key valid until Jun 1, 2027')).toBeVisible();
+  });
+
+  it('offers no key to replace for a connection without one', async () => {
+    open();
+    const card = await screen.findByRole('article', { name: 'Whisker mini' });
+    expect(within(card).queryByRole('button', { name: 'Replace key' })).toBeNull();
+  });
+
+  it('sends the date a new key is valid until with the connection', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ connections: [] });
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add an AI connection' });
+    await user.click(within(dialog).getByRole('radio', { name: /Anthropic/ }));
+    await user.type(within(dialog).getByLabelText(/^Key(?! valid)/), 'sk-catnip');
+    fireEvent.change(within(dialog).getByLabelText(/Key valid until/), {
+      target: { value: '2027-03-21' },
+    });
+    await user.type(within(dialog).getByRole('combobox', { name: /Model/ }), 'haiku-cat');
+    await user.keyboard('{Tab}');
+    await user.click(within(dialog).getByRole('button', { name: 'Add and check' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({
+          method: 'POST',
+          path: '/api/settings/ai-connections',
+          body: expect.objectContaining({ key: 'sk-catnip', keyValidUntil: '2027-03-21' }),
+        }),
+      ),
+    );
   });
 });
