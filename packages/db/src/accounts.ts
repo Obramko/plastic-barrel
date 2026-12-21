@@ -18,6 +18,8 @@ export interface UserRecord {
   createdAt: Date;
   /** When signing in with an outside account created the user, while they have no role yet. */
   awaitingRoleSince: Date | null;
+  /** When someone blocked the user, who then has no permissions; null while they are not blocked. */
+  blockedAt: Date | null;
 }
 
 /**
@@ -112,34 +114,51 @@ export class AccountRepository {
   async getUser(id: string): Promise<UserRecord | null> {
     const row = await this.#db
       .selectFrom('users')
-      .select(['id', 'username', 'created_at', 'awaiting_role_since'])
+      .select(['id', 'username', 'created_at', 'awaiting_role_since', 'blocked_at'])
       .where('id', '=', id)
       .executeTakeFirst();
     if (row === undefined) return null;
-    const roles = await this.#db
-      .selectFrom('user_roles')
-      .innerJoin('roles', 'roles.name', 'user_roles.role')
-      .select(['roles.name', 'roles.permissions', 'roles.is_admin'])
-      .where('user_roles.user_id', '=', id)
-      .orderBy('roles.name')
-      .execute();
+    const roles = await this.#rolesOf(id);
     return {
       id: row.id,
       username: row.username,
       roles: roles.map((role) => role.name),
-      permissions: this.#permissionsOf(roles),
+      permissions: row.blocked_at === null ? this.#permissionsOf(roles) : [],
       createdAt: row.created_at,
       awaitingRoleSince: row.awaiting_role_since,
+      blockedAt: row.blocked_at,
     };
   }
 
-  async findUserByUsername(username: string): Promise<{ id: string; passwordHash: string } | null> {
+  /**
+   * What the user's roles give, blocked or not. Only a group chat goes by it: it keeps working when
+   * the person who linked it is blocked (accounts spec 3.3).
+   */
+  async rolePermissions(id: string): Promise<string[]> {
+    return this.#permissionsOf(await this.#rolesOf(id));
+  }
+
+  #rolesOf(userId: string) {
+    return this.#db
+      .selectFrom('user_roles')
+      .innerJoin('roles', 'roles.name', 'user_roles.role')
+      .select(['roles.name', 'roles.permissions', 'roles.is_admin'])
+      .where('user_roles.user_id', '=', userId)
+      .orderBy('roles.name')
+      .execute();
+  }
+
+  async findUserByUsername(
+    username: string,
+  ): Promise<{ id: string; passwordHash: string; blocked: boolean } | null> {
     const row = await this.#db
       .selectFrom('users')
-      .select(['id', 'password_hash'])
+      .select(['id', 'password_hash', 'blocked_at'])
       .where('username', '=', username)
       .executeTakeFirst();
-    return row === undefined ? null : { id: row.id, passwordHash: row.password_hash };
+    return row === undefined
+      ? null
+      : { id: row.id, passwordHash: row.password_hash, blocked: row.blocked_at !== null };
   }
 
   /** The people: every user but kiosks, which the Kiosks tab manages (kiosk design, section 1). */
@@ -215,6 +234,33 @@ export class AccountRepository {
       await assertNotLastAdmin(trx, id);
       await trx.deleteFrom('users').where('id', '=', id).execute();
     });
+  }
+
+  /**
+   * Blocks the user: ends their sessions and the codes they made to link a chat. Everything else of
+   * theirs stays for `unblockUser`. A user blocked already keeps the time and the person of the
+   * first block. Throws `last_admin` for the only admin who is not blocked.
+   */
+  async blockUser(id: string, byId: string, now: Date): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      await assertNotLastAdmin(trx, id);
+      await trx
+        .updateTable('users')
+        .set({ blocked_at: now, blocked_by_id: byId })
+        .where('id', '=', id)
+        .where('blocked_at', 'is', null)
+        .execute();
+      await trx.deleteFrom('sessions').where('user_id', '=', id).execute();
+      await trx.deleteFrom('channel_link_codes').where('user_id', '=', id).execute();
+    });
+  }
+
+  async unblockUser(id: string): Promise<void> {
+    await this.#db
+      .updateTable('users')
+      .set({ blocked_at: null, blocked_by_id: null })
+      .where('id', '=', id)
+      .execute();
   }
 
   async countUsers(): Promise<number> {
@@ -600,9 +646,9 @@ function cleanLabels(labels: Labels): Labels {
 }
 
 /**
- * Throws when `userId` is the only holder of an admin role. Locks the admin role rows first, so two
- * concurrent changes cannot each see the other admin and both go through. Call it before taking an
- * admin role from a user, deleting or blocking them.
+ * Throws when `userId` is the only holder of an admin role who is not blocked. Locks the admin role
+ * rows first, so two concurrent changes cannot each see the other admin and both go through. Call it
+ * before taking an admin role from a user, deleting or blocking them.
  */
 export async function assertNotLastAdmin(
   trx: Transaction<Database>,
@@ -612,9 +658,11 @@ export async function assertNotLastAdmin(
   const holders = await trx
     .selectFrom('user_roles')
     .innerJoin('roles', 'roles.name', 'user_roles.role')
+    .innerJoin('users', 'users.id', 'user_roles.user_id')
     .select('user_roles.user_id')
     .distinct()
     .where('roles.is_admin', '=', true)
+    .where('users.blocked_at', 'is', null)
     .execute();
   if (holders.length === 1 && holders[0]?.user_id === userId) {
     throw new AccountRuleError('last_admin', 'Cannot remove the last user with the admin role');

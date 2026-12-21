@@ -81,7 +81,9 @@ export function authRoutes(
         request.body.password,
         usable ? user.passwordHash : DUMMY_HASH,
       );
-      if (user === null || !usable || !valid) {
+      // A blocked person hears the same as for a wrong password: anything else would tell someone
+      // who tries leaked passwords that this one is right.
+      if (user === null || !usable || !valid || user.blocked) {
         const verdict = throttle.fail(username, address);
         if (verdict.locked) return tooManyAttempts(reply, verdict.retryAfterSec);
         return reply.code(401).send(fail('invalid_credentials', 'Invalid username or password'));

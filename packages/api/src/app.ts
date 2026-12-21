@@ -1115,15 +1115,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });
+  /** Presence is kept in memory with names, and only of people who may operate printers. */
+  const presenceOfAccountsChanged = async () => {
+    for (const location of deps.farm.locations()) {
+      await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
+    }
+  };
   userRoutes(app, {
     ...deps,
     accountChanges,
     renamed: async ({ id, username }) => {
       logBook.rememberName(nameOfUser({ id, username }));
-      // Presence is kept in memory with names.
-      for (const location of deps.farm.locations()) {
-        await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
-      }
+      await presenceOfAccountsChanged();
+    },
+    blockChanged: async ({ id, blocked }) => {
+      // Whoever is blocked on their way to a visit no longer comes, so others are called again.
+      if (blocked) await deps.farm.cancelOnMyWay(id);
+      await presenceOfAccountsChanged();
     },
   });
   kioskRoutes(app, {
@@ -1328,7 +1336,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   cameraLeaseRoutes(app, { lights });
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());
-  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy });
+  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy, accountChanges });
   const cameraFeeds = startCameraFeeds({
     store: deps.cameraFeeds,
     farm: deps.farm,

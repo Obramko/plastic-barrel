@@ -556,6 +556,9 @@ export interface UsersTable {
   created_at: Generated<Date>;
   /** Set when signing in with an outside account created the user; null once they get a role. */
   awaiting_role_since: Date | null;
+  /** When someone blocked the user; null while they are not blocked. */
+  blocked_at: Date | null;
+  blocked_by_id: string | null;
 }
 
 export interface UserIdentitiesTable {

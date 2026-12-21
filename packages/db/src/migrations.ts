@@ -161,6 +161,7 @@ import * as m0155 from './migrations/0155-colour-other-names.ts';
 import * as m0156 from './migrations/0156-ai-connections.ts';
 import * as m0157 from './migrations/0157-ai-key-expiry.ts';
 import * as m0158 from './migrations/0158-ai-use-extras.ts';
+import * as m0161 from './migrations/0161-blocked-users.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -370,6 +371,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0156-ai-connections': m0156,
   '0157-ai-key-expiry': m0157,
   '0158-ai-use-extras': m0158,
+  '0161-blocked-users': m0161,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

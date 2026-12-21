@@ -63,6 +63,8 @@ function useGoogleReturn(): ReactNode {
   }
   if (reason.signIn === 'throttled')
     return t`Too many failed attempts. Wait a few minutes and try again.`;
+  if (reason.signIn === 'blocked')
+    return t`This account is blocked. Ask whoever looks after the farm to unblock it.`;
   if (reason.signIn === 'failed') return t`Sign in with Google did not finish. Try again.`;
   return null;
 }

@@ -147,6 +147,7 @@ export const ERROR_CODES = [
   'pairing_not_found',
   'wrong_code',
   'cannot_delete_self',
+  'cannot_block_self',
   'last_admin',
   'admin_role_protected',
   'invalid_role',

@@ -130,7 +130,8 @@ would leave nobody able to manage users and roles:
 
 - `admin` cannot be deleted and its permissions cannot be edited, even to the same list; only its labels
   can change (`400 admin_role_protected`);
-- the last user with the `admin` role cannot lose it or be deleted (`400 last_admin`).
+- the last user with the `admin` role who is not blocked cannot lose it, be deleted or be blocked
+  (`400 last_admin`).
 
 Every other role, built-in or not, can be edited and deleted. A deleted built-in role (`manager`, `operator`,
 `dispatcher`, `viewer`, `kiosk`) can be brought back with `POST /api/roles/{name}/restore`, which needs `roles.manage`. It

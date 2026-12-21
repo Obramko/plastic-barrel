@@ -161,6 +161,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   name_taken: msg`That name is already taken. Choose another.`,
   unknown_roles: msg`One of the roles no longer exists. Reload the page.`,
   cannot_delete_self: msg`You cannot delete yourself.`,
+  cannot_block_self: msg`You cannot block yourself.`,
   last_admin: msg`Someone must keep the admin role. Give it to another user first.`,
   admin_role_protected: msg`The admin role cannot be deleted, and its permissions cannot be changed.`,
   invalid_role: msg`A new role needs a label and a machine name of lower-case letters, digits and underscores.`,

@@ -2442,6 +2442,10 @@ msgstr "A green dot. You can go to the printers now, but nobody is calling you y
 msgid "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
 msgstr "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "a group without a name"
+msgstr "a group without a name"
+
 #: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "A hardware warning"
@@ -3157,6 +3161,10 @@ msgstr "Actions"
 #: src/features/queues/ConditionTree.tsx
 msgid "Actions for {label}"
 msgstr "Actions for {label}"
+
+#: src/features/access/UserMenu.tsx
+msgid "Actions for {name}"
+msgstr "Actions for {name}"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Actions for version {number}"
@@ -4528,6 +4536,10 @@ msgstr "Binds a new full spool of the same filament to the printer."
 msgid "black"
 msgstr "black"
 
+#: src/features/access/UserMenu.tsx
+msgid "Block"
+msgstr "Block"
+
 #. placeholder {0}: block.note
 #. placeholder {1}: dates.format(new Date(block.endsAt), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', })
 #: src/features/printer/MeasureBed.tsx
@@ -4538,6 +4550,18 @@ msgstr "Block “{0}” until {1}."
 #: src/features/printer/MeasureBed.tsx
 msgid "Block “{0}” until it is lifted."
 msgstr "Block “{0}” until it is lifted."
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "Block {name}?"
+msgstr "Block {name}?"
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "Block user"
+msgstr "Block user"
+
+#: src/features/access/UsersPanel.tsx
+msgid "Blocked"
+msgstr "Blocked"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Blocked: {blockedNames}"
@@ -6233,6 +6257,10 @@ msgstr "Could not load the tokens."
 msgid "Could not load the users."
 msgstr "Could not load the users."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "Could not load their access tokens and group chats. A bot that runs on one of their tokens will stop."
+msgstr "Could not load their access tokens and group chats. A bot that runs on one of their tokens will stop."
+
 #: src/features/production/bits.tsx
 #: src/features/production/RulePreview.tsx
 msgid "Could not load this. Reload the page."
@@ -6732,6 +6760,7 @@ msgid "Defaults for people"
 msgstr "Defaults for people"
 
 #: src/features/access/RoleMenu.tsx
+#: src/features/access/UserMenu.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PartDetail.tsx
@@ -6759,7 +6788,6 @@ msgstr "Delete {deletedName}?"
 msgid "Delete {deletingName}?"
 msgstr "Delete {deletingName}?"
 
-#: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/files/OneOffFiles.tsx
 #: src/features/models/LightsBlock.tsx
@@ -21089,6 +21117,10 @@ msgstr "The server did not archive the printer."
 msgid "The server did not bind the print."
 msgstr "The server did not bind the print."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "The server did not block the user."
+msgstr "The server did not block the user."
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The server did not change the bot."
 msgstr "The server did not change the bot."
@@ -21303,6 +21335,10 @@ msgstr "The server did not take your answer."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "The server did not take your week."
+
+#: src/features/access/UsersPanel.tsx
+msgid "The server did not unblock the user."
+msgstr "The server did not unblock the user."
 
 #: src/features/account/GooglePanel.tsx
 msgid "The server did not unlink Google."
@@ -21657,6 +21693,10 @@ msgstr "The window has to end after it starts."
 msgid "The Z offset of this print would go beyond 1 mm."
 msgstr "The Z offset of this print would go beyond 1 mm."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "Their roles, schedule and history stay, so you can unblock them later."
+msgstr "Their roles, schedule and history stay, so you can unblock them later."
+
 #. placeholder {0}: binding?.command ?? ''
 #: src/features/control/FilamentDialog.tsx
 msgid "Then {0} runs and the filament comes out."
@@ -21692,6 +21732,10 @@ msgstr "There is nothing at this address. <0>Back to the farm</0>"
 msgid "There is nothing to save to the printer's config."
 msgstr "There is nothing to save to the printer's config."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
+msgstr "These access tokens stop working. If a bot runs on one of them, it stops too:"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "These cannot be imported:"
 msgstr "These cannot be imported:"
@@ -21699,6 +21743,10 @@ msgstr "These cannot be imported:"
 #: src/features/settings/texts.ts
 msgid "These choices apply to new files only. Files already stored stay where they are."
 msgstr "These choices apply to new files only. Files already stored stay where they are."
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "These group chats keep getting messages. Remove the person from them in the messenger:"
+msgstr "These group chats keep getting messages. Remove the person from them in the messenger:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
@@ -21712,6 +21760,10 @@ msgstr "These start right away:"
 msgid "These were not imported:"
 msgstr "These were not imported:"
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "They are signed out everywhere and cannot sign in. Their access tokens and their own chat with the bot stop working, and the farm no longer counts on them for visits."
+msgstr "They are signed out everywhere and cannot sign in. Their access tokens and their own chat with the bot stop working, and the farm no longer counts on them for visits."
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
@@ -21723,6 +21775,10 @@ msgstr "They sign in with this name. Their history, shifts and chats stay theirs
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
+
+#: src/app/SignIn.tsx
+msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
+msgstr "This account is blocked. Ask whoever looks after the farm to unblock it."
 
 #: src/app/api.ts
 msgid "This AI connection no longer exists. Reload the page."
@@ -22584,6 +22640,10 @@ msgstr "Type this code on the kiosk. It works once, for 10 minutes."
 msgctxt "printer time"
 msgid "Unavailable"
 msgstr "Unavailable"
+
+#: src/features/access/UserMenu.tsx
+msgid "Unblock"
+msgstr "Unblock"
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -24032,6 +24092,10 @@ msgstr "You can restore it later under Deleted built-in roles."
 #: src/features/models/CatalogStopMessage.tsx
 msgid "You can try again after {time}."
 msgstr "You can try again after {time}."
+
+#: src/app/api.ts
+msgid "You cannot block yourself."
+msgstr "You cannot block yourself."
 
 #: src/app/api.ts
 msgid "You cannot delete yourself."

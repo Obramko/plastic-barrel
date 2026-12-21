@@ -1592,6 +1592,10 @@ the phone stays signed in; with it unticked both stay. Changing someone else's p
 {6.3b} An admin can rename a user (`2026-12-22-accounts-design.md`, section 2). Everything of a person is
 stored by id and follows; a name kept "at the time" of an action stays as it was.
 
+{6.3c} An admin can block a user without deleting them (`2026-12-22-accounts-design.md`, section 3). A
+blocked user has no permissions and gets in by no way; roles, schedule, chats and tokens wait for the block
+to end.
+
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.
 
@@ -1844,9 +1848,6 @@ are recorded with a person's name instead of the screen's.
 {12.4u} Two-factor sign-in (2FA).
 
 {12.4v} Passkeys: signing in without a username and password.
-
-{12.4w} Blocking users. An administrator can block a person without deleting them. The last user with
-the `admin` role cannot be blocked (see `2026-10-29-builtin-roles-design.md`).
 
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.

@@ -1,4 +1,4 @@
-import { Add, Edit, Hourglass, TrashCan } from '@carbon/icons-react';
+import { Add, Edit, Hourglass, Locked, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -17,12 +17,14 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { kioskCountQuery } from '../kiosk/queries.ts';
+import { BlockUserDialog } from './BlockUserDialog.tsx';
 import { useRoleLabel } from './labels.ts';
 import { type Role, USERS_KEY, type User, usersQuery } from './queries.ts';
+import { UserMenu } from './UserMenu.tsx';
 
 const MIN_PASSWORD = 8;
 
-type Target = { kind: 'add' } | { kind: 'edit'; user: User } | { kind: 'delete'; user: User };
+type Target = { kind: 'add' } | { kind: 'edit' | 'delete' | 'block'; user: User };
 
 function sameSet(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item));
@@ -51,7 +53,7 @@ function UserForm({
   roles: rolesState,
   onDone,
 }: {
-  target: Extract<Target, { kind: 'add' | 'edit' }>;
+  target: { kind: 'add' } | { kind: 'edit'; user: User };
   roles: RolesState;
   onDone: () => void;
 }) {
@@ -231,8 +233,27 @@ function useDeleteUser(): (user: User) => Promise<string | null> {
   };
 }
 
+/** Ends a block; resolves to the server's refusal, or null once the list is fresh. */
+function useUnblockUser(): (user: User) => Promise<string | null> {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return async (user) => {
+    try {
+      const { response, error } = await api.POST('/api/users/{id}/unblock', {
+        params: { path: { id: user.id } },
+      });
+      if (!response.ok) return errorMessage(error) ?? t`The server did not unblock the user.`;
+      await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      return null;
+    } catch {
+      return t`Could not reach the server. Try again in a moment.`;
+    }
+  };
+}
+
 export interface UsersPanelProps {
-  /** The signed-in user, who is not offered to delete themselves. */
+  /** The signed-in user, who is not offered to block or delete themselves. */
   meId: string;
   /** The roles to offer, in display order (`GET /api/roles`), as the query reports them. */
   roles: RolesState;
@@ -252,7 +273,15 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
   };
 
   const deleteUser = useDeleteUser();
+  const unblockUser = useUnblockUser();
+  const [unblockError, setUnblockError] = useState<string | null>(null);
   const name = target === null || target.kind === 'add' ? '' : target.user.username;
+  const form =
+    target?.kind === 'add'
+      ? target
+      : target?.kind === 'edit'
+        ? { kind: target.kind, user: target.user }
+        : null;
 
   return (
     <Section
@@ -303,6 +332,14 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
                   >
                     <td className="px-3 py-1.5">
                       <span className="block font-medium">{name}</span>
+                      {user.blockedAt != null && (
+                        <StatusMark
+                          icon={Locked}
+                          tone="text-muted"
+                          label={t`Blocked`}
+                          className="text-meta"
+                        />
+                      )}
                       {/* The Google account the person signs in with (Google spec 5.4). */}
                       {user.googleEmail != null && (
                         <span className="block text-meta text-muted wrap-anywhere">
@@ -344,14 +381,12 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
                         <Edit size={16} aria-hidden="true" />
                       </Button>
                       {user.id !== meId && (
-                        <Button
-                          variant="quietDanger"
-                          size="icon"
-                          aria-label={t`Delete ${name}`}
-                          onPress={() => setTarget({ kind: 'delete', user })}
-                        >
-                          <TrashCan size={16} aria-hidden="true" />
-                        </Button>
+                        <UserMenu
+                          user={user}
+                          onBlock={() => setTarget({ kind: 'block', user })}
+                          onUnblock={() => void unblockUser(user).then(setUnblockError)}
+                          onDelete={() => setTarget({ kind: 'delete', user })}
+                        />
                       )}
                     </td>
                   </tr>
@@ -361,18 +396,21 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
           </table>
         </div>
       )}
+      {unblockError !== null && <Alert tone="error">{unblockError}</Alert>}
       <KioskCountLine />
       <Modal
         title={target?.kind === 'edit' ? t`Edit ${name}` : t`Add user`}
-        isOpen={target !== null && target.kind !== 'delete'}
+        isOpen={form !== null}
         onOpenChange={(open) => {
           if (!open) setTarget(null);
         }}
       >
-        {target !== null && target.kind !== 'delete' && (
-          <UserForm target={target} roles={roles} onDone={() => setTarget(null)} />
-        )}
+        {form !== null && <UserForm target={form} roles={roles} onDone={() => setTarget(null)} />}
       </Modal>
+      <BlockUserDialog
+        user={target?.kind === 'block' ? target.user : null}
+        onClose={() => setTarget(null)}
+      />
       <ConfirmDialog
         title={t`Delete ${name}?`}
         isOpen={target?.kind === 'delete'}

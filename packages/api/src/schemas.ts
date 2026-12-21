@@ -108,6 +108,10 @@ export const User = Type.Object({
     description:
       'When signing in with Google created this user, who has no role yet; null once any role is given, and for every user an admin created.',
   }),
+  blockedAt: Type.Union([DateTime, Type.Null()], {
+    description:
+      'When someone blocked the user, who then has no permissions and cannot sign in; null while they are not blocked.',
+  }),
   googleEmail: Type.Union([Type.String(), Type.Null()], {
     description: 'The address of the Google account linked to the user; null when none is.',
   }),
