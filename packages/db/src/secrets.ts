@@ -10,6 +10,7 @@ const VERSION = 'v1';
 export const ENCRYPTED_COLUMNS = [
   { table: 'farm_secrets', column: 'value_encrypted', id: 'key' },
   { table: 'printers', column: 'api_key_encrypted', id: 'id' },
+  { table: 'ai_connections', column: 'key_encrypted', id: 'id' },
 ] as const;
 
 /** Encrypts a printer secret at rest with AES-256-GCM (spec 5.2.5). */

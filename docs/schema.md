@@ -10,6 +10,22 @@ Run `pnpm docs:schema` after changing a migration; `pnpm check` and CI fail when
 
 ```mermaid
 erDiagram
+  ai_connections {
+    uuid id PK
+    text name
+    text preset
+    text kind
+    text base_url
+    text model
+    boolean accepts_images
+    text key_encrypted
+    timestamptz checked_at
+    timestamptz created_at
+  }
+  ai_uses {
+    text use PK
+    uuid connection_id FK
+  }
   api_tokens {
     uuid id PK
     uuid user_id FK
@@ -1004,6 +1020,7 @@ erDiagram
     timestamptz created_at
     timestamptz awaiting_role_since
   }
+  ai_connections ||--o{ ai_uses : "connection_id"
   users ||--o{ api_tokens : "user_id"
   printers ||--o{ bed_measurements : "printer_id"
   parts ||--o{ bom_lines : "part_id"
@@ -1170,6 +1187,40 @@ erDiagram
   users ||--o{ user_roles : "user_id"
   users ||--o{ user_settings : "user_id"
 ```
+
+## ai_connections
+
+A model at an AI provider that the farm may ask, such as for colour suggestions. Added by the owner; used only where a use picks it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Connection id. |
+| `name` | `text` | no |  | What people see, by default "<model> (<provider>)". |
+| `preset` | `text` | no |  | The ready preset it was made from, such as `openrouter`, or `custom` for an address the person entered. |
+| `kind` | `text` | no |  | `openai`: an OpenAI-compatible chat completions API; `anthropic`: the Anthropic Messages API. |
+| `base_url` | `text` | no |  | The base address of the API. |
+| `model` | `text` | no |  | The model's id at the provider. |
+| `accepts_images` | `boolean` | no | `false` | Whether the model takes pictures as well as text: from the provider where it says so, otherwise ticked by the person. A use that needs pictures picks only such a connection. |
+| `key_encrypted` | `text` | yes |  | The API key, encrypted with PB_SECRET_KEY. Null for a provider that needs none. No answer of the API carries it. |
+| `checked_at` | `timestamp with time zone` | yes |  | When a check last got an answer from the model; null before the first one. |
+| `created_at` | `timestamp with time zone` | no |  | When the connection was added. |
+
+- Primary key: `id`
+- Unique: `name`
+- Check: `CHECK ((kind = ANY (ARRAY['openai'::text, 'anthropic'::text])))`
+- Referenced by: [`ai_uses`](#ai_uses)`.connection_id`
+
+## ai_uses
+
+Which AI connection a place in the farm asks. A use with no row is not used.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `use` | `text` | no |  | The use, such as `colour_suggestions`. |
+| `connection_id` | `uuid` | no |  | The connection it asks; removing the connection makes the use not used again. |
+
+- Primary key: `use`
+- `connection_id` → [`ai_connections`](#ai_connections)`.id` (on delete cascade)
 
 ## api_tokens
 
