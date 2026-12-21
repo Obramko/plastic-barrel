@@ -113,6 +113,7 @@ export function ColourSuggestionsDialog({
   const [answer, setAnswer] = useState<ColourSuggestions | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Map<string, RowChoice>>(new Map());
+  /** Names a person typed for a new colour, by filament: a rename changes that row only. */
   const [newNames, setNewNames] = useState<Map<string, string>>(new Map());
   const [failures, setFailures] = useState<Map<string, string>>(new Map());
   const [pending, setPending] = useState(false);
@@ -194,8 +195,10 @@ export function ColourSuggestionsDialog({
   }, [ai.phase]);
 
   const colourName = (id: string | null) => colours.find((colour) => colour.id === id)?.name ?? '';
-  const newColourName = (key: string) =>
-    newNames.get(key) ?? answer?.newColours.find((entry) => entry.key === key)?.name ?? key;
+  const suggestedName = (key: string) =>
+    answer?.newColours.find((entry) => entry.key === key)?.name ?? key;
+  const newColourName = (key: string, filamentId: string) =>
+    newNames.get(filamentId) ?? suggestedName(key);
   const filamentOf = (id: string) => filaments.find((filament) => filament.id === id);
   const update = (filamentId: string, change: Partial<RowChoice>) =>
     setChoices((previous) => {
@@ -210,15 +213,20 @@ export function ColourSuggestionsDialog({
   );
 
   async function apply() {
-    const links = selected.map(([filamentId, row]) =>
-      row.choice.startsWith(NEW)
-        ? { filamentId, newColour: row.choice.slice(NEW.length) }
-        : { filamentId, colourId: row.choice },
-    );
-    const keys = new Set(links.flatMap((link) => ('newColour' in link ? [link.newColour] : [])));
-    const newColours = (answer?.newColours ?? [])
-      .filter((entry) => keys.has(entry.key))
-      .map((entry) => ({ key: entry.key, name: newColourName(entry.key).trim(), hex: entry.hex }));
+    // Rows of one suggested new colour stay one colour while they keep one name; a row renamed
+    // apart becomes a colour of its own.
+    const newColours: { key: string; name: string; hex: string | null }[] = [];
+    const links = selected.map(([filamentId, row]) => {
+      if (!row.choice.startsWith(NEW)) return { filamentId, colourId: row.choice };
+      const suggested = row.choice.slice(NEW.length);
+      const name = newColourName(suggested, filamentId).trim();
+      const key = `${suggested}/${name.toLocaleLowerCase()}`;
+      if (!newColours.some((entry) => entry.key === key)) {
+        const hex = answer?.newColours.find((entry) => entry.key === suggested)?.hex ?? null;
+        newColours.push({ key, name, hex });
+      }
+      return { filamentId, newColour: key };
+    });
     setPending(true);
     const { data, error } = await api.POST('/api/filaments/colour-links', {
       body: { newColours, links },
@@ -261,7 +269,7 @@ export function ColourSuggestionsDialog({
     );
     const notes = others.map((signal) => {
       if (signal.newColour !== null) {
-        const name = newColourName(signal.newColour);
+        const name = newColourName(signal.newColour, row.filamentId);
         return t`AI suggests new: ${name}`;
       }
       const name = colourName(signal.colourId);
@@ -282,7 +290,7 @@ export function ColourSuggestionsDialog({
         .filter((colour) => allowed.has(colour.id))
         .map((colour) => ({ id: colour.id, label: colour.name })),
       ...ownNew.map((key) => {
-        const name = newColourName(key);
+        const name = newColourName(key, row.filamentId);
         return {
           id: `${NEW}${key}`,
           label: t`New: ${name}`,
@@ -335,11 +343,9 @@ export function ColourSuggestionsDialog({
           {isNew && mayCreate && (
             <TextField
               label={t`Name of the new colour`}
-              value={newColourName(state.choice.slice(NEW.length))}
+              value={newColourName(state.choice.slice(NEW.length), row.filamentId)}
               onChange={(value) =>
-                setNewNames((previous) =>
-                  new Map(previous).set(state.choice.slice(NEW.length), value),
-                )
+                setNewNames((previous) => new Map(previous).set(row.filamentId, value))
               }
             />
           )}

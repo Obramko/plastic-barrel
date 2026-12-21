@@ -68,6 +68,51 @@ interface Candidate {
   words: string[];
 }
 
+/** What a new colour's filaments look like: their combination and, for one colour, its hex. */
+interface Look {
+  combination: string;
+  hex: string | null;
+}
+
+/**
+ * Whether two filaments the AI gave one new name may share one new colour: the same colours in the
+ * same order, and for one colour hexes within {@link HEX_SIGNAL_DISTANCE}. The same name on unlike
+ * filaments stays two colours, so a person sees both and names them apart.
+ */
+function alike(a: Look, b: Look): boolean {
+  if (a.combination !== b.combination) return false;
+  if (a.combination !== 'single') return true;
+  if (a.hex === null || b.hex === null) return a.hex === b.hex;
+  return deltaE2000(a.hex, b.hex) <= HEX_SIGNAL_DISTANCE;
+}
+
+/** `key`, or `key~2`, `key~3` and so on when another new colour already has it. */
+function freeKey(groups: Map<string, NewColourSuggestion>, key: string): string {
+  if (!groups.has(key)) return key;
+  let n = 2;
+  while (groups.has(`${key}~${n}`)) n += 1;
+  return `${key}~${n}`;
+}
+
+/**
+ * Whether a new colour's name for a filament of several colours can name each of them: it has at
+ * least as many words as the filament has colours, counting words between hyphens, spaces, slashes,
+ * commas and plus signs and leaving out joining words such as "and" ("Чорно-синьо-фіолетовий",
+ * "Black, blue and purple"). A name with fewer,
+ * such as "Чорно-синій" for black, blue and purple, leaves a colour out, and a person would link
+ * the wrong filaments to it; such a pick is dropped. A one-word name such as "Rainbow" is dropped
+ * too: no name beats one that hides a colour.
+ */
+/** Words that join colour names without naming a colour. */
+const JOINING_WORDS = new Set(['and', 'with', 'і', 'й', 'та', 'з']);
+
+function namesEveryColour(name: string, filament: SpoolmanFilament): boolean {
+  const words = name
+    .split(/[\s\-‐-―/,+&]+/u)
+    .filter((word) => word !== '' && !JOINING_WORDS.has(word.toLocaleLowerCase()));
+  return words.length >= (filament.multiColourHexes?.length ?? 1);
+}
+
 function keyOf(word: string): string {
   return word.trim().toLocaleLowerCase();
 }
@@ -192,6 +237,13 @@ export function suggestColours(input: {
 
   const aiSignals = new Map<string, SuggestionSignal>();
   const newColours = new Map<string, NewColourSuggestion>();
+  /** What the first filament of each new colour looks like, to keep unlike ones apart. */
+  const looks = new Map<string, Look>();
+  const groupFor = (groups: Map<string, NewColourSuggestion>, key: string, look: Look) =>
+    [...groups.values()].find((group) => {
+      const first = looks.get(group.key);
+      return keyOf(group.name) === key && first !== undefined && alike(first, look);
+    });
   const unnamedIds = new Set(unnamed.map((filament) => filament.id));
   for (const pick of input.ai ?? []) {
     const filament = input.filaments.get(pick.filamentId);
@@ -206,13 +258,22 @@ export function suggestColours(input: {
       continue;
     }
     if (!pick.isNew) continue;
+    const combination = combinationOf(filament);
+    if (combination !== 'single' && !namesEveryColour(pick.colour, filament)) continue;
     // A colour of several colours takes its combination from its filaments; one hex would only
     // mislead (owner's decision, colour suggestions spec "Several colours").
-    const hex = combinationOf(filament) === 'single' ? pick.newHex : null;
-    const group = newColours.get(key) ?? { key, name: pick.colour.trim(), hex, filamentIds: [] };
+    const hex = combination === 'single' ? pick.newHex : null;
+    const look = { combination, hex: filament.colourHex ?? pick.newHex };
+    const group = groupFor(newColours, key, look) ?? {
+      key: freeKey(newColours, key),
+      name: pick.colour.trim(),
+      hex,
+      filamentIds: [],
+    };
     group.filamentIds.push(filament.id);
-    newColours.set(key, group);
-    aiSignals.set(filament.id, { source: 'ai', newColour: key });
+    newColours.set(group.key, group);
+    looks.set(group.key, looks.get(group.key) ?? look);
+    aiSignals.set(filament.id, { source: 'ai', newColour: group.key });
   }
 
   const rows: ColourSuggestionRow[] = [];
