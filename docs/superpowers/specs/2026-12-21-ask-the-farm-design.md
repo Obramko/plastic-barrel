@@ -200,7 +200,8 @@ The dialog that turns a use on says it in these words. **[default]**, people's n
 Not sent: customers, email addresses, passwords and keys, comments of spools, camera pictures.
 
 **Documentation questions**, "each time someone asks how to use the manager": the question, and pages of
-this documentation. Not sent: anything about the farm beyond what the person wrote in the question.
+the documentation; while farm questions are off, also up to three earlier questions with their answers. Not
+sent: anything about the farm beyond what the person wrote in the question.
 
 The work that adds a printer's log to the facts also adds what it sends to the first dialog, in the same pull
 request. A farm that turned farm questions on before that has not read those words, so the log is not sent

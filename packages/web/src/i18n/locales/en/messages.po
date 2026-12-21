@@ -71,6 +71,10 @@ msgstr "«{title}» goes in front of «{target}» in {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» moved in {name}."
 
+#: src/features/help/AskPanel.tsx
+msgid "(opens in a new tab)"
+msgstr "(opens in a new tab)"
+
 #. placeholder {0}: leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
@@ -4062,6 +4066,14 @@ msgstr "As you call it on the farm, such as \"Window sill\"."
 msgid "As you call it, such as “Shelf inverter”."
 msgstr "As you call it, such as “Shelf inverter”."
 
+#: src/features/help/AskPanel.tsx
+msgid "Ask"
+msgstr "Ask"
+
+#: src/features/help/AskPanel.tsx
+msgid "Ask about the farm or how to do something"
+msgstr "Ask about the farm or how to do something"
+
 #: src/features/files/PartHints.tsx
 msgid "Ask AI"
 msgstr "Ask AI"
@@ -4070,9 +4082,17 @@ msgstr "Ask AI"
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Ask someone who manages the farm settings to replace or remove it."
 
+#: src/features/access/permissions.ts
+msgid "ask the bot and Help questions in plain words; each may cost money at the AI provider"
+msgstr "ask the bot and Help questions in plain words; each may cost money at the AI provider"
+
 #: src/features/settings/texts.ts
 msgid "Ask until when a person stays, before the shift end (minutes)"
 msgstr "Ask until when a person stays, before the shift end (minutes)"
+
+#: src/features/help/AskPanel.tsx
+msgid "Asking…"
+msgstr "Asking…"
 
 #: src/features/queues/PauseDialog.tsx
 msgid "At a set time"
@@ -6299,6 +6319,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/farm/farmChanges.ts
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/SlicerLinks.tsx
+#: src/features/help/AskPanel.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -6552,6 +6573,10 @@ msgstr "Customer:"
 #: src/features/production/CustomersPanel.tsx
 msgid "Customers"
 msgstr "Customers"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
+msgstr "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
 
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
@@ -6951,6 +6976,14 @@ msgstr "Do not restart"
 msgid "Do not send to {name}"
 msgstr "Do not send to {name}"
 
+#: src/features/help/AskPanel.tsx
+msgid "Documentation"
+msgstr "Documentation"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Documentation questions"
+msgstr "Documentation questions"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
 msgstr "does not answer"
@@ -7137,6 +7170,14 @@ msgstr "Each reserved print waits for a start confirmation"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone asks how to use the manager"
+msgstr "each time someone asks how to use the manager"
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone asks the bot or Help a question"
+msgstr "each time someone asks the bot or Help a question"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Ask AI” while linking a file"
@@ -7507,6 +7548,10 @@ msgstr "Enforced by the manager"
 msgid "Enlarge the picture of {name}"
 msgstr "Enlarge the picture of {name}"
 
+#: src/features/help/AskPanel.tsx
+msgid "Enough questions for now. Ask again after {time}."
+msgstr "Enough questions for now. Ask again after {time}."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter a colour."
 msgstr "Enter a colour."
@@ -7827,6 +7872,10 @@ msgstr "Farm colour name"
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
 msgstr "Farm menu"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Farm questions"
+msgstr "Farm questions"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Farm screen"
@@ -8351,6 +8400,10 @@ msgstr "For every printer with this profile; a printer can still set its own."
 msgid "For every printer with this profile; a printer can still set its own. The pictures are at this profile’s real sizes."
 msgstr "For every printer with this profile; a printer can still set its own. The pictures are at this profile’s real sizes."
 
+#: src/features/settings/AiConnections.tsx
+msgid "For everyone together. Caps what the provider may charge."
+msgstr "For everyone together. Caps what the provider may charge."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
@@ -8362,6 +8415,10 @@ msgstr "For how long"
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
 msgstr "For printers"
+
+#: src/features/settings/AiConnections.tsx
+msgid "for questions about people: logins, when they are at the farm, who started and cleared prints."
+msgstr "for questions about people: logins, when they are at the farm, who started and cleared prints."
 
 #: src/features/models/ModelDialog.tsx
 msgid "For reference: the farm does not check how tall a plate is yet."
@@ -8733,6 +8790,10 @@ msgstr "Gantry levelled by {subject}"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "General"
+
+#: src/features/help/AskPanel.tsx
+msgid "General advice from the AI, not from your farm’s data"
+msgstr "General advice from the AI, not from your farm’s data"
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "General notification settings"
@@ -9129,6 +9190,11 @@ msgid "Height, mm"
 msgstr "Height, mm"
 
 #: src/app/HelpLink.tsx
+#: src/features/help/HelpDialog.tsx
+msgid "Help"
+msgstr "Help"
+
+#: src/app/HelpLink.tsx
 msgid "Help <0>(opens in a new tab)</0>"
 msgstr "Help <0>(opens in a new tab)</0>"
 
@@ -9418,6 +9484,10 @@ msgstr "How swatches draw this colour. Optional."
 msgid "How to create a GitHub token"
 msgstr "How to create a GitHub token"
 
+#: src/features/help/AskPanel.tsx
+msgid "How to do that is in the documentation."
+msgstr "How to do that is in the documentation."
+
 #: src/features/settings/SpoolDisplay.tsx
 msgid "How to show a spool"
 msgstr "How to show a spool"
@@ -9437,6 +9507,14 @@ msgstr "I am not here"
 #: src/features/printer/SpoolCard.tsx
 msgid "I do not know how much is left"
 msgstr "I do not know how much is left"
+
+#: src/features/help/AskPanel.tsx
+msgid "I don’t know that."
+msgstr "I don’t know that."
+
+#: src/features/help/AskPanel.tsx
+msgid "I only answer questions about the farm, 3D printing and how to use the manager."
+msgstr "I only answer questions about the farm, 3D printing and how to use the manager."
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -9582,6 +9660,10 @@ msgstr "In Spoolman, g/cm³"
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³:"
 msgstr "In Spoolman, g/cm³:"
+
+#: src/features/settings/AiConnections.tsx
+msgid "In the bot and in Help together. Then the farm says when to ask again."
+msgstr "In the bot and in Help together. Then the farm says when to ask again."
 
 #: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
@@ -11089,6 +11171,10 @@ msgstr "Longest"
 msgid "Longitudinal: {words}"
 msgstr "Longitudinal: {words}"
 
+#: src/features/help/AskPanel.tsx
+msgid "Look in the documentation"
+msgstr "Look in the documentation"
+
 #: src/features/access/permissions.ts
 msgid "looking at a camera switches its light"
 msgstr "looking at a camera switches its light"
@@ -12340,8 +12426,8 @@ msgid "no account"
 msgstr "no account"
 
 #: src/features/settings/AiConnections.tsx
-msgid "No AI connections. The farm makes its suggestions by itself."
-msgstr "No AI connections. The farm makes its suggestions by itself."
+msgid "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
+msgstr "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
 
 #: src/features/settings/aiFailureText.ts
 msgid "no answer within the time limit"
@@ -12989,6 +13075,10 @@ msgstr "Nobody asks about this spool any more."
 msgid "nobody but {listed} is here when a plate is ready at {ready}"
 msgstr "nobody but {listed} is here when a plate is ready at {ready}"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody can ask about the farm. Nothing leaves it."
+msgstr "Nobody can ask about the farm. Nothing leaves it."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
 msgstr "Nobody comes until {swap}: a pause of about {idle}."
@@ -13372,6 +13462,10 @@ msgstr "Note, shown to everyone"
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
 msgstr "Nothing counts grams; no warnings about the spool running out."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nothing else about the farm is sent, only what the person wrote in the question."
+msgstr "Nothing else about the farm is sent, only what the person wrote in the question."
 
 #. placeholder {0}: printer.name
 #: src/features/queues/NextRowPanel.tsx
@@ -14071,6 +14165,14 @@ msgstr "One percent less"
 msgid "One percent more"
 msgstr "One percent more"
 
+#: src/features/settings/AiConnections.tsx
+msgid "One question less"
+msgstr "One question less"
+
+#: src/features/settings/AiConnections.tsx
+msgid "One question more"
+msgstr "One question more"
+
 #: src/features/production/OrderForm.tsx
 msgid "One rule per colour of a part. A colour without a rule accepts any filament."
 msgstr "One rule per colour of a part. A colour without a rule accepts any filament."
@@ -14260,6 +14362,10 @@ msgstr "Open stream"
 #: src/features/blocks/BlockBanner.tsx
 msgid "Open the block"
 msgstr "Open the block"
+
+#: src/features/help/HelpDialog.tsx
+msgid "Open the documentation"
+msgstr "Open the documentation"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Open the kiosks"
@@ -14559,6 +14665,10 @@ msgstr "Page not found"
 #: src/ui/Table.tsx
 msgid "Pages"
 msgstr "Pages"
+
+#: src/features/settings/AiConnections.tsx
+msgid "pages of the documentation."
+msgstr "pages of the documentation."
 
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderDetail.tsx
@@ -16037,6 +16147,50 @@ msgctxt "condition columns"
 msgid "Quality in the period"
 msgstr "Quality in the period"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Question limits"
+msgstr "Question limits"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions a person may ask in an hour"
+msgstr "Questions a person may ask in an hour"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions about how to do something get a link to the documentation. Nothing leaves the farm."
+msgstr "Questions about how to do something get a link to the documentation. Nothing leaves the farm."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about how to use the manager go to {docs}."
+msgstr "Questions about how to use the manager go to {docs}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm are switched off here. I can say how to use the manager."
+msgstr "Questions about the farm are switched off here. I can say how to use the manager."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm go to {farm}, about how to use the manager to {docs}."
+msgstr "Questions about the farm go to {farm}, about how to use the manager to {docs}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm go to {farm}."
+msgstr "Questions about the farm go to {farm}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions and answers"
+msgstr "Questions and answers"
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions are switched off on this farm."
+msgstr "Questions are switched off on this farm."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions go to {farm}."
+msgstr "Questions go to {farm}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions the whole farm may ask in 24 hours"
+msgstr "Questions the whole farm may ask in 24 hours"
+
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -17110,6 +17264,10 @@ msgstr "Save quiet hours"
 #: src/features/notification-settings/FarmSections.tsx
 msgid "Save the defaults"
 msgstr "Save the defaults"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Save the limits"
+msgstr "Save the limits"
 
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
@@ -19039,6 +19197,10 @@ msgid "That printer no longer exists. Reload the page."
 msgstr "That printer no longer exists. Reload the page."
 
 #: src/app/api.ts
+msgid "That printer or print is not there any more."
+msgstr "That printer or print is not there any more."
+
+#: src/app/api.ts
 msgid "That printer profile no longer exists."
 msgstr "That printer profile no longer exists."
 
@@ -19129,6 +19291,10 @@ msgstr "The address people open the farm at, such as https://farm.catfarm.exampl
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "The admin role cannot be deleted, and its permissions cannot be changed."
+
+#: src/features/help/AskPanel.tsx
+msgid "The AI did not answer: {reason}."
+msgstr "The AI did not answer: {reason}."
 
 #: src/features/notifications/kinds.tsx
 msgid "The AI key expires soon"
@@ -20829,6 +20995,14 @@ msgstr "The provider rejected the AI key"
 msgid "the provider rejected the key"
 msgstr "the provider rejected the key"
 
+#: src/features/settings/AiConnections.tsx
+msgid "the question and up to three earlier ones with their answers;"
+msgstr "the question and up to three earlier ones with their answers;"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the question, and up to three earlier ones with their answers while farm questions are off;"
+msgstr "the question, and up to three earlier ones with their answers while farm questions are off;"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "The queue did not change."
@@ -22460,6 +22634,7 @@ msgstr "Try {failedName} again"
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Try again"
@@ -23437,6 +23612,10 @@ msgstr "What the modes mean"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "What the printer has: {own}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;"
+msgstr "what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;"
 
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "What the rows do"
