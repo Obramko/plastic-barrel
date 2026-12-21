@@ -17,18 +17,21 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
 
 - **Overview** shows the **Next visit**, the counts **On the farm now** (printing, heating, needing
   you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the
-  **Farm** page, **Confirm start** included. While auto starts are on, a line says **Auto starts:
-  on**. While a printer's start has begun but its bed does not heat yet, the counts add
+  **Farm** page, **Confirm start** included. While a printer's start has begun but its bed does not heat yet, the counts add
   **Waiting to start**. **Heating** counts only prints warming up: a printer that measures its bed
   shows under **Measuring the bed**, and heat with no print behind it, such as a nozzle a person
   heated to swap filament, under **Heaters on, no print**. These rows show only while a printer is in
   them.
-- **Printers** shows the places and their printers. Tap a printer to open its page.
+- **Printers** shows the places and their printers. Tap a printer to open its page. On a small
+  screen a table leaves out the place and the spool, so it fits without scrolling sideways.
 - **Notifications** lists the farm's notifications.
+
+While auto starts are on, the strip at the top of every tab says **Auto starts: on**.
 
 A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Control**, the print
 icons with the **Emergency stop** octagon, and under **At the printer** whatever waits there: the
-check, the plate to clear, the filament.
+check, the plate to clear, the filament. On a small screen the camera stays in sight on the left
+while you scroll the rest.
 
 ![Smudge on the kiosk: Back, the Mode switch, Control, the filament button and Emergency stop at the top, Needs a check with Checked, ready to run, then Last print, Filament and Recent events](../../screenshots/en/kiosk-printer.png)
 
