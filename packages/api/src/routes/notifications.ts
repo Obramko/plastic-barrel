@@ -17,6 +17,7 @@ import { routesNotifications } from '../auth/plugin.ts';
 import { fail } from '../errors.ts';
 import type { NotificationChanges } from '../notification-changes.ts';
 import { ErrorBody, IdList, Notification } from '../schemas.ts';
+import { notifiedCause } from '../stop-explanations.ts';
 
 const config = { permission: 'notifications.view' as const };
 const tags = ['notifications'];
@@ -79,6 +80,7 @@ export function notificationRoutes(
       return records.map((record) => ({
         ...record,
         closedReason: closeReason(record.closedReason),
+        stopCause: notifiedCause(record),
       }));
     },
   );
