@@ -40,6 +40,15 @@ describe('QuestionLimits', () => {
     expect(limits.take('luna', few)).toEqual({ ok: true });
   });
 
+  it('says whether there is room without counting', () => {
+    const clock = new FakeClock(new Date('2026-12-22T10:00:00Z'));
+    const limits = new QuestionLimits(clock);
+    const one = { perPersonHour: 1, perFarmDay: 10 };
+    expect(limits.room('socks', one)).toEqual({ ok: true });
+    expect(limits.take('socks', one)).toEqual({ ok: true });
+    expect(limits.room('socks', one)).toMatchObject({ ok: false });
+  });
+
   it('holds a lowered limit at once', () => {
     const limits = new QuestionLimits(new FakeClock(START));
     limits.take('tom', LIMITS);

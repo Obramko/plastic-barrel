@@ -184,6 +184,36 @@ describe('printersText', () => {
   });
 });
 
+describe('the printers that are free', () => {
+  it('counts apart the idle ones nothing may start on', () => {
+    const text = printersText(
+      {
+        ...farm,
+        printers: [
+          printer('Mia'),
+          printer('Tiger', { needsCheck: { reason: 'power_loss' } as PrinterFacts['needsCheck'] }),
+          printer('Oscar'),
+          printer('Kit'),
+        ],
+        blocked: [
+          {
+            name: 'Oscar',
+            stretches: [{ from: '2026-12-22T13:00:00Z', to: '2026-12-22T17:00:00Z', notes: [] }],
+          },
+          {
+            name: 'Kit',
+            stretches: [{ from: '2026-12-22T20:00:00Z', to: '2026-12-22T21:00:00Z', notes: [] }],
+          },
+        ],
+      },
+      ctx,
+    );
+    expect(text).toContain(
+      '4 printers: 0 printing, 2 free (Mia, Kit), 2 idle but not to be used yet (Tiger, Oscar).',
+    );
+  });
+});
+
 describe('peopleText', () => {
   it('names who comes, who is here and the visits', () => {
     const text = peopleText(
@@ -223,11 +253,15 @@ describe('peopleText', () => {
       ctx,
     );
     expect(text).toContain('Clearing is on hold');
-    expect(text).toContain('- tom: from today 10:00 to today 18:00 (in 2 h), here now');
-    expect(text).toContain('- working hours, no person named: from tomorrow 10:00');
-    expect(text).toContain('- visit today 17:00 (in 1 h) by tom: Tiger: clear the plate');
+    expect(text).toContain(
+      '- at Cat house, tom: from today 10:00 to today 18:00 (in 2 h), here now',
+    );
+    expect(text).toContain('- at Cat house, working hours, no person named: from tomorrow 10:00');
+    expect(text).toContain(
+      '- at Cat house, visit today 17:00 (in 1 h) by tom: Tiger: clear the plate',
+    );
     expect(text).toMatch(/visit tomorrow 11:00 \(in 19 h\):/);
-    expect(text).toContain('nobody is expected today and tomorrow');
+    expect(text).toContain('- at Barn, nobody is expected today and tomorrow');
   });
 });
 
@@ -305,7 +339,7 @@ describe('queuesText', () => {
       'Queue "Day" of location Cat house: takes any plate; 1 rows; 2 plates left, 2 h of printing on one printer, about done today 22:00 (in 6 h)',
     );
     expect(text).toContain(
-      '- row 1 in Day: "Handles 8" or "Handles 4", for order "Christmas wands"; Handle: 12 of 20 made, 4 printing, 4 left to start',
+      '- row 1 in Day of location Cat house: "Handles 8" or "Handles 4", for order "Christmas wands"; Handle: 12 of 20 made, 4 printing, 4 left to start',
     );
   });
 });

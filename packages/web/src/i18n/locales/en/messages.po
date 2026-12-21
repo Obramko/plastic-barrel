@@ -6980,6 +6980,7 @@ msgstr "Do not send to {name}"
 msgid "Documentation"
 msgstr "Documentation"
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Documentation questions"
 msgstr "Documentation questions"
@@ -7873,6 +7874,7 @@ msgstr "Farm colour name"
 msgid "Farm menu"
 msgstr "Farm menu"
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Farm questions"
 msgstr "Farm questions"
@@ -8415,10 +8417,6 @@ msgstr "For how long"
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
 msgstr "For printers"
-
-#: src/features/settings/AiConnections.tsx
-msgid "for questions about people: logins, when they are at the farm, who started and cleared prints."
-msgstr "for questions about people: logins, when they are at the farm, who started and cleared prints."
 
 #: src/features/models/ModelDialog.tsx
 msgid "For reference: the farm does not check how tall a plate is yet."
@@ -11158,6 +11156,10 @@ msgstr "Login refused"
 msgid "Login taken from the address."
 msgstr "Login taken from the address."
 
+#: src/features/settings/AiConnections.tsx
+msgid "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
+msgstr "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "longest"
 msgstr "longest"
@@ -13458,6 +13460,10 @@ msgstr "NOT: turn {label} over"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
 msgstr "Note, shown to everyone"
+
+#: src/features/settings/AiConnections.tsx
+msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
+msgstr "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."

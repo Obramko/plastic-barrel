@@ -39,17 +39,17 @@ export function peopleText(input: PeopleInput, ctx: FactContext): string {
       if (userId !== null && username !== null) names.set(userId, username);
     }
   }
+  // Every line names its location: a long list may leave out the lines around it.
   const lines = input.locations.flatMap(({ name, visits, presence }) => [
-    `At ${name}:`,
     ...(presence.length === 0
-      ? ['- nobody is expected today and tomorrow']
+      ? [`- at ${name}, nobody is expected today and tomorrow`]
       : presence.map((stretch) => {
           const who =
             stretch.username ??
             (stretch.userId === null ? 'working hours, no person named' : 'someone');
           const here =
             new Date(stretch.from) <= ctx.now && ctx.now < new Date(stretch.to) ? ', here now' : '';
-          return `- ${who}: from ${moment(stretch.from, ctx)} to ${when(stretch.to, ctx)}${here}`;
+          return `- at ${name}, ${who}: from ${moment(stretch.from, ctx)} to ${when(stretch.to, ctx)}${here}`;
         })),
     ...(visits ?? []).map((visit) => {
       const who = visit.userIds.map((id) => names.get(id) ?? 'someone');
@@ -57,9 +57,9 @@ export function peopleText(input: PeopleInput, ctx: FactContext): string {
         ({ printerId, action, doneAt }) =>
           `${input.printerNames.get(printerId) ?? 'a printer'}: ${ACTIONS[action] ?? action}, done by ${moment(doneAt, ctx)}`,
       );
-      return `- visit ${when(visit.at, ctx)}${who.length === 0 ? '' : ` by ${who.join(' or ')}`}: ${what.join('; ')}`;
+      return `- at ${name}, visit ${when(visit.at, ctx)}${who.length === 0 ? '' : ` by ${who.join(' or ')}`}: ${what.join('; ')}`;
     }),
-    ...(visits !== null && visits.length === 0 ? ['- no visit is planned'] : []),
+    ...(visits !== null && visits.length === 0 ? [`- at ${name}, no visit is planned`] : []),
   ]);
   return cutLines(
     input.onHold ? ['Clearing is on hold: nobody comes to clear plates until it ends.'] : [],

@@ -12,9 +12,13 @@ export type QuestionAnswer =
 
 /** A question and what came of it; `failed` when the server gave no answer, with its reason. */
 export interface Asked {
+  /** Its own number in this tab, never used again: a late answer finds only its own question. */
+  id: number;
   question: string;
   state: 'asking' | { answer: QuestionAnswer } | { failed: string | null };
 }
+
+let lastId = 0;
 
 /**
  * The questions asked about a subject, or about the farm at large, while the app is open. They live
@@ -23,7 +27,7 @@ export interface Asked {
 export function useQuestions(subject: QuestionSubject | undefined): {
   asked: readonly Asked[];
   ask: (question: string) => Promise<void>;
-  askAgain: (index: number) => Promise<void>;
+  askAgain: (one: Asked) => Promise<void>;
 } {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -35,10 +39,10 @@ export function useQuestions(subject: QuestionSubject | undefined): {
     gcTime: Number.POSITIVE_INFINITY,
   });
 
-  async function run(index: number, question: string): Promise<void> {
+  async function run({ id, question }: Pick<Asked, 'id' | 'question'>): Promise<void> {
     const put = (state: Asked['state']) =>
       queryClient.setQueryData<Asked[]>(queryKey, (previous) =>
-        previous?.map((one, at) => (at === index ? { question, state } : one)),
+        previous?.map((one) => (one.id === id ? { ...one, state } : one)),
       );
     put('asking');
     try {
@@ -55,9 +59,11 @@ export function useQuestions(subject: QuestionSubject | undefined): {
     asked,
     ask: (question) => {
       const before = queryClient.getQueryData<Asked[]>(queryKey) ?? [];
-      queryClient.setQueryData<Asked[]>(queryKey, [...before, { question, state: 'asking' }]);
-      return run(before.length, question);
+      lastId += 1;
+      const one = { id: lastId, question, state: 'asking' as const };
+      queryClient.setQueryData<Asked[]>(queryKey, [...before, one]);
+      return run(one);
     },
-    askAgain: (index) => run(index, asked[index]?.question ?? ''),
+    askAgain: run,
   };
 }

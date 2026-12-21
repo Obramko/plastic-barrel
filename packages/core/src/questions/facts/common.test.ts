@@ -34,7 +34,18 @@ describe('cutLines', () => {
     const text = cutLines(['Total: 50'], lines, 'чорного', 200);
     const kept = text.split('\n');
     expect(text.length).toBeLessThanOrEqual(200);
-    expect(kept.slice(0, 2)).toEqual(['Total: 50', 'spool 49 чорний']);
+    expect(kept.at(0)).toBe('Total: 50');
+    expect(kept.at(-2)).toBe('spool 49 чорний');
     expect(kept.at(-1)).toBe(`(and ${50 - (kept.length - 2)} more that are not listed)`);
+  });
+
+  it('prefers the line with the rare word when every line holds a common one', () => {
+    const plates = [...Array.from({ length: 150 }, (_, i) => `plate "Clip ${i}" prints a clip`)];
+    plates.push('plate "Laser mouse lid" prints a lid', 'plate "Laser mouse base" prints a base');
+    const question = 'How long does the laser mouse lid plate print?';
+    const text = cutLines([], plates, question, 400);
+    expect(text).toContain('Laser mouse lid');
+    // Kept lines stay in their own order.
+    expect(text.indexOf('Clip 0')).toBeLessThan(text.indexOf('Laser mouse lid'));
   });
 });

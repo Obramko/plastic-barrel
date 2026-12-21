@@ -264,6 +264,22 @@ describe('a question about the manager', () => {
     expect(asked[1]?.user).not.toMatch(/Luna|Tiger/);
   });
 
+  it('sends another connection the person’s own words, not the farm’s completion of them', async () => {
+    const completed = 'How do I pause Luna, which prints for whiskers?';
+    const said = [sort('how_to', [], completed), { answer: 'Press Add Spoolman.', used: ['D1'] }];
+    answers = [...said];
+    await ask('and how do I pause it?');
+    expect(asked[1]?.model).toBe('docs-model');
+    expect(asked[1]?.user).toContain('and how do I pause it?');
+    expect(asked[1]?.user).not.toMatch(/Luna|whiskers/);
+
+    // The connection that answers about the farm knows the conversation already.
+    await use('docs_questions', 'farm');
+    answers = [...said];
+    await ask('and how do I pause it?');
+    expect(asked[3]?.user).toContain(completed);
+  });
+
   it('is answered in Ukrainian from the Ukrainian pages', async () => {
     await send('PUT', '/api/settings/mine', 'nala', { language: 'uk' });
     answers = [
@@ -371,6 +387,14 @@ describe('misuse and limits', () => {
     await askFrom('7001', null, 'two mice?');
     const third = (await ask('three mice?')).json();
     expect(third.outcome).toBe('limit');
+    let reads = 0;
+    ownFacts = async () => {
+      reads += 1;
+      return null;
+    };
+    const subject = { type: 'printer', id: cats.luna };
+    expect((await ask('why?', 'socks', subject)).json().outcome).toBe('limit');
+    expect(reads).toBe(0);
     expect(new Date(third.retryAt).getTime()).toBe(now.getTime() + 3_600_000);
     expect(asked).toHaveLength(2);
     await send('PUT', '/api/settings/farm', 'whiskers', { questionsPerPersonHour: 20 });

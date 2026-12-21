@@ -6980,6 +6980,7 @@ msgstr "Не надсилати на {name}"
 msgid "Documentation"
 msgstr "Документація"
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Documentation questions"
 msgstr "Запитання до документації"
@@ -7873,6 +7874,7 @@ msgstr "Назва кольору на фермі"
 msgid "Farm menu"
 msgstr "Меню ферми"
 
+#: src/features/notifications/kinds.tsx
 #: src/features/settings/AiConnections.tsx
 msgid "Farm questions"
 msgstr "Запитання про ферму"
@@ -8415,10 +8417,6 @@ msgstr "На скільки"
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
 msgstr "Для принтерів"
-
-#: src/features/settings/AiConnections.tsx
-msgid "for questions about people: logins, when they are at the farm, who started and cleared prints."
-msgstr "для запитань про людей: логіни, коли вони на фермі, хто запускав друк і знімав плити."
 
 #: src/features/models/ModelDialog.tsx
 msgid "For reference: the farm does not check how tall a plate is yet."
@@ -11158,6 +11156,10 @@ msgstr "Логін відхилено"
 msgid "Login taken from the address."
 msgstr "Логін узято з адреси."
 
+#: src/features/settings/AiConnections.tsx
+msgid "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
+msgstr "логіни людей, яких це стосується, наприклад хто запустив друк або поставив заборону зняття; для запитань про людей ще й коли вони на фермі;"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "longest"
 msgstr "найдовші"
@@ -13458,6 +13460,10 @@ msgstr "Заперечити (НЕ): {label}"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
+
+#: src/features/settings/AiConnections.tsx
+msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
+msgstr "нотатки до заборон зняття, блокувань друку й ремонтів і повідомлення принтерів про помилки, такими, як вони написані."
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."

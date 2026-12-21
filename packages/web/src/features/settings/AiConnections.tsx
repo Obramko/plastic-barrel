@@ -117,7 +117,8 @@ function useUseTexts() {
           sends: [
             t`the question and up to three earlier ones with their answers;`,
             t`what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;`,
-            t`for questions about people: logins, when they are at the farm, who started and cleared prints.`,
+            t`logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;`,
+            t`notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.`,
           ],
           extras: {},
           notSent: t`Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them.`,
@@ -377,6 +378,7 @@ function ConnectionCard({
           });
           if (!response.ok) return errorMessage(error);
           void queryClient.invalidateQueries({ queryKey: AI_KEY });
+          void queryClient.invalidateQueries({ queryKey: QUESTION_USES_KEY });
           return null;
         }}
       >

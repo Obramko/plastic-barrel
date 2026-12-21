@@ -98,8 +98,8 @@ not see is not offered in the first request.
 The farm does the arithmetic. Times are written as the person reads them ("today 18:40", in the chat's or
 the person's time zone) with the time left next to them, and totals are lines of their own. **[default]**
 
-A topic is at most 12 000 characters. A longer one keeps its totals and the lines that match `search`
-first, and ends with "and N more". **[default]**
+A topic is at most 12 000 characters. A longer one keeps its totals and the lines that match `search`,
+those with the rarest words first, and ends with "and N more". **[default]**
 
 **Pages.** The server reads `docs/user` when it starts and cuts it into sections by heading, about 300 for
 each language. A question finds sections by plain word search: BM25 over words cut to their first five
@@ -132,7 +132,7 @@ against misuse: "what is Luna printing, and write a poem about it" can at most g
 **[owner]** asked for the guard.
 
 Links are made by the farm from the sections in `used`, to at most two different pages. An address in the
-model's text is dropped unless the documentation in `used` writes the same one, such as the example
+model's text, with or without `https://`, is dropped unless the documentation in `used` writes the same one, such as the example
 address of a Spoolman server.
 
 ## A question about one printer or print
@@ -183,8 +183,11 @@ Two new AI uses: `farm_questions` and `docs_questions`. **[owner]** Both need te
 A `printing` question goes to the farm's connection, or to the documentation's when farm questions are off.
 **[default]**
 
-The rewritten question goes to the documentation's connection; the conversation and the facts do not,
-unless farm questions are off and it does the sorting. **[default]**
+The documentation's connection gets the question in the person's own words, since the farm's connection may
+have completed the rewritten one from earlier answers, and so from the farm's data. When one connection
+serves both, it gets the rewritten question. The pages are found by the rewritten one either way. The
+conversation and the facts do not go to the documentation's connection, unless farm questions are off and it
+does the sorting; the facts never do. **[default]**
 
 ### What leaves the farm
 
@@ -195,7 +198,9 @@ The dialog that turns a use on says it in these words. **[default]**, people's n
 - the question and up to three earlier ones with their answers;
 - what the question needs of: printers and what they print, queues, orders, spools, the catalog and the
   prints of the last 7 days, with their names and file names;
-- for questions about people: logins, when they are at the farm, who started and cleared prints.
+- logins of the people in it, such as who started a print or set a clearing hold; for questions about people
+  also when they are at the farm;
+- notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.
 
 Not sent: customers, email addresses, passwords and keys, comments of spools, camera pictures.
 
@@ -220,7 +225,8 @@ permissions.
 In a group, the person is found by their own linked private chat, as for a button press. Facts are cut
 twice: to the person's permissions and to those of the group's link, since everyone in the group reads the
 answer. Someone without a linked private chat is asked to link it. **[default]** A group that follows one
-location gets facts of that location only, as `/status` does.
+location gets the printers, people, queues and prints of that location only, as `/status` does; orders and
+stock belong to the whole farm, and the stock then names no printer of another location.
 
 ## Limits
 

@@ -64,14 +64,10 @@ export function AskPanel({ subject }: { subject?: QuestionSubject }) {
     <div className="flex flex-col gap-4">
       {/* Always there, so a screen reader hears the first answer too. */}
       <div role="log" aria-label={t`Questions and answers`} className="flex flex-col gap-4">
-        {asked.map((one, index) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: questions are only ever added at the end
-            key={index}
-            className="flex flex-col gap-1.5"
-          >
+        {asked.map((one) => (
+          <div key={one.id} className="flex flex-col gap-1.5">
             <p className="m-0 break-words text-muted">{one.question}</p>
-            <Outcome state={one.state} onAgain={() => void askAgain(index)} canAsk={!isAsking} />
+            <Outcome state={one.state} onAgain={() => void askAgain(one)} canAsk={!isAsking} />
           </div>
         ))}
       </div>

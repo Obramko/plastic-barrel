@@ -87,7 +87,9 @@ export function readAnswer(answer: string): ReadAnswer {
   };
 }
 
-const ADDRESS = /https?:\/\/[^\s<>()`"'«»]+/gi;
+/** Also without a scheme, as a chat makes a link of those too: `www.`, `t.me/`, `site.example/page`. */
+const ADDRESS =
+  /(?:https?:\/\/|(?<![\p{L}\d])(?:www\.|tg:)|(?<![\p{L}\d.@/-])(?:[a-z0-9-]+\.)+[a-z]{2,}\/)[^\s<>()`"'«»]*/giu;
 
 /** An address without the punctuation of the sentence around it. */
 function bare(address: string): string {

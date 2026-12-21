@@ -240,18 +240,30 @@ class Collector {
   }
 
   async #spools(): Promise<string> {
-    type Group = { spools: SpoolsInput['spools'] };
-    const list = await this.#read<{
-      spoolman: string;
-      total: number;
-      linked: Group;
-      other: Group;
-    }>('/api/spools?limit=200');
+    type Spool = SpoolsInput['spools'][number] & { printer: { id: string } | null };
+    type Group = { spools: Spool[] };
+    type List = { spoolman: string; total: number; linked: Group; other: Group };
+    const { locationId } = this.#to;
+    const [list, printers] = await Promise.all([
+      this.#read<List>('/api/spools?limit=200'),
+      locationId === null
+        ? null
+        : this.#maybe<{ id: string; location: { id: string } }[]>('/api/printers'),
+    ]);
+    // The stock is the whole farm's; which printer a spool is in belongs to the printer's location.
+    const here = new Set(
+      (printers ?? []).filter((p) => p.location.id === locationId).map(({ id }) => id),
+    );
+    const spools = [...list.linked.spools, ...list.other.spools].map((spool) =>
+      locationId === null || (spool.printer !== null && here.has(spool.printer.id))
+        ? spool
+        : { ...spool, printer: null },
+    );
     return spoolsText(
       {
         spoolman: list.spoolman,
         total: list.total,
-        spools: [...list.linked.spools, ...list.other.spools],
+        spools,
       },
       this.#to.ctx,
     );
@@ -335,6 +347,8 @@ class Collector {
 
 /** Waits for `work`, but no longer than `signal` lasts. */
 export async function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+  // Nobody waits for work that is given up, and an unhandled rejection would stop the server.
+  work.catch(() => {});
   signal.throwIfAborted();
   let stop = () => {};
   const aborted = new Promise<never>((_, reject) => {

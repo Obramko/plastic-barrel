@@ -134,6 +134,11 @@ export class QuestionDesk {
     if (sorter === null) return { outcome: 'not_used' };
     // What a subject brings may go to the connection for the farm's data only.
     if (asked.subject !== null && farm === null) return { outcome: 'farm_off' };
+    const { userId } = asked.person;
+    const limits = await this.#deps.limits();
+    // Nothing is read for a person at the limit; a subject that is not found does not count.
+    const room = this.#limits.room(userId, limits);
+    if (!room.ok) return { outcome: 'limit', retryAt: room.retryAt };
     const signal = AbortSignal.any([asked.signal, AbortSignal.timeout(this.#deps.limitMs)]);
     const ctx: FactContext = {
       now: this.#deps.clock.now(),
@@ -142,7 +147,7 @@ export class QuestionDesk {
     };
     const subject = asked.subject === null ? undefined : await this.#subject(asked, ctx, signal);
     if (subject === null) return null;
-    const limit = this.#limits.take(asked.person.userId, await this.#deps.limits());
+    const limit = this.#limits.take(userId, limits);
     if (!limit.ok) return { outcome: 'limit', retryAt: limit.retryAt };
     try {
       return await this.#answer({ asked, ctx, farm, docs, sorter, subject, signal });
@@ -209,18 +214,20 @@ export class QuestionDesk {
     ];
     const advice = kind === 'printing' || subject !== undefined;
     if (blocks.length === 0 && !advice) return { outcome: 'unknown' };
+    const answerer = withFacts ? farm : (docs ?? sorter);
+    // The sorted question may be completed from the conversation, so from the farm's data. Another
+    // connection than the one that heard it gets the person's own words.
+    const wording = answerer.id === sorter.id ? sorted.question : question;
     const prompt = answerPrompt({
-      question: sorted.question,
+      question: wording,
       language,
       now,
       blocks,
       action: kind === 'action',
       advice,
     });
-    const read = readAnswer(
-      await this.#complete(withFacts ? farm : (docs ?? sorter), prompt, signal),
-    );
-    const checked = checkedAnswer(read, blocks, sorted.question);
+    const read = readAnswer(await this.#complete(answerer, prompt, signal));
+    const checked = checkedAnswer(read, blocks, wording);
     const general = checkedAdvice(read, advice);
     const said = checked?.text ?? general;
     if (said === null) return { outcome: 'unknown' };

@@ -23,8 +23,8 @@ export class QuestionLimits {
     this.#clock = clock;
   }
 
-  /** Counts a question, or says when the person may ask the next one; a refused one does not count. */
-  take(userId: string, { perPersonHour, perFarmDay }: QuestionLimitSettings): LimitAnswer {
+  /** Whether the person may ask now, or when they may; counts nothing. */
+  room(userId: string, { perPersonHour, perFarmDay }: QuestionLimitSettings): LimitAnswer {
     const now = this.#clock.now().getTime();
     this.#asked = this.#asked.filter(({ at }) => at > now - DAY_MS);
     const own = this.#asked.filter((entry) => entry.userId === userId && entry.at > now - HOUR_MS);
@@ -38,7 +38,13 @@ export class QuestionLimits {
       );
       return { ok: false, retryAt: new Date(free) };
     }
-    this.#asked.push({ at: now, userId });
     return { ok: true };
+  }
+
+  /** Counts a question, or says when the person may ask the next one; a refused one does not count. */
+  take(userId: string, settings: QuestionLimitSettings): LimitAnswer {
+    const room = this.room(userId, settings);
+    if (room.ok) this.#asked.push({ at: this.#clock.now().getTime(), userId });
+    return room;
   }
 }

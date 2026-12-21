@@ -97,10 +97,21 @@ function words(text: string, letters = STEM): string[] {
 /** Shorter for names and colours, which are short words themselves ("чорний", "чорного"). */
 const NAME_STEM = 4;
 
-/** Whether `text` holds a word of `search`, whatever the endings of both. */
-export function matchesWords(text: string, search: string): boolean {
-  const wanted = new Set(words(search, NAME_STEM));
-  return words(text, NAME_STEM).some((word) => wanted.has(word));
+/** How much a word says when `holding` of `all` texts hold it: the rarer, the more. */
+function rarity(holding: number, all: number): number {
+  return Math.log(1 + (all - holding + 0.5) / (holding + 0.5));
+}
+
+/** How well each of `lines` fits the words of `search`, whatever the endings of both; 0 for not at all. */
+export function wordScores(lines: readonly string[], search: string): number[] {
+  const held = lines.map((text) => new Set(words(text, NAME_STEM)));
+  const wanted = [...new Set(words(search, NAME_STEM))].map((word) => {
+    const holding = held.filter((of) => of.has(word)).length;
+    return { word, weight: rarity(holding, lines.length) };
+  });
+  return held.map((of) =>
+    wanted.reduce((sum, { word, weight }) => sum + (of.has(word) ? weight : 0), 0),
+  );
 }
 
 const HEADING_WEIGHT = 4;
@@ -145,15 +156,15 @@ export function searchSections(
   const average = index.reduce((sum, entry) => sum + entry.length, 0) / Math.max(1, index.length);
   const wanted = [...new Set(words(query))].map((word) => {
     const holding = index.filter((entry) => entry.counts.has(word)).length;
-    return { word, rarity: Math.log(1 + (index.length - holding + 0.5) / (holding + 0.5)) };
+    return { word, weight: rarity(holding, index.length) };
   });
   return index
     .map((entry) => {
       let score = 0;
-      for (const { word, rarity } of wanted) {
+      for (const { word, weight } of wanted) {
         const count = entry.counts.get(word) ?? 0;
         score +=
-          (rarity * count * (K1 + 1)) / (count + K1 * (1 - B + (B * entry.length) / average));
+          (weight * count * (K1 + 1)) / (count + K1 * (1 - B + (B * entry.length) / average));
       }
       return { section: entry.section, score };
     })

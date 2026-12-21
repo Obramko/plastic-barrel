@@ -1,6 +1,6 @@
 import { addDays, localDate } from '../../local-time.ts';
 import { clockAt } from '../../queue-conditions-text.ts';
-import { matchesWords } from '../sections.ts';
+import { wordScores } from '../sections.ts';
 
 /** What every fact text needs besides its data. */
 export interface FactContext {
@@ -69,8 +69,9 @@ export function line(text: string, max = 200): string {
 }
 
 /**
- * `head` and as many of `lines` as fit. When they do not all fit, the lines that hold a word of the
- * question come first and the text ends with how many are left out.
+ * `head` and as many of `lines` as fit, in their order. When they do not all fit, those that hold the
+ * question's words are kept first, the rarest words before all, and the text ends with how many are
+ * left out.
  */
 export function cutLines(
   head: readonly string[],
@@ -80,16 +81,20 @@ export function cutLines(
 ): string {
   const whole = [...head, ...lines].join('\n');
   if (whole.length <= max) return whole;
-  const wanted = lines.filter((text) => matchesWords(text, search));
-  const ordered = [...wanted, ...lines.filter((text) => !wanted.includes(text))];
-  const kept = [...head];
+  const scores = wordScores(lines, search);
+  const wanted = lines
+    .map((text, at) => ({ text, at, score: scores[at] ?? 0 }))
+    .sort((a, b) => b.score - a.score);
+  const kept: typeof wanted = [];
   let length = head.join('\n').length + 40;
-  let left = ordered.length;
-  for (const text of ordered) {
-    if (length + text.length + 1 > max) break;
-    kept.push(text);
-    length += text.length + 1;
-    left -= 1;
+  for (const one of wanted) {
+    if (length + one.text.length + 1 > max) break;
+    kept.push(one);
+    length += one.text.length + 1;
   }
-  return [...kept, `(and ${left} more that are not listed)`].join('\n');
+  return [
+    ...head,
+    ...kept.sort((a, b) => a.at - b.at).map(({ text }) => text),
+    `(and ${lines.length - kept.length} more that are not listed)`,
+  ].join('\n');
 }

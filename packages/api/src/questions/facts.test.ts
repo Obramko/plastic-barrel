@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Principal } from '../auth/plugin.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import { type ReadAs, Readers } from '../read-as.ts';
-import { collectFacts, type FactsFor, offeredTopics, subjectFacts } from './facts.ts';
+import { collectFacts, type FactsFor, offeredTopics, subjectFacts, within } from './facts.ts';
 
 let farm: PrintFarm;
 let readAs: ReadAs;
@@ -158,6 +158,37 @@ describe('collectFacts', () => {
     expect(blocks[2]?.text.match(/of location (?!Attic)/)).toBeNull();
   });
 
+  it('names no printer of another location in the stock', async () => {
+    const filament = { id: 'f1', name: 'Cat PLA', vendor: null, material: 'PLA' };
+    const spool = (name: string, id: string | undefined) => ({
+      filament: { ...filament, colourHex: null, namedColour: 'black' },
+      remainingG: 500,
+      state: 'started',
+      printer: { id, name },
+    });
+    const stocked: ReadAs = async (who, url) =>
+      url.startsWith('/api/spools')
+        ? {
+            status: 200,
+            body: {
+              spoolman: 'available',
+              total: 2,
+              linked: { spools: [spool('Luna', cats.luna), spool('Tiger', cats.tiger)] },
+              other: { spools: [] },
+            },
+          }
+        : readAs(who, url);
+    const [stock] = await collectFacts(
+      { ...deps(), readAs: stocked },
+      to({ locationId: attic }),
+      ['spools'],
+      () => {},
+    );
+    expect(stock?.text).toContain('2 spools');
+    expect(stock?.text).toContain('in Tiger');
+    expect(stock?.text).not.toContain('Luna');
+  });
+
   it('says a topic could not be read and keeps the others', async () => {
     errors.length = 0;
     const failing: ReadAs = async (who, url) =>
@@ -184,6 +215,19 @@ describe('collectFacts', () => {
     );
     expect(blocks[0]?.text).toBe('This could not be read now.');
     expect(blocks[1]?.text).toContain('Luna');
+  });
+});
+
+describe('within', () => {
+  it('leaves no rejection behind when its time was up before the work began', async () => {
+    const unhandled: unknown[] = [];
+    const listen = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', listen);
+    const work = Promise.reject(new Error('hairball'));
+    await expect(within(AbortSignal.abort(), work)).rejects.toThrow('aborted');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    process.off('unhandledRejection', listen);
+    expect(unhandled).toEqual([]);
   });
 });
 

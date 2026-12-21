@@ -216,10 +216,23 @@ export function printersText(input: PrintersInput, ctx: FactContext): string {
       `No prints on ${name} from ${when(next.from, ctx)} ${to}${why.length === 0 ? '' : `: ${why.join('; ')}`}`,
     );
   }
-  const free = printers.filter((p) => p.state === 'idle' && p.mode !== 'out_of_service');
+  const idle = printers.filter((p) => p.state === 'idle' && p.mode !== 'out_of_service');
+  const blockedNow = new Set(
+    input.blocked
+      .filter(({ stretches }) =>
+        stretches.some(
+          ({ from, to }) => new Date(from) <= ctx.now && (to === null || ctx.now < new Date(to)),
+        ),
+      )
+      .map(({ name }) => name),
+  );
+  const free = idle.filter((p) => p.needsCheck === null && !blockedNow.has(p.name));
+  const held = idle.filter((p) => !free.includes(p));
+  const named = (some: readonly PrinterFacts[]) =>
+    some.length === 0 ? '' : ` (${some.map((p) => p.name).join(', ')})`;
   const busy = printers.filter((p) => p.state === 'printing');
   head.push(
-    `${printers.length} printers: ${busy.length} printing, ${free.length} free${free.length === 0 ? '' : ` (${free.map((p) => p.name).join(', ')})`}.`,
+    `${printers.length} printers: ${busy.length} printing, ${free.length} free${named(free)}${held.length === 0 ? '' : `, ${held.length} idle but not to be used yet${named(held)}`}.`,
   );
   const lines = printers.map((printer) => printerLine(printer, input, ctx));
   if ([...head, ...lines].join('\n').length > FACTS_MAX) {

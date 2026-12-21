@@ -61,7 +61,7 @@ export function queuesText(input: QueuesInput, ctx: FactContext): string {
             const of = p.target === null ? 'no target' : `of ${p.target}`;
             return `${part}: ${p.made} ${of} made, ${p.printing} printing${p.left === null ? '' : `, ${p.left} left to start`}`;
           });
-          return `- row ${i + 1} in ${line(title, 80)}: ${plates.map((plate) => `"${line(plate, 120)}"`).join(' or ')}${order}; ${progress.join('; ')}`;
+          return `- row ${i + 1} in ${line(title, 80)} of ${kind} ${name}: ${plates.map((plate) => `"${line(plate, 120)}"`).join(' or ')}${order}; ${progress.join('; ')}`;
         }),
       ];
     }),

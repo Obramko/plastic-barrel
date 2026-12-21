@@ -102,7 +102,8 @@ A question about how to do something gets an answer from this documentation, wit
 
 In a group, write `/ask` and the question. A message that mentions the bot works too if the bot is an admin
 of the group. Everyone in the group reads the answer, so it holds only what both you and the person who
-linked the group may see. You need a linked private chat of your own.
+linked the group may see. In a group that follows one location, printers, people, queues and prints are
+that location's; orders and stock are the whole farm's. You need a linked private chat of your own.
 
 The owner limits how many questions a person and the farm may ask; at the limit the bot says when to ask
 again. If your account may not ask, the bot says so: the `questions.ask` permission allows it.

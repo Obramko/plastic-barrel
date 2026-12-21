@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../app/api.ts';
@@ -159,6 +159,23 @@ describe('AskPanel', () => {
     await askOnce(says(over));
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('gives a late answer only to its own question, not to the next person’s', async () => {
+    const user = userEvent.setup();
+    const late = Promise.withResolvers<Reply>();
+    const { fetch } = farm({ replies: [late.promise, new Promise<Reply>(() => {})] });
+    const { queryClient } = renderInApp(<AskPanel />, { fetch, clock: clock() });
+    await user.type(await screen.findByRole('textbox'), 'who cleared Tiger?{Enter}');
+    // Signing out forgets the questions; someone else asks on the same screen.
+    cleanup();
+    queryClient.removeQueries({ queryKey: ['questions', 'asked'] });
+    renderInApp(<AskPanel />, { fetch, clock: clock(), queryClient });
+    await user.type(await screen.findByRole('textbox'), 'what is free?{Enter}');
+    late.resolve(says({ answer: 'Socks did.' }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText('Asking…')).toBeInTheDocument();
+    expect(screen.queryByText('Socks did.')).not.toBeInTheDocument();
   });
 
   it('offers to try again when the AI or the server failed', async () => {

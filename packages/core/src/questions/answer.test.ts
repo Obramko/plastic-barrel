@@ -59,6 +59,17 @@ describe('checkedAnswer', () => {
     ).toBe('Tiger, see here or');
   });
 
+  it('drops an address without its scheme, and leaves names of files and versions', () => {
+    const said = (answer: string) => {
+      const block = { id: 'F1', title: 'Orders', text: `An order: ${answer}` };
+      return checkedAnswer({ answer, used: ['F1'], advice: null }, [block], '')?.text;
+    };
+    expect(said('Look at www.evil.example/login now.')).toBe('Look at now.');
+    expect(said('Write to t.me/evil_bot or tg://resolve?domain=evil')).toBe('Write to or');
+    const file = 'Luna prints Handles v2.1/mouse.gcode, PLA/PETG at 0.4.';
+    expect(said(file)).toBe(file);
+  });
+
   it('keeps an address the documentation writes, and none from the farm’s data', () => {
     const blocks = [
       { id: 'D1', title: 'Spoolman', text: 'Address, such as `http://192.168.1.5:7912`.' },
