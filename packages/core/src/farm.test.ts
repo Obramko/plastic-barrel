@@ -597,6 +597,33 @@ describe('FarmRuntime', () => {
     expect(heard).toEqual([announced]);
   });
 
+  it('keeps an AI key notification that names its connection until it is closed', async () => {
+    const { store, farm } = await setup([]);
+    const announced = await farm.announce(
+      'ai_key_rejected',
+      'c1',
+      { recipientIds: ['admin'], toGroupChats: false, toPrivateChats: false },
+      { name: 'Haiku (Anthropic)', detail: '2027-03-14 colour_suggestions' },
+    );
+    expect(announced).toMatchObject({
+      printerId: null,
+      printerName: 'Haiku (Anthropic)',
+      reason: 'c1',
+      recipientIds: ['admin'],
+      toGroupChats: false,
+      toPrivateChats: false,
+      shelf: 'log',
+    });
+    expect(farm.openFarmNotifications('ai_key_rejected').map(({ id }) => id)).toEqual([
+      announced.id,
+    ]);
+    await farm.settleRemoved();
+    expect(store.notifications[0]?.closedReason).toBeNull();
+    await farm.closeAbout('ai_key_rejected', null, 'key_works', (n) => n.reason === 'c1');
+    expect(store.notifications[0]?.closedReason).toBe('key_works');
+    expect(farm.openFarmNotifications('ai_key_rejected')).toEqual([]);
+  });
+
   it('raises a notification about a printer once and closes it on request', async () => {
     const { store, hooks, farm } = await setup([printer('a', awaitingCheck)]);
     const closed: Array<[string, string | null]> = [];

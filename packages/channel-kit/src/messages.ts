@@ -1438,6 +1438,8 @@ export function notificationLine(
   if (kind === 'spool_replaced_question' && reason === 'untracked') {
     return SAME_FILAMENT[language](printer);
   }
+  const aiKey = AI_KEY[language][kind];
+  if (aiKey !== undefined) return `${printer}: ${aiKey}`;
   if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
   if (kind === 'print_start_failed') return startFailedLine(language, printer, reason);
   const farm = FARM_NOTIFICATIONS[language][kind];
@@ -1524,6 +1526,11 @@ const CLOSED: Record<Language, Record<string, string>> = {
     mode_changed: 'mode changed',
     mode_switched: 'switched again',
     out_of_service: 'printer out of service',
+    reminded_again: 'reminded again',
+    key_replaced: 'key replaced',
+    key_works: 'key works',
+    key_rejected: 'key rejected',
+    connection_removed: 'connection removed',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -1546,6 +1553,11 @@ const CLOSED: Record<Language, Record<string, string>> = {
     mode_changed: 'режим змінено',
     mode_switched: 'перемкнуто знову',
     out_of_service: 'принтер не працює',
+    reminded_again: 'нагадано ще раз',
+    key_replaced: 'ключ замінено',
+    key_works: 'ключ працює',
+    key_rejected: 'ключ відхилено',
+    connection_removed: 'з’єднання вилучено',
   },
 };
 
@@ -1561,6 +1573,18 @@ export function closedSuffix(language: Language, reason: string, at: string | nu
 }
 
 const AT: Record<Language, string> = { en: 'at', uk: 'о' };
+
+/** The AI key notices, after the connection's name; they stay in the app, chats never get them. */
+const AI_KEY: Record<Language, Record<string, string>> = {
+  en: {
+    ai_key_expiring: 'the AI key expires soon',
+    ai_key_rejected: 'the provider rejected the AI key',
+  },
+  uk: {
+    ai_key_expiring: 'ключ AI скоро спливає',
+    ai_key_rejected: 'провайдер відхилив ключ AI',
+  },
+};
 
 /** Whether a notification kind announces a clearing hold (spec 4.2.15). */
 export function isHoldKind(kind: string): boolean {

@@ -414,7 +414,14 @@ describe('order screens', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Part' }));
     await user.click(await screen.findByRole('button', { name: /Part/ }));
-    await user.click(await screen.findByRole('option', { name: 'Wand handle' }));
+    const list = await screen.findByRole('listbox');
+    expect(within(list).getByRole('group', { name: 'Cat wand' })).toHaveTextContent(
+      /Wand handle.*Feather clip A.*Feather clip B/,
+    );
+    await user.click(within(list).getByRole('option', { name: 'Wand handle' }));
+    expect(screen.getByRole('button', { name: /Part/ })).toHaveTextContent(
+      'Wand handle · Cat wand',
+    );
     await waitFor(async () => expect(await blocks()).toHaveLength(1));
     expect(screen.queryByRole('button', { name: 'Copy to all parts' })).toBeNull();
 

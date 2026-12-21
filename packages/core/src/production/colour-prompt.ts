@@ -18,6 +18,7 @@ Rules:
 - A named colour's other names are words that mean exactly that colour.
 - The colour is the hue. Finishes such as matte, silk, pastel, glitter or glow do not change it.
 - A filament of several colours gets a named colour only when one is that same combination. Otherwise give it a new colour.
+- A new colour for a filament of several colours names every one of its colours, in order, as one word per colour joined by hyphens: black, blue and purple is Black-blue-purple. A name that leaves a colour out is wrong.
 - A transparent filament gets a named colour only if one means transparent.
 - When no named colour fits but the filament clearly has a colour of its own, give a new colour: a short name in the language of the farm's colour names, and its hex.
 - A wrong colour is worse than none. When unsure, answer null.

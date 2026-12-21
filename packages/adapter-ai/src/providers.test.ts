@@ -122,8 +122,9 @@ describe('OpenAI-compatible connection', () => {
 
   it.each([
     [429, 'rate_limited'],
-    [401, 'refused'],
-    [403, 'refused'],
+    [401, 'key_rejected'],
+    [403, 'key_rejected'],
+    [400, 'refused'],
     [404, 'refused'],
     [500, 'unreachable'],
   ] as const)('maps HTTP %i to %s without the key in the message', async (status, failure) => {
@@ -216,8 +217,9 @@ describe('Anthropic connection', () => {
   it.each([
     [429, 'rate_limited'],
     [529, 'rate_limited'],
-    [401, 'refused'],
-    [403, 'refused'],
+    [401, 'key_rejected'],
+    [403, 'key_rejected'],
+    [400, 'refused'],
     [500, 'unreachable'],
   ] as const)('maps HTTP %i to %s without retrying or showing the key', async (status, failure) => {
     const { fetchFn, seen } = fakeFetch(() =>

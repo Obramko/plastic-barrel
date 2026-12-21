@@ -500,6 +500,41 @@ describe('notifications', () => {
   );
 
   it.each([
+    [
+      'ai_key_expiring',
+      '2027-03-21 colour_suggestions',
+      'The key expires on Mar 21, 2027. Colour suggestions use it.',
+    ],
+    ['ai_key_expiring', '2026-10-01', 'The key expired on Oct 1, 2026.'],
+    [
+      'ai_key_rejected',
+      '2026-10-20 colour_suggestions',
+      'The key does not work since Oct 20. Colour suggestions do not work.',
+    ],
+  ])('tells of an AI key: %s %s', async (kind, detail, expected) => {
+    activateLocale('en');
+    renderNotifications(
+      serve([
+        notification({
+          id: idFor(9, 3),
+          kind,
+          printerId: null,
+          printerName: 'Haiku cat',
+          reason: 'c-haiku',
+          detail,
+        }),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByText(expected)).toBeVisible();
+    expect(within(list).getByText('Haiku cat')).toBeVisible();
+    expect(within(list).getByRole('link', { name: /Haiku cat/ })).toHaveAttribute(
+      'href',
+      '/settings?tab=external-services&section=ai',
+    );
+  });
+
+  it.each([
     ['en', 'controlled', 0.67, 0.5, 'Bed deviation 0.67 mm, limit 0.5 (controlled measurement)'],
     ['en', 'quick', 1.2, 1, 'Bed deviation 1.20 mm, limit 1 (quick mesh)'],
     ['uk', 'controlled', 0.67, 0.5, 'Відхилення столу 0,67 мм, межа 0,5 (контрольне вимірювання)'],

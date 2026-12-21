@@ -306,6 +306,28 @@ async function addWhiskerMini(farm: DocsFarm): Promise<string> {
   return id;
 }
 
+/**
+ * Adds the AI connection "Whisker large", a model at OpenRouter with a key valid for 20 more days,
+ * so its card says the key expires soon. Nothing asks a provider.
+ */
+async function addWhiskerLarge(farm: DocsFarm): Promise<string> {
+  const validUntil = new Date(farm.now().getTime() + 20 * 86_400_000).toISOString().slice(0, 10);
+  const { id } = (await farm.send('admin', 'POST', '/api/settings/ai-connections', {
+    name: 'Whisker large',
+    preset: 'openrouter',
+    model: 'tabby/whisker-large',
+    acceptsImages: false,
+    key: 'sk-docs-example',
+    keyValidUntil: validUntil,
+  })) as { id: string };
+  await farm.t.database.db
+    .updateTable('ai_connections')
+    .set({ checked_at: new Date(farm.now().getTime() - 86_400_000) })
+    .where('id', '=', id)
+    .execute();
+  return id;
+}
+
 /** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
 async function catTower(farm: DocsFarm): Promise<string> {
   const plate = await farm.t.database.db
@@ -1026,12 +1048,26 @@ export const shots: readonly Shot[] = [
     viewport: 'desktop',
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
+      await addWhiskerLarge(farm);
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
         connectionId: whisker,
       });
     },
     prepare: async (_farm, page) => {
-      await page.getByRole('article').first().waitFor();
+      await page.getByRole('article').nth(1).waitFor();
+    },
+  },
+  {
+    name: 'ai-replace-key',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await addWhiskerLarge(farm);
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Replace key|Замінити ключ)$/ }).click();
+      await page.getByRole('dialog').waitFor();
     },
   },
   {

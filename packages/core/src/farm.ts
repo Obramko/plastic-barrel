@@ -458,6 +458,13 @@ interface RoutedChats {
   held: boolean;
 }
 
+/** Notifications about the farm whose `printerName` names their own subject, not a lost printer. */
+const NAMES_ITS_OWN: ReadonlySet<NotificationKind> = new Set([
+  'printers_unreachable',
+  'ai_key_expiring',
+  'ai_key_rejected',
+]);
+
 /** How long after a hold ends "on shift" looks ahead, in milliseconds. */
 const HOLD_ENDED_WINDOW_MS = 60_000;
 
@@ -3984,14 +3991,19 @@ export class FarmRuntime {
     for (const key of [...this.#openNotifications.keys()]) {
       if (key !== null && this.#entries.has(key)) continue;
       const open = this.#openNotifications.get(key) ?? [];
-      // The farm's own notifications have no printer name, or a location's; the others lost their
-      // printer.
+      // The farm's own notifications have no printer name, or name what they are about, such as a
+      // location; the others lost their printer.
       const gone =
         key === null
-          ? open.filter((n) => n.printerName !== '' && n.kind !== 'printers_unreachable')
+          ? open.filter((n) => n.printerName !== '' && !NAMES_ITS_OWN.has(n.kind))
           : open;
       await this.#closeOpen(key, settlePrinter(gone, null));
     }
+  }
+
+  /** The open notifications of a kind about the farm rather than a printer. */
+  openFarmNotifications(kind: NotificationKind): FarmNotification[] {
+    return (this.#openNotifications.get(null) ?? []).filter((n) => n.kind === kind);
   }
 
   /** Keeps a stored notification that can close, so the state it describes is watched. */
@@ -4296,6 +4308,8 @@ export class FarmRuntime {
       detail?: string | null;
       /** The person who acted: who started, sent or cleared; their chat gets what the route gives them. */
       actorId?: string | null;
+      /** What a notification about the farm is about, such as an AI connection's name. */
+      name?: string;
     } = {},
   ): Promise<FarmNotification> {
     const entry = about.printer === undefined ? undefined : this.#entries.get(about.printer.id);
@@ -4330,7 +4344,7 @@ export class FarmRuntime {
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: about.printer?.id ?? null,
-      printerName: about.printer?.name ?? '',
+      printerName: about.printer?.name ?? about.name ?? '',
       reason,
       detail: about.detail ?? null,
       hold: about.hold ?? null,

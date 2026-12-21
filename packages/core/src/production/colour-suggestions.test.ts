@@ -232,11 +232,79 @@ describe('AI picks', () => {
     const result = suggest(
       [BLACK],
       [TABBY],
-      [{ filamentId: 'tabby', colour: 'Tiger', newHex: '#c0392b', isNew: true }],
+      [{ filamentId: 'tabby', colour: 'Red-black', newHex: '#c0392b', isNew: true }],
     );
     expect(result.newColours).toEqual([
-      { key: 'tiger', name: 'Tiger', hex: null, filamentIds: ['tabby'] },
+      { key: 'red-black', name: 'Red-black', hex: null, filamentIds: ['tabby'] },
     ]);
+  });
+
+  it('drop a new colour for a filament of several colours whose name leaves one of them out', () => {
+    const blackBluePurple = (id: string) =>
+      filament(id, 'Black Blue Purple', null, {
+        multiColourHexes: ['#000000', '#123d94', '#a32eb5'],
+        multiColourKind: 'coaxial',
+      });
+    const pick = (id: string, colour: string): AiColourPick => ({
+      filamentId: id,
+      colour,
+      newHex: null,
+      isNew: true,
+    });
+    const result = suggest(
+      [colour('black', 'Чорний', '#000000'), colour('yellow', 'Жовтий', '#ffd700')],
+      ['53', '54', '55', '56', '57'].map(blackBluePurple),
+      [
+        pick('53', 'Чорно-синій'),
+        pick('54', 'Чорно-синьо-фіолетовий'),
+        pick('55', 'Black, blue and purple'),
+        pick('56', 'Rainbow'),
+        pick('57', 'Black and blue'),
+      ],
+    );
+    expect(result.newColours.map((entry) => entry.name)).toEqual([
+      'Чорно-синьо-фіолетовий',
+      'Black, blue and purple',
+    ]);
+    expect(result.withoutSuggestion.map((entry) => entry.filamentId)).toEqual(['53', '56', '57']);
+  });
+
+  it('give one new colour to filaments of one name only when their colours agree', () => {
+    const green = (id: string, hex: string) => filament(id, `Kitten ${id}`, hex);
+    const pick = (id: string): AiColourPick => ({
+      filamentId: id,
+      colour: 'Зелений',
+      newHex: null,
+      isNew: true,
+    });
+    const mix = (id: string, hexes: string[]) =>
+      filament(id, `Kitten ${id}`, null, { multiColourHexes: hexes, multiColourKind: 'coaxial' });
+    const result = suggest(
+      [],
+      [
+        green('1', '#2e8b57'),
+        green('2', '#2f8c58'),
+        green('3', '#9acd32'),
+        mix('4', ['#2e8b57', '#ffd700']),
+        mix('5', ['#90ee90', '#ffff00']),
+      ],
+      [
+        pick('1'),
+        pick('2'),
+        pick('3'),
+        { ...pick('4'), colour: 'Зелено-жовтий' },
+        { ...pick('5'), colour: 'Зелено-жовтий' },
+      ],
+    );
+    expect(
+      result.newColours.map(({ key, name, filamentIds }) => ({ key, name, filamentIds })),
+    ).toEqual([
+      { key: 'зелений', name: 'Зелений', filamentIds: ['1', '2'] },
+      { key: 'зелений~2', name: 'Зелений', filamentIds: ['3'] },
+      { key: 'зелено-жовтий', name: 'Зелено-жовтий', filamentIds: ['4'] },
+      { key: 'зелено-жовтий~2', name: 'Зелено-жовтий', filamentIds: ['5'] },
+    ]);
+    expect(rowOf(result, '3')?.suggestion).toEqual({ newColour: 'зелений~2' });
   });
 
   it('treat a new colour named like an existing one as that colour', () => {

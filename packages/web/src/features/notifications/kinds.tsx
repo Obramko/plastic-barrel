@@ -15,8 +15,10 @@ import {
   WarningAlt,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import { daysLeft, parseKeyDetail } from '@plastic-barrel/core';
 import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { useDates } from '../../app/dates.ts';
 import { useHoldEnd } from '../../app/hold.ts';
 import { useRepairNoticeText } from '../printing/repairReasons.tsx';
 import { useRepeatReasons } from './repeatReasons.ts';
@@ -127,6 +129,12 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: Construction,
       tone: 'text-err',
     },
+    ai_key_expiring: { text: t`The AI key expires soon`, icon: WarningAlt, tone: 'text-check' },
+    ai_key_rejected: {
+      text: t`The provider rejected the AI key`,
+      icon: MisuseOutline,
+      tone: 'text-err',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -158,6 +166,11 @@ export function useClosedText(): (closedReason: string | null) => string {
     mode_changed: t`the mode changed`,
     mode_switched: t`the scheduler was switched again`,
     out_of_service: t`the printer is out of service`,
+    reminded_again: t`a new reminder replaced it`,
+    key_replaced: t`the key was replaced`,
+    key_works: t`the key works again`,
+    key_rejected: t`the key stopped working`,
+    connection_removed: t`the connection was removed`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];
@@ -347,6 +360,7 @@ export function useNotificationText(): (
   const repeatText = useRepeatText();
   const modeText = useModeText();
   const repairText = useRepairNoticeText();
+  const aiKeyText = useAiKeyText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -400,6 +414,7 @@ export function useNotificationText(): (
         ? t`The link to the printers is back: ${names}`
         : undefined;
   return ({ kind, reason, hold, bed, upload, detail }) =>
+    aiKeyText({ kind, detail }) ??
     (kind === 'sent_to_repair'
       ? repairText({ reason, note: detail ?? null, by: hold?.by ?? null })
       : undefined) ??
@@ -424,6 +439,44 @@ export function useNotificationText(): (
                 : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
+}
+
+/**
+ * "The key expires on Mar 21, 2027. Colour suggestions use it.": an AI key notice, from the date
+ * and uses its detail carries (AI key expiry spec); null for every other notification.
+ */
+function useAiKeyText(): (notification: {
+  kind: string;
+  detail?: string | null | undefined;
+}) => string | null {
+  const { t } = useLingui();
+  const dates = useDates();
+  const now = useNow();
+  const useLabels: Record<string, string> = { colour_suggestions: t`Colour suggestions` };
+  return ({ kind, detail }) => {
+    if (kind !== 'ai_key_expiring' && kind !== 'ai_key_rejected') return null;
+    const parsed = parseKeyDetail(detail);
+    if (parsed === null) return null;
+    const uses = parsed.uses
+      .map((use) => useLabels[use])
+      .filter((label) => label !== undefined)
+      .join(', ');
+    if (kind === 'ai_key_rejected') {
+      const since = dates.calendarDay(parsed.date, { day: 'numeric', month: 'short' });
+      const said = t`The key does not work since ${since}.`;
+      return uses === '' ? said : `${said} ${t`${uses} do not work.`}`;
+    }
+    const date = dates.calendarDay(parsed.date, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    const said =
+      daysLeft(parsed.date, dates.day(now)) < 0
+        ? t`The key expired on ${date}.`
+        : t`The key expires on ${date}.`;
+    return uses === '' ? said : `${said} ${t`${uses} use it.`}`;
+  };
 }
 
 /** Who a notification is about: the printer, or the farm part it concerns when it names none. */

@@ -1,5 +1,5 @@
 import { AI_USES, type AiUse, type AiUseId } from '@plastic-barrel/core';
-import type { Kysely, Selectable } from 'kysely';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { AiConnectionsTable, Database } from './database.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
@@ -17,6 +17,10 @@ export interface AiConnection {
   hasKey: boolean;
   checkedAt: Date | null;
   createdAt: Date;
+  /** The last day the key is valid, "YYYY-MM-DD", as the person entered it; null when not entered. */
+  keyValidUntil: string | null;
+  /** Since when checks find the key rejected; null while it works. */
+  keyRejectedAt: Date | null;
 }
 
 /** What the farm needs to reach the model, with the key decrypted. Never leaves the server. */
@@ -35,9 +39,13 @@ export interface NewAiConnection {
   model: string;
   acceptsImages: boolean;
   key: string | null;
+  keyValidUntil?: string | null;
 }
 
-/** A change; a missing `key` keeps the stored one, `null` removes it. */
+/**
+ * A change; a missing `key` keeps the stored one, `null` removes it. A new key without
+ * `keyValidUntil` clears the date, which belonged to the old key.
+ */
 export type AiConnectionChange = Partial<Omit<NewAiConnection, 'preset' | 'kind'>>;
 
 export type AiConnectionErrorCode = 'not_found' | 'needs_images';
@@ -63,8 +71,26 @@ function connectionOf(row: Selectable<AiConnectionsTable>): AiConnection {
     hasKey: row.key_encrypted !== null,
     checkedAt: row.checked_at,
     createdAt: row.created_at,
+    keyValidUntil: row.key_valid_until,
+    keyRejectedAt: row.key_rejected_at,
   };
 }
+
+/** The columns of a connection, with its date as "YYYY-MM-DD" text rather than a midnight Date. */
+const COLUMNS = [
+  'id',
+  'name',
+  'preset',
+  'kind',
+  'base_url',
+  'model',
+  'accepts_images',
+  'key_encrypted',
+  'checked_at',
+  'created_at',
+  sql<string | null>`to_char(key_valid_until, 'YYYY-MM-DD')`.as('key_valid_until'),
+  'key_rejected_at',
+] as const;
 
 /**
  * AI connections and the uses that pick them (colour suggestions spec, "AI connections"). Keys are
@@ -82,7 +108,11 @@ export class AiConnectionRepository {
   }
 
   async list(): Promise<AiConnection[]> {
-    const rows = await this.#db.selectFrom('ai_connections').selectAll().orderBy('name').execute();
+    const rows = await this.#db
+      .selectFrom('ai_connections')
+      .select(COLUMNS)
+      .orderBy('name')
+      .execute();
     return rows.map(connectionOf);
   }
 
@@ -97,9 +127,10 @@ export class AiConnectionRepository {
         model: input.model,
         accepts_images: input.acceptsImages,
         key_encrypted: this.#encrypt(input.key),
+        key_valid_until: this.#encrypt(input.key) === null ? null : (input.keyValidUntil ?? null),
         created_at: now,
       })
-      .returningAll()
+      .returning(COLUMNS)
       .executeTakeFirstOrThrow();
     return connectionOf(row);
   }
@@ -113,10 +144,10 @@ export class AiConnectionRepository {
         ...(change.baseUrl === undefined ? {} : { base_url: change.baseUrl }),
         ...(change.model === undefined ? {} : { model: change.model }),
         ...(change.acceptsImages === undefined ? {} : { accepts_images: change.acceptsImages }),
-        ...(change.key === undefined ? {} : { key_encrypted: this.#encrypt(change.key) }),
+        ...this.#keyChange(change),
       })
       .where('id', '=', id)
-      .returningAll()
+      .returning(COLUMNS)
       .executeTakeFirst();
     return row === undefined ? null : connectionOf(row);
   }
@@ -130,11 +161,22 @@ export class AiConnectionRepository {
     return result.numDeletedRows > 0n;
   }
 
+  /** A check got an answer: the key works. */
   async markChecked(id: string, at: Date): Promise<void> {
     await this.#db
       .updateTable('ai_connections')
-      .set({ checked_at: at })
+      .set({ checked_at: at, key_rejected_at: null })
       .where('id', '=', id)
+      .execute();
+  }
+
+  /** A check found the key rejected; the first such time since it last worked stays. */
+  async markRejected(id: string, at: Date): Promise<void> {
+    await this.#db
+      .updateTable('ai_connections')
+      .set({ key_rejected_at: at })
+      .where('id', '=', id)
+      .where('key_rejected_at', 'is', null)
       .execute();
   }
 
@@ -183,10 +225,23 @@ export class AiConnectionRepository {
     const row = await this.#db
       .selectFrom('ai_uses')
       .innerJoin('ai_connections', 'ai_connections.id', 'ai_uses.connection_id')
-      .selectAll('ai_connections')
+      .select(COLUMNS)
       .where('ai_uses.use', '=', use)
       .executeTakeFirst();
     return row === undefined ? null : { ...connectionOf(row), config: this.#secretsOf(row) };
+  }
+
+  /** A new key starts with no rejection and the date given with it; no key has no date. */
+  #keyChange(change: AiConnectionChange) {
+    if (change.key === undefined) {
+      return change.keyValidUntil === undefined ? {} : { key_valid_until: change.keyValidUntil };
+    }
+    const encrypted = this.#encrypt(change.key);
+    return {
+      key_encrypted: encrypted,
+      key_rejected_at: null,
+      key_valid_until: encrypted === null ? null : (change.keyValidUntil ?? null),
+    };
   }
 
   #encrypt(key: string | null): string | null {

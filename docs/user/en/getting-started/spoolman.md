@@ -103,7 +103,10 @@ each filament without a colour name and suggests one:
   word, such as "Black" in `Whiskers Black PLA`;
 - **hex**: the filament's hex value is close to the colour's, or to a filament already linked to it;
 - **AI**: the model you [connected](ai-connections.md) picked the colour. Only the AI suggests a colour
-  the farm does not have yet; such a row says **New:** and lets you change the name.
+  the farm does not have yet; such a row says **New:** and lets you change the name. A new name changes
+  that row only. Rows that keep one name become one colour; a row you rename gets a colour of its own.
+  When the AI gives one name to filaments whose colours differ, they show as two new colours of that
+  name: rename one of them, or the farm refuses the second.
 
 ![Suggested colours: two filaments, each with its colour and the signals behind it](../../screenshots/en/colour-suggestions.png)
 
@@ -120,7 +123,9 @@ keeps your choice. When the AI gives no answer within a minute, or refuses, the 
 again** asks it once more.
 
 A filament of several colours may only join a colour whose filaments have the same colours in the same
-order. A new colour the AI suggests for one gets no hex: the colours come from its filaments.
+order. A new colour the AI suggests for one gets no hex: the colours come from its filaments. Its name
+must name each of the colours, such as `Black-blue-purple`; a name that leaves one out, or one word such
+as `Rainbow`, is dropped, and the filament goes under **No suggestion**.
 
 Suggestions get better when colours have **Other names**: press a colour's edit button and add the
 words that mean exactly that colour, such as the same word in another language. A neighbouring shade,

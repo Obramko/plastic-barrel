@@ -1,4 +1,4 @@
-import { Add, Renew, TrashCan } from '@carbon/icons-react';
+import { Add, Password, Renew, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { KeyState } from './AiKeyState.tsx';
 import { useAiFailureText } from './aiFailureText.ts';
 
 type Preset =
@@ -205,6 +206,8 @@ function ConnectionCard({
   const runCheck = useCheck();
   const [checking, setChecking] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const takesKey = preset === undefined || preset.needsKey || preset.editableAddress;
   const provider = usePresetLabel()(preset, connection.preset);
   const model = connection.model;
   const checkedAt =
@@ -228,6 +231,7 @@ function ConnectionCard({
             </Trans>
           )}
         </span>
+        <KeyState connection={connection} />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -243,6 +247,12 @@ function ConnectionCard({
           {!checking && <Renew size={16} aria-hidden="true" />}
           <Trans>Check</Trans>
         </Button>
+        {takesKey && (
+          <Button onPress={() => setReplacing(true)}>
+            <Password size={16} aria-hidden="true" />
+            <Trans>Replace key</Trans>
+          </Button>
+        )}
         <Button variant="quietDanger" onPress={() => setRemoving(true)}>
           <TrashCan size={16} aria-hidden="true" />
           <Trans>Remove</Trans>
@@ -253,6 +263,13 @@ function ConnectionCard({
           <span aria-live="polite">{check.text}</span>
         </Alert>
       )}
+      <ReplaceKeyDialog
+        connection={connection}
+        preset={preset}
+        isOpen={replacing}
+        onClose={() => setReplacing(false)}
+        onReplaced={onCheck}
+      />
       <ConfirmDialog
         title={t`Remove ${connection.name}`}
         isOpen={removing}
@@ -380,12 +397,15 @@ interface Draft {
   model: string;
   name: string;
   acceptsImages: boolean;
+  /** The last day the key is valid, "YYYY-MM-DD"; empty for none. */
+  keyValidUntil: string;
 }
 
 const EMPTY: Draft = {
   presetId: 'kilo',
   baseUrl: '',
   key: '',
+  keyValidUntil: '',
   model: '',
   name: '',
   acceptsImages: false,
@@ -473,7 +493,12 @@ function AddConnectionDialog({
           model: draft.model.trim(),
           acceptsImages: draft.acceptsImages,
           ...(address === null || address === '' ? {} : { baseUrl: address }),
-          ...(draft.key.trim() === '' ? {} : { key: draft.key.trim() }),
+          ...(draft.key.trim() === ''
+            ? {}
+            : {
+                key: draft.key.trim(),
+                ...(draft.keyValidUntil === '' ? {} : { keyValidUntil: draft.keyValidUntil }),
+              }),
         },
       });
       if (data === undefined) {
@@ -561,6 +586,12 @@ function AddConnectionDialog({
             )}
           </div>
         )}
+        {(preset.needsKey || preset.editableAddress) && (
+          <KeyValidUntilField
+            value={draft.keyValidUntil}
+            onChange={(keyValidUntil) => change({ keyValidUntil })}
+          />
+        )}
         <div className="flex flex-col gap-2">
           <ComboBox
             label={t`Model`}
@@ -612,6 +643,132 @@ function AddConnectionDialog({
           </Button>
           <Button type="submit" variant="brass" isPending={pending} isDisabled={!ready}>
             <Trans>Add and check</Trans>
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** The optional last day of a key, as the provider shows it (AI key expiry spec). */
+function KeyValidUntilField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <TextField
+      label={t`Key valid until`}
+      type="date"
+      value={value}
+      onChange={onChange}
+      description={t`Optional. The farm reminds you a month and a week before. Leave it empty for a key that does not expire.`}
+    />
+  );
+}
+
+/**
+ * A new key for a connection, with the date it is valid until (AI key expiry spec): the connection
+ * keeps its name, model and uses, and is checked at once.
+ */
+function ReplaceKeyDialog({
+  connection,
+  preset,
+  isOpen,
+  onClose,
+  onReplaced,
+}: {
+  connection: Connection;
+  preset: Preset | undefined;
+  isOpen: boolean;
+  onClose: () => void;
+  onReplaced: (check: { ok: boolean; text: string }) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const runCheck = useCheck();
+  const [key, setKey] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setKey('');
+    setValidUntil('');
+    setError(null);
+  }, [isOpen]);
+
+  async function replace() {
+    setPending(true);
+    setError(null);
+    try {
+      const { data, error: failure } = await api.PATCH('/api/settings/ai-connections/{id}', {
+        params: { path: { id: connection.id } },
+        body: { key: key.trim(), keyValidUntil: validUntil === '' ? null : validUntil },
+      });
+      if (data === undefined) {
+        setError(errorMessage(failure) ?? t`The server did not save the key.`);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: AI_KEY });
+      onReplaced(await runCheck(connection.id));
+      onClose();
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal
+      title={t`Replace key: ${connection.name}`}
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (key.trim() !== '') void replace();
+        }}
+      >
+        <div className="flex flex-col gap-1">
+          <TextField
+            label={t`Key`}
+            type="password"
+            autoComplete="off"
+            value={key}
+            onChange={setKey}
+            isRequired
+            description={t`The connection keeps its model and the uses that picked it.`}
+          />
+          {preset?.keyUrl != null && (
+            <a
+              href={preset.keyUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={`${TEXT_LINK} text-meta`}
+            >
+              <Trans>Where to get a key</Trans>
+            </a>
+          )}
+        </div>
+        <KeyValidUntilField value={validUntil} onChange={setValidUntil} />
+        {error !== null && <Alert tone="error">{error}</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onPress={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button type="submit" variant="brass" isPending={pending} isDisabled={key.trim() === ''}>
+            <Trans>Replace and check</Trans>
           </Button>
         </div>
       </form>

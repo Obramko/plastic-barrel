@@ -25,6 +25,7 @@ import {
   ruleProblem,
 } from './ColourRuleEditor.tsx';
 import { NameDialog } from './NameDialog.tsx';
+import { PartSelect } from './PartSelect.tsx';
 import {
   customersQuery,
   filamentProfilesQuery,
@@ -354,13 +355,11 @@ function OrderFormView({
                     onChange={setProductId}
                   />
                 ) : (
-                  <Select
+                  <PartSelect
                     label={t`Part`}
                     layout="stacked"
-                    options={activeParts.map((candidate) => ({
-                      id: candidate.id,
-                      label: candidate.name,
-                    }))}
+                    parts={activeParts}
+                    products={products}
                     value={partId}
                     onChange={setPartId}
                   />

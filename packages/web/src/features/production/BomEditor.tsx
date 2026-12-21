@@ -4,9 +4,9 @@ import { marginFor, requiredFor } from '@plastic-barrel/core';
 import { useId, useState } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
-import { Select } from '../../ui/Select.tsx';
 import { PartThumb, ROW, TH } from './bits.tsx';
-import type { BomLine, Part } from './queries.ts';
+import { PartSelect } from './PartSelect.tsx';
+import type { BomLine, Part, Product } from './queries.ts';
 
 type MarginKind = 'none' | 'percent' | 'count';
 
@@ -14,6 +14,8 @@ export interface BomEditorProps {
   lines: BomLine[];
   /** Every part, to name the lines and offer the ones a line may take. */
   parts: Part[];
+  /** Every product, to list the parts to add under the products they are in. */
+  products: Product[];
   onChange: (lines: BomLine[]) => void;
   /** Whether the user may change the product (`catalog.manage`); without it the table only reads. */
   manage: boolean;
@@ -33,7 +35,7 @@ function whole(value: string, fallback: number): number {
  * against rejects per line, none, a percentage of the order or a fixed count of parts. An example
  * order size works the last column out the way an order does: "10 + 1".
  */
-export function BomEditor({ lines, parts, onChange, manage }: BomEditorProps) {
+export function BomEditor({ lines, parts, products, onChange, manage }: BomEditorProps) {
   const { t } = useLingui();
   const [kits, setKits] = useState(10);
   const [adding, setAdding] = useState('');
@@ -214,10 +216,11 @@ export function BomEditor({ lines, parts, onChange, manage }: BomEditorProps) {
       )}
       {manage && free.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
-          <Select
+          <PartSelect
             label={t`Add a part`}
             layout="stacked"
-            options={free.map((part) => ({ id: part.id, label: part.name }))}
+            parts={free}
+            products={products}
             value={adding}
             onChange={setAdding}
           />

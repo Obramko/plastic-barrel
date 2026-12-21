@@ -1,5 +1,5 @@
 import { SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 const KEY = 'sk-catnip-secret-77';
@@ -153,8 +153,59 @@ describe('AI connection settings', () => {
 
     provider = () => json(401, { error: { message: `bad key ${KEY}` } });
     const refused = await send('POST', `/api/settings/ai-connections/${created.id}/check`, admin);
-    expect(refused.json()).toMatchObject({ ok: false, reason: 'refused' });
+    expect(refused.json()).toMatchObject({ ok: false, reason: 'key_rejected' });
     expect(refused.body).not.toContain(KEY);
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+    await vi.waitFor(async () => {
+      const notices = (await send('GET', '/api/notifications', admin)).json() as Array<
+        Record<string, unknown>
+      >;
+      expect(notices.find((n) => n.reason === created.id)).toMatchObject({
+        kind: 'ai_key_rejected',
+        closedReason: 'connection_removed',
+      });
+    });
+  });
+
+  it('keeps the date a key is valid until and drops it with a new key', async () => {
+    const created = await addConnection('Dated cat');
+    const dated = await send('PATCH', `/api/settings/ai-connections/${created.id}`, admin, {
+      key: 'sk-next',
+      keyValidUntil: '2027-03-21',
+    });
+    expect(dated.json()).toMatchObject({ keyValidUntil: '2027-03-21', keyRejectedAt: null });
+    const wrong = await send('PATCH', `/api/settings/ai-connections/${created.id}`, admin, {
+      keyValidUntil: '2027-02-30',
+    });
+    expect(wrong.statusCode).toBe(400);
+    const undated = await send('PATCH', `/api/settings/ai-connections/${created.id}`, admin, {
+      key: 'sk-after',
+    });
+    expect(undated.json()).toMatchObject({ keyValidUntil: null });
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+  });
+
+  it('tells the settings managers in the app when a check finds the key rejected', async () => {
+    const created = await addConnection('Rejected cat');
+    provider = () => json(401, { error: { message: 'no such key' } });
+    await send('POST', `/api/settings/ai-connections/${created.id}/check`, admin);
+    const listed = await send('GET', '/api/settings/ai-connections', admin);
+    expect(listed.json()).toContainEqual(
+      expect.objectContaining({ id: created.id, keyRejectedAt: expect.any(String) }),
+    );
+    const notices = async (session: string) =>
+      (
+        (await send('GET', '/api/notifications', session)).json() as Array<Record<string, unknown>>
+      ).filter((n) => n.kind === 'ai_key_rejected' && n.reason === created.id);
+    expect(await notices(admin)).toEqual([
+      expect.objectContaining({ reason: created.id, printerName: 'Rejected cat', closedAt: null }),
+    ]);
+    expect(await notices(operator)).toEqual([]);
+    provider = () => json(200, { choices: [{ message: { content: 'OK' } }] });
+    await send('POST', `/api/settings/ai-connections/${created.id}/check`, admin);
+    expect(await notices(admin)).toEqual([
+      expect.objectContaining({ reason: created.id, closedReason: 'key_works' }),
+    ]);
     await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
   });
 });

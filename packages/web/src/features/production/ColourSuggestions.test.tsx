@@ -181,11 +181,20 @@ describe('colour suggestions', () => {
     expect(within(dialog).getByRole('button', { name: 'Apply selected (1)' })).toBeEnabled();
   });
 
-  it('ticks a row the person changes, and renames a new colour in every row', async () => {
-    renderAt(serve(manager));
+  it('ticks a row the person changes, and renames a new colour in that row only', async () => {
+    const sent: unknown[] = [];
+    renderAt(
+      serve(manager, (body) => {
+        sent.push(body);
+        return { status: 200, body: { results: [], colours: COLOURS } };
+      }),
+    );
     const dialog = await openDialog();
     await userEvent.click(
       await within(dialog).findByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'Apply to Whiskers Coyote' }),
     );
     const names = within(dialog).getAllByRole('textbox', { name: 'Name of the new colour' });
     expect(names).toHaveLength(2);
@@ -195,8 +204,15 @@ describe('colour suggestions', () => {
       within(dialog)
         .getAllByRole('textbox', { name: 'Name of the new colour' })
         .map((field) => (field as HTMLInputElement).value),
-    ).toEqual(['Desert', 'Desert']);
-    expect(within(dialog).getByRole('button', { name: 'Apply selected (2)' })).toBeTruthy();
+    ).toEqual(['Desert', 'Coyote']);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply selected (3)' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      newColours: [
+        { key: 'coyote/desert', name: 'Desert', hex: '#81613c' },
+        { key: 'coyote/coyote', name: 'Coyote', hex: '#81613c' },
+      ],
+    });
   });
 
   it('applies the ticked rows and keeps a refused one with its reason', async () => {
@@ -229,10 +245,10 @@ describe('colour suggestions', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Apply selected (2)' }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual({
-      newColours: [{ key: 'coyote', name: 'Coyote', hex: '#81613c' }],
+      newColours: [{ key: 'coyote/coyote', name: 'Coyote', hex: '#81613c' }],
       links: [
         { filamentId: '1', colourId: BLACK },
-        { filamentId: '3', newColour: 'coyote' },
+        { filamentId: '3', newColour: 'coyote/coyote' },
       ],
     });
     expect(await within(dialog).findByText('Coyote is already a word of Khaki')).toBeTruthy();

@@ -3,6 +3,7 @@ import { TextModelError, type TextModelFailure } from '@plastic-barrel/core';
 /** What an HTTP status from a provider means for the person. */
 export function failureForStatus(status: number): TextModelFailure {
   if (status === 429 || status === 529) return 'rate_limited';
+  if (status === 401 || status === 403) return 'key_rejected';
   if (status >= 500) return 'unreachable';
   return 'refused';
 }
