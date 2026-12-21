@@ -200,18 +200,28 @@ function list(reply: unknown): unknown[] {
   return reply;
 }
 
+/** `#rrggbb` of a Spoolman hex with an alpha part below opaque, such as `FF880080`; else null. */
+export function translucentHexOf(value: string | null): string | null {
+  const match = /^#?([0-9a-f]{6})([0-9a-f]{2})$/i.exec(value?.trim() ?? '');
+  if (match === null || match[2]?.toLowerCase() === 'ff') return null;
+  return `#${match[1]?.toLowerCase()}`;
+}
+
 /** A filament of Spoolman's `GET /api/v1/filament`, or null when it has no id. */
 export function filamentFrom(raw: unknown): SpoolmanFilament | null {
   const filament = fields(raw);
   const id = idOf(filament.id);
   if (id === null) return null;
   const multi = multiColourOf(filament.multi_color_hexes, filament.multi_color_direction);
+  const translucentHex = multi !== null ? null : translucentHexOf(textOf(filament.color_hex));
   return {
+    ...(translucentHex === null ? {} : { translucentHex }),
     id,
     name: textOf(filament.name) ?? '',
     vendor: textOf(fields(filament.vendor).name),
     material: textOf(filament.material) ?? '',
     colourHex: multi !== null ? null : parseHex(textOf(filament.color_hex) ?? ''),
+
     multiColourHexes: multi?.hexes ?? null,
     multiColourKind: multi?.kind ?? null,
     density: numberOf(filament.density),

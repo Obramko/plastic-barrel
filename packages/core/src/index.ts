@@ -1,4 +1,5 @@
 export * from './adapter.ts';
+export * from './ai/index.ts';
 export * from './bed.ts';
 export * from './bed-auto-guard.ts';
 export * from './bed-command.ts';
