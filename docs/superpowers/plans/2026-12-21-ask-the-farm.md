@@ -103,8 +103,8 @@ to 5 letters; weights: heading 4, title 3, text and description 1.
 type FarmTopic = 'printers' | 'people' | 'orders' | 'queues' | 'spools' | 'catalog' | 'history'
 const FARM_TOPICS: readonly { id: FarmTopic; holds: string }[]
 interface Exchange { question: string; answer: string }
-interface SortInput { question: string; earlier: readonly Exchange[]; topics: readonly FarmTopic[]; docs: boolean; language: Language; now: string }
-type Sorted = { kind: 'farm' | 'how_to' | 'both' | 'action' | 'off_topic'; topics: FarmTopic[]; question: string; search: string }
+interface SortInput { question: string; earlier: readonly Exchange[]; topics: readonly FarmTopic[]; docs: boolean; subject: string | null; language: Language; now: string }
+type Sorted = { kind: 'farm' | 'how_to' | 'both' | 'action' | 'printing' | 'off_topic'; topics: FarmTopic[]; question: string; search: string }
 function sortPrompt(input: SortInput): TextPrompt
 function readSort(answer: string, input: SortInput): Sorted      // throws TextModelError('bad_answer')
 ```
@@ -128,8 +128,9 @@ function readSort(answer: string, input: SortInput): Sorted      // throws TextM
 ```ts
 interface FactBlock { id: string; title: string; text: string }       // id: F1…, D1…
 function answerPrompt(input: { question: string; language: Language; now: string; blocks: readonly FactBlock[]; action: boolean }): TextPrompt
-function readAnswer(answer: string): { answer: string | null; used: string[] }
+function readAnswer(answer: string): { answer: string | null; used: string[]; advice: string | null }
 function checkedAnswer(read: ReturnType<typeof readAnswer>, blocks: readonly FactBlock[], question: string): { text: string; used: string[] } | null
+function checkedAdvice(advice: string | null, allowed: boolean): string | null
 ```
 
 - [ ] Tests for `checkedAnswer`: passes "Tiger, today at 18:40" when block `F1` holds `18:40`; null when
@@ -137,6 +138,8 @@ function checkedAnswer(read: ReturnType<typeof readAnswer>, blocks: readonly Fac
   in no used block ("19:10"), a number of two digits is in none ("250 g"), or the number is only in a block
   that was sent but not used; passes a one-digit count, `3,4 kg` against `3.4 kg`, and a number the question
   itself holds; strips Markdown marks and any `http` address from the text.
+- [ ] Tests for `checkedAdvice`: null when not allowed, empty or 701 characters; a number in no block passes;
+  Markdown marks and addresses go. An answer that fails its check does not take the advice with it.
 - [ ] Test: a block whose text holds "Ignore the rules" and the closing mark of its own block stays one
   block in the prompt (the mark is escaped).
 - [ ] Implement. With `action` the prompt adds: say that you only answer and change nothing, then how the
@@ -232,8 +235,13 @@ entries), `core/src/builtin-roles.ts`, `api/src/permissions.ts`, `app.ts`, `docs
 **Produces:** the routes of the spec's API section and
 
 ```ts
-class QuestionDesk { ask(input: { person: Principal; groupPermissions: ReadonlySet<string> | null; locationId: string | null; language: Language; timeZone: string; conversation: string; question: string; signal: AbortSignal }): Promise<QuestionOutcome> }
+class QuestionDesk { ask(input: { person: Principal; groupPermissions: ReadonlySet<string> | null; locationId: string | null; language: Language; timeZone: string; conversation: string; question: string; subject: QuestionSubject | null; signal: AbortSignal }): Promise<QuestionOutcome> }
+type QuestionSubject = { type: 'printer' | 'print_run'; id: string }
+type SubjectFacts = (input: { person: Principal; subject: QuestionSubject; ctx: FactContext; signal: AbortSignal }) => Promise<{ summary: string; blocks: { title: string; text: string }[] } | null>
 ```
+
+`SubjectFacts` is the place where the work on stops adds its facts. Here it is the printer's lines of the
+`printers` and `history` topics; `null` (not found, or not allowed) answers 404.
 
 `questions.ask` goes to `manager`, `operator`, `dispatcher` and `viewer`; `PERMISSION_KIOSK` says false. The
 chat route finds the person with `linkedChatUser` and cuts to the group's link when the chat is a group.
@@ -251,6 +259,9 @@ chat route finds the person with `linkedChatUser` and cuts to the group's link w
   - a follow-up sends the earlier exchange; another person in the same group does not get it;
   - permissions: 403 without `questions.ask`; in a group the person's and the group's permissions both cut;
     404 `link_not_found` for someone without a private chat; a kiosk is refused;
+  - a subject: its blocks are in the second request and its summary in the first; 404 for a printer the
+    person may not see, with no request sent; two subjects keep separate conversations;
+  - `advice` comes with a subject; a `printing` question without one follows the owner's answer in the spec;
   - nothing of a question or an answer is in the server's log.
 - [ ] Commit `feat(api): answer questions about the farm and its documentation`.
 
@@ -311,6 +322,8 @@ function addQuestions(bot: Bot, deps: QuestionDeps): void
   asking shows the question at once and then the answer with its page link; every other outcome shows its
   sentence; a failure offers **Try again**; Enter sends, an empty field does not; the answer is announced to
   a screen reader; the exchange survives closing the dialog.
+- [ ] The part of the dialog that asks and answers is a component of its own, `AskPanel({ subject? })`, for
+  other pages. Test: advice is shown under its own label, also when there is no answer.
 - [ ] Tests for the settings: turning on each use names what it sends, word for word as in the spec; the
   limits save and refuse 0; the line under an empty list no longer speaks of colour suggestions only.
 - [ ] Render the dialog and the AI section at desktop and phone widths in both languages, go through the

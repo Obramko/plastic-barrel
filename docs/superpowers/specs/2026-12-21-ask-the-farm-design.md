@@ -65,7 +65,7 @@ question ──► limit ──► 1. sort (AI) ──► collect facts / find p
 The first request holds the question, up to three earlier questions and answers of the conversation, the
 list of topics the person may ask about, and the current local date and time. It asks for JSON:
 
-- `kind`: `farm`, `how_to`, `both`, `action` or `off_topic`;
+- `kind`: `farm`, `how_to`, `both`, `action`, `printing` or `off_topic`;
 - `topics`: which of the farm's topics are needed, at most three;
 - `question`: the question rewritten so that it stands alone ("And Luna?" becomes "What is Luna
   printing?");
@@ -132,6 +132,31 @@ against misuse: "what is Luna printing, and write a poem about it" can at most g
 **[owner]** asked for the guard.
 
 Links are made by the farm from the sections in `used`, at most two. A model never writes a link.
+
+## A question about one printer or print
+
+A question may name a subject: a printer or a print. **[owner]** asked for an "Ask AI" button there, for
+questions such as "why can there be gaps on this part". The button and the facts about a stop (Klipper's
+message, the end of its log, material, plate, profile) are a separate piece of work; this one gives them a
+place. **[default]**
+
+- The facts of the subject always go into the second request, before those of the chosen topics, at most
+  12 000 characters. The first request gets one line that says what the subject is.
+- Someone who may not see the subject gets "not found".
+- A conversation belongs to its subject: a question about Luna does not continue one about Tiger.
+- Until that work lands, a subject brings the printer's own lines of the `printers` and `history` topics.
+
+### General advice
+
+"Why are there gaps" needs knowledge of printing that is in no block. The second request may therefore
+return `advice` next to `answer`: what the model knows about 3D printing in general, at most 700
+characters. The check of numbers does not apply to it, since a temperature to try is in no block. It is
+always shown apart, under words of ours: "General advice from the AI, not from your farm's data". An answer
+may hold either or both. The first request sorts such a question as `printing`, a kind of its own, so
+poems stay `off_topic`.
+
+**Open, asked on 2026-12-22:** whether the bot and **Help** give general advice too, or only a question with
+a subject does. Until the owner answers, a `printing` question without a subject is refused as off topic.
 
 ## Which connection answers
 
@@ -272,11 +297,12 @@ Named by capability, for any client.
 
 - `GET /api/questions`, any signed-in person: which kinds of questions are on, with the names of their
   connections. The app decides from it what **Help** does.
-- `POST /api/questions`, `questions.ask`: `{ question }`, 1 to 1000 characters.
+- `POST /api/questions`, `questions.ask`: `{ question, subject? }`; the question has 1 to 1000 characters, the
+  subject is `{ type: 'printer' | 'print_run', id }`. 404 for a subject the person may not see.
 - `POST /api/channel-links/{channel}/{address}/questions?actor=`, `channels.link`: the same for the person
   of a chat, who needs `questions.ask`.
 
-Both answer 200 with `{ outcome, answer, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
+Both answer 200 with `{ outcome, answer, advice, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
 `off_topic`, `farm_off`, `docs_off`, `not_used`, `limit` or `failed`; `pages` holds the title, the heading
 and the path under `/docs`; `retryAt` comes with `limit`, `reason` (a `TextModelFailure`) with `failed`.
 
