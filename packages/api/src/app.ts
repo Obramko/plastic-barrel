@@ -12,6 +12,7 @@ import {
   ConfigBackups,
   callSafely,
   DEFAULT_FARM_CONFIG_SETTINGS,
+  type DocSection,
   effectiveSettings,
   FarmConfigSync,
   type FarmHooks,
@@ -147,6 +148,8 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { QuestionDesk } from './questions/desk.ts';
+import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
 import { Readers } from './read-as.ts';
@@ -219,6 +222,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { questionRoutes } from './routes/questions.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
@@ -425,6 +429,12 @@ export interface AppDeps {
   webDist?: string | null;
   /** The built docs site to serve at `/docs/`, or null to serve none. */
   docsDist?: string | null;
+  /** The sections of the user documentation that questions search (`loadPages`). */
+  docsPages?: readonly DocSection[];
+  /** The facts of the printer or print a question is about; the farm's own by default. */
+  subjectFacts?: SubjectFacts;
+  /** How long the facts of a question may take to collect; 10 seconds. */
+  collectMs?: number;
   /**
    * The OrcaSlicer plugin the farm serves; read from `packages/orca-plugin` by default, null to serve
    * none.
@@ -1649,6 +1659,32 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onServiceFiles?.(serviceFiles);
   printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
+  const factsDeps = {
+    readAs: app.readAs,
+    farmActions: deps.farmActions,
+    accounts: deps.accounts,
+  };
+  questionRoutes(app, {
+    channels: deps.channels,
+    accounts: deps.accounts,
+    settings,
+    desk: new QuestionDesk({
+      connections: deps.aiConnections,
+      fetchFn: aiFetch,
+      limitMs: aiLimitMs,
+      clock: deps.clock,
+      pages: deps.docsPages ?? [],
+      routes: app.routeTable,
+      facts: factsDeps,
+      subjectFacts: deps.subjectFacts ?? subjectFacts(factsDeps),
+      limits: async () => {
+        const farm = effectiveSettings(await settings.farm(), {});
+        return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
+      },
+      onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for a question`),
+      ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
+    }),
+  });
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

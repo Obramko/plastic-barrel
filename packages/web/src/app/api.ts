@@ -100,6 +100,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   printer_not_found: msg`That printer is no longer on the farm.`,
   printer_not_started: msg`The printer was added but did not start. Check the server log.`,
   plate_in_use: msg`A print is still on the plate. Wait until it ends.`,
+  subject_not_found: msg`That printer or print is not there any more.`,
   stale_clear: msg`The plate changed since you saw it. Look again before you clear it.`,
   nothing_to_confirm: msg`Nothing on this printer waits for a start confirmation.`,
   reject_above_yield: msg`More parts are rejected than the plate made.`,

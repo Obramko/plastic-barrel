@@ -76,6 +76,9 @@ export function offeredTopics(
   });
 }
 
+/** Stands in for facts that could not be read, or not in time. */
+export const UNREAD = 'This could not be read now.';
+
 /** A read that could not be answered: the topic then says so. */
 class Unread extends Error {
   readonly status: number;
@@ -331,7 +334,7 @@ class Collector {
 }
 
 /** Waits for `work`, but no longer than `signal` lasts. */
-async function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+export async function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
   signal.throwIfAborted();
   let stop = () => {};
   const aborted = new Promise<never>((_, reject) => {
@@ -367,7 +370,7 @@ export function collectFacts(
         return { title: TITLES[topic], text: await within(to.signal, collector.text(topic)) };
       } catch (error) {
         onError(error, topic);
-        return { title: TITLES[topic], text: 'This could not be read now.' };
+        return { title: TITLES[topic], text: UNREAD };
       }
     }),
   );

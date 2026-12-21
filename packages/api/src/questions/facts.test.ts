@@ -138,7 +138,7 @@ describe('collectFacts', () => {
     const text = Object.fromEntries(topics.map((topic, i) => [topic, blocks[i]?.text ?? '']));
     expect(errors).toEqual([]);
     expect(text.printers).toMatch(/2 printers: 0 printing/);
-    expect(text.printers).toContain('- Tiger (Attic)');
+    expect(text.printers).toContain('- Tiger (Attic, Attic table)');
     expect(text.people).toContain('Attic');
     expect(text.orders).toContain('order "Holiday wands"');
     expect(text.orders).toContain('Wand handle');

@@ -2,7 +2,11 @@
 export type AiCapability = 'text' | 'images';
 
 /** A place where the farm may ask an AI connection, if the owner picks one for it. */
-export type AiUseId = 'colour_suggestions' | 'part_suggestions';
+export type AiUseId =
+  | 'colour_suggestions'
+  | 'part_suggestions'
+  | 'farm_questions'
+  | 'docs_questions';
 
 /**
  * What a use may send besides what it cannot do without; the farm allows each by itself (part
@@ -26,6 +30,8 @@ export const AI_USES: readonly AiUse[] = [
     needs: ['text'],
     extras: ['file_name', 'product_names', 'confirmed_objects'],
   },
+  { id: 'farm_questions', needs: ['text'], extras: [] },
+  { id: 'docs_questions', needs: ['text'], extras: [] },
 ];
 
 export function isAiUseId(value: string): value is AiUseId {

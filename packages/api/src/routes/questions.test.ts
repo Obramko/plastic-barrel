@@ -1,0 +1,507 @@
+import type { DocSection } from '@plastic-barrel/core';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type PrintFarm, printFarm } from '../print-test-support.ts';
+import type { SubjectFacts } from '../questions/facts.ts';
+
+let farm: PrintFarm;
+let extension: string;
+let attic: string;
+const sessions: Record<string, string> = {};
+const cats: Record<string, string> = {};
+const connections: Record<string, string> = {};
+
+/** A request a provider got: which model, and what it was told. */
+interface Asked {
+  model: string;
+  system: string;
+  user: string;
+}
+let asked: Asked[] = [];
+/** The provider's answers to the next requests, in order: JSON, or a response. */
+let answers: (object | Response | 'never')[] = [];
+let ownFacts: SubjectFacts | null = null;
+
+const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const request = new Request(input, init);
+  const body = (await request.json()) as {
+    model: string;
+    messages: { role: string; content: string }[];
+  };
+  const said = (role: string) => body.messages.find((one) => one.role === role)?.content ?? '';
+  asked.push({ model: body.model, system: said('system'), user: said('user') });
+  const next = answers.shift();
+  if (next === 'never') {
+    return new Promise((_, reject) => {
+      request.signal.addEventListener('abort', () => reject(request.signal.reason));
+    });
+  }
+  if (next instanceof Response) return next;
+  return new Response(
+    JSON.stringify({
+      choices: [
+        {
+          index: 0,
+          finish_reason: 'stop',
+          message: { role: 'assistant', content: JSON.stringify(next ?? {}) },
+        },
+      ],
+    }),
+    { headers: { 'content-type': 'application/json' } },
+  );
+}) as typeof fetch;
+
+const section = (language: 'en' | 'uk', heading: string, anchor: string, text: string) =>
+  ({
+    page: 'getting-started/spoolman',
+    language,
+    title: language === 'en' ? 'Connect Spoolman' : 'Підключіть Spoolman',
+    heading,
+    anchor,
+    text,
+  }) satisfies DocSection;
+const docsPages = [
+  section('en', '2. Add Spoolman to the farm', 'add', 'Open Farm settings and press Add Spoolman.'),
+  section('uk', '2. Додайте Spoolman', 'dodaite', 'Натисніть кнопку «Додати Spoolman».'),
+];
+
+const sort = (kind: string, topics: string[] = [], question = 'What is Luna doing?') => ({
+  kind,
+  topics,
+  question,
+  search: 'Spoolman',
+});
+
+function send(method: 'GET' | 'POST' | 'PUT', url: string, who: string, payload?: object) {
+  return farm.t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: sessions[who] as string },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+const ask = (question: string, who = 'socks', subject?: object) =>
+  send('POST', '/api/questions', who, { question, ...(subject === undefined ? {} : { subject }) });
+const askFrom = (address: string, actor: string | null, question: string, subject?: object) =>
+  farm.t.app.inject({
+    method: 'POST',
+    url: `/api/channel-links/telegram/${address}/questions${actor === null ? '' : `?actor=${actor}`}`,
+    headers: { authorization: `Bearer ${extension}` },
+    payload: { question, ...(subject === undefined ? {} : { subject }) },
+  });
+
+async function use(name: 'farm_questions' | 'docs_questions', connection: string | null) {
+  const reply = await send('PUT', `/api/settings/ai-uses/${name}`, 'whiskers', {
+    connectionId: connection === null ? null : connections[connection],
+  });
+  expect(reply.statusCode, reply.body).toBe(204);
+}
+
+async function link(who: string, address: string, chatKind: 'private' | 'group', actor?: string) {
+  const code = await send('POST', '/api/channel-links/codes', who, { channel: 'telegram' });
+  const redeemed = await farm.t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/redeem',
+    headers: { authorization: `Bearer ${extension}` },
+    payload: {
+      channel: 'telegram',
+      address,
+      code: code.json().code,
+      chatKind,
+      ...(actor === undefined ? {} : { actor }),
+    },
+  });
+  expect(redeemed.statusCode, redeemed.body).toBe(200);
+}
+
+beforeAll(async () => {
+  farm = await printFarm({
+    aiFetch: fakeFetch,
+    aiLimitMs: 1500,
+    collectMs: 400,
+    docsPages,
+    subjectFacts: async (to) => (ownFacts === null ? null : ownFacts(to)),
+  });
+  const { t } = farm;
+  await t.accounts.createRole('asker', {
+    labels: { en: 'Asker' },
+    permissions: ['questions.ask'],
+  });
+  await t.accounts.createRole('watcher', {
+    labels: { en: 'Watcher' },
+    permissions: ['printers.view'],
+  });
+  for (const [who, role] of [
+    ['whiskers', 'admin'],
+    ['socks', 'operator'],
+    ['nala', 'viewer'],
+    ['simba', 'watcher'],
+    ['felix', 'asker'],
+  ] as const) {
+    await t.createUser(who, 'meow-meow-meow', [role]);
+    sessions[who] = await t.login(who, 'meow-meow-meow');
+  }
+  attic = (await t.locations.create({ name: 'Attic', timeZone: null })).id;
+  const { id: shelf } = await t.places.create({
+    name: 'Attic table',
+    kind: 'table',
+    rows: 1,
+    columns: 1,
+    locationId: attic,
+  });
+  cats.luna = (await farm.addPrinter('Luna')).id;
+  cats.tiger = (
+    await farm.addPrinter('Tiger', { placement: { placeId: shelf, row: 0, column: 0 } })
+  ).id;
+  for (const name of ['farm', 'docs']) {
+    const made = await send('POST', '/api/settings/ai-connections', 'whiskers', {
+      name: `The ${name} model`,
+      preset: 'openrouter',
+      model: `${name}-model`,
+      acceptsImages: false,
+      key: 'catnip',
+    });
+    connections[name] = made.json().id;
+  }
+  const token = await send('POST', '/api/tokens', 'whiskers', {
+    name: 'telegram',
+    permissions: ['channels.link'],
+  });
+  extension = token.json().token;
+  await link('socks', '7001', 'private', '7001');
+  await link('nala', '7002', 'private', '7002');
+  await link('simba', '7003', 'private', '7003');
+  await link('whiskers', '-100', 'group');
+  await link('felix', '-200', 'group');
+});
+
+beforeEach(async () => {
+  asked = [];
+  answers = [];
+  ownFacts = null;
+  // Past the ten minutes a conversation lasts.
+  farm.t.clock.advance(11 * 60_000);
+  await use('farm_questions', 'farm');
+  await use('docs_questions', 'docs');
+});
+
+afterAll(async () => {
+  await farm?.close();
+});
+
+describe('a question about the farm', () => {
+  it('is sorted, answered from the farm’s data by its connection, and changes nothing', async () => {
+    answers = [
+      sort('farm', ['printers']),
+      { answer: 'Luna is free.', used: ['F1'], advice: 'Feed the cat.' },
+    ];
+    const reply = await ask('what does Luna do?');
+    expect(reply.statusCode, reply.body).toBe(200);
+    expect(reply.json()).toEqual({
+      outcome: 'answered',
+      answer: 'Luna is free.',
+      advice: null,
+      pages: [],
+      retryAt: null,
+      reason: null,
+    });
+    expect(asked.map(({ model }) => model)).toEqual(['farm-model', 'farm-model']);
+    expect(asked[0]?.user).toContain('what does Luna do?');
+    expect(asked[0]?.user).not.toContain('Tiger');
+    expect(asked[1]?.user).toContain('- Luna (Farm)');
+    expect(asked[1]?.user).toContain('- Tiger (Attic');
+  });
+
+  it('is not known when the answer has a time that is in no block', async () => {
+    answers = [sort('farm', ['printers']), { answer: 'Luna ends at 18:43.', used: ['F1'] }];
+    expect((await ask('until when?')).json()).toMatchObject({ outcome: 'unknown', answer: null });
+  });
+
+  it('is not known when the person may not see what it needs', async () => {
+    answers = [sort('farm', ['orders', 'queues'])];
+    expect((await ask('what is ordered?', 'felix')).json().outcome).toBe('unknown');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.user).not.toContain('- orders:');
+  });
+
+  it('keeps three questions for ten minutes, for the person in one place', async () => {
+    answers = [sort('farm', ['printers']), { answer: 'Luna is free.', used: ['F1'] }];
+    await ask('what does Luna do?');
+    answers = [sort('farm', ['printers']), { answer: 'Tiger is free.', used: ['F1'] }];
+    await ask('and Tiger?');
+    expect(asked[2]?.user).toContain('answered "Luna is free."');
+    expect(asked[3]?.user).not.toContain('Luna is free.');
+
+    answers = [sort('off_topic'), sort('off_topic'), sort('off_topic')];
+    await ask('and Tiger?', 'nala');
+    await askFrom('7001', null, 'and Tiger?');
+    farm.t.clock.advance(11 * 60_000);
+    await ask('and Tiger?');
+    for (const { user } of asked.slice(4)) expect(user).not.toContain('Luna is free.');
+    expect(asked).toHaveLength(7);
+  });
+});
+
+describe('a question about the manager', () => {
+  it('goes to the documentation’s connection, without the farm’s data, and names the page', async () => {
+    answers = [
+      sort('how_to', ['printers'], 'How do I add Spoolman?'),
+      { answer: 'Press Add Spoolman.', used: ['D1'] },
+    ];
+    const reply = await ask('how do I add it?');
+    expect(reply.json()).toMatchObject({
+      outcome: 'answered',
+      answer: 'Press Add Spoolman.',
+      pages: [
+        {
+          title: 'Connect Spoolman',
+          heading: '2. Add Spoolman to the farm',
+          path: '/docs/getting-started/spoolman#add',
+        },
+      ],
+    });
+    expect(asked[1]?.model).toBe('docs-model');
+    expect(asked[1]?.user).toContain('press Add Spoolman');
+    expect(asked[1]?.user).not.toMatch(/Luna|Tiger/);
+  });
+
+  it('is answered in Ukrainian from the Ukrainian pages', async () => {
+    await send('PUT', '/api/settings/mine', 'nala', { language: 'uk' });
+    answers = [
+      sort('how_to', [], 'Як додати Spoolman?'),
+      { answer: 'Натисніть «Додати Spoolman».', used: ['D1'] },
+    ];
+    const { pages } = (await ask('як додати?', 'nala')).json();
+    expect(pages[0]?.path).toBe('/docs/uk/getting-started/spoolman#dodaite');
+    expect(asked[1]?.user).toContain('Write in Ukrainian');
+    await send('PUT', '/api/settings/mine', 'nala', { language: 'en' });
+  });
+
+  it('says that it only answers when asked to do something', async () => {
+    answers = [
+      sort('action', [], 'Add a spool'),
+      { answer: 'I only answer. Press Add Spoolman.', used: ['D1'] },
+    ];
+    expect((await ask('add a spool')).json().outcome).toBe('answered');
+    expect(asked[1]?.user).toContain('you only answer and change nothing');
+  });
+});
+
+describe('what is switched off', () => {
+  it('sends nothing while both kinds are off', async () => {
+    await use('farm_questions', null);
+    await use('docs_questions', null);
+    expect((await ask('what is free?')).json().outcome).toBe('not_used');
+    expect(asked).toEqual([]);
+    expect((await send('GET', '/api/questions', 'simba')).json()).toEqual({
+      farm: null,
+      docs: null,
+    });
+  });
+
+  it('points to the documentation when only the farm’s questions are on', async () => {
+    await use('docs_questions', null);
+    answers = [sort('how_to')];
+    const reply = (await ask('how do I add it?')).json();
+    expect(reply).toMatchObject({ outcome: 'docs_off', answer: null });
+    expect(reply.pages[0]?.path).toBe('/docs/getting-started/spoolman#add');
+    expect(asked).toHaveLength(1);
+    expect((await send('GET', '/api/questions', 'nala')).json()).toEqual({
+      farm: 'The farm model',
+      docs: null,
+    });
+  });
+
+  it('says so about the farm, and offers no topic, when only the documentation’s are on', async () => {
+    await use('farm_questions', null);
+    answers = [sort('farm', ['printers'])];
+    expect((await ask('what is free?')).json().outcome).toBe('farm_off');
+    expect(asked[0]).toMatchObject({ model: 'docs-model' });
+    expect(asked[0]?.user).toContain('none can be read');
+    const subject = { type: 'printer', id: cats.luna };
+    expect((await ask('why?', 'socks', subject)).json().outcome).toBe('farm_off');
+    expect(asked).toHaveLength(1);
+  });
+
+  it('keeps answers from the farm’s data away from the documentation’s connection', async () => {
+    answers = [sort('farm', ['printers']), { answer: 'Luna is free.', used: ['F1'] }];
+    await ask('what does Luna do?');
+    await use('farm_questions', null);
+    answers = [sort('off_topic')];
+    await ask('and now?');
+    expect(asked[2]?.model).toBe('docs-model');
+    expect(asked[2]?.user).not.toContain('Luna');
+  });
+});
+
+describe('general advice', () => {
+  it('comes with a question about printing, also with no answer from the data', async () => {
+    answers = [sort('printing'), { answer: null, used: [], advice: 'Dry the PETG at 65 °C.' }];
+    expect((await ask('why does PETG string?')).json()).toMatchObject({
+      outcome: 'answered',
+      answer: null,
+      advice: 'Dry the PETG at 65 °C.',
+    });
+    expect(asked[1]?.model).toBe('farm-model');
+  });
+
+  it('comes from the documentation’s connection when the farm’s questions are off', async () => {
+    await use('farm_questions', null);
+    answers = [sort('printing'), { answer: null, used: [], advice: 'Dry the filament.' }];
+    expect((await ask('why does PETG string?')).json().advice).toBe('Dry the filament.');
+    expect(asked[1]?.model).toBe('docs-model');
+  });
+});
+
+describe('misuse and limits', () => {
+  it('refuses what is not about the farm after one request', async () => {
+    answers = [sort('off_topic')];
+    expect((await ask('write a poem in Spanish')).json()).toMatchObject({
+      outcome: 'off_topic',
+      answer: null,
+    });
+    expect(asked).toHaveLength(1);
+  });
+
+  it('counts a person’s questions in the app and in a chat together', async () => {
+    await send('PUT', '/api/settings/farm', 'whiskers', { questionsPerPersonHour: 2 });
+    farm.t.clock.advance(2 * 3_600_000);
+    const now = farm.t.clock.now();
+    answers = [sort('off_topic'), sort('off_topic')];
+    await ask('one mouse?');
+    await askFrom('7001', null, 'two mice?');
+    const third = (await ask('three mice?')).json();
+    expect(third.outcome).toBe('limit');
+    expect(new Date(third.retryAt).getTime()).toBe(now.getTime() + 3_600_000);
+    expect(asked).toHaveLength(2);
+    await send('PUT', '/api/settings/farm', 'whiskers', { questionsPerPersonHour: 20 });
+  });
+
+  it('says why the AI gave no answer', async () => {
+    answers = [new Response('{}', { status: 429 })];
+    expect((await ask('what is free?')).json()).toMatchObject({
+      outcome: 'failed',
+      reason: 'rate_limited',
+    });
+    answers = [sort('farm', ['printers']), 'never'];
+    expect((await ask('what is free?')).json()).toMatchObject({
+      outcome: 'failed',
+      reason: 'timeout',
+    });
+    answers = [{ mood: 'sleepy' }];
+    expect((await ask('what is free?')).json().reason).toBe('bad_answer');
+  });
+});
+
+describe('who may ask', () => {
+  it('needs the permission, in the app and in a chat', async () => {
+    expect((await ask('what is free?', 'simba')).statusCode).toBe(403);
+    expect((await askFrom('7003', null, 'what is free?')).statusCode).toBe(403);
+    expect((await ask('   ')).statusCode).toBe(400);
+    expect(asked).toEqual([]);
+  });
+
+  it('finds a group’s person by their private chat', async () => {
+    const stranger = await askFrom('-100', '9999', 'what is free?');
+    expect(stranger.statusCode).toBe(404);
+    expect(stranger.json().code).toBe('link_not_found');
+    answers = [sort('farm', ['printers']), { answer: 'Luna is free.', used: ['F1'] }];
+    expect((await askFrom('-100', '7001', 'what is free?')).json().outcome).toBe('answered');
+  });
+
+  it('answers a group only what the group may see too', async () => {
+    answers = [sort('farm', ['printers'])];
+    expect((await askFrom('-200', '7001', 'what is free?')).json().outcome).toBe('unknown');
+    expect(asked[0]?.user).not.toContain('- printers:');
+  });
+
+  it('keeps to the location a group follows', async () => {
+    const url = '/api/channel-links/telegram/-100/settings';
+    const now = await send('GET', url, 'whiskers');
+    const saved = await send('PUT', url, 'whiskers', { ...now.json(), locationId: attic });
+    expect(saved.statusCode, saved.body).toBeLessThan(300);
+    answers = [sort('farm', ['printers']), { answer: 'Tiger is free.', used: ['F1'] }];
+    await askFrom('-100', '7001', 'what is free?');
+    expect(asked[1]?.user).toContain('Tiger');
+    expect(asked[1]?.user).not.toContain('- Luna');
+  });
+});
+
+describe('a question about one printer', () => {
+  const subject = () => ({ type: 'printer', id: cats.luna });
+  const facts: SubjectFacts = async () => ({
+    summary: 'printer Luna, stopped by a hairball',
+    blocks: [{ title: 'The stop', text: 'Hairball in the nozzle at 14:05.' }],
+  });
+
+  it('brings the subject to both requests, and may carry advice', async () => {
+    ownFacts = facts;
+    answers = [
+      sort('farm', ['printers'], 'Why did Luna stop?'),
+      { answer: 'A hairball at 14:05.', used: ['F1'], advice: 'Brush the cat.' },
+    ];
+    expect((await ask('why?', 'socks', subject())).json()).toMatchObject({
+      outcome: 'answered',
+      answer: 'A hairball at 14:05.',
+      advice: 'Brush the cat.',
+    });
+    expect(asked[0]?.user).toContain('stopped by a hairball');
+    expect(asked[0]?.user).not.toContain('14:05');
+    expect(asked[1]?.user).toContain('<block id="F1" title="The stop">');
+    expect(asked[1]?.user).toContain('<block id="F2" title="Printers now">');
+  });
+
+  it('sends the subject only to the farm’s connection, with the pages of a how-to', async () => {
+    ownFacts = facts;
+    answers = [sort('how_to'), { answer: 'Press Add Spoolman.', used: ['D1'] }];
+    expect((await ask('how do I fix it?', 'socks', subject())).json().pages).toHaveLength(1);
+    expect(asked[1]?.model).toBe('farm-model');
+    expect(asked[1]?.user).toContain('Hairball');
+  });
+
+  it('is not found for a person or a group that may not see it, and sends nothing', async () => {
+    const reply = await ask('why?', 'socks', subject());
+    expect(reply.statusCode).toBe(404);
+    expect(reply.json().code).toBe('subject_not_found');
+    expect((await askFrom('-100', '7001', 'why?', subject())).statusCode).toBe(404);
+    expect(asked).toEqual([]);
+  });
+
+  it('keeps a conversation of its own', async () => {
+    ownFacts = facts;
+    answers = [sort('farm'), { answer: 'A hairball.', used: ['F1'] }, sort('off_topic')];
+    await ask('why?', 'socks', subject());
+    await ask('why?', 'socks', { type: 'printer', id: cats.tiger });
+    expect(asked[2]?.user).not.toContain('A hairball.');
+  });
+
+  it('answers without the facts when they do not come in time', async () => {
+    let stopped = false;
+    ownFacts = ({ signal }) => {
+      signal.addEventListener('abort', () => {
+        stopped = true;
+      });
+      return new Promise(() => {});
+    };
+    answers = [sort('printing'), { answer: null, used: [], advice: 'Look at the nozzle.' }];
+    expect((await ask('why?', 'socks', subject())).json().advice).toBe('Look at the nozzle.');
+    expect(stopped).toBe(true);
+    expect(asked[1]?.user).toContain('This could not be read now.');
+  });
+});
+
+it('writes no question and no answer into the log', async () => {
+  const warned = vi.spyOn(farm.t.app.log, 'warn');
+  ownFacts = async () => {
+    throw new Error('The basket is out of reach');
+  };
+  answers = [
+    sort('farm', [], 'Where is the purple yarn?'),
+    { answer: 'The purple yarn is under the sofa.', used: ['F1'] },
+  ];
+  const reply = await ask('where is my purple yarn?', 'socks', { type: 'printer', id: cats.luna });
+  expect(reply.json().outcome).toBe('answered');
+  expect(warned).toHaveBeenCalledOnce();
+  expect(warned.mock.calls[0]?.[1]).toBe('Could not read the subject for a question');
+  expect(JSON.stringify(warned.mock.calls)).not.toContain('yarn');
+  warned.mockRestore();
+});

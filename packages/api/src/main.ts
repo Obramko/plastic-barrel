@@ -84,6 +84,7 @@ import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
+import { loadPages } from './questions/pages.ts';
 import { SlicerSettingsBackfill } from './slicer-settings-backfill.ts';
 import { closeApp, stopInOrder } from './stop.ts';
 import { StopRequest } from './stop-request.ts';
@@ -324,6 +325,7 @@ const app = await buildApp({
   trustedProxies,
   webDist: webBuilt ? webDist : null,
   docsDist: docsBuilt ? docsDist : null,
+  docsPages: loadPages(fileURLToPath(new URL('../../../docs/user', import.meta.url))),
 });
 warnLostConnection = (error) =>
   app.log.warn({ err: error }, 'Lost a database connection, connecting again');

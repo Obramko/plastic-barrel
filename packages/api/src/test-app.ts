@@ -5,6 +5,7 @@ import {
   BUILTIN_ROLES,
   type CatalogSource,
   createFarmHooks,
+  type DocSection,
   FakeClock,
   FakeScheduler,
   type FarmHooks,
@@ -97,6 +98,7 @@ import type { PlayerRuntime } from './player-runtime.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
+import type { SubjectFacts } from './questions/facts.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { Repeats } from './repeat.ts';
 import type { ServiceFiles } from './service-files.ts';
@@ -231,6 +233,9 @@ export interface TestAppOptions {
   webDist?: string;
   /** A built docs site directory to serve at `/docs/`. */
   docsDist?: string;
+  docsPages?: readonly DocSection[];
+  subjectFacts?: SubjectFacts;
+  collectMs?: number;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
   /**
@@ -510,6 +515,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     eventsPace: options.eventsPace ?? { liveMs: 50, shownMs: 50, forecastMs: 500 },
     webDist: options.webDist ?? null,
     docsDist: options.docsDist ?? null,
+    ...(options.docsPages === undefined ? {} : { docsPages: options.docsPages }),
+    ...(options.subjectFacts === undefined ? {} : { subjectFacts: options.subjectFacts }),
+    ...(options.collectMs === undefined ? {} : { collectMs: options.collectMs }),
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined
