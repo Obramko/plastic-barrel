@@ -16,7 +16,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Chip, hexOf, LoadState, makerAndMaterial, ROW, SearchBox, Swatch, TH } from './bits.tsx';
-import { ColourSuggestionsDialog } from './ColourSuggestionsDialog.tsx';
+import { SuggestButton } from './ColourSuggestionsDialog.tsx';
 import { EffectsSection } from './EffectsSection.tsx';
 import { useEffectName, useMarkFilament } from './effects.ts';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
@@ -151,7 +151,6 @@ function NamedColours({
   const [linking, setLinking] = useState<NamedColour | null>(null);
   const linkingName = linking?.name ?? '';
   const [naming, setNaming] = useState<SpoolmanFilament | null>(null);
-  const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filamentOf = (id: string) => filaments.data?.filaments.find((entry) => entry.id === id);
 
@@ -282,11 +281,7 @@ function NamedColours({
           <h2 id="unnamed-filaments" className="m-0 font-semibold text-heading">
             <Trans>Filaments without a colour name</Trans>
           </h2>
-          {map && (unnamed.data?.filaments.length ?? 0) > 0 && (
-            <Button isDisabled={filaments.data === undefined} onPress={() => setSuggesting(true)}>
-              <Trans>Suggest colours</Trans>
-            </Button>
-          )}
+          {map && <SuggestButton mayCreate={manage} />}
         </div>
         <p className="m-0 max-w-prose text-muted">
           <Trans>Spoolman has them, but no colour word yet. Orders by name never pick them.</Trans>
@@ -373,17 +368,6 @@ function NamedColours({
             if (problem !== null) return problem;
           }
           return null;
-        }}
-      />
-      <ColourSuggestionsDialog
-        isOpen={suggesting}
-        onClose={() => setSuggesting(false)}
-        colours={colours.data ?? []}
-        filaments={filaments.data?.filaments ?? []}
-        mayCreate={manage}
-        onApplied={(next) => {
-          queryClient.setQueryData<NamedColour[]>(NAMED_COLOURS_KEY, next);
-          void queryClient.invalidateQueries({ queryKey: SPOOLMAN_FILAMENTS_KEY });
         }}
       />
       <NameItDialog

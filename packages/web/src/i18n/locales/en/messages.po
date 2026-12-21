@@ -189,8 +189,8 @@ msgstr "{0, plural, one {in # night} other {in # nights}}"
 
 #. placeholder {0}: bare.length
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
-msgstr "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
+msgid "{0, plural, one {No colour suggestion for # filament} other {No colour suggestion for # filaments}}"
+msgstr "{0, plural, one {No colour suggestion for # filament} other {No colour suggestion for # filaments}}"
 
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
@@ -201,6 +201,11 @@ msgstr "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed 
 #: src/features/settings/RepackPanel.tsx
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 msgstr "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
+
+#. placeholder {0}: coloured.length
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
+msgstr "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
 
 #. placeholder {0}: last.out
 #: src/features/control/ScrewsDialog.tsx
@@ -2026,6 +2031,10 @@ msgstr "{total, plural, one {The part is good.} other {All # parts are good.}}"
 #: src/features/control/ScrewsDialog.tsx
 msgid "{turns} and {minutes} min"
 msgstr "{turns} and {minutes} min"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{unchecked, plural, one {The AI did not check # filament for effects.} other {The AI did not check # filaments for effects.}}"
+msgstr "{unchecked, plural, one {The AI did not check # filament for effects.} other {The AI did not check # filaments for effects.}}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
@@ -5552,6 +5561,10 @@ msgstr "colour unknown"
 msgid "colour without a slot"
 msgstr "colour without a slot"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "colour: {colourFound}"
+msgstr "colour: {colourFound}"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "coloured ground"
 msgstr "coloured ground"
@@ -7183,8 +7196,17 @@ msgstr "Edit power source"
 
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
 msgid "Effect"
 msgstr "Effect"
+
+#: src/features/production/SuggestionEffect.tsx
+msgid "Effect for {filamentName}"
+msgstr "Effect for {filamentName}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "effect: {effectFound}"
+msgstr "effect: {effectFound}"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Effects"
@@ -11072,8 +11094,8 @@ msgid "looking at a camera switches its light"
 msgstr "looking at a camera switches its light"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "Looking for colours…"
-msgstr "Looking for colours…"
+msgid "Looking for colours and effects…"
+msgstr "Looking for colours and effects…"
 
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
@@ -11886,6 +11908,10 @@ msgstr "Name it: {name}"
 msgid "Name of the new colour"
 msgstr "Name of the new colour"
 
+#: src/features/production/SuggestionEffect.tsx
+msgid "Name of the new effect"
+msgstr "Name of the new effect"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the new part"
 msgstr "Name of the new part"
@@ -12193,6 +12219,7 @@ msgid "New token"
 msgstr "New token"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/production/SuggestionEffect.tsx
 msgid "New: {name}"
 msgstr "New: {name}"
 
@@ -12894,10 +12921,6 @@ msgstr "No Spoolman filament fits this rule yet."
 msgid "No spools recorded on this printer yet."
 msgstr "No spools recorded on this printer yet."
 
-#: src/features/production/ColourSuggestionsDialog.tsx
-msgid "No suggestions. Name the filaments in the table one by one."
-msgstr "No suggestions. Name the filaments in the table one by one."
-
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
@@ -13222,6 +13245,7 @@ msgid "Not live, may be out of date"
 msgstr "Not live, may be out of date"
 
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
 msgid "Not marked"
 msgstr "Not marked"
 
@@ -13496,6 +13520,10 @@ msgstr "Nothing to save"
 #: src/features/control/refusals.ts
 msgid "Nothing to save: the Z offset is unchanged"
 msgstr "Nothing to save: the Z offset is unchanged"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Nothing to suggest. Every filament has a colour name, and no more effects were found."
+msgstr "Nothing to suggest. Every filament has a colour name, and no more effects were found."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Nothing was connected. You can close this page."
@@ -14165,6 +14193,10 @@ msgstr "Only people who manage orders can create or change them."
 msgid "Only people who manage the catalog can add colours"
 msgstr "Only people who manage the catalog can add colours"
 
+#: src/features/production/SuggestionEffect.tsx
+msgid "Only people who manage the catalog can add effects"
+msgstr "Only people who manage the catalog can add effects"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
 msgstr "Only plates sliced for this material, and only spools of it, are used. Required."
@@ -14371,6 +14403,7 @@ msgstr "ordinary"
 
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
 msgid "Ordinary"
 msgstr "Ordinary"
 
@@ -18627,17 +18660,17 @@ msgstr "Stretch {number}, to"
 msgid "Style"
 msgstr "Style"
 
-#: src/features/production/FilamentsView.tsx
-msgid "Suggest colours"
-msgstr "Suggest colours"
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggest colours and effects"
+msgstr "Suggest colours and effects"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Suggested"
 msgstr "Suggested"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "Suggested colours"
-msgstr "Suggested colours"
+msgid "Suggested colours and effects"
+msgstr "Suggested colours and effects"
 
 #: src/features/files/PartHints.tsx
 msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
@@ -19265,6 +19298,10 @@ msgstr "The code is unknown, used or expired."
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 msgstr "The colour of a light that has one, such as an LED strip. Other lights ignore it."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "The colour will not change. The farm remembers “Ordinary” and will not ask again."
+msgstr "The colour will not change. The farm remembers “Ordinary” and will not ask again."
 
 #: src/app/api.ts
 msgid "The colours of the part changed meanwhile. Reload the page."

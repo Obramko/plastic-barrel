@@ -80,7 +80,7 @@ here. **[default]**
 | Silk / Шовковий | silk, satin, шовковий, шовк |
 | Transparent / Прозорий | transparent, translucent, clear, прозорий, напівпрозорий |
 | Glitter / З блискітками | glitter, sparkle, galaxy, magic, з блискітками, блискітки |
-| Glow / Світний | glow, світний |
+| Glow / Світний | glow, glowing, світний |
 | Neon / Неоновий | neon, fluorescent, неоновий, флуоресцентний |
 | Metallic / Металік | metallic, metal, металік |
 | Wood / Дерев'яний | wood, дерев'яний |

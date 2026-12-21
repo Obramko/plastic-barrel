@@ -79,7 +79,7 @@ describe('the farm’s effects', () => {
     expect(listed.json()).toHaveLength(12);
     expect(await builtin('glow')).toMatchObject({
       name: null,
-      otherNames: ['glow', 'світний'],
+      otherNames: ['glow', 'glowing', 'світний'],
       filamentIds: [],
     });
   });

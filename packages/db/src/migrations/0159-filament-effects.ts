@@ -7,7 +7,7 @@ const BUILTIN: Record<string, string[]> = {
   silk: ['silk', 'satin', 'шовковий', 'шовк'],
   transparent: ['transparent', 'translucent', 'clear', 'прозорий', 'напівпрозорий'],
   glitter: ['glitter', 'sparkle', 'galaxy', 'magic', 'з блискітками', 'блискітки'],
-  glow: ['glow', 'світний'],
+  glow: ['glow', 'glowing', 'світний'],
   neon: ['neon', 'fluorescent', 'неоновий', 'флуоресцентний'],
   metallic: ['metallic', 'metal', 'металік'],
   wood: ['wood', 'дерев’яний'],

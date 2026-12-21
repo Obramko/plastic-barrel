@@ -19,6 +19,8 @@ class SilentSocket {
 
 const BLACK = '00000000-0000-4000-8000-000000000001';
 const KHAKI = '00000000-0000-4000-8000-000000000002';
+const GLOW = '00000000-0000-4000-8000-0000000000e1';
+const MATTE = '00000000-0000-4000-8000-0000000000e2';
 
 const manager = me({
   username: 'tabby',
@@ -55,6 +57,11 @@ const COLOURS = [
   { id: KHAKI, name: 'Khaki', hex: '#8f8456', otherNames: [], filamentIds: [] },
 ];
 
+const EFFECTS = [
+  { id: GLOW, builtin: 'glow', name: null, otherNames: [], filamentIds: [] },
+  { id: MATTE, builtin: 'matte', name: null, otherNames: [], filamentIds: [] },
+];
+
 const signal = (
   source: 'word' | 'hex' | 'ai',
   colourId: string | null,
@@ -69,6 +76,7 @@ const SUGGESTIONS = {
       signals: [signal('word', BLACK, { word: 'Black' }), signal('hex', BLACK)],
       ticked: true,
       allowedColourIds: [BLACK, KHAKI],
+      effect: null,
     },
     {
       filamentId: '2',
@@ -76,6 +84,7 @@ const SUGGESTIONS = {
       signals: [signal('hex', KHAKI)],
       ticked: false,
       allowedColourIds: [BLACK, KHAKI],
+      effect: null,
     },
     {
       filamentId: '3',
@@ -83,6 +92,7 @@ const SUGGESTIONS = {
       signals: [signal('ai', null, { newColour: 'coyote' })],
       ticked: false,
       allowedColourIds: [BLACK, KHAKI],
+      effect: null,
     },
     {
       filamentId: '4',
@@ -90,15 +100,21 @@ const SUGGESTIONS = {
       signals: [signal('ai', null, { newColour: 'coyote' })],
       ticked: false,
       allowedColourIds: [BLACK, KHAKI],
+      effect: null,
     },
   ],
   newColours: [{ key: 'coyote', name: 'Coyote', hex: '#81613c', filamentIds: ['3', '4'] }],
-  withoutSuggestion: [{ filamentId: '5', allowedColourIds: [BLACK, KHAKI] }],
+  withoutSuggestion: [
+    { filamentId: '5', allowedColourIds: [BLACK, KHAKI], effect: null, ticked: false },
+  ],
+  coloured: [],
+  newEffects: [] as { key: string; name: string }[],
   ai: {
     state: 'answered',
     connection: 'Solar Mini (Kilo)',
     reason: null,
     serving: 'Solar Mini (Kilo)',
+    unchecked: 0,
   },
 };
 
@@ -110,14 +126,24 @@ const BUILT_IN = {
   withoutSuggestion: ['3', '4', '5'].map((filamentId) => ({
     filamentId,
     allowedColourIds: [BLACK, KHAKI],
+    effect: null,
+    ticked: false,
   })),
-  ai: { state: 'not_used', connection: null, reason: null, serving: 'Solar Mini (Kilo)' },
+  ai: {
+    state: 'not_used',
+    connection: null,
+    reason: null,
+    serving: 'Solar Mini (Kilo)',
+    unchecked: 0,
+  },
 };
 
 function serve(
   user: Me,
   links?: (body: unknown) => { status: number; body?: unknown },
   aiAnswers: unknown[] = [SUGGESTIONS],
+  builtIn: unknown = BUILT_IN,
+  colours: unknown[] = COLOURS,
 ) {
   const settings = {
     farm: { language: 'en', timeZone: 'UTC' },
@@ -130,7 +156,8 @@ function serve(
     if (['/api/printers', '/api/notifications', '/api/places'].includes(path)) {
       return { status: 200, body: [] };
     }
-    if (path === '/api/named-colours') return { status: 200, body: COLOURS };
+    if (path === '/api/named-colours') return { status: 200, body: colours };
+    if (path === '/api/filament-effects') return { status: 200, body: EFFECTS };
     if (path === '/api/spoolman/filaments') {
       const all = query.get('colour') === 'none' ? FILAMENTS : FILAMENTS;
       return { status: 200, body: { spoolman: 'available', total: all.length, filaments: all } };
@@ -139,7 +166,7 @@ function serve(
       if ((body as { ai: boolean }).ai) {
         return { status: 200, body: aiAnswers.length > 1 ? aiAnswers.shift() : aiAnswers[0] };
       }
-      return { status: 200, body: BUILT_IN };
+      return { status: 200, body: builtIn };
     }
     if (path === '/api/filaments/colour-links' && method === 'POST' && links !== undefined) {
       return links(body);
@@ -148,19 +175,15 @@ function serve(
   });
 }
 
-function renderAt(fetch: typeof globalThis.fetch) {
+function renderAt(fetch: typeof globalThis.fetch, path = '/filaments') {
   render(
-    <App
-      fetch={fetch}
-      clock={clock}
-      history={createMemoryHistory({ initialEntries: ['/filaments'] })}
-    />,
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [path] })} />,
   );
 }
 
 async function openDialog() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Suggest colours' }));
-  return screen.findByRole('dialog', { name: 'Suggested colours' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Suggest colours and effects' }));
+  return screen.findByRole('dialog', { name: 'Suggested colours and effects' });
 }
 
 describe('colour suggestions', () => {
@@ -176,7 +199,9 @@ describe('colour suggestions', () => {
     expect(
       within(dialog).getByRole('checkbox', { name: 'Apply to Laser Mouse Bottle' }),
     ).not.toBeChecked();
-    const bare = within(dialog).getByRole('region', { name: 'No suggestion for 1 filament' });
+    const bare = within(dialog).getByRole('region', {
+      name: 'No colour suggestion for 1 filament',
+    });
     expect(within(bare).getByRole('checkbox', { name: 'Apply to Calico Dual' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Apply selected (1)' })).toBeEnabled();
   });
@@ -245,6 +270,7 @@ describe('colour suggestions', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Apply selected (2)' }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual({
+      newEffects: [],
       newColours: [{ key: 'coyote/coyote', name: 'Coyote', hex: '#81613c' }],
       links: [
         { filamentId: '1', colourId: BLACK },
@@ -263,6 +289,7 @@ describe('colour suggestions', () => {
         connection: 'Solar Mini (Kilo)',
         reason: 'rate_limited',
         serving: 'Solar Mini (Kilo)',
+        unchecked: 0,
       },
     };
     const fetch = serve(manager, undefined, [failed, SUGGESTIONS]);
@@ -274,7 +301,7 @@ describe('colour suggestions', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Apply to Whiskers Black' })).toBeChecked();
     expect(
       within(
-        within(dialog).getByRole('region', { name: 'No suggestion for 3 filaments' }),
+        within(dialog).getByRole('region', { name: 'No colour suggestion for 3 filaments' }),
       ).getByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
     ).toBeDisabled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
@@ -294,7 +321,7 @@ describe('colour suggestions', () => {
     renderAt(serve(manager));
     const dialog = await openDialog();
     const bare = await within(dialog).findByRole('region', {
-      name: 'No suggestion for 1 filament',
+      name: 'No colour suggestion for 1 filament',
     });
     await userEvent.click(within(bare).getByRole('button', { name: /Colour for Calico Dual/ }));
     await userEvent.click(await screen.findByRole('option', { name: 'Black' }));
@@ -311,15 +338,214 @@ describe('colour suggestions', () => {
   });
 });
 
+/** An effect as the farm suggests it: found by a word, or new from the AI. */
+const byWord = (effectId: string, word: string) => ({
+  suggestion: { effectId, newEffect: null },
+  signals: [{ source: 'word', effectId, newEffect: null, word }],
+  certain: true,
+});
+const byAi = (newEffect: string) => ({
+  suggestion: { effectId: null, newEffect },
+  signals: [{ source: 'ai', effectId: null, newEffect, word: null }],
+  certain: false,
+});
+
+/** Suggestions with effects: 1 glow, 2 and 4 a new one, 5 matte without a colour, 3 has a colour. */
+const [ROW_1, ROW_2, , ROW_4] = SUGGESTIONS.rows;
+const WITH_EFFECTS = {
+  ...SUGGESTIONS,
+  rows: [
+    { ...ROW_1, effect: byWord(GLOW, 'glow') },
+    { ...ROW_2, effect: byAi('photochromic') },
+    { ...ROW_4, effect: byAi('photochromic') },
+  ],
+  withoutSuggestion: [
+    {
+      filamentId: '5',
+      allowedColourIds: [BLACK, KHAKI],
+      effect: byWord(MATTE, 'matte'),
+      ticked: true,
+    },
+  ],
+  coloured: [{ filamentId: '3', effect: byWord(MATTE, 'matte'), ticked: true }],
+  newEffects: [{ key: 'photochromic', name: 'Photochromic' }],
+};
+const WITH_KHAKI = [COLOURS[0], { ...COLOURS[1], filamentIds: ['3'] }];
+
+describe('effects in the suggestions', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', SilentSocket);
+  });
+
+  function open(user: Me = manager, answer: unknown = WITH_EFFECTS) {
+    const sent: unknown[] = [];
+    const fetch = serve(
+      user,
+      (body) => {
+        sent.push(body);
+        return { status: 200, body: { results: [], colours: WITH_KHAKI, effects: EFFECTS } };
+      },
+      [answer],
+      answer,
+      WITH_KHAKI,
+    );
+    renderAt(fetch);
+    return sent;
+  }
+  const effectOf = (dialog: HTMLElement, name: string) =>
+    within(dialog).getByRole('button', { name: new RegExp(`Effect for ${name}`) });
+  const apply = async (dialog: HTMLElement) =>
+    userEvent.click(within(dialog).getByRole('button', { name: /^Apply selected/ }));
+
+  it('show in the row with what found them, and are applied with the colour', async () => {
+    const sent = open();
+    const dialog = await openDialog();
+    expect(await within(dialog).findByText('effect: word “glow”')).toBeVisible();
+    expect(within(dialog).getByText('colour: word “Black” · hex')).toBeVisible();
+    expect(effectOf(dialog, 'Whiskers Black')).toHaveTextContent('Glow');
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      newColours: [],
+      newEffects: [],
+      links: [
+        { filamentId: '1', colourId: BLACK, effectId: GLOW },
+        { filamentId: '3', effectId: MATTE },
+        { filamentId: '5', effectId: MATTE },
+      ],
+    });
+  });
+
+  it('a row where none was found opens the choice, and sends none until one is picked', async () => {
+    const sent = open(manager, SUGGESTIONS);
+    const dialog = await openDialog();
+    await within(dialog).findByText('word “Black” · hex');
+    await userEvent.click(effectOf(dialog, 'Whiskers Black'));
+    expect(effectOf(dialog, 'Whiskers Black')).toHaveTextContent('Not marked');
+    expect(effectOf(dialog, 'Whiskers Black')).toHaveFocus();
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ links: [{ filamentId: '1', colourId: BLACK }] });
+    expect(JSON.stringify(sent[0])).not.toContain('effectId');
+  });
+
+  it('filaments with a colour keep it, and may be called ordinary', async () => {
+    const sent = open();
+    const dialog = await openDialog();
+    const group = await within(dialog).findByRole('region', {
+      name: 'The colour is set, an effect is possible: 1 filament',
+    });
+    expect(within(group).getByText('Khaki')).toBeVisible();
+    expect(within(group).queryByRole('button', { name: /Colour for/ })).toBeNull();
+    await userEvent.click(effectOf(group, 'Tabby Coyote'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Ordinary' }));
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      links: expect.arrayContaining([{ filamentId: '3', effectId: null }]),
+    });
+  });
+
+  it('a new one can be renamed in its row; rows with one name share one', async () => {
+    const sent = open();
+    const dialog = await openDialog();
+    for (const name of ['Laser Mouse Bottle', 'Whiskers Coyote']) {
+      await userEvent.click(
+        await within(dialog).findByRole('checkbox', { name: `Apply to ${name}` }),
+      );
+    }
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      newEffects: [{ key: 'photochromic/photochromic', name: 'Photochromic' }],
+    });
+  });
+
+  it('a renamed new one leaves the other row its name', async () => {
+    const sent = open();
+    const dialog = await openDialog();
+    await within(dialog).findByText('effect: word “glow”');
+    const names = () => within(dialog).getAllByRole('textbox', { name: 'Name of the new effect' });
+    await userEvent.clear(names()[0] as HTMLElement);
+    await userEvent.type(names()[0] as HTMLElement, 'Sun');
+    expect(names().map((field) => (field as HTMLInputElement).value)).toEqual([
+      'Sun',
+      'Photochromic',
+    ]);
+    for (const name of ['Laser Mouse Bottle', 'Whiskers Coyote']) {
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: `Apply to ${name}` }));
+    }
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      newEffects: [
+        { key: 'photochromic/sun', name: 'Sun' },
+        { key: 'photochromic/photochromic', name: 'Photochromic' },
+      ],
+    });
+  });
+
+  it('a new one is not chosen for people who cannot add it, and does not hold the colour', async () => {
+    const sent = open(operator);
+    const dialog = await openDialog();
+    const box = await within(dialog).findByRole('checkbox', {
+      name: 'Apply to Laser Mouse Bottle',
+    });
+    expect(effectOf(dialog, 'Laser Mouse Bottle')).toHaveTextContent('Not marked');
+    await userEvent.click(box);
+    await apply(dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      newEffects: [],
+      links: expect.arrayContaining([{ filamentId: '2', colourId: KHAKI }]),
+    });
+  });
+
+  it('stay as a person chose when the AI answers later', () => {
+    const first = mergeChoices(new Map(), WITH_EFFECTS as never, true);
+    expect(first.get('1')).toMatchObject({ effect: GLOW, ticked: true });
+    expect(first.get('2')).toMatchObject({ effect: 'new:photochromic' });
+    expect(first.get('3')).toMatchObject({ choice: 'none', effect: MATTE, ticked: true });
+    const chosen = new Map([
+      ['1', { choice: BLACK, effect: 'ordinary', ticked: true, touched: true }],
+      ['5', { choice: 'none', effect: null, ticked: false, touched: false }],
+    ]);
+    const next = mergeChoices(chosen, WITH_EFFECTS as never, true);
+    expect(next.get('1')?.effect).toBe('ordinary');
+    expect(next.get('5')).toMatchObject({ effect: MATTE, ticked: true });
+  });
+
+  it('are offered from the Effects section too, and the dialog says when there is nothing', async () => {
+    const nothing = { ...SUGGESTIONS, rows: [], newColours: [], withoutSuggestion: [] };
+    renderAt(serve(manager, undefined, [nothing], nothing), '/filaments?section=effects');
+    const dialog = await openDialog();
+    expect(await within(dialog).findByText(/^Nothing to suggest/)).toBeVisible();
+  });
+
+  it('says how many filaments the AI did not check', async () => {
+    open(manager, { ...WITH_EFFECTS, ai: { ...SUGGESTIONS.ai, unchecked: 40 } });
+    const dialog = await openDialog();
+    expect(
+      await within(dialog).findByText('The AI did not check 40 filaments for effects.'),
+    ).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+});
+
 describe('merging an answer into the choices', () => {
   it('keeps what a person touched and takes the rest from the new answer', () => {
     const touched = new Map([
-      ['1', { choice: KHAKI, ticked: true, touched: true }],
-      ['2', { choice: BLACK, ticked: true, touched: false }],
+      ['1', { choice: KHAKI, effect: null, ticked: true, touched: true }],
+      ['2', { choice: BLACK, effect: null, ticked: true, touched: false }],
     ]);
-    const next = mergeChoices(touched, SUGGESTIONS as never);
-    expect(next.get('1')).toEqual({ choice: KHAKI, ticked: true, touched: true });
-    expect(next.get('2')).toEqual({ choice: KHAKI, ticked: false, touched: false });
-    expect(next.get('3')).toEqual({ choice: 'new:coyote', ticked: false, touched: false });
+    const next = mergeChoices(touched, SUGGESTIONS as never, true);
+    expect(next.get('1')).toEqual({ choice: KHAKI, effect: null, ticked: true, touched: true });
+    expect(next.get('2')).toEqual({ choice: KHAKI, effect: null, ticked: false, touched: false });
+    expect(next.get('3')).toEqual({
+      choice: 'new:coyote',
+      effect: null,
+      ticked: false,
+      touched: false,
+    });
   });
 });

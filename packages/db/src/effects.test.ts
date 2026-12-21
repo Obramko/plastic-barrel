@@ -75,7 +75,7 @@ describe('the list of effects', () => {
     const glow = await builtin('glow');
     const renamed = await effects.change(glow, { name: 'Night light' });
     expect(renamed.name).toBe('Night light');
-    expect(renamed.otherNames).toEqual(['glow', 'світний']);
+    expect(renamed.otherNames).toEqual(['glow', 'glowing', 'світний']);
     expect((await effects.change(glow, { name: 'Glow' })).name).toBe('Glow');
     expect((await effects.change(glow, { name: null })).name).toBeNull();
     expect(await codeOf(effects.change(glow, { name: 'Matte' }))).toBe('name_taken');

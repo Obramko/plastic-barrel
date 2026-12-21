@@ -29,7 +29,7 @@ beforeAll(async () => {
       { id: 6, name: 'Soot Mouse', ...PLA, colourHex: '000000' },
       { id: 7, name: 'Tom Black Matte', ...PLA, colourHex: '101010' },
       { id: 8, name: 'Tom Black Silk Glitter', ...PLA, colourHex: '101010' },
-      { id: 9, name: 'Tom Glow', ...PLA, colourHex: '88ff44' },
+      { id: 9, name: 'Tom Glowing', ...PLA, colourHex: '88ff44' },
       { id: 10, name: 'Socks Matte', ...PLA, colourHex: '0f0f0f' },
     ],
     spools: [],

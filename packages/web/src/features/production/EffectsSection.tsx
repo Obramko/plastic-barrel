@@ -9,6 +9,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useQueueName } from '../queues/queueText.ts';
 import { LoadState } from './bits.tsx';
+import { SuggestButton } from './ColourSuggestionsDialog.tsx';
 import { useEffectName, useMarkFilament } from './effects.ts';
 import { Card, FilamentChip } from './filamentCards.tsx';
 import { LinkFilamentsDialog } from './LinkFilamentsDialog.tsx';
@@ -59,6 +60,11 @@ export function EffectsSection({
           can ask for it. A filament has one effect, and one without any counts as ordinary.
         </Trans>
       </p>
+      {map && (
+        <div>
+          <SuggestButton mayCreate={manage} />
+        </div>
+      )}
       {error !== null && <Alert tone="error">{error}</Alert>}
       {effects.data === undefined ? (
         <LoadState failed={effects.isError}>
