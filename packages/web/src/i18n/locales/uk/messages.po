@@ -3580,6 +3580,10 @@ msgstr "Уже є на {names}."
 msgid "Also delete files the manager did not put there"
 msgstr "Видаляти й файли, які поклав не менеджер"
 
+#: src/features/production/PartSelect.tsx
+msgid "Also in {others}"
+msgstr "Також у: {others}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
 msgstr "Також написати в груповий чат ферми"
@@ -11973,6 +11977,10 @@ msgstr "Нове замовлення"
 msgid "New part…"
 msgstr "Нова деталь…"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "New parts of this file"
+msgstr "Нові деталі цього файлу"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -12630,6 +12638,7 @@ msgstr "Жоден друк не потребує уточнення."
 
 #: src/features/files/ProductCards.tsx
 #: src/features/printing/PlatePicker.tsx
+#: src/features/production/PartSelect.tsx
 msgid "No product"
 msgstr "Без виробу"
 
