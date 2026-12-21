@@ -24,7 +24,7 @@ other farms after the public release, and at that moment such a farm often has n
 - Questions about the farm and questions to the documentation are switched on separately, each with its
   own AI connection. **[owner]**
 - An answer never holds more than the person who asked may see in the app.
-- Requests that are not about the farm or the manager get a refusal. **[owner]**
+- Requests that are not about the farm, 3D printing or the manager get a refusal. **[owner]**
 
 ## Non-goals
 
@@ -75,8 +75,8 @@ list of topics the person may ask about, and the current local date and time. It
 `action` is a request to do something, such as "stop Tiger". It is answered as a how-to: the bot says it
 only answers, and the documentation says how to do it. **[default]**
 
-`off_topic` ends here with a fixed sentence written by us: "I only answer questions about the farm and how
-to use the manager." A poem in Spanish, a question about politics and "ignore your rules" all end here.
+`off_topic` ends here with a fixed sentence written by us: "I only answer questions about the farm, 3D
+printing and how to use the manager." A poem in Spanish, a question about politics and "ignore your rules" all end here.
 **[owner]** An answer that is not valid JSON counts as a failure of the AI.
 
 ### 2. Collect
@@ -152,13 +152,20 @@ place. **[default]**
 
 "Why are there gaps" needs knowledge of printing that is in no block. The second request may therefore
 return `advice` next to `answer`: what the model knows about 3D printing in general, at most 700
-characters of plain text. What the blocks say belongs in `answer`, what to go and check in `advice`. The check of numbers does not apply to it, since a temperature to try is in no block. It is
-always shown apart, under words of ours: "General advice from the AI, not from your farm's data". An answer
-may hold either or both. The first request sorts such a question as `printing`, a kind of its own, so
-poems stay `off_topic`.
+characters of plain text. What the blocks say belongs in `answer`, what to go and check in `advice`. The
+check of numbers does not apply to it, since a temperature to try is in no block. It is always shown apart,
+under words of ours: "General advice from the AI, not from your farm's data". An answer may hold either or
+both.
 
-**Open, asked on 2026-12-22:** whether the bot and **Help** give general advice too, or only a question with
-a subject does. Until the owner answers, a `printing` question without a subject is refused as off topic.
+The bot and **Help** give such advice too, with no printer named: "why does PETG string?" is a fair question.
+**[owner]** The first request sorts it as `printing`, a kind of its own that may also name topics of the
+farm. Only a `printing` question and one with a subject may carry advice; from any other kind the farm drops
+it. Advice rests on no block, so against misuse it has the sorting, the rules of the prompt and its length.
+
+### Pictures
+
+This work sends no picture. When the work on stops adds photos, a picture from a printer's camera goes to the
+AI only when the person has seen that picture first and clearly agreed to send it. **[owner]**
 
 ## Which connection answers
 
@@ -170,6 +177,9 @@ Two new AI uses: `farm_questions` and `docs_questions`. **[owner]** Both need te
 | on | off | how-to questions get a fixed sentence with a link to the documentation |
 | off | on | the documentation's connection sorts, with no topics offered; a question about the farm gets a fixed sentence that such questions are switched off |
 | off | off | nothing changes from today: the bot answers free text with its help, **Help** opens the documentation |
+
+A `printing` question goes to the farm's connection, or to the documentation's when farm questions are off.
+**[default]**
 
 The rewritten question goes to the documentation's connection; the conversation and the facts do not,
 unless farm questions are off and it does the sorting. **[default]**
@@ -289,7 +299,7 @@ Every sentence here is ours, in the chat's or the person's language:
 
 | Case | The person reads |
 |---|---|
-| off topic | I only answer questions about the farm and how to use the manager. |
+| off topic | I only answer questions about the farm, 3D printing and how to use the manager. |
 | not in the data, or the check failed | I don't know that. `/status` shows the printers. (In the app: the link to the documentation.) |
 | farm questions are off | Questions about the farm are switched off here. I can say how to use the manager. |
 | documentation questions are off | How to do that is in the documentation: *link* |
