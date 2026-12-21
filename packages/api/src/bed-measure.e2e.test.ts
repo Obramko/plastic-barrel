@@ -137,8 +137,10 @@ describe('measuring a bed on request', () => {
     async function restart(id: string, sim: MoonrakerSim): Promise<void> {
       sim.restartKlipper();
       await until('Klipper away', () => klippy(id) !== 'ready');
+      // The dispatcher notes Klipper's return when the farm publishes it, after the view shows it.
+      const back = farm.published(id, (view) => view.snapshot.klippy === 'ready');
       sim.tick(7);
-      await until('Klipper back', () => klippy(id) === 'ready');
+      await back;
     }
 
     /** The run looks at the printer every five seconds of real time. */
