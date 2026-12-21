@@ -7,6 +7,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { ExplainStop, explainableStop } from '../stops/ExplainStop.tsx';
 
 interface RestartProps {
   printer: PrinterView;
@@ -117,8 +118,8 @@ export function InterruptingRestart({ printer, size = 'md', onAsking }: RestartP
 /**
  * What a stopped Klipper means and the ways to bring it back: a firmware restart, and after an error
  * also a Klipper restart, which cannot leave a shutdown because the boards stay stopped. It stays for
- * anyone who can see the printer; the buttons only for who may operate it, while the printer can be
- * reached.
+ * anyone who can see the printer, with Explain for a stop the farm knows; the restarts only for who
+ * may operate it, while the printer can be reached.
  */
 export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps) {
   const me = useMe().data;
@@ -126,6 +127,7 @@ export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps)
   if (klippy !== 'shutdown' && klippy !== 'error') return null;
   const restartable =
     me != null && can(me, 'printers.operate') && restartRefusal(printer.snapshot) === null;
+  const stop = explainableStop(printer);
   return (
     <div className="flex flex-col gap-3">
       <Alert tone="error">
@@ -142,27 +144,37 @@ export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps)
           )
         )}
       </Alert>
-      {restartable && (
-        <>
-          <div className={size === 'lg' ? 'flex flex-col gap-2' : 'flex flex-wrap gap-2'}>
+      {(restartable || stop !== null) && (
+        <div className={size === 'lg' ? 'flex flex-col gap-2' : 'flex flex-wrap gap-2'}>
+          {restartable && (
             <RestartButton printer={printer} kind="firmware" size={size} onAsking={onAsking} />
-            {klippy === 'error' && (
-              <RestartButton printer={printer} kind="klipper" size={size} onAsking={onAsking} />
-            )}
-          </div>
-          <p className="m-0 text-meta text-muted">
-            {klippy === 'shutdown' ? (
-              <Trans>
-                The printer’s boards are stopped, so only a firmware restart brings it back.
-              </Trans>
-            ) : (
-              <Trans>
-                Restart Klipper reloads the configuration once it is fixed. Restart firmware also
-                resets the printer’s boards.
-              </Trans>
-            )}
-          </p>
-        </>
+          )}
+          {restartable && klippy === 'error' && (
+            <RestartButton printer={printer} kind="klipper" size={size} onAsking={onAsking} />
+          )}
+          {stop !== null && (
+            <ExplainStop
+              subject={stop}
+              printerName={printer.name}
+              size={size}
+              onAsking={onAsking}
+            />
+          )}
+        </div>
+      )}
+      {restartable && (
+        <p className="m-0 text-meta text-muted">
+          {klippy === 'shutdown' ? (
+            <Trans>
+              The printer’s boards are stopped, so only a firmware restart brings it back.
+            </Trans>
+          ) : (
+            <Trans>
+              Restart Klipper reloads the configuration once it is fixed. Restart firmware also
+              resets the printer’s boards.
+            </Trans>
+          )}
+        </p>
       )}
     </div>
   );
