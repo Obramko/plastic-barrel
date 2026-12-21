@@ -54621,7 +54621,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The spool for the slot a filament change leads to (M2b spec 6.1): it goes on the printer and into the run as a change of that slot. A second answer during the same pause replaces the first. `manual` records a filament entered by hand. 409 `not_at_change` when the print waits for no change; as `PUT /api/printers/{id}/filament` for a spool on another printer; 503 `spoolman_unreachable` when Spoolman cannot be asked. */
+        /** @description The spool for the slot a filament change leads to (M2b spec 6.1): it goes on the printer and into the run as a change of that slot. A second answer during the same pause replaces the first. `manual` records a filament entered by hand. 409 `not_at_change` when the print waits for no change; as `PUT /api/printers/{id}/filament` for a spool on another printer; 503 `spoolman_unreachable` when Spoolman cannot be asked. It resumes nothing. A kiosk that shows part of the farm gets 404 `printer_not_found` for a run on a printer it does not show. */
         post: {
             parameters: {
                 query?: never;

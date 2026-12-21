@@ -140,8 +140,10 @@ describe('kiosk sessions', () => {
     const { cookie } = await screen('Spool screen', 'touch', ['kiosk']);
     expect((await request(cookie, 'POST', '/api/spoolman/refresh')).statusCode).toBe(200);
     for (const [method, url, payload] of [
-      ['PUT', `/api/printers/${UNKNOWN}/filament`, { spoolId: 11 }],
+      ['PUT', `/api/printers/${UNKNOWN}/filament`, { spoolId: '11' }],
       ['PUT', `/api/printers/${UNKNOWN}/loaded`, { kind: 'empty' }],
+      // The spool for the slot a paused print changes to.
+      ['POST', `/api/print-runs/${UNKNOWN}/next-spool`, { spoolId: '11' }],
     ] as const) {
       // Past the kiosk check and the permission check, to the printer that does not exist.
       expect((await request(cookie, method, url, payload)).statusCode, url).toBe(404);
@@ -150,6 +152,11 @@ describe('kiosk sessions', () => {
 
   it('a kiosk still needs the route’s permission', async () => {
     const { cookie } = await screen('Window board', 'board', ['kiosk']);
+    const picked = await request(cookie, 'POST', `/api/print-runs/${UNKNOWN}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(picked.statusCode).toBe(403);
+    expect(picked.json().code).toBe('missing_permission');
     const cleared = await request(cookie, 'POST', '/api/printers/plate-cleared', {
       printers: [{ id: UNKNOWN }],
     });

@@ -210,6 +210,34 @@ describe('what a kiosk shows', () => {
     expect(taken.json().code).toBe('printer_not_found');
   });
 
+  it('cannot pick the spool for a paused print on a printer it does not show', async () => {
+    const run = await t.runs.create({
+      printerId: ids.Oreo as string,
+      printerName: 'Oreo',
+      versionId: null,
+      source: 'manager',
+      startedBy: null,
+      path: 'laser-mice.gcode',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+      jobId: 'oreo-job',
+    });
+    const picked = await call(narrow, 'POST', `/api/print-runs/${run.id}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(picked.statusCode).toBe(404);
+    expect(picked.json().code).toBe('printer_not_found');
+    // A kiosk that shows Oreo goes past the check, to a print that waits for no change.
+    const seen = await call(wide, 'POST', `/api/print-runs/${run.id}/next-spool`, {
+      spoolId: '11',
+    });
+    expect(seen.statusCode).toBe(409);
+  });
+
   it('the event stream sends nothing about a printer it does not show', async () => {
     const socket = new WebSocket(`${base}/api/events`, {
       headers: { cookie: `pb_session=${narrow}` },

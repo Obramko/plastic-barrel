@@ -349,13 +349,14 @@ describe('the spool picker', () => {
     ]);
   });
 
-  it('without filaments.map the link cannot be saved, and this time only writes no link', async () => {
+  it('without filaments.map it asks nothing about the link and writes none', async () => {
     const user = userEvent.setup();
     const fetch = serve({ user: viewer });
     open(fetch);
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
     await user.click(await within(dialog).findByRole('radio', { name: /№45/ }));
-    expect(within(dialog).getByRole('radio', { name: /Save the link/ })).toBeDisabled();
+    expect(within(dialog).queryByRole('radio', { name: /Save the link/ })).toBeNull();
+    expect(within(dialog).queryByRole('radio', { name: /Use it this time only/ })).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Use this spool' }));
     await waitFor(() =>
       expect(writes(fetch)).toEqual([

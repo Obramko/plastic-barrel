@@ -186,6 +186,8 @@ describe('route table', () => {
         'POST /api/spoolman/refresh',
         'PUT /api/printers/:id/filament',
         'PUT /api/printers/:id/loaded',
+        // The spool for the slot a paused print changes to; resuming stays the print's own route.
+        'POST /api/print-runs/:id/next-spool',
       ].sort(),
     );
   });

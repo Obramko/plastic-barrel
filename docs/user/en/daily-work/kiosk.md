@@ -49,8 +49,9 @@ Anyone at the kiosk can:
   rejected** leaves the count to someone in the app;
 - confirm a start the scheduler waits on: **Confirm start**;
 - answer **No** to "Spool replaced?";
-- say **Spool replaced**, pick the spool on a printer with **Choose a spool** or **Change filament**, or
-  open **Empty or not tracked…** when it has no spool or filament the farm does not track;
+- say **Spool replaced**, pick the spool on a printer with **Choose a spool** or **Change filament**, also
+  while a print is paused for a filament change, or open **Empty or not tracked…** when it has no spool
+  or filament the farm does not track;
 - switch the printer's **Mode**;
 - **Turn the heaters off** on a printer with no print;
 - pause, resume and cancel a print, and load or unload filament, from the icons at the top;
