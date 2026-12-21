@@ -122223,6 +122223,7 @@
                       "id",
                       "name",
                       "hex",
+                      "otherNames",
                       "filamentIds"
                     ],
                     "properties": {
@@ -122242,6 +122243,13 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "otherNames": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names."
                       },
                       "filamentIds": {
                         "type": "array",
@@ -122290,6 +122298,15 @@
                       }
                     ],
                     "description": "A colour to show it with, as `#rrggbb` or `#rgb`; null for none."
+                  },
+                  "otherNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "maxItems": 50,
+                    "description": "Other words that mean exactly this colour. A word another colour has as its name or other name answers 409 `name_taken`."
                   }
                 }
               }
@@ -122307,6 +122324,7 @@
                     "id",
                     "name",
                     "hex",
+                    "otherNames",
                     "filamentIds"
                   ],
                   "properties": {
@@ -122326,6 +122344,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "otherNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names."
                     },
                     "filamentIds": {
                       "type": "array",
@@ -122685,7 +122710,7 @@
         "tags": [
           "filaments"
         ],
-        "description": "Renames a named colour or changes its display colour; fields left out stay.",
+        "description": "Renames a named colour or changes its display colour or other names; fields left out stay.",
         "requestBody": {
           "required": true,
           "content": {
@@ -122709,6 +122734,15 @@
                       }
                     ],
                     "description": "A colour to show it with, as `#rrggbb` or `#rgb`; null for none."
+                  },
+                  "otherNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "maxItems": 50,
+                    "description": "Other words that mean exactly this colour. A word another colour has as its name or other name answers 409 `name_taken`."
                   }
                 }
               }
@@ -122737,6 +122771,7 @@
                     "id",
                     "name",
                     "hex",
+                    "otherNames",
                     "filamentIds"
                   ],
                   "properties": {
@@ -122756,6 +122791,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "otherNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names."
                     },
                     "filamentIds": {
                       "type": "array",
@@ -124184,6 +124226,7 @@
                     "id",
                     "name",
                     "hex",
+                    "otherNames",
                     "filamentIds"
                   ],
                   "properties": {
@@ -124203,6 +124246,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "otherNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names."
                     },
                     "filamentIds": {
                       "type": "array",
@@ -125607,6 +125657,7 @@
                     "id",
                     "name",
                     "hex",
+                    "otherNames",
                     "filamentIds"
                   ],
                   "properties": {
@@ -125626,6 +125677,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "otherNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names."
                     },
                     "filamentIds": {
                       "type": "array",

@@ -14932,6 +14932,8 @@ export interface paths {
                             id: string;
                             name: string;
                             hex: string | null;
+                            /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                            otherNames: string[];
                             /** @description Its Spoolman filaments. */
                             filamentIds: string[];
                         }[];
@@ -14954,6 +14956,8 @@ export interface paths {
                         name: string;
                         /** @description A colour to show it with, as `#rrggbb` or `#rgb`; null for none. */
                         hex: string | null;
+                        /** @description Other words that mean exactly this colour. A word another colour has as its name or other name answers 409 `name_taken`. */
+                        otherNames?: string[];
                     };
                 };
             };
@@ -14969,6 +14973,8 @@ export interface paths {
                             id: string;
                             name: string;
                             hex: string | null;
+                            /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                            otherNames: string[];
                             /** @description Its Spoolman filaments. */
                             filamentIds: string[];
                         };
@@ -15066,7 +15072,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Renames a named colour or changes its display colour; fields left out stay. */
+        /** @description Renames a named colour or changes its display colour or other names; fields left out stay. */
         patch: {
             parameters: {
                 query?: never;
@@ -15082,6 +15088,8 @@ export interface paths {
                         name?: string;
                         /** @description A colour to show it with, as `#rrggbb` or `#rgb`; null for none. */
                         hex?: string | null;
+                        /** @description Other words that mean exactly this colour. A word another colour has as its name or other name answers 409 `name_taken`. */
+                        otherNames?: string[];
                     };
                 };
             };
@@ -15097,6 +15105,8 @@ export interface paths {
                             id: string;
                             name: string;
                             hex: string | null;
+                            /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                            otherNames: string[];
                             /** @description Its Spoolman filaments. */
                             filamentIds: string[];
                         };
@@ -15173,6 +15183,8 @@ export interface paths {
                             id: string;
                             name: string;
                             hex: string | null;
+                            /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                            otherNames: string[];
                             /** @description Its Spoolman filaments. */
                             filamentIds: string[];
                         };
@@ -15274,6 +15286,8 @@ export interface paths {
                             id: string;
                             name: string;
                             hex: string | null;
+                            /** @description Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names. */
+                            otherNames: string[];
                             /** @description Its Spoolman filaments. */
                             filamentIds: string[];
                         };

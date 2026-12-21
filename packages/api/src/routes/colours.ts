@@ -59,6 +59,10 @@ export const NamedColourSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String(),
   hex: Type.Union([Type.String(), Type.Null()]),
+  otherNames: Type.Array(Type.String(), {
+    description:
+      'Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names.',
+  }),
   filamentIds: Type.Array(Type.String(), { description: 'Its Spoolman filaments.' }),
 });
 
@@ -93,9 +97,22 @@ export const SpoolmanFilamentSchema = Type.Object({
   ]),
 });
 
-function namedOut(colour: NamedColour) {
-  return { id: colour.id, name: colour.name, hex: colour.hex, filamentIds: colour.filamentIds };
+export function namedOut(colour: NamedColour) {
+  return {
+    id: colour.id,
+    name: colour.name,
+    hex: colour.hex,
+    otherNames: colour.otherNames,
+    filamentIds: colour.filamentIds,
+  };
 }
+
+/** Other names as a request gives them; the repository trims them and drops repeats. */
+const OtherNames = Type.Array(Type.String({ maxLength: 100 }), {
+  maxItems: 50,
+  description:
+    'Other words that mean exactly this colour. A word another colour has as its name or other name answers 409 `name_taken`.',
+});
 
 /** The 409 of a filament profile that plate versions use: the error body and where it is used. */
 const ProfileInUseBody = Type.Object({
@@ -174,7 +191,7 @@ export function colourRoutes(
         tags,
         description:
           'Adds a named colour. Names are unique without regard to case (409 `name_taken`).',
-        body: Type.Object({ name: DisplayName, hex: Hex }),
+        body: Type.Object({ name: DisplayName, hex: Hex, otherNames: Type.Optional(OtherNames) }),
         response: { 201: NamedColourSchema, 409: ErrorBody },
       },
     },
@@ -183,6 +200,7 @@ export function colourRoutes(
         const created = await deps.colours.createNamed({
           name: request.body.name,
           hex: storedHex(request.body.hex),
+          ...(request.body.otherNames === undefined ? {} : { otherNames: request.body.otherNames }),
         });
         return reply.code(201).send(namedOut(created));
       }),
@@ -194,9 +212,14 @@ export function colourRoutes(
       config: manage,
       schema: {
         tags,
-        description: 'Renames a named colour or changes its display colour; fields left out stay.',
+        description:
+          'Renames a named colour or changes its display colour or other names; fields left out stay.',
         params: IdParams,
-        body: Type.Object({ name: Type.Optional(DisplayName), hex: Type.Optional(Hex) }),
+        body: Type.Object({
+          name: Type.Optional(DisplayName),
+          hex: Type.Optional(Hex),
+          otherNames: Type.Optional(OtherNames),
+        }),
         response: { 200: NamedColourSchema, 404: ErrorBody, 409: ErrorBody },
       },
     },
@@ -206,6 +229,9 @@ export function colourRoutes(
           await deps.colours.renameNamed(request.params.id, {
             ...(request.body.name === undefined ? {} : { name: request.body.name }),
             ...(request.body.hex === undefined ? {} : { hex: storedHex(request.body.hex) }),
+            ...(request.body.otherNames === undefined
+              ? {}
+              : { otherNames: request.body.otherNames }),
           }),
         ),
       ),

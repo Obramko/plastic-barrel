@@ -20,8 +20,14 @@ describe('colourNamesOf', () => {
   it('gives each linked filament its named colour', async () => {
     const colours = {
       listNamed: async () => [
-        { id: 'c1', name: 'Midnight whisker', hex: '#000000', filamentIds: ['7', '8'] },
-        { id: 'c2', name: '', hex: '#ffffff', filamentIds: ['9'] },
+        {
+          id: 'c1',
+          name: 'Midnight whisker',
+          hex: '#000000',
+          otherNames: [],
+          filamentIds: ['7', '8'],
+        },
+        { id: 'c2', name: '', hex: '#ffffff', otherNames: [], filamentIds: ['9'] },
       ],
       namedFilaments: async () =>
         new Map([

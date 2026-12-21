@@ -214,6 +214,7 @@ export interface NamedColoursTable {
   id: Generated<string>;
   name: string;
   hex: string | null;
+  other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
 }
 

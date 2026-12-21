@@ -64,6 +64,8 @@ export interface NamedColour {
   name: string;
   /** `#rrggbb`; null for none. */
   hex: string | null;
+  /** Other words that mean exactly this colour, such as translations; trimmed, without repeats. */
+  otherNames: string[];
   filamentIds: string[];
 }
 

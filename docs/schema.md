@@ -331,6 +331,7 @@ erDiagram
     text name
     text hex
     timestamptz created_at
+    text_array other_names
   }
   notification_reads {
     uuid user_id PK,FK
@@ -1841,8 +1842,9 @@ A farm-wide colour name such as "black with glitter" (M2a spec 2.4). Colour rule
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `name` | `text` | no |  | Name shown to people, unique without regard to case. |
-| `hex` | `text` | yes |  | A colour to show it with, as #rrggbb in lower case; null for none. It plays no part in matching. |
+| `hex` | `text` | yes |  | A colour to show it with, as #rrggbb in lower case; null for none. Colour suggestions measure filaments against it. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the colour was added. |
+| `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean exactly this colour, such as the same word in another language. Colour suggestions look for them in filament names. A word belongs to one named colour, as a name or here. |
 
 - Primary key: `id`
 - Check: `CHECK ((hex ~ '^#[0-9a-f]{6}$'::text))`
