@@ -306,6 +306,18 @@ async function addWhiskerMini(farm: DocsFarm): Promise<string> {
   return id;
 }
 
+/** Opens what the farm asks before it uses "Whisker mini" for a use of the AI section. */
+function turnOn(use: 'colour_suggestions' | 'part_suggestions') {
+  return async (_farm: DocsFarm, page: Page) => {
+    await page
+      .getByRole('button', { name: /Not used|Не використовується/ })
+      .nth(use === 'colour_suggestions' ? 0 : 1)
+      .click();
+    await page.getByRole('option', { name: 'Whisker mini' }).click();
+    await page.getByRole('dialog').waitFor();
+  };
+}
+
 /**
  * Adds the AI connection "Whisker large", a model at OpenRouter with a key valid for 20 more days,
  * so its card says the key expires soon. Nothing asks a provider.
@@ -576,6 +588,28 @@ async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
     },
   );
 }
+
+/** The wand handles' gcode with other objects on its bed, as `EXCLUDE_OBJECT_DEFINE` lines. */
+function withObjects(defines: readonly string[], note: string): Uint8Array {
+  const text = Buffer.from(fixtureGcode('orca-wand-handles-one-slot.gcode', note))
+    .toString('latin1')
+    .split('\n')
+    .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
+    .flatMap((line, index, lines) =>
+      index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
+        ? [...defines, line]
+        : [line],
+    )
+    .join('\n');
+  return new TextEncoder().encode(text);
+}
+
+/** Objects no plate of the docs farm holds, as an exporter names them. */
+const UNKNOWN_OBJECTS = [
+  'WAND_GRIP_V3.stl_id_0_copy_0',
+  'MOUSE_LID_FINAL.stl_id_1_copy_0',
+  'temp_tower.stl_id_2_copy_0',
+] as const;
 
 /** Uploads a gcode as the browser does, as the admin, and answers the waiting upload. */
 async function uploadFromBrowser(farm: DocsFarm, name: string, gcode: Uint8Array): Promise<string> {
@@ -1052,6 +1086,10 @@ export const shots: readonly Shot[] = [
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
         connectionId: whisker,
       });
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: whisker,
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
+      });
     },
     prepare: async (_farm, page) => {
       await page.getByRole('article').nth(1).waitFor();
@@ -1078,11 +1116,18 @@ export const shots: readonly Shot[] = [
     setUp: async (farm) => {
       await addWhiskerMini(farm);
     },
-    prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /Not used|Не використовується/ }).click();
-      await page.getByRole('option', { name: 'Whisker mini' }).click();
-      await page.getByRole('dialog').waitFor();
+    prepare: turnOn('colour_suggestions'),
+  },
+  {
+    name: 'ai-turn-on-parts',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    height: 1100,
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await addWhiskerMini(farm);
     },
+    prepare: turnOn('part_suggestions'),
   },
   {
     name: 'printer-control',
@@ -1816,19 +1861,11 @@ export const shots: readonly Shot[] = [
         const y = 60 + index * 40;
         return `EXCLUDE_OBJECT_DEFINE NAME=object_${index + 4} CENTER=160,${y + 10} POLYGON=[[150,${y}],[170,${y}],[170,${y + 20}],[150,${y + 20}]]`;
       });
-      const text = Buffer.from(
-        fixtureGcode('orca-wand-handles-one-slot.gcode', 'named by numbers for the docs'),
-      )
-        .toString('latin1')
-        .split('\n')
-        .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
-        .flatMap((line, index, lines) =>
-          index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
-            ? [...handles, ...clips, line]
-            : [line],
-        )
-        .join('\n');
-      await uploadFromBrowser(farm, 'Wand and clips.gcode', new TextEncoder().encode(text));
+      await uploadFromBrowser(
+        farm,
+        'Wand and clips.gcode',
+        withObjects([...handles, ...clips], 'named by numbers for the docs'),
+      );
     },
     prepare: async (farm, page) => {
       await press(/^(Link…|Прив’язати…)$/)(farm, page);
@@ -1837,6 +1874,55 @@ export const shots: readonly Shot[] = [
       }
       await page.getByRole('button', { name: /^(Give them a row|Окремим рядком)$/ }).click();
       await page.getByText(/^(Picked on the bed|Вибрано на столі): 4–6$/).waitFor();
+    },
+  },
+
+  {
+    // Three objects the farm does not know, each with a hint; the lid's is taken already. The
+    // answer is made up here, so nothing asks a provider.
+    name: 'link-file-ask-ai',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 2200,
+    crop: '[role="dialog"] section:has(> h3:text-matches("^(Which part is each object|Яка деталь який об’єкт)$"))',
+    setUp: async (farm) => {
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: await addWhiskerMini(farm),
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
+      });
+      const objects = UNKNOWN_OBJECTS.map((name, index) => {
+        const x = 40 + index * 45;
+        return `EXCLUDE_OBJECT_DEFINE NAME=${name} CENTER=${x + 15},110 POLYGON=[[${x},80],[${x + 30},80],[${x + 30},140],[${x},140]]`;
+      });
+      await uploadFromBrowser(farm, 'Wand and mouse.gcode', withObjects(objects, 'names to guess'));
+    },
+    prepare: async (farm, page) => {
+      const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+      const [grip, lid, tower] = UNKNOWN_OBJECTS;
+      const hint = { partId: null, newPartName: null };
+      await page.route('**/part-suggestions', (route) =>
+        route.fulfill({
+          json: {
+            ai: { state: 'answered', connection: 'Whisker mini', reason: null },
+            suggestions: [
+              { ...hint, objects: [grip], kind: 'part', partId: farm.catalog.parts.handle },
+              {
+                ...hint,
+                objects: [lid],
+                kind: 'new_part',
+                newPartName: uk ? 'Кришка мишки' : 'Mouse lid',
+              },
+              { ...hint, objects: [tower], kind: 'not_a_part' },
+            ],
+          },
+        }),
+      );
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)$/ }).click();
+      await page
+        .getByRole('button', { name: /^(Use it for|Взяти для)/ })
+        .nth(1)
+        .click();
     },
   },
 
