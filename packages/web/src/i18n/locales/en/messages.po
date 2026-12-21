@@ -13869,6 +13869,7 @@ msgstr "offline"
 #: src/features/farm/states.tsx
 #: src/features/files/DistributeDialog.tsx
 #: src/features/kiosk/KioskOverview.tsx
+#: src/features/printer/warningText.ts
 msgid "Offline"
 msgstr "Offline"
 
@@ -23229,6 +23230,10 @@ msgstr "waiting {minutes} min"
 #: src/features/printing/RunStatus.tsx
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
+
+#: src/features/printer/warningText.ts
+msgid "Waiting for a check: {reason}"
+msgstr "Waiting for a check: {reason}"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"

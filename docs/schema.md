@@ -2645,19 +2645,19 @@ A job from a printer's own history (Moonraker's server.history.list), read once 
 
 ## printer_log
 
-The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, and one per pause of its job, written when the pause ends.
+The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, one per pause of its job, written when the pause ends, and one per time it waited for a check or was off the network.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Log entry id. |
 | `printer_id` | `uuid` | no |  | The printer that reported it. |
-| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job. |
-| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known. Null otherwise. |
+| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job; `needs_check` for the time the printer waited for a check; `offline` for the time the farm could not reach it, once longer than `linkLossIdleS`; `klipper_restarted` for the moment Klipper ran again after it had stopped. |
+| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known; for `needs_check` the reason, such as `print_failed`. Null otherwise. |
 | `severity` | `text` | no |  | `warning` or `critical`; `info` for an entry that is no trouble, such as `config_changed`. |
 | `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; for `light_command`, the device's message when the command failed, which only `lights.manage` may read because it can name pins and addresses; null when there are none. |
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
-| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written; for `paused` that is when the pause ended, and `raised_at` is when it began. |
+| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written, except `needs_check` and `offline`, which stay open while they last; for `paused` that is when the pause ended, and `raised_at` is when it began. |
 | `user_id` | `uuid` | yes |  | The account of the person who acted, for the entries of printer control; null for other entries, or once that account is deleted. |
 | `via` | `text` | yes |  | Where the person acted from: `web`, `kiosk`, `bot` or `api`; null for entries that are not a person’s action. |
 | `failed` | `boolean` | no | `false` | Whether the printer refused the command the entry records; `message` then holds its answer. |
