@@ -391,8 +391,11 @@ It goes at once to the group chats and to everyone who may switch it, apart from
 It has no buttons; switching happens in the app.
 
 **Needs a check**, with the reason, such as "after a failed print", or Klipper's own words when it
-stopped: this one has no button. Check the printer in the app or on the kiosk; see
-[Check a printer](checks.md).
+stopped. Check the printer in the app or on the kiosk; see [Check a printer](checks.md).
+
+**Explain** stands under a message about a stop the farm knows, in Telegram. Press it, and the bot replies
+with what happened and what to check, in order. The button stays for the next person until the printer is
+checked. It needs `printers.view`; see [Ask why a printer stopped](checks.md#ask-why-a-printer-stopped).
 
 **Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know
 yet** and **Don't ask today**. **Are you at the farm? Until when?**, after you cleared a plate while the
