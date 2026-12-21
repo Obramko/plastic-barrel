@@ -147,6 +147,7 @@ describe('settings registry', () => {
       kioskDisplayPlaces: 'all',
       kioskDisplayStyle: 'cards',
       kioskKeepAwake: 'on',
+      kioskCameraLight: 'on',
       kioskScreenSaverMin: 5,
       kioskSessionDays: 14,
       kioskSize: '100',
@@ -1421,6 +1422,7 @@ describe('kiosk settings (kiosk design, section 12)', () => {
       kioskBackToOverviewMin: 2,
       kioskScreenSaverMin: 5,
       kioskKeepAwake: 'on',
+      kioskCameraLight: 'on',
     });
   });
 
@@ -1433,6 +1435,7 @@ describe('kiosk settings (kiosk design, section 12)', () => {
       'kioskBackToOverviewMin',
       'kioskScreenSaverMin',
       'kioskKeepAwake',
+      'kioskCameraLight',
     ]);
     for (const key of KIOSK_SETTING_KEYS)
       expect(SETTINGS[key].scopes, key).toEqual(['farm', 'kiosk']);

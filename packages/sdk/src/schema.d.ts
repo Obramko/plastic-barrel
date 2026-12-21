@@ -1296,6 +1296,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake?: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight?: "on" | "off";
                             };
                             effective: {
                                 /**
@@ -1336,6 +1341,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                             };
                         };
                     };
@@ -1410,6 +1420,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         kioskKeepAwake?: "on" | "off" | null;
+                        /**
+                         * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        kioskCameraLight?: "on" | "off" | null;
                     };
                 };
             };
@@ -1460,6 +1475,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake?: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight?: "on" | "off";
                             };
                             effective: {
                                 /**
@@ -1500,6 +1520,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                             };
                         };
                     };
@@ -1592,6 +1617,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         kioskKeepAwake?: "on" | "off" | null;
+                        /**
+                         * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        kioskCameraLight?: "on" | "off" | null;
                     };
                 };
             };
@@ -1629,6 +1659,11 @@ export interface paths {
                              * @enum {string}
                              */
                             kioskKeepAwake: "on" | "off";
+                            /**
+                             * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                             * @enum {string}
+                             */
+                            kioskCameraLight: "on" | "off";
                         };
                     };
                 };
@@ -31592,6 +31627,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -31784,6 +31824,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake?: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -32305,6 +32350,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -32853,6 +32903,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         kioskKeepAwake?: "on" | "off" | null;
+                        /**
+                         * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                         * @enum {string|null}
+                         */
+                        kioskCameraLight?: "on" | "off" | null;
                         /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                         publicUrl?: string | null;
                         /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -33344,6 +33399,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -33536,6 +33596,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake?: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -34057,6 +34122,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -34293,6 +34363,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         kioskKeepAwake?: "on" | "off" | null;
+                        /**
+                         * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                         * @enum {string|null}
+                         */
+                        kioskCameraLight?: "on" | "off" | null;
                     };
                 };
             };
@@ -34773,6 +34848,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */
@@ -34965,6 +35045,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake?: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight?: "on" | "off";
                             };
                             effective: {
                                 /** @enum {string} */
@@ -35486,6 +35571,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 kioskKeepAwake: "on" | "off";
+                                /**
+                                 * @description Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.
+                                 * @enum {string}
+                                 */
+                                kioskCameraLight: "on" | "off";
                                 /** @description The address people open the farm at, such as `https://farm.catfarm.example` or `https://catfarm.example/farm`: `http` or `https`, a host, an optional path, no trailing slash, query or fragment; empty while unknown. Sign-in with Google and Google Chat stay off while it is empty, since Google needs the addresses made from it. */
                                 publicUrl: string;
                                 /** @description The OAuth client ID of the farm’s Google Cloud project, such as `1234-abc.apps.googleusercontent.com`; empty while sign-in with Google is not set up. The client secret is set apart (`PUT /api/settings/google/client-secret`). */

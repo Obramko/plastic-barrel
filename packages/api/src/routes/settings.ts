@@ -897,6 +897,12 @@ const FARM_FIELDS = {
     description:
       'Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.',
   },
+  kioskCameraLight: {
+    type: 'string',
+    enum: choices('kioskCameraLight'),
+    description:
+      'Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.',
+  },
   publicUrl: {
     type: 'string',
     maxLength: maxLength('publicUrl'),
@@ -1198,6 +1204,7 @@ const AllSettings = Type.Object({
   kioskBackToOverviewMin: field('kioskBackToOverviewMin'),
   kioskScreenSaverMin: field('kioskScreenSaverMin'),
   kioskKeepAwake: field('kioskKeepAwake'),
+  kioskCameraLight: field('kioskCameraLight'),
   publicUrl: field('publicUrl'),
   googleClientId: field('googleClientId'),
   googleNewUsers: field('googleNewUsers'),
@@ -1497,6 +1504,7 @@ const AllChanges = Type.Object({
   kioskBackToOverviewMin: nullable('kioskBackToOverviewMin'),
   kioskScreenSaverMin: nullable('kioskScreenSaverMin'),
   kioskKeepAwake: nullable('kioskKeepAwake'),
+  kioskCameraLight: nullable('kioskCameraLight'),
   publicUrl: nullable('publicUrl'),
   googleClientId: nullable('googleClientId'),
   googleNewUsers: nullable('googleNewUsers'),

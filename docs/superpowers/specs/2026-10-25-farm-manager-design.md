@@ -1381,7 +1381,9 @@ printer, during a paused print too, or says it has none or filament the farm doe
 21 Dec 2026). Choosing a spool at a pause resumes nothing. Both kinds take a camera lease while they show
 a camera, so its light follows auto mode as for a person watching: the lease routes ask a kiosk for
 `printers.view` in place of `lights.use`, only for the printers it shows, and its lease has no idle limit.
-The screen saver gives the lease back. A kiosk does not set a light's mode by hand (owner, 21 Dec 2026).
+The screen saver gives the lease back. `kioskCameraLight`, "Light the camera while it is on the screen", on
+by default and set for the farm and for each kiosk, says whether a kiosk takes the lease at all (owner,
+21 Dec 2026). A kiosk does not set a light's mode by hand (owner, 21 Dec 2026).
 
 {4.16.3} A screen signs in without a keyboard. "Kiosk mode" on the sign-in page turns the browser into a
 kiosk screen, which then shows a QR code and a keypad. A phone with `kiosks.manage` scans the code, picks

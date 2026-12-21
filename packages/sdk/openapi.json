@@ -8400,6 +8400,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -8415,7 +8423,8 @@
                         "kioskDisplayPlaces",
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
-                        "kioskKeepAwake"
+                        "kioskKeepAwake",
+                        "kioskCameraLight"
                       ],
                       "properties": {
                         "language": {
@@ -8484,6 +8493,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -8968,6 +8985,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -9070,6 +9099,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -9085,7 +9122,8 @@
                         "kioskDisplayPlaces",
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
-                        "kioskKeepAwake"
+                        "kioskKeepAwake",
+                        "kioskCameraLight"
                       ],
                       "properties": {
                         "language": {
@@ -9154,6 +9192,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -9951,6 +9997,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -9971,7 +10029,8 @@
                     "kioskDisplayPlaces",
                     "kioskBackToOverviewMin",
                     "kioskScreenSaverMin",
-                    "kioskKeepAwake"
+                    "kioskKeepAwake",
+                    "kioskCameraLight"
                   ],
                   "properties": {
                     "kioskSessionDays": {
@@ -10020,6 +10079,14 @@
                     "kioskKeepAwake": {
                       "type": "string",
                       "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                      "enum": [
+                        "on",
+                        "off"
+                      ]
+                    },
+                    "kioskCameraLight": {
+                      "type": "string",
+                      "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                       "enum": [
                         "on",
                         "off"
@@ -249345,6 +249412,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -250435,6 +250503,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -250911,6 +250987,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -251067,6 +251151,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -252303,6 +252388,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -253918,6 +254011,18 @@
                       null
                     ]
                   },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "publicUrl": {
                     "type": [
                       "string",
@@ -254114,6 +254219,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -255204,6 +255310,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -255680,6 +255794,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -255836,6 +255958,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -257072,6 +257195,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -258085,6 +258216,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -258246,6 +258389,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -259336,6 +259480,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -259812,6 +259964,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -259968,6 +260128,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -261204,6 +261365,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
