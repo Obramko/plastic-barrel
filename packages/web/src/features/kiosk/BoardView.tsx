@@ -25,6 +25,7 @@ export function BoardView() {
           now={now}
           needsYou={new Set(attention.map((item) => item.printer.id))}
           display={{ device: 'computer', style: settings.style, places: 'all', sort: 'name:asc' }}
+          fitTables
         />
       )}
     </div>

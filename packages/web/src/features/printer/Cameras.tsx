@@ -573,17 +573,21 @@ export function Cameras({
   }
   return (
     <Section title={shown.length === 1 ? t`Camera` : t`Cameras`}>
-      <div className="grid items-start gap-6 desk:grid-cols-2">
-        {shown.map((camera) => (
-          <CameraView
-            key={camera.name}
-            camera={camera}
-            printerId={printer.id}
-            access={printer.cameraAccess}
-            refreshMs={refreshMs}
-            streamTimings={streamTimings}
-          />
-        ))}
+      {/* Two side by side only where the section has room for two, so a narrow column, such as a
+          kiosk's, shows its camera at full width. */}
+      <div className="@container">
+        <div className="grid items-start gap-6 @3xl:grid-cols-2">
+          {shown.map((camera) => (
+            <CameraView
+              key={camera.name}
+              camera={camera}
+              printerId={printer.id}
+              access={printer.cameraAccess}
+              refreshMs={refreshMs}
+              streamTimings={streamTimings}
+            />
+          ))}
+        </div>
       </div>
     </Section>
   );

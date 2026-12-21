@@ -288,6 +288,8 @@ interface BlockProps {
   models: ReadonlyMap<string, string>;
   /** Under a location heading the place's own heading is one level lower. */
   nested?: boolean;
+  /** Its table fits the room it has (`PrinterTable`'s `fit`). */
+  fit: boolean;
 }
 
 /**
@@ -321,7 +323,14 @@ function PlaceBlock(props: BlockProps) {
     const rows = inCellOrder(printers);
     body =
       device === 'computer' ? (
-        <PrinterTable label={title} printers={rows} now={now} where={where} whereColumn="cell" />
+        <PrinterTable
+          label={title}
+          printers={rows}
+          now={now}
+          where={where}
+          whereColumn="cell"
+          fit={props.fit}
+        />
       ) : (
         <PrinterRows label={title} printers={rows} now={now} where={where} />
       );
@@ -463,6 +472,13 @@ export interface PlacesProps {
   onSortChange?: (sort: TableSort) => void;
   /** The farm page's filters; without them the places show every printer they are given. */
   filters?: PlacesFilters | undefined;
+  /**
+   * Tables fit the room they have instead of scrolling sideways (`PrinterTable`'s `fit`), for a
+   * screen nobody scrolls, such as a kiosk.
+   */
+  fitTables?: boolean;
+  /** The heading is for a screen reader only, and no rule runs above it: the page says what it is. */
+  titleHidden?: boolean;
 }
 
 /** What the places section shows of the farm page's filters (farm filters spec 3). */
@@ -491,6 +507,8 @@ export function Places({
   onStyleChange,
   onSortChange,
   filters,
+  fitTables = false,
+  titleHidden = false,
 }: PlacesProps) {
   const { t } = useLingui();
   const { style, device } = display;
@@ -524,6 +542,7 @@ export function Places({
           whereColumn="place"
           sort={sort}
           tall={tall}
+          fit={fitTables}
         />
       ) : (
         <div className="flex flex-col gap-2">
@@ -574,6 +593,7 @@ export function Places({
             initiallyOpen={startsOpen(display.places, blocks.indexOf(block))}
             models={models}
             nested={nested}
+            fit={fitTables}
           />
         ))}
       </div>
@@ -641,6 +661,8 @@ export function Places({
         )
       }
       aside={aside}
+      titleHidden={titleHidden}
+      divider={!titleHidden}
     >
       {filters?.chips}
       {filtering && printers.length === 0 ? (

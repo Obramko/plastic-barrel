@@ -37,6 +37,8 @@ export function KioskPrinters() {
         places: settings.places,
         sort: 'name:asc',
       }}
+      fitTables
+      titleHidden
     />
   );
 }

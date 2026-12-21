@@ -10,6 +10,7 @@ import { LiveContext, useEvents } from '../../app/events.ts';
 import { HoldBanner } from '../../app/HoldBanner.tsx';
 import { LiveIndicator } from '../../app/LiveIndicator.tsx';
 import { useEffectiveLanguage } from '../../app/settings.ts';
+import { AutoStartsLine } from '../farm/SchedulerSwitch.tsx';
 import { NotificationsView } from '../notifications/NotificationsView.tsx';
 import { UnreadBadge } from '../notifications/UnreadBadge.tsx';
 import { ClearingHost } from '../printing/clearing.tsx';
@@ -48,11 +49,16 @@ export function KioskShell({ me }: KioskShellProps) {
   );
 }
 
-/** The top strip: the logo, which moves while a printer prints, the live state and the clock. */
+/**
+ * The top strip: the logo, which moves while a printer prints, whether auto starts are on, the live
+ * state and the clock. The auto starts line sits here rather than in the overview, so the overview
+ * keeps its height for the counts on a short screen.
+ */
 function TopStrip() {
   return (
-    <header className="flex min-h-10 items-center justify-between gap-4 bg-chrome px-4 shadow-[inset_0_-1px_0_var(--color-rule)]">
+    <header className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 bg-chrome px-4 shadow-[inset_0_-1px_0_var(--color-rule)]">
       <Brand height={20} animate="printing" />
+      <AutoStartsLine />
       {/* The live state with the time of the last update: the clock of a screen that stays on. */}
       <LiveIndicator />
     </header>
@@ -68,7 +74,7 @@ function BoardFrame() {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopStrip />
-      <main className="flex flex-1 flex-col gap-4 px-4 py-4">
+      <main className="@container flex flex-1 flex-col gap-4 px-4 py-4">
         <ConnectionBanner />
         <HoldBanner />
         <BoardView />
@@ -145,7 +151,9 @@ function TouchFrame() {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopStrip />
-      <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
+      {/* A container, so the pages lay out by the room they have in rem at the kiosk's size: a
+          media query measures the screen in the browser's own rem and misses the size. */}
+      <main className="@container flex flex-1 flex-col gap-4 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <ConnectionBanner />
         <HoldBanner />
         {content}

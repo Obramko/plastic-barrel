@@ -334,9 +334,9 @@ function AttentionRow({
     item.since === null || item.reason === 'cooling' ? null : -secondsUntil(item.since, now);
 
   return (
-    <li className="flex flex-col gap-3 border-rule border-t py-3 desk:min-h-14 desk:flex-row desk:items-center desk:gap-4 desk:py-1.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1 desk:flex-row desk:items-center desk:gap-4">
-        <div className="flex min-w-0 items-baseline gap-2 desk:w-48 desk:shrink-0">
+    <li className="flex flex-col gap-3 border-rule border-t py-3 @lg:min-h-14 @lg:flex-row @lg:items-center @lg:gap-4 @lg:py-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 @3xl:flex-row @3xl:items-center @3xl:gap-4">
+        <div className="flex min-w-0 items-baseline gap-2 @3xl:w-48 @3xl:shrink-0">
           <Link
             to="/printers/$printerId"
             params={{ printerId: printer.id }}
@@ -346,11 +346,11 @@ function AttentionRow({
           </Link>
           {where !== null && <span className="truncate text-meta text-muted">{where}</span>}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 empty:hidden desk:flex-1 desk:empty:flex">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 empty:hidden @3xl:flex-1 @3xl:empty:flex">
           {detail}
         </div>
         {waited !== null && (
-          <span className="text-meta text-muted tabular-nums desk:w-28 desk:text-right">
+          <span className="text-meta text-muted tabular-nums @3xl:w-28 @3xl:shrink-0 @3xl:text-right">
             {time.waiting(waited)}
           </span>
         )}
@@ -361,27 +361,27 @@ function AttentionRow({
           isPending={pending}
           onPress={() => onCheck(printer.id)}
           aria-label={t`Mark ${name} as checked`}
-          className="w-full desk:w-auto"
+          className="w-full @lg:w-auto"
         >
           <CheckmarkOutline size={16} aria-hidden="true" />
           <Trans>Mark as checked</Trans>
         </Button>
       ) : item.reason === 'spool_question' && canOperate ? (
-        <SpoolQuestionButtons printer={printer} named className="w-full desk:w-auto" />
+        <SpoolQuestionButtons printer={printer} named className="w-full @lg:w-auto" />
       ) : (item.reason === 'finished' || item.reason === 'cooling') && canOperate ? (
         <ClearButton
           printer={printer}
           label={t`Mark ${name} as cleared`}
           {...(heldBy === null ? {} : { describedBy: heldBy })}
           onProblem={onProblem}
-          className="w-full desk:w-auto"
+          className="w-full @lg:w-auto"
         />
       ) : (
         <Link
           to="/printers/$printerId"
           params={{ printerId: printer.id }}
           aria-label={t`Open ${name}`}
-          className="-ml-3 inline-flex min-h-11 items-center gap-1 self-start rounded-control px-3 font-medium text-muted no-underline outline-brass-hi hover:text-text desk:ml-0 desk:self-auto"
+          className="-ml-3 inline-flex min-h-11 items-center gap-1 self-start rounded-control px-3 font-medium text-muted no-underline outline-brass-hi hover:text-text @lg:ml-0 @lg:self-auto"
         >
           <Trans>Open</Trans>
           <ChevronRight size={16} aria-hidden="true" />
@@ -515,7 +515,9 @@ function Group({
         </h3>
         {aside}
       </div>
-      <ul aria-labelledby={nameId} className="m-0 list-none border-rule border-b p-0">
+      {/* A container: a row lays out by the room the list has, so a narrow column, such as a
+          kiosk's at a large size, keeps the name, the detail and the wait apart from the button. */}
+      <ul aria-labelledby={nameId} className="@container m-0 list-none border-rule border-b p-0">
         {children}
       </ul>
     </div>

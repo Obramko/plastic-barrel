@@ -348,59 +348,63 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
           <Trans>No print since the printer connected.</Trans>
         </p>
       ) : (
-        <div className="flex flex-col gap-4 desk:flex-row desk:items-start">
-          {thumbnail !== null && (
-            <img
-              src={thumbnail}
-              alt={t`Thumbnail of ${job.filename}`}
-              className="size-32 shrink-0 rounded-control border border-rule bg-field object-contain desk:size-40"
-            />
-          )}
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            {printer.state === 'printing' && job.state === 'printing' ? (
-              <RunningProgress printer={printer} now={now} />
-            ) : (
-              shown !== null && (
-                <div className="flex flex-col gap-1.5">
-                  <ProgressBar value={shown} label={t`Progress`} />
-                  <span className="mono text-meta text-muted">{`${Math.round(shown * 100)}%`}</span>
-                </div>
-              )
+        // The thumbnail goes beside the facts only where the panel has room for both: a narrow
+        // column, such as a kiosk's at a large size, keeps it above them.
+        <div className="@container">
+          <div className="flex flex-col gap-4 @md:flex-row @md:items-start">
+            {thumbnail !== null && (
+              <img
+                src={thumbnail}
+                alt={t`Thumbnail of ${job.filename}`}
+                className="size-32 shrink-0 rounded-control border border-rule bg-field object-contain @md:size-40"
+              />
             )}
-            <div className="flex flex-wrap gap-x-8 gap-y-3">
-              {title === null || run === undefined ? (
-                <Fact label={t`File`}>
-                  <span className="mono break-all">{job.filename}</span>
-                </Fact>
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              {printer.state === 'printing' && job.state === 'printing' ? (
+                <RunningProgress printer={printer} now={now} />
               ) : (
-                <Fact label={run.plate === null ? t`File` : t`Plate`}>
-                  <PlateTitle
-                    name={title}
-                    file={job.filename}
-                    version={run.plate?.versionNumber ?? null}
-                    target={runTarget(run)}
+                shown !== null && (
+                  <div className="flex flex-col gap-1.5">
+                    <ProgressBar value={shown} label={t`Progress`} />
+                    <span className="mono text-meta text-muted">{`${Math.round(shown * 100)}%`}</span>
+                  </div>
+                )
+              )}
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
+                {title === null || run === undefined ? (
+                  <Fact label={t`File`}>
+                    <span className="mono break-all">{job.filename}</span>
+                  </Fact>
+                ) : (
+                  <Fact label={run.plate === null ? t`File` : t`Plate`}>
+                    <PlateTitle
+                      name={title}
+                      file={job.filename}
+                      version={run.plate?.versionNumber ?? null}
+                      target={runTarget(run)}
+                    />
+                  </Fact>
+                )}
+                <Fact label={t`State`}>
+                  <StatusMark
+                    icon={result.icon}
+                    tone={result.tone}
+                    label={result.label}
+                    truncate={false}
                   />
                 </Fact>
-              )}
-              <Fact label={t`State`}>
-                <StatusMark
-                  icon={result.icon}
-                  tone={result.tone}
-                  label={result.label}
-                  truncate={false}
-                />
-              </Fact>
-              <Fact label={t`Print time`}>
-                <span className="mono">
-                  {printed === null
-                    ? '—'
-                    : estimate === null
-                      ? printed
-                      : t`${printed} of ${estimate}`}
-                </span>
-              </Fact>
+                <Fact label={t`Print time`}>
+                  <span className="mono">
+                    {printed === null
+                      ? '—'
+                      : estimate === null
+                        ? printed
+                        : t`${printed} of ${estimate}`}
+                  </span>
+                </Fact>
+              </div>
+              {current && <ExcludeObjectButton printer={printer} />}
             </div>
-            {current && <ExcludeObjectButton printer={printer} />}
           </div>
         </div>
       )}
