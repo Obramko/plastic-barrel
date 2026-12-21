@@ -196,6 +196,7 @@ function Stage({
   bare = false,
   stageRef,
   onExit,
+  onEnter,
   children,
 }: {
   camera: Camera;
@@ -204,8 +205,11 @@ function Stage({
   bare?: boolean;
   stageRef?: RefObject<HTMLDivElement | null>;
   onExit: () => void;
+  /** Inline, a tap on the picture opens it full screen, as the Full screen button does. */
+  onEnter?: () => void;
   children: ReactNode;
 }) {
+  const tap = !full && onEnter !== undefined;
   const { box, ratio } = frame(camera);
   return (
     <div
@@ -219,8 +223,13 @@ function Stage({
       }
       style={full ? undefined : box}
     >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for a pointer; the Full screen button beside the picture is the way for a keyboard and a screen reader. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
       <div
-        className={full ? 'relative overflow-hidden' : 'absolute inset-0'}
+        className={
+          full ? 'relative overflow-hidden' : `absolute inset-0 ${tap ? 'cursor-zoom-in' : ''}`
+        }
+        onClick={tap ? onEnter : undefined}
         style={
           full
             ? { ...box, width: `min(100cqw, calc(100cqh * ${ratio}))`, maxHeight: '100cqh' }
@@ -471,6 +480,7 @@ export function CameraView({
         full={fullScreen.mode === 'browser'}
         stageRef={stage}
         onExit={fullScreen.leave}
+        {...(url === null ? {} : { onEnter: fullScreen.enter })}
       >
         {overlay ? null : picture}
       </Stage>
@@ -573,17 +583,21 @@ export function Cameras({
   }
   return (
     <Section title={shown.length === 1 ? t`Camera` : t`Cameras`}>
-      <div className="grid items-start gap-6 desk:grid-cols-2">
-        {shown.map((camera) => (
-          <CameraView
-            key={camera.name}
-            camera={camera}
-            printerId={printer.id}
-            access={printer.cameraAccess}
-            refreshMs={refreshMs}
-            streamTimings={streamTimings}
-          />
-        ))}
+      {/* Two side by side only where the section has room for two, so a narrow column, such as a
+          kiosk's, shows its camera at full width. */}
+      <div className="@container">
+        <div className="grid items-start gap-6 @3xl:grid-cols-2">
+          {shown.map((camera) => (
+            <CameraView
+              key={camera.name}
+              camera={camera}
+              printerId={printer.id}
+              access={printer.cameraAccess}
+              refreshMs={refreshMs}
+              streamTimings={streamTimings}
+            />
+          ))}
+        </div>
       </div>
     </Section>
   );

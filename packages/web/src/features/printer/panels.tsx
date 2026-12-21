@@ -348,26 +348,42 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
           <Trans>No print since the printer connected.</Trans>
         </p>
       ) : (
-        <div className="flex flex-col gap-4 desk:flex-row desk:items-start">
-          {thumbnail !== null && (
-            <img
-              src={thumbnail}
-              alt={t`Thumbnail of ${job.filename}`}
-              className="size-32 shrink-0 rounded-control border border-rule bg-field object-contain desk:size-40"
-            />
-          )}
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            {printer.state === 'printing' && job.state === 'printing' ? (
-              <RunningProgress printer={printer} now={now} />
-            ) : (
-              shown !== null && (
-                <div className="flex flex-col gap-1.5">
-                  <ProgressBar value={shown} label={t`Progress`} />
-                  <span className="mono text-meta text-muted">{`${Math.round(shown * 100)}%`}</span>
-                </div>
-              )
+        // With a thumbnail: where the panel has room, the thumbnail stands beside the progress and
+        // the facts; in a narrow column, such as a kiosk's at a large size, the progress runs
+        // across the top and a smaller thumbnail stands beside the facts, listed one under another.
+        <div className="@container">
+          <div
+            className={
+              thumbnail === null
+                ? 'flex flex-col gap-4'
+                : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 [grid-template-areas:'progress_progress'_'thumb_facts'_'exclude_exclude'] @md:grid-rows-[auto_auto_auto_1fr] @md:[grid-template-areas:'thumb_progress'_'thumb_facts'_'thumb_exclude'_'thumb_.']"
+            }
+          >
+            {thumbnail !== null && (
+              <img
+                src={thumbnail}
+                alt={t`Thumbnail of ${job.filename}`}
+                className="size-24 shrink-0 rounded-control border border-rule bg-field object-contain [grid-area:thumb] @md:size-40"
+              />
             )}
-            <div className="flex flex-wrap gap-x-8 gap-y-3">
+            {/* Spaced by margins, not a row gap, so a row left empty takes no room. */}
+            <div
+              className={`min-w-0 [grid-area:progress] empty:hidden ${thumbnail === null ? '' : 'mb-4'}`}
+            >
+              {printer.state === 'printing' && job.state === 'printing' ? (
+                <RunningProgress printer={printer} now={now} />
+              ) : (
+                shown !== null && (
+                  <div className="flex flex-col gap-1.5">
+                    <ProgressBar value={shown} label={t`Progress`} />
+                    <span className="mono text-meta text-muted">{`${Math.round(shown * 100)}%`}</span>
+                  </div>
+                )
+              )}
+            </div>
+            <div
+              className={`min-w-0 [grid-area:facts] ${thumbnail === null ? 'flex flex-wrap gap-x-8 gap-y-3' : 'flex flex-col gap-3 @md:flex-row @md:flex-wrap @md:gap-x-8'}`}
+            >
               {title === null || run === undefined ? (
                 <Fact label={t`File`}>
                   <span className="mono break-all">{job.filename}</span>
@@ -400,7 +416,13 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
                 </span>
               </Fact>
             </div>
-            {current && <ExcludeObjectButton printer={printer} />}
+            {current && (
+              <div
+                className={`min-w-0 [grid-area:exclude] empty:hidden ${thumbnail === null ? '' : 'mt-4'}`}
+              >
+                <ExcludeObjectButton printer={printer} />
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -477,6 +477,8 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     renderFarm(fetch);
     const table = await within(await places()).findByRole('table');
     expect(within(table).getByRole('columnheader', { name: /Spool/ })).toBeInTheDocument();
+    // The farm page scrolls a table that does not fit; only a kiosk's drops columns.
+    expect(table.querySelector('[data-narrow-drop]')).toBeNull();
     const pictureOf = (name: string) =>
       within(table)
         .getByRole('row', { name: new RegExp(name) })

@@ -97,4 +97,12 @@
 
   /* Above this width the app shows the sidebar; below it, the phone layout with bottom navigation. */
   --breakpoint-desk: 47.5625rem;
+
+  /*
+   * The same width for a container (`@desk:`), and a wider one (`@wide:`). A kiosk scales the root
+   * font size and lays its pages out by the room of its main area: a container query counts rem at
+   * that size, a media query in the browser's own rem.
+   */
+  --container-desk: 47.5625rem;
+  --container-wide: 64rem;
 }

@@ -47,7 +47,10 @@ function kioskMe(kind: 'touch' | 'board') {
   });
 }
 
-function serve(kind: 'touch' | 'board', own: object = {}) {
+const AUTO_ON = { mode: 'on', changedAt: TEST_NOW.toISOString(), changedBy: 'whiskers' };
+const AUTO_OFF = { mode: 'off', changedAt: null, changedBy: null };
+
+function serve(kind: 'touch' | 'board', own: object = {}, scheduler: object = AUTO_OFF) {
   const settings = { ...DEFAULT_SETTINGS, ...own };
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: kioskMe(kind) };
@@ -59,9 +62,7 @@ function serve(kind: 'touch' | 'board', own: object = {}) {
     }
     if (path === '/api/notifications/unread-count') return { status: 200, body: { count: 2 } };
     if (path === '/api/visit') return { status: 200, body: { locations: [] } };
-    if (path === '/api/scheduler/mode') {
-      return { status: 200, body: { mode: 'off', changedAt: null, changedBy: null } };
-    }
+    if (path === '/api/scheduler/mode') return { status: 200, body: scheduler };
     if (method === 'POST' && path === '/api/printers/plate-cleared')
       return { status: 200, body: { printers: [] } };
     return { status: 404 };
@@ -90,6 +91,38 @@ describe('the kiosk frame', () => {
     expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Scheduler/)).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Scheduler' })).toBeNull();
+  });
+
+  it('says in the top strip that auto starts are on, and not in the overview', async () => {
+    open(serve('touch', {}, AUTO_ON));
+    const strip = await screen.findByRole('banner');
+    await waitFor(() => expect(strip).toHaveTextContent('Auto starts: on'));
+    expect(strip).toHaveTextContent('whiskers');
+    expect(screen.getByRole('main')).not.toHaveTextContent('Auto starts');
+  });
+
+  it('a display board says it in its top strip too', async () => {
+    open(serve('board', {}, AUTO_ON));
+    const strip = await screen.findByRole('banner');
+    await waitFor(() => expect(strip).toHaveTextContent('Auto starts: on'));
+  });
+
+  it('the printers page shows its places without a heading on screen', async () => {
+    open(serve('touch', { kioskDisplayStyle: 'tallTable' }), '/printers');
+    expect(await screen.findByRole('region', { name: 'Places' })).toBeInTheDocument();
+    // The heading still names the region for a screen reader.
+    expect(screen.getByRole('heading', { name: 'Places' })).toHaveClass('sr-only');
+  });
+
+  it('a table drops the place and the spool, and nothing else, where the screen is too narrow', async () => {
+    open(serve('touch', { kioskDisplayStyle: 'tallTable' }), '/printers');
+    const table = await screen.findByRole('table', { name: 'Printers' });
+    const dropped = [...table.querySelectorAll('th')]
+      .filter((cell) => cell.hasAttribute('data-narrow-drop'))
+      .map((cell) => cell.textContent);
+    expect(dropped).toEqual(['Place', 'Spool']);
+    const row = table.querySelectorAll('tbody tr')[0] as HTMLElement;
+    expect(row.querySelectorAll('td[data-narrow-drop]')).toHaveLength(2);
   });
 
   it('a printer has Back, the mode and the plate to clear, and no System tab', async () => {

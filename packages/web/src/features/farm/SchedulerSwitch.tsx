@@ -147,10 +147,31 @@ export function SchedulerSwitch({
 }
 
 /**
+ * "Auto starts: on · since 09:30, whiskers" on one line, for a narrow strip such as a kiosk's top
+ * strip. Nothing while auto starts are off, as on a screen that cannot switch them.
+ */
+export function AutoStartsLine() {
+  const { t } = useLingui();
+  const state = useSchedulerMode().data;
+  const since = useSinceText();
+  if (state === undefined || state.mode === 'off') return null;
+  const caption = since(state);
+  return (
+    <p className="m-0 inline-flex min-w-0 items-center gap-1.5 font-medium">
+      <Play size={16} aria-hidden="true" className="shrink-0" />
+      <span className="shrink-0">{t`Auto starts: on`}</span>
+      {caption !== null && (
+        <span className="truncate font-normal text-meta text-muted">· {caption}</span>
+      )}
+    </p>
+  );
+}
+
+/**
  * "Longest plate first has not answered for Whiskers since 21:00" (rethink spec 11.6d): the printers
  * an outside scheduler keeps waiting, so a person can give its queues to another scheduler.
  */
-function OutsideWaiting() {
+export function OutsideWaiting() {
   const { t } = useLingui();
   const api = useApi();
   const dates = useDates();

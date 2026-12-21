@@ -500,6 +500,19 @@ describe('cameras', () => {
       expect(image.style.transform).toContain('scaleY(-1)');
     });
 
+    it('opens full screen when someone taps the picture itself', async () => {
+      const api = withFullscreenApi();
+      const user = userEvent.setup();
+      show([camera(), camera({ name: 'Nozzle cam' })]);
+      await user.click(await screen.findByRole('img', { name: 'Nozzle cam' }));
+      expect(api.requestFullscreen).toHaveBeenCalledTimes(1);
+      const stage = api.requestFullscreen.mock.contexts[0] as HTMLElement;
+      expect(within(stage).getByRole('img', { name: 'Nozzle cam' })).toBeInTheDocument();
+      // Full screen, a tap on the picture does nothing more; the button leaves.
+      await user.click(within(stage).getByRole('img', { name: 'Nozzle cam' }));
+      expect(api.requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
     it('gives focus back to the button when Esc ends full screen', async () => {
       const api = withFullscreenApi();
       const user = userEvent.setup();

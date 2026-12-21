@@ -48,7 +48,7 @@ function Photo({
 }
 
 /** What is wrong with the filament beside a pause, or why a check is needed, after the state. */
-function Reason({ status }: { status: PrinterStatus }) {
+function Reason({ status, wrap = '' }: { status: PrinterStatus; wrap?: string }) {
   if (status.filamentNote !== null) {
     return (
       <span className="inline-flex shrink-0 items-center gap-1 font-medium text-check text-meta">
@@ -58,7 +58,7 @@ function Reason({ status }: { status: PrinterStatus }) {
     );
   }
   if (status.checkReason !== null) {
-    return <span className="min-w-0 truncate text-muted">{status.checkReason}</span>;
+    return <span className={`min-w-0 truncate text-muted ${wrap}`}>{status.checkReason}</span>;
   }
   return null;
 }
@@ -137,10 +137,13 @@ function SortHeader({
   column,
   label,
   sort,
+  narrow,
 }: {
   column: TableSortColumn;
   label: string;
   sort: SortControl;
+  /** How the column behaves in a table that fits, while it is narrow. */
+  narrow: Narrow;
 }) {
   const current = parseSort(sort.value);
   const sorted = current.column === column;
@@ -149,7 +152,8 @@ function SortHeader({
     <th
       scope="col"
       {...(sorted ? { 'aria-sort': current.direction === 'asc' ? 'ascending' : 'descending' } : {})}
-      className="p-0 pr-3 text-left font-medium text-meta"
+      {...narrow.data}
+      className={`p-0 pr-3 text-left font-medium text-meta ${narrow.className}`}
     >
       <Button
         onPress={() =>
@@ -176,7 +180,33 @@ export interface PrinterTableProps {
   sort?: SortControl;
   /** The tall table: a large picture of the plate or the printer first, the spool last. */
   tall?: boolean;
+  /**
+   * Fits the room it has instead of scrolling sideways, for a screen nobody scrolls, such as a
+   * kiosk: narrower than the wide container width, it drops the place and the spool and wraps
+   * long names, reasons and files. In the room of a phone even that does not fit, so there it
+   * scrolls as any table does.
+   */
+  fit?: boolean;
 }
+
+/** A column's mark in a table that fits: whether it drops while the room is narrow. */
+type Narrow = { data: { 'data-narrow-drop'?: true }; className: string };
+
+/**
+ * In a table that fits: what a column drops, and how its text wraps, while the room is narrow but
+ * not a phone's. A name breaks between words, a file or a reason anywhere, as a slicer's file
+ * name has no spaces.
+ */
+const NARROW = {
+  drop: '@min-[26rem]:@max-wide:hidden',
+  name: '@min-[26rem]:@max-wide:whitespace-normal @min-[26rem]:@max-wide:[overflow-wrap:break-word]',
+  wrap: '@min-[26rem]:@max-wide:whitespace-normal @min-[26rem]:@max-wide:[overflow-wrap:anywhere]',
+  flex: '@min-[26rem]:@max-wide:flex-wrap',
+  progress: '@min-[26rem]:@max-wide:min-w-28',
+  fixed:
+    'min-w-[56rem] table-fixed @min-[26rem]:@max-wide:min-w-0 @min-[26rem]:@max-wide:table-auto',
+  col: '@min-[26rem]:@max-wide:w-auto',
+} as const;
 
 /**
  * Printers as rows of a table on a wide screen: the name with its photo, where it stands, the state
@@ -190,6 +220,7 @@ export function PrinterTable({
   whereColumn,
   sort,
   tall = false,
+  fit = false,
 }: PrinterTableProps) {
   const { t } = useLingui();
   const grams = (g: number) => {
@@ -204,20 +235,26 @@ export function PrinterTable({
   const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
   const headerText = (column: TableSortColumn) =>
     column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
+  // The marks of a table that fits: the columns it drops while narrow, and the text it wraps.
+  const drop = (column: 'spool' | TableSortColumn): Narrow =>
+    fit && (column === 'place' || column === 'spool')
+      ? { data: { 'data-narrow-drop': true }, className: NARROW.drop }
+      : { data: {}, className: '' };
+  const wrap = fit ? NARROW.wrap : '';
+  // While narrow, a table that fits gives up its fixed columns and sizes them to what they hold.
+  const fixed = fit ? NARROW.fixed : 'min-w-[56rem] table-fixed';
+  const col = fit ? NARROW.col : '';
   return (
-    <div className="max-w-full overflow-x-auto">
-      <table
-        aria-label={label}
-        className={`w-full border-collapse text-left ${tall ? '' : 'min-w-[56rem] table-fixed'}`}
-      >
+    <div className={`max-w-full overflow-x-auto ${fit ? '@container' : ''}`}>
+      <table aria-label={label} className={`w-full border-collapse text-left ${tall ? '' : fixed}`}>
         {/* The tall table sizes its columns to what they hold, so its picture and spool fit too. */}
         {!tall && (
           <colgroup>
-            <col className="w-44" />
-            <col className={whereColumn === 'cell' ? 'w-22' : 'w-44'} />
-            <col className="w-76" />
-            <col className="w-44" />
-            <col className="w-28" />
+            <col className={`w-44 ${col}`} />
+            <col className={`${whereColumn === 'cell' ? 'w-22' : 'w-44'} ${col}`} />
+            <col className={`w-76 ${col}`} />
+            <col className={`w-44 ${col}`} />
+            <col className={`w-28 ${col}`} />
             <col />
           </colgroup>
         )}
@@ -233,16 +270,27 @@ export function PrinterTable({
                 <th
                   key={column}
                   scope="col"
-                  className="h-11 p-0 pr-3 text-left font-medium text-meta text-muted"
+                  {...drop(column).data}
+                  className={`h-11 p-0 pr-3 text-left font-medium text-meta text-muted ${drop(column).className}`}
                 >
                   {headerText(column)}
                 </th>
               ) : (
-                <SortHeader key={column} column={column} label={headerText(column)} sort={sort} />
+                <SortHeader
+                  key={column}
+                  column={column}
+                  label={headerText(column)}
+                  sort={sort}
+                  narrow={drop(column)}
+                />
               ),
             )}
             {tall && (
-              <th scope="col" className="h-11 p-0 pr-3 text-left font-medium text-meta text-muted">
+              <th
+                scope="col"
+                {...drop('spool').data}
+                className={`h-11 p-0 pr-3 text-left font-medium text-meta text-muted ${drop('spool').className}`}
+              >
                 {columns.spool}
               </th>
             )}
@@ -271,30 +319,33 @@ export function PrinterTable({
                       to="/printers/$printerId"
                       params={{ printerId: printer.id }}
                       search={search}
-                      className={`min-w-0 truncate font-semibold no-underline outline-brass-hi after:absolute after:inset-0 after:content-[''] ${outOfService ? 'text-muted' : 'text-text'}`}
+                      className={`min-w-0 truncate font-semibold no-underline outline-brass-hi after:absolute after:inset-0 after:content-[''] ${fit ? NARROW.name : ''} ${outOfService ? 'text-muted' : 'text-text'}`}
                     >
                       {printer.name}
                     </Link>
                     <ModeMark printer={printer} className="relative z-10" />
                   </span>
                 </td>
-                <td className={`truncate pr-3 ${whereColumn === 'cell' ? 'mono' : ''}`}>
+                <td
+                  {...drop('place').data}
+                  className={`truncate pr-3 ${whereColumn === 'cell' ? 'mono' : ''} ${drop('place').className}`}
+                >
                   {where(printer)}
                 </td>
                 <td className="pr-3">
-                  <span className="flex min-w-0 items-center gap-3">
+                  <span className={`flex min-w-0 items-center gap-3 ${fit ? NARROW.flex : ''}`}>
                     <StatusMark
                       icon={state.look.icon}
                       tone={state.look.tone}
                       label={state.look.label}
                       className="shrink-0"
                     />
-                    <Reason status={state} />
+                    <Reason status={state} wrap={wrap} />
                     <RestartMark printer={printer} />
                     {warnings !== null && <WarningMark summary={warnings} />}
                   </span>
                 </td>
-                <td className={`pr-3 ${tall ? 'min-w-44' : ''}`}>
+                <td className={`pr-3 ${tall ? `min-w-44 ${fit ? NARROW.progress : ''}` : ''}`}>
                   <Getting printerId={printer.id} />
                   {state.bar !== null && (
                     <span className="flex items-center gap-2">
@@ -311,12 +362,12 @@ export function PrinterTable({
                   <Ends status={state} printer={printer} now={now} />
                 </td>
                 <td
-                  className={`text-muted ${tall ? 'min-w-40 pr-3 [overflow-wrap:anywhere]' : 'truncate'}`}
+                  className={`text-muted ${tall ? 'min-w-40 pr-3 [overflow-wrap:anywhere]' : `truncate ${wrap}`}`}
                 >
                   {state.file}
                 </td>
                 {tall && (
-                  <td className="pr-3">
+                  <td {...drop('spool').data} className={`pr-3 ${drop('spool').className}`}>
                     {/* Untracked filament design 10.2: the panel says what is on it. */}
                     {printer.untracked != null ? (
                       <span className="text-muted">

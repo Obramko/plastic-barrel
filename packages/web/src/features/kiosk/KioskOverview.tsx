@@ -10,7 +10,7 @@ import { useSettings } from '../../app/settings.ts';
 import { useWatchPrinters } from '../../app/watch.ts';
 import { attentionList } from '../farm/attention.ts';
 import { NeedsYou } from '../farm/NeedsYou.tsx';
-import { SchedulerSwitch } from '../farm/SchedulerSwitch.tsx';
+import { OutsideWaiting } from '../farm/SchedulerSwitch.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
 import { startUnderWay, useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
@@ -53,12 +53,15 @@ export function KioskOverview({ board = false }: { board?: boolean }) {
     );
   }
   return (
-    <div className="grid items-start gap-6 desk:grid-cols-[14.75rem_minmax(0,1fr)]">
+    // Two columns from the desk width measured in the kiosk's own rem (the shell's container), so a
+    // large kiosk size on a small screen gets the phone's one column.
+    <div className="grid items-start gap-6 @desk:grid-cols-[14.75rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-6">
         <KioskNextVisit />
         <FarmCounts printers={all} needYou={attention.length} now={now} />
-        {/* The scheduler's mode, which a kiosk shows and never switches (scheduler switch spec 5.4). */}
-        <SchedulerSwitch align="start" />
+        {/* Whether auto starts are on is in the top strip; a scheduler that keeps printers waiting
+            stays here (scheduler switch spec 5.4). */}
+        <OutsideWaiting />
       </div>
       {attention.length === 0 ? (
         <NothingNeedsYou printers={all} now={now} />
@@ -234,24 +237,29 @@ export function FarmCounts({
     { key: 'offline', label: t`Offline`, ...iconOf(look('offline')) },
     { key: 'out_of_service', label: t`Out of service`, ...iconOf(look('out_of_service')) },
   ];
+  // Stat tiles in two columns (style guide, "Stat tiles"): half the height of a list, so the next
+  // visit and every count fit beside "Needs you" on a short screen.
   return (
     <section aria-labelledby="kiosk-counts" className="flex flex-col">
       <h2 id="kiosk-counts" className="m-0 mb-2 font-medium text-muted">
         <Trans>On the farm now</Trans>
       </h2>
-      <ul className="m-0 list-none border-rule border-t p-0">
+      <ul className="m-0 grid list-none grid-cols-2 gap-x-4 border-rule border-t p-0">
         {/* Heat nobody started a print for and bed measurements are rare, and starts wait only on
             Auto: their rows show only while some printer is in them. */}
         {rows
           .filter(({ key }) => !SHOWN_WHEN_COUNTED.has(key) || counts[key] > 0)
           .map(({ key, label, icon: Icon, tone }) => (
+            // The word comes first for a screen reader ("Idle 4"); the grid draws the number above it.
             <li
               key={key}
-              className="flex min-h-11 items-center gap-3 border-rule border-b text-label"
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 border-rule border-b py-1.5 [grid-template-areas:'icon_count'_'word_word']"
             >
-              <Icon size={20} aria-hidden className={tone} />
-              <span className="flex-1">{label}</span>
-              <span className={`mono font-semibold ${counts[key] === 0 ? 'text-faint' : ''}`}>
+              <Icon size={20} aria-hidden className={`${tone} [grid-area:icon]`} />
+              <span className={`text-meta [grid-area:word] ${tone}`}>{label}</span>
+              <span
+                className={`mono font-semibold text-heading [grid-area:count] ${counts[key] === 0 ? 'text-faint' : ''}`}
+              >
                 {counts[key]}
               </span>
             </li>
