@@ -77,6 +77,7 @@ import {
   type ProductRepository,
   type QueueRepository,
   type QuietHoursRepository,
+  type RejectReasonRepository,
   type ScheduleRepository,
   type SchedulerModeChangeRepository,
   type SettingsRepository,
@@ -219,6 +220,7 @@ import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
 import { readRoutes, refuseReadsWithoutJson } from './routes/reads.ts';
+import { rejectRoutes } from './routes/rejects.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
@@ -375,6 +377,8 @@ export interface AppDeps {
   heaterActions: HeaterActionRepository;
   bedMeasurements: BedMeasurementRepository;
   printerStats: PrinterStatsRepository;
+  /** Why parts are rejected: the farm's list (reject reasons spec 2). */
+  rejectReasons: RejectReasonRepository;
   /** Each printer's own job history, read once into the farm. */
   printerHistory: PrinterHistoryRepository;
   printerDowntime: PrinterDowntimeRepository;
@@ -1135,6 +1139,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printerGcodeFileRoutes(app, { ...deps, printerFileService, uploadService });
   archiveRoutes(app, { ...deps, blocks });
   printerStatsRoutes(app, deps);
+  rejectRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
   serviceFileRoutes(app);

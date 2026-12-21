@@ -682,6 +682,13 @@ export function printerRoutes(
                     "What happened, in a person's words, only with `repair_all_rejected`: kept when `reasons` holds `other`, trimmed, at most 200 characters.",
                 }),
               ),
+              rejectReasonId: Type.Optional(
+                Type.String({
+                  format: 'uuid',
+                  description:
+                    'Why the parts were rejected, one of `GET /api/reject-reasons`, only with the outcomes `all_rejected`, `some_rejected` and `rejects`; never required. It needs `prints.reject`. A reason not on the list is 400 `reject_reason_not_found`.',
+                }),
+              ),
               rejects: Type.Optional(
                 Type.Record(Type.String({ format: 'uuid' }), Type.Integer({ minimum: 0 }), {
                   description:
@@ -722,7 +729,8 @@ export function printerRoutes(
       if (
         !mayReject &&
         request.body.printers.some(
-          ({ outcome }) =>
+          ({ outcome, rejectReasonId }) =>
+            rejectReasonId !== undefined ||
             outcome === 'rejects' ||
             outcome === 'all_rejected' ||
             outcome === 'repair_all_rejected',
@@ -733,7 +741,21 @@ export function printerRoutes(
           .send(fail('missing_permission', 'Saying parts were rejected needs prints.reject'));
       }
       const by = actorOf(request);
-      for (const { id, runId, outcome = 'good', rejects, reasons, note } of request.body.printers) {
+      for (const one of request.body.printers) {
+        const { id, runId, outcome = 'good', rejects, rejectReasonId, reasons, note } = one;
+        if (
+          rejectReasonId !== undefined &&
+          !['all_rejected', 'some_rejected', 'rejects'].includes(outcome)
+        ) {
+          return reply
+            .code(400)
+            .send(
+              fail(
+                'invalid_request',
+                'A reason for rejects comes with an outcome that has rejects.',
+              ),
+            );
+        }
         if ((outcome === 'rejects') !== (rejects !== undefined)) {
           return reply
             .code(400)
@@ -766,6 +788,7 @@ export function printerRoutes(
           printerId: id,
           ...(runId === undefined ? {} : { runId }),
           outcome: said,
+          ...(rejectReasonId === undefined ? {} : { rejectReasonId }),
           ...(details === null ? {} : { repair: { name: by.name, via: by.via, ...details } }),
         });
       }

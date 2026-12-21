@@ -26,7 +26,7 @@ export const PRINT_RUNS_KEY = ['print-runs'] as const;
 /** Upload reports from the event stream, by run; apart from the runs, which invalidate often. */
 export const UPLOAD_REPORTS_KEY = ['print-run-uploads'] as const;
 
-async function read<T>(
+export async function read<T>(
   request: string,
   call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
@@ -278,15 +278,16 @@ export async function recountRuns(api: Api, body: RecountBody): Promise<RecountA
   return data;
 }
 
-/** Gives a settled run its full reject count per part and clears its mark. Throws `Refused`. */
+/** Gives a settled run its full reject count per part, with why, and clears its mark. Throws `Refused`. */
 export async function changeRunRejects(
   api: Api,
   runId: string,
   rejects: Record<string, number>,
+  reasonId: string | null,
 ): Promise<void> {
   const { data, error } = await api.PUT('/api/print-runs/{id}/rejects', {
     params: { path: { id: runId } },
-    body: { rejects },
+    body: { rejects, reasonId },
   });
   if (data === undefined) throw refusal(error);
 }

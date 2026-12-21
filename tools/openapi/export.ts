@@ -73,6 +73,7 @@ const app = await buildApp({
   catalogInputs: unused,
   queues: unused,
   externalServices: unused,
+  rejectReasons: unused,
   colours: unused,
   aiConnections: unused,
   densityCorrections: unused,

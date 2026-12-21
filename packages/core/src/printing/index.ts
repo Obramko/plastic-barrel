@@ -7,6 +7,7 @@ export * from './placement.ts';
 export * from './plate-names.ts';
 export * from './printer-path.ts';
 export * from './printer-profiles.ts';
+export * from './reject-reasons.ts';
 export * from './repair.ts';
 export * from './run.ts';
 export * from './service-files.ts';

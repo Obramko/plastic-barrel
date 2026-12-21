@@ -5,6 +5,7 @@ import {
   type ManualFilament,
   type NozzleTargets,
   type PrintRun,
+  type RejectRun,
   type RunDetails,
   type RunOutcome,
   type RunOverrides,
@@ -66,6 +67,13 @@ export interface LabelledRun extends Omit<PrintRun, 'allocation'> {
   /** How many of each part the printer skipped, by part id; the objects of the run's version name them. */
   excludedParts: Record<string, number>;
   allocation: Array<AllocationLine & { orderName: string | null; partName: string }>;
+}
+
+/** What a clear records on the run it settles; what is left out stays as it is. */
+export interface RunSettlement {
+  rejects?: Record<string, number>;
+  details?: RunDetails | null;
+  rejectReasonId?: string | null;
 }
 
 /** The printer already has a run that has not ended (M2b plan R9). */
@@ -376,6 +384,8 @@ export class PrintRunRepository {
     versionId?: string;
     plateId?: string;
     orderId?: string;
+    /** Only runs that rejected parts. */
+    rejected?: boolean;
     /** Runs created at or after this instant. */
     from?: Date;
     limit: number;
@@ -391,6 +401,7 @@ export class PrintRunRepository {
         .where('plate_id', '=', filter.plateId);
       query = query.where('version_id', 'in', versions);
     }
+    if (filter.rejected === true) query = query.where(sql<boolean>`rejects <> '{}'::jsonb`);
     const { orderId } = filter;
     if (orderId !== undefined) {
       query = query.where((eb) =>
@@ -550,11 +561,7 @@ export class PrintRunRepository {
    * Settles a run with what its clear said, in one transaction: true when it settled, false when
    * the run had settled already or does not exist, and nothing changed.
    */
-  async settle(
-    id: string,
-    at: Date,
-    record: { rejects?: Record<string, number>; details?: RunDetails | null },
-  ): Promise<boolean> {
+  async settle(id: string, at: Date, record: RunSettlement): Promise<boolean> {
     return this.settleFrom(id, at, async () => record);
   }
 
@@ -567,10 +574,7 @@ export class PrintRunRepository {
   async settleFrom(
     id: string,
     at: Date,
-    decide: (
-      run: PrintRun,
-      trx: Transaction<Database>,
-    ) => Promise<{ rejects?: Record<string, number>; details?: RunDetails | null }>,
+    decide: (run: PrintRun, trx: Transaction<Database>) => Promise<RunSettlement>,
   ): Promise<boolean> {
     return this.#db.transaction().execute(async (trx) => {
       // The row stays locked to the end, so a second settle waits here and then finds it settled.
@@ -585,6 +589,9 @@ export class PrintRunRepository {
       if (!(await this.markSettled(id, at, trx))) return false;
       if (record.rejects !== undefined) await this.setRejects(id, record.rejects, trx);
       if (record.details !== undefined) await this.setDetails(id, record.details, trx);
+      if (record.rejectReasonId !== undefined) {
+        await this.setRejectReason(id, record.rejectReasonId, trx);
+      }
       return true;
     });
   }
@@ -672,6 +679,57 @@ export class PrintRunRepository {
       .set({ rejects: JSON.stringify(rejects) })
       .where('id', '=', id)
       .execute();
+  }
+
+  /** Why the run's parts were rejected; null for no reason (reject reasons spec 4). */
+  async setRejectReason(
+    id: string,
+    reasonId: string | null,
+    within?: Transaction<Database>,
+  ): Promise<void> {
+    await (within ?? this.#db)
+      .updateTable('print_runs')
+      .set({ reject_reason_id: reasonId })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /**
+   * The prints the reject statistics count: ended complete, cleared, with parts, begun at or after
+   * `since`; each with every filament its slots began with or changed to.
+   */
+  async rejectRuns(since: Date): Promise<RejectRun[]> {
+    const { rows } = await sql<{
+      printer_id: string | null;
+      plate_id: string | null;
+      filament_ids: string[];
+      made: number;
+      rejected: number;
+      reject_reason_id: string | null;
+    }>`
+      select * from (
+        select r.printer_id, v.plate_id, r.reject_reason_id,
+          array(
+            select filament_id from print_run_slots
+              where run_id = r.id and filament_id is not null
+            union
+            select filament_id from print_run_spool_changes
+              where run_id = r.id and filament_id is not null
+          ) as filament_ids,
+          coalesce((select sum(value::numeric) from jsonb_each_text(r.yields)), 0)::float8 as made,
+          coalesce((select sum(value::numeric) from jsonb_each_text(r.rejects)), 0)::float8 as rejected
+        from print_runs r
+        left join plate_versions v on v.id = r.version_id
+        where r.outcome = 'complete' and r.settled_at is not null and r.created_at >= ${since}
+      ) runs where made > 0`.execute(this.#db);
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      plateId: row.plate_id,
+      filamentIds: row.filament_ids,
+      made: row.made,
+      rejected: row.rejected,
+      reasonId: row.reject_reason_id,
+    }));
   }
 
   /** What the run waits for from a person; null when nothing (M2c R4). */
@@ -998,6 +1056,7 @@ export class PrintRunRepository {
       atChange: row.at_change,
       overrides: row.overrides as RunOverrides,
       rejects: row.rejects as Record<string, number>,
+      ...(row.reject_reason_id === null ? {} : { rejectReasonId: row.reject_reason_id }),
       excludedObjects: row.excluded_objects as string[] | null,
       details: row.details as RunDetails | null,
       printedS: row.printed_s,

@@ -248,7 +248,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'prints.pause': t`Pause and resume prints`,
     'prints.cancel': t`Cancel prints`,
     'prints.override': t`Override blocks and power at a start`,
-    'rejects.view': t`View prints that need details`,
+    'rejects.view': t`View rejects and prints that need details`,
     'prints.reject': t`Reject parts of a print`,
     'tokens.own': t`Own access tokens`,
     'channels.link': t`Link chats`,

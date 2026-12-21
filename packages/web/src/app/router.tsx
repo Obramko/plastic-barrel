@@ -105,6 +105,8 @@ const ConditionPage = lazyRouteComponent(
 );
 const PrintersPage = lazyRouteComponent(() => import('../pages/PrintersPage.tsx'), 'PrintersPage');
 
+const RejectsPage = lazyRouteComponent(() => import('../pages/RejectsPage.tsx'), 'RejectsPage');
+
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
 
 const routeTree = rootRoute.addChildren([
@@ -182,6 +184,7 @@ const routeTree = rootRoute.addChildren([
     path: '/needs-details',
     component: NeedsDetailsPage,
   }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/rejects', component: RejectsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/parts', component: PartsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/parts/$partId', component: PartPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/products', component: ProductsPage }),

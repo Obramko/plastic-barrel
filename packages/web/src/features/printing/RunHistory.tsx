@@ -14,6 +14,7 @@ import { DetailsMark } from './NeedsDetails.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
+import { useReasonName } from './rejectReasons.tsx';
 import { usePartNames } from './runParts.ts';
 import { runFileName, runFileTitle, runOneOff, runPlate, runThumbnail } from './runPlate.ts';
 import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
@@ -33,7 +34,8 @@ const PLACES = {
     result: '',
     lines: '',
     repeat: '',
-    buttons: 'flex flex-col items-stretch gap-2',
+    // Named, since a part placed by its row alone would take the first column.
+    buttons: 'flex flex-col items-stretch gap-2 desk:col-start-4',
   },
   printer: {
     picture: 'col-start-1 row-span-3 row-start-1 desk:row-span-2',
@@ -85,6 +87,7 @@ function RunRow({
   const result = useRunResult();
   const runTime = useRunTime();
   const partName = usePartNames(run);
+  const why = useReasonName(run.rejectReasonId ?? null);
   const me = useMe().data;
   const decide = me != null && can(me, 'prints.reject');
   const canStart = me != null && can(me, 'prints.start');
@@ -155,6 +158,7 @@ function RunRow({
             />
           );
         })}
+        {rejected.length > 0 && why !== null && <span>{why}</span>}
         {(run.outcome === 'cancelled' || run.outcome === 'error') && (
           <span>
             <Trans>nothing to enter</Trans>
@@ -220,7 +224,7 @@ function RunRow({
   );
 }
 
-function RunRows({
+export function RunRows({
   runs,
   orderId,
   showPrinter = false,

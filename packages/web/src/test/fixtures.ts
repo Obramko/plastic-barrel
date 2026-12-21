@@ -195,6 +195,7 @@ export function printRun(overrides: Partial<PrintRun> = {}): PrintRun {
     reason: null,
     yields: {},
     rejects: {},
+    rejectReasonId: null,
     excludedParts: {},
     details: null,
     allocation: [],

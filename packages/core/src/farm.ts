@@ -883,6 +883,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 export interface ClearSaid {
   outcome: ClearOutcome;
   runId?: string;
+  /** Why the parts were rejected, one of the farm's reasons; for an outcome that rejects parts. */
+  rejectReasonId?: string;
   /** `via` tells a kiosk apart from the web, which the clear itself does not; left out, the actor's. */
   repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
@@ -1810,8 +1812,13 @@ export class FarmRuntime {
         this.#deps.hooks.plateCleared,
         {
           printers: waiting.map((id) => {
-            const { outcome = 'good', runId } = said.get(id) ?? {};
-            return runId === undefined ? { id, outcome } : { id, outcome, runId };
+            const { outcome = 'good', runId, rejectReasonId } = said.get(id) ?? {};
+            return {
+              id,
+              outcome,
+              ...(runId === undefined ? {} : { runId }),
+              ...(rejectReasonId === undefined ? {} : { rejectReasonId }),
+            };
           }),
           by: actor.userId,
           via: actor.via,

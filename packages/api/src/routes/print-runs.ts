@@ -115,6 +115,13 @@ export const RunSchema = Type.Object({
     description:
       'How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included.',
   }),
+  rejectReasonId: Nullable(
+    Type.String({
+      format: 'uuid',
+      description:
+        'Why its parts were rejected, one of `GET /api/reject-reasons`; null when nobody said.',
+    }),
+  ),
   excludedParts: Type.Record(Type.String(), Type.Integer(), {
     description:
       "How many of each part the printer skipped during the run (Klipper `exclude_object`), by part id, counted through the objects of the run's version; objects the version does not know or maps to no part are left out. Before the run settles these are not in `rejects` yet; once it settles `rejects` holds them.",
@@ -163,6 +170,7 @@ export async function runOut(deps: PrintRunDeps, run: LabelledRun) {
   return {
     ...run,
     uploadId: run.uploadId ?? null,
+    rejectReasonId: run.rejectReasonId ?? null,
     pauseChange: await pauseChangeDetails(deps, run),
     spoolChanges: run.spoolChanges.map((change) => ({
       ...change,
@@ -190,7 +198,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       schema: {
         tags,
         description:
-          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId` and `orderId`; a run counts for an order when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`); it needs `rejects.view`.',
+          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId` and `orderId`; a run counts for an order when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`); it needs `rejects.view`. `rejected=true` gives only runs that rejected parts and needs `rejects.view` too.',
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
@@ -199,6 +207,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
           open: Type.Optional(Type.Boolean()),
           waiting: Type.Optional(Type.Boolean()),
           details: Type.Optional(Type.Literal('any')),
+          rejected: Type.Optional(Type.Boolean()),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
         }),
         response: { 200: Type.Array(RunSchema), 403: ErrorBody },
@@ -207,7 +216,8 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
     async (request, reply) => {
       const { open, waiting, details, limit, ...filter } = request.query;
       // The "Needs details" list has a permission of its own (spec 6.2c); the rest stays open.
-      if (details === 'any' && request.principal?.permissions.has('rejects.view') !== true) {
+      const rejects = details === 'any' || filter.rejected === true;
+      if (rejects && request.principal?.permissions.has('rejects.view') !== true) {
         return reply.code(403).send(fail('missing_permission', 'Missing permission rejects.view'));
       }
       const runs =

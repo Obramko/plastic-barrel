@@ -1980,7 +1980,8 @@ the M2c design.
 {12.4bo} Excluding an object from the manager, on a picture of the bed, as Mainsail does. M2c only counts
 objects excluded elsewhere.
 
-{12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament.
+{12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament. Built on 22 December 2026:
+`2026-12-22-reject-reasons-design.md`.
 
 {12.4bq} Restoring a farm archive whose `PB_SECRET_KEY` is lost. Restore refuses a key that does not match the
 archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore it anyway and clear the
