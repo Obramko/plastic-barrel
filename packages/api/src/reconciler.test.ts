@@ -7,6 +7,7 @@ type SimSpoolman = NonNullable<Parameters<typeof MoonrakerSim.start>[0]>['spoolm
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let seeded: SeededCatalog;
@@ -17,14 +18,6 @@ const sims: MoonrakerSim[] = [];
 const PATH = 'Cat Café/Wand handles x4 v1.gcode';
 const OTHER = 'Laser mouse.gcode';
 const HOUR = 3_600_000;
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 400; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /**
  * A printer on a simulator of its own whose clock is the manager's, ready and idle. `files` lie on

@@ -43,7 +43,7 @@ async function printing(printerId: string, sim: MoonrakerSim): Promise<string> {
     power: 'wait',
   });
   await until('a bed target', () => (view(printerId).snapshot.heaters[0]?.target ?? 0) > 0);
-  sim.tick(1000);
+  sim.heatUp();
   await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   await until('the start to let go', () => !farm.t.printStarts.holds(printerId));
   return runId;

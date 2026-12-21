@@ -31,7 +31,37 @@ const view = (id: string) => {
   return found;
 };
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+let readings = 0;
+
+/**
+ * Resolves once the farm has heard everything the cat's printer said so far and its runs followed
+ * it: for a test that nothing happened. The printer reports a nozzle temperature no one else sets,
+ * which reaches the farm after all that came before, and the reconciliation waits its turn behind
+ * the work on the printer's runs.
+ */
+async function caughtUp(cat: Cat): Promise<void> {
+  readings += 1;
+  const temperature = 30 + readings / 10;
+  const heard = farm.published(cat.id, (seen) =>
+    seen.snapshot.heaters.some((heater) => heater.temperature === temperature),
+  );
+  cat.sim.setStatus({ extruder: { temperature } });
+  await heard;
+  await farm.t.reconciler.reconcile(cat.id);
+}
+
+/** Drops the cat's connection; resolves once it is back and the farm did what a return asks for. */
+async function reconnected(cat: Cat): Promise<void> {
+  let gone = false;
+  const back = farm.published(cat.id, ({ snapshot }) => {
+    gone ||= snapshot.connection !== 'online';
+    return gone && snapshot.connection === 'online' && snapshot.klippy === 'ready';
+  });
+  cat.sim.dropConnections();
+  await back;
+  // Waits behind the sync that the return queued.
+  await farm.t.serviceFiles.sync(cat.id);
+}
 
 /** Switches a service file on or off for one printer, as the settings page does. */
 async function switchFile(cat: Cat, key: string, value: string | null): Promise<void> {
@@ -55,7 +85,7 @@ async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'):
   expect(started.statusCode, started.body).toBe(202);
   const runId: string = started.json().runId;
   await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
-  cat.sim.tick(1000);
+  cat.sim.heatUp();
   await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   cat.sim.finishPrint(result);
   await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
@@ -146,7 +176,9 @@ afterEach(async () => {
     }
   }
   await send('PUT', '/api/settings/farm', { language: 'en' });
+  // What a test put there for a person; the farm's own files go by themselves with the switches.
   for (const cat of [mittens, whiskers]) cat.sim.files.delete('Notes.gcode');
+  whiskers.sim.files.delete('Cleared.gcode');
   const names = new Set(
     SERVICE_ACTIONS.flatMap((action) => [
       serviceFileName(action, 'en'),
@@ -331,10 +363,7 @@ describe('putting the service files on a printer', () => {
     await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);
     const uploads = mittens.sim.files.uploads.length;
     await farm.t.serviceFiles.sync(mittens.id);
-    mittens.sim.dropConnections();
-    await until('the printer to go', () => view(mittens.id).snapshot.connection !== 'online');
-    await until('the printer back', () => view(mittens.id).snapshot.klippy === 'ready');
-    await pause(150);
+    await reconnected(mittens);
     expect(mittens.sim.files.uploads.length).toBe(uploads);
   });
 
@@ -359,7 +388,8 @@ describe('putting the service files on a printer', () => {
     await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);
     await tap(mittens, 'Cleared.gcode');
     await switchFile(mittens, 'serviceFileCleared', 'off');
-    await pause(100);
+    // Waits behind the sync of the switch, which found the file held and set a timer to try again.
+    await farm.t.serviceFiles.sync(mittens.id);
     expect(mittens.sim.files.get('Cleared.gcode')).not.toBeNull();
     endService(mittens);
     farm.t.lightSchedule.advance(6000);
@@ -385,7 +415,8 @@ describe('putting the service files on a printer', () => {
       at: farm.t.clock.now(),
     });
     await switchFile(mittens, 'serviceThumbnails', '48x48/PNG');
-    await pause(150);
+    // Waits behind the sync of the setting, which found the file held and set a timer to try again.
+    await farm.t.serviceFiles.sync(mittens.id);
     expect(text(mittens.sim.files.get('Cleared.gcode'))).not.toContain('begin 48x48 ');
     await farm.t.runs.setState(holding.id, 'ended', farm.t.clock.now(), { outcome: 'error' });
     farm.t.lightSchedule.advance(6000);
@@ -441,7 +472,7 @@ describe('printing a service file', () => {
 
     // ... and not after it ends.
     endService(mittens);
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('idle');
     expect(view(mittens.id).needsCheck).toBeNull();
     expect(await farm.t.runs.open(mittens.id)).toBeNull();
@@ -456,7 +487,7 @@ describe('printing a service file', () => {
     await tap(mittens, 'Cleared.gcode');
     await until('the plate to clear', () => view(mittens.id).state === 'idle');
     mittens.sim.finishPrint('cancelled');
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).needsCheck).toBeNull();
     expect(view(mittens.id).state).toBe('idle');
   });
@@ -522,7 +553,7 @@ describe('printing a service file', () => {
       // The service job ends after its second, as it does on a printer; the repeat heats, then prints.
       endService(mittens);
       await until('a bed target', () => (view(mittens.id).snapshot.heaters[0]?.target ?? 0) > 0);
-      mittens.sim.tick(1000);
+      mittens.sim.heatUp();
       await until('the repeat printing', async () => {
         return (await farm.t.runs.get(repeatId))?.state === 'printing';
       });
@@ -547,7 +578,7 @@ describe('printing a service file', () => {
       await farm.t.clearing.clear([{ printerId: mittens.id, runId }], null);
       await tap(mittens, 'Cleared, repeat.gcode');
       await until('the run to settle', () => settled(runId));
-      await pause(200);
+      await caughtUp(mittens);
       expect(await landed(runId)).toBe(4);
       expect(await farm.t.runs.open(mittens.id)).toBeNull();
       expect((await farm.t.runs.list({ printerId: mittens.id, limit: 50 })).length).toBe(
@@ -571,7 +602,7 @@ describe('printing a service file', () => {
       await until('a full spool', () => view(mittens.id).spool?.remainingG === 1000);
       expect(hookCalls).toEqual([{ printerId: mittens.id, action: 'spool_replaced', by: null }]);
       endService(mittens);
-      await pause(100);
+      await caughtUp(mittens);
       expect(view(mittens.id).state).toBe('idle');
       expect(view(mittens.id).needsCheck).toBeNull();
     } finally {
@@ -585,11 +616,11 @@ describe('printing a service file', () => {
     expect(view(mittens.id).state).toBe('idle');
     const runsBefore = (await farm.t.runs.list({ printerId: mittens.id, limit: 50 })).length;
     await tap(mittens, 'Cleared.gcode');
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('idle');
     expect(await farm.t.runs.open(mittens.id)).toBeNull();
     endService(mittens);
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('idle');
     expect(view(mittens.id).needsCheck).toBeNull();
     // It is no print, so it is no run, not even an external one.
@@ -605,10 +636,8 @@ describe('printing a service file', () => {
     await until('Cleared.gcode to go', () => mittens.sim.files.get('Cleared.gcode') === null);
     // The printer reports the job of the file until the next job starts, also to a manager that
     // asks again after a drop of the connection.
-    mittens.sim.dropConnections();
-    await until('the printer to go', () => view(mittens.id).snapshot.connection !== 'online');
-    await until('the printer back', () => view(mittens.id).snapshot.klippy === 'ready');
-    await pause(150);
+    await reconnected(mittens);
+    await caughtUp(mittens);
     expect(mittens.sim.files.get('Cleared.gcode')).toBeNull();
     expect(view(mittens.id).state).toBe('idle');
     expect(view(mittens.id).needsCheck).toBeNull();
@@ -662,7 +691,7 @@ describe('printing a service file', () => {
     await tile;
     await until('the file to be noticed', () => hookCalls.length > before);
     await until('the run to settle', () => settled(runId));
-    await pause(200);
+    await caughtUp(mittens);
     expect(await landed(runId)).toBe(4);
     expect(view(mittens.id).state).toBe('idle');
     endService(mittens);
@@ -679,11 +708,12 @@ describe('printing a service file', () => {
       const open = await farm.t.runs.open(whiskers.id);
       return open?.path === 'Cleared.gcode';
     });
+    // Someone took the plate off to start it, so the plate settles as good, with no service action.
+    await until('the run to settle', () => settled(runId));
+    expect(await landed(runId)).toBe(4);
     expect(hookCalls).toEqual([]);
-    expect(await settled(runId)).toBe(false);
     whiskers.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.open(whiskers.id)) === null);
-    whiskers.sim.files.delete('Cleared.gcode');
   });
 });
 
@@ -698,7 +728,7 @@ describe('Repair', () => {
     // The job of the file is no print, before or after it ends, and no run.
     expect(view(mittens.id).state).toBe('idle');
     endService(mittens);
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).mode).toBe('out_of_service');
     expect(view(mittens.id).state).toBe('idle');
     expect(view(mittens.id).needsCheck).toBeNull();
@@ -711,12 +741,12 @@ describe('Repair', () => {
     const runId = await printed(mittens);
     await tap(mittens, 'Repair.gcode');
     await until('out of service', () => view(mittens.id).mode === 'out_of_service');
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('awaiting_clear');
     expect(await settled(runId)).toBe(false);
     expect(await landed(runId)).toBe(0);
     endService(mittens);
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('awaiting_clear');
   });
 
@@ -747,7 +777,7 @@ describe('Repair, all rejected', () => {
     expect(await landed(runId)).toBe(0);
     expect(view(mittens.id).repair).toMatchObject({ via: 'printer', reasons: [], note: null });
     endService(mittens);
-    await pause(150);
+    await caughtUp(mittens);
     expect(view(mittens.id).state).toBe('idle');
     await farm.t.farm.setMode(mittens.id, 'auto');
     await farm.t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
@@ -806,7 +836,7 @@ describe('macros', () => {
   it('a console line of something else does nothing', async () => {
     const runId = await printed(whiskers);
     whiskers.sim.emitConsole('// purr');
-    await pause(150);
+    await caughtUp(whiskers);
     expect(view(whiskers.id).state).toBe('awaiting_clear');
     expect(await settled(runId)).toBe(false);
     expect(hookCalls).toEqual([]);
@@ -815,7 +845,7 @@ describe('macros', () => {
   it('a macro with nothing waiting does nothing', async () => {
     whiskers.sim.emitConsole('// action:plastic_barrel_cleared');
     await until('the line to be heard', () => hookCalls.length === 1);
-    await pause(100);
+    await caughtUp(whiskers);
     expect(view(whiskers.id).state).toBe('idle');
   });
 
@@ -825,7 +855,7 @@ describe('macros', () => {
     await until('out of service', () => view(whiskers.id).mode === 'out_of_service');
     expect(hookCalls).toEqual([{ printerId: whiskers.id, action: 'repair', by: null }]);
     // The plate waits as it did.
-    await pause(100);
+    await caughtUp(whiskers);
     expect(view(whiskers.id).state).toBe('awaiting_clear');
     expect(await settled(runId)).toBe(false);
   });

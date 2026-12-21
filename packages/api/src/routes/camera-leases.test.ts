@@ -2,6 +2,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { newToken } from '../auth/tokens.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -10,15 +11,6 @@ let viewer: string;
 let operator: string;
 let looker: string;
 let printerId: string;
-
-/** Waits, in real time, for something the simulated printer reaches over its socket. */
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /** Moves the light timers and the clock, then lets the commands reach the simulator. */
 async function advance(ms: number): Promise<void> {
