@@ -298,7 +298,12 @@ What the plugin gets for the project "Котяча вудка":
 - **Print** (`PrintJob.cpp`): `project_name` is empty, and the file is named after the temporary file
   `.<process id>.<counter>.3mf`, for example `12345.4.gcode`.
 
-Neither name identifies a project. For such a send the plugin ignores the link and the remembered **Print
+Neither name identifies a project. The plugin then asks OrcaSlicer where the project is saved
+(`orca.host.plater().project_path()`, on the UI thread), which keeps the name whole, and names the job as
+OrcaSlicer would: the file's name, then `_<plate name>` for a named plate or `_plate_<n>` when the project
+has several. The same project sent from a computer that does not lose the name so finds the same link.
+
+A project never saved has no path and stays without a name. For such a send the plugin ignores the link and the remembered **Print
 once** in the lookup's answer, hides **Remember for this slicer plate**, and opens the session without
 `slicerPlate` and `remember`. The proposal by objects, `target` and `autoVersion` work as for any send. A
 waiting file then names no slicer plate in **Link the file**, so no link can be made there either.
@@ -447,8 +452,8 @@ Decided in this design without the owner:
   set aside for a send whose objects the farm knows as parts the linked plate has none of, since many
   projects arrive under one name such as `print`; the link itself stays. A new plate is not made at once
   when an object was confirmed as another part than the one it is named like.
-- **No link without a name, 2026-12-22.** A send whose job has no name finds and makes no link (see "A send
-  without a name"), and the farm takes `target`, `autoVersion` and `servicePlate` without `slicerPlate`. A
+- **No link without a name, 2026-12-22.** A job without a name takes the one of the project's file. Without
+  that either, the send finds and makes no link (see "A send without a name"), and the farm takes `target`, `autoVersion` and `servicePlate` without `slicerPlate`. A
   service plate's box is not filled in when such a file waits, since that wish is kept with the slicer
   plate. The plugin is version 1.4.2.
 

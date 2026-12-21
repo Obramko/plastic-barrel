@@ -127,12 +127,12 @@ another place in the project. A renamed project or plate has no link yet, and th
 link lives in the manager, so everyone who slices the same project file for the same printer profile
 shares it.
 
-On Linux, OrcaSlicer's AppImage loses a project name with letters outside the English alphabet, such as
-"Котяча вудка", and sends the plate without a name. The file then arrives as `print.gcode`, or under a
-number such as `12345.4.gcode` when you press **Print** in OrcaSlicer. The manager cannot tell such projects
-apart, so the window shows no linked plate and hides **Remember for this slicer plate**. It still proposes a
-plate by the objects. To have the plate remembered, save the project under a name in English letters, such
-as "Cat wand".
+Save a new project before you send it from OrcaSlicer's AppImage on Linux. A project you never saved goes by
+the name of its first object, and the AppImage loses that name when it has letters outside the English
+alphabet, such as "Котяча вудка". The file then arrives as `print.gcode`, or under a number such as
+`12345.4.gcode` when you press **Print** in OrcaSlicer. The manager cannot tell such projects apart, so the
+window shows no linked plate and hides **Remember for this slicer plate**. It still proposes a plate by the
+objects. A saved project keeps its name in any alphabet.
 
 **Service plate, no parts** makes the new plate a service plate: a plate whose print yields no parts, such
 as a nozzle wipe or a bed levelling pattern. The manager makes it at once when the file was sliced for

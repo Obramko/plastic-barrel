@@ -251,6 +251,45 @@ class WindowTest(unittest.TestCase):
                 self.assertNotIn("slicerPlate", body)
                 self.assertNotIn("remember", body)
 
+    def test_a_name_orcaslicer_lost_comes_from_the_projects_file(self):
+        """A saved project keeps its links: its file's name, with the plate as OrcaSlicer adds it."""
+        orca.host.the_plater.path = "/home/whiskers/Кіт/Котяча вудка.3mf"
+        two = {1: HANDLE_GCODE, 2: HANDLE_GCODE}
+        cases = [
+            ({1: HANDLE_GCODE}, {}, "Котяча вудка", "#1"),
+            (two, {}, "Котяча вудка_plate_1", "#1"),
+            (two, {1: "Руків’я"}, "Котяча вудка_Руків’я", "Руків’я"),
+        ]
+        orca.host.ui.answer = {"choice": "plate", "plateId": WANDS, "autoVersion": True, "remember": True}
+        for plates, names, project, key in cases:
+            for job in (".gcode.3mf", ""):
+                with self.subTest(project=project, job=job):
+                    self.farm.sessions.clear()
+                    self.farm.lookups.clear()
+                    orca.host.ui.windows.clear()
+                    gcode_3mf(self.source, plates, names=names, objects={1: HANDLES})
+                    self.assertEqual(self.send(job=job), 0)
+                    self.assertEqual(self.farm.lookups[0]["projectName"], project)
+                    self.assertEqual(self.farm.lookups[0]["fileName"], f"{project}.gcode")
+                    self.assertTrue(window_data(orca.host.ui.windows[0]["html"])["canRemember"])
+                    body = self.opened()
+                    self.assertEqual(body["name"], f"{project}.gcode")
+                    self.assertEqual(body["slicerPlate"], {"projectName": project, "plateKey": key})
+                    self.assertTrue(body["remember"])
+
+    def test_a_name_orcaslicer_gave_wins_over_the_projects_file(self):
+        orca.host.the_plater.path = "/home/whiskers/Laser mouse.3mf"
+        orca.host.ui.answer = {"choice": "farm"}
+        self.assertEqual(self.send(), 0)
+        self.assertEqual(self.opened()["slicerPlate"]["projectName"], "Cat wand")
+
+    def test_a_project_path_orcaslicer_cannot_tell_leaves_the_send_nameless(self):
+        orca.host.the_plater.path = None
+        orca.host.ui.answer = {"choice": "farm"}
+        self.assertEqual(self.send(job=".gcode.3mf"), 0)
+        self.assertEqual(self.opened()["name"], "print.gcode")
+        self.assertNotIn("slicerPlate", self.opened())
+
     def test_a_send_without_a_name_leaves_the_slicer_plate_out_for_the_farm_too(self):
         orca.host.ui.answer = {"choice": "farm", "autoVersion": True, "remember": True}
         self.assertEqual(self.send(job=".gcode.3mf"), 0)
