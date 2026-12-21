@@ -149,6 +149,7 @@ import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
+import { Readers } from './read-as.ts';
 import {
   holdAudience,
   notificationAudiences,
@@ -858,7 +859,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     docsScripts: deps.docsDist == null ? [] : docsInlineScriptHashes(deps.docsDist),
   });
   refuseReadsWithoutJson(app);
+  const readers = new Readers();
   registerAuth(app, deps.accounts, deps.clock, {
+    readerOf: (request) => readers.of(request),
     cookieSecure: deps.cookieSecure,
     kiosks: {
       findScreen: (hash) => deps.kiosks.findScreen(hash),
@@ -868,6 +871,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
   readRoutes(app);
+  app.decorate('readAs', readers.through(app));
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {

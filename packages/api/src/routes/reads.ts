@@ -4,7 +4,7 @@ import Type from 'typebox';
 import { fail } from '../errors.ts';
 
 /** Marks a request the server makes to itself as one read of `POST /api/reads`. */
-const READ_HEADER = 'x-pb-read-in-batch';
+export const READ_HEADER = 'x-pb-read-in-batch';
 
 /** What a read takes from the request it is part of: who asks, and in which language. */
 const PASSED_ON = ['authorization', 'cookie', 'accept-language'] as const;
