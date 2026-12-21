@@ -5,24 +5,31 @@ description: How to give the farm a model at an AI provider, what it sends there
 
 # Connect an AI
 
-The manager can ask a language model at an AI provider for help. It asks in two places:
+The manager can ask a language model at an AI provider for help. It asks in four places:
 
 - **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
   Olive" or the same name in another language, which a colour word or a hex value cannot, and names
   effects such as matte.
 - **Part suggestions** in **Link the file**: the model guesses which part an object is when the farm
   has not seen its name before.
+- **Farm questions**: people ask the Telegram bot or **Help** in plain words, such as "what is free for
+  PETG next?", and get a short answer from what the manager knows right now.
+- **Documentation questions**: the same people ask how to do something and get an answer from these pages,
+  with a link to the page.
 
 At the end of this page the farm has a connection to a model, and the uses you picked it for ask it.
 
 A farm can skip this page. Without an AI the manager suggests colours and effects from the words in a
-filament's name, and colours also from its hex value. It proposes the parts people linked before, and
-sends nothing to an AI provider.
+filament's name, and colours also from its hex value. It proposes the parts people linked before, **Help**
+opens these pages, and nothing is sent to an AI provider.
 
 ## What is sent, and when
 
-Nothing is sent until you pick a connection for a use. For colour suggestions, the farm sends the model
-the following each time someone presses **Suggest colours and effects**:
+Nothing is sent until you pick a connection for a use. Each use has its own connection, so questions about
+the farm can go to a model in your own network while the rest goes to a provider.
+
+For **colour suggestions**, the farm sends the model the following each time someone presses **Suggest
+colours and effects**:
 
 - the farm's colour names, their other names and hex values;
 - the farm's effects and their other names;
@@ -30,7 +37,7 @@ the following each time someone presses **Suggest colours and effects**:
 
 Filament comments, spools, orders and people are not sent.
 
-For part suggestions, it sends the following each time someone presses **Ask AI** while linking a file:
+For **part suggestions**, it sends the following each time someone presses **Ask AI** while linking a file:
 
 - the names of the file's objects the farm does not know, and how many there are of each;
 - the names of the farm's parts.
@@ -44,6 +51,21 @@ You decide about three more things, each with its own tick box:
 
 The file itself, its picture, orders, printers and people are not sent. Names go as they are, so a file
 named after a customer carries that name; untick **The name of the file** if yours do.
+
+For **farm questions**, each time someone asks the bot or Help a question:
+
+- the question and up to three earlier ones with their answers;
+- what the question needs of: printers and what they print, queues, orders, spools, the catalog and the
+  prints of the last 7 days, with their names and file names;
+- for questions about people: logins, when they are at the farm, who started and cleared prints.
+
+The farm picks only the parts a question is about, and only what the person who asks may see in the app.
+Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names
+of orders are sent as you wrote them.
+
+For **documentation questions**, each time someone asks how to use the manager: the question and pages of
+the documentation. While farm questions are off, up to three earlier questions with their answers go too.
+Nothing else about the farm is sent.
 
 The free models of some providers (Kilo,
 OpenRouter, Google Gemini) may use requests for training; the manager says so before you turn one on.
@@ -81,9 +103,10 @@ You need the `settings.manage` permission; admins have it.
 
 ## 2. Pick what it is used for
 
-Under **What they are used for**, choose the connection in **Colour suggestions**, in **Part
-suggestions** or in both. The farm shows what it will send and to whom, with the training warning when it
-applies. For part suggestions, untick what you do not want to send. Press **Turn on**.
+Under **What they are used for**, choose the connection for each use you want: **Colour suggestions**,
+**Part suggestions**, **Farm questions** or **Documentation questions**. The farm shows what it will send
+and to whom, with the training warning when it applies. For part suggestions, untick what you do not want to
+send. Press **Turn on**.
 
 ![The AI section: a connection that works and is used for colour and part suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
 
@@ -92,7 +115,24 @@ applies. For part suggestions, untick what you do not want to send. Press **Turn
 ![What the farm asks before it uses a connection for part suggestions, with a tick box for each thing you may leave out](../../screenshots/en/ai-turn-on-parts.png)
 
 **What is sent** under **Part suggestions** opens the same tick boxes later. To stop, choose **Not used**:
-colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**.
+colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**. With
+farm questions off, a question about the farm is told so. With documentation questions off, a question about
+how to do something gets a link to these pages. With both off, **Help** opens the documentation and the bot
+answers free text with its list of commands.
+
+## 3. Set the question limits
+
+A question costs up to two requests to the model, and most providers charge for them. **Question limits**,
+under the uses, keeps that in check:
+
+- **Questions a person may ask in an hour**: 20 at first, in the bot and in Help together;
+- **Questions the whole farm may ask in 24 hours**: 200 at first.
+
+Change them and press **Save the limits**. At a limit people read when they can ask again. A question the
+model refused as off topic counts too. The counts start over when the server restarts.
+
+The `questions.ask` permission says who may ask. The built-in roles have it, apart from the kiosk's; to take
+it from a role, open **Access**. How to ask is in [Ask the farm](../daily-work/chat-bot.md#ask-the-farm).
 
 ## When a key expires
 

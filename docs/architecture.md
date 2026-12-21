@@ -192,6 +192,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | settings | `settings.ts` | `settings.ts`, `routes/settings.ts` | `features/settings` |
 | accounts, roles, sign-in | `builtin-roles.ts` | `auth/`, `permissions.ts` | `features/access`, `features/account` |
 | kiosks | | `routes/kiosks.ts`, `kiosk-*.ts` | `features/kiosk` |
+| questions in plain words | `questions/` (prompts, facts as text, the search in `docs/user`, the check of an answer) | `questions/desk.ts`, `questions/facts.ts`, `routes/questions.ts` | `features/help` |
 | backups | `config-backups.ts` | `backup/`, `routes/backup.ts` | `features/settings` |
 
 The database schema with every table and column is in `docs/schema.md`, generated from the migrations.

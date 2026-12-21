@@ -116,6 +116,9 @@ const offlineWled: LightDriver = {
  * Every service file switched off, for a farm's settings in a test that counts the files on a
  * printer: in a real farm each one is on until switched off (M2c spec 5.1).
  */
+/** Reads the user documentation as the server does, for a test server that answers from it. */
+export { loadPages } from './questions/pages.ts';
+
 export const SERVICE_FILES_OFF = {
   serviceFileCleared: 'off',
   serviceFileAllRejected: 'off',
