@@ -19,6 +19,7 @@ import { BedPicture } from '../bed/BedPicture.tsx';
 import { type OneOffChoice, PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
+import { PartSelect } from '../production/PartSelect.tsx';
 import {
   FILAMENT_PROFILES_KEY,
   PARTS_KEY,
@@ -947,17 +948,14 @@ function LinkForm({
                       const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
                         key === group.key || other.value !== NEW || other.newName.trim() === ''
                           ? []
-                          : [{ id: `${AS}${key}`, label: other.newName.trim() }],
+                          : [
+                              {
+                                id: `${AS}${key}`,
+                                label: other.newName.trim(),
+                                section: t`New parts of this file`,
+                              },
+                            ],
                       );
-                      const options = [
-                        ...fresh,
-                        ...candidates.parts.map((p) => ({
-                          id: p.id,
-                          label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
-                        })),
-                        { id: NEW, label: t`New part…` },
-                        { id: NONE, label: t`Not a part` },
-                      ];
                       return (
                         <div
                           key={group.key}
@@ -990,12 +988,21 @@ function LinkForm({
                             aria-hidden="true"
                             className="mt-3.5 hidden text-muted desk:block"
                           />
-                          <div className="flex flex-col gap-2">
-                            <Select
+                          <div className="flex min-w-0 flex-col gap-2">
+                            <PartSelect
                               layout="stacked"
                               label={t`Part for ${group.label}`}
                               labelHidden
-                              options={options}
+                              first={[
+                                { id: NEW, label: t`New part…` },
+                                { id: NONE, label: t`Not a part` },
+                                ...fresh,
+                              ]}
+                              parts={candidates.parts.map(({ id, name }) => ({
+                                id,
+                                name: groups.length === 0 ? name : `${name} ×${count}`,
+                              }))}
+                              products={allProducts}
                               value={choice.value}
                               onChange={(value) => setGroup(group.key, { value })}
                               {...(hint === undefined ? {} : { description: hint })}

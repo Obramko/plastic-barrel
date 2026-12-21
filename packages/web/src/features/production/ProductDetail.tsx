@@ -15,6 +15,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { BomEditor } from './BomEditor.tsx';
 import { BackLink, Chip, LoadState } from './bits.tsx';
 import { CreatePartDialog } from './CreatePartDialog.tsx';
+import { PartSelect } from './PartSelect.tsx';
 import {
   type BomLine,
   customersQuery,
@@ -50,10 +51,10 @@ export function ProductDetail({ productId }: { productId: string }) {
       </>
     );
   }
-  return <ProductForm product={product} />;
+  return <ProductForm product={product} products={products.data ?? []} />;
 }
 
-function ProductForm({ product }: { product: Product }) {
+function ProductForm({ product, products }: { product: Product; products: Product[] }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -186,11 +187,12 @@ function ProductForm({ product }: { product: Product }) {
             </p>
           )}
           {manage && product.lines.length === 0 && lines.length === 0 ? (
-            <FirstParts parts={parts.data ?? []} onAdd={addLine} />
+            <FirstParts parts={parts.data ?? []} products={products} onAdd={addLine} />
           ) : (
             <BomEditor
               lines={lines}
               parts={parts.data ?? []}
+              products={products}
               onChange={(next) => {
                 setLines(next);
                 setState('idle');
@@ -229,9 +231,11 @@ function ProductForm({ product }: { product: Product }) {
  */
 function FirstParts({
   parts,
+  products,
   onAdd,
 }: {
   parts: Part[];
+  products: Product[];
   onAdd: (line: BomLine) => Promise<string | null>;
 }) {
   const { t } = useLingui();
@@ -259,6 +263,7 @@ function FirstParts({
       </div>
       <PickPartDialog
         parts={free}
+        products={products}
         isOpen={open === 'pick'}
         onClose={() => setOpen(null)}
         onAdd={onAdd}
@@ -277,11 +282,13 @@ function FirstParts({
 /** Picks a part the farm has and how many of it go in one kit. */
 function PickPartDialog({
   parts,
+  products,
   isOpen,
   onClose,
   onAdd,
 }: {
   parts: Part[];
+  products: Product[];
   isOpen: boolean;
   onClose: () => void;
   onAdd: (line: BomLine) => Promise<string | null>;
@@ -316,10 +323,11 @@ function PickPartDialog({
       }}
     >
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <Select
+        <PartSelect
           label={t`Part`}
           layout="stacked"
-          options={parts.map((part) => ({ id: part.id, label: part.name }))}
+          parts={parts}
+          products={products}
           value={partId}
           onChange={setPartId}
         />

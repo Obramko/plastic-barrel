@@ -158,6 +158,10 @@ interface Served {
   result?: unknown;
   imports?: unknown[];
   autoDistribute?: boolean;
+  /** The products of the catalog. */
+  products?: unknown[];
+  /** The parts the form offers. */
+  parts?: Array<{ id: string; name: string }>;
 }
 
 function serve({
@@ -166,6 +170,8 @@ function serve({
   result,
   imports = [],
   autoDistribute = false,
+  products = [],
+  parts = candidates.parts,
 }: Served = {}) {
   const details = new Map<string, ReturnType<typeof upload>>(waiting.map((u) => [u.id, u]));
   let parted = { size: 0, offset: 0, state: 'receiving' };
@@ -192,17 +198,10 @@ function serve({
     }
     if (path === '/api/imports') return { status: 200, body: imports };
     if (path === '/api/imports/job-1/cancel') return { status: 200, body: { id: 'job-1' } };
-    if (
-      [
-        '/api/notifications',
-        '/api/printers',
-        '/api/places',
-        '/api/orders',
-        '/api/products',
-      ].includes(path)
-    ) {
+    if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
       return { status: 200, body: [] };
     }
+    if (path === '/api/products') return { status: 200, body: products };
     if (path === '/api/parts') {
       return {
         status: 200,
@@ -246,7 +245,10 @@ function serve({
       const found = details.get(one[1] ?? '');
       return found === undefined
         ? { status: 404 }
-        : { status: 200, body: { slicerLink: null, ...found, candidates } };
+        : {
+            status: 200,
+            body: { slicerLink: null, ...found, candidates: { ...candidates, parts } },
+          };
     }
     if (one?.[2] === '/confirm') {
       details.delete(one[1] ?? '');
@@ -400,6 +402,56 @@ describe('files that need attention and linking a file', () => {
     expect(confirm?.body).toMatchObject({
       plate: { name: 'Handle x3', requiredTags: [] },
       objects: ['handle', '2', '3'].map((object) => ({ object, newPart: { name: 'Handle' } })),
+    });
+  });
+
+  it('lists the parts of a row by product, with the choices that are no part of the farm on top', async () => {
+    const user = userEvent.setup();
+    const product = (name: string, ...partIds: string[]) => ({
+      id: name,
+      name,
+      customerId: null,
+      imageId: null,
+      archived: false,
+      lines: partIds.map((partId) => ({ partId, quantity: 1, margin: null })),
+    });
+    const names = ['cap_1', 'cap_2', 'tail_1'];
+    const fetch = serve({
+      waiting: [freshUpload(names, (name) => (name === 'tail_1' ? 'Tail' : 'Cap'))],
+      parts: [
+        { id: 'mouse-lid', name: 'Lid' },
+        { id: 'wand-lid', name: 'Lid' },
+        { id: 'pom-pom', name: 'Pom-pom' },
+      ],
+      products: [product('Cat wand', 'wand-lid'), product('Laser mouse', 'mouse-lid')],
+    });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    const field = await within(dialog).findByRole('button', { name: /Part for cap/ });
+    await user.click(field);
+    const list = await screen.findByRole('listbox');
+    expect(
+      within(list)
+        .getAllByRole('group')
+        .map((group) => group.textContent),
+    ).toEqual([
+      'New part…Not a part',
+      'New parts of this fileTail',
+      'Cat wandLid ×2',
+      'Laser mouseLid ×2',
+      'No productPom-pom ×2',
+    ]);
+    await user.click(within(list).getAllByRole('option', { name: 'Lid ×2' })[1] as Element);
+    expect(field).toHaveTextContent('Lid ×2 · Laser mouse');
+    await user.click(within(dialog).getByRole('button', { name: 'Create the plate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({
+      objects: [
+        { object: 'cap_1', partId: 'mouse-lid' },
+        { object: 'cap_2', partId: 'mouse-lid' },
+        { object: 'tail_1', newPart: { name: 'Tail' } },
+      ],
     });
   });
 

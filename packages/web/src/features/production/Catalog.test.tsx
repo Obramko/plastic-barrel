@@ -542,7 +542,12 @@ describe('catalog screens', () => {
     await user.click(screen.getByRole('button', { name: 'Add a part' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: /Part/ }));
-    await user.click(await screen.findByRole('option', { name: 'Wand handle' }));
+    const list = await screen.findByRole('listbox');
+    await user.click(
+      within(within(list).getByRole('group', { name: 'Cat wand' })).getByRole('option', {
+        name: 'Wand handle',
+      }),
+    );
     const count = within(dialog).getByRole('textbox', { name: 'Per kit' });
     await user.clear(count);
     await user.type(count, '2');
@@ -553,6 +558,19 @@ describe('catalog screens', () => {
       }),
     );
     expect((await screen.findAllByRole('cell', { name: /Wand handle/ }))[0]).toBeVisible();
+  });
+
+  it('the parts a product may still take are listed under the products they are in', async () => {
+    const user = userEvent.setup();
+    renderAt(`/products/${WAND}`, serve());
+    await user.click(await screen.findByRole('button', { name: 'Remove line: Wand handle' }));
+    await user.click(screen.getByRole('button', { name: /Add a part/ }));
+    const group = within(await screen.findByRole('listbox')).getByRole('group', {
+      name: 'Cat wand',
+    });
+    await user.click(within(group).getByRole('option', { name: 'Wand handle' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('button', { name: 'Remove line: Wand handle' })).toBeVisible();
   });
 
   it('removing every line without saving keeps the editor, not the first steps', async () => {
