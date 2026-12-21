@@ -192,6 +192,34 @@ describe('filament profiles', () => {
     expect(onLuna.json().map((profile: { id: string }) => profile.id)).toEqual([basic]);
   });
 
+  it('proposes the links of the closest profile, without filaments Spoolman lacks', async () => {
+    const ids: string[] = [];
+    for (const name of ['Purr PETG 18 September', 'Purr PETG 15 December']) {
+      const created = await send('POST', '/api/filament-profiles', admin, {
+        name,
+        printerProfileId: luna,
+        material: 'PETG',
+      });
+      ids.push(created.json().id);
+    }
+    const [september, december] = ids;
+    const suggested = async () =>
+      (await send('GET', '/api/filament-profiles/link-suggestions', operator)).json();
+    const link = (filamentIds: string[]) =>
+      send('POST', `/api/filament-profiles/${september}/filaments`, operator, { filamentIds });
+    await link(['99']);
+    expect(await suggested()).toEqual([]);
+    await link(['3']);
+    expect(await suggested()).toEqual([
+      {
+        filamentProfileId: december,
+        from: { id: september, name: 'Purr PETG 18 September' },
+        filamentIds: ['3'],
+      },
+    ]);
+    for (const id of ids) await send('DELETE', `/api/filament-profiles/${id}`, admin);
+  });
+
   it('links several filaments at once and says whether one is compatible', async () => {
     const compatibility = async (filamentId: string) =>
       (

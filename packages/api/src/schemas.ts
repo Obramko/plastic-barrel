@@ -1763,3 +1763,17 @@ export const ConditionsJson = Type.Unsafe<ConditionGroupJson>({
   additionalProperties: true,
   description: CONDITIONS_SHAPE,
 });
+
+/** The links the farm proposes for a filament profile without any, and the profile they come from. */
+export const LinkSuggestionSchema = Type.Object({
+  from: Type.Object(
+    { id: Type.String({ format: 'uuid' }), name: Type.String() },
+    {
+      description:
+        'The filament profile they come from: the closest name for the same printer profile and material, the newest of equally close ones.',
+    },
+  ),
+  filamentIds: Type.Array(Type.String(), {
+    description: 'That profile’s Spoolman filaments, without those Spoolman no longer lists.',
+  }),
+});
