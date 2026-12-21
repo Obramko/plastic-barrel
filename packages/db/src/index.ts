@@ -73,6 +73,7 @@ export {
   type SendableTarget,
   type StoredDistribution,
 } from './distributions.ts';
+export { EffectRepository, type NewEffect } from './effects.ts';
 export {
   type ExternalService,
   ExternalServiceError,
