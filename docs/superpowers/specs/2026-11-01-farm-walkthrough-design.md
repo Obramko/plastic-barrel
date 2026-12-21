@@ -162,7 +162,7 @@ Both kinds of kiosk can walk the farm (kiosk spec, sections 2 and 5).
 - Display board. A new kiosk setting "Screen" decides what the board shows: "Overview" (as now) or
   "Walk-through". With "Walk-through" the board runs the slideshow without anyone pressing "Play", over the
   printers it may show, at the interval of the kiosk's own or the farm's value. It has no buttons. The camera
-  light follows the kiosk's `lights.use` and its idle limit of "never".
+  light follows the kiosk's camera lease and its idle limit of "never" (main design 4.16.2).
 - Touch screen. The Printers tab gets a "Walk-through" button. The screen has the same controls as elsewhere,
   with buttons large enough for a finger at the kiosk's size. The bottom bar stays at three tabs.
 - Timers on a touch screen. "Back to the overview" and "Screen saver" count touches. A kiosk setting "Timers
@@ -184,8 +184,8 @@ No new permission.
 - Seeing the walk-through and the buttons needs `printers.view`, the same as the printer page.
 - The neighbour leases and the printer's own lease need `lights.use`. Without it the pictures show and no
   light is switched.
-- A display board holds `printers.view` only (kiosk spec 1), so a board shows the walk-through without lights
-  unless the kiosk's roles give it `lights.use`, which the camera light spec allows it to hold.
+- A kiosk, a display board included, holds no `lights.use` (kiosk spec 1); it takes these leases with
+  `printers.view` instead (main design 4.16.2), so a board's walk-through switches the lights too.
 
 ## 10. Settings
 

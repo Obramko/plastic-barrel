@@ -173,8 +173,10 @@ Permissions.
 | `lights.control` | Change a light's mode, brightness and colour by hand. | operator, admin |
 | `lights.manage` | Create and change lights, their kinds, names, addresses, descriptors on models, profiles and printers, and the settings of section 7 that are not the person's own. **Restricted**, like `users.manage`, because it chooses addresses the server will call. | admin |
 
-The server's own automatic pictures need no person's permission; they follow the printer's settings. A kiosk may
-hold `lights.use` **[default]**.
+The server's own automatic pictures need no person's permission; they follow the printer's settings. A kiosk
+never holds `lights.use`; it takes a lease with `printers.view` instead, for the printers it shows, and never
+changes a light's mode (main design 4.16.2, owner, 21 Dec 2026). This replaces the first default here, a kiosk
+holding `lights.use`, which the kiosk build never allowed.
 
 The write guard. The commands go through the one write guard the bed level and scheduler plans introduce
 (`createWriteGuard`); this feature adds to its allowed list and does not build another. The guard builds each
@@ -231,7 +233,8 @@ By capability, not by consumer.
 - Leases. `POST /api/camera-leases` (`printerId`, `camera`) answers with the lease, its time to live, the
   holder's idle limit, and whether it will switch anything (`active`: false when the holder's auto setting is
   off or a light is in a manual mode); `PUT /api/camera-leases/{id}` renews it and carries `idleS`;
-  `DELETE` gives it back. `lights.use`. A lease belongs to the session or token that took it.
+  `DELETE` gives it back. `lights.use`; a kiosk screen needs `printers.view` in its place. A lease belongs to
+  the session or token that took it.
 - Lights. `GET /api/lights` and a printer's lights with their mode, state and, when one is not ok, the reason
   (`printers.view`; the reason's detail only for `lights.manage`);
   `POST`, `PUT /{id}`, `DELETE` for shared lights and `PUT` for the descriptors on models, profiles and
@@ -253,7 +256,8 @@ By capability, not by consumer.
 4. The server ends a lease itself when the heartbeat's `idleS` passes the idle limit.
 5. A light may carry its own delay, grace, who-controls and level.
 6. A light owned by the manager and left on across a restart is switched off when the printer connects.
-7. A kiosk may hold `lights.use`; the kiosk user's idle limit is "never".
+7. A kiosk's lease has no idle limit ("never"): nobody touches a kiosk while it shows a camera. It takes the
+   lease with `printers.view` (section 8).
 8. A Telegram picture on request holds a lease for the linked user, with that user's settings and
    `lights.use`. The picture at the end of a print uses the printer's settings.
 9. Colour is offered only for Klipper LEDs and WLED over HTTP; Moonraker's WLED call cannot set it.

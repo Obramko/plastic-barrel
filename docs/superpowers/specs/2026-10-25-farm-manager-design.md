@@ -1370,7 +1370,7 @@ monitor or TV with nothing to press. It is a user with a row in `kiosks` and no 
 managed on Farm settings → Kiosks with `kiosks.manage`, and left out of the users on the Access page. A
 new kiosk gets the built-in role `kiosk`. Whatever its roles hold, a kiosk holds at most `printers.view`,
 `printers.operate` and `notifications.view`, and a display board `printers.view` alone. A kiosk never
-holds an `is_admin` role.
+holds an `is_admin` role, and never `lights.use`: it lights a camera through 4.16.2 instead.
 
 {4.16.2} A kiosk screen reaches only the routes a screen at the printers needs; any other answers
 `403 kiosk_forbidden`. At the printer it clears plates, confirms checks, changes the mode, confirms a
@@ -1378,7 +1378,10 @@ start the scheduler waits on, says a spool was replaced, switches heaters off an
 emergency. It does not restart Klipper, change the next plate, start prints or touch files (owner,
 14 Nov 2026). It reads what its pages show, the plate pictures among them, and chooses the spool on a
 printer, during a paused print too, or says it has none or filament the farm does not track (owner,
-21 Dec 2026). Choosing a spool at a pause resumes nothing.
+21 Dec 2026). Choosing a spool at a pause resumes nothing. Both kinds take a camera lease while they show
+a camera, so its light follows auto mode as for a person watching: the lease routes ask a kiosk for
+`printers.view` in place of `lights.use`, only for the printers it shows, and its lease has no idle limit.
+The screen saver gives the lease back. A kiosk does not set a light's mode by hand (owner, 21 Dec 2026).
 
 {4.16.3} A screen signs in without a keyboard. "Kiosk mode" on the sign-in page turns the browser into a
 kiosk screen, which then shows a QR code and a keypad. A phone with `kiosks.manage` scans the code, picks
