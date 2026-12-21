@@ -73,6 +73,8 @@ export interface BedPoint {
   /** The limit that applied to this measurement, which may differ from today's; null if unrecorded. */
   limitMm: number | null;
   over: boolean;
+  /** What went wrong after the measurement itself, such as a mesh that was not put back. */
+  error: string | null;
 }
 
 /** A run that stopped before it had a result. It is listed, never drawn. */
@@ -116,6 +118,7 @@ export function shapeHistory(items: readonly BedMeasurement[]): BedHistory {
         deviationMm: item.deviationMm,
         limitMm: item.limitMm,
         over: item.limitMm !== null && item.deviationMm > item.limitMm,
+        error: item.error,
       });
     }
   }
