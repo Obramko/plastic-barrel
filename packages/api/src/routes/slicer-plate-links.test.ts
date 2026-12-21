@@ -206,6 +206,32 @@ describe('farm/plate-links/lookup', () => {
     expect(many.json().proposed).toBeNull();
   });
 
+  it('sets a link aside for objects known as parts its plate does not print', async () => {
+    const linked = await wandPlate('Aside wand x4');
+    const tail = await t.parts.create('Tail');
+    const version = (await t.plates.get(linked))?.versions.at(-1)?.id ?? '';
+    await t.database.db
+      .transaction()
+      .execute((trx) =>
+        t.plateFiles.setObjects(trx, version, [
+          { name: 'tail_id_0_copy_0', outline: null, partId: tail.id },
+        ]),
+      );
+    await t.slicerLinks.put(keyOf('print'), linked, adminId, t.clock.now());
+    const lookup = async (objects: string[]) =>
+      (
+        await farm('POST', whiskersAddress, 'plate-links/lookup', {
+          projectName: 'print',
+          plateKey: '#1',
+          fileName: 'print.gcode',
+          objects,
+        })
+      ).json();
+    expect((await lookup(['tail.stl', 'tail.stl'])).linked).toMatchObject({ plateId: linked });
+    expect((await lookup(['paw.stl'])).linked).toMatchObject({ plateId: linked });
+    expect((await lookup(['handle.stl'])).linked).toBeNull();
+  });
+
   it('refuses a wrong key before reading a body', async () => {
     const answer = await farm(
       'POST',

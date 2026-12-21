@@ -106,10 +106,14 @@ function resolved(choice: GroupChoice, groups: Draft['groups']): GroupChoice {
   return source === undefined ? choice : { ...choice, value: NEW, newName: source.newName };
 }
 
-/** The plate of the profile that the file names, as the server matched it or by name. */
+/**
+ * The plate the server matched. Without one it is a new plate: the server compared the file with every
+ * plate of its profile. Only another profile, which it did not look at, is searched by name.
+ */
 function plateFor(detail: UploadDetail, profileId: string): string {
   const proposed = detail.candidates.plates.find((plate) => plate.id === detail.proposal.plateId);
   if (proposed !== undefined && proposed.printerProfileId === profileId) return proposed.id;
+  if (profileId === detail.proposal.profileId) return NEW;
   const byName = detail.candidates.plates.filter(
     (plate) =>
       plate.printerProfileId === profileId && same(plate.name, detail.proposal.newPlateName),

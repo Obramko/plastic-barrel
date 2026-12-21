@@ -385,6 +385,22 @@ describe('files that need attention and linking a file', () => {
     } as unknown as ReturnType<typeof upload>;
   }
 
+  it('a file the server found no plate for is a new plate, even when one has its name', async () => {
+    const user = userEvent.setup();
+    const fresh = freshUpload(['bell'], () => 'Bell');
+    const named = {
+      ...fresh,
+      proposal: { ...fresh.proposal, newPlateName: 'Wand handles x4' },
+    } as unknown as ReturnType<typeof upload>;
+    const fetch = serve({ waiting: [named] });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Create the plate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({ plate: { name: 'Bell x1' } });
+  });
+
   it('objects named by a number share the new part above them', async () => {
     const user = userEvent.setup();
     const fetch = serve({ waiting: [freshUpload(['handle', '2', '3'], () => 'Handle')] });

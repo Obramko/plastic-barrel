@@ -84,8 +84,8 @@ agent for other printers does nothing. The dialog and the guide say so in one li
 
 1. The first time Whiskers sends plate 1 of "Cat wand", OrcaSlicer shows the plugin's window **Where does
    plate 1 of “Cat wand” go?**:
-   - "Wand handles x4", proposed the way the farm proposes a plate today (M2b spec 2.3: by the file name
-     or the file its newest version came from) and by the object names;
+   - "Wand handles x4", proposed the way the farm proposes a plate today (M2b spec 2.3: by the parts the
+     objects print and their counts);
    - **Another plate…**, a list of the plates of "Cat Tower 0.4";
    - **New plate** with a name field;
    - **Decide on the farm**: the file waits as today.
@@ -422,6 +422,10 @@ Decided in this design without the owner:
   profile's; the file waits with the name filled in. The proposal by object names takes the one active
   plate whose newest version has the same object base names, none when several do. A version after the
   first says "maps copied" in the plugin's notification, whatever made it. The plugin is version 1.1.0.
+- **Matching by parts, 2026-12-21.** The proposal follows M2b spec 2.3 as revised that day. A link is
+  set aside for a send whose objects the farm knows as parts the linked plate has none of, since many
+  projects arrive under one name such as `print`; the link itself stays. A new plate is not made at once
+  when an object was confirmed as another part than the one it is named like.
 
 ## Out of scope
 

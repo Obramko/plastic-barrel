@@ -1,11 +1,6 @@
 import type { Readable } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import {
-  currentVersion,
-  effectiveSettings,
-  oneOffRemoveAt,
-  oneOffStartBlock,
-} from '@plastic-barrel/core';
+import { effectiveSettings, oneOffRemoveAt, oneOffStartBlock } from '@plastic-barrel/core';
 import {
   type AccountRepository,
   CatalogRuleError,
@@ -37,6 +32,7 @@ import {
   sendFileError,
   sendStored,
 } from '../files.ts';
+import { knownSince, readPlateMatching } from '../plate-matching.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import { UploadSessionError, type UploadSessions } from '../upload-sessions.ts';
 import {
@@ -884,14 +880,15 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
     async (request, reply) => {
       const upload = await deps.uploads.get(request.params.id);
       if (upload === null) return reply.code(404).send(UploadNotFound);
-      const [models, profiles, plates, parts, filamentProfiles, nextNumbers] = await Promise.all([
+      const [models, profiles, matching, filamentProfiles, nextNumbers] = await Promise.all([
         deps.models.listModels(),
         deps.models.listProfiles(),
-        deps.plates.list({ archived: false }),
-        deps.parts.list({ archived: false }),
+        readPlateMatching(deps),
         deps.colours.listProfiles(),
         deps.plates.nextNumbers(),
       ]);
+      const { parts } = matching;
+      const plates = matching.plates.filter((plate) => !plate.archived);
       const modelNames = new Map(models.map((model) => [model.id, model.name]));
       const candidates = {
         profiles: profiles.map((profile) => ({
@@ -901,29 +898,21 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
           nozzleDiameters: profile.nozzleDiameters,
           nozzleType: profile.nozzleType,
         })),
-        plates: await Promise.all(
-          plates.map(async (plate) => {
-            const compared = currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
-            return {
-              id: plate.id,
-              name: plate.name,
-              printerProfileId: plate.printerProfileId,
-              requiredTags: plate.requiredTags,
-              service: plate.service,
-              nextNumber: nextNumbers.get(plate.id) ?? 1,
-              current:
-                compared === undefined
-                  ? null
-                  : {
-                      number: compared.number,
-                      objects: (await deps.plateFiles.objects(compared.id)).map((object) => ({
-                        name: object.name,
-                        partId: object.partId,
-                      })),
-                    },
-            };
-          }),
-        ),
+        plates: plates.map((plate) => {
+          const compared = matching.compared(plate);
+          return {
+            id: plate.id,
+            name: plate.name,
+            printerProfileId: plate.printerProfileId,
+            requiredTags: plate.requiredTags,
+            service: plate.service,
+            nextNumber: nextNumbers.get(plate.id) ?? 1,
+            current:
+              compared === null
+                ? null
+                : { number: compared.number, objects: [...matching.candidate(plate).objects] },
+          };
+        }),
         parts: parts.map((part) => ({ id: part.id, name: part.name })),
         filamentProfiles: filamentProfiles.map((profile) => ({
           id: profile.id,
@@ -940,8 +929,15 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
               projectName: upload.slicerPlate.projectName,
               plateKey: upload.slicerPlate.plateKey,
             });
+      const undecided = upload.state === 'waiting' || upload.state === 'one_off';
+      const proposal = undecided
+        ? {
+            ...upload.proposal,
+            objectMap: knownSince(upload.proposal.objectMap, matching),
+          }
+        : upload.proposal;
       return {
-        ...uploadOut(upload, await usernames(deps.accounts)),
+        ...uploadOut({ ...upload, proposal }, await usernames(deps.accounts)),
         candidates,
         slicerLink:
           link === null ? null : { id: link.id, plateId: link.plateId, plateName: link.plateName },

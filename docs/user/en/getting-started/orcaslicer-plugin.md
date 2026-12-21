@@ -95,8 +95,8 @@ the reasons a printer cannot start in the same language.
 **Send** first asks where the plate goes. Say you slice plate 1 of the project "Cat wand" for the first
 time. OrcaSlicer shows the window **Where does plate 1 of “Cat wand” go?** with these choices:
 
-- the plate the manager proposes, such as "Wand handles x4": one with the file's name, one whose newest
-  version came from a file of that name, or the one plate whose current version has the same objects;
+- the plate the manager proposes, such as "Wand handles x4": the one whose current version prints the same
+  parts in the same counts (see [how the manager finds a plate](slicer-address.md#set-up-the-slicer));
 - **Another plate…**, with a list of the plates of "Cat Tower 0.4";
 - **New plate**, with a name field and the box **Service plate, no parts**;
 - **Decide on the farm**: the file waits under **Files that need attention**, as without the plugin;
@@ -116,7 +116,9 @@ Below them are two boxes, both ticked:
 Press **Send** or Enter to send; **Cancel** or Escape stops the send before anything leaves OrcaSlicer.
 
 The next time you send plate 1 of "Cat wand", the window has the linked plate chosen and hides **Remember**
-until you pick another plate. Enter sends it. To try a variant without touching the linked plate, pick
+until you pick another plate. Enter sends it. Different projects can arrive under one name, such as `print`,
+so a new project can find the link of an older one. When the manager knows the objects as parts the linked plate does
+not print, it proposes a plate by the objects for this send; the link stays until you move it. To try a variant without touching the linked plate, pick
 **New plate**, name it "Wand handles x4 hollow" and untick **Remember**: the next send goes to "Wand
 handles x4" again.
 
