@@ -1,7 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
-import { type Api, useApi } from '../../app/api.ts';
+import { type Api, type Me, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
 import { lightReasonText, lightsOfCamera, lightsQuery } from './lights.ts';
@@ -45,6 +45,21 @@ export interface PersonWatch {
  * Without it each camera watches for itself.
  */
 export const PersonWatchContext = createContext<RefObject<PersonWatch> | null>(null);
+
+/**
+ * True while something covers every camera of the screen, such as a kiosk's screen saver: nobody
+ * sees them, so none holds a lease.
+ */
+export const CamerasCoveredContext = createContext(false);
+
+/**
+ * Whether the signed-in user may hold a lease: a person with `lights.use`, or a kiosk screen that
+ * sees the printers (spec 4.16.2). A kiosk holds no `lights.use`; leasing is all it gets of it.
+ */
+function mayLease(me: Me | null | undefined): boolean {
+  if (me == null) return false;
+  return can(me, 'lights.use') || (me.kiosk != null && can(me, 'printers.view'));
+}
 
 /** Starts a watch for a screen to give its cameras through `PersonWatchContext`. */
 export function usePersonWatch(): RefObject<PersonWatch> {
@@ -120,7 +135,9 @@ function useLooking(ref: RefObject<Element | null> | null): boolean {
 
 /**
  * Holds a lease on the light of a camera while the person looks at it (camera light spec, section
- * 4): the camera's box is in the viewport, the tab is shown and the person may use lights. Every
+ * 4): the camera's box is in the viewport, the tab is shown, nothing covers the cameras and the
+ * person may use lights, or the screen is a kiosk. A kiosk's lease comes without an idle limit, so
+ * it lasts while the kiosk shows the camera. Every
  * place that shows a camera goes through this hook, so the rule is written once. A `ref` of null is
  * a camera without a box, such as a neighbour on the walk-through: it counts as in view, and every
  * other rule stays.
@@ -144,7 +161,8 @@ export function useCameraLight(
   const looking = useLooking(ref);
   // A page of many cameras asks for the lights of those someone looks at, not all of them at once.
   const lights = useQuery({ ...lightsQuery(api, printerId), enabled: !lazy || looking }).data;
-  const mayUse = me != null && can(me, 'lights.use');
+  const mayUse = mayLease(me);
+  const covered = useContext(CamerasCoveredContext);
   const own = lights === undefined ? [] : lightsOfCamera(lights, camera);
   const shared = useContext(PersonWatchContext);
   const ownWatch = useRef<PersonWatch>({ lastActivity: clock.now().getTime(), idleLimitS: null });
@@ -171,9 +189,10 @@ export function useCameraLight(
     };
   }, [clock, watch]);
 
-  // The notes are for everyone who sees the printer; only holding a lease needs lights.use.
+  // The notes are for everyone who sees the printer; only holding a lease needs lights.use, or a
+  // kiosk screen.
   const hasLight = own.length > 0;
-  const holding = mayUse && hasLight && looking && !idle;
+  const holding = mayUse && hasLight && looking && !covered && !idle;
 
   useEffect(() => {
     if (!holding) return;

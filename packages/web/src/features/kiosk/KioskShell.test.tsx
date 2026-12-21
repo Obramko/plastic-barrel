@@ -50,9 +50,18 @@ function kioskMe(kind: 'touch' | 'board') {
 const AUTO_ON = { mode: 'on', changedAt: TEST_NOW.toISOString(), changedBy: 'whiskers' };
 const AUTO_OFF = { mode: 'off', changedAt: null, changedBy: null };
 
-function serve(kind: 'touch' | 'board', own: object = {}, scheduler: object = AUTO_OFF) {
+type Answer = { status: number; body?: unknown };
+
+function serve(
+  kind: 'touch' | 'board',
+  own: object = {},
+  scheduler: object = AUTO_OFF,
+  route: (method: string, path: string) => Answer | null = () => null,
+) {
   const settings = { ...DEFAULT_SETTINGS, ...own };
   return fakeFetch((method, path) => {
+    const answer = route(method, path);
+    if (answer !== null) return answer;
     if (path === '/api/auth/me') return { status: 200, body: kioskMe(kind) };
     if (path === '/api/settings')
       return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: own, effective: settings } };
@@ -166,6 +175,78 @@ describe('the kiosk frame', () => {
     fireEvent.click(saver);
     await waitFor(() => expect(screen.queryByTestId('screen-saver')).toBeNull());
     expect(fetch.calls.some((call) => call.path === '/api/printers/plate-cleared')).toBe(false);
+  });
+
+  it('a printer page lights its camera, and the screen saver lets the light go', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const lit = {
+      ...OREO,
+      cameras: [
+        {
+          name: 'Frame',
+          enabled: true,
+          service: 'mjpegstreamer',
+          streamFormat: 'mjpeg',
+          streamUrl: 'http://cat.local/frame/stream',
+          snapshotUrl: 'http://cat.local/frame/snapshot',
+          rotation: 0,
+          flipHorizontal: false,
+          flipVertical: false,
+          aspectRatio: null,
+        },
+      ],
+    };
+    const settings = { kioskBackToOverviewMin: 0, kioskScreenSaverMin: 1 };
+    const fetch = serve('touch', settings, AUTO_OFF, (method, path) => {
+      if (path === '/api/printers') return { status: 200, body: [lit] };
+      if (path === `/api/printers/${OREO.id}`) return { status: 200, body: lit };
+      if (path === `/api/printers/${OREO.id}/lights`) {
+        return {
+          status: 200,
+          body: [
+            {
+              id: `${OREO.id}:Frame`,
+              name: 'Frame',
+              kind: 'klipper_led',
+              shared: false,
+              printerIds: [OREO.id],
+              cameras: [],
+              mode: 'auto',
+              level: null,
+              actualLevel: null,
+              on: false,
+              health: 'ok',
+              reason: null,
+              note: null,
+              supportsBrightness: true,
+              supportsColour: true,
+            },
+          ],
+        };
+      }
+      if (method === 'POST' && path === '/api/camera-leases') {
+        return { status: 201, body: { id: 'lease-1', ttlS: 45, idleLimitS: null, active: true } };
+      }
+      if (method === 'PUT' && path === '/api/camera-leases/lease-1') {
+        return { status: 200, body: { alive: true, active: true } };
+      }
+      if (method === 'DELETE' && path === '/api/camera-leases/lease-1') return { status: 204 };
+      return null;
+    });
+    const leases = () =>
+      fetch.calls
+        .filter((call) => call.path.startsWith('/api/camera-leases'))
+        .map((call) => call.method);
+    open(fetch, `/printers/${OREO.id}`);
+    await screen.findByRole('heading', { name: 'Oreo' });
+    await waitFor(() => expect(leases()).toContain('POST'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    await screen.findByTestId('screen-saver');
+    await waitFor(() => expect(leases()).toContain('DELETE'));
+    expect(leases().filter((method) => method === 'POST')).toHaveLength(1);
   });
 
   it('a display board shows no bar and no buttons to press', async () => {

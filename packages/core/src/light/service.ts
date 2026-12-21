@@ -135,6 +135,8 @@ interface LeaseInfo {
   camera: string;
   /** The person whose settings apply; null for the server and for tokens of no person. */
   userId: string | null;
+  /** A screen nobody uses by hand, such as a kiosk: idleness never ends its lease. */
+  unattended: boolean;
 }
 
 /** What a lease is opened with: the lights of the camera and the holder's settings. */
@@ -329,12 +331,15 @@ export class LightService {
   /**
    * Starts a lease on the lights of one camera (spec 4). `userId` is the person whose settings
    * apply: the user, or a token's owner; null for the server, which uses the printer's settings.
+   * An `unattended` holder is a screen nobody uses by hand, such as a kiosk: the lease has no idle
+   * limit, and it lasts while the screen shows the camera and renews it.
    */
   async openLease(request: {
     holder: LeaseHolder;
     printerId: string;
     camera: string;
     userId: string | null;
+    unattended?: boolean;
   }): Promise<CameraLease> {
     return (await this.#open(request)).lease;
   }
@@ -344,25 +349,29 @@ export class LightService {
     printerId: string;
     camera: string;
     userId: string | null;
+    unattended?: boolean;
   }): Promise<{ lease: CameraLease; lightIds: string[] }> {
+    const unattended = request.unattended === true;
     const { lightIds, settings } = await this.#leaseInputs(request);
+    const idleLimitS = unattended ? null : settings.idleLimitS;
     const lease = this.engine.openLease({
       holder: request.holder,
       lightIds,
       auto: settings.auto,
-      idleLimitS: settings.idleLimitS,
+      idleLimitS,
     });
     this.#leases.set(lease.id, {
       holder: request.holder,
       printerId: request.printerId,
       camera: request.camera,
       userId: request.userId,
+      unattended,
     });
     return {
       lease: {
         id: lease.id,
         ttlS: LEASE_TTL_S,
-        idleLimitS: settings.idleLimitS,
+        idleLimitS,
         active: this.#active(lease.active, lightIds),
       },
       lightIds,
@@ -391,7 +400,10 @@ export class LightService {
       lightIds: inputs.lightIds,
       ...(inputs.settings === null
         ? {}
-        : { auto: inputs.settings.auto, idleLimitS: inputs.settings.idleLimitS }),
+        : {
+            auto: inputs.settings.auto,
+            idleLimitS: info.unattended ? null : inputs.settings.idleLimitS,
+          }),
     });
     if (!result.alive || result.lease === null) {
       this.#leases.delete(leaseId);

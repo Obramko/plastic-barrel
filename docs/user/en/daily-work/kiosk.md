@@ -38,6 +38,11 @@ while you scroll the rest. Tap the camera to see it full screen.
 A kiosk goes back to the **Overview** after a couple of minutes without a touch, and shows a screen
 saver after a few more. The first touch only wakes it; it presses nothing.
 
+While a kiosk shows a printer's camera, the camera's light comes on, as it does when someone watches
+the camera in the app. It goes off shortly after the kiosk leaves that camera or the screen saver comes
+up. A display board that shows cameras lights them too. The kiosk follows **Auto light** as the farm
+and the printer have it: with it off, no light comes on.
+
 After the manager is updated, a kiosk loads the new version by itself. A touch screen waits until
 nobody has touched it for half a minute and no question is open on it; a screen saver that was up stays
 up. A display board loads it at once. Nobody has to reload a kiosk by hand.
@@ -63,7 +68,8 @@ Anyone at the kiosk can:
 - press **Emergency stop**.
 
 The manager records each of these as done on the kiosk. Everything else needs the app on your own phone
-or computer: starting or repeating a print, restarting Klipper, saying "I'm going" and
+or computer: starting or repeating a print, restarting Klipper, switching a light on or off by hand,
+saying "I'm going" and
 your presence. A page the kiosk does not have
 says **Not on this screen**, with **Go to the overview**.
 

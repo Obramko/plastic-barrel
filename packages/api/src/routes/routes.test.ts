@@ -188,6 +188,10 @@ describe('route table', () => {
         'PUT /api/printers/:id/loaded',
         // The spool for the slot a paused print changes to; resuming stays the print's own route.
         'POST /api/print-runs/:id/next-spool',
+        // The light of a camera the screen shows; setting a light by hand stays closed.
+        'POST /api/camera-leases',
+        'PUT /api/camera-leases/:id',
+        'DELETE /api/camera-leases/:id',
       ].sort(),
     );
   });

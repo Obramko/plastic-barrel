@@ -13,6 +13,7 @@ import { useEffectiveLanguage } from '../../app/settings.ts';
 import { AutoStartsLine } from '../farm/SchedulerSwitch.tsx';
 import { NotificationsView } from '../notifications/NotificationsView.tsx';
 import { UnreadBadge } from '../notifications/UnreadBadge.tsx';
+import { CamerasCoveredContext } from '../printer/useCameraLight.ts';
 import { ClearingHost } from '../printing/clearing.tsx';
 import { BoardView } from './BoardView.tsx';
 import { KioskOverview, useKioskFarm } from './KioskOverview.tsx';
@@ -156,7 +157,8 @@ function TouchFrame() {
       <main className="@container flex flex-1 flex-col gap-4 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <ConnectionBanner />
         <HoldBanner />
-        {content}
+        {/* Under the screen saver nobody sees a camera, so none keeps its light on. */}
+        <CamerasCoveredContext value={sleeping}>{content}</CamerasCoveredContext>
       </main>
       <nav
         aria-label={t`Kiosk`}

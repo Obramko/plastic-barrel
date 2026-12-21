@@ -56,6 +56,9 @@ Values the owner did not rule on are marked **[default]** and listed in section 
   permissions a kiosk may hold.
 - **A display board holds `printers.view` only,** whatever its roles. **[default]** It shows no
   notifications and has no buttons.
+- **Both kinds light the camera they show** without holding `lights.use`: the camera lease routes take
+  `printers.view` from a kiosk, for the printers it shows, and its lease has no idle limit. A kiosk does
+  not set a light's mode (main design 4.16.2, owner, 21 Dec 2026).
 - **The built-in role `kiosk`:** `printers.view`, `printers.operate`, `notifications.view`. It is
   installed with the other built-in roles, and a new kiosk gets it. Until the backlog item on built-in
   roles lands (section 13), it follows today's rules for built-in roles.

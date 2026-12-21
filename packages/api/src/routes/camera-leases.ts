@@ -50,21 +50,29 @@ function refused(error: CameraLeaseError) {
 /**
  * Leases on the light of a camera (camera light spec, section 4): a client takes one while a camera
  * is in view, renews it, and gives it back. A lease belongs to the session or token that took it.
- * All need `lights.use` and, for the printer, `printers.view`.
+ * All need `lights.use` and, for the printer, `printers.view`. A kiosk screen needs `printers.view`
+ * alone, and only for the printers it shows (spec 4.16.2); its lease never ends for idleness, since
+ * nobody uses a kiosk by hand while it shows a camera.
  */
 export function cameraLeaseRoutes(app: FastifyInstance, deps: { lights: LightService }): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['lights'];
   const canView = (principal: Principal) => principal.permissions.has('printers.view');
+  /** People take a lease with `lights.use`; a kiosk screen with what lets it see the printer. */
+  const access = {
+    permission: 'lights.use',
+    kiosk: true,
+    kioskPermission: 'printers.view',
+  } as const;
 
   api.post(
     '/api/camera-leases',
     {
-      config: { permission: 'lights.use' },
+      config: access,
       schema: {
         tags,
         description:
-          'Starts looking at a camera: in auto mode its lights come on while at least one lease lives.',
+          'Starts looking at a camera: in auto mode its lights come on while at least one lease lives. A kiosk screen needs `printers.view` in place of `lights.use`; its lease has no idle limit, and a kiosk that shows part of the farm gets 404 `printer_not_found` for any other printer.',
         body: Type.Object({
           printerId: Type.String({ format: 'uuid' }),
           camera: Type.String({ minLength: 1, maxLength: 200 }),
@@ -83,6 +91,7 @@ export function cameraLeaseRoutes(app: FastifyInstance, deps: { lights: LightSer
           printerId: request.body.printerId,
           camera: request.body.camera,
           userId: principal.userId,
+          unattended: principal.kiosk !== null,
         });
         return reply.code(201).send(lease);
       } catch (error) {
@@ -95,7 +104,7 @@ export function cameraLeaseRoutes(app: FastifyInstance, deps: { lights: LightSer
   api.put(
     '/api/camera-leases/:id',
     {
-      config: { permission: 'lights.use' },
+      config: access,
       schema: {
         tags,
         description:
@@ -132,7 +141,7 @@ export function cameraLeaseRoutes(app: FastifyInstance, deps: { lights: LightSer
   api.delete(
     '/api/camera-leases/:id',
     {
-      config: { permission: 'lights.use' },
+      config: access,
       schema: {
         tags,
         description: 'Stops looking. The light goes off after the off grace when no lease is left.',

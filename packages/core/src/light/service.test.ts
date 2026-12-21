@@ -317,6 +317,29 @@ describe('the light service', () => {
     service.stop();
   });
 
+  it('a lease of a screen nobody uses by hand never ends for idleness', async () => {
+    const { service, pin, scheduler } = setup({
+      settings: { farm: { farm: { lightAuto: 'on', lightIdleMin: 1 } } },
+    });
+    await service.start();
+    const held = await service.openLease({
+      holder: ANN,
+      printerId: 'mittens',
+      camera: 'Whisker cam',
+      userId: 'ann',
+      unattended: true,
+    });
+    expect(held.idleLimitS).toBeNull();
+    await scheduler.advance(0);
+    expect(await service.renewLease(held.id, ANN, 3 * 3600)).toEqual({
+      alive: true,
+      active: true,
+    });
+    await scheduler.advance(10_000);
+    expect(pin('mittens').state.on).toBe(true);
+    service.stop();
+  });
+
   it("another holder's lease answers lease_not_found", async () => {
     const { service } = setup();
     await service.start();
