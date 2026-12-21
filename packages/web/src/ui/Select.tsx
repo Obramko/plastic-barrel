@@ -21,6 +21,8 @@ export interface SelectOption {
   line?: string;
   /** The heading of the section the option stands under; options of a section follow each other. */
   section?: string;
+  /** Shown but not choosable; say why in its `line` or near the field. */
+  isDisabled?: boolean;
 }
 
 /** Consecutive options grouped by their section. */
@@ -40,7 +42,8 @@ function Option({ option }: { option: SelectOption }) {
     <ListBoxItem
       id={option.id}
       textValue={option.label}
-      className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-1 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] desk:min-h-9"
+      isDisabled={option.isDisabled === true}
+      className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-1 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[disabled]:cursor-default data-[disabled]:text-muted desk:min-h-9"
     >
       {({ isSelected }) => (
         <>

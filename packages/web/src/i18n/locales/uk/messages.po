@@ -2098,6 +2098,10 @@ msgstr "{width} × {depth} мм"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} мм, фігурний"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
+msgstr "{withoutSuggestion, plural, one {Для # філаменту пропозиції немає, він лишається в таблиці.} few {Для # філаментів пропозиції немає, вони лишаються в таблиці.} many {Для # філаментів пропозиції немає, вони лишаються в таблиці.} other {Для # філаменту пропозиції немає, вони лишаються в таблиці.}}"
+
 #: src/features/calendar/MonthView.tsx
 msgid "+{hidden} more"
 msgstr "ще {hidden}"
@@ -3246,6 +3250,10 @@ msgstr "Додати локацію"
 msgid "Add model"
 msgstr "Додати модель"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Add other names to your colours for better suggestions."
+msgstr "Додайте кольорам інші назви, і пропозиції стануть точнішими."
+
 #: src/features/production/PartsView.tsx
 msgid "Add part"
 msgstr "Додати деталь"
@@ -3402,6 +3410,18 @@ msgstr "Після ремонту: {why} · {who}"
 #: src/features/settings/ColdPullFields.tsx
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
 msgstr "Коли хтось керує принтером вручну з вкладки «Керування», ферма нагадає перемкнути його назад на «Авто», якщо принтер стільки простоїть без завдання й без інших дій. 0 вимикає нагадування."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI"
+msgstr "ШІ"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI says: {name}"
+msgstr "ШІ каже: {name}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI suggests new: {name}"
+msgstr "ШІ пропонує новий: {name}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
@@ -3754,6 +3774,14 @@ msgstr "Діє"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
 msgstr "Діє на"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply selected ({count})"
+msgstr "Застосувати вибрані ({count})"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply to {name}"
+msgstr "Застосувати до {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/ArchiveLink.tsx
@@ -4549,6 +4577,7 @@ msgstr "Можна йти"
 #: src/features/printing/PrintOnPrinter.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
@@ -5344,6 +5373,10 @@ msgstr "Колір {0}"
 msgid "Colour code"
 msgstr "Код кольору"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Colour for {name}"
+msgstr "Колір для {name}"
+
 #: src/features/settings/texts.ts
 msgid "Colour match (CIEDE2000)"
 msgstr "Допуск кольору (CIEDE2000)"
@@ -6057,6 +6090,10 @@ msgstr "Не вдалося відкрити цю сторінку. Переві
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Could not reach Spoolman through {0}. Try again in a moment."
 msgstr "Не вдалося дістатися до Spoolman через {0}. Спробуйте ще раз за мить."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Could not reach the farm. Try again."
+msgstr "Не вдалося зв'язатися з фермою. Спробуйте ще раз."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Could not reach the printer database. Try again in a moment."
@@ -8889,6 +8926,14 @@ msgstr "Тут з {since}"
 msgid "Here: taken from this printer"
 msgstr "Тут: узято з цього принтера"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex"
+msgstr "hex"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex says: {name}"
+msgstr "hex каже: {name}"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
 msgstr "Найвища"
@@ -10772,6 +10817,10 @@ msgstr "Поздовжній: {words}"
 msgid "looking at a camera switches its light"
 msgstr "світло камери вмикається, поки на неї дивляться"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Looking for colours…"
+msgstr "Шукаємо кольори…"
+
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
@@ -11568,6 +11617,10 @@ msgstr "Назвати"
 msgid "Name it: {name}"
 msgstr "Назвати: {name}"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Name of the new colour"
+msgstr "Назва нового кольору"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the new part"
 msgstr "Назва нової деталі"
@@ -11870,6 +11923,10 @@ msgstr "Новий тег"
 msgid "New token"
 msgstr "Новий токен"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "New: {name}"
+msgstr "Новий: {name}"
+
 #: src/features/files/VersionFiles.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "newest"
@@ -12026,6 +12083,10 @@ msgstr "Жоден бот для чатів не підключений, тож 
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No colour"
+msgstr "Без кольору"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "no colour name"
@@ -12550,6 +12611,10 @@ msgstr "Жоден філамент зі Spoolman поки не підходит
 #: src/features/printer/SpoolHistory.tsx
 msgid "No spools recorded on this printer yet."
 msgstr "На цьому принтері ще не записано жодної котушки."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No suggestions. Name the filaments in the table one by one."
+msgstr "Пропозицій немає. Назвіть філаменти в таблиці по одному."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
@@ -13798,6 +13863,10 @@ msgstr "Підключати екрани можуть лише ті, кому �
 msgid "Only people who manage orders can create or change them."
 msgstr "Створювати й змінювати замовлення можуть лише ті, хто керує замовленнями."
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Only people who manage the catalog can add colours"
+msgstr "Додавати кольори можуть лише ті, хто керує каталогом"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
 msgstr "Беруться лише плити, нарізані під цей матеріал, і лише його котушки. Обовʼязково."
@@ -13821,6 +13890,10 @@ msgstr "Лише якщо Spoolman захищено логіном. Інакше
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Only within {name}. To move a row to another queue, change its queue in the row."
 msgstr "Лише в межах черги {name}. Щоб перенести рядок в іншу чергу, змініть чергу в самому рядку."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own."
+msgstr "Лише слова, що означають саме цей колір, наприклад те саме слово іншою мовою, через кому. Сусідні відтінки додавайте як окремі кольори."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
@@ -14014,6 +14087,10 @@ msgstr "Інші години цього дня…"
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
 msgstr "інший матеріал"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Other names"
+msgstr "Інші назви"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Other plates of {profileName}"
@@ -18184,6 +18261,14 @@ msgstr "Проміжок {number}, до"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Вигляд"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Suggest colours"
+msgstr "Запропонувати кольори"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested colours"
+msgstr "Запропоновані кольори"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -23092,6 +23177,15 @@ msgstr "WLED через HTTP"
 #: src/features/settings/LightFields.tsx
 msgid "WLED strip"
 msgstr "Стрічка WLED"
+
+#. placeholder {0}: signal.word ?? ''
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word “{0}”"
+msgstr "слово «{0}»"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word says: {name}"
+msgstr "слово каже: {name}"
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx

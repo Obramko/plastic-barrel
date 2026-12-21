@@ -23,6 +23,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Chip, hexOf, LoadState, makerAndMaterial, ROW, SearchBox, Swatch, TH } from './bits.tsx';
+import { ColourSuggestionsDialog } from './ColourSuggestionsDialog.tsx';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
 import { FilamentDensity } from './FilamentDensity.tsx';
 import type { FilamentSection } from './filamentSections.ts';
@@ -172,6 +173,7 @@ function NamedColours({
   const [linking, setLinking] = useState<NamedColour | null>(null);
   const linkingName = linking?.name ?? '';
   const [naming, setNaming] = useState<SpoolmanFilament | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filamentOf = (id: string) => filaments.data?.filaments.find((entry) => entry.id === id);
 
@@ -298,9 +300,16 @@ function NamedColours({
         aria-labelledby="unnamed-filaments"
         className="flex flex-col gap-3 border-rule border-t pt-6"
       >
-        <h2 id="unnamed-filaments" className="m-0 font-semibold text-heading">
-          <Trans>Filaments without a colour name</Trans>
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="unnamed-filaments" className="m-0 font-semibold text-heading">
+            <Trans>Filaments without a colour name</Trans>
+          </h2>
+          {map && (unnamed.data?.filaments.length ?? 0) > 0 && (
+            <Button isDisabled={filaments.data === undefined} onPress={() => setSuggesting(true)}>
+              <Trans>Suggest colours</Trans>
+            </Button>
+          )}
+        </div>
         <p className="m-0 max-w-prose text-muted">
           <Trans>Spoolman has them, but no colour word yet. Orders by name never pick them.</Trans>
         </p>
@@ -388,6 +397,17 @@ function NamedColours({
           return null;
         }}
       />
+      <ColourSuggestionsDialog
+        isOpen={suggesting}
+        onClose={() => setSuggesting(false)}
+        colours={colours.data ?? []}
+        filaments={filaments.data?.filaments ?? []}
+        mayCreate={manage}
+        onApplied={(next) => {
+          queryClient.setQueryData<NamedColour[]>(NAMED_COLOURS_KEY, next);
+          void queryClient.invalidateQueries({ queryKey: SPOOLMAN_FILAMENTS_KEY });
+        }}
+      />
       <NameItDialog
         filament={naming}
         colours={colours.data ?? []}
@@ -416,12 +436,14 @@ function ColourDialog({
   const api = useApi();
   const [name, setName] = useState('');
   const [hex, setHex] = useState<string | null>(null);
+  const [otherNames, setOtherNames] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (isOpen) {
       setName(colour?.name ?? '');
       setHex(normalHex(colour?.hex));
+      setOtherNames(colour?.otherNames.join(', ') ?? '');
       setError(null);
     }
   }, [isOpen, colour]);
@@ -430,12 +452,18 @@ function ColourDialog({
     event.preventDefault();
     if (name.trim() === '') return;
     setPending(true);
+    const words = otherNames
+      .split(',')
+      .map((word) => word.trim())
+      .filter((word) => word !== '');
     const { data, error: refused } =
       colour === null
-        ? await api.POST('/api/named-colours', { body: { name: name.trim(), hex } })
+        ? await api.POST('/api/named-colours', {
+            body: { name: name.trim(), hex, otherNames: words },
+          })
         : await api.PATCH('/api/named-colours/{id}', {
             params: { path: { id: colour.id } },
-            body: { name: name.trim(), hex },
+            body: { name: name.trim(), hex, otherNames: words },
           });
     setPending(false);
     if (data === undefined) setError(errorMessage(refused));
@@ -472,6 +500,12 @@ function ColourDialog({
           value={hex}
           onChange={setHex}
           description={t`How swatches draw this colour. Optional.`}
+        />
+        <TextField
+          label={t`Other names`}
+          value={otherNames}
+          onChange={setOtherNames}
+          description={t`Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own.`}
         />
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap items-center justify-between gap-2">

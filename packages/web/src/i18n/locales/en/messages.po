@@ -2098,6 +2098,10 @@ msgstr "{width} × {depth} mm"
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
+msgstr "{withoutSuggestion, plural, one {No suggestion for # filament; it stays in the table.} other {No suggestion for # filaments; they stay in the table.}}"
+
 #: src/features/calendar/MonthView.tsx
 msgid "+{hidden} more"
 msgstr "+{hidden} more"
@@ -3246,6 +3250,10 @@ msgstr "Add location"
 msgid "Add model"
 msgstr "Add model"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Add other names to your colours for better suggestions."
+msgstr "Add other names to your colours for better suggestions."
+
 #: src/features/production/PartsView.tsx
 msgid "Add part"
 msgstr "Add part"
@@ -3402,6 +3410,18 @@ msgstr "After repair: {why} · {who}"
 #: src/features/settings/ColdPullFields.tsx
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
 msgstr "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI"
+msgstr "AI"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI says: {name}"
+msgstr "AI says: {name}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI suggests new: {name}"
+msgstr "AI suggests new: {name}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
@@ -3754,6 +3774,14 @@ msgstr "Applied"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
 msgstr "Applies to"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply selected ({count})"
+msgstr "Apply selected ({count})"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Apply to {name}"
+msgstr "Apply to {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/ArchiveLink.tsx
@@ -4549,6 +4577,7 @@ msgstr "Can go"
 #: src/features/printing/PrintOnPrinter.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
@@ -5344,6 +5373,10 @@ msgstr "Colour {0}"
 msgid "Colour code"
 msgstr "Colour code"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Colour for {name}"
+msgstr "Colour for {name}"
+
 #: src/features/settings/texts.ts
 msgid "Colour match (CIEDE2000)"
 msgstr "Colour match (CIEDE2000)"
@@ -6057,6 +6090,10 @@ msgstr "Could not open this page. Check the connection and reload it."
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Could not reach Spoolman through {0}. Try again in a moment."
 msgstr "Could not reach Spoolman through {0}. Try again in a moment."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Could not reach the farm. Try again."
+msgstr "Could not reach the farm. Try again."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Could not reach the printer database. Try again in a moment."
@@ -8889,6 +8926,14 @@ msgstr "Here since {since}"
 msgid "Here: taken from this printer"
 msgstr "Here: taken from this printer"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex"
+msgstr "hex"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "hex says: {name}"
+msgstr "hex says: {name}"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
 msgstr "Highest"
@@ -10772,6 +10817,10 @@ msgstr "Longitudinal: {words}"
 msgid "looking at a camera switches its light"
 msgstr "looking at a camera switches its light"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Looking for colours…"
+msgstr "Looking for colours…"
+
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
 msgstr "Looking up the filaments…"
@@ -11568,6 +11617,10 @@ msgstr "Name it"
 msgid "Name it: {name}"
 msgstr "Name it: {name}"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Name of the new colour"
+msgstr "Name of the new colour"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the new part"
 msgstr "Name of the new part"
@@ -11870,6 +11923,10 @@ msgstr "New tag"
 msgid "New token"
 msgstr "New token"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "New: {name}"
+msgstr "New: {name}"
+
 #: src/features/files/VersionFiles.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "newest"
@@ -12026,6 +12083,10 @@ msgstr "No chat bot is connected, so only the app shows notifications."
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No colour"
+msgstr "No colour"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "no colour name"
@@ -12550,6 +12611,10 @@ msgstr "No Spoolman filament fits this rule yet."
 #: src/features/printer/SpoolHistory.tsx
 msgid "No spools recorded on this printer yet."
 msgstr "No spools recorded on this printer yet."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "No suggestions. Name the filaments in the table one by one."
+msgstr "No suggestions. Name the filaments in the table one by one."
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
@@ -13798,6 +13863,10 @@ msgstr "Only people allowed to manage kiosks can connect a screen."
 msgid "Only people who manage orders can create or change them."
 msgstr "Only people who manage orders can create or change them."
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Only people who manage the catalog can add colours"
+msgstr "Only people who manage the catalog can add colours"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
 msgstr "Only plates sliced for this material, and only spools of it, are used. Required."
@@ -13821,6 +13890,10 @@ msgstr "Only when Spoolman sits behind a login. Leave empty otherwise."
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Only within {name}. To move a row to another queue, change its queue in the row."
 msgstr "Only within {name}. To move a row to another queue, change its queue in the row."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own."
+msgstr "Only words that mean exactly this colour, such as the same word in another language, separated by commas. Add neighbouring shades as colours of their own."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Only your own permissions can be given to a token."
@@ -14014,6 +14087,10 @@ msgstr "Other hours on this day…"
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
 msgstr "other material"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Other names"
+msgstr "Other names"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Other plates of {profileName}"
@@ -18184,6 +18261,14 @@ msgstr "Stretch {number}, to"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Style"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Suggest colours"
+msgstr "Suggest colours"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggested colours"
+msgstr "Suggested colours"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -23092,6 +23177,15 @@ msgstr "WLED over HTTP"
 #: src/features/settings/LightFields.tsx
 msgid "WLED strip"
 msgstr "WLED strip"
+
+#. placeholder {0}: signal.word ?? ''
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word “{0}”"
+msgstr "word “{0}”"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "word says: {name}"
+msgstr "word says: {name}"
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx

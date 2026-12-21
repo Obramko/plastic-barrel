@@ -653,7 +653,7 @@ describe('catalog screens', () => {
       expect(fetch.calls).toContainEqual({
         method: 'POST',
         path: '/api/named-colours',
-        body: { name: 'mustard', hex: '#fdd835' },
+        body: { name: 'mustard', hex: '#fdd835', otherNames: [] },
       }),
     );
   });

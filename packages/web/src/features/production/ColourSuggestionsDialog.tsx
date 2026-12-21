@@ -1,0 +1,340 @@
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useEffect, useState } from 'react';
+import { errorMessage, useApi } from '../../app/api.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
+import { Modal } from '../../ui/Modal.tsx';
+import { Select, type SelectOption } from '../../ui/Select.tsx';
+import { TextField } from '../../ui/TextField.tsx';
+import { SpoolLabel } from '../spools/SpoolLabel.tsx';
+import type { LabelSpool } from '../spools/spoolLabel.ts';
+import type { ColourSuggestions, NamedColour, SpoolmanFilament } from './queries.ts';
+
+type Row = ColourSuggestions['rows'][number];
+type Signal = Row['signals'][number];
+
+/** No colour for the filament: the row stays out of what is applied. */
+const NONE = 'none';
+const NEW = 'new:';
+
+/** What a person decided for a row, and whether they touched it. */
+export interface RowChoice {
+  choice: string;
+  ticked: boolean;
+  touched: boolean;
+}
+
+function suggestedChoice(row: Row): string {
+  if (row.suggestion.colourId !== null) return row.suggestion.colourId;
+  if (row.suggestion.newColour !== null) return `${NEW}${row.suggestion.newColour}`;
+  return NONE;
+}
+
+/**
+ * The choices after a (new) answer: rows a person touched keep their choice, the others take the
+ * farm's suggestion. Rows the answer lacks are dropped unless touched.
+ */
+export function mergeChoices(
+  previous: ReadonlyMap<string, RowChoice>,
+  answer: ColourSuggestions,
+): Map<string, RowChoice> {
+  const next = new Map<string, RowChoice>();
+  for (const row of answer.rows) {
+    const kept = previous.get(row.filamentId);
+    next.set(
+      row.filamentId,
+      kept?.touched === true
+        ? kept
+        : { choice: suggestedChoice(row), ticked: row.ticked, touched: false },
+    );
+  }
+  return next;
+}
+
+function labelOf(filament: SpoolmanFilament): LabelSpool {
+  return {
+    source: 'spoolman',
+    id: null,
+    filamentId: filament.id,
+    material: filament.material,
+    colour: filament.colourHex ?? '',
+    filamentName: filament.name,
+    vendor: filament.vendor,
+    multiColourHexes: filament.multiColourHexes,
+    multiColourKind: filament.multiColourKind,
+    comment: null,
+  };
+}
+
+/**
+ * Suggests named colours for the filaments without one; a person ticks, corrects and applies them
+ * (colour suggestions spec, "The dialog").
+ */
+export function ColourSuggestionsDialog({
+  isOpen,
+  onClose,
+  colours,
+  filaments,
+  mayCreate,
+  onApplied,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  colours: readonly NamedColour[];
+  filaments: readonly SpoolmanFilament[];
+  /** Whether the person may add colours (`catalog.manage`). */
+  mayCreate: boolean;
+  /** Every named colour after links were applied. */
+  onApplied: (colours: NamedColour[]) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const [answer, setAnswer] = useState<ColourSuggestions | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Map<string, RowChoice>>(new Map());
+  const [newNames, setNewNames] = useState<Map<string, string>>(new Map());
+  const [failures, setFailures] = useState<Map<string, string>>(new Map());
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    setAnswer(null);
+    setLoadError(null);
+    setChoices(new Map());
+    setNewNames(new Map());
+    setFailures(new Map());
+    void (async () => {
+      const { data, error } = await api.POST('/api/filaments/colour-suggestions', {
+        body: { ai: false },
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (data === undefined) {
+        setLoadError(errorMessage(error) ?? '');
+        return;
+      }
+      setAnswer(data);
+      setChoices((previous) => mergeChoices(previous, data));
+    })();
+    return () => controller.abort();
+  }, [isOpen, api]);
+
+  const colourName = (id: string | null) => colours.find((colour) => colour.id === id)?.name ?? '';
+  const newColourName = (key: string) =>
+    newNames.get(key) ?? answer?.newColours.find((entry) => entry.key === key)?.name ?? key;
+  const filamentOf = (id: string) => filaments.find((filament) => filament.id === id);
+  const update = (filamentId: string, change: Partial<RowChoice>) =>
+    setChoices((previous) => {
+      const next = new Map(previous);
+      const current = next.get(filamentId) ?? { choice: NONE, ticked: false, touched: false };
+      next.set(filamentId, { ...current, ...change, touched: true });
+      return next;
+    });
+
+  const selected = [...choices.entries()].filter(
+    ([, row]) => row.ticked && row.choice !== NONE && (mayCreate || !row.choice.startsWith(NEW)),
+  );
+
+  async function apply() {
+    const links = selected.map(([filamentId, row]) =>
+      row.choice.startsWith(NEW)
+        ? { filamentId, newColour: row.choice.slice(NEW.length) }
+        : { filamentId, colourId: row.choice },
+    );
+    const keys = new Set(links.flatMap((link) => ('newColour' in link ? [link.newColour] : [])));
+    const newColours = (answer?.newColours ?? [])
+      .filter((entry) => keys.has(entry.key))
+      .map((entry) => ({ key: entry.key, name: newColourName(entry.key).trim(), hex: entry.hex }));
+    setPending(true);
+    const { data, error } = await api.POST('/api/filaments/colour-links', {
+      body: { newColours, links },
+    });
+    setPending(false);
+    if (data === undefined) {
+      setLoadError(errorMessage(error) ?? '');
+      return;
+    }
+    onApplied(data.colours);
+    const failed = new Map(
+      data.results.flatMap((result) =>
+        result.ok ? [] : [[result.filamentId, result.error ?? result.code ?? ''] as const],
+      ),
+    );
+    if (failed.size === 0) {
+      onClose();
+      return;
+    }
+    setFailures(failed);
+    setChoices((previous) => new Map([...previous].filter(([id]) => failed.has(id))));
+  }
+
+  function signalText(signal: Signal): string {
+    if (signal.source === 'word') return t`word “${signal.word ?? ''}”`;
+    if (signal.source === 'hex') return t`hex`;
+    return t`AI`;
+  }
+
+  function disagreement(row: Row, choice: string): string | null {
+    const others = row.signals.filter((signal) =>
+      signal.newColour !== null
+        ? `${NEW}${signal.newColour}` !== choice
+        : signal.colourId !== choice,
+    );
+    const notes = others.map((signal) => {
+      if (signal.newColour !== null) {
+        const name = newColourName(signal.newColour);
+        return t`AI suggests new: ${name}`;
+      }
+      const name = colourName(signal.colourId);
+      if (signal.source === 'hex') return t`hex says: ${name}`;
+      if (signal.source === 'ai') return t`AI says: ${name}`;
+      return t`word says: ${name}`;
+    });
+    return notes.length === 0 ? null : notes.join(' · ');
+  }
+
+  function optionsOf(row: Row): SelectOption[] {
+    const allowed = new Set(row.allowedColourIds);
+    const ownNew = row.signals.flatMap((signal) =>
+      signal.newColour === null ? [] : [signal.newColour],
+    );
+    return [
+      ...colours
+        .filter((colour) => allowed.has(colour.id))
+        .map((colour) => ({ id: colour.id, label: colour.name })),
+      ...ownNew.map((key) => {
+        const name = newColourName(key);
+        return {
+          id: `${NEW}${key}`,
+          label: t`New: ${name}`,
+          isDisabled: !mayCreate,
+          ...(mayCreate ? {} : { line: t`Only people who manage the catalog can add colours` }),
+        };
+      }),
+      { id: NONE, label: t`No colour` },
+    ];
+  }
+
+  const rows = (answer?.rows ?? []).filter((row) => choices.has(row.filamentId));
+  const withoutSuggestion = answer?.withoutSuggestion ?? 0;
+  const count = selected.length;
+  const bare = colours.some((colour) => colour.otherNames.length === 0);
+
+  return (
+    <Modal
+      title={t`Suggested colours`}
+      isOpen={isOpen}
+      wide
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {loadError !== null && (
+        <Alert tone="error">
+          {loadError === '' ? <Trans>Could not reach the farm. Try again.</Trans> : loadError}
+        </Alert>
+      )}
+      {answer === null && loadError === null && (
+        <p role="status" className="m-0 text-muted">
+          <Trans>Looking for colours…</Trans>
+        </p>
+      )}
+      {answer !== null && rows.length === 0 && failures.size === 0 && (
+        <p className="m-0 text-muted">
+          <Trans>No suggestions. Name the filaments in the table one by one.</Trans>
+        </p>
+      )}
+      {rows.length > 0 && (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {rows.map((row) => {
+            const filament = filamentOf(row.filamentId);
+            const state = choices.get(row.filamentId);
+            if (filament === undefined || state === undefined) return null;
+            const name = filament.name;
+            const isNew = state.choice.startsWith(NEW);
+            const note = disagreement(row, state.choice);
+            const failure = failures.get(row.filamentId);
+            return (
+              <li
+                key={row.filamentId}
+                className="flex flex-col gap-2 border-rule border-t py-3 desk:flex-row desk:flex-wrap desk:items-center desk:gap-4"
+              >
+                <Checkbox
+                  isSelected={state.ticked}
+                  isDisabled={state.choice === NONE || (isNew && !mayCreate)}
+                  onChange={(ticked) => update(row.filamentId, { ticked })}
+                  aria-label={t`Apply to ${name}`}
+                  className="min-w-0 desk:w-80"
+                >
+                  <SpoolLabel spool={labelOf(filament)} left={null} />
+                </Checkbox>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Select
+                    label={t`Colour for ${name}`}
+                    labelHidden
+                    options={optionsOf(row)}
+                    value={state.choice}
+                    onChange={(choice) =>
+                      update(row.filamentId, { choice, ticked: choice !== NONE })
+                    }
+                  />
+                  {isNew && mayCreate && (
+                    <TextField
+                      label={t`Name of the new colour`}
+                      value={newColourName(state.choice.slice(NEW.length))}
+                      onChange={(value) =>
+                        setNewNames((previous) =>
+                          new Map(previous).set(state.choice.slice(NEW.length), value),
+                        )
+                      }
+                    />
+                  )}
+                </div>
+                <span className="text-meta text-muted">
+                  {row.signals.map(signalText).join(' · ')}
+                  {note !== null && ` (${note})`}
+                </span>
+                {failure !== undefined && (
+                  <span role="alert" className="text-err text-meta desk:basis-full">
+                    {failure}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {answer !== null && withoutSuggestion > 0 && (
+        <p className="m-0 text-muted">
+          {t({
+            message: plural(withoutSuggestion, {
+              one: 'No suggestion for # filament; it stays in the table.',
+              other: 'No suggestion for # filaments; they stay in the table.',
+            }),
+          })}
+        </p>
+      )}
+      {answer !== null && bare && (
+        <p className="m-0 text-muted">
+          <Trans>Add other names to your colours for better suggestions.</Trans>
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button onPress={onClose}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button
+          variant="brass"
+          isPending={pending}
+          isDisabled={count === 0}
+          onPress={() => void apply()}
+        >
+          <Trans>Apply selected ({count})</Trans>
+        </Button>
+      </div>
+    </Modal>
+  );
+}

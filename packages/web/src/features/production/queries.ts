@@ -27,6 +27,8 @@ export type Order = Ok<'/api/orders', 'get'>[number];
 export type OrderState = Order['state'];
 export type OrderForecast = Ok<'/api/orders/forecast', 'get'>[number];
 export type RulePreview = Ok<'/api/colour-rules/preview', 'post'>;
+export type ColourSuggestions = Ok<'/api/filaments/colour-suggestions', 'post'>;
+export type ColourLinkResults = Ok<'/api/filaments/colour-links', 'post'>;
 /** A colour rule as an order sends it: one per colour of a part. */
 export type ColourRule = NonNullable<
   paths['/api/orders']['post']['requestBody']
