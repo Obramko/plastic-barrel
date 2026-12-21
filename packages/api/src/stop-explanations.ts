@@ -98,12 +98,15 @@ export class StopExplanations {
   }
 
   /** The stop a notification told of; null when it told of none the farm knows, or is gone. */
-  async ofNotification(id: string, reader: StopReader): Promise<StopExplanation | null> {
+  async ofNotification(
+    id: string,
+    reader: StopReader,
+  ): Promise<(StopExplanation & { printerName: string }) | null> {
     const notification = await this.#deps.notifications.get(id);
     const stop = recogniseStop(notification?.detail ?? null);
     if (notification === null || stop === null) return null;
-    const { printerId, createdAt } = notification;
-    return this.#explain({ stop, printerId, at: createdAt }, reader);
+    const { printerId, printerName, createdAt } = notification;
+    return { ...(await this.#explain({ stop, printerId, at: createdAt }, reader)), printerName };
   }
 
   /** The causes of the failed runs among `runs` that the farm can explain, by run id. */

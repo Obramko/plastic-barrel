@@ -408149,6 +408149,7 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "printerName",
                     "cause",
                     "message",
                     "what",
@@ -408156,6 +408157,10 @@
                     "checks"
                   ],
                   "properties": {
+                    "printerName": {
+                      "type": "string",
+                      "description": "The printer the notification is about."
+                    },
                     "cause": {
                       "type": "string",
                       "enum": [

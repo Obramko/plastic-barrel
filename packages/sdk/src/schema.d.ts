@@ -55410,6 +55410,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description The printer the notification is about. */
+                            printerName: string;
                             /** @enum {string} */
                             cause: "board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude";
                             /** @description Klipper’s own message, its first line, as it came. */

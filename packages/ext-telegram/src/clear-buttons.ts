@@ -8,8 +8,11 @@ import {
   DETAILS_DATA,
   type Done,
   doneNote,
+  EXPLAIN_DATA,
+  explanationText,
   type NotifierOptions,
   pressControl,
+  pressParams,
   REPAIR_DATA,
   REPAIR_OPEN_DATA,
   REPAIR_REASONS,
@@ -687,6 +690,41 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
       return ctx.answerCallbackQuery({ text: text(sender.language).cannotReject });
     }
     await openStepper(ctx, chat, sender, runId, 'details');
+  });
+
+  // "Explain" answers in reply to the message and leaves the button, so another person may press it.
+  bot.callbackQuery(EXPLAIN_DATA, async (ctx) => {
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const texts = text(sender.language);
+    const { path, query } = pressParams('telegram', chat, sender, { id: ctx.match[1] as string });
+    const { data, error, response } = await deps.client
+      .GET('/api/channel-links/{channel}/{address}/notifications/{id}/explanation', {
+        params: { path, query: { ...query, language: chat.language } },
+      })
+      .catch((failure: unknown) => {
+        deps.onError?.(failure);
+        return { data: undefined, error: undefined, response: undefined };
+      });
+    if (data === undefined) {
+      const refusal =
+        response?.status === 403
+          ? texts.mayNotDoThat
+          : error?.code === 'not_explained'
+            ? texts.stopGone
+            : error?.code === 'link_not_found'
+              ? texts.notLinked
+              : texts.apiDown;
+      return ctx.answerCallbackQuery({ text: refusal });
+    }
+    await ctx.answerCallbackQuery();
+    const messageId = ctx.callbackQuery.message?.message_id;
+    await bot.api.sendMessage(chat.address, explanationText(chat.language, data), {
+      ...(messageId === undefined
+        ? {}
+        : { reply_parameters: { message_id: messageId, allow_sending_without_reply: true } }),
+    });
   });
 
   // Every other button under a notification acts at once, as in every channel.
