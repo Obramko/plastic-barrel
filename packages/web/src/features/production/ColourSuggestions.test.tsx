@@ -41,6 +41,8 @@ function filament(id: string, name: string, colourHex: string) {
     multiColourHexes: null,
     multiColourKind: null,
     namedColour: null,
+    effect: null,
+    ordinary: false,
   };
 }
 
@@ -429,6 +431,29 @@ describe('effects in the suggestions', () => {
     expect(JSON.stringify(sent[0])).not.toContain('effectId');
   });
 
+  it('a filament marked before shows its effect in place of the choice', async () => {
+    const fetch = serve(manager, undefined, [SUGGESTIONS]);
+    const marks: Record<string, object> = {
+      '1': { effect: { id: GLOW, builtin: 'glow', name: null }, ordinary: false },
+      '2': { effect: null, ordinary: true },
+    };
+    renderAt((async (input: Request) => {
+      const reply = await fetch(input);
+      if (!new URL(input.url).pathname.endsWith('/spoolman/filaments')) return reply;
+      const body = await reply.json();
+      body.filaments = body.filaments.map((one: { id: string }) => ({ ...one, ...marks[one.id] }));
+      return new Response(JSON.stringify(body), { headers: reply.headers });
+    }) as typeof globalThis.fetch);
+    const dialog = await openDialog();
+    const row = async (name: string) =>
+      (await within(dialog).findByRole('checkbox', { name: `Apply to ${name}` })).closest('li');
+    expect(await row('Whiskers Black')).toHaveTextContent('Glow');
+    expect(await row('Laser Mouse Bottle')).toHaveTextContent('Ordinary');
+    expect(within(dialog).queryByRole('button', { name: /Effect for Whiskers Black/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Effect for Laser Mouse/ })).toBeNull();
+    expect(effectOf(dialog, 'Tabby Coyote')).toBeVisible();
+  });
+
   it('filaments with a colour keep it, and may be called ordinary', async () => {
     const sent = open();
     const dialog = await openDialog();
@@ -520,6 +545,33 @@ describe('effects in the suggestions', () => {
     renderAt(serve(manager, undefined, [nothing], nothing), '/filaments?section=effects');
     const dialog = await openDialog();
     expect(await within(dialog).findByText(/^Nothing to suggest/)).toBeVisible();
+  });
+
+  it.each([
+    ['is not connected', { state: 'not_used', connection: null, reason: null }],
+    ['fails', { state: 'failed', connection: 'Solar Mini (Kilo)', reason: 'timeout' }],
+  ])('shows the built-in suggestions that come after the AI part %s', async (_case, state) => {
+    const first = { ...BUILT_IN, ai: { ...BUILT_IN.ai, ...state } };
+    const fetch = serve(manager, undefined, [first]);
+    let release = () => {};
+    const late = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    renderAt((async (input: Request) => {
+      const isBuiltIn =
+        input.url.endsWith('/colour-suggestions') && !(await input.clone().json()).ai;
+      if (isBuiltIn) await late;
+      return fetch(input);
+    }) as typeof globalThis.fetch);
+    const dialog = await openDialog();
+    await waitFor(() =>
+      expect(fetch.calls.some((call) => call.path.endsWith('/colour-suggestions'))).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    expect(
+      await within(dialog).findByRole('checkbox', { name: 'Apply to Whiskers Black' }),
+    ).toBeChecked();
   });
 
   it('says how many filaments the AI did not check', async () => {

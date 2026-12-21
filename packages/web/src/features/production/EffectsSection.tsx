@@ -1,5 +1,6 @@
 import { Edit, Link as LinkIcon, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { wordKey } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -74,7 +75,9 @@ export function EffectsSection({
         <div className="grid gap-4 xl:grid-cols-2">
           {sorted.map((effect) => {
             const name = nameOf(effect);
-            const others = effect.otherNames.join(', ');
+            const others = effect.otherNames
+              .filter((word) => wordKey(word) !== wordKey(name))
+              .join(', ');
             return (
               <Card key={effect.id}>
                 <div className="flex items-center gap-3">

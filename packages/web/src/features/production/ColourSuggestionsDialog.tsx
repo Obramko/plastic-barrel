@@ -209,26 +209,30 @@ function ColourSuggestionsDialog({
     setChoices((previous) => mergeChoices(previous, data, mayCreate));
   }
 
-  async function askAi(controller: AbortController, serving: string | null) {
+  /** Asks with the AI; resolves to whether the dialog now shows the AI's answer. */
+  async function askAi(controller: AbortController, serving: string | null): Promise<boolean> {
     setAi({ phase: 'asking', serving });
     setSeconds(0);
     const { data } = await api.POST('/api/filaments/colour-suggestions', {
       body: { ai: true },
       signal: controller.signal,
     });
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) return false;
     if (data === undefined) {
       setAi({ phase: 'failed', name: serving ?? '', reason: 'unreachable' });
-      return;
+      return false;
     }
     if (data.ai.state === 'answered') {
       takeAnswer(data);
       setAi({ phase: 'done', name: data.ai.connection ?? '', unchecked: data.ai.unchecked });
-    } else if (data.ai.state === 'failed') {
+      return true;
+    }
+    if (data.ai.state === 'failed') {
       setAi({ phase: 'failed', name: data.ai.connection ?? '', reason: data.ai.reason ?? '' });
     } else {
       setAi({ phase: 'done', name: '', unchecked: 0 });
     }
+    return false;
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `askAi` reads only state setters, `api` and a permission.
@@ -243,12 +247,12 @@ function ColourSuggestionsDialog({
     setNewEffectNames(new Map());
     setFailures(new Map());
     setAi({ phase: 'idle' });
-    let aiFinished = false;
+    let aiAnswered = false;
     void askAi(controller, null)
-      .catch(() => {})
-      .finally(() => {
-        aiFinished = true;
-      });
+      .then((answered) => {
+        aiAnswered = answered;
+      })
+      .catch(() => {});
     void (async () => {
       const { data, error } = await api.POST('/api/filaments/colour-suggestions', {
         body: { ai: false },
@@ -259,7 +263,7 @@ function ColourSuggestionsDialog({
         setLoadError(errorMessage(error) ?? '');
         return;
       }
-      if (aiFinished) return;
+      if (aiAnswered) return;
       setAnswer((current) => current ?? data);
       setChoices((previous) =>
         previous.size > 0 ? previous : mergeChoices(previous, data, mayCreate),
@@ -457,6 +461,13 @@ function ColourSuggestionsDialog({
     const note = disagreement(row, state.choice);
     const colourFound = `${row.signals.map(signalText).join(' · ')}${note === null ? '' : ` (${note})`}`;
     const effectFound = effectSignalsText(row, state.effect);
+    /** What a person said about the effect before; the Effects section changes it. */
+    const ownEffect =
+      filament.effect != null
+        ? effectNameOf(filament.effect)
+        : filament.ordinary
+          ? t`Ordinary`
+          : null;
     /** The colour of a filament that has one; it stays, so the row offers only an effect. */
     const ownColour = colours.find((colour) => colour.filamentIds.includes(row.filamentId));
     const failure = failures.get(row.filamentId);
@@ -496,18 +507,22 @@ function ColourSuggestionsDialog({
         ) : (
           <span className="min-w-40 text-muted desk:px-3">{ownColour.name}</span>
         )}
-        <SuggestionEffect
-          filamentName={name}
-          effects={effects}
-          suggested={row.effect}
-          value={state.effect}
-          mayCreate={mayCreate}
-          newName={(key) => newEffectName(key, row.filamentId)}
-          onChange={(effect) => choose(row.filamentId, { effect })}
-          onRename={(value) =>
-            setNewEffectNames((previous) => new Map(previous).set(row.filamentId, value))
-          }
-        />
+        {ownEffect !== null ? (
+          <span className="min-w-40 text-muted desk:px-3">{ownEffect}</span>
+        ) : (
+          <SuggestionEffect
+            filamentName={name}
+            effects={effects}
+            suggested={row.effect}
+            value={state.effect}
+            mayCreate={mayCreate}
+            newName={(key) => newEffectName(key, row.filamentId)}
+            onChange={(effect) => choose(row.filamentId, { effect })}
+            onRename={(value) =>
+              setNewEffectNames((previous) => new Map(previous).set(row.filamentId, value))
+            }
+          />
+        )}
         {ownColour === undefined && effectFound !== '' ? (
           <span className="flex flex-col text-meta text-muted">
             {colourFound !== '' && <span>{t`colour: ${colourFound}`}</span>}

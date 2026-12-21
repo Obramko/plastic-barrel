@@ -54,7 +54,7 @@ export function SuggestionEffect({
         variant="quiet"
         aria-label={label}
         onPress={() => setOpened(true)}
-        className="self-start"
+        className="self-start desk:min-w-40 desk:justify-start"
       >
         <Add size={16} aria-hidden="true" />
         <Trans>Effect</Trans>

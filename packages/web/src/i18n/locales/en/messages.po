@@ -14401,6 +14401,7 @@ msgstr "Orders still use this product. Archive it instead."
 msgid "ordinary"
 msgstr "ordinary"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/SuggestionEffect.tsx
