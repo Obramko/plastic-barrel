@@ -163,6 +163,7 @@ import { channelCredentialRoutes } from './routes/channel-credentials.ts';
 import { channelRecordRoutes } from './routes/channel-record.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { chatReportRoutes } from './routes/chat-reports.ts';
+import { colourSuggestionRoutes } from './routes/colour-suggestions.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
@@ -1192,6 +1193,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     settingsRepository: deps.settings,
   });
+  colourSuggestionRoutes(app, { colours: deps.colours, spoolman });
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
