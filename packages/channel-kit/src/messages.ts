@@ -1136,7 +1136,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     catalog_rate_limited: (reason) =>
       reason === 'token'
         ? 'Printer database: GitHub limited the import, even with the farm’s GitHub token. Try again later.'
-        : 'Printer database: GitHub limited the import. A GitHub token in Farm settings raises the limit.',
+        : 'Printer database: GitHub limited the import. A GitHub token raises the limit; someone who manages the farm settings can add one.',
     print_block_set: () => 'A print block was set: new prints will not start during it.',
     print_block_changed: () => 'A print block was changed.',
     print_block_lifted: () => 'A print block was lifted: prints may start again.',
@@ -1159,7 +1159,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     catalog_rate_limited: (reason) =>
       reason === 'token'
         ? 'База принтерів: GitHub обмежив імпорт навіть із токеном GitHub ферми. Спробуйте пізніше.'
-        : 'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+        : 'База принтерів: GitHub обмежив імпорт. Токен GitHub піднімає обмеження; його може додати той, хто керує налаштуваннями ферми.',
     print_block_set: () => 'Встановлено блокування друку: поки воно діє, нові друки не почнуться.',
     print_block_changed: () => 'Блокування друку змінено.',
     print_block_lifted: () => 'Блокування друку знято: друки знову можуть починатися.',

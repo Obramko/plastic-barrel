@@ -20,6 +20,7 @@ import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useHoldEnd } from '../../app/hold.ts';
+import { can, useMe } from '../../app/session.ts';
 import { useRepairNoticeText } from '../printing/repairReasons.tsx';
 import { useRepeatReasons } from './repeatReasons.ts';
 
@@ -361,6 +362,8 @@ export function useNotificationText(): (
   const modeText = useModeText();
   const repairText = useRepairNoticeText();
   const aiKeyText = useAiKeyText();
+  const me = useMe().data;
+  const mayChangeSettings = me != null && can(me, 'settings.manage');
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -403,7 +406,9 @@ export function useNotificationText(): (
     jam: t`Print paused: filament stuck`,
   };
   const limits: Record<string, string> = {
-    anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
+    anonymous: mayChangeSettings
+      ? t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`
+      : t`GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
   // A location whose printers all dropped together, and their return, with the printers' names.

@@ -8668,9 +8668,13 @@ msgstr "GitHub обмежив імпорт бази принтерів наві�
 msgid "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
 msgstr "GitHub обмежив імпорт бази принтерів. Токен GitHub у налаштуваннях ферми піднімає обмеження."
 
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub обмежив імпорт бази принтерів. Токен GitHub піднімає обмеження; його може додати той, хто керує налаштуваннями ферми."
+
 #: src/app/api.ts
-msgid "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
-msgstr "GitHub тимчасово обмежив запити. Спробуйте пізніше або додайте токен GitHub у налаштуваннях ферми."
+msgid "GitHub limited the requests for now. Try again later. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub тимчасово обмежив запити. Спробуйте пізніше. Токен GitHub піднімає обмеження; його може додати той, хто керує налаштуваннями ферми."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "GitHub limits how often a server may ask, even with the farm’s GitHub token, and this server has reached the limit."
@@ -8681,8 +8685,8 @@ msgid "GitHub refused the farm’s GitHub token, so nothing could be read."
 msgstr "GitHub відхилив токен GitHub ферми, тож нічого не вдалося прочитати."
 
 #: src/app/api.ts
-msgid "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
-msgstr "GitHub відхилив токен GitHub ферми. Замініть або видаліть його в налаштуваннях ферми."
+msgid "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
+msgstr "GitHub відхилив токен GitHub ферми. Його може замінити або видалити той, хто керує налаштуваннями ферми."
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "GitHub token"
@@ -8849,6 +8853,10 @@ msgstr "Група"
 #: src/features/queues/QueueSection.tsx
 msgid "Group {n}"
 msgstr "Група {n}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Group {shown}, this print alone"
+msgstr "Група {shown}, лише цей друк"
 
 #: src/features/queues/RowDialog.tsx
 msgid "Group {shown}, with {names}"
