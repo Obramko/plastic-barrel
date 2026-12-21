@@ -43,6 +43,8 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   scheduler_mode_changed: true,
   visit_declined: true,
   sent_to_repair: true,
+  ai_key_expiring: true,
+  ai_key_rejected: true,
 };
 
 const WAITING = {
@@ -561,6 +563,11 @@ describe('closedSuffix', () => {
       ['✓ mode changed', '✓ режим змінено'],
       ['✓ switched again', '✓ перемкнуто знову'],
       ['✓ printer out of service', '✓ принтер не працює'],
+      ['✓ reminded again', '✓ нагадано ще раз'],
+      ['✓ key replaced', '✓ ключ замінено'],
+      ['✓ key works', '✓ ключ працює'],
+      ['✓ key rejected', '✓ ключ відхилено'],
+      ['✓ connection removed', '✓ з’єднання видалено'],
     ]);
   });
 

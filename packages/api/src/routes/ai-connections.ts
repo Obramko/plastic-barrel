@@ -36,13 +36,14 @@ const Failure = Type.Union(
   [
     Type.Literal('timeout'),
     Type.Literal('rate_limited'),
+    Type.Literal('key_rejected'),
     Type.Literal('refused'),
     Type.Literal('unreachable'),
     Type.Literal('bad_answer'),
   ],
   {
     description:
-      '`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `refused`: it refused the key, the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read.',
+      '`timeout`: no answer within the limit; `rate_limited`: the provider has too many requests (429, or overloaded); `key_rejected`: it rejected the key (401 or 403); `refused`: it refused the model or the request; `unreachable`: it could not be reached or failed; `bad_answer`: it answered with something the farm cannot read.',
   },
 );
 

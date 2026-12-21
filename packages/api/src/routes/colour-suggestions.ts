@@ -89,7 +89,7 @@ const SuggestionsBody = Type.Object({
     }),
     reason: Type.Union([Type.String(), Type.Null()], {
       description:
-        'Why the AI did not answer: `timeout`, `rate_limited`, `refused`, `unreachable` or `bad_answer`.',
+        'Why the AI did not answer: `timeout`, `rate_limited`, `key_rejected`, `refused`, `unreachable` or `bad_answer`.',
     }),
     serving: Type.Union([Type.String(), Type.Null()], {
       description:
