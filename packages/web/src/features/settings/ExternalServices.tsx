@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { AiConnections } from './AiConnections.tsx';
 import { EXTERNAL_SERVICES_KEY, externalServicesQuery } from './externalServicesQuery.ts';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { GoogleSettings } from './GoogleSettings.tsx';
@@ -689,6 +690,7 @@ export function ExternalServices({
         { id: 'github', label: 'GitHub' },
         { id: 'telegram', label: 'Telegram' },
         { id: 'google', label: 'Google' },
+        { id: 'ai', label: t`AI` },
       ]}
     >
       {section === 'spoolman' && <SpoolmanSection />}
@@ -701,6 +703,7 @@ export function ExternalServices({
       <div hidden={section !== 'google'} className="flex min-w-0 flex-col gap-6">
         <GoogleSettings />
       </div>
+      {section === 'ai' && <AiConnections />}
     </SectionList>
   );
 }

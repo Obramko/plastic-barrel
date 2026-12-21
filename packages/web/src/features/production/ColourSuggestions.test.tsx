@@ -93,10 +93,28 @@ const SUGGESTIONS = {
   ],
   newColours: [{ key: 'coyote', name: 'Coyote', hex: '#81613c', filamentIds: ['3', '4'] }],
   withoutSuggestion: 2,
-  ai: { state: 'answered', connection: 'Solar Mini (Kilo)', reason: null },
+  ai: {
+    state: 'answered',
+    connection: 'Solar Mini (Kilo)',
+    reason: null,
+    serving: 'Solar Mini (Kilo)',
+  },
 };
 
-function serve(user: Me, links?: (body: unknown) => { status: number; body?: unknown }) {
+/** The built-in matcher's answer: the word and hex rows, no AI rows yet. */
+const BUILT_IN = {
+  ...SUGGESTIONS,
+  rows: SUGGESTIONS.rows.slice(0, 2),
+  newColours: [],
+  withoutSuggestion: 4,
+  ai: { state: 'not_used', connection: null, reason: null, serving: 'Solar Mini (Kilo)' },
+};
+
+function serve(
+  user: Me,
+  links?: (body: unknown) => { status: number; body?: unknown },
+  aiAnswers: unknown[] = [SUGGESTIONS],
+) {
   const settings = {
     farm: { language: 'en', timeZone: 'UTC' },
     mine: {},
@@ -114,7 +132,10 @@ function serve(user: Me, links?: (body: unknown) => { status: number; body?: unk
       return { status: 200, body: { spoolman: 'available', total: all.length, filaments: all } };
     }
     if (path === '/api/filaments/colour-suggestions' && method === 'POST') {
-      return { status: 200, body: SUGGESTIONS };
+      if ((body as { ai: boolean }).ai) {
+        return { status: 200, body: aiAnswers.length > 1 ? aiAnswers.shift() : aiAnswers[0] };
+      }
+      return { status: 200, body: BUILT_IN };
     }
     if (path === '/api/filaments/colour-links' && method === 'POST' && links !== undefined) {
       return links(body);
@@ -213,6 +234,36 @@ describe('colour suggestions', () => {
     });
     expect(await within(dialog).findByText('Coyote is already a word of Khaki')).toBeTruthy();
     expect(within(dialog).queryByRole('checkbox', { name: 'Apply to Whiskers Black' })).toBeNull();
+  });
+
+  it('says why the AI did not answer and asks it again on Try again', async () => {
+    const failed = {
+      ...BUILT_IN,
+      ai: {
+        state: 'failed',
+        connection: 'Solar Mini (Kilo)',
+        reason: 'rate_limited',
+        serving: 'Solar Mini (Kilo)',
+      },
+    };
+    const fetch = serve(manager, undefined, [failed, SUGGESTIONS]);
+    renderAt(fetch);
+    const dialog = await openDialog();
+    const warning = await within(dialog).findByText(
+      'AI did not answer (Solar Mini (Kilo): too many requests). Suggestions come from the built-in matcher only.',
+    );
+    expect(within(dialog).getByRole('checkbox', { name: 'Apply to Whiskers Black' })).toBeChecked();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Apply to Tabby Coyote' })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(warning).not.toBeInTheDocument());
+    expect(
+      await within(dialog).findByRole('checkbox', { name: 'Apply to Tabby Coyote' }),
+    ).toBeInTheDocument();
+    const asked = fetch.calls.filter(
+      (call) =>
+        call.path === '/api/filaments/colour-suggestions' && (call.body as { ai: boolean }).ai,
+    );
+    expect(asked).toHaveLength(2);
   });
 
   it('does not let people who cannot manage the catalog add colours', async () => {

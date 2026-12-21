@@ -1122,6 +1122,14 @@ msgctxt "a mixed number of turns, such as 1¼"
 msgid "{mixed} turns"
 msgstr "{mixed} оберта"
 
+#: src/features/settings/AiConnections.tsx
+msgid "{model} at {provider}, checked {checkedAt}"
+msgstr "{model} у {provider}, перевірено {checkedAt}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "{model} at {provider}, not checked yet"
+msgstr "{model} у {provider}, ще не перевірено"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
@@ -2530,6 +2538,10 @@ msgstr "На хвилину менше"
 msgid "A minute more"
 msgstr "На хвилину більше"
 
+#: src/features/settings/AiConnections.tsx
+msgid "A model that is not listed can be typed."
+msgstr "Модель, якої немає в списку, можна вписати."
+
 #: src/features/files/ProductCards.tsx
 msgid "A name that is not on the list makes a new product."
 msgstr "Назва, якої немає в списку, створить новий виріб."
@@ -3058,6 +3070,10 @@ msgstr "Прийнятні кольори"
 msgid "Accepted filaments"
 msgstr "Прийнятні філаменти"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Accepts images"
+msgstr "Приймає зображення"
+
 #: src/app/navItems.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
@@ -3091,6 +3107,7 @@ msgstr "Активне"
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/AddToQueueDialog.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Add"
 msgstr "Додати"
@@ -3197,6 +3214,14 @@ msgstr "Додати тег"
 #: src/features/queues/RowDialog.tsx
 msgid "Add a variant"
 msgstr "Додати варіант"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Add an AI connection"
+msgstr "Додати з’єднання з ШІ"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Add and check"
+msgstr "Додати й перевірити"
 
 #: src/features/access/permissions.ts
 msgid "add and edit lights and their addresses"
@@ -3352,6 +3377,7 @@ msgid "Added:"
 msgstr "Додано:"
 
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Address"
@@ -3412,8 +3438,21 @@ msgid "After someone works a printer by hand from the Control tab, the farm remi
 msgstr "Коли хтось керує принтером вручну з вкладки «Керування», ферма нагадає перемкнути його назад на «Авто», якщо принтер стільки простоїть без завдання й без інших дій. 0 вимикає нагадування."
 
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/settings/ExternalServices.tsx
 msgid "AI"
 msgstr "ШІ"
+
+#: src/features/settings/AiConnections.tsx
+msgid "AI connections"
+msgstr "З’єднання з ШІ"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
+msgstr "ШІ не відповів ({name}: {why}). Підказки лише від вбудованого добору."
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "AI is checking… {seconds} s"
+msgstr "ШІ перевіряє… {seconds} с"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI says: {name}"
@@ -3568,6 +3607,10 @@ msgstr "Адміністратор може надати вам роль із ц
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
 
+#: src/features/settings/aiFailureText.ts
+msgid "an answer the farm cannot read"
+msgstr "відповідь, яку ферма не може прочитати"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "An archive already waits for the server to restart and restore it."
 msgstr "Архів уже чекає, поки сервер перезапуститься й відновить його."
@@ -3682,6 +3725,10 @@ msgstr "На цьому принтері ще виконується інша д
 #: src/app/api.ts
 msgid "Another action is under way on this printer. Try again when it is done."
 msgstr "На цьому принтері ще виконується інша дія. Спробуйте, коли вона завершиться."
+
+#: src/app/api.ts
+msgid "Another AI connection already has this name."
+msgstr "Інше з’єднання з ШІ вже має цю назву."
 
 #: src/app/api.ts
 msgid "Another API token already answers for this scheduler."
@@ -4597,6 +4644,7 @@ msgstr "Можна йти"
 #: src/features/queues/SplitDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/RepackPanel.tsx
@@ -4940,6 +4988,7 @@ msgid "Chat connected"
 msgstr "Чат підключено"
 
 #: src/features/farm/groupLooks.ts
+#: src/features/settings/AiConnections.tsx
 msgid "Check"
 msgstr "Перевірити"
 
@@ -4971,6 +5020,10 @@ msgstr "перевірено"
 #: src/features/printing/CheckWindow.tsx
 msgid "Checked"
 msgstr "Перевірено"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Checked on colour suggestions: {checkedModels}"
+msgstr "Перевірено на підказках кольорів: {checkedModels}"
 
 #: src/features/printer/panels.tsx
 #: src/features/walk/SlideActions.tsx
@@ -5385,6 +5438,10 @@ msgstr "Допуск кольору (CIEDE2000)"
 msgid "Colour rules need Spoolman: only “Any filament” works. Add one under Farm settings, External services."
 msgstr "Колірні правила потребують Spoolman: працює лише «Будь-який філамент». Додайте його в налаштуваннях ферми, «Зовнішні сервіси»."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Colour suggestions"
+msgstr "Підказки кольорів"
+
 #: src/features/settings/texts.ts
 msgid "Colour tolerance (ΔE)"
 msgstr "Допуск кольору (ΔE)"
@@ -5785,6 +5842,10 @@ msgstr "Не вдалося завантажити базу принтерів O
 msgid "Could not load people’s weeks."
 msgstr "Не вдалося завантажити тижні людей."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Could not load the AI connections."
+msgstr "Не вдалося завантажити з’єднання з ШІ."
+
 #: src/features/archive/ArchiveList.tsx
 msgid "Could not load the archive."
 msgstr "Не вдалося завантажити архів."
@@ -6166,6 +6227,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
@@ -6961,6 +7023,10 @@ msgstr "Кожен зарезервований друк чекає підтве
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
 
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone presses “Suggest colours”"
+msgstr "щоразу, коли хтось натискає «Запропонувати кольори»"
+
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Earlier"
@@ -7344,6 +7410,10 @@ msgstr "Вказати брак друку на {printer}, {when}"
 #: src/features/printing/RunHistory.tsx
 msgid "Enter rejects of {printerName}, {when}"
 msgstr "Вказати брак друку на {printerName}, {when}"
+
+#: src/app/api.ts
+msgid "Enter the address of the API."
+msgstr "Введіть адресу API."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter the filament"
@@ -7730,6 +7800,10 @@ msgstr "Заміна філаменту на паузі потребує пли�
 #: src/features/printing/refusals.ts
 msgid "Filament changes at a pause need a plate."
 msgstr "Зміни філаменту на паузі потребують плити."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Filament comments, spools, orders and people are not sent."
+msgstr "Коментарі філаментів, котушки, замовлення й люди не надсилаються."
 
 #: src/features/condition/columns.tsx
 msgctxt "filament sensor"
@@ -9671,8 +9745,13 @@ msgid "Keep your hands off the bed while the printer measures."
 msgstr "Не торкайтеся столу, поки принтер міряє."
 
 #: src/features/production/VersionSettings.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Key"
 msgstr "Ключ"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Kilo, no key"
+msgstr "Kilo, без ключа"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -10392,6 +10471,10 @@ msgstr "Завантажити філамент у {name}"
 msgid "Load filament…"
 msgstr "Завантажити філамент…"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Load the model list"
+msgstr "Завантажити список моделей"
+
 #: src/features/notifications/kinds.tsx
 msgid "Load the next filament"
 msgstr "Вставте наступний філамент"
@@ -10420,6 +10503,10 @@ msgstr "Завантажуємо базу принтерів Orca Slicer…"
 #: src/features/calendar/PeopleView.tsx
 msgid "Loading people’s weeks…"
 msgstr "Завантажуємо тижні людей…"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Loading the AI connections…"
+msgstr "Завантаження з’єднань з ШІ…"
 
 #: src/features/archive/ArchiveList.tsx
 msgid "Loading the archive…"
@@ -11371,6 +11458,7 @@ msgstr "модель"
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/models/ModelDialog.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Model"
 msgstr "Модель"
 
@@ -11378,6 +11466,14 @@ msgstr "Модель"
 #: src/features/farm/FarmFilters.tsx
 msgid "Model: {0}"
 msgstr "Модель: {0}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Models at AI providers the farm may ask. Nothing is sent until a use below picks one."
+msgstr "Моделі в постачальників ШІ, яких ферма може питати. Нічого не надсилається, доки якесь застосування нижче не вибере з’єднання."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Models of {label}"
+msgstr "Моделі {label}"
 
 #: src/features/access/permissions.ts
 msgid "modes, checks"
@@ -11596,6 +11692,7 @@ msgstr "назва"
 #: src/features/production/ProductsView.tsx
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Назва"
@@ -12043,6 +12140,14 @@ msgstr "Ні"
 msgid "no account"
 msgstr "немає облікового запису"
 
+#: src/features/settings/AiConnections.tsx
+msgid "No AI connections. Colour suggestions use the built-in matcher only."
+msgstr "З’єднань з ШІ немає. Підказки кольорів дає лише вбудований добір."
+
+#: src/features/settings/aiFailureText.ts
+msgid "no answer within the time limit"
+msgstr "немає відповіді в межах часу"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
@@ -12214,6 +12319,10 @@ msgstr "На цьому принтері не ввімкнено жодного 
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
+
+#: src/features/settings/AiConnections.tsx
+msgid "No key needed"
+msgstr "Ключ не потрібен"
 
 #: src/features/production/VersionSettings.tsx
 msgid "No key or value has “{search}”."
@@ -13038,6 +13147,10 @@ msgstr "Без обліку"
 #: src/features/printing/StartDialog.tsx
 msgid "Not tracked:"
 msgstr "Без обліку:"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Not used"
+msgstr "Не використовується"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Not where the manager would put it:"
@@ -15590,6 +15703,10 @@ msgstr "Проєкт додано"
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Пропозиції зібрано з версії {number}, найновішої."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Provider"
+msgstr "Постачальник"
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Public address"
 msgstr "Публічна адреса"
@@ -15957,6 +16074,7 @@ msgstr "Нагадувати про принтер, залишений вруч�
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GoogleChatSettings.tsx
@@ -15969,8 +16087,10 @@ msgctxt "messages already sent"
 msgid "Remove"
 msgstr "Видаляти"
 
+#. placeholder {0}: connection.name
 #. placeholder {0}: profile?.name ?? t`this profile`
 #: src/features/printer/UnlinkDialog.tsx
+#: src/features/settings/AiConnections.tsx
 msgid "Remove {0}"
 msgstr "Прибрати {0}"
 
@@ -17077,6 +17197,10 @@ msgstr "Надіслав(ла) через API {who}, {when}"
 #: src/features/files/describe.tsx
 msgid "Sent through the API, {when}"
 msgstr "Надіслано через API, {when}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Sent to {provider} {when}:"
+msgstr "Надсилається до {provider} {when}:"
 
 #: src/features/notifications/kinds.tsx
 msgid "Sent to repair"
@@ -18242,6 +18366,10 @@ msgstr "Зупиняється після цього файлу"
 msgid "Storage"
 msgstr "Сховище"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Stored encrypted and never shown again."
+msgstr "Зберігається зашифрованим і більше ніде не показується."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Stored files"
 msgstr "Збережені файли"
@@ -18747,6 +18875,10 @@ msgstr "Для секретів з архіву потрібен ключ шиф
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "Смуги показують обходи з допуском {preview} хв. Ферма планує з {farm} хв."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The base address of an OpenAI-compatible API."
+msgstr "Базова адреса API, сумісного з OpenAI."
+
 #: src/app/api.ts
 msgid "The bed cannot be measured on this printer now."
 msgstr "Зараз стіл цього принтера виміряти не можна."
@@ -18811,6 +18943,10 @@ msgstr "Що бот відповідає на нього"
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The built-in matcher only. Nothing leaves the farm."
+msgstr "Лише вбудований добір. Нічого не виходить за межі ферми."
+
 #: src/app/api.ts
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "Світло камери втратило зв’язок із цією сторінкою. Воно під’єднається знову саме."
@@ -18844,6 +18980,10 @@ msgstr "Чат отримуватиме те, що можете бачити в�
 #: src/features/settings/texts.ts
 msgid "The chats call people once a first group of the visit's printers is ready and no other printer becomes ready this soon, instead of waiting for the last one."
 msgstr "Чати кличуть людей, щойно готова перша група принтерів обходу й жоден інший принтер не звільняється так скоро, а не чекають на останній."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The check failed."
+msgstr "Перевірка не вдалася."
 
 #: src/features/notifications/kinds.tsx
 msgid "the clearing hold ended"
@@ -18935,6 +19075,22 @@ msgstr "Ферма видалить файл. Його друки лишатьс
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
 
+#: src/app/api.ts
+msgid "The farm does not know this provider. Reload the page."
+msgstr "Ферма не знає цього постачальника. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "The farm does not know this use. Reload the page."
+msgstr "Ферма не знає такого застосування. Перезавантажте сторінку."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The farm forgets the connection and its key."
+msgstr "Ферма забуде з’єднання і його ключ."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The farm forgets the connection and its key. {usedBy} will not use AI any more."
+msgstr "Ферма забуде з’єднання і його ключ. {usedBy} більше не використовуватиме ШІ."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "Ферма ще жодного разу до нього не достукалася. Нічого не читається, доки Spoolman не відповість."
@@ -19011,6 +19167,10 @@ msgstr "Бот ферми: <0>{handle}</0>"
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The farm’s Chat app sends notifications with buttons to people’s direct messages and keeps a day thread in the spaces it is added to. It runs as the google-chat service next to the server."
 msgstr "Chat-застосунок ферми надсилає сповіщення з кнопками в особисті повідомлення людей і веде денний тред у просторах, куди його додали. Він працює як служба google-chat поруч із сервером."
+
+#: src/features/settings/AiConnections.tsx
+msgid "the farm’s colour names, their other names and hex values;"
+msgstr "назви кольорів ферми, їхні інші назви та hex-значення;"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
@@ -19405,6 +19565,10 @@ msgstr "Макрос нічого не виміряв. Перевірте, що 
 #: src/features/settings/quirkTexts.ts
 msgid "The mainboard fan stops with the nozzle fan"
 msgstr "Вентилятор материнської плати зупиняється разом із вентилятором сопла"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the maker, name, material and colours of each filament without a colour name."
+msgstr "виробник, назва, матеріал і кольори кожного філаменту без назви кольору."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
@@ -20282,6 +20446,18 @@ msgstr "Проєкт не підходить до цієї версії."
 msgid "The project was not removed."
 msgstr "Проєкт не прибрано."
 
+#: src/features/settings/aiFailureText.ts
+msgid "the provider could not be reached"
+msgstr "до постачальника не вдалося достукатися"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The provider did not list its models."
+msgstr "Постачальник не віддав список моделей."
+
+#: src/features/settings/aiFailureText.ts
+msgid "the provider refused the key or the model"
+msgstr "постачальник відхилив ключ або модель"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "Черга не змінилася."
@@ -20486,6 +20662,10 @@ msgstr "Сервер не прийняв запит. Перевірте поля
 msgid "The server did not accept this value. Check the field."
 msgstr "Сервер не прийняв це значення. Перевірте поле."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not add the connection."
+msgstr "Сервер не додав з’єднання."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "Сервер не відповів."
@@ -20624,6 +20804,10 @@ msgstr "Сервер не відновив роль."
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not revoke the token."
 msgstr "Сервер не відкликав токен."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The server did not save the choice."
+msgstr "Сервер не зберіг вибір."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The server did not save the kiosk."
@@ -21131,6 +21315,10 @@ msgid "Things one kind of printer does that the farm has to know about. A quirk 
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
 
 #: src/app/api.ts
+msgid "This AI connection no longer exists. Reload the page."
+msgstr "Цього з’єднання з ШІ вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "This API token has registered no scheduler yet."
 msgstr "Цей API-токен ще не зареєстрував жодного планувальника."
 
@@ -21533,6 +21721,10 @@ msgstr "У профілі цього принтера немає плит, до 
 msgid "this profile"
 msgstr "цей профіль"
 
+#: src/features/settings/AiConnections.tsx
+msgid "This provider’s free models may use requests for training."
+msgstr "Безкоштовні моделі цього постачальника можуть використовувати запити для навчання."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
 msgstr "Буде видалено:"
@@ -21577,6 +21769,10 @@ msgstr "Лише цього разу"
 #: src/app/api.ts
 msgid "This upload has already ended. Send the file again."
 msgstr "Це завантаження вже завершилося. Надішліть файл ще раз."
+
+#: src/app/api.ts
+msgid "This use needs a model that accepts images."
+msgstr "Цьому застосуванню потрібна модель, що приймає зображення."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -21827,6 +22023,10 @@ msgstr "завтра {time}"
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Забагато невдалих спроб. Зачекайте кілька хвилин і спробуйте ще раз."
 
+#: src/features/settings/aiFailureText.ts
+msgid "too many requests"
+msgstr "забагато запитів"
+
 #. placeholder {0}: plateName(start.plateName)
 #. placeholder {0}: plateName(whyStart.plateName)
 #. placeholder {1}: queueName(start.queue)
@@ -21882,6 +22082,7 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -21916,6 +22117,7 @@ msgid "Turn off what this farm does not use. A switched-off feature leaves the m
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
 
 #: src/features/farm/SchedulerSwitch.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on"
 msgstr "Увімкнути"
@@ -22194,6 +22396,12 @@ msgstr "Завантаження частинами: відкриті, заве�
 #: src/features/printer/HostPanel.tsx
 msgid "Uptime"
 msgstr "Час роботи"
+
+#. placeholder {0}: asking?.name ?? ''
+#. placeholder {1}: texts.label
+#: src/features/settings/AiConnections.tsx
+msgid "Use {0} for {1}"
+msgstr "Використовувати {0} для: {1}"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
@@ -22840,6 +23048,10 @@ msgstr "Що є на принтері: {own}"
 msgid "What the rows do"
 msgstr "Що зробити з рядками"
 
+#: src/features/settings/AiConnections.tsx
+msgid "What they are used for"
+msgstr "Для чого вони використовуються"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "Що зробити"
@@ -22986,6 +23198,10 @@ msgstr "Де стоять кнопки «Попередній» і «Насту�
 #: src/features/settings/SettingLevels.tsx
 msgid "Where this setting can be set"
 msgstr "Де можна задати це налаштування"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Where to get a key"
+msgstr "Де взяти ключ"
 
 #: src/features/settings/texts.ts
 msgid "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
@@ -23217,6 +23433,10 @@ msgstr "Робочі години: {name}"
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Працює, лише коли ферму відкрито через HTTPS."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Works, {seconds} s"
+msgstr "Працює, {seconds} с"
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Workspace domains"
 msgstr "Домени Workspace"
@@ -23416,6 +23636,10 @@ msgstr "Ваш обліковий запис не може цього робит
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
 msgstr "Ваш акаунт Google прив’язано."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Your own address"
+msgstr "Своя адреса"
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

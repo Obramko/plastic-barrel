@@ -1,6 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -8,6 +8,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select, type SelectOption } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useAiFailureText } from '../settings/aiFailureText.ts';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import type { LabelSpool } from '../spools/spoolLabel.ts';
 import type { ColourSuggestions, NamedColour, SpoolmanFilament } from './queries.ts';
@@ -18,6 +19,13 @@ type Signal = Row['signals'][number];
 /** No colour for the filament: the row stays out of what is applied. */
 const NONE = 'none';
 const NEW = 'new:';
+
+/** Where the AI part of the suggestions is. */
+type AiPhase =
+  | { phase: 'idle' }
+  | { phase: 'asking'; serving: string | null }
+  | { phase: 'failed'; name: string; reason: string }
+  | { phase: 'done' };
 
 /** What a person decided for a row, and whether they touched it. */
 export interface RowChoice {
@@ -98,14 +106,56 @@ export function ColourSuggestionsDialog({
   const [failures, setFailures] = useState<Map<string, string>>(new Map());
   const [pending, setPending] = useState(false);
 
+  /** The AI part: asked alongside the built-in matcher, merged in when it answers. */
+  const [ai, setAi] = useState<AiPhase>({ phase: 'idle' });
+  const [seconds, setSeconds] = useState(0);
+  const controllerRef = useRef<AbortController | null>(null);
+  const failureText = useAiFailureText();
+
+  function takeAnswer(data: ColourSuggestions) {
+    setAnswer(data);
+    setChoices((previous) => mergeChoices(previous, data));
+  }
+
+  async function askAi(controller: AbortController, serving: string | null) {
+    setAi({ phase: 'asking', serving });
+    setSeconds(0);
+    const { data } = await api.POST('/api/filaments/colour-suggestions', {
+      body: { ai: true },
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted) return;
+    if (data === undefined) {
+      setAi({ phase: 'failed', name: serving ?? '', reason: 'unreachable' });
+      return;
+    }
+    if (data.ai.state === 'answered') {
+      takeAnswer(data);
+      setAi({ phase: 'done' });
+    } else if (data.ai.state === 'failed') {
+      setAi({ phase: 'failed', name: data.ai.connection ?? '', reason: data.ai.reason ?? '' });
+    } else {
+      setAi({ phase: 'done' });
+    }
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `askAi` reads only state setters and `api`.
   useEffect(() => {
     if (!isOpen) return;
     const controller = new AbortController();
+    controllerRef.current = controller;
     setAnswer(null);
     setLoadError(null);
     setChoices(new Map());
     setNewNames(new Map());
     setFailures(new Map());
+    setAi({ phase: 'idle' });
+    let aiFinished = false;
+    void askAi(controller, null)
+      .catch(() => {})
+      .finally(() => {
+        aiFinished = true;
+      });
     void (async () => {
       const { data, error } = await api.POST('/api/filaments/colour-suggestions', {
         body: { ai: false },
@@ -116,11 +166,21 @@ export function ColourSuggestionsDialog({
         setLoadError(errorMessage(error) ?? '');
         return;
       }
-      setAnswer(data);
-      setChoices((previous) => mergeChoices(previous, data));
-    })();
+      if (aiFinished) return;
+      setAnswer((current) => current ?? data);
+      setChoices((previous) => (previous.size > 0 ? previous : mergeChoices(previous, data)));
+      setAi((current) =>
+        current.phase === 'asking' ? { phase: 'asking', serving: data.ai.serving } : current,
+      );
+    })().catch(() => {});
     return () => controller.abort();
   }, [isOpen, api]);
+
+  useEffect(() => {
+    if (ai.phase !== 'asking') return;
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [ai.phase]);
 
   const colourName = (id: string | null) => colours.find((colour) => colour.id === id)?.name ?? '';
   const newColourName = (key: string) =>
@@ -169,6 +229,11 @@ export function ColourSuggestionsDialog({
     }
     setFailures(failed);
     setChoices((previous) => new Map([...previous].filter(([id]) => failed.has(id))));
+  }
+
+  function failedText(name: string, reason: string): string {
+    const why = failureText(reason);
+    return t`AI did not answer (${name}: ${why}). Suggestions come from the built-in matcher only.`;
   }
 
   function signalText(signal: Signal): string {
@@ -232,6 +297,26 @@ export function ColourSuggestionsDialog({
         if (!open) onClose();
       }}
     >
+      {ai.phase === 'asking' && ai.serving !== null && (
+        <p role="status" className="m-0 text-muted">
+          <Trans>AI is checking… {seconds} s</Trans>
+        </p>
+      )}
+      {ai.phase === 'failed' && (
+        <Alert tone="warning">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span>{failedText(ai.name, ai.reason)}</span>
+            <Button
+              onPress={() => {
+                const controller = controllerRef.current;
+                if (controller !== null) void askAi(controller, ai.name).catch(() => {});
+              }}
+            >
+              <Trans>Try again</Trans>
+            </Button>
+          </div>
+        </Alert>
+      )}
       {loadError !== null && (
         <Alert tone="error">
           {loadError === '' ? <Trans>Could not reach the farm. Try again.</Trans> : loadError}
