@@ -1,11 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
-  type AiColourPick,
+  type ColourAnswer,
+  type ColourQuestion,
   type EffectSuggestion,
-  type NamedColour,
+  effectiveSettings,
   parseHex,
   type SpoolmanDirectory,
-  type SpoolmanFilament,
   type SuggestionSignal,
   suggestColours,
   suggestEffects,
@@ -16,13 +16,14 @@ import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { goneAway } from '../gone-away.ts';
 import { DisplayName, ErrorBody } from '../schemas.ts';
+import type { SettingsService } from '../settings.ts';
 import { NamedColourSchema, namedOut } from './colours.ts';
 import { EffectSchema, effectOut } from './filament-effects.ts';
 
 /** How the AI part of a suggestion went (colour suggestions spec, "When the AI fails"). */
 export type ColourAiOutcome =
   | { state: 'not_used' }
-  | { state: 'answered'; connection: string; picks: AiColourPick[] }
+  | { state: 'answered'; connection: string; answer: ColourAnswer & { unchecked: number } }
   | { state: 'failed'; connection: string; reason: string };
 
 /**
@@ -30,8 +31,7 @@ export type ColourAiOutcome =
  * itself within its limit and when `signal` aborts.
  */
 export type AskColourAi = (
-  colours: readonly NamedColour[],
-  unnamed: readonly SpoolmanFilament[],
+  question: ColourQuestion,
   signal: AbortSignal,
 ) => Promise<ColourAiOutcome>;
 
@@ -146,6 +146,10 @@ const SuggestionsBody = Type.Object({
       description:
         'The name of the AI connection that serves colour suggestions, asked or not; null while the use is not used. A client that asked without the AI shows from it that an AI answer may follow.',
     }),
+    unchecked: Type.Integer({
+      description:
+        'How many filaments with a colour name the AI was to look at for effects and did not, because its requests about them failed or ran out of time.',
+    }),
   }),
 });
 
@@ -198,6 +202,7 @@ export function colourSuggestionRoutes(
   deps: {
     colours: ColourRepository;
     effects: EffectRepository;
+    settings: Pick<SettingsService, 'farm'>;
     spoolman: SpoolmanDirectory;
     askAi?: AskColourAi;
     /** The name of the connection that serves colour suggestions, or null. */
@@ -216,7 +221,7 @@ export function colourSuggestionRoutes(
       schema: {
         tags,
         description:
-          'Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied.',
+          'Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s; it sends the filaments that lack a colour name or a mark. Nothing changes until the links are applied.',
         body: Type.Object({ ai: Type.Boolean() }),
         response: { 200: SuggestionsBody, 503: ErrorBody },
       },
@@ -225,23 +230,35 @@ export function colourSuggestionRoutes(
       const filaments = await deps.spoolman.filaments();
       if (filaments === null) return reply.code(503).send(noList);
       const colours = await deps.colours.listNamed();
+      const effects = await deps.effects.list();
+      const marks = await deps.effects.marks();
       const byId = new Map(filaments.map((filament) => [filament.id, filament]));
       let outcome: ColourAiOutcome = { state: 'not_used' };
       if (request.body.ai && deps.askAi !== undefined) {
-        const linked = new Set(colours.flatMap((colour) => colour.filamentIds));
-        const unnamed = filaments.filter((filament) => !linked.has(filament.id));
-        outcome = await deps.askAi(colours, unnamed, goneAway(reply));
+        const knownColours = new Map(
+          colours.flatMap(({ name, filamentIds }) => filamentIds.map((id) => [id, name] as const)),
+        );
+        outcome = await deps.askAi(
+          {
+            colours,
+            effects,
+            filaments: filaments.filter(({ id }) => !knownColours.has(id) || !marks.has(id)),
+            knownColours,
+            language: effectiveSettings(await deps.settings.farm(), {}).language,
+          },
+          goneAway(reply),
+        );
       }
       const result = suggestColours({
         colours,
         filaments: byId,
-        ai: outcome.state === 'answered' ? outcome.picks : null,
+        ai: outcome.state === 'answered' ? outcome.answer.colours : null,
       });
       const found = suggestEffects({
-        effects: await deps.effects.list(),
-        marks: await deps.effects.marks(),
+        effects,
+        marks,
         filaments: byId,
-        ai: null,
+        ai: outcome.state === 'answered' ? outcome.answer.effects : null,
       });
       const effectOf = (filamentId: string) =>
         effectSuggestionOut(found.byFilament.get(filamentId));
@@ -279,6 +296,7 @@ export function colourSuggestionRoutes(
           connection: outcome.state === 'not_used' ? null : outcome.connection,
           reason: outcome.state === 'failed' ? outcome.reason : null,
           serving: deps.servingAi === undefined ? null : await deps.servingAi(),
+          unchecked: outcome.state === 'answered' ? outcome.answer.unchecked : 0,
         },
       };
     },

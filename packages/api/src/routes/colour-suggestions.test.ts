@@ -79,7 +79,13 @@ describe('colour suggestions', () => {
     const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
     expect(reply.statusCode).toBe(200);
     const body = reply.json();
-    expect(body.ai).toEqual({ state: 'not_used', connection: null, reason: null, serving: null });
+    expect(body.ai).toEqual({
+      state: 'not_used',
+      connection: null,
+      reason: null,
+      serving: null,
+      unchecked: 0,
+    });
     expect(body.rows).toContainEqual({
       filamentId: '1',
       suggestion: { colourId: black, newColour: null },

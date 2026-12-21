@@ -7130,8 +7130,8 @@ msgid "each time someone presses “Ask AI” while linking a file"
 msgstr "щоразу, коли хтось натискає «Спитати ШІ», прив’язуючи файл"
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone presses “Suggest colours”"
-msgstr "щоразу, коли хтось натискає «Запропонувати кольори»"
+msgid "each time someone presses “Suggest colours and effects”"
+msgstr "щоразу, коли хтось натискає «Запропонувати кольори й ефекти»"
 
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
@@ -19445,6 +19445,10 @@ msgstr "назви кольорів ферми, їхні інші назви т�
 msgid "The farm’s colour words. The default."
 msgstr "Колірні слова ферми. Типовий вибір."
 
+#: src/features/settings/AiConnections.tsx
+msgid "the farm’s effects and their other names;"
+msgstr "ефекти ферми та інші їхні назви;"
+
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "the farm’s public address"
@@ -19864,8 +19868,8 @@ msgid "The mainboard fan stops with the nozzle fan"
 msgstr "Вентилятор материнської плати зупиняється разом із вентилятором сопла"
 
 #: src/features/settings/AiConnections.tsx
-msgid "the maker, name, material and colours of each filament without a colour name."
-msgstr "виробник, назва, матеріал і кольори кожного філаменту без назви кольору."
+msgid "the maker, name, material and colours of each filament without a colour name or an effect mark."
+msgstr "виробника, назву, матеріал і кольори кожного філаменту без назви кольору або без позначки ефекту."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."

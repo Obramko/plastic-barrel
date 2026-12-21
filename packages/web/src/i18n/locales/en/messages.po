@@ -7130,8 +7130,8 @@ msgid "each time someone presses “Ask AI” while linking a file"
 msgstr "each time someone presses “Ask AI” while linking a file"
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone presses “Suggest colours”"
-msgstr "each time someone presses “Suggest colours”"
+msgid "each time someone presses “Suggest colours and effects”"
+msgstr "each time someone presses “Suggest colours and effects”"
 
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
@@ -19445,6 +19445,10 @@ msgstr "the farm’s colour names, their other names and hex values;"
 msgid "The farm’s colour words. The default."
 msgstr "The farm’s colour words. The default."
 
+#: src/features/settings/AiConnections.tsx
+msgid "the farm’s effects and their other names;"
+msgstr "the farm’s effects and their other names;"
+
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "the farm’s public address"
@@ -19864,8 +19868,8 @@ msgid "The mainboard fan stops with the nozzle fan"
 msgstr "The mainboard fan stops with the nozzle fan"
 
 #: src/features/settings/AiConnections.tsx
-msgid "the maker, name, material and colours of each filament without a colour name."
-msgstr "the maker, name, material and colours of each filament without a colour name."
+msgid "the maker, name, material and colours of each filament without a colour name or an effect mark."
+msgstr "the maker, name, material and colours of each filament without a colour name or an effect mark."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."

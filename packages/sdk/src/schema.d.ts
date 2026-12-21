@@ -16950,7 +16950,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s. Nothing changes until the links are applied. */
+        /** @description Suggests a named colour for every Spoolman filament without one, from colour words in its name and the nearest hex, and an effect for every filament nobody marked, from words in its name. With `ai: true` it also asks the AI connection that serves colour suggestions, if the farm has one, and waits for it up to 60 s; it sends the filaments that lack a colour name or a mark. Nothing changes until the links are applied. */
         post: {
             parameters: {
                 query?: never;
@@ -17089,6 +17089,8 @@ export interface paths {
                                 reason: string | null;
                                 /** @description The name of the AI connection that serves colour suggestions, asked or not; null while the use is not used. A client that asked without the AI shows from it that an AI answer may follow. */
                                 serving: string | null;
+                                /** @description How many filaments with a colour name the AI was to look at for effects and did not, because its requests about them failed or ran out of time. */
+                                unchecked: number;
                             };
                         };
                     };
