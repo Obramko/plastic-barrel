@@ -49,6 +49,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   save_config: [false, false, true],
   macro: [false, false, true],
   exclude_object: [true, true, false],
+  console: [true, true, true],
 };
 
 describe('the actions a printer takes now', () => {

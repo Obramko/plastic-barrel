@@ -343,6 +343,7 @@ on top. The manager records what was done there under the kiosk's name.
 | Move an axis that is not homed | `printers.control` | operators, admins; a kiosk never |
 | Load and unload filament, cold pull, level, bed screws, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
+| Use the [console](printer-console.md) | `printers.console` | admins; a kiosk never |
 | Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
 | Restart Klipper or the firmware, now or after the print | `printers.operate` | operators, admins; a kiosk never |
 | Measure the bed under fixed conditions | `printers.measure` | operators, admins; a kiosk never |

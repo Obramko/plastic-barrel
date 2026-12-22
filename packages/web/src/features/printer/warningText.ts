@@ -35,6 +35,8 @@ function useControlText(): (entry: LogItem) => string | null {
         return t`Head moved by ${subject}`;
       case 'force_moved':
         return t`Axis moved without homing by ${subject}`;
+      case 'console':
+        return t`Console command by ${subject}`;
       case 'motors_off':
         return t`Motors switched off by ${subject}`;
       case 'babystep':

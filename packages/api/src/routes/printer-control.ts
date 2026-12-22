@@ -1,6 +1,7 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   BABYSTEP_STEPS_MM,
+  CONSOLE_LINE_MAX,
   CONTROL_ACTIONS,
   type ControlActor,
   type FarmRuntime,
@@ -822,6 +823,134 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
         return answerFailure(request, reply, error);
       }
       return reply.code(204).send(null);
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/console',
+    {
+      config: { permission: 'printers.console' },
+      schema: {
+        tags,
+        description:
+          'What the printer’s console says: the commands every program sent it through Moonraker and what Klipper answered, oldest first. Without `since` the last 500 lines; with the `time` of the last line a client has, the lines after it, about once a second. `reset` says that `lines` replace what the client has, because Moonraker no longer holds the line asked from. The printer is asked each time and nothing is kept; while it does not answer, `online` is false and the lines a client has stay true. `running` is the command of the console under way, and `refusal` why the printer takes no line at all now (the codes of `GET …/control`).',
+        params: IdParams,
+        querystring: Type.Object({
+          since: Type.Optional(
+            Type.Number({ description: 'The `time` of the last line the client has.' }),
+          ),
+        }),
+        response: {
+          200: Type.Object({
+            lines: Type.Array(
+              Type.Object({
+                time: Type.Number({
+                  description:
+                    'When, by the printer’s own clock, in seconds since 1970; it tells lines apart.',
+                }),
+                kind: Type.Union([Type.Literal('command'), Type.Literal('response')]),
+                text: Type.String({
+                  description:
+                    'As the printer has it: Klipper starts an error with `!!` and a remark with `//`.',
+                }),
+              }),
+            ),
+            reset: Type.Boolean(),
+            online: Type.Boolean(),
+            running: Type.Union([
+              Type.Object({
+                line: Type.String(),
+                by: Type.Union([Type.String(), Type.Null()]),
+                since: Type.String({ format: 'date-time' }),
+              }),
+              Type.Null(),
+            ]),
+            refusal: Type.Union([Type.String(), Type.Null()]),
+          }),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const { running, ...rest } = await control.console(
+          request.params.id,
+          request.query.since ?? null,
+        );
+        return {
+          ...rest,
+          running: running === null ? null : { ...running, since: running.since.toISOString() },
+        };
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/console',
+    {
+      config: { permission: 'printers.console' },
+      schema: {
+        tags,
+        description: `Sends one line of G-code as it is (ADR 0024). Answers 204 once Klipper ran it, or 202 \`still_running\` after five seconds: the command goes on, \`running\` of \`GET …/console\` shows it, and other actions answer 409 \`action_in_progress\` until it ends, the emergency stop and a restart aside. An unknown command answers 204 as Klipper does and says so on the console. \`M112\` goes as the emergency stop at any time. 409 \`not_a_command\` for no command, several lines or a control character; \`print_from_farm\` for a command that starts a print (\`SDCARD_PRINT_FILE\`, \`M23\`, \`M24\`); \`not_during_print\` while a print runs or is paused, for every command but those known neither to move nor to heat (\`duringPrint\` of \`GET …/console/commands\`). The printer log records the line with the person. A question such as \`M105\` leaves an auto printer in auto. ${RefusalText}`,
+        params: IdParams,
+        body: Type.Object({ line: Type.String({ minLength: 1, maxLength: CONSOLE_LINE_MAX }) }),
+        response: {
+          ...NoContent,
+          202: Type.Object({ code: Type.Literal('still_running'), message: Type.String() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const answer = await control.sendConsole(
+          request.params.id,
+          request.body.line,
+          actorOf(request),
+        );
+        if (answer === 'running') {
+          return reply.code(202).send({
+            code: 'still_running' as const,
+            message: 'Klipper is still running the command; the console shows when it ends',
+          });
+        }
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/console/commands',
+    {
+      config: { permission: 'printers.console' },
+      schema: {
+        tags,
+        description:
+          'The commands the printer describes, macros included, by name, each with Klipper’s own description. `G1`, `M104` and the like have none, so they are not listed. `duringPrint` says whether the console sends the command while a print runs.',
+        params: IdParams,
+        response: {
+          200: Type.Array(
+            Type.Object({
+              name: Type.String(),
+              help: Type.String(),
+              duringPrint: Type.Boolean(),
+            }),
+          ),
+          404: ErrorBody,
+          409: ErrorBody,
+          502: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await control.consoleCommands(request.params.id);
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
     },
   );
 
