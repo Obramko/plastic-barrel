@@ -301,7 +301,7 @@ function SensorHeadFields({
   return (
     <FieldGroup
       legend={t`Filament sensors`}
-      description={t`Say which head each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate.`}
+      description={t`Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate.`}
     >
       {sensors.map(({ name }) => (
         <SegmentedControl

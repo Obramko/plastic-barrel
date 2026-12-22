@@ -14,6 +14,7 @@ import { OutsideWaiting } from '../farm/SchedulerSwitch.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
 import { startUnderWay, useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
+import { useLackingHeads } from '../scheduler/queries.ts';
 
 /** The printers and what needs someone, as the kiosk's pages and its screen saver read them. */
 export function useKioskFarm() {
@@ -25,8 +26,9 @@ export function useKioskFarm() {
   const atChange = new Set(
     [...openRuns].flatMap(([id, run]) => (run.pauseChange === null ? [] : [id])),
   );
+  const lacking = useLackingHeads();
   const all = printers.data ?? [];
-  return { printers, all, now, attention: attentionList(all, now, atChange) };
+  return { printers, all, now, attention: attentionList(all, now, atChange, lacking) };
 }
 
 /**

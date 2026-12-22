@@ -244,6 +244,32 @@ describe('load filament', () => {
     );
   });
 
+  it('lists a printer with an empty head only when it stands because of it (per head 10.3)', () => {
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const mark = { since: ago(30), by: 'by_hand' as const };
+    const twins = {
+      name: 'Twins',
+      mode: 'auto' as const,
+      tools: [
+        { ...tool, tool: 0 },
+        { ...tool, tool: 1, empty: mark },
+      ],
+    };
+    const list = (over: Partial<PrinterView>, lacking: Array<[string, number[]]>) =>
+      attentionList([printer({ ...twins, ...over })], TEST_NOW, new Set(), new Map(lacking));
+    const id = printer(twins).id;
+    expect(list({}, [])).toEqual([]);
+    expect(list({}, [[id, [1]]])).toMatchObject([
+      { reason: 'empty', emptyTools: [1], since: new Date(mark.since) },
+    ]);
+    expect(list({ mode: 'manual' }, [[id, [1]]])).toEqual([]);
+    expect(list({ state: 'printing' }, [[id, [1]]])).toEqual([]);
+    // T1 ran out in a print that went on: the same, and T0's plates go on.
+    const out = { filamentOut: true, filamentOutTool: 1 };
+    expect(list(out, [])).toEqual([]);
+    expect(list(out, [[id, [1]]])).toMatchObject([{ reason: 'empty', emptyTools: [1] }]);
+  });
+
   it('keeps any other pause a plain pause', () => {
     const list = attentionList(
       [

@@ -8,7 +8,7 @@ export type { AttentionGroup };
  * `pausedWithoutFilament`), `filament_change` a pause at a change the file asks for, and `paused`
  * any other pause. `spool_question` is "Spool replaced?" after a print went on from a runout (main
  * design 4.5.16). `empty` is a printer in auto that a person said is empty (untracked filament
- * design 6.3); one in manual is empty on purpose.
+ * design 6.3), or one that starts nothing because of an empty head; one in manual is empty on purpose.
  */
 export type AttentionReason =
   | 'check'
@@ -61,6 +61,8 @@ export interface AttentionItem {
   overrunS: number | null;
   /** When the plate is cool enough to clear, for `cooling`; otherwise null. */
   coolingUntil: Date | null;
+  /** The heads that wait for filament, for `empty` of a printer that stands because of some. */
+  emptyTools: readonly number[];
 }
 
 /**
@@ -147,10 +149,19 @@ export function pausedFilamentStuck(printer: PrinterView): boolean {
   );
 }
 
+/** Since when the first of these heads is marked empty; null for one a sensor or a runout says it of. */
+function emptySince(printer: PrinterView, tools: readonly number[]): string | null {
+  const marks = (printer.tools ?? []).flatMap(({ tool, empty }) =>
+    empty !== null && tools.includes(tool) ? [empty.since] : [],
+  );
+  return marks.sort()[0] ?? null;
+}
+
 function reasonOf(
   printer: PrinterView,
   now: Date,
   atChange: ReadonlySet<string>,
+  emptyTools: readonly number[],
 ): AttentionReason | null {
   // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it is listed again.
   if (printer.mode === 'out_of_service') return null;
@@ -169,9 +180,12 @@ function reasonOf(
   }
   if (printer.state === 'error') return 'error';
   // The print ended while the printer printed on after a runout: it needs a spool (F213).
-  if (printer.filamentOut === true && printer.state === 'idle') return 'runout';
+  // One head that ran out calls nobody while the others have plates (per-head design 10.3).
+  const outHead = printer.filamentOutTool ?? null;
+  if (printer.filamentOut === true && outHead === null && printer.state === 'idle') return 'runout';
   if (printer.spoolQuestion != null) return 'spool_question';
-  if (printer.empty != null && printer.mode === 'auto' && printer.state === 'idle') return 'empty';
+  const empty = printer.empty != null || emptyTools.length > 0;
+  if (empty && printer.mode === 'auto' && printer.state === 'idle') return 'empty';
   return overrunS(printer, now) === null ? null : 'overrun';
 }
 
@@ -181,22 +195,25 @@ function reasonOf(
  * still cool), a pause without filament or at a filament change (`atChange` holds those printers),
  * any other pause, then prints past their estimate. Within a
  * reason whoever has waited longest comes first, a cooling plate that is ready sooner comes first,
- * and a print further past its estimate comes before one that is only just over.
+ * and a print further past its estimate comes before one that is only just over. `lacking` holds the
+ * empty heads of the printers that start nothing because of them (`useLackingHeads`).
  */
 export function attentionList(
   printers: PrinterView[],
   now: Date,
   atChange: ReadonlySet<string> = new Set(),
+  lacking: ReadonlyMap<string, readonly number[]> = new Map(),
 ): AttentionItem[] {
   const items: AttentionItem[] = [];
   for (const printer of printers) {
-    const reason = reasonOf(printer, now, atChange);
+    const emptyTools = lacking.get(printer.id) ?? [];
+    const reason = reasonOf(printer, now, atChange, emptyTools);
     if (reason === null) continue;
     const since =
       reason === 'spool_question'
         ? printer.spoolQuestion?.since
         : reason === 'empty'
-          ? printer.empty?.since
+          ? (printer.empty?.since ?? emptySince(printer, emptyTools))
           : printer.waitingSince;
     items.push({
       printer,
@@ -204,6 +221,7 @@ export function attentionList(
       since: since == null ? null : new Date(since),
       overrunS: reason === 'overrun' ? overrunS(printer, now) : null,
       coolingUntil: reason === 'cooling' ? coolingEnd(printer, now) : null,
+      emptyTools: reason === 'empty' ? emptyTools : [],
     });
   }
   const turn = (item: AttentionItem) =>

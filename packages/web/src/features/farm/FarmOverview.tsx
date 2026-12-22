@@ -26,6 +26,7 @@ import { Button, buttonClass } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
 import { OverrunWarnings } from '../blocks/BlockBanner.tsx';
 import { useOpenRuns } from '../printing/useOpenRuns.ts';
+import { useLackingHeads } from '../scheduler/queries.ts';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { FilterChips, FiltersButton } from './FarmFilters.tsx';
@@ -153,6 +154,7 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
   const places = useQuery({ ...placesQuery(api), enabled: canView });
   const now = useNow();
   const openRuns = useOpenRuns();
+  const lacking = useLackingHeads();
   const atChange = new Set(
     [...openRuns].flatMap(([id, run]) => (run.pauseChange === null ? [] : [id])),
   );
@@ -185,7 +187,7 @@ export function FarmOverview({ search = {}, onSearchChange }: FarmOverviewProps)
   }
 
   // The filters narrow the places only: what needs you is never hidden behind a filter.
-  const attention = attentionList(all, now, atChange);
+  const attention = attentionList(all, now, atChange, lacking);
 
   return (
     <>

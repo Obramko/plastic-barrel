@@ -327,7 +327,14 @@ function AttentionRow({
           : t`The print went on after a runout. Spool replaced?`;
       return muted(tool === null ? question : `T${tool}: ${question}`);
     },
-    empty: () => muted(t`Empty: choose a spool or say what is loaded`),
+    empty: () => {
+      const heads = item.emptyTools.map((tool) => `T${tool}`).join(', ');
+      return muted(
+        heads === '' || printer.empty != null
+          ? t`Empty: choose a spool or say what is loaded`
+          : t`${heads} empty: choose a spool or say what is loaded`,
+      );
+    },
     paused: () => muted(progress === null ? null : `${progress}%`),
     overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),
   };

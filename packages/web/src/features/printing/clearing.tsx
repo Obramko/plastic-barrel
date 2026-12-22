@@ -8,7 +8,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { useRepeatReasons } from '../notifications/repeatReasons.ts';
+import { repeatCodes, useRepeatReasons } from '../notifications/repeatReasons.ts';
 import {
   clearPlates,
   type PlateClearRequest,
@@ -157,7 +157,7 @@ export function usePlateClearing() {
         const plate = seen.get(printerId)?.plate;
         host.showRepeat({
           printerId,
-          reasons: repeat.reasons,
+          reasons: repeatCodes(repeat),
           target:
             repeat.versionId === null || plate == null
               ? null

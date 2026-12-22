@@ -565,6 +565,10 @@ msgstr "{changerName} last changed your week, {changedAt}"
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
+msgstr "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
+
 #. placeholder {0}: Math.round(mesh.bedTemperatureC)
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{columns} × {rows}, bed {0} °C"
@@ -990,6 +994,28 @@ msgstr "{h} h"
 #: src/features/scheduler/decisionText.tsx
 msgid "{head} and {last}"
 msgstr "{head} and {last}"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "{heads} are empty"
+msgstr "{heads} are empty"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{heads} are empty: choose their spools or say what is loaded."
+msgstr "{heads} are empty: choose their spools or say what is loaded."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{heads} empty: choose a spool or say what is loaded"
+msgstr "{heads} empty: choose a spool or say what is loaded"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "{heads} is empty"
+msgstr "{heads} is empty"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{heads} is empty: choose a spool or say what is loaded."
+msgstr "{heads} is empty: choose a spool or say what is loaded."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "{heating} of {capacity}"
@@ -8458,6 +8484,7 @@ msgid "Filament sensor"
 msgstr "Filament sensor"
 
 #: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensors"
 msgstr "Filament sensors"
 
@@ -13111,6 +13138,10 @@ msgstr "No events in the last 15 minutes"
 msgid "No exceptions ahead."
 msgstr "No exceptions ahead."
 
+#: src/features/notifications/repeatReasons.ts
+msgid "no filament"
+msgstr "no filament"
+
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
@@ -13190,6 +13221,10 @@ msgstr "No kiosks yet. A kiosk is a shared screen at the farm: a touch screen by
 #: src/features/kiosk/PairView.tsx
 msgid "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
 msgstr "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "No known spool"
+msgstr "No known spool"
 
 #: src/features/models/LightsBlock.tsx
 msgid "No lights described here yet."
@@ -18164,6 +18199,10 @@ msgstr "Say which pin it is."
 msgid "Say which power device it is."
 msgstr "Say which power device it is."
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
+msgstr "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
+
 #: src/features/settings/LightFields.tsx
 msgid "Say which WLED strip it is."
 msgstr "Say which WLED strip it is."
@@ -20934,6 +20973,10 @@ msgstr "The list is set for {ownerName}."
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament does not suit an order"
 msgstr "the loaded filament does not suit an order"
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the loaded filament is not known"
+msgstr "the loaded filament is not known"
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
@@ -25047,6 +25090,10 @@ msgstr "Who will be there, with buttons to say it"
 #: src/features/blocks/scope.ts
 msgid "Whole farm"
 msgstr "Whole farm"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Whole printer"
+msgstr "Whole printer"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"
