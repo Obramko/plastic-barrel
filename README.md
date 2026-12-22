@@ -64,10 +64,6 @@ Raspberry Pi is enough for a smaller farm. 🍓
 
 ## 🚀 Install it in ten minutes
 
-> [!IMPORTANT]
-> The first release, `v0.1.0`, is not out yet, so the downloads below do not work until it is. Until then,
-> [build the manager from the source](https://obramko.github.io/plastic-barrel/getting-started/install#building-it-from-the-code-instead).
-
 You need a Linux machine that stays on, with [Docker Engine](https://docs.docker.com/engine/install/) and its
 Compose plugin, and printers it can reach over the network by IP address. The images are for `linux/amd64` and
 `linux/arm64`. Run the commands as a user in the `docker` group, or with `sudo`.
