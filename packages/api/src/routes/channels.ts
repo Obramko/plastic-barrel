@@ -446,7 +446,8 @@ export function channelRoutes(
             : null;
           return {
             ...link,
-            permissions: (await deps.accounts.getUser(link.userId))?.permissions ?? [],
+            // A blocked person's private chat is not listed, so the roles count for the group chats only.
+            permissions: await deps.accounts.rolePermissions(link.userId),
             language: settings.language,
             timeZone: settings.timeZone,
             groupS: settings.notificationGroupS,
