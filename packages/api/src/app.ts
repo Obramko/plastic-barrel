@@ -673,10 +673,12 @@ async function startVisitCalls(
     },
     declinedByAll: async (call) => {
       const names = call.printerIds.map((id) => deps.farm.view(id)?.name ?? '').filter(Boolean);
-      await deps.farm.announce('visit_declined', names.join(', '), {
-        recipientIds: null,
-        toGroupChats: false,
-      });
+      await deps.farm.announce(
+        'visit_declined',
+        names.join(', '),
+        { recipientIds: null, toGroupChats: false },
+        { locationIds: [call.locationId] },
+      );
     },
     onError: (error) => app.log.warn({ error }, 'Could not follow the call of a visit'),
   });

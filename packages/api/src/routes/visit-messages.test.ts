@@ -143,6 +143,16 @@ describe('GET /api/channel-links/visit-messages (notifications design 5)', () =>
     expect(chats['-4003']).toMatchObject([{ state: 'time_to_go', ring: true, buttons: ['going'] }]);
   });
 
+  it('a group that follows another location hears nothing of this visit', async () => {
+    const elsewhere = (await t.locations.create({ name: 'Workshop', timeZone: null })).id;
+    const [farm] = await t.locations.list();
+    await t.channels.setSettings('telegram', '-4003', { locationId: elsewhere });
+    expect((await feed())['-4003']).toBeUndefined();
+    await t.channels.setSettings('telegram', '-4003', { locationId: farm?.id });
+    expect((await feed())['-4003']).toMatchObject([{ state: 'time_to_go' }]);
+    await t.channels.setSettings('telegram', '-4003', {});
+  });
+
   it('Ann’s Not going calls Bob at once', async () => {
     expect((await answer('4001', 'decline')).statusCode).toBe(204);
     const chats = await feed();

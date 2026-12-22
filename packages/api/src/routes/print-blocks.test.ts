@@ -318,6 +318,29 @@ describe('print block routes', () => {
     await liftAll();
   });
 
+  it('says which location a block covers, for the group chats, and none for the whole farm', async () => {
+    const announce = { recipients: 'nobody', groupChats: true };
+    const timing = { kind: 'once', until: null };
+    await create(admin, {
+      scope: { kind: 'place', id: rackId },
+      note: 'cat asleep on the rack',
+      timing,
+      announce,
+    });
+    await create(admin, { scope: { kind: 'farm' }, note: 'vet visit', timing, announce });
+    // Nobody but the group chats is told, so the list is read as an extension reads it.
+    const raised = await t.notifications.list({
+      userId: users.whiskers as string,
+      limit: 50,
+      unreadOnly: false,
+      everyone: true,
+    });
+    const about = (reason: string) => raised.find((n) => n.reason === reason)?.locationIds;
+    expect(about('cat asleep on the rack')).toEqual([farmId]);
+    expect(about('vet visit')).toBeNull();
+    await liftAll();
+  });
+
   it('announces to the people on shift while the window lasts, not to those who are off', async () => {
     // Nala is in on Tuesday from 08:00, after the night block ends at 07:00; Tiger works Tuesday 06:00 to 10:00.
     await t.schedules.setPersonSchedule(

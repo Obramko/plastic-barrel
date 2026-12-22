@@ -128,7 +128,6 @@ beforeEach(async () => {
   await threads.poll();
   const outbox = new ChatOutbox({ chat, threadOf: (address) => threads.threadOf(address) });
   replies = new DayReplies({
-    client,
     links,
     outbox,
     threads,
@@ -233,6 +232,30 @@ describe('replies in the day thread', () => {
       t.clock.set(new Date('2026-10-26T10:15:00Z'));
       await replies.notification(warn('Mittens'));
       expect(fake.messagesIn(SPACE)).toHaveLength(before + 2);
+    } finally {
+      t.clock.set(new Date('2026-10-26T10:00:00Z'));
+    }
+  });
+
+  it('leaves danger at another location to the group there, and takes it when there is none', async () => {
+    const elsewhere = (await t.locations.create({ name: 'Workshop', timeZone: null })).id;
+    const before = fake.messagesIn(SPACE).length;
+    try {
+      await settings({ locationId });
+      t.clock.set(new Date('2026-10-26T10:30:00Z'));
+      const socks = { ...danger(), printerId: 'socks', printerName: 'Socks' };
+      await link('spaces/AAAAworkshop', admin, 'group');
+      await t.channels.setSettings('google-chat', 'spaces/AAAAworkshop', {
+        locationId: elsewhere,
+        dayThread: 'off',
+      });
+      await replies.notification({ ...socks, locationIds: [elsewhere] });
+      expect(fake.messagesIn(SPACE)).toHaveLength(before);
+      await t.channels.deleteLink('google-chat', 'spaces/AAAAworkshop');
+      await replies.notification({ ...socks, locationIds: [elsewhere] });
+      expect(fake.messagesIn(SPACE)).toHaveLength(before + 1);
+      // Ginger is on shift at the group's own location, not at the Workshop.
+      expect(latest()?.text).not.toContain('<users/');
     } finally {
       t.clock.set(new Date('2026-10-26T10:00:00Z'));
     }

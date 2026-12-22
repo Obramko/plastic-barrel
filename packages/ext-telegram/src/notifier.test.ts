@@ -279,6 +279,58 @@ describe('Notifier', () => {
     expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
   });
 
+  it('keeps a group that follows a location to it, but for danger nobody else would hear of', async () => {
+    const { chatId, cookie } = await linkedChat();
+    const [cattery, workshop] = [nextChat++, nextChat++];
+    const locations: string[] = [];
+    for (const [group, name] of [
+      [cattery, 'Cattery'],
+      [workshop, 'Workshop'],
+    ] as const) {
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/locations',
+        cookies: { pb_session: admin },
+        payload: { name },
+      });
+      locations.push(created.json().id);
+      await link(cookie, group, 'group');
+      const saved = await t.app.inject({
+        method: 'PUT',
+        url: `/api/channel-links/telegram/${group}/settings`,
+        cookies: { pb_session: admin },
+        payload: { locationId: created.json().id, dayThread: 'off' },
+      });
+      expect(saved.statusCode).toBe(200);
+    }
+    const [atCattery, atWorkshop] = locations as [string, string];
+    const n = notifier();
+    await n.push({ ...event('Mittens', 'print_paused'), shelf: 'now', locationIds: [atCattery] });
+    await n.push({ ...event('Luna'), locationIds: [atWorkshop] });
+    await n.stop();
+    expect(sentTo(cattery).map((m) => m.text)).toEqual(['Mittens: print paused']);
+    expect(sentTo(workshop).map((m) => m.text)).toEqual(['Luna: print finished']);
+    // Private chats follow shifts, not the location of a group.
+    expect(sentTo(chatId)).toHaveLength(2);
+
+    const danger = {
+      ...event('Luna', 'printer_warning'),
+      reason: 'driver_overheated',
+      shelf: 'now',
+      locationIds: [atWorkshop],
+    };
+    const one = notifier();
+    await one.push(danger);
+    await one.stop();
+    expect(sentTo(cattery)).toHaveLength(1);
+    expect(sentTo(workshop)).toHaveLength(2);
+    await t.channels.deleteLink('telegram', String(workshop));
+    const alone = notifier();
+    await alone.push({ ...danger, id: crypto.randomUUID() });
+    await alone.stop();
+    expect(sentTo(cattery)).toHaveLength(2);
+  });
+
   it('sends to private chats when an older server leaves the flag out', async () => {
     const { chatId, cookie } = await linkedChat();
     const group = nextChat++;
