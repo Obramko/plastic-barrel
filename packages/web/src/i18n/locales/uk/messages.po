@@ -1214,6 +1214,10 @@ msgstr "{moreChanges, plural, one {і ще # заміна котушки} few {�
 msgid "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 msgstr "{morePauses, plural, one {і ще # пауза} few {і ще # паузи} many {і ще # пауз} other {і ще # паузи}}"
 
+#: src/features/production/deleted.ts
+msgid "{name} (deleted)"
+msgstr "{name} (видалено)"
+
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
 msgid "{name} {value} %"
@@ -2455,6 +2459,10 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
 
 #: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this colour."
+msgstr "Цей колір ще названо в правилі кольору замовлення або черги."
+
+#: src/app/api.ts
 msgid "A colour rule of an order or a queue still names this effect."
 msgstr "Цей ефект ще названо в правилі кольору замовлення або черги."
 
@@ -3083,6 +3091,10 @@ msgstr "Перезапуск чекає, поки принтер звільни�
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
+
+#: src/features/production/FilamentsView.tsx
+msgid "A row of the queue “{queueLabel}” still asks for this colour."
+msgstr "Рядок черги «{queueLabel}» ще вимагає цього кольору."
 
 #: src/features/production/EffectsSection.tsx
 msgid "A row of the queue “{queueLabel}” still asks for this effect."
@@ -15140,10 +15152,6 @@ msgid "Orders for this product"
 msgstr "Замовлення цього виробу"
 
 #: src/app/api.ts
-msgid "Orders still name this colour."
-msgstr "Цей колір ще вказано в замовленнях."
-
-#: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
 msgstr "Цей виріб ще використовують замовлення. Натомість заархівуйте його."
 
@@ -20330,6 +20338,14 @@ msgstr "Код невідомий, уже використаний або про
 msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 msgstr "Колір світла, яке його має, наприклад світлодіодної стрічки. Інше світло його ігнорує."
 
+#: src/app/api.ts
+msgid "The colour rule names a colour the farm no longer has. Choose another."
+msgstr "Правило кольору називає колір, якого на фермі вже немає. Виберіть інший."
+
+#: src/app/api.ts
+msgid "The colour rule names an effect the farm no longer has. Choose another."
+msgstr "Правило кольору називає ефект, якого на фермі вже немає. Виберіть інший."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "The colour will not change. The farm remembers “Ordinary” and will not ask again."
 msgstr "Колір не зміниться. «Звичайний» ферма запам’ятає й більше не питатиме."
@@ -20500,10 +20516,6 @@ msgstr "Ферма ще не знає профілів філаменту для
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
-
-#: src/app/api.ts
-msgid "The farm no longer has an effect this colour rule names. Reload the page."
-msgstr "На фермі вже немає ефекту, названого в цьому правилі кольору. Перезавантажте сторінку."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"
@@ -21203,6 +21215,10 @@ msgstr "Разовий файл останнього друку видалено
 #: src/features/files/LinkFileDialog.tsx
 msgid "The only profile whose model and nozzle match the file."
 msgstr "Єдиний профіль, чия модель і сопло збігаються з файлом."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The order “{orderName}” still asks for this colour."
+msgstr "Замовлення «{orderName}» ще вимагає цього кольору."
 
 #: src/features/production/EffectsSection.tsx
 msgid "The order “{orderName}” still asks for this effect."

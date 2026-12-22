@@ -212,6 +212,7 @@ function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply
       return answer(400, 'archived_target');
     case 'invalid_rule':
     case 'unknown_effect':
+    case 'unknown_colour':
       return answer(400, error.code);
   }
 }

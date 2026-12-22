@@ -227,6 +227,7 @@ export interface NamedColoursTable {
   hex: string | null;
   other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface ColourFilamentsTable {
@@ -240,6 +241,7 @@ export interface FilamentEffectsTable {
   name: string | null;
   other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface EffectFilamentsTable {

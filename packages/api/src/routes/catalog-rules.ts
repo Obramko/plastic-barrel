@@ -1,5 +1,7 @@
+import { PRESET_COLOURS, type QueuePreset } from '@plastic-barrel/core';
 import type { CatalogRuleError } from '@plastic-barrel/db';
 import type { FastifyReply } from 'fastify';
+import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
 
 /**
@@ -9,6 +11,50 @@ import { type ErrorCode, fail } from '../errors.ts';
 export interface CatalogSubject {
   notFound: ErrorCode;
   inUse?: ErrorCode;
+}
+
+/** The query of a list whose deleted entries old orders still name. */
+export const IncludeDeleted = Type.Object({
+  includeDeleted: Type.Optional(
+    Type.Boolean({
+      description: 'Also gives the deleted ones, for the names that old orders and rows show.',
+    }),
+  ),
+});
+export const Deleted = Type.Boolean({
+  description:
+    'Whether it was deleted: old orders keep its name, while no filament has it and no new rule takes it.',
+});
+
+/** The 409 of a colour or an effect that work still needs: the error body and where it is named. */
+export function namedByRuleBody<Code extends ErrorCode>(code: Code) {
+  return Type.Object({
+    error: Type.String(),
+    code: Type.Literal(code),
+    usage: Type.Object(
+      {
+        order: Type.Union([
+          Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
+          Type.Null(),
+        ]),
+        queue: Type.Union([
+          Type.Object({
+            id: Type.String({ format: 'uuid' }),
+            name: Type.Union([Type.String(), Type.Null()]),
+            preset: Type.Union([
+              Type.Unsafe<QueuePreset>({ type: 'string', enum: Object.keys(PRESET_COLOURS) }),
+              Type.Null(),
+            ]),
+          }),
+          Type.Null(),
+        ]),
+      },
+      {
+        description:
+          'Where a colour rule names it: the first order in work, or the queue of a row outside orders.',
+      },
+    ),
+  });
 }
 
 /** The status and code of a catalog change the rules refused (M2a spec 2.1 to 2.3, 3.7). */

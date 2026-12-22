@@ -6,9 +6,9 @@ import { type Api, ApiError, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { useShownColours } from '../production/deleted.ts';
 import {
   filamentProfilesQuery,
-  namedColoursQuery,
   type SpoolmanFilament,
   spoolmanFilamentsQuery,
 } from '../production/queries.ts';
@@ -53,14 +53,14 @@ export function SpoolHistory({ printerId }: { printerId: string }) {
   // A stretch without tracking names its list's profiles and colours (untracked filament 10.4).
   const untracked = stretches.some((stretch) => (stretch.untracked ?? null) !== null);
   const profiles = useQuery({ ...filamentProfilesQuery(api), enabled: untracked });
-  const named = useQuery({ ...namedColoursQuery(api), enabled: untracked });
+  const named = useShownColours(untracked);
   const listText = useListText();
   const listOf = (stretch: Stretch) =>
     stretch.untracked == null
       ? null
-      : profiles.data === undefined || named.data === undefined
+      : profiles.data === undefined || named === undefined
         ? ''
-        : listText(listLines(stretch.untracked, profiles.data, named.data));
+        : listText(listLines(stretch.untracked, profiles.data, named));
   const [shown, setShown] = useState(PAGE);
   const newest = [...stretches].reverse();
   const tools = stretches.some(

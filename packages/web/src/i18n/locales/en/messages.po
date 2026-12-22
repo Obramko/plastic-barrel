@@ -1214,6 +1214,10 @@ msgstr "{moreChanges, plural, one {and # more spool change} other {and # more sp
 msgid "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 msgstr "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 
+#: src/features/production/deleted.ts
+msgid "{name} (deleted)"
+msgstr "{name} (deleted)"
+
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
 msgid "{name} {value} %"
@@ -2455,6 +2459,10 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "A colour rule names a part or a colour this order does not have."
 
 #: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this colour."
+msgstr "A colour rule of an order or a queue still names this colour."
+
+#: src/app/api.ts
 msgid "A colour rule of an order or a queue still names this effect."
 msgstr "A colour rule of an order or a queue still names this effect."
 
@@ -3083,6 +3091,10 @@ msgstr "A restart waits for this printer to be free. No print starts until it we
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
+
+#: src/features/production/FilamentsView.tsx
+msgid "A row of the queue “{queueLabel}” still asks for this colour."
+msgstr "A row of the queue “{queueLabel}” still asks for this colour."
 
 #: src/features/production/EffectsSection.tsx
 msgid "A row of the queue “{queueLabel}” still asks for this effect."
@@ -15140,10 +15152,6 @@ msgid "Orders for this product"
 msgstr "Orders for this product"
 
 #: src/app/api.ts
-msgid "Orders still name this colour."
-msgstr "Orders still name this colour."
-
-#: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
 msgstr "Orders still use this product. Archive it instead."
 
@@ -20330,6 +20338,14 @@ msgstr "The code is unknown, used or expired."
 msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 msgstr "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 
+#: src/app/api.ts
+msgid "The colour rule names a colour the farm no longer has. Choose another."
+msgstr "The colour rule names a colour the farm no longer has. Choose another."
+
+#: src/app/api.ts
+msgid "The colour rule names an effect the farm no longer has. Choose another."
+msgstr "The colour rule names an effect the farm no longer has. Choose another."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "The colour will not change. The farm remembers “Ordinary” and will not ask again."
 msgstr "The colour will not change. The farm remembers “Ordinary” and will not ask again."
@@ -20500,10 +20516,6 @@ msgstr "The farm knows no filament profiles for this printer yet. Upload a slice
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "The farm needs no visit right now."
-
-#: src/app/api.ts
-msgid "The farm no longer has an effect this colour rule names. Reload the page."
-msgstr "The farm no longer has an effect this colour rule names. Reload the page."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"
@@ -21203,6 +21215,10 @@ msgstr "The one-off file of the last print was deleted, so it cannot repeat."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The only profile whose model and nozzle match the file."
 msgstr "The only profile whose model and nozzle match the file."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The order “{orderName}” still asks for this colour."
+msgstr "The order “{orderName}” still asks for this colour."
 
 #: src/features/production/EffectsSection.tsx
 msgid "The order “{orderName}” still asks for this effect."
