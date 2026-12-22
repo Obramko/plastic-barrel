@@ -189,7 +189,7 @@ export class DayFarm {
               },
             ],
       ),
-      printers: printerStatuses(printers.data, runs.data),
+      printers: printerStatuses(printers.data, runs.data, this.#options.clock.now()),
       actors: new Map(
         links.flatMap((link) =>
           link.chatKind === 'private' && link.actor !== null ? [[link.userId, link.actor]] : [],

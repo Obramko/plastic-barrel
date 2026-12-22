@@ -1,9 +1,43 @@
 import { Help, Launch } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useRouterState } from '@tanstack/react-router';
+import { helpPageOf } from './pageHelp.ts';
+import { useMe } from './session.ts';
 
-/** The docs site in the app's language, where it has one: the server serves it at /docs/. */
-export function helpHref(locale: string): string {
-  return locale === 'uk' ? '/docs/uk/' : '/docs/';
+/**
+ * The docs site in the app's language, where it has one: the server serves it at /docs/. `page` is a
+ * page of it, such as `daily-work/queues`; without one, its start.
+ */
+export function helpHref(locale: string, page = ''): string {
+  return `${locale === 'uk' ? '/docs/uk/' : '/docs/'}${page}`;
+}
+
+/**
+ * The "?" beside a page's title: the documentation page about it (`PAGE_HELP`), in a new tab.
+ * Nothing on a page without one, and on a kiosk, whose screen has no way back from another tab.
+ */
+export function PageHelpLink() {
+  const { t, i18n } = useLingui();
+  const me = useMe().data;
+  const page = useRouterState({
+    select: ({ matches }) => {
+      const match = matches.at(-1);
+      return match === undefined ? null : helpPageOf(match.routeId, match.search);
+    },
+  });
+  if (page === null || me?.kiosk != null) return null;
+  return (
+    <a
+      href={helpHref(i18n.locale, page)}
+      target="_blank"
+      rel="noopener"
+      title={t`Help on this page`}
+      aria-label={t`Help on this page (opens in a new tab)`}
+      className="relative inline-flex shrink-0 rounded-full text-muted before:absolute before:-inset-3 before:content-[''] hover:text-text"
+    >
+      <Help size={20} aria-hidden="true" />
+    </a>
+  );
 }
 
 /**

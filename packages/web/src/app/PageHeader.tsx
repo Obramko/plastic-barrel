@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PageHelpLink } from './HelpLink.tsx';
 import { LiveIndicator } from './LiveIndicator.tsx';
 
 export interface PageHeaderProps {
@@ -9,14 +10,17 @@ export interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** The title of a page with the live indicator next to it. */
+/** The title of a page, the way to its documentation and the live indicator. */
 export function PageHeader({ title, summary, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="m-0 font-semibold text-heading tracking-[-0.01em] desk:text-title">
-          {title}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="m-0 min-w-0 font-semibold text-heading tracking-[-0.01em] desk:text-title">
+            {title}
+          </h1>
+          <PageHelpLink />
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
           {summary}
           <LiveIndicator />

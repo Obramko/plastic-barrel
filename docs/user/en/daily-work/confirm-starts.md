@@ -69,7 +69,9 @@ since the start waits for that one.
 Right after Klipper starts, for example after **Restart firmware**, the farm waits half a minute before
 it heats the bed. Some printers set a heater themselves a few seconds after Klipper is ready: one
 stock config switches the inner zone of a two-zone bed off 5 seconds in, and a target set before that
-would be lost. Meanwhile a start shows the step before **Heating the bed**, and a printer that waits
+would be lost. The farm reads these delays (`initial_duration` of the `[delayed_gcode]` sections) from
+the printer's Klipper config. When one is long, the farm waits until 15 seconds after it, five minutes at
+most. Meanwhile a start shows the step before **Heating the bed**, and a printer that waits
 for the rest of a visit warms its bed within a minute after that.
 
 On a kiosk, **On the farm now** counts the printers whose start has begun but whose bed does not heat

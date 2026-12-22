@@ -1,6 +1,6 @@
 ---
 title: Connect an AI
-description: How to give the farm a model at an AI provider, what it sends there and when, how to check the connection, replace its key before it expires, and stop using it.
+description: How to give the farm a model at an AI provider, what it sends there and when, how to check the connection, replace its key before it expires, rename it, and stop using it.
 ---
 
 # Connect an AI
@@ -78,6 +78,8 @@ provider when a key ends, so it goes by the date in **Key valid until**.
   as **Check**. When the provider rejects the key, the card says **Key does not work since Mar 14** in
   red, and a notification comes, whether or not a date was entered. A provider that is down or busy
   does not count: that usually passes by the next day.
+- Colour suggestions tell the farm the same. A key rejected while someone asks for them is reported
+  at once, and an answer shows that the key works.
 
 The notifications go only to the people with `settings.manage`, in the app; chats never get them. They
 name the connection and the uses that depend on it, and lead to the **AI** section.
@@ -88,6 +90,11 @@ The connection keeps its name, its model and the uses that picked it, and the fa
 at once. The notifications about the old key close.
 
 ![Replacing the key of a connection](../../screenshots/en/ai-replace-key.png)
+
+## Rename a connection
+
+**Rename** on the card gives the connection another name. Its model, its key and the uses that picked
+it stay as they are. Two connections cannot have the same name.
 
 ## Remove a connection
 

@@ -43,7 +43,7 @@ async function runState(runId: string, state: string): Promise<void> {
 async function printing(printerId: string, sim: MoonrakerSim): Promise<string> {
   const runId = await start(printerId);
   await until('a bed target', () => (view(printerId).snapshot.heaters[0]?.target ?? 0) > 0);
-  sim.tick(1000);
+  sim.heatUp();
   await runState(runId, 'printing');
   return runId;
 }
@@ -261,7 +261,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
     vi.spyOn(adapter, 'emergencyStop').mockResolvedValue();
     const runId = await start(id);
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await runState(runId, 'starting');
 
     expect((await press(id)).statusCode).toBe(204);
@@ -281,7 +281,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
     vi.spyOn(adapter, 'startPrint').mockResolvedValue();
     const runId = await start(id);
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await runState(runId, 'starting');
 
     sim.setKlippy('shutdown', 'Heater extruder not heating at expected rate');
@@ -325,7 +325,7 @@ describe('a start under way', { timeout: 20_000 }, () => {
     sim.failNextPrintStart('silent');
     const runId = await start(id);
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await runState(runId, 'unclear');
 
     expect((await press(id)).statusCode).toBe(204);

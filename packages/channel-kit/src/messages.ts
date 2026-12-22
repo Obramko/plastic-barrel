@@ -952,6 +952,28 @@ const SAME_FILAMENT: Record<Language, (printer: string) => string> = {
   uk: (printer) => `${printer}: філамент закінчився. Заправлено той самий?`,
 };
 
+/** Why the farm could not record a spool replaced, by `SpoolRefusal`. */
+const SPOOL_REFUSALS: Record<Language, Record<string, string>> = {
+  en: {
+    no_filament_known: 'the farm does not know which filament was on the printer',
+    no_unused_spool: 'Spoolman has no new spool of this filament',
+    spoolman_unreachable: 'Spoolman did not answer',
+  },
+  uk: {
+    no_filament_known: 'ферма не знає, який філамент був на принтері',
+    no_unused_spool: 'у Spoolman немає нової котушки цього філаменту',
+    spoolman_unreachable: 'Spoolman не відповів',
+  },
+};
+
+/** "Spool replaced" said on the printer that the farm could not record: why, and what to do. */
+const SPOOL_REFUSED: Record<Language, (printer: string, why: string) => string> = {
+  en: (printer, why) =>
+    `${printer}: “Spool replaced” was not recorded${why}. Say in the app which spool is loaded.`,
+  uk: (printer, why) =>
+    `${printer}: «Котушку замінено» не записано${why}. Вкажіть у застосунку, яка котушка стоїть.`,
+};
+
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
     print_finished: (printer) => `${printer}: print finished`,
@@ -1136,7 +1158,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     catalog_rate_limited: (reason) =>
       reason === 'token'
         ? 'Printer database: GitHub limited the import, even with the farm’s GitHub token. Try again later.'
-        : 'Printer database: GitHub limited the import. A GitHub token in Farm settings raises the limit.',
+        : 'Printer database: GitHub limited the import. A GitHub token raises the limit; someone who manages the farm settings can add one.',
     print_block_set: () => 'A print block was set: new prints will not start during it.',
     print_block_changed: () => 'A print block was changed.',
     print_block_lifted: () => 'A print block was lifted: prints may start again.',
@@ -1159,7 +1181,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     catalog_rate_limited: (reason) =>
       reason === 'token'
         ? 'База принтерів: GitHub обмежив імпорт навіть із токеном GitHub ферми. Спробуйте пізніше.'
-        : 'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+        : 'База принтерів: GitHub обмежив імпорт. Токен GitHub піднімає обмеження; його може додати той, хто керує налаштуваннями ферми.',
     print_block_set: () => 'Встановлено блокування друку: поки воно діє, нові друки не почнуться.',
     print_block_changed: () => 'Блокування друку змінено.',
     print_block_lifted: () => 'Блокування друку знято: друки знову можуть починатися.',
@@ -1378,7 +1400,7 @@ function startFailedLine(language: Language, printer: string, reason: string | n
 
 /**
  * The page of the web app a notification sends a person to, under its line: the printer of a repeat
- * that did not start, and **Print once** of a one-off file left to the farm (plain printing 4.5).
+ * that did not start or of a spool replaced the farm could not record, and **Print once** of a one-off file left to the farm (plain printing 4.5).
  * Null for every other notification and without the web app's address.
  */
 export function notificationLink(
@@ -1386,7 +1408,8 @@ export function notificationLink(
   event: { kind: string; printerId: string | null; upload?: UploadNotice | null },
 ): string | null {
   if (webUrl === undefined) return null;
-  if (event.kind === 'repeat_not_started' && event.printerId !== null) {
+  const onPrinter = event.kind === 'repeat_not_started' || event.kind === 'spool_replaced_refused';
+  if (onPrinter && event.printerId !== null) {
     return `${webUrl}/printers/${event.printerId}`;
   }
   const uploadId = event.upload?.uploadId ?? null;
@@ -1437,6 +1460,10 @@ export function notificationLine(
   }
   if (kind === 'spool_replaced_question' && reason === 'untracked') {
     return SAME_FILAMENT[language](printer);
+  }
+  if (kind === 'spool_replaced_refused') {
+    const why = reason === null ? undefined : SPOOL_REFUSALS[language][reason];
+    return SPOOL_REFUSED[language](printer, why === undefined ? '' : `: ${why}`);
   }
   const aiKey = AI_KEY[language][kind];
   if (aiKey !== undefined) return `${printer}: ${aiKey}`;

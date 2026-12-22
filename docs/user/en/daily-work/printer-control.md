@@ -249,6 +249,10 @@ heaters go off. The measurement lands in the bed level history as done, failed w
 or interrupted. A controlled value over the limit opens the bed warning; one within it closes it. A
 failed measurement on request sets no check: you are there and see the error.
 
+A measurement can be done and still fail to put the earlier mesh back, for example when the printer drops
+off the network at the end. The line under it in **History and chart** says so: the measured mesh is then
+the active one.
+
 A changed limit, for the farm, a profile or one printer, judges the latest controlled measurement and the
 latest quick mesh again, as if they had just been taken. A raised limit closes the bed warning when no
 result is over it any more; a lowered one opens it, with its notification, when a result now is. A quick
@@ -261,9 +265,18 @@ When the printer drops off the network or Klipper is not ready for a moment, the
 seconds and carries on; the soak time keeps counting, since the printer holds the heat by itself. When the
 printer is still out of reach after that, the measurement stops as interrupted, and the bed level history
 lists it under **Runs that did not finish** with the reason, such as "Ginger is offline; the farm waited
-90 s for it to come back". It stops without measuring, too, when the printer comes back with its heaters
-off, as after a Klipper restart. Heat it could not switch off goes off once the printer is back and
-idle, unless someone set the heater to another temperature meanwhile.
+90 s for it to come back". Heat it could not switch off goes off once the printer is back and idle, unless
+someone set the heater to another temperature meanwhile.
+
+A Klipper restart switches the heaters off, and some printers switch a heater off again a few seconds
+later, from their own start-up macros. So right after a restart the manager first lets Klipper finish: the
+panel shows "Waiting for Klipper to finish starting" and nothing is sent. When Klipper restarts during a
+measurement, the measurement stops without probing and is listed as interrupted, with "Klipper restarted
+during the measurement". Press **Measure bed** again when you are ready; a measurement the farm started by
+itself is repeated without you.
+
+The manager probes only a bed that is at the temperature of the measurement. It checks this right before
+the probe, and stops when the bed was switched off or set to another temperature on the way.
 
 ### Measurements the farm runs by itself
 

@@ -1,6 +1,7 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -9,14 +10,6 @@ let viewer: string;
 let id: string;
 
 const PRINTER_CFG = '[printer]\nkinematics: corexy\nmax_velocity: 300\n';
-
-async function until(what: string, condition: () => Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const get = (session: string, url: string) =>
   t.app.inject({ method: 'GET', url, cookies: { pb_session: session } });

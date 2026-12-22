@@ -1381,7 +1381,9 @@ printer, during a paused print too, or says it has none or filament the farm doe
 21 Dec 2026). Choosing a spool at a pause resumes nothing. Both kinds take a camera lease while they show
 a camera, so its light follows auto mode as for a person watching: the lease routes ask a kiosk for
 `printers.view` in place of `lights.use`, only for the printers it shows, and its lease has no idle limit.
-The screen saver gives the lease back. A kiosk does not set a light's mode by hand (owner, 21 Dec 2026).
+The screen saver gives the lease back. `kioskCameraLight`, "Light the camera while it is on the screen", on
+by default and set for the farm and for each kiosk, says whether a kiosk takes the lease at all (owner,
+21 Dec 2026). A kiosk does not set a light's mode by hand (owner, 21 Dec 2026).
 
 {4.16.3} A screen signs in without a keyboard. "Kiosk mode" on the sign-in page turns the browser into a
 kiosk screen, which then shows a QR code and a keypad. A phone with `kiosks.manage` scans the code, picks
@@ -1586,6 +1588,9 @@ never touched, so a chat bot that runs on a token keeps working. Example: signed
 phone, a person changes the password from the phone. With the box ticked the laptop is signed out and
 the phone stays signed in; with it unticked both stay. Changing someone else's password needs
 `users.manage`, on the Access page.
+
+{6.3b} An admin can rename a user (`2026-12-22-accounts-design.md`, section 2). Everything of a person is
+stored by id and follows; a name kept "at the time" of an action stays as it was.
 
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.

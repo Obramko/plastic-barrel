@@ -7,6 +7,7 @@ import {
   beatOnFarmAnswers,
   ChannelRecord,
   DispatcherMessages,
+  describeError,
   detailsRunOf,
   EventsClient,
   Farewells,
@@ -72,20 +73,9 @@ try {
   process.exit(1);
 }
 
-/** The error's message and the messages of the errors it wraps. */
-function describe(error: unknown): string {
-  const parts: string[] = [];
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current !== undefined && current !== null; depth++) {
-    parts.push(current instanceof Error ? current.message : String(current));
-    current = (current as { cause?: unknown }).cause;
-  }
-  return parts.join(': ');
-}
-
 /** The only way this process writes to its output; the API token never reaches it. */
 function log(message: string, error?: unknown): void {
-  const detail = error === undefined ? '' : `: ${describe(error)}`;
+  const detail = error === undefined ? '' : `: ${describeError(error)}`;
   console.error(`[google-chat] ${message}${detail}`.replaceAll(config.apiToken, '<api-token>'));
 }
 

@@ -80,6 +80,7 @@ export * from './temperatures.ts';
 export {
   afterClearingHold,
   dueReminder,
+  leftOutByBlock,
   type NearMiss,
   nearMisses,
   nextVisits,

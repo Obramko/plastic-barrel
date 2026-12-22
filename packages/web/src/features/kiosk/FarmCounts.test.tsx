@@ -43,6 +43,30 @@ describe('the kiosk’s counts', () => {
     expect(within(row('Heating') as HTMLElement).getByText('1')).toBeInTheDocument();
   });
 
+  it('counts the heat of a printer’s own preparation as heating for a print', async () => {
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs') return { status: 200, body: [] };
+      return { status: 404 };
+    });
+    const until = (ms: number) => new Date(TEST_NOW.getTime() + ms).toISOString();
+    renderInApp(
+      <FarmCounts
+        printers={[
+          { ...hot('Whiskers', 'standby'), preparedUntil: until(60_000) },
+          { ...hot('Tigger', 'standby'), preparedUntil: until(-1000) },
+        ]}
+        needYou={0}
+        now={TEST_NOW}
+      />,
+      { fetch, clock: new FakeClock(TEST_NOW) },
+    );
+    const row = (name: string) =>
+      screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith(name));
+    await waitFor(() => expect(row('Heaters on, no print')).toHaveTextContent('1'));
+    expect(within(row('Heating') as HTMLElement).getByText('1')).toBeInTheDocument();
+  });
+
   it('counts a bed measurement apart from heating and from heat with no print', async () => {
     const fetch = fakeFetch((_method, path) => {
       if (path === '/api/auth/me') return { status: 200, body: me() };

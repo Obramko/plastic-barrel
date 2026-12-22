@@ -9,7 +9,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { useHeaterName } from '../printer/heaterName.ts';
 import { useRefusalText } from './refusals.ts';
-import { useStrayHeat } from './useOpenRuns.ts';
+import { useHeatWithoutPrint } from './useOpenRuns.ts';
 
 /** "Bed: 60 °C, Bed outer zone: 70 °C": the heaters that hold a target now. */
 function useHeatersOn(): (printer: PrinterView) => string {
@@ -31,9 +31,12 @@ export function useHeatingText(printer: PrinterView): (stray: boolean) => string
   const { t } = useLingui();
   const heatersOn = useHeatersOn();
   const refusalText = useRefusalText(printer.name);
+  const prepared = useHeatWithoutPrint()(printer) === 'preparation';
   const { name } = printer;
   return (stray) => {
     const heaters = heatersOn(printer);
+    if (prepared)
+      return t`${name} heated up by itself for a file started on its screen: ${heaters}.`;
     return stray ? t`${name} has heaters on and no print: ${heaters}.` : refusalText('heating');
   };
 }
@@ -75,24 +78,34 @@ function TurnHeatersOff({ printer }: { printer: PrinterView }) {
   );
 }
 
-/** The way out of stray heat before a start, there for as long as the heat is. */
+/**
+ * The way out of heat with no print before a start, there for as long as the heat is. Heat the
+ * printer prepared a print with by itself says so.
+ */
 export function StrayHeatPanel({ printer }: { printer: PrinterView }) {
-  const stray = useStrayHeat();
+  const heat = useHeatWithoutPrint()(printer);
   const heatersOn = useHeatersOn();
   const titleId = useId();
-  if (!stray(printer)) return null;
+  if (heat === null) return null;
+  const prepared = heat === 'preparation';
+  const tone = prepared ? 'text-busy' : 'text-check';
   return (
     <section
       aria-labelledby={titleId}
       className="flex flex-wrap items-center justify-between gap-4 border-rule border-y py-4"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <TemperatureHot size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-check" />
+        <TemperatureHot size={20} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 id={titleId} className="m-0 font-semibold text-check text-label">
-            <Trans>Heaters on, no print</Trans>
+          <h2 id={titleId} className={`m-0 font-semibold text-label ${tone}`}>
+            {prepared ? <Trans>Prepared for a print</Trans> : <Trans>Heaters on, no print</Trans>}
           </h2>
           <p className="m-0 text-muted">{heatersOn(printer)}</p>
+          {prepared && (
+            <p className="m-0 text-muted">
+              <Trans>The printer heated up by itself for a file started on its screen.</Trans>
+            </p>
+          )}
         </div>
       </div>
       <TurnHeatersOff printer={printer} />
