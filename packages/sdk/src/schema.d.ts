@@ -34455,7 +34455,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -35231,7 +35231,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -35822,7 +35822,7 @@ export interface paths {
                         /** @description The zstd level of new gcode files, from 1 to 19. */
                         gcodeCompressLevel?: number | null;
                         /**
-                         * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                         * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                          * @enum {string|null}
                          */
                         versionFilesCleanup?: "on" | "off" | null;
@@ -36356,7 +36356,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -37132,7 +37132,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -37911,7 +37911,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -38687,7 +38687,7 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @description Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
                                  * @enum {string}
                                  */
                                 versionFilesCleanup: "on" | "off";
@@ -39190,7 +39190,7 @@ export interface paths {
         };
         /**
          * What a cleanup of old plate version files would free
-         * @description How many plate versions would lose their sliced files if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.
+         * @description How many plate versions would lose their sliced files and slicer projects if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.
          */
         get: {
             parameters: {
