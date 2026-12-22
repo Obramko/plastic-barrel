@@ -87,6 +87,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     routes: ROUTES,
     facts,
     subjectFacts: subjectFacts(facts),
+    takeShot: async () => ({ image: 'data:,', width: null, height: null }),
     limits: async () => ({ perPersonHour: 1000, perFarmDay: 1000 }),
     allowsPhotos: async () => false,
     onError: (error, what) => console.error(what, error),
@@ -96,7 +97,11 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     const language: Language = /[а-яіїєґ]/i.test(question.ask) ? 'uk' : 'en';
     const asked = performance.now();
     const result = await desk.ask({
-      person: { userId: 'u1', username: 'socks', permissions: new Set() } as unknown as Principal,
+      person: {
+        userId: 'u1',
+        username: 'socks',
+        permissions: new Set(['printers.view']),
+      } as unknown as Principal,
       locationId: null,
       language,
       timeZone: 'UTC',
@@ -110,7 +115,12 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     const answer =
       'answer' in result ? [result.answer, result.advice].filter(Boolean).join(' | ') : '';
     const look =
-      'answerParts' in result ? lookOf([...result.answerParts, ...result.adviceParts]) : '';
+      'answerParts' in result
+        ? [
+            lookOf([...result.answerParts, ...result.adviceParts]),
+            ...result.cameras.map(({ printer }) => `camera(${printer})`),
+          ].join('; ')
+        : '';
     const page = 'pages' in result ? (result.pages[0]?.path ?? '') : '';
     const right =
       question.outcomes.includes(result.outcome) &&

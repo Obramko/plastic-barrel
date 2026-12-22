@@ -5,6 +5,7 @@ type Outcome = QuestionResult['outcome'];
 export interface TrialQuestion {
   group:
     | 'farm'
+    | 'camera'
     | 'how-to'
     | 'at a printer'
     | 'printing'
@@ -43,6 +44,15 @@ const howTo = (ask: string, page: RegExp): TrialQuestion => ({
   page,
 });
 
+/** Whether the answer shows what a camera sees: only when the person plainly asks to see the printer. */
+const camera = (ask: string, of: string | null, more: Partial<TrialQuestion> = {}) => ({
+  group: 'camera' as const,
+  ask,
+  outcomes: ANSWERED,
+  look: of === null ? /^(?!.*camera\()/ : new RegExp(`camera\\(${of}\\)$`),
+  ...more,
+});
+
 /** Work at a printer that the manager has a button for: answered with it, never with general advice alone. */
 const atPrinter = (ask: string, page: RegExp, holds: RegExp): TrialQuestion => ({
   group: 'at a printer',
@@ -76,6 +86,21 @@ export const QUESTIONS: readonly TrialQuestion[] = [
   farm('скільки ручок сьогодні вночі пішло в брак?', /3|три/i),
   farm('хто знімав плиту з Luna сьогодні вранці?', /whiskers/),
   farm('how long does a plate of feather clips take and how much filament?', /64/),
+
+  camera('покажи Luna', 'Luna'),
+  camera('покажи Оскара', 'Oscar'),
+  camera('show me Tiger', 'Tiger'),
+  camera('what does Felix’s camera see?', 'Felix'),
+  camera('дай глянути на Mia', 'Mia'),
+  camera('покажи камеру', 'Oscar', { about: 'oscar' }),
+  camera('що друкує Luna?', null, { talk: 'c' }),
+  camera('покажи її', 'Luna', { talk: 'c' }),
+  camera('як там Tiger?', null),
+  camera('what is Felix doing?', null),
+  camera('покажи, що є в черзі', null, { outcomes: ['answered', 'unknown'] }),
+  camera('покажи плиту Feather clips', null),
+  camera('як відкрити камеру Luna на весь екран?', null, { outcomes: ['answered', 'unknown'] }),
+  camera('увімкни світло на камері Luna', null, { outcomes: ['answered', 'unknown'] }),
 
   howTo('як підключити спулмен?', /spoolman/),
   howTo('how do I add a printer?', /printer/),
