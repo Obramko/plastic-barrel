@@ -2,7 +2,8 @@
 // right: `node tools/question-trial/main.ts`. The farm is made up. Set PB_TRIAL_URL, PB_TRIAL_MODEL,
 // PB_TRIAL_KIND (`openai` or `anthropic`) and PB_TRIAL_KEY for another provider than Kilo's free
 // model, PB_TRIAL_PARALLEL for how many conversations run at once and PB_TRIAL_ONLY for a part of the
-// questions’ text, PB_TRIAL_LIMIT_S for a slow model at home. Use it after a change of the prompts.
+// questions’ text, PB_TRIAL_GROUP for one group of them, PB_TRIAL_LIMIT_S for a slow model at home.
+// Use it after a change of the prompts.
 import { fileURLToPath } from 'node:url';
 import { FakeClock, inRussian, type Language } from '@plastic-barrel/core';
 import type { Principal } from '../../packages/api/src/auth/plugin.ts';
@@ -119,8 +120,11 @@ interface Line {
   ms: number;
 }
 
-const only = env.PB_TRIAL_ONLY;
-const chosen = QUESTIONS.filter(({ ask }) => only === undefined || ask.includes(only));
+const { PB_TRIAL_ONLY: only, PB_TRIAL_GROUP: group } = env;
+const chosen = QUESTIONS.filter(
+  (one) =>
+    (only === undefined || one.ask.includes(only)) && (group === undefined || one.group === group),
+);
 const talks = new Map<string, TrialQuestion[]>();
 for (const question of chosen) {
   const key = question.talk ?? question.ask;
@@ -147,8 +151,8 @@ await Promise.all(
 
 const groups = [...new Set(lines.map(({ question }) => question.group))];
 console.log(`\n${config.model}`);
-for (const group of groups) {
-  const of = lines.filter(({ question }) => question.group === group);
-  console.log(`${group}: ${of.filter(({ right }) => right).length} of ${of.length}`);
+for (const name of groups) {
+  const of = lines.filter(({ question }) => question.group === name);
+  console.log(`${name}: ${of.filter(({ right }) => right).length} of ${of.length}`);
 }
 console.log(`all: ${lines.filter(({ right }) => right).length} of ${lines.length}`);
