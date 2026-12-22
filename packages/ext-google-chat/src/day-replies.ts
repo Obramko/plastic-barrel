@@ -2,6 +2,7 @@ import {
   DayReplies as ChannelDayReplies,
   type ChannelRecord,
   type LinkCache,
+  type LocationName,
   VISIT_DATA,
   type VisitMessagesOptions,
   wantsReply,
@@ -20,6 +21,7 @@ export interface DayRepliesDeps {
   /** Sends into a space's day thread once it is open (its `threadOf` names the thread). */
   outbox: ChatOutbox;
   threads: Pick<DayThreads, 'peopleToday' | 'nextVisitAt'>;
+  locationName?: LocationName;
   clock: Clock;
   record?: ChannelRecord;
   onError?: (error: unknown) => void;
