@@ -4,7 +4,6 @@ import {
   callSafely,
   type FarmHooks,
   type FarmRuntime,
-  nextChangeSlot,
   type StopCause,
 } from '@plastic-barrel/core';
 import type { LabelledRun, PrintRunRepository } from '@plastic-barrel/db';
@@ -13,7 +12,12 @@ import Type from 'typebox';
 import type { MoonrakerDispatcher } from '../dispatcher.ts';
 import { ErrorBody, fail } from '../errors.ts';
 import { shownBy, showsPrinter } from '../kiosk-shows.ts';
-import { type PauseChangeDeps, pauseChangeDetails } from '../pause-change.ts';
+import {
+  type PauseChangeDeps,
+  type PutIn,
+  pauseChangeDetails,
+  pickForChange,
+} from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import { StopCauseSchema } from '../schemas.ts';
 import type { StopExplanations } from '../stop-explanations.ts';
@@ -306,7 +310,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       },
     },
     async (request, reply) => {
-      const { farm, runs, plates, clock } = deps;
+      const { farm, runs, clock } = deps;
       const run = await runs.get(request.params.id);
       if (run === null) return reply.code(404).send(fail('not_found', 'No such run'));
       const shows = shownBy(request.principal);
@@ -316,15 +320,12 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
           return reply.code(404).send(fail('printer_not_found', 'No such printer'));
         }
       }
-      const version = run.versionId === null ? null : await plates.version(run.versionId);
-      if (!run.atChange || run.state !== 'paused' || run.printerId === null || version === null) {
-        return reply
-          .code(409)
-          .send(fail('not_at_change', 'The print waits for no filament change'));
-      }
+      const notAtChange = () =>
+        reply.code(409).send(fail('not_at_change', 'The print waits for no filament change'));
+      const waits = run.atChange && run.state === 'paused' && run.versionId !== null;
+      if (!waits || run.printerId === null) return notAtChange();
       const { body } = request;
-      const now = clock.now();
-      const slot = nextChangeSlot(run, version);
+      let put: PutIn;
       if ('manual' in body) {
         const manual = {
           material: body.manual.material,
@@ -334,26 +335,16 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
         };
         const view = await farm.changeFilament(run.printerId, manual);
         if (view === null) return reply.code(404).send(fail('not_found', 'No such printer'));
-        const change = { slot, at: now, spoolId: null, filamentId: null, manual };
-        await runs.pickForChange(run.id, change, run.reachedAt.paused ?? now);
+        put = { spoolId: null, filamentId: null, manual };
       } else {
-        const put = await farm.setSpool(run.printerId, body.spoolId, body.takeFromPrinterId);
-        if (put === null) return reply.code(404).send(fail('not_found', 'No such printer'));
-        if (!put.ok) return sendSpoolPut(reply, put);
-        const change = {
-          slot,
-          at: now,
-          spoolId: body.spoolId,
-          filamentId: put.view.spool?.id === body.spoolId ? put.view.spool.filamentId : null,
-          manual: null,
-        };
-        await runs.pickForChange(run.id, change, run.reachedAt.paused ?? now);
+        const done = await farm.setSpool(run.printerId, body.spoolId, body.takeFromPrinterId);
+        if (done === null) return reply.code(404).send(fail('not_found', 'No such printer'));
+        if (!done.ok) return sendSpoolPut(reply, done);
+        const { spool } = done.view;
+        const filamentId = spool?.id === body.spoolId ? spool.filamentId : null;
+        put = { spoolId: body.spoolId, filamentId, manual: null };
       }
-      await callSafely(
-        deps.hooks.runChanged,
-        { runId: run.id, printerId: run.printerId },
-        deps.onHookError,
-      );
+      if (!(await pickForChange(deps, run, put, clock.now()))) return notAtChange();
       return reply.code(204).send(null);
     },
   );

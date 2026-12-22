@@ -593,6 +593,49 @@ async function catTower(farm: DocsFarm): Promise<string> {
  * Links Cat PLA Basic to both Spoolman filaments and names their colours, black and pink, so a list
  * without tracking has colours to tick; returns the ids an untracked list needs.
  */
+/**
+ * Ginger, in auto with the black spool on, led through a change to the pink one up to `step`.
+ */
+async function changingFilament(farm: DocsFarm, step: 'start' | 'pull' | 'look'): Promise<void> {
+  const ginger = farm.printerIds.Ginger;
+  const change = () => farm.t.farm.view(ginger)?.filamentChange ?? null;
+  const reach = (wanted: 'pull' | 'look') =>
+    until(`the change at ${wanted}`, () => {
+      if (change()?.step === wanted) return true;
+      farm.sims.Ginger.heatUp();
+      void farm.t.lightSchedule.advance(1000);
+      return false;
+    });
+  /** Filament in the sensor or none, as a person pulls it out and pushes it in. */
+  const filament = async (present: boolean) => {
+    farm.sims.Ginger.setFilament(present);
+    await until('Ginger’s filament sensor', () =>
+      (farm.t.farm.view(ginger)?.snapshot.filamentSensors ?? []).some(
+        (sensor) => sensor.filamentDetected === present,
+      ),
+    );
+  };
+  await farm.send('admin', 'PUT', `/api/printers/${ginger}/filament`, { spoolId: '11' });
+  await filament(true);
+  if (step === 'start') return;
+  await farm.send('operator', 'POST', `/api/printers/${ginger}/filament-change`, {
+    tool: 0,
+    tempC: 215,
+    spool: { spoolId: '12' },
+  });
+  await reach('pull');
+  if (step === 'pull') return;
+  // The sensor moves the pull step on.
+  await filament(false);
+  await until('the change at insert', () => change()?.step === 'insert');
+  await filament(true);
+  await farm.send('operator', 'POST', `/api/printers/${ginger}/filament-change/press`, {
+    press: 'load',
+    step: 'insert',
+  });
+  await reach('look');
+}
+
 async function catPlaColours(
   farm: DocsFarm,
 ): Promise<{ pla: string; petg: string; black: string; pink: string }> {
@@ -2181,6 +2224,43 @@ export const shots: readonly Shot[] = [
       await page.getByRole('button', { name: /^(Quirks|Примхи)$/ }).click();
       await page.getByRole('checkbox', { name: /mainboard fan|материнської плати/ }).waitFor();
     },
+  },
+  {
+    name: 'filament-change-start',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'role=dialog',
+    setUp: (farm) => changingFilament(farm, 'start'),
+    prepare: async (_farm, page) => {
+      await page
+        .getByRole('button', { name: /^(Filament|Філамент)$/ })
+        .first()
+        .click();
+      await page.getByRole('menuitem', { name: /^(Change filament…|Замінити філамент…)$/ }).click();
+      await page.getByRole('radio', { name: /Cat PLA Pink/ }).click({ force: true });
+      await page.getByRole('button', { name: /^(Take this spool|Взяти цю котушку)$/ }).click();
+      await page.getByLabel(/^(Nozzle temperature|Температура сопла)/).fill('215');
+      await page.keyboard.press('Tab');
+    },
+  },
+  {
+    name: 'filament-change-pull',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'role=dialog',
+    setUp: (farm) => changingFilament(farm, 'pull'),
+    prepare: press(/^(Continue|Продовжити)$/),
+  },
+  {
+    name: 'filament-change-check',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'role=dialog',
+    setUp: (farm) => changingFilament(farm, 'look'),
+    prepare: press(/^(Continue|Продовжити)$/),
   },
   {
     name: 'spool-question',

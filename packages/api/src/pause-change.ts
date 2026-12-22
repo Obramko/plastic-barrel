@@ -1,5 +1,16 @@
-import { nextChangeSlot, type PrintRun } from '@plastic-barrel/core';
-import type { ColourRepository, PartRepository, PlateRepository } from '@plastic-barrel/db';
+import {
+  callSafely,
+  type FarmHooks,
+  nextChangeSlot,
+  type PrintRun,
+  type RunSpoolChange,
+} from '@plastic-barrel/core';
+import type {
+  ColourRepository,
+  PartRepository,
+  PlateRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
 
 export interface PauseChangeDeps {
   plates: Pick<PlateRepository, 'version'>;
@@ -48,6 +59,39 @@ export async function pauseChangeDetails(
     roles: [...new Set(roles.filter((name) => name !== null))],
     grams: slot?.grams ?? null,
   };
+}
+
+/** What a person put in at a filament change: a spool of Spoolman, or filament entered by hand. */
+export type PutIn =
+  | { spoolId: string; filamentId: string | null; manual: null }
+  | { spoolId: null; filamentId: null; manual: NonNullable<RunSpoolChange['manual']> };
+
+/**
+ * Records what a person put in for the slot the run's filament change leads to; false, and nothing
+ * recorded, for a run that waits for no change.
+ */
+export async function pickForChange(
+  deps: {
+    plates: Pick<PlateRepository, 'version'>;
+    runs: Pick<PrintRunRepository, 'pickForChange'>;
+    hooks: Pick<FarmHooks, 'runChanged'>;
+    onHookError: (error: unknown, tap: string) => void;
+  },
+  run: PrintRun,
+  put: PutIn,
+  now: Date,
+): Promise<boolean> {
+  if (!run.atChange || run.state !== 'paused' || run.versionId === null) return false;
+  const version = await deps.plates.version(run.versionId);
+  if (version === null) return false;
+  const change = { slot: nextChangeSlot(run, version), at: now, ...put };
+  await deps.runs.pickForChange(run.id, change, run.reachedAt.paused ?? now);
+  await callSafely(
+    deps.hooks.runChanged,
+    { runId: run.id, printerId: run.printerId },
+    deps.onHookError,
+  );
+  return true;
 }
 
 /** What to load, in words that need no translation: "Cat PLA Pink (ears)". */

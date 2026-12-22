@@ -126,7 +126,7 @@ const Refusals = Type.Array(Type.String(), {
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
-    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`, `restart_waiting` (a restart a person armed waits for the printer to be free, F208), `no_filament` (a switched-on filament sensor reads none, or the filament ran out while the printer printed on, F213).',
+    'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`, `restart_waiting` (a restart a person armed waits for the printer to be free, F208), `filament_change_open` (a person is led through a filament change on it), `no_filament` (a switched-on filament sensor reads none, or the filament ran out while the printer printed on, F213).',
 });
 
 const Overrun = Nullable(
@@ -1320,7 +1320,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
         params: IdParams,
         body: StartBody,
         response: {

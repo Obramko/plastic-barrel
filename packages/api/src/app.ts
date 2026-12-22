@@ -46,6 +46,7 @@ import {
   type EffectRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
+  type FilamentChangeRepository,
   type FilamentCurveRepository,
   type FileStore,
   type HeaterActionRepository,
@@ -119,6 +120,7 @@ import { DowntimeRecorder } from './downtime-recorder.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
 import { type EventsPace, registerEvents } from './events.ts';
+import { FilamentChanges } from './filament-change.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
@@ -198,6 +200,7 @@ import { dispatcherMessageRoutes } from './routes/dispatcher-messages.ts';
 import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
+import { filamentChangeRoutes } from './routes/filament-change.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
 import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
@@ -374,6 +377,8 @@ export interface AppDeps {
   outsideSchedulers: OutsideSchedulerRepository;
   /** Pauses of queues, rows, parts and products (scheduler rethink spec 11.7). */
   pauses: PauseRepository;
+  /** The guided filament changes under way. */
+  filamentChanges: FilamentChangeRepository;
   schedules: ScheduleRepository;
   /** The questions until when a person on site stays (shift-end spec 11.2). */
   shiftEndQuestions: ShiftEndQuestionRepository;
@@ -501,6 +506,8 @@ export interface AppDeps {
   onUploadService?: (uploads: UploadService) => void;
   /** Hears the service of printer control once it exists, for tests and extensions. */
   onPrinterControl?: (control: PrinterControl) => void;
+  /** Hears the service of guided filament changes once it exists, for tests. */
+  onFilamentChange?: (changes: FilamentChanges) => void;
   /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
   onClearing?: (clearing: PlateClearing) => void;
   /** Called with the repeats once they exist, for tests that ask what a repeat would meet. */
@@ -1886,6 +1893,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onPrinterControl?.(printerControl);
   bedMeasurementRoutes(app, { ...deps, bedMeasure });
   printerControlRoutes(app, { ...deps, printerControl });
+  const filamentChange = new FilamentChanges({
+    ...deps,
+    control: printerControl,
+    printStarts,
+    spoolman,
+    onHookError,
+  });
+  await filamentChange.start();
+  app.addHook('onClose', () => filamentChange.stop());
+  deps.onFilamentChange?.(filamentChange);
+  filamentChangeRoutes(app, {
+    filamentChange,
+    suggestion: { ...deps, control: printerControl, spoolman, players: playerInputs },
+  });
   channelControlRoutes(app, { ...deps, printStarts, printerControl });
   const stopExplanations = new StopExplanations(deps);
   stopExplanationRoutes(app, { ...deps, settings, stopExplanations });

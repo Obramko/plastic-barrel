@@ -40,6 +40,7 @@
   /* Printer and connection states: only on a status icon and its label, never as a tinted box. */
   --color-busy: #64b4e6;
   --color-done: #5ec796;
+  --color-on-done: #06190f;
   --color-check: #f29452;
   --color-on-check: #1e1208;
   --color-err: #f27474;

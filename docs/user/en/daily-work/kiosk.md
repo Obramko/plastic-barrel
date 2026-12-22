@@ -21,7 +21,8 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
   **Waiting to start**. **Heating** counts only prints warming up: a printer that measures its bed
   shows under **Measuring the bed**, and heat with no print behind it, such as a nozzle a person
   heated to swap filament, under **Heaters on, no print**. The heat of a printer's own
-  [preparation](clear-plates.md) for a print counts as **Heating**. These rows show only while a printer is in
+  [preparation](clear-plates.md) for a print and of a [guided filament
+  change](spools.md#change-the-filament-or-the-spool) counts as **Heating**. These rows show only while a printer is in
   them.
 - **Printers** shows the places and their printers. Tap a printer to open its page. On a small
   screen a table leaves out the place and the spool, so it fits without scrolling sideways.
@@ -66,7 +67,7 @@ Anyone at the kiosk can:
   or filament the farm does not track;
 - switch the printer's **Mode**;
 - **Turn the heaters off** on a printer with no print;
-- pause, resume and cancel a print, and load or unload filament, from the icons at the top;
+- pause, resume and cancel a print, and change, load or unload filament, from the icons at the top;
 - open **Control** to heat, set fans, move the head, load filament, do a cold pull, level the gantry or
   measure the bed, as on [Control a printer](printer-control.md), without the macros;
 - press **Emergency stop**.

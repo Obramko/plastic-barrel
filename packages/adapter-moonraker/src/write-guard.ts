@@ -4,6 +4,8 @@ import {
   type CheckedUploadPath,
   FARM_CONFIG_FILE,
   FARM_MACRO_PREFIX,
+  FEED_FEED_MM_MIN,
+  FEED_MM,
   feedKeyOf,
   isBabystep,
   isMoveStep,
@@ -77,6 +79,8 @@ export type GcodeStep =
       velocityMmS: number;
       accelMmS2: number;
     }
+  /** Feeds `FEED_MM` of filament through the active nozzle and leaves the G-code state as it was. */
+  | { kind: 'feed_filament' }
   /** Shifts the Z offset by one babystep and moves the nozzle with it. */
   | { kind: 'babystep'; adjustMm: number }
   /**
@@ -171,6 +175,8 @@ export function stepLine(step: GcodeStep): string {
         `G1 ${step.axis}${lightNumber(step.distanceMm)} F${step.feedMmMin}`,
         `RESTORE_GCODE_STATE NAME=${MOVE_STATE}`,
       ].join('\n');
+    case 'feed_filament':
+      return FEED_BLOCK;
     case 'force_move':
       return `FORCE_MOVE STEPPER=${step.stepper} DISTANCE=${lightNumber(step.distanceMm)} VELOCITY=${step.velocityMmS} ACCEL=${step.accelMmS2}`;
     case 'babystep':
@@ -226,6 +232,13 @@ export function stepLine(step: GcodeStep): string {
 
 /** The name a move saves the G-code state under, so the move leaves it as it was. */
 const MOVE_STATE = 'pb_move';
+/** The one move that only extrudes: relative extrusion, `FEED_MM` at 5 mm/s. */
+const FEED_BLOCK = [
+  'SAVE_GCODE_STATE NAME=pb_feed',
+  'M83',
+  `G1 E${FEED_MM} F${FEED_FEED_MM_MIN}`,
+  'RESTORE_GCODE_STATE NAME=pb_feed',
+].join('\n');
 /** The same for a park over the bed. */
 const PARK_STATE = 'pb_park';
 const PARK_Z_FEED = 600;
@@ -315,6 +328,7 @@ export interface WriteGuard {
    * clearing the mesh). A park over the bed, loading a listed mesh profile and the bed measurement
    * command of `printer.measureCommand` pass as `checkBedLine` and `checkMeasureLine` say. A move is one block that saves and
    * restores the G-code state around a relative `G1` of a listed step; a babystep is a listed step.
+   * Feeding filament is one fixed block, and passes only while `printer.job` is known and not printing.
    * `FORCE_MOVE` passes only while `printer.job` is known and not printing, and as the whole of a move `forceMoveSteps`
    * plans for one axis of `printer.forceMotion`: every motor, turn and speed of it, and no other line.
    * `SAVE_CONFIG` passes only as a line of its own while `printer.job` is idle. A macro takes
@@ -505,6 +519,12 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
     const feedMmMin = Number(feed);
     if (!(feedMmMin >= 1 && feedMmMin <= MAX_MOVE_FEED_MM_MIN[moveAxis])) {
       refuse(`A feed rate of ${feed} mm/min is outside the limit on ${axis}`);
+    }
+    return true;
+  }
+  if (line === FEED_BLOCK) {
+    if (printer.job == null || printer.job === 'printing') {
+      refuse('Filament is not fed while a print runs');
     }
     return true;
   }

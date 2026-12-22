@@ -43,6 +43,7 @@ const app = await buildApp({
     setEventObserver: () => {},
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
+  filamentChanges: { list: async () => [] } as never,
   accounts: unused,
   passwordResets: unused,
   passkeys: unused,

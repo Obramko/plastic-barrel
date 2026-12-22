@@ -1,4 +1,9 @@
-import type { BuiltinEffect, ConditionGroupJson } from '@plastic-barrel/core';
+import type {
+  BuiltinEffect,
+  ChangeStep,
+  ConditionGroupJson,
+  ControlVia,
+} from '@plastic-barrel/core';
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 
@@ -941,6 +946,29 @@ export interface PushDevicesTable {
   last_sent_at: Date | null;
 }
 
+export interface FilamentChangesTable {
+  printer_id: string;
+  tool: number;
+  step: ChangeStep;
+  failure: string | null;
+  attempt: number;
+  temp_c: number;
+  found_c: number;
+  in_pause: boolean;
+  from_auto: boolean;
+  spool: NullableJson;
+  take_from_printer_id: string | null;
+  recorded: boolean;
+  old_out: boolean;
+  sensor_loaded: boolean;
+  heat_off: boolean;
+  started_at: Date;
+  started_by_user_id: string | null;
+  started_by_name: string | null;
+  started_via: ControlVia;
+  acted_at: Date;
+}
+
 export interface OnMyWayTable {
   id: Generated<string>;
   location_id: string;
@@ -1301,6 +1329,7 @@ export interface Database {
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
+  filament_changes: FilamentChangesTable;
   quiet_hours: QuietHoursTable;
   push_devices: PushDevicesTable;
   chat_reports: ChatReportsTable;

@@ -23,6 +23,14 @@ export const MAX_MOVE_FEED_MM_MIN: Readonly<Record<MoveAxis, number>> = {
   Z: 1200,
 };
 
+/**
+ * How much filament the farm feeds by itself in a filament change, in millimetres (filament change
+ * design): Klipper's own default limit for a move that only extrudes, `max_extrude_only_distance`.
+ */
+export const FEED_MM = 50;
+/** How fast that goes, in millimetres a minute: 5 mm/s, slow enough for any hotend. */
+export const FEED_FEED_MM_MIN = 300;
+
 /** The steps of one babystep, in millimetres, either way (spec 2.6). */
 export const BABYSTEP_STEPS_MM: readonly number[] = [0.01, 0.025, 0.05];
 

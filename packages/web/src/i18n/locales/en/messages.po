@@ -159,6 +159,11 @@ msgstr "{0, plural, one {# open} other {# open}}"
 msgid "{0, plural, one {# plate} other {# plates}}"
 msgstr "{0, plural, one {# plate} other {# plates}}"
 
+#. placeholder {0}: data.found
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "{0, plural, one {# spool found} other {# spools found}}"
+msgstr "{0, plural, one {# spool found} other {# spools found}}"
+
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
 #: src/features/production/FilamentDensity.tsx
@@ -231,7 +236,7 @@ msgstr "{0, plural, one {Version {ignoredList} does not say which slot prints it
 msgid "{0, plural, one {Version {mappingList} says it.} other {Versions {mappingList} say it.}}"
 msgstr "{0, plural, one {Version {mappingList} says it.} other {Versions {mappingList} say it.}}"
 
-#. placeholder {0}: Math.min(left, PAGE)
+#. placeholder {0}: Math.min(left, SPOOL_PAGE)
 #: src/features/spools/SpoolPicker.tsx
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, other {Show # more}}"
@@ -304,6 +309,12 @@ msgstr "{0} is not linked to {1}"
 #: src/features/printer/MeasureBed.tsx
 msgid "{0} is out of service. Its hotend or bed may be out: the measurement heats the bed and moves the head."
 msgstr "{0} is out of service. Its hotend or bed may be out: the measurement heats the bed and moves the head."
+
+#. placeholder {0}: holder.name
+#. placeholder {1}: from.id
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "{0} is printing from spool №{1}. Pick another spool."
+msgstr "{0} is printing from spool №{1}. Pick another spool."
 
 #. placeholder {0}: part.left
 #. placeholder {1}: part.target
@@ -3829,6 +3840,7 @@ msgstr "All rejected"
 msgid "All settings ({count})"
 msgstr "All settings ({count})"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "All spools"
 msgstr "All spools"
@@ -4076,6 +4088,14 @@ msgstr "Another printer on the farm is called {refused}. Choose a new name."
 #: src/features/queues/NextRowPanel.tsx
 msgid "Another row"
 msgstr "Another row"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Another spool"
+msgstr "Another spool"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Another spool was put in"
+msgstr "Another spool was put in"
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "another start was under way"
@@ -4459,6 +4479,7 @@ msgstr "Axes homed by {subject}"
 msgid "Babystep, mm"
 msgstr "Babystep, mm"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printing/RepairDialog.tsx
 msgid "Back"
@@ -5244,6 +5265,10 @@ msgstr "Change exception"
 msgid "Change filament"
 msgstr "Change filament"
 
+#: src/features/control/PrintActions.tsx
+msgid "Change filament…"
+msgstr "Change filament…"
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 msgstr "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
@@ -5415,6 +5440,11 @@ msgstr "Chat connected"
 msgid "Check"
 msgstr "Check"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Check"
+msgstr "Check"
+
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Check rejects"
@@ -5522,6 +5552,7 @@ msgstr "Choose a plate yourself"
 msgid "Choose a profile"
 msgstr "Choose a profile"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/UnlinkedPanel.tsx
@@ -5594,6 +5625,10 @@ msgstr "Choose the printer profile the file was sliced for."
 #: src/app/api.ts
 msgid "Choose the queue's colour again."
 msgstr "Choose the queue's colour again."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Choose the spool you put in."
+msgstr "Choose the spool you put in."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
@@ -6099,6 +6134,11 @@ msgstr "Console command by {subject}"
 msgid "Console messages"
 msgstr "Console messages"
 
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgctxt "the filament change"
+msgid "Continue"
+msgstr "Continue"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Continues from the day before"
 msgstr "Continues from the day before"
@@ -6148,6 +6188,7 @@ msgstr "Cool"
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Cooler"
 msgstr "Cooler"
 
@@ -6251,6 +6292,10 @@ msgstr "Correct {name}"
 #: src/features/access/permissions.ts
 msgid "Correct filament density"
 msgstr "Correct filament density"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Correct it"
+msgstr "Correct it"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct the density of {correctingName}?"
@@ -6572,6 +6617,7 @@ msgstr "Could not load the settings."
 msgid "Could not load the slicer settings."
 msgstr "Could not load the slicer settings."
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Could not load the spools."
@@ -6621,6 +6667,10 @@ msgstr "Could not load whether Google is linked."
 #: src/features/settings/system/BackupSection.tsx
 msgid "Could not load whether the farm can take an archive."
 msgstr "Could not load whether the farm can take an archive."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Could not load which filament the printer needs."
+msgstr "Could not load which filament the printer needs."
 
 #: src/features/push/PushPanel.tsx
 msgid "Could not load your devices."
@@ -6703,6 +6753,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/SlicerLinks.tsx
 #: src/features/help/AskPanel.tsx
@@ -7098,6 +7149,10 @@ msgstr "debug logs and their export"
 msgid "Decide as an outside scheduler"
 msgstr "Decide as an outside scheduler"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Decide later"
+msgstr "Decide later"
+
 #: src/app/navItems.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Decision log"
@@ -7371,6 +7426,10 @@ msgstr "Do not disturb until {until}."
 msgid "Do not disturb until a time"
 msgstr "Do not disturb until a time"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Do not pull yet: the printer says when."
+msgstr "Do not pull yet: the printer says when."
+
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "Do not restart"
 msgstr "Do not restart"
@@ -7387,6 +7446,10 @@ msgstr "Documentation"
 #: src/features/settings/AiConnections.tsx
 msgid "Documentation questions"
 msgstr "Documentation questions"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Does it run clean?"
+msgstr "Does it run clean?"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
@@ -7410,6 +7473,7 @@ msgstr "done"
 
 #: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -7420,6 +7484,7 @@ msgstr "Done"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgctxt "finish the steps"
 msgid "Done"
 msgstr "Done"
@@ -7443,6 +7508,10 @@ msgstr "Done at {0}"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Done switches the bed off."
 msgstr "Done switches the bed off."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Done, back to auto"
+msgstr "Done, back to auto"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
@@ -8361,6 +8430,14 @@ msgstr "Faster"
 msgid "Features"
 msgstr "Features"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Feed more"
+msgstr "Feed more"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Feeding more filament"
+msgstr "Feeding more filament"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Fetching the file from {printerName}…"
 msgstr "Fetching the file from {printerName}…"
@@ -8424,9 +8501,53 @@ msgstr "Filament {id} in Spoolman"
 msgid "filament change"
 msgstr "filament change"
 
+#: src/features/farm/states.tsx
+msgid "Filament change"
+msgstr "Filament change"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "filament change at a pause"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Filament change on {name}"
+msgstr "Filament change on {name}"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: finish it"
+msgstr "Filament change: finish it"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: pull the old filament out"
+msgstr "Filament change: pull the old filament out"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: put the new filament in"
+msgstr "Filament change: put the new filament in"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: say what you put in"
+msgstr "Filament change: say what you put in"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: see whether it runs clean"
+msgstr "Filament change: see whether it runs clean"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the new filament did not load"
+msgstr "Filament change: the new filament did not load"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the old filament did not unload"
+msgstr "Filament change: the old filament did not unload"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the printer loads the new filament"
+msgstr "Filament change: the printer loads the new filament"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the printer unloads the old filament"
+msgstr "Filament change: the printer unloads the old filament"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Filament changes at a pause need a plate"
@@ -8470,6 +8591,7 @@ msgstr "Filament not moving"
 msgid "Filament on {0}"
 msgstr "Filament on {0}"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament present"
 msgstr "Filament present"
@@ -8488,6 +8610,7 @@ msgid "filament ran out"
 msgstr "filament ran out"
 
 #: src/features/condition/columns.tsx
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
@@ -8969,6 +9092,10 @@ msgstr "Free space on each printer (MiB)"
 #: src/features/settings/texts.ts
 msgid "Free space to keep (MiB)"
 msgstr "Free space to keep (MiB)"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Free the filament, cut its tip at an angle and push it in until it stops. If the gears hold it, unload it first."
+msgstr "Free the filament, cut its tip at an angle and push it in until it stops. If the gears hold it, unload it first."
 
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
@@ -9455,6 +9582,10 @@ msgstr "Go now"
 msgid "Go on to print"
 msgstr "Go on to print"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Go on with the change"
+msgstr "Go on with the change"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Go to plates"
@@ -9634,6 +9765,7 @@ msgstr "Heaters turned off by {subject}"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Heating"
 msgstr "Heating"
@@ -9663,8 +9795,11 @@ msgid "Heating the bed: {0} of {1} °C"
 msgstr "Heating the bed: {0} of {1} °C"
 
 #. placeholder {0}: degrees(now)
+#. placeholder {0}: degrees(nowC)
 #. placeholder {1}: degrees(target)
+#. placeholder {1}: degrees(tempC)
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Heating the nozzle: {0} of {1} °C"
 msgstr "Heating the nozzle: {0} of {1} °C"
 
@@ -10047,6 +10182,10 @@ msgstr "idle {value}"
 msgid "Idle limit"
 msgstr "Idle limit"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "If it is stuck, unload it once more rather than pull hard."
+msgstr "If it is stuck, unload it once more rather than pull hard."
+
 #: src/features/help/QuestionPhoto.tsx
 msgid "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
 msgstr "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
@@ -10275,6 +10414,10 @@ msgstr "Is on"
 msgid "It cannot print. Its counts and prints stay."
 msgstr "It cannot print. Its counts and prints stay."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It did not load, try again"
+msgstr "It did not load, try again"
+
 #: src/features/printing/runText.ts
 msgid "it did not start"
 msgstr "it did not start"
@@ -10312,9 +10455,17 @@ msgstr "It goes to every working printer of the plate’s profile, as if someone
 msgid "it is {day}"
 msgstr "it is {day}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It is in, load it"
+msgstr "It is in, load it"
+
 #: src/app/api.ts
 msgid "It is not paused any more. Reload the page."
 msgstr "It is not paused any more. Reload the page."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It is out"
+msgstr "It is out"
 
 #: src/features/printing/RunStatus.tsx
 msgid "It is printing"
@@ -10399,6 +10550,10 @@ msgstr "it would print {window}"
 #: src/features/scheduler/decisionText.tsx
 msgid "it would start before {from}"
 msgstr "it would start before {from}"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Its filament is being changed"
+msgstr "Its filament is being changed"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
@@ -10843,6 +10998,10 @@ msgstr "Leave empty to keep the current password. At least 8 characters."
 msgid "Leave empty to keep the saved password. A new address or login needs the password again."
 msgstr "Leave empty to keep the saved password. A new address or login needs the password again."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Leave in manual"
+msgstr "Leave in manual"
+
 #: src/features/printer/panels.tsx
 msgid "Leave the print on the bed until the hold ends."
 msgstr "Leave the print on the bed until the hold ends."
@@ -11276,6 +11435,10 @@ msgstr "Load {what}"
 msgid "Load {what} for {colours}"
 msgstr "Load {what} for {colours}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Load again"
+msgstr "Load again"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
 msgstr "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
@@ -11506,6 +11669,10 @@ msgstr "Loading the model…"
 msgid "Loading the models of {vendor}…"
 msgstr "Loading the models of {vendor}…"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Loading the new filament"
+msgstr "Loading the new filament"
+
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Loading the next visit…"
@@ -11648,6 +11815,8 @@ msgstr "Loading the settings…"
 msgid "Loading the slicer settings…"
 msgstr "Loading the slicer settings…"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Loading the spools…"
@@ -11768,6 +11937,18 @@ msgstr "Longest"
 msgid "Longitudinal: {words}"
 msgstr "Longitudinal: {words}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the nozzle. If the old colour still shows, feed more. If nothing came out, the filament caught on the way."
+msgstr "Look at the nozzle. If the old colour still shows, feed more. If nothing came out, the filament caught on the way."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the printer, then load again or put the filament in anew."
+msgstr "Look at the printer, then load again or put the filament in anew."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the printer, then try again or go on if the filament is out."
+msgstr "Look at the printer, then try again or go on if the filament is out."
+
 #: src/features/help/AskPanel.tsx
 msgid "Look in the documentation"
 msgstr "Look in the documentation"
@@ -11783,6 +11964,10 @@ msgstr "Looking for colours and effects…"
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
 msgstr "Looking up the filaments…"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Looking up which filament the printer needs…"
+msgstr "Looking up which filament the printer needs…"
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
@@ -12131,6 +12316,10 @@ msgstr "MCU board warning temperature (°C)"
 #: src/features/settings/ExternalServices.tsx
 msgid "Meaning"
 msgstr "Meaning"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Meanwhile, get this spool"
+msgstr "Meanwhile, get this spool"
 
 #: src/features/control/ControlTab.tsx
 msgid "Measure"
@@ -13124,6 +13313,10 @@ msgstr "No conditions. Looked at first."
 msgid "No configuration files were backed up."
 msgstr "No configuration files were backed up."
 
+#: src/features/filament-change/SensorLine.tsx
+msgid "No connection"
+msgstr "No connection"
+
 #: src/app/ConnectionBanner.tsx
 msgid "No connection to the farm."
 msgstr "No connection to the farm."
@@ -13170,6 +13363,7 @@ msgstr "No exceptions ahead."
 msgid "no filament"
 msgstr "no filament"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
@@ -13212,6 +13406,10 @@ msgstr "No file of this plate"
 #: src/features/production/PlateDetail.tsx
 msgid "No file: cannot print yet"
 msgstr "No file: cannot print yet"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "No free spool of the filament needed. Choose what you put in."
+msgstr "No free spool of the filament needed. Choose what you put in."
 
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
@@ -13640,9 +13838,17 @@ msgstr "No source: no limit"
 msgid "No space is linked yet."
 msgstr "No space is linked yet."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "No spool chosen yet."
+msgstr "No spool chosen yet."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "No spool matches the filters."
 msgstr "No spool matches the filters."
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "No spool matches the search."
+msgstr "No spool matches the search."
 
 #: src/features/queues/ConditionTree.tsx
 msgid "no spool runs out while nobody is there"
@@ -13719,6 +13925,10 @@ msgstr "No, the same spool is on {0}"
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Nobody"
 msgstr "Nobody"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Nobody acted for 15 minutes, so the nozzle is off. The printer heats it again when it needs to."
+msgstr "Nobody acted for 15 minutes, so the nozzle is off. The printer heats it again when it needs to."
 
 #: src/app/api.ts
 msgid "Nobody asks about this spool any more."
@@ -14104,6 +14314,11 @@ msgstr "Not where the manager would put it:"
 msgid "Not written"
 msgstr "Not written"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "resume the print"
+msgid "Not yet"
+msgstr "Not yet"
+
 #: src/features/queues/ConditionTree.tsx
 msgid "NOT: turn {label} over"
 msgstr "NOT: turn {label} over"
@@ -14404,6 +14619,7 @@ msgid "Nozzle temperature while measuring"
 msgstr "Nozzle temperature while measuring"
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Nozzle temperature, °C"
 msgstr "Nozzle temperature, °C"
 
@@ -14710,6 +14926,10 @@ msgstr "On the farm now"
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
 msgstr "on the printer"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "On the printer now"
+msgstr "On the printer now"
 
 #: src/features/access/permissions.ts
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
@@ -15273,6 +15493,7 @@ msgstr "Other spool"
 msgid "Other spool for {name}"
 msgstr "Other spool for {name}"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
 msgstr "Other spools"
@@ -16844,9 +17065,18 @@ msgstr "Public address"
 msgid "Pull"
 msgstr "Pull"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Pull out"
+msgstr "Pull out"
+
 #: src/features/settings/ColdPullFields.tsx
 msgid "Pull out at, °C"
 msgstr "Pull out at, °C"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Pull the old filament out"
+msgstr "Pull the old filament out"
 
 #: src/ui/ColourChooser.tsx
 msgid "purple"
@@ -16859,6 +17089,10 @@ msgstr "Push"
 #: src/features/push/PushPanel.tsx
 msgid "Push is not on anywhere yet."
 msgstr "Push is not on anywhere yet."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Push it in until it stops. The printer pulls it in after you press."
+msgstr "Push it in until it stops. The printer pulls it in after you press."
 
 #: src/features/push/PushPanel.tsx
 msgid "Push notifications"
@@ -16876,6 +17110,15 @@ msgstr "Put back"
 msgid "put clearing on hold"
 msgstr "put clearing on hold"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put in"
+msgstr "Put in"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Put in"
+msgstr "Put in"
+
 #: src/features/queues/PlateActions.tsx
 msgid "Put into a queue"
 msgstr "Put into a queue"
@@ -16890,6 +17133,10 @@ msgstr "Put into queue"
 msgid "Put into the queue"
 msgstr "Put into the queue"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put it in anew"
+msgstr "Put it in anew"
+
 #: src/features/queues/PlateActions.tsx
 msgid "Put next"
 msgstr "Put next"
@@ -16897,6 +17144,14 @@ msgstr "Put next"
 #: src/features/access/permissions.ts
 msgid "put plates into the queues of locations, and pause rows, parts and products"
 msgstr "put plates into the queues of locations, and pause rows, parts and products"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put the filament in again"
+msgstr "Put the filament in again"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put the new filament in"
+msgstr "Put the new filament in"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
@@ -17821,6 +18076,7 @@ msgid "Resume {part} across the farm"
 msgstr "Resume {part} across the farm"
 
 #: src/features/control/PrintActions.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print"
 msgstr "Resume the print"
@@ -18211,6 +18467,10 @@ msgstr "Say which pin it is."
 msgid "Say which power device it is."
 msgstr "Say which power device it is."
 
+#: src/app/api.ts
+msgid "Say which spool you put in first."
+msgstr "Say which spool you put in first."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
 msgstr "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
@@ -18319,6 +18579,7 @@ msgstr "Search profiles"
 msgid "Search Spoolman filaments"
 msgstr "Search Spoolman filaments"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolFilters.tsx
 msgid "Search spools: number, name, colour"
 msgstr "Search spools: number, name, colour"
@@ -18450,6 +18711,7 @@ msgstr "Sending to printers"
 msgid "Sensor"
 msgstr "Sensor"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Sensor off"
@@ -19207,9 +19469,15 @@ msgstr "spool"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
+msgid "Spool"
+msgstr "Spool"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
 msgid "Spool"
 msgstr "Spool"
 
@@ -19244,6 +19512,13 @@ msgstr "Spool №{0}"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
 msgstr "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
+
+#. placeholder {0}: from.id
+#. placeholder {1}: holder.name
+#. placeholder {2}: holder.name
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Spool №{0} is on {1} now. {2} is left without a known filament."
+msgstr "Spool №{0} is on {1} now. {2} is left without a known filament."
 
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
@@ -19340,6 +19615,14 @@ msgstr "Spoolman gets {correctingTo} g/cm³ instead of {correctingFrom}. Grams a
 msgid "Spoolman has no filaments."
 msgstr "Spoolman has no filaments."
 
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Spoolman has no spools."
+msgstr "Spoolman has no spools."
+
+#: src/app/api.ts
+msgid "Spoolman has no such spool. Choose another one."
+msgstr "Spoolman has no such spool. Choose another one."
+
 #: src/app/api.ts
 msgid "Spoolman has no unused spool of this filament left. Add one in Spoolman."
 msgstr "Spoolman has no unused spool of this filament left. Add one in Spoolman."
@@ -19390,6 +19673,11 @@ msgid "Stands out among the dark pictures of plates."
 msgstr "Stands out among the dark pictures of plates."
 
 #: src/features/printing/PrinterChooser.tsx
+msgid "Start"
+msgstr "Start"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "a filament change"
 msgid "Start"
 msgstr "Start"
 
@@ -19652,6 +19940,14 @@ msgstr "Stop a repeat when the spool may run short"
 msgid "Stop now"
 msgstr "Stop now"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Stop the change"
+msgstr "Stop the change"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Stop the filament change?"
+msgstr "Stop the filament change?"
+
 #: src/features/printer/MeasureBed.tsx
 msgid "Stop the measurement"
 msgstr "Stop the measurement"
@@ -19713,6 +20009,14 @@ msgstr "Suggested colours and effects"
 #: src/features/files/PartHints.tsx
 msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
 msgstr "Suggests parts for the objects the farm does not know. Asks {connection}."
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Suit the next plate"
+msgstr "Suit the next plate"
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Suit the paused print"
+msgstr "Suit the paused print"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -19827,6 +20131,10 @@ msgstr "Take it off {0} and use it"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Take NOT off"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Take this spool"
+msgstr "Take this spool"
 
 #: src/features/printer/SpoolHistory.tsx
 msgid "Taken from another printer"
@@ -20333,6 +20641,10 @@ msgstr "the catalog, orders, queues and print blocks"
 msgid "The change is kept here until you press Save under My week."
 msgstr "The change is kept here until you press Save under My week."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The change stops once the printer has finished this."
+msgstr "The change stops once the printer has finished this."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "The change was not saved."
@@ -20483,6 +20795,10 @@ msgstr "The farm does not know this provider. Reload the page."
 msgid "The farm does not know this use. Reload the page."
 msgstr "The farm does not know this use. Reload the page."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm does not know what is loaded."
+msgstr "The farm does not know what is loaded."
+
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
 msgstr "The farm forgets the connection and its key."
@@ -20506,6 +20822,10 @@ msgstr "The farm has no explanation of its own for this stop, so the AI is asked
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "The farm has no group chat, so nobody will be told."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm has no print to take it from. Enter the temperature the filament needs."
+msgstr "The farm has no print to take it from. Enter the temperature the filament needs."
 
 #: src/features/access/ResetLinkDialog.tsx
 msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
@@ -20543,6 +20863,10 @@ msgstr "The farm keeps working with the last list it got at {at}: {filamentCount
 #: src/features/printer/UnlinkDialog.tsx
 msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
 msgstr "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm knows the new filament"
+msgstr "The farm knows the new filament"
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -20631,9 +20955,41 @@ msgstr "The farm’s values. A kiosk can set its own."
 msgid "The farm’s: {farmWord}"
 msgstr "The farm’s: {farmWord}"
 
+#: src/app/api.ts
+msgid "The filament change has ended already."
+msgstr "The filament change has ended already."
+
+#: src/app/api.ts
+msgid "The filament change has moved on. Look at the step it is at now."
+msgstr "The filament change has moved on. Look at the step it is at now."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The filament did not load"
+msgstr "The filament did not load"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The filament did not unload"
+msgstr "The filament did not unload"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
 msgstr "The filament must be in the nozzle: the print goes on at once."
+
+#: src/features/printing/refusals.ts
+msgid "The filament of {printerName} is being changed."
+msgstr "The filament of {printerName} is being changed."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the filament of the printer is being changed"
+msgstr "the filament of the printer is being changed"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the filament of the printer was being changed"
+msgstr "the filament of the printer was being changed"
+
+#: src/app/api.ts
+msgid "The filament of this printer is being changed. Finish or stop the change first."
+msgstr "The filament of this printer is being changed. Finish or stop the change first."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the filament on the printer is not known"
@@ -21174,6 +21530,10 @@ msgstr "The newest measurement: the highest point minus the lowest"
 msgid "The newest version has no file for printers."
 msgstr "The newest version has no file for printers."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The next plate needs it: {plateName}."
+msgstr "The next plate needs it: {plateName}."
+
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "The next print ends at <0>{clock}</0>."
@@ -21185,6 +21545,22 @@ msgstr "The next send of this slicer plate goes to the plate you link the file t
 #: src/features/settings/ColdPullFields.tsx
 msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
 msgstr "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle did not go off. Switch it off under Heat."
+msgstr "The nozzle did not go off. Switch it off under Heat."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes back to the heat of the print, and the print stays paused."
+msgstr "The nozzle goes back to the heat of the print, and the print stays paused."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes off and the printer is marked as empty: no print starts on it until you say what is loaded."
+msgstr "The nozzle goes off and the printer is marked as empty: no print starts on it until you say what is loaded."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes off."
+msgstr "The nozzle goes off."
 
 #: src/features/control/FilamentDialog.tsx
 msgid "The nozzle heats to {temp} °C, then the printer runs {command}."
@@ -21205,6 +21581,18 @@ msgstr "The nozzle is at {cold} °C. Pull the filament out sharply. The nozzle s
 #: src/features/control/ColdPullDialog.tsx
 msgid "The nozzle is at {hot} °C. Push filament through until it comes out clean, then press Next."
 msgstr "The nozzle is at {hot} °C. Push filament through until it comes out clean, then press Next."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is back at the heat of the print."
+msgstr "The nozzle is back at the heat of the print."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is hot, up to {temp} °C."
+msgstr "The nozzle is hot, up to {temp} °C."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is off."
+msgstr "The nozzle is off."
 
 #. placeholder {0}: degrees(target)
 #: src/features/control/FilamentDialog.tsx
@@ -21354,6 +21742,10 @@ msgstr "The pause has to end later than now."
 #: src/features/control/PrintActions.tsx
 msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
 msgstr "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The paused print goes on with it."
+msgstr "The paused print goes on with it."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
@@ -21550,6 +21942,10 @@ msgstr "The print went on while the farm cooled the nozzle back; the farm heated
 msgid "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
 msgstr "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer answered: {failure}"
+msgstr "The printer answered: {failure}"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
@@ -21610,6 +22006,10 @@ msgstr "The printer does not answer, so these are the last lines it gave."
 #: src/app/api.ts
 msgid "The printer does not have this macro."
 msgstr "The printer does not have this macro."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer finishes what it does first."
+msgstr "The printer finishes what it does first."
 
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
@@ -21752,6 +22152,10 @@ msgstr "the printer is printing"
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
 msgstr "The printer is printing. Archive it when the print is over."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer is working"
+msgstr "The printer is working"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "The printer keeps its own file. “Link and distribute” opens the choice of printers."
@@ -22097,6 +22501,10 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The same filament as now."
+msgstr "The same filament as now."
 
 #: src/features/production/SuggestedLinks.tsx
 msgid "The same filaments as {earlier}?"
@@ -22580,6 +22988,10 @@ msgstr "The server refused it."
 msgid "The server restarted"
 msgstr "The server restarted"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The server restarted meanwhile, so it is not known whether this was finished."
+msgstr "The server restarted meanwhile, so it is not known whether this was finished."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server restarts to restore the farm. This page waits for it."
 msgstr "The server restarts to restore the farm. This page waits for it."
@@ -22891,6 +23303,10 @@ msgstr "Then a measurement over each screw."
 msgid "Then homing and a measurement over each screw."
 msgstr "Then homing and a measurement over each screw."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Then look at the nozzle: the new filament comes out of it."
+msgstr "Then look at the nozzle: the new filament comes out of it."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "There is no slicer project here. Reload the page."
@@ -23060,6 +23476,10 @@ msgstr "This distribution is gone."
 #: src/features/printer/SpoolCard.tsx
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "This farm has no Spoolman, so tell us what is loaded."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "This farm has no Spoolman, so you say what you put in at the end."
+msgstr "This farm has no Spoolman, so you say what you put in at the end."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This farm holds data, and an archive goes into an empty farm only."
@@ -23646,6 +24066,10 @@ msgstr "Times are shown in this zone to everyone who has not chosen their own."
 msgid "To"
 msgstr "To"
 
+#: src/features/control/PrintActions.tsx
+msgid "To change filament step by step, set the load and unload macros in the printer's maintenance settings."
+msgstr "To change filament step by step, set the load and unload macros in the printer's maintenance settings."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "To delete a printer for good, archive it first. Its page in the archive has the delete button."
@@ -23747,6 +24171,7 @@ msgid "Took {0} from {1}: it {2}."
 msgstr "Took {0} from {1}: it {2}."
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Tool"
 msgstr "Tool"
 
@@ -23877,6 +24302,7 @@ msgstr "Type {name} to confirm"
 
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Type it"
 msgstr "Type it"
 
@@ -23949,6 +24375,10 @@ msgstr "Unlinking a spool needs the farm’s Spoolman. Nothing changed."
 msgid "Unload"
 msgstr "Unload"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unload again"
+msgstr "Unload again"
+
 #: src/features/control/ControlTab.tsx
 #: src/features/settings/MaintenanceSettings.tsx
 msgctxt "a maintenance action"
@@ -23963,6 +24393,10 @@ msgstr "Unload filament from {name}"
 msgid "Unload filament…"
 msgstr "Unload filament…"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unload first"
+msgstr "Unload first"
+
 #: src/features/control/ControlTab.tsx
 msgid "Unload…"
 msgstr "Unload…"
@@ -23970,6 +24404,10 @@ msgstr "Unload…"
 #: src/features/control/FilamentDialog.tsx
 msgid "Unloaded at {at}"
 msgstr "Unloaded at {at}"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unloading the old filament"
+msgstr "Unloading the old filament"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Unpacking takes {needed} more disk."
@@ -24678,6 +25116,7 @@ msgstr "Warm white"
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Warmer"
 msgstr "Warmer"
 
@@ -24696,6 +25135,10 @@ msgstr "Was in {place}, {location}"
 #: src/features/queues/bars/Legend.tsx
 msgid "was offline"
 msgstr "was offline"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Watch the nozzle for the old colour."
+msgstr "Watch the nozzle for the old colour."
 
 #: src/features/printing/RunStatus.tsx
 msgid "We do not know whether {printerName} started"
@@ -24738,6 +25181,10 @@ msgstr "What and when"
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"
 msgstr "What automatic names carry"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "What did you put in?"
+msgstr "What did you put in?"
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "What each group chat gets. Groups do not follow the defaults for people."
@@ -25324,9 +25771,17 @@ msgstr "write the density used-up spools give to Spoolman"
 msgid "Write the whole address with https:// and no slash at the end."
 msgstr "Write the whole address with https:// and no slash at the end."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Write this spool down"
+msgstr "Write this spool down"
+
 #: src/features/account/GoogleChatPanel.tsx
 msgid "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
 msgstr "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Writing the spool down…"
+msgstr "Writing the spool down…"
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx
@@ -25352,6 +25807,10 @@ msgstr "yellow"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Yes"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Yes, clean"
+msgstr "Yes, clean"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx
@@ -25519,6 +25978,10 @@ msgstr "Your devices"
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
 msgstr "Your Google account is linked."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Your move"
+msgstr "Your move"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"

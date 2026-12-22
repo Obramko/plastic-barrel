@@ -177,11 +177,24 @@ export interface PrinterFacts {
   } | null;
 }
 
+/**
+ * Whether the filament of head `tool` would suit a row's plate with `spool` on it (filament change
+ * design, "Which spool is suggested"); the other heads are not asked.
+ */
+export type TakesSpool = (
+  row: Pick<QueueRow, 'rules' | 'orderId'>,
+  plateId: string,
+  tool: number,
+  spool: Pick<Spool, 'filamentId' | 'material'>,
+) => boolean;
+
 /** The facts behind a snapshot's functions (spec 11.6e). */
 export interface SnapshotFacts {
   printers: Map<string, PrinterFacts>;
   /** The filament each plate takes, in grams, by plate id. */
   plateGrams: Map<string, number>;
+  /** By printer id, whether a row's plate would print with another spool on one of its heads. */
+  takesSpool: Map<string, TakesSpool>;
 }
 
 /** The snapshot a scheduler decides on, with what the server needs around it. */
@@ -415,7 +428,11 @@ export class PlayerInputs {
     );
     const materials = new Map(filaments?.map((one) => [one.id, one.material]));
     const materialOf = (filamentId: string) => materials.get(filamentId) ?? null;
-    const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
+    const facts: SnapshotFacts = {
+      printers: new Map(),
+      plateGrams: grams,
+      takesSpool: new Map(),
+    };
     // The player measures only printers in auto, and those it is asked about as if ready now.
     const measuring = players.filter(
       (printer) => chosen.includes(printer) || this.#deps.farm.view(printer.id)?.mode === 'auto',
@@ -634,6 +651,26 @@ export class PlayerInputs {
     const block = this.#blockOf(printer, blocksOn, stretch);
     const queueIds = ordered.map((queue) => queue.id);
     const startS = printer.preheatS + printer.startMeshS;
+    context.facts.takesSpool.set(printer.id, (row, plateId, tool, { filamentId: id, material }) => {
+      const spool: Spool = {
+        id: null,
+        filamentId: id,
+        material,
+        colour: '',
+        remainingG: null,
+        initialG: null,
+        source: 'spoolman',
+      };
+      const holds = { spool, untracked: null, empty: false };
+      const asked =
+        heads.length === 0
+          ? { ...printer, ...holds }
+          : {
+              ...printer,
+              tools: heads.map((head) => (head.tool === tool ? { ...head, ...holds } : head)),
+            };
+      return !misfitTools(asked, useOf(plateId), row, fit).includes(tool);
+    });
     context.facts.printers.set(printer.id, {
       placeId: printer.placeId,
       blocks: stretches.map((one) => ({ from: one.from, to: one.to })),

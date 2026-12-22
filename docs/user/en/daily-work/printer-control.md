@@ -14,13 +14,14 @@ Under the printer's name sit its actions as icons; hover or long-press one to se
 
 - **Print** (a printer, brass) opens the start of a print, as on [Print from the
   manager](../getting-started/first-print.md).
-- **Pause the print** and **Resume the print** (brass) act at once. Resume works for any pause, and a
+- **Pause the print** (brass) and **Resume the print** (green) act at once. Resume works for any pause, and a
   nozzle you switched off during the pause is heated back first.
-- **Cancel the print** asks first: "Cancel the print on Ginger? The plate is lost." **Keep printing**
+- **Cancel the print** (a square in a red outline) asks first: "Cancel the print on Ginger? The plate is lost." **Keep printing**
   goes back. A cancelled print delivers no parts, and the printer then needs a check before anything
   starts on it (see [Check a printer](checks.md)).
-- **Filament** (a spool) opens **Load filament…** and **Unload filament…**. While the printer prints, both
-  are greyed with the reason.
+- **Filament** (a spool, brass while you can change filament) opens **Change filament…**, which [leads you
+  through the change](spools.md#change-the-filament-or-the-spool), and **Load filament…** and **Unload
+  filament…** on their own. While the printer prints, all three are greyed with the reason.
 - **Restart** (a circular arrow) opens **Restart Klipper…** and **Restart firmware…**. While a print
   runs or is paused they read **…after the print**: see [Restart after the print](#restart-after-the-print).
   Only for people who may operate printers, and never on a kiosk.
@@ -191,7 +192,8 @@ Each row says what it runs and has its button.
 - **Load filament** and **Unload filament** (**Load…**, **Unload…**) open a dialog with the nozzle
   temperature from the last print on this printer, which you can change. On a printer with several tools,
   pick the **Tool** first. Press **Load**: the nozzle heats, then the printer runs its macro. The nozzle
-  stays hot afterwards; switch it off under heat. Both work during a pause too, for a filament change.
+  stays hot afterwards; switch it off under heat. Both work during a pause too. To change filament step by
+  step, use **Change filament…** [under the printer's name](#pause-resume-and-cancel).
 - **Cold pull** cleans a clogged nozzle. Without a macro of its own it has **Start…**, which leads you
   through four steps: **Heat** to 250 °C, push the filament through and press **Next**, wait while it cools
   to 90 °C, pull. **Stop**, **Done** or closing the dialog switches the nozzle off. Change the two

@@ -93,6 +93,7 @@ function PrinterLabel({
     needs_check: t`Needs a check`,
     not_cleared: t`The plate is not cleared`,
     restart_waiting: t`Restarts after the print`,
+    filament_change_open: t`Its filament is being changed`,
     no_filament: t`No filament`,
   };
   const line =

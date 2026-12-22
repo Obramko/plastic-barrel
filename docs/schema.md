@@ -234,6 +234,28 @@ erDiagram
     jsonb value
     timestamptz updated_at
   }
+  filament_changes {
+    uuid printer_id PK,FK
+    integer tool
+    text step
+    text failure
+    integer attempt
+    double_precision temp_c
+    double_precision found_c
+    boolean in_pause
+    boolean from_auto
+    jsonb spool
+    uuid take_from_printer_id FK
+    boolean recorded
+    boolean old_out
+    boolean sensor_loaded
+    boolean heat_off
+    timestamptz started_at
+    uuid started_by_user_id FK
+    text started_by_name
+    text started_via
+    timestamptz acted_at
+  }
   filament_density_corrections {
     uuid id PK
     text spoolman_filament_id
@@ -1120,6 +1142,9 @@ erDiagram
   printers |o--o{ farm_actions : "printer_id"
   print_runs |o--o{ farm_actions : "run_id"
   users |o--o{ farm_actions : "user_id"
+  printers ||--o{ filament_changes : "printer_id"
+  users |o--o{ filament_changes : "started_by_user_id"
+  printers |o--o{ filament_changes : "take_from_printer_id"
   filament_profiles ||--o{ filament_profile_filaments : "profile_id"
   printer_profiles ||--o{ filament_profiles : "printer_profile_id"
   stored_files ||--o{ file_usage : "sha256"
@@ -1730,6 +1755,42 @@ Farm-wide setting values; a missing key means the default from code.
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `key`
+
+## filament_changes
+
+A filament change a person is led through, at most one per printer, with the step it stands at. The row goes once the change ends.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer whose filament changes. |
+| `tool` | `integer` | no |  | The head whose filament changes, from 0. |
+| `step` | `text` | no |  | Where it stands: the printer works in `unload`, `load` and `feed`; a person acts in `pull`, `insert` and `look`; `done` waits for the spool to be written down and for what comes next. |
+| `failure` | `text` | yes |  | What the printer said when its last work of this change failed; null while it works or once it did it. |
+| `attempt` | `integer` | no |  | How many times the new filament was put in, the current one included. |
+| `temp_c` | `double precision` | no |  | The nozzle temperature it unloads, loads and feeds at, in °C. |
+| `found_c` | `double precision` | no |  | The target of the nozzle before the change, in °C; 0 when it was off. |
+| `in_pause` | `boolean` | no |  | Whether a paused print waits behind the change. |
+| `from_auto` | `boolean` | no |  | Whether the printer was in auto when the change began. |
+| `spool` | `jsonb` | yes |  | The spool chosen to go in, as Spoolman described it then: its id, names, material and colours; null until one is chosen. |
+| `take_from_printer_id` | `uuid` | yes |  | The printer the chosen spool is taken from; null when it is on none. |
+| `recorded` | `boolean` | no |  | Whether the farm wrote down what is on the printer now. |
+| `old_out` | `boolean` | no |  | Whether a person or the filament sensor said the old filament is out. |
+| `sensor_loaded` | `boolean` | no |  | Whether the filament sensor of the head read filament when the person was asked to pull it out; only then does the sensor move the step on. |
+| `heat_off` | `boolean` | no |  | Whether the farm switched the nozzle off because nobody acted. |
+| `started_at` | `timestamp with time zone` | no |  | When the change began. |
+| `started_by_user_id` | `uuid` | yes |  | Who began it; null for a kiosk and once that account is deleted. |
+| `started_by_name` | `text` | yes |  | Their name at the time; null when nobody is known. |
+| `started_via` | `text` | no |  | Where it was begun: `web`, `kiosk`, `bot` or `api`. |
+| `acted_at` | `timestamp with time zone` | no |  | When someone last acted, or the printer last finished its work. |
+
+- Primary key: `printer_id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `started_by_user_id` → [`users`](#users)`.id` (on delete set null)
+- `take_from_printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Check: `CHECK ((attempt >= 1))`
+- Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text])))`
+- Check: `CHECK ((step = ANY (ARRAY['unload'::text, 'pull'::text, 'insert'::text, 'load'::text, 'look'::text, 'feed'::text, 'done'::text])))`
+- Check: `CHECK ((tool >= 0))`
 
 ## filament_density_corrections
 
@@ -3014,7 +3075,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printer_tools`](#printer_tools)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`filament_changes`](#filament_changes)`.printer_id`, [`filament_changes`](#filament_changes)`.take_from_printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printer_tools`](#printer_tools)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -3491,4 +3552,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

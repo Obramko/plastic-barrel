@@ -67,7 +67,7 @@ export interface OneOffStartRequest {
 
 /**
  * What became of the start: the new run, or why nothing started, as codes: `printer_not_found`,
- * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`, `restart_waiting`), a start
+ * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`), a start
  * refusal (`other_profile`, `one_off_pause_change`, `printing`, `heating`, ...), `print_blocked`, a
  * spool reason of `spoolChecks` or a start conflict such as `start_in_progress`. `tools` says which
  * head each spool reason is about, on a printer that keeps a spool per tool.

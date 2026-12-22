@@ -200,6 +200,13 @@ describe('route table', () => {
         'POST /api/spoolman/refresh',
         'PUT /api/printers/:id/filament',
         'PUT /api/printers/:id/loaded',
+        // The guided filament change, led from the printer's page on the screen.
+        'POST /api/printers/:id/filament-change',
+        'GET /api/printers/:id/filament-change/suggestion',
+        'POST /api/printers/:id/filament-change/press',
+        'PUT /api/printers/:id/filament-change/spool',
+        'POST /api/printers/:id/filament-change/finish',
+        'DELETE /api/printers/:id/filament-change',
         // The spool for the slot a paused print changes to; resuming stays the print's own route.
         'POST /api/print-runs/:id/next-spool',
         // The light of a camera the screen shows; setting a light by hand stays closed.

@@ -479,6 +479,11 @@ export interface PrinterAdapter {
   savePending?(): Promise<boolean>;
   /** Runs a macro bound to a maintenance action, with its temperature and tool. */
   runBoundMacro?(call: MacroCall): Promise<void>;
+  /**
+   * Feeds `FEED_MM` of filament through the active nozzle; resolves once it is out. Klipper refuses
+   * it on a nozzle too cold to extrude.
+   */
+  feedFilament?(): Promise<void>;
   /** Runs a `gcode_macro` the printer lists by its bare name, with no parameters. */
   runMacro?(name: string): Promise<void>;
   /** The fans a person may set, with their speed, asked of the printer now. */

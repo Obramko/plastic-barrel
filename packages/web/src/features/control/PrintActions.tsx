@@ -9,6 +9,7 @@ import {
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { controlRefusal, emergencyStopRefusal } from '@plastic-barrel/core';
+import { useQuery } from '@tanstack/react-query';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import {
   Menu,
@@ -24,11 +25,12 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { SpoolIcon } from '../../ui/heaterIcons.tsx';
+import { FilamentChangeDialog } from '../filament-change/LazyDialog.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
 import { RestartMenu, showsRestartMenu, useMayRestart } from '../printer/RestartAfterPrint.tsx';
 import type { FilamentAction } from './FilamentDialog.tsx';
-import { controlErrorText, useControlRequest } from './queries.ts';
+import { controlErrorText, controlQuery, useControlRequest } from './queries.ts';
 
 const FilamentDialog = lazy(() =>
   import('./FilamentDialog.tsx').then((module) => ({ default: module.FilamentDialog })),
@@ -48,7 +50,7 @@ function IconAction({
 }: {
   icon: CarbonIconType;
   label: string;
-  variant?: 'plain' | 'brass' | 'alarm';
+  variant?: 'plain' | 'brass' | 'go' | 'danger';
   size?: 'icon' | 'iconLg';
   isPending?: boolean;
   onPress: () => void;
@@ -72,12 +74,23 @@ function IconAction({
 }
 
 /**
- * The filament button of the page header (printer control spec 12.2): a spool with a menu of
- * loading and unloading, each opening the loading dialog. While the printer prints, the items are
- * greyed with the reason.
+ * The filament button of the page header (printer control spec 12.2): a spool with a menu of the
+ * guided change, loading and unloading, each opening its dialog. While the printer prints, the items
+ * are greyed with the reason; the guided change also without the macros it runs.
  */
-function FilamentMenu({ printer, size }: { printer: PrinterView; size: 'icon' | 'iconLg' }) {
+function FilamentMenu({
+  printer,
+  size,
+  onChange,
+}: {
+  printer: PrinterView;
+  size: 'icon' | 'iconLg';
+  /** Opens the guided filament change. */
+  onChange: () => void;
+}) {
   const { t } = useLingui();
+  const [shown, setShown] = useState(false);
+  const control = useQuery({ ...controlQuery(useApi(), printer.id), enabled: shown });
   const [open, setOpen] = useState<FilamentAction | null>(null);
   const refusal = controlRefusal({ ...printer, startInProgress: false }, 'load_filament');
   // The header says only these two: the whole list of reasons stays with the Control tab.
@@ -88,11 +101,20 @@ function FilamentMenu({ printer, size }: { printer: PrinterView; size: 'icon' | 
         ? t`Printing: not available`
         : t`Not available now`;
   const label = t`Filament`;
+  const bindings = control.data?.bindings;
+  const lacksMacro =
+    bindings !== undefined &&
+    [bindings.unload_filament, bindings.load_filament].some((one) => one?.present !== true);
+  const changing = (printer.filamentChange ?? null) !== null;
+  const disabled = [
+    ...(refusal === null ? [] : ['load_filament', 'unload_filament']),
+    ...(!changing && (refusal !== null || lacksMacro) ? ['change'] : []),
+  ];
   return (
     <>
-      <MenuTrigger>
+      <MenuTrigger isOpen={shown} onOpenChange={setShown}>
         <TooltipTrigger delay={300}>
-          <Button size={size} aria-label={label}>
+          <Button variant={refusal === null ? 'brass' : 'plain'} size={size} aria-label={label}>
             <SpoolIcon size={20} />
           </Button>
           <Tooltip offset={6} className={TOOLTIP}>
@@ -102,9 +124,16 @@ function FilamentMenu({ printer, size }: { printer: PrinterView; size: 'icon' | 
         <Popover placement="bottom start" className="popup min-w-56 p-1">
           <Menu
             className="outline-none"
-            disabledKeys={refusal === null ? [] : ['load_filament', 'unload_filament']}
-            onAction={(key) => setOpen(key as FilamentAction)}
+            disabledKeys={disabled}
+            onAction={(key) => {
+              if (key === 'change') onChange();
+              else setOpen(key as FilamentAction);
+            }}
           >
+            <MenuItem id="change" textValue={t`Change filament…`} className={MENU_ITEM}>
+              <SpoolIcon size={16} className="text-muted" />
+              <Trans>Change filament…</Trans>
+            </MenuItem>
             <MenuItem id="load_filament" textValue={t`Load filament…`} className={MENU_ITEM}>
               <DownToBottom size={16} aria-hidden="true" className="text-muted" />
               <Trans>Load filament…</Trans>
@@ -116,6 +145,14 @@ function FilamentMenu({ printer, size }: { printer: PrinterView; size: 'icon' | 
           </Menu>
           {reason !== null && (
             <p className="m-0 max-w-56 px-3 pt-1 pb-2 text-meta text-muted">{reason}</p>
+          )}
+          {reason === null && lacksMacro && (
+            <p className="m-0 max-w-56 px-3 pt-1 pb-2 text-meta text-muted">
+              <Trans>
+                To change filament step by step, set the load and unload macros in the printer's
+                maintenance settings.
+              </Trans>
+            </p>
           )}
         </Popover>
       </MenuTrigger>
@@ -139,7 +176,9 @@ export interface PrintActionsProps {
 /**
  * The print actions of the page header as icons (printer control spec 12.1): start, pause, resume
  * and cancel by the job's state, the filament button, and the emergency stop behind a hairline on a
- * computer and at the right edge on a phone. Cancel asks first (spec 8).
+ * computer and at the right edge on a phone. Cancel asks first (spec 8). The colours are the owner's
+ * (filament change design): what is likely next in brass, Resume in green, Cancel outlined in red,
+ * and only the emergency stop filled with it.
  */
 export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProps) {
   const { t } = useLingui();
@@ -147,6 +186,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
   const me = useMe().data;
   const { send, pending, errors } = useControlRequest(printer.id);
   const [asking, setAsking] = useState(false);
+  const [changing, setChanging] = useState(false);
   const may = (permission: Parameters<typeof can>[1]) => me != null && can(me, permission);
   const mayRestart = useMayRestart();
   const state = printer.snapshot.job.state;
@@ -177,6 +217,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
         key="pause"
         icon={Pause}
         label={t`Pause the print`}
+        variant="brass"
         size={iconSize}
         isPending={pending === 'pause'}
         onPress={() =>
@@ -193,7 +234,7 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
         key="resume"
         icon={Play}
         label={t`Resume the print`}
-        variant="brass"
+        variant="go"
         size={iconSize}
         isPending={pending === 'resume'}
         onPress={() =>
@@ -210,13 +251,21 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
         key="cancel"
         icon={Stop}
         label={t`Cancel the print`}
+        variant="danger"
         size={iconSize}
         onPress={() => setAsking(true)}
       />,
     );
   }
   if (may('printers.maintain')) {
-    actions.push(<FilamentMenu key="filament" printer={printer} size={iconSize} />);
+    actions.push(
+      <FilamentMenu
+        key="filament"
+        printer={printer}
+        size={iconSize}
+        onChange={() => setChanging(true)}
+      />,
+    );
   }
   if (showsRestartMenu(printer, mayRestart)) {
     actions.push(<RestartMenu key="restart" printer={printer} size={iconSize} />);
@@ -238,6 +287,11 @@ export function PrintActions({ printer, onStart, size = 'md' }: PrintActionsProp
         )}
       </div>
       {error !== null && <Alert tone="error">{error}</Alert>}
+      {changing && (
+        <Suspense fallback={null}>
+          <FilamentChangeDialog printer={printer} onClose={() => setChanging(false)} />
+        </Suspense>
+      )}
       {queued !== null && (
         <div className="flex flex-col items-start gap-2">
           <Alert tone="warning">

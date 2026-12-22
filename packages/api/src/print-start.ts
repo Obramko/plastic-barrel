@@ -91,7 +91,8 @@ export type StartConflictCode =
   | 'too_late'
   | 'not_found'
   | 'not_unclear'
-  | 'restart_waiting';
+  | 'restart_waiting'
+  | 'filament_change_open';
 
 /**
  * Who holds a printer's lock: a print start, a person's action on the printer, or the bookkeeping
@@ -373,6 +374,12 @@ export class PrinterStarts {
           throw new StartConflict(
             'restart_waiting',
             'A restart waits for this printer to be free; no print starts before it',
+          );
+        }
+        if ((this.#deps.farm.view(request.printerId)?.filamentChange ?? null) !== null) {
+          throw new StartConflict(
+            'filament_change_open',
+            'The filament of this printer is being changed; no print starts before that ends',
           );
         }
         const printed = await this.#printed(request.target);

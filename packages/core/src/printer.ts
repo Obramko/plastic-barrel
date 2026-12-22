@@ -960,15 +960,17 @@ export function preparationHeat(
 
 /**
  * What stands behind the heat of a printer that has no job and no run, by its view:
- * `preparation` until `preparedUntil` (`PrinterView.preparedUntil`), `stray` otherwise. Null for a
- * printer without such heat.
+ * `filament_change` while a person is led through one (`PrinterView.filamentChange`), `preparation`
+ * until `preparedUntil` (`PrinterView.preparedUntil`), `stray` otherwise. Null for a printer without
+ * such heat.
  */
 export function heatWithoutPrint(
-  view: HeatView & { preparedUntil?: Date | string | null },
+  view: HeatView & { preparedUntil?: Date | string | null; filamentChange?: object | null },
   openRun: boolean,
   now: Date,
-): 'preparation' | 'stray' | null {
+): 'filament_change' | 'preparation' | 'stray' | null {
   if (!strayHeat(view, openRun)) return null;
+  if (view.filamentChange != null) return 'filament_change';
   const until = view.preparedUntil;
   return until != null && now.getTime() < new Date(until).getTime() ? 'preparation' : 'stray';
 }

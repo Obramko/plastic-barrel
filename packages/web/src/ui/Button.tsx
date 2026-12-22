@@ -5,6 +5,8 @@ const VARIANTS = {
   /** The one main action of a view. */
   brass:
     'bg-linear-to-b from-brass-hi to-brass-lo text-on-brass shadow-brass hover:from-brass-hover-hi hover:to-brass-hover-lo',
+  /** Lets a waiting machine go on: Resume, and nothing else. */
+  go: 'bg-done text-on-done hover:bg-done/85',
   plain: 'border border-control-edge bg-transparent text-text hover:bg-surface-hover',
   quiet: 'bg-transparent text-muted hover:text-text',
   /** Confirms deleting or revoking something. */

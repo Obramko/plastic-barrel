@@ -270,7 +270,7 @@ function waiting(action: 'pause' | 'cancel') {
 }
 
 /** Sends the answer of a control action that failed; rethrows what is no control error. */
-function answerFailure(
+export function answerFailure(
   request: FastifyRequest,
   reply: FastifyReply,
   error: unknown,

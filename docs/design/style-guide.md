@@ -35,7 +35,7 @@ web sources.
 | `control-edge` | The edge of a control, at least 3:1 against every surface |
 | `text`, `muted`, `faint` | Text, three levels; every pair with a surface is at least 4.5:1 |
 | `brass`, `brass-hi`, `brass-lo`, `brass-hover-*`, `brass-tint`, `on-brass` | The accent |
-| `busy`, `done`, `check`, `err`, `pause`, `off` | States; `on-check` and `on-err` are text on a filled `check` or `err` |
+| `busy`, `done`, `check`, `err`, `pause`, `off` | States; `on-check`, `on-done` and `on-err` are text on a filled `check`, `done` or `err` |
 | `series-1` to `series-6` | Chart lines, one per heater or sensor, in this order |
 | `caution` | Caution tape: a planned bed measurement on the time bars, in stripes with `chrome` (`caution-tape`) |
 
@@ -152,6 +152,11 @@ layout only.
 
 One `brass` button per view. Rows of the same action may repeat it, as "Mark as checked" does on the farm page.
 
+The row of a printer's actions has colours of its own (owner, 2026-12-22): print, pause and the filament button
+`brass`, the filament button only while filament can be changed; resume `go`, green, which no other place uses;
+cancel `danger`, a red outline; the emergency stop filled red, the only one; restart plain. See
+`docs/design/filament-change/3-row-colours.png`.
+
 ### Elements decided but not built
 
 The owner reviewed drawn examples of elements the app does not have yet (2026-11-07); the frames are in
@@ -168,7 +173,7 @@ The owner reviewed drawn examples of elements the app does not have yet (2026-11
 | Quick search | Later. One field on Ctrl+K for printers, actions and orders, full screen on a phone. It needs a search on the server first. See `docs/design/elements/7-palette.*` |
 | Calendar | Yes, in place of the browser's date field: React Aria's date picker in a popover, weeks from Monday, the chosen day in brass, today outlined, days 44 px. On a phone it rises from the bottom with a button that names the day. The four forms with a date field (order, print block, clearing hold, schedule exceptions) move to it |
 | Presence calendar | Not the date picker above: a page of its own. A month grid on hairlines, today ringed in `brass-hi`, a person's colour from the series with the name always beside it; a week of hour columns with a block per person; planned visits in `brass-hi`. Built in `features/calendar` (presence calendar spec 12.1) |
-| Steps in a dialog | Only for a flow of four or more steps that depend on each other; a shorter form stays one dialog. No flow needs it today. A numbered strip on a computer, "Step 2 of 4" and a thin scale on a phone, Back and Next at the bottom. See `docs/design/elements/9-stepper.*` |
+| Steps in a dialog | Only for a flow of four or more steps that depend on each other; a shorter form stays one dialog. The filament change is the one flow that has it. When a step waits for the person, its head is `TouchInteraction` with "Your move" and one line in `text-title`, both in `brass-hi`, that says what to do; a step the machine works on is headed in `busy` and asks for nothing. A numbered strip on a computer, "Step 2 of 4" and a thin scale on a phone, Back and Next at the bottom. See `docs/design/elements/9-stepper.*` |
 
 ## Layout
 

@@ -31,6 +31,7 @@ import {
   ExternalServiceRepository,
   FarmActionRepository,
   FarmSecretRepository,
+  FilamentChangeRepository,
   FilamentCurveRepository,
   type FileStore,
   HeaterActionRepository,
@@ -95,6 +96,7 @@ import type { RestoreOutcome } from './backup/pending-restore.ts';
 import type { AccessTokenMinter } from './channel-credentials.ts';
 import type { PlateClearing } from './clearing.ts';
 import type { EventsPace } from './events.ts';
+import type { FilamentChanges } from './filament-change.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
 import type { OneOffStarts } from './one-off-start.ts';
@@ -180,6 +182,7 @@ export interface TestApp {
   readonly lightService: LightService;
   /** The running print starts, to start a print without going through a route. */
   readonly printStarts: PrinterStarts;
+  readonly filamentChange: FilamentChanges;
   /** The scheduler at work. */
   readonly player: PlayerRuntime;
   /** The running starts of one-off files with nobody at the dialog, as a slicer's send starts one. */
@@ -202,6 +205,7 @@ export interface TestApp {
   playerDecisions: PlayerDecisionRepository;
   outsideSchedulers: OutsideSchedulerRepository;
   pauses: PauseRepository;
+  filamentChanges: FilamentChangeRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -359,6 +363,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let lightService: LightService | null = null;
   let shiftEnds: ShiftEndQuestions | null = null;
   let printStarts: PrinterStarts | null = null;
+  let filamentChange: FilamentChanges | null = null;
   let player: PlayerRuntime | null = null;
   let clearing: PlateClearing | null = null;
   let repeats: Repeats | null = null;
@@ -376,6 +381,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const playerDecisions = new PlayerDecisionRepository(database.db);
   const outsideSchedulers = new OutsideSchedulerRepository(database.db);
   const pauses = new PauseRepository(database.db);
+  const filamentChanges = new FilamentChangeRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const heaterActions = new HeaterActionRepository(database.db);
@@ -457,6 +463,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onDistributions: (distributions, files) => {
       running = { distributions, files };
     },
+    onFilamentChange: (service) => {
+      filamentChange = service;
+    },
     onPrintStarts: (service) => {
       printStarts = service;
     },
@@ -492,6 +501,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     playerDecisions,
     outsideSchedulers,
     pauses,
+    filamentChanges,
     channelRecord,
     pushDevices: new PushDeviceRepository(database.db),
     pushSend: options.pushSend ?? (async () => 'sent'),
@@ -628,6 +638,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       if (player === null) throw new Error('The scheduler has not started');
       return player;
     },
+    get filamentChange(): FilamentChanges {
+      if (filamentChange === null) throw new Error('The filament changes have not started');
+      return filamentChange;
+    },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');
       return printStarts;
@@ -646,6 +660,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     playerDecisions,
     outsideSchedulers,
     pauses,
+    filamentChanges,
     schedules,
     models,
     files: storage.files,
