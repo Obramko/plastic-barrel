@@ -247,6 +247,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
+import { versionFileCleanupRoutes } from './routes/version-file-cleanup.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { planInForce, visitMessageRoutes } from './routes/visit-messages.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
@@ -277,6 +278,7 @@ import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
+import type { VersionFileCleanup } from './version-file-cleanup.ts';
 import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
@@ -312,6 +314,7 @@ export interface AppDeps {
   uploads: PlateUploadRepository;
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
+  versionCleanup: VersionFileCleanup;
   /** The slicer settings of plate versions (plate version slicer settings design). */
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
@@ -1395,6 +1398,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   app.addHook('onClose', () => repack.stop());
   fileRepackRoutes(app, { service: repack });
+  versionFileCleanupRoutes(app, { service: deps.versionCleanup });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.
