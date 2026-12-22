@@ -8,7 +8,8 @@ is chosen anywhere. Everything else below was decided by the building session.
 
 Changed on 22 December 2026, the owner's decision: a plate several heads print behaves as a plate on a
 printer with one head does. Section 10 holds the rule. It replaces what 5.2 and 6.2 said of such plates
-and the rule of the M2b spec 6.2 that only a person says which spool feeds which tool.
+and the rule of the M2b spec 6.2 that only a person says which spool feeds which tool. The owner settled
+five open points the same day: 10.3, 10.5, 10.7, 10.9 and section 11.
 
 Example: Tiger is an IDEX printer with heads T0 and T1. T0 finishes a leftover white spool that Spoolman
 does not know; T1 has orange spool 57.
@@ -149,8 +150,8 @@ positive whole number or `None`.
 - Charging each head's use to its own spool. Moonraker's one active spool stays the only counter: when
   the printer's `T<n>` macros do not switch it, a head without tracking may be charged to the other
   head's spool.
-- An empty head does not clear when a filament sensor reads filament, because the farm cannot tell which
-  head a sensor belongs to. Choosing a spool or a list clears it.
+- A filament sensor whose head nobody named (section 11). It speaks for the whole printer, as before: while
+  it reads none nothing starts, and it does not clear an empty head.
 - A printer that lists no `T<n>` macros tells the farm one spool. A plate for several tools on it stays as
   it was: the player goes by that spool, and "Repeat" and a one-off start refuse with `several_tools`.
 - The player does not compare a loaded spool with the filaments linked to the plate's profile, on one head
@@ -189,9 +190,11 @@ not named. "Repeat" that did not start says the head before each reason about fi
 filament profile is not on the printer's list". So does the line of the visit message about "Cleared,
 repeat".
 
-{10.5} Each tracked head has its own runout period, from its spool and the grams of its slots. The one that
-begins first is the plate's: the queue condition "the spool lasts" reads it, and the running-out warning
-during the print shows it with the head's name, whichever head prints at that moment.
+{10.5} Each tracked head has its own runout period, from its spool and the grams of its slots. The queue
+condition "Spool lasts until people come" holds when every one of them falls while people are there: T0
+running out at 19:00 with people around does not excuse T1 running out at 02:00 with nobody. The
+running-out warning during the print shows the period that begins first, with the head's name, whichever
+head prints at that moment.
 
 {10.6} "Repeat" and a one-off start with spool checks pass when every head passes what a one-slot plate has
 to pass: the spool is known (`spool_unknown`), its filament is linked to the profile of the slot
@@ -205,6 +208,11 @@ without tracking, or with a spool entered by hand, links nothing, as on one head
 filament of asks for no confirmation. This holds for a plate that only T1 prints too: until now its profile
 was linked to the active spool, which can be T0's.
 
+For a plate that changes filament at a pause, "Save this compatibility" links the profile the print begins
+with and no other, on one head too. The later filaments are not on the printer yet. Until now the chat bot
+linked all of them to the first spool. Their profiles stay without links, so the next start asks again.
+Links already saved stay.
+
 {10.8} API, all of it added to what is there:
 
 - a decision's `nothing` gets `emptyTools`, the empty heads of 10.3, and its `spool` names only the heads of
@@ -213,3 +221,32 @@ was linked to the active spool, which can be T0's.
   where `loadedSpool` is null; `unmappedSlots` entries get `tool`;
 - a repeat that did not start gets `tools`, `[{ tool, reasons }]`, beside the plain codes of `reasons`; the
   notification's reason carries the head as `not_on_list@1`.
+
+{10.9} A print started at the printer, from a file the farm knows, records the spool of each head its slots
+use, as a start from the farm does. A file the farm does not know keeps the active spool alone, since
+nothing says which heads it uses.
+
+## 11. Which head a filament sensor watches
+
+Example: each head of Tiger has a sensor. T1 is empty and its sensor reads no filament. Nothing started on
+Tiger until now, not even a plate that T0 prints alone.
+
+{11.1} The printer's settings list its filament sensors with a choice for each: a head, or "Whole printer".
+"Whole printer" is the default and what every sensor is today. The choice shows only on a printer with
+`T<n>` macros and is part of editing the printer. Klipper does not say which head a sensor watches and the
+farm does not guess from its name. A choice for a sensor the printer no longer lists is kept, so it is
+there when the printer comes back online.
+
+{11.2} The sensor of a head does for that head what a sensor does for a printer with one:
+
+- while it is on and reads none, plates that use the head are refused with `no_filament` and the player
+  passes them over as for an empty head (10.2 to 10.4). Plates of the other head go on;
+- it ends the "Empty" mark of its head once it has read none and then filament;
+- when a print goes on after a runout and ends, the head it ran out on needs filament, and only that head;
+- a paused print is "Paused, no filament" by the sensors of the active head and those of the whole printer.
+
+A start with no plate chosen yet is refused for want of filament when no head has any.
+
+{11.3} API and data: `printers.sensor_tools`, a map from the sensor's name to its head;
+`printers.filament_out_tool`; `printer_tools.empty_sensor_seen`. The printer view gets `sensorTools`, and
+`PATCH /api/printers/{id}` takes it. A head the printer does not have answers 409 `no_such_tool`.
