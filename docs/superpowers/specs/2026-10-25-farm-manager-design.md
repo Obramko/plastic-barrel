@@ -1598,6 +1598,12 @@ stored by id and follows; a name kept "at the time" of an action stays as it was
 blocked user has no permissions and gets in by no way; roles, schedule, chats and tokens wait for the block
 to end.
 
+{6.3d} Someone who forgot their password sets a new one through a one-time link: from the farm's Telegram bot,
+from an admin, or from a command on the server (`2026-12-22-accounts-design.md`, section 4).
+
+{6.3e} A person can sign in with a passkey instead of a username and password, where the farm's public address
+has HTTPS and a host name (`2026-12-22-accounts-design.md`, section 5). The password stays.
+
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.
 
@@ -1845,11 +1851,7 @@ something needs a person. A browser can only keep the screen on.
 {12.4s} An idea, not a plan: a kiosk asks "Who are you?" before an action, so that clears and checks
 are recorded with a person's name instead of the screen's.
 
-{12.4t} Password reset. A person who forgot their password can get back in without an administrator.
-
 {12.4u} Two-factor sign-in (2FA).
-
-{12.4v} Passkeys: signing in without a username and password.
 
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.
@@ -1987,7 +1989,8 @@ the M2c design.
 {12.4bo} Excluding an object from the manager, on a picture of the bed, as Mainsail does. M2c only counts
 objects excluded elsewhere.
 
-{12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament.
+{12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament. Built on 22 December 2026:
+`2026-12-22-reject-reasons-design.md`.
 
 {12.4bq} Restoring a farm archive whose `PB_SECRET_KEY` is lost. Restore refuses a key that does not match the
 archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore it anyway and clear the

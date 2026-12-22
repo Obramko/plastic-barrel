@@ -39,6 +39,7 @@ export const PAGE_HELP: Partial<Record<PageId, string | Partial<Record<Tab, stri
   '/plates/$plateId': 'getting-started/first-print',
   '/filaments': 'getting-started/spoolman',
   '/print-blocks': 'daily-work/holds-and-blocks',
+  '/rejects': 'daily-work/rejects',
   '/decision-log': 'daily-work/scheduler',
   '/calendar': 'daily-work/presence',
   '/print-schedule': 'daily-work/scheduler',

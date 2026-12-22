@@ -105,9 +105,15 @@ They stay signed in, and their history, shifts and linked chats stay theirs. Nex
 the new name. Records that say who did something at that moment, such as who set a print block, keep the old
 one.
 
+When someone forgets their password, open the menu beside them, press **Password link** and then **Make a
+link**. Copy the link and send it to them alone. It works once, for an hour, and you never see the password
+they choose. People with a linked Telegram chat can get such a link themselves, if you let the bot make them
+([Let the bot reset passwords](telegram-bot.md#let-the-bot-reset-passwords)). If no admin can sign in, make a
+link [on the server](../running-the-server/docker-compose.md#when-nobody-can-sign-in).
+
 When someone leaves or loses a phone, block them instead of deleting them: open the menu beside them and
-press **Block**. They are signed out everywhere at once and cannot sign in with a password or Google. Their
-access tokens and their own chat with the bot stop working, and the farm no longer calls them for visits.
+press **Block**. They are signed out everywhere at once and cannot sign in with a password, a passkey or
+Google. Their access tokens and their own chat with the bot stop working, and the farm no longer calls them for visits.
 Their roles, schedule and history stay. To let them back in, open the same menu and press **Unblock**.
 
 - If the bot runs on an access token of the person you block, the bot stops too. The dialog names their
@@ -118,6 +124,25 @@ Their roles, schedule and history stay. To let them back in, open the same menu 
 
 Adding people needs `users.manage`. It is as strong as being an admin, because whoever has it can give
 themselves any role, so keep it to admins.
+
+## Sign in with a passkey
+
+With a passkey you sign in with the fingerprint, face or PIN of your phone or computer and type neither your
+username nor your password. Your password keeps working.
+
+1. Open **Your account**. On the **General** tab, under **Passkeys**, press **Add passkey**.
+2. Give it a **Name** that says which device it is on, such as `Phone`, and type your **Current password**.
+3. Press **Add passkey** and confirm on the device.
+
+From then on, press **Sign in with a passkey** on the sign-in page.
+
+Passkeys work only at the farm's [public address](../running-the-server/docker-compose.md#public-address),
+which must start with `https://` and have a name, not an IP address. When the farm is open at another
+address, such as the one on the local network, the sign-in page has no such button, and **Passkeys** links to
+the right address. If the farm moves to another name, everyone adds their passkeys again.
+
+If you lose a device, press **Remove** beside its passkey. A new password does not remove passkeys. Each
+person can have up to 20.
 
 ## Next
 

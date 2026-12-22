@@ -153,6 +153,7 @@ describe('built-in roles', () => {
       'system.view',
       'channels.link',
       'channels.credentials',
+      'passwords.reset',
       'scheduler.decide',
       'printers.console',
     ];

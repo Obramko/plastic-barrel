@@ -330,7 +330,16 @@ describe('catalog screens', () => {
       within(production)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Orders', 'Queues', 'Needs details', 'Parts', 'Products', 'Plates', 'Filaments']);
+    ).toEqual([
+      'Orders',
+      'Queues',
+      'Needs details',
+      'Rejects',
+      'Parts',
+      'Products',
+      'Plates',
+      'Filaments',
+    ]);
     const scheduler = within(production).getByRole('button', { name: 'Scheduler' });
     expect(scheduler).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(scheduler);
@@ -355,6 +364,7 @@ describe('catalog screens', () => {
       '/orders',
       '/queues',
       '/needs-details',
+      '/rejects',
       '/parts',
       '/products',
       '/plates',

@@ -10,6 +10,7 @@ import { Modal } from '../../ui/Modal.tsx';
 
 import { changeRunRejects, PRINT_RUNS_KEY, type PrintRun, Refused, runAllGood } from './queries.ts';
 import { RejectSteppers } from './RejectsDialog.tsx';
+import { RejectReasonPicker } from './rejectReasons.tsx';
 import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 
 /**
@@ -53,10 +54,14 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
   const made = landedParts(run);
   const start = currentRejects(run);
   const [counts, setCounts] = useState(start);
+  const [reasonId, setReasonId] = useState(run.rejectReasonId);
   const [pending, setPending] = useState<'save' | 'good' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const marked = run.details !== null;
   const changed = made.filter(([partId]) => (counts[partId] ?? 0) !== (start[partId] ?? 0));
+  const total = made.reduce((sum, [partId]) => sum + (counts[partId] ?? 0), 0);
+  // A print with no rejects has no reason, so a tap on one alone changes nothing to save.
+  const newReason = total > 0 && reasonId !== run.rejectReasonId;
   const printerName = run.printerName;
   const plateName = run.plate?.name;
   const versionNumber = run.plate?.versionNumber;
@@ -72,7 +77,7 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
         const rejects = Object.fromEntries(
           Object.entries({ ...run.rejects, ...counts }).filter(([, count]) => count > 0),
         );
-        await changeRunRejects(api, run.id, rejects);
+        await changeRunRejects(api, run.id, rejects, reasonId);
       }
     } catch (error) {
       setPending(null);
@@ -94,6 +99,7 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
         <p className="m-0 font-medium">{t`${plateName}, version ${versionNumber}`}</p>
       )}
       <RejectSteppers run={run} counts={counts} onChange={setCounts} />
+      <RejectReasonPicker value={reasonId} kept={run.rejectReasonId} onChange={setReasonId} />
       <div className="flex flex-col gap-1 border-rule border-t pt-3 text-muted" aria-live="polite">
         {run.details === 'needs_details' ? (
           <p className="m-0">
@@ -151,7 +157,7 @@ export function ChangeRejectsDialog({ run, onClose }: { run: PrintRun; onClose: 
           <Button
             variant="brass"
             isPending={pending === 'save'}
-            isDisabled={pending === 'good' || (!marked && changed.length === 0)}
+            isDisabled={pending === 'good' || (!marked && changed.length === 0 && !newReason)}
             onPress={() => void submit('save')}
           >
             {pending !== 'save' && <Checkmark size={16} aria-hidden="true" />}

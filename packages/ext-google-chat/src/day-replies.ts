@@ -7,18 +7,15 @@ import {
   wantsReply,
 } from '@plastic-barrel/channel-kit';
 import type { Clock } from '@plastic-barrel/core';
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { messageOf } from './cards.ts';
 import { type DayThreads, keepsDayThread } from './day-thread.ts';
 import { type ChatOutbox, LeftOut } from './outbox.ts';
 
 export { wantsReply } from '@plastic-barrel/channel-kit';
 
-type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Visits = Pick<VisitMessagesOptions<string>, 'send' | 'edit' | 'remove' | 'cannotEdit'>;
 
 export interface DayRepliesDeps {
-  client: Client;
   links: LinkCache;
   /** Sends into a space's day thread once it is open (its `threadOf` names the thread). */
   outbox: ChatOutbox;

@@ -172,6 +172,14 @@ describe('questions in a private chat', () => {
     expect(asked).toEqual([]);
   });
 
+  it('asks nothing about a reset link sent alone, nor about /password', async () => {
+    const link = `https://farm.example/reset-password#pb_${'x'.repeat(43)}`;
+    expect((await reply(SOCKS, link)).text).toMatch(/^I send notifications/);
+    await reply(SOCKS, '/password');
+    await reply(SOCKS, '/password what is it');
+    expect(asked).toEqual([]);
+  });
+
   it('gives free text the help while questions are off, and says so to /ask', async () => {
     respond = () => saying({ outcome: 'not_used' });
     expect((await reply(SOCKS, 'what is free now')).text).toMatch(/^I send notifications/);

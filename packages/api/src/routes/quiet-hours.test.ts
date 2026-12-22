@@ -279,4 +279,45 @@ describe('quiet hours (spec 4.8.3a)', () => {
     const signedIn = await call('POST', url, { session: ann }, body);
     expect(signedIn.statusCode).toBe(403);
   });
+
+  it('a group’s morning report holds its own location and the whole farm, not another location', async () => {
+    const farm = (await t.locations.default()).id;
+    const elsewhere = (await t.locations.create({ name: 'Workshop', timeZone: null })).id;
+    for (const [printerName, locationIds] of [
+      ['Farm', [farm]],
+      ['Workshop', [elsewhere]],
+      ['', null],
+    ] as const) {
+      await t.notifications.add({
+        kind: 'printers_unreachable',
+        printerId: null,
+        printerName,
+        reason: null,
+        locationIds: locationIds === null ? null : [...locationIds],
+        createdAt: new Date(at('04:00')),
+      });
+    }
+    await t.channels.setSettings('telegram', '-5002', {
+      locationId: farm,
+      quiet: {
+        weekly: NIGHT,
+        dangerRings: true,
+        modes: { now: 'report', visit: 'report', dispatcher: 'report' },
+        evening: false,
+        morning: true,
+      },
+    });
+    const report = await call(
+      'POST',
+      '/api/channel-links/telegram/-5002/reports',
+      { token: extensionToken },
+      { kind: 'morning', at: at('07:00') },
+    );
+    expect(
+      report
+        .json()
+        .held.map((held: { printerName: string }) => held.printerName)
+        .sort(),
+    ).toEqual(['', 'Farm']);
+  });
 });

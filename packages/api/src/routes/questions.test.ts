@@ -1,5 +1,6 @@
 import type { DocSection } from '@plastic-barrel/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import type { SubjectFacts } from '../questions/facts.ts';
 
@@ -31,8 +32,10 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
   asked.push({ model: body.model, system: said('system'), user: said('user') });
   const next = answers.shift();
   if (next === 'never') {
+    // Not `request.signal`: once the request is garbage collected, that one never aborts.
+    const signal = init?.signal;
     return new Promise((_, reject) => {
-      request.signal.addEventListener('abort', () => reject(request.signal.reason));
+      signal?.addEventListener('abort', () => reject(signal.reason));
     });
   }
   if (next instanceof Response) return next;
@@ -300,6 +303,29 @@ describe('a question about the manager', () => {
     ];
     expect((await ask('add a spool')).json().outcome).toBe('answered');
     expect(asked[1]?.user).toContain('you only answer and change nothing');
+  });
+});
+
+describe('a question that holds a secret', () => {
+  it('never reaches the AI, from the app or a chat, and does not count', async () => {
+    const { value } = newToken();
+    const pasted = `Open this link: https://farm.example/reset-password#${value} what is it for?`;
+    for (const reply of [
+      await ask(pasted),
+      await ask(pasted, 'socks', { type: 'printer', id: cats.luna }),
+      await askFrom('7001', null, pasted),
+      await askFrom('-100', '7001', pasted),
+    ]) {
+      expect(reply.statusCode, reply.body).toBe(200);
+      expect(reply.json()).toMatchObject({ outcome: 'secret', answer: null, advice: null });
+      expect(reply.body).not.toContain(value);
+    }
+    expect(asked).toEqual([]);
+    // Nor does a later question bring it along as part of the conversation.
+    answers = [sort('off_topic')];
+    await ask('and what is it for?');
+    expect(asked).toHaveLength(1);
+    expect(JSON.stringify(asked)).not.toContain(value);
   });
 });
 

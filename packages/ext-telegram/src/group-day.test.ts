@@ -189,7 +189,6 @@ describe('the presence buttons under a group’s head message', () => {
 describe('the replies under a group’s head message', () => {
   function replies(head: number | null = HEAD): DayReplies {
     return new DayReplies({
-      client,
       links,
       api: new Api('123:test', { apiRoot: telegram.apiRoot }),
       threads: {

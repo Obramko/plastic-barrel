@@ -95,6 +95,7 @@ export const PERMISSION_GROUPS = [
       'kiosks.manage',
       'channels.link',
       'channels.credentials',
+      'passwords.reset',
       'scheduler.decide',
       'users.manage',
       'roles.manage',
@@ -114,9 +115,15 @@ void everyPermissionGrouped;
 
 /**
  * Grant only to people you would make admins: whoever holds `users.manage` or `roles.manage` can give
- * themselves everything else, and `lights.manage` chooses the addresses the server calls.
+ * themselves everything else, `passwords.reset` makes links that set the password of anyone with a
+ * linked chat, and `lights.manage` chooses the addresses the server calls.
  */
-export const RESTRICTED: readonly string[] = ['users.manage', 'roles.manage', 'lights.manage'];
+export const RESTRICTED: readonly string[] = [
+  'users.manage',
+  'roles.manage',
+  'passwords.reset',
+  'lights.manage',
+];
 
 /** Every known permission first, then any a newer server reports, so none is hidden. */
 export function allPermissions(seen: Iterable<string>): string[] {
@@ -195,6 +202,7 @@ export function usePermissionHint(): (permission: string) => string | null {
     'farm.backup': t`an archive of the whole farm`,
     'farm.restore': t`an archive into an empty farm`,
     'kiosks.manage': t`kiosks and their screens`,
+    'passwords.reset': t`links for a new password, for a chat bot people ask with /password`,
     'users.manage': t`users and their roles`,
     'roles.manage': t`roles and permissions`,
   };
@@ -253,7 +261,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'prints.pause': t`Pause and resume prints`,
     'prints.cancel': t`Cancel prints`,
     'prints.override': t`Override blocks and power at a start`,
-    'rejects.view': t`View prints that need details`,
+    'rejects.view': t`View rejects and prints that need details`,
     'prints.reject': t`Reject parts of a print`,
     'tokens.own': t`Own access tokens`,
     'channels.link': t`Link chats`,
@@ -267,6 +275,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'farm.backup': t({ context: 'permission', message: 'Download the farm' }),
     'farm.restore': t`Restore the farm`,
     'kiosks.manage': t`Manage kiosks`,
+    'passwords.reset': t`Reset passwords from a chat`,
     'users.manage': t`Manage users`,
     'roles.manage': t`Manage roles`,
   };

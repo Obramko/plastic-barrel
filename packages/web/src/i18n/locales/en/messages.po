@@ -869,6 +869,7 @@ msgid "{days, plural, one {# day a week} other {# days a week}}"
 msgstr "{days, plural, one {# day a week} other {# days a week}}"
 
 #: src/features/condition/ConditionPage.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
 
@@ -1716,6 +1717,10 @@ msgstr "{printerName} does not say which nozzle it is for."
 msgid "{printerName} has no filament. Load a spool first."
 msgstr "{printerName} has no filament. Load a spool first."
 
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+msgstr "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
 msgstr "{printerName} is cleared, but the print did not start again: {why}."
@@ -1813,6 +1818,10 @@ msgstr "{printers, plural, one {# printer} other {# printers}}"
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{prints, plural, one {# print} other {# prints}}"
+msgstr "{prints, plural, one {# print} other {# prints}}"
+
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# product} other {# products}}"
@@ -1846,13 +1855,29 @@ msgstr "{reason}. It stays out of auto until someone has looked at it."
 msgid "{recovered, plural, one {# to check} other {# to check}}"
 msgstr "{recovered, plural, one {# to check} other {# to check}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected, plural, one {# part} other {# parts}}"
+msgstr "{rejected, plural, one {# part} other {# parts}}"
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 msgstr "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected} of {parts}"
+msgstr "{rejected} of {parts}"
+
 #: src/features/printing/Recount.tsx
 msgid "{rejected} rejected, {goodWords}"
 msgstr "{rejected} rejected, {goodWords}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints}"
+msgstr "{rejectedPrints} of {prints}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
+msgstr "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
@@ -1898,6 +1923,10 @@ msgstr "{sent} / {total} MB"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{share} %"
+msgstr "{share} %"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{short} holds"
@@ -2785,6 +2814,10 @@ msgstr "A part of the file arrived out of order."
 msgid "A part with several colours needs a name for each of them."
 msgstr "A part with several colours needs a name for each of them."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+msgstr "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent less"
@@ -3353,6 +3386,10 @@ msgstr "Add a profile"
 msgid "Add a profile to {modelName}"
 msgstr "Add a profile to {modelName}"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Add a reason"
+msgstr "Add a reason"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Add a slot"
 msgstr "Add a slot"
@@ -3441,6 +3478,10 @@ msgstr "Add other names to your colours for better suggestions."
 #: src/features/production/PartsView.tsx
 msgid "Add part"
 msgstr "Add part"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Add passkey"
+msgstr "Add passkey"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -3534,6 +3575,10 @@ msgstr "add, edit, printer keys"
 #: src/features/access/UsersPanel.tsx
 msgid "Added"
 msgstr "Added"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Added on {added}"
+msgstr "Added on {added}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
@@ -4215,6 +4260,7 @@ msgstr "At a set time"
 msgid "At a time"
 msgstr "At a time"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
@@ -4804,6 +4850,10 @@ msgstr "Call when no other printer follows within (minutes)"
 msgid "Came from"
 msgstr "Came from"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Came off the bed"
+msgstr "Came off the bed"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -4840,9 +4890,11 @@ msgstr "Cameras, delay, grace, who controls, level"
 msgid "Can go"
 msgstr "Can go"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -4899,6 +4951,7 @@ msgstr "Can go"
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/SplitDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/AiConnections.tsx
@@ -5311,6 +5364,10 @@ msgstr "Checking Spoolman for new spools…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Checking the archive…"
 msgstr "Checking the archive…"
+
+#: src/app/ResetPassword.tsx
+msgid "Checking the link…"
+msgstr "Checking the link…"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
@@ -6045,6 +6102,10 @@ msgstr "Copy and mirror are for a printer with two independent heads that print 
 msgid "Copy it by hand"
 msgstr "Copy it by hand"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Copy link"
+msgstr "Copy link"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Copy Monday to every day"
 msgstr "Copy Monday to every day"
@@ -6387,6 +6448,10 @@ msgstr "Could not load the queue rows of this plate."
 msgid "Could not load the queues."
 msgstr "Could not load the queues."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Could not load the rejects."
+msgstr "Could not load the rejects."
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -6460,6 +6525,10 @@ msgstr "Could not load whether Google is linked."
 msgid "Could not load whether the farm can take an archive."
 msgstr "Could not load whether the farm can take an archive."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Could not load your passkeys."
+msgstr "Could not load your passkeys."
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Could not load your quiet hours."
 msgstr "Could not load your quiet hours."
@@ -6502,6 +6571,7 @@ msgstr "Could not reach the farm. Try again."
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Could not reach the printer database. Try again in a moment."
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
@@ -6511,13 +6581,17 @@ msgstr "Could not reach the server."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Could not reach the server. The screen asks again in a moment."
 
+#: src/app/PasskeyButton.tsx
+#: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/LinkedChats.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -6555,6 +6629,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/printing/RejectReasonDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RepairDialog.tsx
 #: src/features/printing/RepairWayOut.tsx
@@ -6565,6 +6640,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PersonPresence.tsx
@@ -6742,6 +6818,7 @@ msgstr "current"
 msgid "current name"
 msgstr "current name"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Current password"
 msgstr "Current password"
@@ -7228,6 +7305,7 @@ msgstr "Don’t know yet"
 msgid "done"
 msgstr "done"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -7458,6 +7536,10 @@ msgstr "Edit location"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Edit power source"
 msgstr "Edit power source"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Edit reasons"
+msgstr "Edit reasons"
 
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
@@ -7842,6 +7924,7 @@ msgstr "Enter the nozzle temperature."
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Enter your current password."
 msgstr "Enter your current password."
@@ -8214,6 +8297,7 @@ msgstr "Fewer seconds"
 #: src/features/printing/ToolSpools.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Filament"
 msgstr "Filament"
 
@@ -8228,6 +8312,10 @@ msgstr "filament {0}"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Filament {id} in Spoolman"
+msgstr "Filament {id} in Spoolman"
 
 #: src/features/queues/bars/pastText.ts
 msgid "filament change"
@@ -8346,6 +8434,7 @@ msgstr "Filament, slot {slot}"
 #: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Filaments"
@@ -8630,6 +8719,10 @@ msgstr "For"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 
+#: src/app/ResetPassword.tsx
+msgid "For <0>{username}</0>. Saving it signs you out everywhere."
+msgstr "For <0>{username}</0>. Saving it signs you out everywhere."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
@@ -8723,6 +8816,10 @@ msgstr "forecast"
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Forget the saved password"
+
+#: src/app/SignIn.tsx
+msgid "Forgot your password?"
+msgstr "Forgot your password?"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -9167,6 +9264,10 @@ msgstr "Give the model a name."
 msgid "Give the order a name."
 msgstr "Give the order a name."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Give the passkey a name."
+msgstr "Give the passkey a name."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
 msgstr "Give the place a name."
@@ -9229,6 +9330,10 @@ msgstr "Go on to print"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Go to plates"
+
+#: src/app/ResetPassword.tsx
+msgid "Go to sign-in"
+msgstr "Go to sign-in"
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
@@ -9814,6 +9919,10 @@ msgstr "Idle limit"
 msgid "If you leave without saving, the changes are lost."
 msgstr "If you leave without saving, the changes are lost."
 
+#: src/app/SignIn.tsx
+msgid "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
+msgstr "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "Ignore and start"
 msgstr "Ignore and start"
@@ -10086,6 +10195,10 @@ msgstr "It lifts by itself then."
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
 msgstr "It looks in no queue."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "It no longer signs you in to the farm. Your device may still list it; delete it there too."
+msgstr "It no longer signs you in to the farm. Your device may still list it; delete it there too."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it prints only on {list}"
@@ -10565,6 +10678,14 @@ msgstr "Later"
 msgid "later in the row order"
 msgstr "later in the row order"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Latest prints with rejects"
+msgstr "Latest prints with rejects"
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Layer shift"
+msgstr "Layer shift"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Layers from {from} to {to} mm"
 msgstr "Layers from {from} to {to} mm"
@@ -10975,6 +11096,10 @@ msgstr "Linking did not finish. Try again."
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Links {linkedNames}. Later starts need no confirmation."
 
+#: src/features/access/permissions.ts
+msgid "links for a new password, for a chat bot people ask with /password"
+msgstr "links for a new password, for a chat bot people ask with /password"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Links point to {stored}."
@@ -11358,6 +11483,10 @@ msgstr "Loading the queue rows of this plate…"
 msgid "Loading the queues…"
 msgstr "Loading the queues…"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Loading the rejects…"
+msgstr "Loading the rejects…"
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -11421,6 +11550,10 @@ msgstr "Loading whether the farm can take an archive…"
 #: src/features/account/GooglePanel.tsx
 msgid "Loading your Google account…"
 msgstr "Loading your Google account…"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Loading your passkeys…"
+msgstr "Loading your passkeys…"
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
@@ -11644,6 +11777,10 @@ msgstr "Maintenance"
 #: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Maintenance settings"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Make a link"
+msgstr "Make a link"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
@@ -12191,10 +12328,12 @@ msgid "Move {name}"
 msgstr "Move {name}"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} down"
 msgstr "Move {name} down"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} up"
 msgstr "Move {name} up"
 
@@ -12274,6 +12413,7 @@ msgid "name"
 msgstr "name"
 
 #: src/features/access/RoleDialog.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -12339,6 +12479,10 @@ msgstr "Name of the plate"
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
 msgstr "Name the colour of {name}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Name the reason or remove it."
+msgstr "Name the reason or remove it."
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
@@ -12513,7 +12657,7 @@ msgstr "never printed"
 msgid "never seen"
 msgstr "never seen"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Never used"
 msgstr "Never used"
 
@@ -12586,6 +12730,7 @@ msgstr "New part…"
 msgid "New parts of this file"
 msgstr "New parts of this file"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -13055,6 +13200,10 @@ msgstr "No part is archived."
 msgid "No part matches the search."
 msgstr "No part matches the search."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "No part was rejected in this period."
+msgstr "No part was rejected in this period."
+
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "no parts"
@@ -13075,6 +13224,10 @@ msgstr "No parts yet."
 #: src/features/production/PartsView.tsx
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 msgstr "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
+
+#: src/app/PasskeyButton.tsx
+msgid "No passkey was used. Try again, or sign in another way."
+msgstr "No passkey was used. Try again, or sign in another way."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "No path: the template cannot be saved."
@@ -13292,6 +13445,10 @@ msgstr "No queues"
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "no reason given"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "No reason given"
+msgstr "No reason given"
 
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
@@ -14903,6 +15060,11 @@ msgstr "Original"
 msgid "Other"
 msgstr "Other"
 
+#: src/features/printing/rejectReasons.tsx
+msgctxt "a reason for rejects"
+msgid "Other"
+msgstr "Other"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
@@ -14969,6 +15131,10 @@ msgstr "Other spools: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Other time…"
+
+#: src/app/SignIn.tsx
+msgid "Otherwise ask whoever looks after the farm to make you a link."
+msgstr "Otherwise ask whoever looks after the farm to make you a link."
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -15139,6 +15305,30 @@ msgstr "parts, products, plates, customers, named colours, filament profiles"
 msgid "passes"
 msgstr "passes"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: src/app/api.ts
+msgid "Passkeys cannot work at the farm’s public address. Your account page says why."
+msgstr "Passkeys cannot work at the farm’s public address. Your account page says why."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+msgstr "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+msgstr "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+msgstr "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+msgstr "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/AccountView.tsx
@@ -15153,6 +15343,14 @@ msgstr "Password changed."
 #: src/features/account/PasswordPanel.tsx
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Password changed. Other browsers and devices are signed out."
+
+#: src/features/access/UserMenu.tsx
+msgid "Password link"
+msgstr "Password link"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Password link for {name}"
+msgstr "Password link for {name}"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Password set."
@@ -15372,6 +15570,10 @@ msgstr "People on shift"
 msgid "People on shift during the window"
 msgstr "People on shift during the window"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+msgstr "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 msgstr "People sign in with their Google account instead of a password. Each person links their account on their account page first."
@@ -15389,6 +15591,7 @@ msgstr "Per kit: {name}"
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Period"
 msgstr "Period"
 
@@ -15601,6 +15804,7 @@ msgstr "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after t
 #: src/features/production/ArchivePlateDialog.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Plate"
 msgstr "Plate"
 
@@ -15659,6 +15863,7 @@ msgstr "Plate: {name} ×{count}"
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Plates"
@@ -16056,6 +16261,7 @@ msgstr "Printed: {label}"
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -16170,6 +16376,7 @@ msgstr "Printer’s value"
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Printers"
 msgstr "Printers"
 
@@ -16319,6 +16526,7 @@ msgstr "Printing: the heaters stay on until the print ends; set a target for one
 #: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Prints"
 msgstr "Prints"
 
@@ -16354,6 +16562,10 @@ msgstr "prints must end before it"
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Prints that stopped with an error or were cancelled, the printer’s own history included"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Prints with rejects"
+msgstr "Prints with rejects"
 
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -16751,6 +16963,20 @@ msgstr "ready"
 msgid "ready at <0>{clock}</0>"
 msgstr "ready at <0>{clock}</0>"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Reason"
+msgstr "Reason"
+
+#. placeholder {0}: index + 1
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Reason {0}"
+msgstr "Reason {0}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
+msgid "Reasons for rejects"
+msgstr "Reasons for rejects"
+
 #. placeholder {0}: bytes(iface.rxBytes)
 #. placeholder {1}: bytes(iface.txBytes)
 #: src/features/printer/HostPanel.tsx
@@ -16824,13 +17050,20 @@ msgstr "Rejected {name}"
 msgid "Rejected {partName}"
 msgstr "Rejected {partName}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Rejected parts"
+msgstr "Rejected parts"
+
 #: src/features/condition/columns.tsx
 msgid "Rejected parts out of all the period’s finished parts"
 msgstr "Rejected parts out of all the period’s finished parts"
 
+#: src/app/navItems.tsx
 #: src/features/condition/columns.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
+#: src/pages/RejectsPage.tsx
 msgid "Rejects"
 msgstr "Rejects"
 
@@ -16873,6 +17106,7 @@ msgstr "Remember for this slicer plate"
 msgid "Remind about a printer left in manual after (minutes)"
 msgstr "Remind about a printer left in manual after (minutes)"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
@@ -16916,6 +17150,15 @@ msgstr "Remove {dayName} stretch {number}"
 #: src/features/queues/ConditionTree.tsx
 msgid "Remove {label}"
 msgstr "Remove {label}"
+
+#: src/features/account/PasskeysPanel.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Remove {name}"
+msgstr "Remove {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {removeName}?"
+msgstr "Remove {removeName}?"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove {revoked} from {label}?"
@@ -16961,6 +17204,10 @@ msgstr "Remove line"
 #: src/features/production/BomEditor.tsx
 msgid "Remove line: {name}"
 msgstr "Remove line: {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove passkey"
+msgstr "Remove passkey"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
@@ -17136,6 +17383,7 @@ msgstr "Repeat {what}, {when}"
 msgid "Repeat did not start"
 msgstr "Repeat did not start"
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Repeat the new password"
 msgstr "Repeat the new password"
@@ -17238,6 +17486,10 @@ msgstr "Reserved prints start by themselves"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
 msgstr "Reset filters"
+
+#: src/features/access/permissions.ts
+msgid "Reset passwords from a chat"
+msgstr "Reset passwords from a chat"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Reset the filters"
@@ -17583,6 +17835,7 @@ msgstr "Same as Monday on every day"
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/settings/AiConnections.tsx
@@ -17670,6 +17923,10 @@ msgstr "Save the limits"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
 msgstr "Save the link"
+
+#: src/app/ResetPassword.tsx
+msgid "Save the new password"
+msgstr "Save the new password"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
@@ -17970,6 +18227,10 @@ msgstr "Send every new version to the printers by itself"
 msgid "Send files to printers"
 msgstr "Send files to printers"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+msgstr "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Send notifications here"
@@ -18109,6 +18370,10 @@ msgstr "Set"
 msgid "Set a margin for this order, or leave none."
 msgstr "Set a margin for this order, or leave none."
 
+#: src/app/ResetPassword.tsx
+msgid "Set a new password"
+msgstr "Set a new password"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Set a password"
 msgstr "Set a password"
@@ -18234,6 +18499,10 @@ msgstr "Shade"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Shadow"
 msgstr "Shadow"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Share"
+msgstr "Share"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
@@ -18362,6 +18631,10 @@ msgstr "shut down"
 msgid "Sign in"
 msgstr "Sign in"
 
+#: src/app/PasskeyButton.tsx
+msgid "Sign in with a passkey"
+msgstr "Sign in with a passkey"
+
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Sign in with a password"
 msgstr "Sign in with a password"
@@ -18455,6 +18728,10 @@ msgstr "Size"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
 msgstr "Sizes and formats"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Skip"
+msgstr "Skip"
 
 #: src/app/Shell.tsx
 msgid "Skip to content"
@@ -19228,6 +19505,10 @@ msgstr "Stretch {number}, from"
 msgid "Stretch {number}, to"
 msgstr "Stretch {number}, to"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Stringing"
+msgstr "Stringing"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Style"
@@ -19646,6 +19927,10 @@ msgid "That queue no longer exists. Reload the page."
 msgstr "That queue no longer exists. Reload the page."
 
 #: src/app/api.ts
+msgid "That reason is no longer on the list. Pick another one."
+msgstr "That reason is no longer on the list. Pick another one."
+
+#: src/app/api.ts
 msgid "That report is not due now."
 msgstr "That report is not due now."
 
@@ -19969,6 +20254,10 @@ msgstr "The farm checks every hour and deletes a file only when it is past both 
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 
+#: src/app/api.ts
+msgid "The farm did not accept this passkey. Try again, or sign in with your password."
+msgstr "The farm did not accept this passkey. Try again, or sign in with your password."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "The farm does not know that these suit this profile. You can still use one."
@@ -20004,6 +20293,10 @@ msgstr "The farm has no explanation for this stop."
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "The farm has no group chat, so nobody will be told."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
+msgstr "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
 
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
@@ -20635,6 +20928,7 @@ msgstr "the Needs details list and its count; Reject parts of a print includes i
 msgid "The new part of another row."
 msgstr "The new part of another row."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The new passwords do not match."
 msgstr "The new passwords do not match."
@@ -21692,6 +21986,10 @@ msgstr "The server did not accept this value. Check the field."
 msgid "The server did not add the connection."
 msgstr "The server did not add the connection."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not add the passkey."
+msgstr "The server did not add the passkey."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "The server did not answer."
@@ -21746,6 +22044,7 @@ msgstr "The server did not change the mode."
 msgid "The server did not change the order. Try again."
 msgstr "The server did not change the order. Try again."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "The server did not change the password."
@@ -21807,6 +22106,10 @@ msgstr "The server did not give a code."
 msgid "The server did not import the models."
 msgstr "The server did not import the models."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The server did not make a link."
+msgstr "The server did not make a link."
+
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
 msgstr "The server did not move the printer."
@@ -21814,6 +22117,10 @@ msgstr "The server did not move the printer."
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The server did not remove the key."
 msgstr "The server did not remove the key."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not remove the passkey."
+msgstr "The server did not remove the passkey."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
@@ -21864,6 +22171,10 @@ msgstr "The server did not save the token."
 msgid "The server did not save your quiet hours."
 msgstr "The server did not save your quiet hours."
 
+#: src/app/PasskeyButton.tsx
+msgid "The server did not sign you in."
+msgstr "The server did not sign you in."
+
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
 msgid "The server did not take it."
@@ -21908,6 +22219,10 @@ msgstr "The server did not take the hours."
 msgid "The server did not take the key file."
 msgstr "The server did not take the key file."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "The server did not take the list."
+msgstr "The server did not take the list."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "The server did not take the location."
@@ -21919,6 +22234,10 @@ msgstr "The server did not take the numbers."
 #: src/features/files/VersionProject.tsx
 msgid "The server did not take the project."
 msgstr "The server did not take the project."
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "The server did not take the reason."
+msgstr "The server did not take the reason."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The server did not take the source."
@@ -22384,6 +22703,7 @@ msgstr "They sign in with this name. Their history, shifts and chats stay theirs
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/SignIn.tsx
 msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
 msgstr "This account is blocked. Ask whoever looks after the farm to unblock it."
@@ -22415,6 +22735,10 @@ msgstr "This axis is homed now, so it moves as usual."
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "This browser cannot reach the camera at {host}. Check that this device can open that address."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This browser cannot use passkeys."
+msgstr "This browser cannot use passkeys."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -22451,6 +22775,14 @@ msgstr "This day only; the week stays as it is."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "This deletes every notification for everyone."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device already has a passkey for your account."
+msgstr "This device already has a passkey for your account."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device cannot make a passkey for the farm."
+msgstr "This device cannot make a passkey for the farm."
 
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
@@ -22655,9 +22987,17 @@ msgstr "This kiosk no longer exists. Reload the page."
 msgid "This LED has only white light, so it has no colour."
 msgstr "This LED has only white light, so it has no colour."
 
+#: src/app/ResetPassword.tsx
+msgid "This link is incomplete. Open it again from the message it came in."
+msgstr "This link is incomplete. Open it again from the message it came in."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "This link is unknown, used or expired. Ask the bot for a new one."
+
+#: src/app/api.ts
+msgid "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
+msgstr "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "This link no longer works."
@@ -22711,6 +23051,10 @@ msgstr "This page needs the “{label}” permission."
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "This part is archived. Restore it before you add it to a product."
 
+#: src/app/api.ts
+msgid "This passkey no longer exists. Reload the page."
+msgstr "This passkey no longer exists. Reload the page."
+
 #: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
 msgstr "This permission no longer exists"
@@ -22726,6 +23070,10 @@ msgstr "This plate has versions. Archive it instead."
 #: src/features/control/ExcludeObjectDialog.tsx
 msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
 msgstr "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
+
+#: src/app/api.ts
+msgid "This print has no rejects now, so it needs no reason."
+msgstr "This print has no rejects now, so it needs no reason."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."
@@ -22811,6 +23159,10 @@ msgstr "this profile"
 msgid "This provider’s free models may use requests for training."
 msgstr "This provider’s free models may use requests for training."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "This reason is on the list already."
+msgstr "This reason is on the list already."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
 msgstr "This removes:"
@@ -22864,6 +23216,10 @@ msgstr "This upload has already ended. Send the file again."
 #: src/app/api.ts
 msgid "This use needs a model that accepts images."
 msgstr "This use needs a model that accepts images."
+
+#: src/app/api.ts
+msgid "This user is blocked. Unblock them first."
+msgstr "This user is blocked. Unblock them first."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -23173,6 +23529,7 @@ msgstr "Trouble"
 msgid "Try {failedName} again"
 msgstr "Try {failedName} again"
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -23523,6 +23880,7 @@ msgstr "Use 2 × L"
 msgid "Use an http or https address without a login. Enter the login and password in their own fields."
 msgstr "Use an http or https address without a login. Enter the login and password in their own fields."
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
@@ -23680,7 +24038,7 @@ msgstr "Use the spool up."
 msgid "Use this spool"
 msgstr "Use this spool"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used {duration} ago"
 msgstr "Used {duration} ago"
 
@@ -23696,11 +24054,11 @@ msgstr "Used by every place and printer here that has no source of its own."
 msgid "Used in"
 msgstr "Used in"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used just now"
 msgstr "Used just now"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used on {date}"
 msgstr "Used on {date}"
 
@@ -23871,12 +24229,12 @@ msgid "View printers"
 msgstr "View printers"
 
 #: src/features/access/permissions.ts
-msgid "View prints that need details"
-msgstr "View prints that need details"
-
-#: src/features/access/permissions.ts
 msgid "View queues"
 msgstr "View queues"
+
+#: src/features/access/permissions.ts
+msgid "View rejects and prints that need details"
+msgstr "View rejects and prints that need details"
 
 #: src/features/access/permissions.ts
 msgid "View the catalog"
@@ -24392,6 +24750,10 @@ msgstr "Whether it is on and sees filament"
 msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 msgstr "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Which device it is on, such as Phone."
+msgstr "Which device it is on, such as Phone."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Which filaments"
@@ -24481,6 +24843,11 @@ msgctxt "decision log"
 msgid "Why"
 msgstr "Why"
 
+#: src/features/rejects/RejectsView.tsx
+msgctxt "reasons for rejects"
+msgid "Why"
+msgstr "Why"
+
 #: src/features/printing/NeedsDetails.tsx
 msgctxt "why a print is listed"
 msgid "Why"
@@ -24494,6 +24861,10 @@ msgstr "Why {printerName} stopped"
 msgid "Why check"
 msgstr "Why check"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Why they were rejected <0>· optional</0>"
+msgstr "Why they were rejected <0>· optional</0>"
+
 #. placeholder {0}: dates.time(new Date(why.at))
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
@@ -24502,6 +24873,14 @@ msgstr "Why this plate · {0}"
 #: src/features/stops/ExplainStop.tsx
 msgid "Why this print failed"
 msgstr "Why this print failed"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Why were they rejected?"
+msgstr "Why were they rejected?"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Why, in prints"
+msgstr "Why, in prints"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -24542,6 +24921,10 @@ msgstr "With the key"
 #: src/features/settings/OldVersionsFields.tsx
 msgid "With these numbers there is nothing to delete."
 msgstr "With these numbers there is nothing to delete."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
+msgstr "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
 
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
@@ -24630,6 +25013,10 @@ msgstr "Working hours, schedules and visits of this location run on this clock."
 msgid "Working hours: {name}"
 msgstr "Working hours: {name}"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Works only at the farm’s old address, {host}"
+msgstr "Works only at the farm’s old address, {host}"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Works only when the farm is opened over HTTPS."
@@ -24674,6 +25061,10 @@ msgstr "Write to the farm’s Chat app in a direct message in Google Chat. It an
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Wrong code. Ask for a new one in Settings → Kiosks."
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Wrong colour"
+msgstr "Wrong colour"
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx
@@ -24795,6 +25186,10 @@ msgstr "You do not have access to users and roles."
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
 
+#: src/app/api.ts
+msgid "You have 20 passkeys, which is the most one person can have. Remove one first."
+msgstr "You have 20 passkeys, which is the most one person can have. Remove one first."
+
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"
 msgstr "You have unsaved changes"
@@ -24838,6 +25233,14 @@ msgstr "Your account is created. The farm’s admin has not given you a role yet
 msgid "Your account may not do this."
 msgstr "Your account may not do this."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device did not make a passkey. Try again."
+msgstr "Your device did not make a passkey. Try again."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device then asks for your fingerprint, face or PIN."
+msgstr "Your device then asks for your fingerprint, face or PIN."
+
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
 msgstr "Your Google account is linked."
@@ -24845,6 +25248,14 @@ msgstr "Your Google account is linked."
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"
 msgstr "Your own address"
+
+#: src/app/ResetPassword.tsx
+msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+msgstr "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+
+#: src/features/help/AskPanel.tsx
+msgid "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+msgstr "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

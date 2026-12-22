@@ -187,6 +187,21 @@ describe('blocking a user', () => {
     expect(messages.json().map((one: { address: string }) => one.address)).toContain('-7100');
   });
 
+  it('keeps the group a blocked person linked to the location it follows', async () => {
+    const biscuit = await t.createUser('biscuit', 'meow-meow', ['operator']);
+    await link(await t.login('biscuit', 'meow-meow'), '-7150', { chatKind: 'group' });
+    await block(biscuit.id);
+    const told = async () =>
+      (await asBot('GET', '/api/channel-links/visit-messages?channel=telegram'))
+        .json()
+        .some((one: { address: string }) => one.address === '-7150');
+    const attic = (await t.locations.create({ name: 'Attic', timeZone: null })).id;
+    await t.channels.setSettings('telegram', '-7150', { locationId: attic });
+    expect(await told()).toBe(false);
+    await t.channels.setSettings('telegram', '-7150', { locationId });
+    expect(await told()).toBe(true);
+  });
+
   it('ends "I’m on my way" and takes the person off the shift', async () => {
     const ginger = await t.createUser('ginger', 'meow-meow', ['operator']);
     await t.schedules.setPersonSchedule(

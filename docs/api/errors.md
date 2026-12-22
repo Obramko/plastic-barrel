@@ -38,7 +38,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `shows_not_found` | 400 | A location, place or printer a kiosk should show does not exist. |
 | `pairing_not_found` | 404 | A QR pairing that is unknown, expired or already used: approving it, or claiming it with a secret it does not have. |
 | `wrong_code` | 400 | A typed kiosk code that is wrong, used or expired (`POST /api/kiosk/redeem`). Five in a minute from one address answer `too_many_attempts` for a minute. |
-| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
+| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, managing your passkeys, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `not_read_in_batch` | 400 | A read of `POST /api/reads` names a route that does not answer with JSON, such as a picture, a file or a camera stream; it is not run. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
@@ -72,6 +72,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `nothing_to_confirm` | 409 | A start confirmation for a printer with no reserved start that waits for one. No scheduler reserves starts now, so every confirmation gets it. Nothing changed. |
 | `reject_above_yield` | 400 | A clear named more rejects of a part than the run on the plate made. Nothing was cleared; the message names the printers. |
 | `reject_below_skipped` | 400 | `PUT /api/print-runs/{id}/rejects` gave a part fewer rejects than the objects the printer skipped: skipped objects count as rejects and the count cannot go below them. Nothing was changed; the message names the part. |
+| `reject_reason_not_found` | 400 | A reason for rejects that is not on the farm's list (`GET /api/reject-reasons`): unknown, or taken off it. Nothing was cleared or changed. A run may keep the reason it has. |
+| `run_has_no_rejects` | 409 | `PUT /api/print-runs/{id}/reject-reason` for a run with no rejected parts that waits for no numbers either. |
 | `repeat_file_gone` | 409 | `POST /api/printers/{id}/repeat` found that the last print was a one-off file that has since been deleted. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`file_gone`). |
 | `repeat_no_version` | 409 | `POST /api/printers/{id}/repeat` found neither a plate version nor a one-off file to print again: the last print was started elsewhere, or there is none. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`no_version`). |
 | `repeat_needs_check` | 409 | `POST /api/printers/{id}/repeat` on a printer that waits for a check. A person marks it checked first. A clear with the outcome `repeat` clears the plate instead and answers that the repeat did not start (`needs_check`). |
@@ -140,6 +142,13 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `cannot_block_self` | 400 | Users cannot block themselves. |
+| `public_url_missing` | 409 | The farm has no public address, which the request needs for a link. Set it in Farm settings or as `PB_WEB_URL`. |
+| `user_blocked` | 400 | A password reset link was asked for a blocked user. Unblock them first. |
+| `invalid_reset_link` | 400 | A password reset link is unknown, was used, ran out, was replaced by a newer one or belongs to a blocked user. |
+| `passkeys_unavailable` | 409 | Passkeys cannot work at the farm's public address: it is not set, does not use HTTPS or is an IP address. `GET /api/me/passkeys` says which. |
+| `passkey_refused` | 400 | The passkey is unknown, does not answer this browser's challenge, did not check the person, was made at another address or counts backwards like a copy. |
+| `passkey_not_found` | 404 | You have no such passkey. |
+| `too_many_passkeys` | 409 | A person can have 20 passkeys at most. |
 | `last_admin` | 400 | The last user with the `admin` role who is not blocked cannot lose it, be deleted or be blocked. |
 | `admin_role_protected` | 400 | The admin role cannot be deleted, restored or given other permissions; it always holds every permission. Its labels can change. |
 | `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |

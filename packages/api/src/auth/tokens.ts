@@ -6,6 +6,14 @@ export function newToken(): { value: string; hash: string } {
   return { value, hash: hashToken(value) };
 }
 
+/**
+ * Whether a text holds one of these tokens, whole or cut short: an access token, or the link that
+ * sets a new password. An upper-case letter tells a token from a name such as `pb_wand_handle.gcode`.
+ */
+export function holdsToken(text: string): boolean {
+  return /pb_(?=[\w-]*[A-Z])[\w-]{16,}/.test(text);
+}
+
 export function hashToken(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }

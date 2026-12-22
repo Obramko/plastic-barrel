@@ -211,6 +211,10 @@ function Answer({ answer }: { answer: QuestionAnswer }) {
           : `${dates.format(at, { day: 'numeric', month: 'short' })}, ${dates.time(at)}`;
       return said(t`Enough questions for now. Ask again after ${time}.`);
     }
+    case 'secret':
+      return said(
+        t`Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone.`,
+      );
     case 'not_used':
       return said(t`Questions are switched off on this farm.`);
     default:

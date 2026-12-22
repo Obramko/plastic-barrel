@@ -392,6 +392,7 @@ erDiagram
     timestamptz deliver_at
     text detail
     uuid run_id FK
+    uuid__ location_ids
   }
   on_my_way {
     uuid id PK
@@ -461,6 +462,24 @@ erDiagram
     text image_id FK
     timestamptz archived_at
     timestamptz created_at
+  }
+  passkeys {
+    uuid id PK
+    uuid user_id FK
+    text credential_id
+    bytea public_key
+    bigint counter
+    text_array transports
+    text host
+    text name
+    timestamptz created_at
+    timestamptz last_used_at
+  }
+  password_resets {
+    uuid user_id PK,FK
+    text token_hash
+    timestamptz created_at
+    timestamptz expires_at
   }
   pauses {
     uuid id PK
@@ -692,6 +711,7 @@ erDiagram
     uuid upload_id FK
     uuid row_id FK
     boolean credits_orders
+    uuid reject_reason_id FK
   }
   printer_downtime {
     uuid id PK
@@ -908,6 +928,13 @@ erDiagram
     jsonb modes
     jsonb reports
   }
+  reject_reasons {
+    uuid id PK
+    text key
+    text name
+    integer position
+    timestamptz archived_at
+  }
   roles {
     text name PK
     text_array permissions
@@ -1119,6 +1146,8 @@ erDiagram
   api_tokens |o--o{ outside_schedulers : "token_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
+  users ||--o{ passkeys : "user_id"
+  users ||--o{ password_resets : "user_id"
   users |o--o{ pauses : "paused_by_id"
   users |o--o{ person_schedules : "changed_by_id"
   locations ||--o{ person_schedules : "location_id"
@@ -1158,6 +1187,7 @@ erDiagram
   print_runs ||--o{ print_run_slots : "run_id"
   print_runs ||--o{ print_run_spool_changes : "run_id"
   printers |o--o{ print_runs : "printer_id"
+  reject_reasons |o--o{ print_runs : "reject_reason_id"
   queue_rows |o--o{ print_runs : "row_id"
   users |o--o{ print_runs : "started_by"
   plate_uploads |o--o{ print_runs : "upload_id"
@@ -2006,6 +2036,7 @@ Events shown in the notification centre and sent to channels.
 | `deliver_at` | `timestamp with time zone` | yes |  | When channels may send it; one that closes before is never sent (notifications plan R17). Null means at once. |
 | `detail` | `text` | yes |  | Klipper's own words for a failure, a cancel or a check its stop caused, such as "Lost communication with MCU 'mcu'"; null for every other notification. |
 | `run_id` | `uuid` | yes |  | For `run_needs_details`: the run that waits for the numbers of its rejects, so a chat answers that run and the notification closes once it has them; null for other kinds and for those stored before it was recorded. |
+| `location_ids` | `uuid[]` | yes |  | The locations it is about when it was raised: the printer’s, the one whose printers cannot be reached, or the one a print block covers; a group chat that follows a location gets those of its own. Null for one about the whole farm, which every group chat gets, and for those without a printer stored before it was recorded. |
 
 - Primary key: `id`
 - `block_id` → [`print_blocks`](#print_blocks)`.id` (on delete set null)
@@ -2175,6 +2206,42 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.part_id`, [`queue_row_targets`](#queue_row_targets)`.part_id`
+
+## passkeys
+
+Passkeys people sign in with. The private half stays on the person’s device; nothing here is a secret.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The passkey. |
+| `user_id` | `uuid` | no |  | Whom it signs in. Deleting the user deletes it. |
+| `credential_id` | `text` | no |  | The device’s own id of the passkey, base64url. |
+| `public_key` | `bytea` | no |  | The public key, COSE-encoded, that the device’s signatures are checked with. |
+| `counter` | `bigint` | no |  | How often the device says it used the passkey. A sign-in with a lower number means a copy and is refused; synced passkeys always say 0. |
+| `transports` | `text[]` | no |  | How browsers reach the device, such as `internal`, `hybrid` or `usb`. |
+| `host` | `text` | no |  | The host name of the farm’s public address when it was added. Browsers offer the passkey under this name only. |
+| `name` | `text` | no |  | What the person called it. |
+| `created_at` | `timestamp with time zone` | no |  | When it was added. |
+| `last_used_at` | `timestamp with time zone` | yes |  | When it last signed the person in; null before the first time. |
+
+- Primary key: `id`
+- Unique: `credential_id`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## password_resets
+
+Links that let a person set a new password without the old one, at most one per user: a new link replaces the one before it. A row goes when its link is used, when the password changes in another way and when the user is blocked.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | Whose password the link sets. Deleting the user deletes the link. |
+| `token_hash` | `text` | no |  | SHA-256 of the token in the link. The token itself is never stored. |
+| `created_at` | `timestamp with time zone` | no |  | When the link was made. |
+| `expires_at` | `timestamp with time zone` | no |  | When the link stops working. |
+
+- Primary key: `user_id`
+- Unique: `token_hash`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## pauses
 
@@ -2622,9 +2689,11 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `upload_id` | `uuid` | yes |  | The one-off file the run printed; null for a run of a plate version or of a file that was never an upload, and once the upload is deleted. Linking the upload to a plate sets `version_id` on its runs. |
 | `row_id` | `uuid` | yes |  | The queue row the run started from (scheduler rethink spec 8.4); null for a run started without one. Removing the row clears it; the order the parts were for stays on the allocation lines. |
 | `credits_orders` | `boolean` | no | `false` | Whether the parts on the run’s allocation lines add to the progress of their orders (scheduler rethink spec 8.5, 9.2): true for a run started from a queue row. False for every run from before queues and rows, whose parts the frozen count in order_made_parts holds already; their lines keep the order for history. Removing the row keeps it. |
+| `reject_reason_id` | `uuid` | yes |  | Why its parts were rejected, picked by a person; null when nobody said or nothing was rejected. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `reject_reason_id` → [`reject_reasons`](#reject_reasons)`.id` (on delete no action)
 - `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
 - `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
@@ -3057,6 +3126,23 @@ A person's quiet hours (spec 4.8.3a): while they last, the bot writes to the per
 - Primary key: `user_id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
+## reject_reasons
+
+Why the parts of a print were rejected: the farm’s list, which a person picks from in one tap.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The reason’s id, which prints keep. |
+| `key` | `text` | yes |  | Which of the reasons a farm starts with it is (`off_bed`, `stringing`, `layer_shift`, `wrong_colour`, `other`); null for one the farm added. |
+| `name` | `text` | yes |  | The name a person gave it; null shows the translated name of `key`. |
+| `position` | `integer` | no |  | Order in the list, from 0. |
+| `archived_at` | `timestamp with time zone` | yes |  | When it was taken off the list; it is no longer offered and the prints that have it keep it. Null while it is on the list. |
+
+- Primary key: `id`
+- Unique: `key`
+- Check: `CHECK (((key IS NOT NULL) OR (name IS NOT NULL)))`
+- Referenced by: [`print_runs`](#print_runs)`.reject_reason_id`
+
 ## roles
 
 A named set of permissions (Drupal-style RBAC). A role is built-in when the code lists its name; upgrades add to built-in roles but never take anything away.
@@ -3359,4 +3445,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

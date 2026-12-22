@@ -125,16 +125,16 @@ describe('which ways of signing in the page offers', () => {
     (await t.app.inject({ method: 'GET', url: '/api/auth/providers' })).json();
 
   it('offers Google only with the client ID, the secret and the public address', async () => {
-    expect(await providers()).toEqual({ google: false });
+    expect(await providers()).toMatchObject({ google: false });
     await setFarm({ googleClientId: CLIENT_ID });
     await t.secrets.set('google_client_secret', CLIENT_SECRET, t.clock.now());
-    expect(await providers()).toEqual({ google: false });
+    expect(await providers()).toMatchObject({ google: false });
     await setFarm({ publicUrl: FARM });
-    expect(await providers()).toEqual({ google: true });
+    expect(await providers()).toMatchObject({ google: true });
     await t.secrets.clear('google_client_secret');
-    expect(await providers()).toEqual({ google: false });
+    expect(await providers()).toMatchObject({ google: false });
     await setUp();
-    expect(await providers()).toEqual({ google: true });
+    expect(await providers()).toMatchObject({ google: true });
   });
 });
 
