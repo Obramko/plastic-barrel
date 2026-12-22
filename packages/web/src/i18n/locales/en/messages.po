@@ -1833,6 +1833,7 @@ msgstr "{rows, plural, one {# row} other {# rows}}"
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
 msgstr "{sameFileTimes}. Their parts land as good, with “check rejects”."
 
+#: src/features/files/PartHints.tsx
 #: src/features/settings/RepackPanel.tsx
 msgid "{seconds} s"
 msgstr "{seconds} s"
@@ -3496,13 +3497,25 @@ msgstr "AI"
 msgid "AI connections"
 msgstr "AI connections"
 
+#: src/features/files/PartHints.tsx
+msgid "AI did not answer ({connection}: {why})."
+msgstr "AI did not answer ({connection}: {why})."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
 msgstr "AI did not answer ({name}: {why}). Suggestions come from the built-in matcher only."
 
+#: src/features/files/PartHints.tsx
+msgid "AI has no suggestion"
+msgstr "AI has no suggestion"
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI is checking… {seconds} s"
 msgstr "AI is checking… {seconds} s"
+
+#: src/features/files/PartHints.tsx
+msgid "AI is thinking…"
+msgstr "AI is thinking…"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI says: {name}"
@@ -3511,6 +3524,18 @@ msgstr "AI says: {name}"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "AI suggests new: {name}"
 msgstr "AI suggests new: {name}"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: {partName}"
+msgstr "AI suggests: {partName}"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: new part “{name}”"
+msgstr "AI suggests: new part “{name}”"
+
+#: src/features/files/PartHints.tsx
+msgid "AI suggests: not a part"
+msgstr "AI suggests: not a part"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "all"
@@ -3652,6 +3677,10 @@ msgstr "Also prints mirror plates of this model."
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
 msgstr "Also send each finished print on its own"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Also sent, if ticked. More makes the suggestions better:"
+msgstr "Also sent, if ticked. More makes the suggestions better:"
 
 #: src/features/access/RequireView.tsx
 msgid "An administrator can give you a role with it."
@@ -4024,6 +4053,10 @@ msgstr "As you call it on the farm, such as \"Window sill\"."
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "As you call it, such as “Shelf inverter”."
 msgstr "As you call it, such as “Shelf inverter”."
+
+#: src/features/files/PartHints.tsx
+msgid "Ask AI"
+msgstr "Ask AI"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
@@ -7103,6 +7136,10 @@ msgstr "Each reserved print waits for a start confirmation"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone presses “Ask AI” while linking a file"
+msgstr "each time someone presses “Ask AI” while linking a file"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Suggest colours”"
@@ -12309,8 +12346,8 @@ msgid "no account"
 msgstr "no account"
 
 #: src/features/settings/AiConnections.tsx
-msgid "No AI connections. Colour suggestions use the built-in matcher only."
-msgstr "No AI connections. Colour suggestions use the built-in matcher only."
+msgid "No AI connections. The farm makes its suggestions by itself."
+msgstr "No AI connections. The farm makes its suggestions by itself."
 
 #: src/features/settings/aiFailureText.ts
 msgid "no answer within the time limit"
@@ -13668,6 +13705,10 @@ msgstr "Object {0}"
 msgid "Object excluded by {subject}"
 msgstr "Object excluded by {subject}"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Object names already linked to parts or marked as not a part"
+msgstr "Object names already linked to parts or marked as not a part"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Objects"
 msgstr "Objects"
@@ -14516,6 +14557,11 @@ msgstr "Part cooling"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Part for {0}"
 msgstr "Part for {0}"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Part suggestions"
+msgstr "Part suggestions"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Part: {partName}"
@@ -16964,6 +17010,7 @@ msgstr "Same as Monday on every day"
 #: src/features/queues/RowDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
+#: src/features/settings/AiConnections.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/FilesSettings.tsx
@@ -18602,6 +18649,10 @@ msgstr "Suggested"
 msgid "Suggested colours"
 msgstr "Suggested colours"
 
+#: src/features/files/PartHints.tsx
+msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
+msgstr "Suggests parts for the objects the farm does not know. Asks {connection}."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "supported"
@@ -19372,6 +19423,10 @@ msgstr "The farm now"
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The farm proposes the parts it knows. Nothing leaves the farm."
+msgstr "The farm proposes the parts it knows. Nothing leaves the farm."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
@@ -19530,6 +19585,10 @@ msgstr "the file is sliced for copy or mirror mode"
 #: src/features/printer/ConfigFiles.tsx
 msgid "The file is too large to show here."
 msgstr "The file is too large to show here."
+
+#: src/features/settings/AiConnections.tsx
+msgid "The file itself, its picture, orders, printers and people are not sent."
+msgstr "The file itself, its picture, orders, printers and people are not sent."
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "The file leaves the list and the farm deletes its copy. No plate or version changes."
@@ -19912,6 +19971,18 @@ msgstr "The month after"
 #: src/features/calendar/CalendarPage.tsx
 msgid "The month before"
 msgstr "The month before"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The name of the file"
+msgstr "The name of the file"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of the farm’s parts."
+msgstr "the names of the farm’s parts."
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of the file’s objects the farm does not know;"
+msgstr "the names of the file’s objects the farm does not know;"
 
 #: src/features/access/permissions.ts
 msgid "the Needs details list and its count; Reject parts of a print includes it"
@@ -20669,6 +20740,10 @@ msgstr "The product was not saved."
 msgid "The product’s margin applies unless you set one for this order only."
 msgstr "The product’s margin applies unless you set one for this order only."
 
+#: src/features/settings/AiConnections.tsx
+msgid "The products each part belongs to"
+msgstr "The products each part belongs to"
+
 #: src/features/production/FilamentsView.tsx
 msgid "The profile and its links to Spoolman filaments are removed. A profile that plates use cannot be deleted."
 msgstr "The profile and its links to Spoolman filaments are removed. A profile that plates use cannot be deleted."
@@ -21408,6 +21483,10 @@ msgstr "The stream stopped. Connecting again…"
 #: src/features/queues/QueueColourField.tsx
 msgid "The stripe of this queue’s plates on the time bars."
 msgstr "The stripe of this queue’s plates on the time bars."
+
+#: src/features/files/PartHints.tsx
+msgid "The suggestions are below, under the objects."
+msgstr "The suggestions are below, under the objects."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
@@ -22680,10 +22759,9 @@ msgid "Uptime"
 msgstr "Uptime"
 
 #. placeholder {0}: asking?.name ?? ''
-#. placeholder {1}: texts.label
 #: src/features/settings/AiConnections.tsx
-msgid "Use {0} for {1}"
-msgstr "Use {0} for {1}"
+msgid "Use {0} for {label}"
+msgstr "Use {0} for {label}"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
@@ -22705,6 +22783,14 @@ msgstr "Use at least 8 characters."
 #: src/features/access/permissions.ts
 msgid "Use camera lights"
 msgstr "Use camera lights"
+
+#: src/features/files/PartHints.tsx
+msgid "Use it"
+msgstr "Use it"
+
+#: src/features/files/PartHints.tsx
+msgid "Use it for {object}"
+msgstr "Use it for {object}"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Use it this time only"
@@ -23248,6 +23334,10 @@ msgstr "Went offline"
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
 
+#: src/features/settings/AiConnections.tsx
+msgid "What {label} send"
+msgstr "What {label} send"
+
 #: src/features/notification-settings/NotificationSettingsView.tsx
 msgid "What and when"
 msgstr "What and when"
@@ -23297,6 +23387,10 @@ msgstr "What happens around it"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "What is on {0}"
 msgstr "What is on {0}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "What is sent"
+msgstr "What is sent"
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "What is this icon?"
