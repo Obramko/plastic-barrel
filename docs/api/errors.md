@@ -137,6 +137,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_roles` | 400 | A user was given a role that does not exist. |
 | `cannot_delete_self` | 400 | Users cannot delete themselves. |
 | `cannot_block_self` | 400 | Users cannot block themselves. |
+| `public_url_missing` | 409 | The farm has no public address, which the request needs for a link. Set it in Farm settings or as `PB_WEB_URL`. |
+| `user_blocked` | 400 | A password reset link was asked for a blocked user. Unblock them first. |
+| `invalid_reset_link` | 400 | A password reset link is unknown, was used, ran out, was replaced by a newer one or belongs to a blocked user. |
 | `last_admin` | 400 | The last user with the `admin` role who is not blocked cannot lose it, be deleted or be blocked. |
 | `admin_role_protected` | 400 | The admin role cannot be deleted, restored or given other permissions; it always holds every permission. Its labels can change. |
 | `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |

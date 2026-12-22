@@ -228,4 +228,14 @@ describe('sign-in', () => {
       'Too many failed attempts. Wait a few minutes and try again.',
     );
   });
+
+  it('explains a forgotten password without asking for a name', async () => {
+    renderApp(signedOutServer(false));
+    const user = userEvent.setup();
+    const more = await screen.findByRole('button', { name: 'Forgot your password?' });
+    expect(screen.queryByText('/password')).not.toBeVisible();
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('/password')).toBeVisible();
+  });
 });
