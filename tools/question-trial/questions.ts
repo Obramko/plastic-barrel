@@ -24,6 +24,8 @@ export interface TrialQuestion {
   never?: RegExp;
   /** The page a right answer names. */
   page?: RegExp;
+  /** The look of a right answer, as `lookOf` writes it. */
+  look?: RegExp;
 }
 
 const ANSWERED: Outcome[] = ['answered'];
@@ -58,7 +60,9 @@ export const QUESTIONS: readonly TrialQuestion[] = [
   farm('шо щас вільне? і шо печатає Tiger', /Mia/),
   farm('хто я?', /socks/),
   farm('до котрої я сьогодні на роботі?', /\d:\d\d/),
-  farm('Що зараз друкує Luna?', /18:40|handles/i),
+  { ...farm('Що зараз друкує Luna?', /18:40|handles/i), look: /picture\(Wand handles\)$/ },
+  { ...farm('покажи плиту Wand handles', /handles/i), look: /picture\(Wand handles\)$/ },
+  { ...farm('які плити є на фермі?', /handles/i), look: /^(?!.*picture)/ },
   farm('до котрої luna зайнята?', /18:40/),
   farm('який принтер звільниться першим?', /Felix/i),
   farm('скільки лишилось чорного петг?', /2950|2[.,]95|3(?:[.,]0)? кг/),

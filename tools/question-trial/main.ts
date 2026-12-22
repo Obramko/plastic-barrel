@@ -117,7 +117,8 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
       !inRussian(answer) &&
       (question.holds?.test(answer) ?? true) &&
       !(question.never?.test(answer) ?? false) &&
-      (question.page?.test(page) ?? true);
+      (question.page?.test(page) ?? true) &&
+      (question.look?.test(look) ?? true);
     report({
       question,
       right,
