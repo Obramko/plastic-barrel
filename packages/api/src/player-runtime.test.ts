@@ -312,6 +312,45 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
     expect(await f.runtime.confirm('mittens', 'tabby')).toBe(false);
   });
 
+  it('another spool begins the wait again, and a confirmation given for the one before starts nothing', async () => {
+    let filament = 'white';
+    let pick = start({ awaitsConfirmation: ['filament_not_linked'] });
+    const f = farm({
+      decisions: () => [pick],
+      inputs: () => ({
+        ...READY_INPUT,
+        printers: READY_INPUT.printers.map((printer) => ({ ...printer, filament })),
+      }),
+    });
+    const waits = () => f.logged.filter((entry) => entry.outcome === 'waiting').length;
+    await f.runtime.run();
+    await f.runtime.run();
+    expect(waits()).toBe(1);
+
+    // The person saw white and pressed; grey is on the printer by then.
+    filament = 'grey';
+    expect(await f.runtime.confirm('whiskers', 'tabby')).toBe(true);
+    expect(f.starts).toEqual([]);
+    expect(waits()).toBe(2);
+    expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['filament_not_linked'] });
+
+    // Black is linked: the plate starts without a press.
+    filament = 'black';
+    pick = start();
+    await f.runtime.run();
+    expect(f.starts).toHaveLength(1);
+  });
+
+  it('a wait says what there is to confirm now, when links changed meanwhile', async () => {
+    let pick = start({ awaitsConfirmation: ['filament_unmapped'] });
+    const f = farm({ decisions: () => [pick] });
+    await f.runtime.run();
+    pick = start({ awaitsConfirmation: ['filament_not_linked'] });
+    await f.runtime.run();
+    expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['filament_not_linked'] });
+    expect(f.logged.filter((entry) => entry.outcome === 'waiting')).toHaveLength(1);
+  });
+
   it('an idle printer is logged once, not once a minute', async () => {
     const nothing: Decision = {
       kind: 'nothing',

@@ -1,6 +1,10 @@
 import {
   type ColourRule,
+  type ConfirmReason,
+  type FilamentFit,
   type FilamentProfile,
+  filamentFit,
+  type HeldFilament,
   headsForSlots,
   type LotFilament,
   orderAccepts,
@@ -8,21 +12,22 @@ import {
   type QueueRow,
   runoutPeriod,
   type SchedulerPrinter,
+  type SlotProfile,
   type Span,
-  type toolsOfSlots,
+  toolsOfSlots,
   type UntrackedEntry,
 } from '@plastic-barrel/core';
 
 /** A filament profile as the list of a printer without tracking reads it. */
-export type ListProfile = Pick<FilamentProfile, 'id' | 'name' | 'filamentIds'>;
+export type ListProfile = Pick<FilamentProfile, 'id' | 'name' | 'material' | 'filamentIds'>;
 
 /** The filament of a printer or of one of its tools, tracked or not. */
 export type HeadFilament = Pick<SchedulerPrinter, 'spool' | 'untracked'> & { empty?: boolean };
 
 /** What a plate asks of the filament of a printer. */
 export interface PlateFilament {
-  /** Which slots use filament and how each is fed. */
-  slots: Parameters<typeof toolsOfSlots>[0];
+  /** Which slots use filament, how each is fed and what its filament profile asks for. */
+  slots: ReadonlyArray<Parameters<typeof toolsOfSlots>[0][number] & SlotProfile>;
   /** Which slot prints which colour of each part. */
   roles: readonly PlateRole[];
   /** The filament of the whole plate. */
@@ -34,6 +39,8 @@ export interface HeadContext {
   profiles: readonly ListProfile[];
   /** The farm's named colour of a Spoolman filament. */
   namedOf: (filamentId: string) => string | null;
+  /** The material of a Spoolman filament; null when the farm does not know it. */
+  materialOf: (filamentId: string) => string | null;
   /** The colours and filaments the rules of an order's row are read against. */
   world: (orderId: string | null) => Parameters<typeof orderAccepts>[3];
 }
@@ -112,43 +119,132 @@ export function rulesOfHead(
   );
 }
 
+/** How a head's filament suits a plate of a row: `colour` when the row's colour rules refuse it. */
+export type HeadFit = FilamentFit | 'colour';
+
+const BEST_FIRST: readonly HeadFit[] = ['fits', 'confirm', 'other_material', 'colour'];
+
 /**
- * Whether what a head holds suits the rules it answers for. This is the one place that judges a
- * head's filament for a plate, of a printer with one head as of one with several.
+ * How what a head holds suits the rules it answers for and the filament profile of the slot it
+ * begins with (scheduler rethink spec 6.5a), null for a slot the printer does not feed by itself.
+ * Both are judged on the same filament: of a list without tracking the best entry counts, among
+ * those the rules take. This is the one place that judges a head's filament for a plate, of a
+ * printer with one head as of one with several.
  */
-export function headTakes(
+export function headFit(
   holds: HeadFilament,
   rules: Record<string, ColourRule[]>,
+  begins: SlotProfile | null,
   orderId: string | null,
   context: HeadContext,
-): boolean {
-  if (holds.empty === true) return false;
-  const filamentId = holds.spool?.filamentId ?? null;
-  const lots: LotFilament[] | null =
-    holds.untracked != null
-      ? untrackedLots(holds.untracked, context.profiles, context.namedOf)
-      : filamentId === null
-        ? null
-        : [{ kind: 'filaments', filamentIds: [filamentId] }];
-  return takesRules(lots, rules, context.world(orderId), context.namedOf);
+): HeadFit {
+  if (holds.empty === true) return 'colour';
+  const takes = (lots: LotFilament[] | null) =>
+    takesRules(lots, rules, context.world(orderId), context.namedOf);
+  const judge = (held: HeldFilament) =>
+    begins === null ? 'fits' : filamentFit(begins, held, context.materialOf);
+  if (holds.untracked != null) {
+    const fits = holds.untracked.flatMap((entry) => {
+      const profile = context.profiles.find((one) => one.id === entry.filamentProfileId);
+      return untrackedLots([entry], context.profiles, context.namedOf)
+        .filter((lot) => takes([lot]))
+        .map((lot) =>
+          judge({
+            profileId: entry.filamentProfileId,
+            filamentIds: lot.kind === 'filaments' ? lot.filamentIds : [],
+            materials: profile === undefined ? [] : [profile.material],
+          }),
+        );
+    });
+    return BEST_FIRST.find((fit) => fits.some((one) => one === fit)) ?? 'colour';
+  }
+  const spool = holds.spool;
+  const filamentId = spool?.filamentId ?? null;
+  // A spool the farm does not know, or one typed in by hand, is not compared with anything.
+  if (spool == null || filamentId === null) return 'fits';
+  if (!takes([{ kind: 'filaments', filamentIds: [filamentId] }])) return 'colour';
+  return judge({ profileId: null, filamentIds: [filamentId], materials: [spool.material] });
+}
+
+/** A printer as the check of its heads reads it. */
+export type HeadsPrinter = HeadFilament & Pick<SchedulerPrinter, 'tools'>;
+
+type PlateSlots = Pick<PlateFilament, 'slots' | 'roles'>;
+
+/** Every head that prints a row's plate, with the slot it begins with and how its filament suits. */
+export function headFits(
+  printer: HeadsPrinter,
+  plate: PlateSlots,
+  row: Pick<QueueRow, 'rules' | 'orderId'>,
+  context: HeadContext,
+) {
+  const heads = headsForSlots(printer, plate.slots);
+  return heads.map(({ tool, holds, slots }) => {
+    const used = toolsOfSlots(slots).map(({ slot }) => slot);
+    const [first] = used;
+    // A slot changed at a pause waits for a person anyway, and its filament is not on yet.
+    const begins = first === undefined || first.feed === 'pause' ? null : first;
+    const numbers = slots.map(({ slot }) => slot);
+    const rules = rulesOfHead(row.rules, plate.roles, numbers, heads.length === 1);
+    return {
+      tool,
+      holds,
+      used,
+      begins,
+      fit: headFit(holds, rules, begins, row.orderId, context),
+    };
+  });
 }
 
 /**
- * The tools whose filament does not suit a row's plate (untracked filament per head design 10.2);
- * none when the printer takes it. A printer without tool macros is tool 0.
+ * The tools whose filament does not suit a row's plate (untracked filament per head design 10.2),
+ * by its colour rules or by the material; none when the printer takes it. A printer without tool
+ * macros is tool 0.
  */
 export function misfitTools(
-  printer: HeadFilament & Pick<SchedulerPrinter, 'tools'>,
-  plate: Pick<PlateFilament, 'slots' | 'roles'>,
+  printer: HeadsPrinter,
+  plate: PlateSlots,
   row: Pick<QueueRow, 'rules' | 'orderId'>,
   context: HeadContext,
 ): number[] {
-  const heads = headsForSlots(printer, plate.slots);
-  return heads.flatMap(({ tool, holds, slots }) => {
-    const numbers = slots.map(({ slot }) => slot);
-    const rules = rulesOfHead(row.rules, plate.roles, numbers, heads.length === 1);
-    return headTakes(holds, rules, row.orderId, context) ? [] : [tool ?? 0];
-  });
+  return headFits(printer, plate, row, context).flatMap(({ tool, fit }) =>
+    fit === 'colour' || fit === 'other_material' ? [tool ?? 0] : [],
+  );
+}
+
+/** Whether every head's filament takes the row's colour rules, whatever its material. */
+export function meetsRules(
+  printer: HeadsPrinter,
+  plate: PlateSlots,
+  row: Pick<QueueRow, 'rules' | 'orderId'>,
+  context: HeadContext,
+): boolean {
+  return headFits(printer, plate, row, context).every(({ fit }) => fit !== 'colour');
+}
+
+/**
+ * Why the filament on a printer needs a person before a row's plate starts (spec 6.5a, 10.4):
+ * `filament_unmapped` for a slot whose profile has no links, unless the list of its head names the
+ * profile, and `filament_not_linked` when a head begins with a filament of the right material that
+ * is not linked to the profile.
+ */
+export function confirmsFilament(
+  printer: HeadsPrinter,
+  plate: PlateSlots,
+  row: Pick<QueueRow, 'rules' | 'orderId'>,
+  context: HeadContext,
+): ConfirmReason[] {
+  const reasons = new Set<ConfirmReason>();
+  for (const { holds, used, begins, fit } of headFits(printer, plate, row, context)) {
+    const listed = new Set((holds.untracked ?? []).map((entry) => entry.filamentProfileId));
+    for (const slot of used) {
+      const asks = slot === begins && fit === 'confirm';
+      if (slot.compatibleFilamentIds !== null) {
+        if (asks) reasons.add('filament_not_linked');
+      } else if (asks || !listed.has(slot.filamentProfileId)) reasons.add('filament_unmapped');
+    }
+  }
+  return [...reasons];
 }
 
 /**

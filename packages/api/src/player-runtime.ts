@@ -66,6 +66,16 @@ export interface ConfirmDetails {
     /** The links of the closest earlier profile, for a person to confirm; null without one. */
     suggestion: (LinkSuggestion & { filaments: Array<{ id: string; name: string }> }) | null;
   }>;
+  /** The slots whose profile is linked to other filaments than the one loaded (spec 6.5a). */
+  notLinkedSlots: Array<{
+    slot: number;
+    tool: number | null;
+    filamentProfileId: string;
+    filamentProfileName: string;
+    /** The loaded filament, to link; null for a head without tracking, whose filament is not known. */
+    filamentId: string | null;
+    filamentName: string | null;
+  }>;
 }
 
 /** A decision with what the farm did with it. */
@@ -151,6 +161,8 @@ export interface AnswerOutcome {
 interface Wait {
   rowId: string;
   plateId: string;
+  /** What the printer held when the wait began (`DecidePrinter.filament`). */
+  filament: string | undefined;
   reasons: ConfirmReason[];
   confirmation: { at: Date; by: string | null } | null;
   details: ConfirmDetails | null;
@@ -639,13 +651,24 @@ export class PlayerRuntime {
     let confirmation: Wait['confirmation'] = null;
     if (decision.awaitsConfirmation.length > 0) {
       const wait = this.#waits.get(decision.printerId);
+      const { filament } = input.printers.find((one) => one.id === decision.printerId) ?? {};
+      // Nobody's confirmation counts for a spool they did not see (spec 10.4).
       const same =
-        wait !== undefined && wait.rowId === decision.rowId && wait.plateId === decision.plateId;
+        wait !== undefined &&
+        wait.rowId === decision.rowId &&
+        wait.plateId === decision.plateId &&
+        wait.filament === filament;
+      // Links that changed meanwhile change what there is to confirm, not whose start it is.
+      if (same && wait.reasons.join() !== decision.awaitsConfirmation.join()) {
+        wait.reasons = decision.awaitsConfirmation;
+        wait.details = (await this.#deps.details?.(decision)) ?? null;
+      }
       if (!same || wait.confirmation === null) {
         if (!same) {
           this.#waits.set(decision.printerId, {
             rowId: decision.rowId,
             plateId: decision.plateId,
+            filament,
             reasons: decision.awaitsConfirmation,
             confirmation: null,
             details: (await this.#deps.details?.(decision)) ?? null,

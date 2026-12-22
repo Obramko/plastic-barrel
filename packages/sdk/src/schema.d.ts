@@ -19528,7 +19528,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -19582,6 +19582,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {
@@ -47331,7 +47343,7 @@ export interface paths {
                                             colour: string | null;
                                             remainingG: number | null;
                                         } | null;
-                                        /** @description The rows of its queues whose colour rules its loaded spool meets. */
+                                        /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
                                         candidates: {
                                             /** @description An id; uuids on a running farm. */
@@ -47637,7 +47649,7 @@ export interface paths {
                                             colour: string | null;
                                             remainingG: number | null;
                                         } | null;
-                                        /** @description The rows of its queues whose colour rules its loaded spool meets. */
+                                        /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
                                         candidates: {
                                             /** @description An id; uuids on a running farm. */
@@ -47911,7 +47923,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -47965,6 +47977,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {
@@ -53435,7 +53459,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -53489,6 +53513,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {
@@ -63455,7 +63491,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -63509,6 +63545,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {
@@ -63701,7 +63749,7 @@ export interface paths {
                                             forced: boolean;
                                         } | null;
                                         /** @description Why the start waits for a person; empty when it starts by itself. */
-                                        awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                        awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                         /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                         loadedSpool: {
                                             spoolId: string | null;
@@ -63755,6 +63803,18 @@ export interface paths {
                                                     name: string;
                                                 }[];
                                             } | null;
+                                        }[];
+                                        /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                        notLinkedSlots?: {
+                                            slot: number;
+                                            /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                            tool: number | null;
+                                            /** @description An id; uuids on a running farm. */
+                                            filamentProfileId: string;
+                                            filamentProfileName: string;
+                                            /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                            filamentId: string | null;
+                                            filamentName: string | null;
                                         }[];
                                         /** @description The confirmation the start got, or null. */
                                         confirmation: {
@@ -63826,9 +63886,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For `filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
-                        /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
+                        /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its `notLinkedSlots` that the person saw. Needs `filaments.map`. A profile in neither list answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
                             /** Format: uuid */
                             filamentProfileId: string;
@@ -63944,7 +64004,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -63998,6 +64058,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {
@@ -64145,9 +64217,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For `filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
-                        /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
+                        /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its `notLinkedSlots` that the person saw. Needs `filaments.map`. A profile in neither list answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
                             /** Format: uuid */
                             filamentProfileId: string;
@@ -64263,7 +64335,7 @@ export interface paths {
                                         forced: boolean;
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
-                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
+                                    awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped" | "filament_not_linked")[];
                                     /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
@@ -64317,6 +64389,18 @@ export interface paths {
                                                 name: string;
                                             }[];
                                         } | null;
+                                    }[];
+                                    /** @description For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any. */
+                                    notLinkedSlots?: {
+                                        slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. */
+                                        tool: number | null;
+                                        /** @description An id; uuids on a running farm. */
+                                        filamentProfileId: string;
+                                        filamentProfileName: string;
+                                        /** @description The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it. */
+                                        filamentId: string | null;
+                                        filamentName: string | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
                                     confirmation: {

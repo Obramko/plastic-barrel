@@ -167,6 +167,21 @@ describe('the player decides for every ready printer (rethink spec 7)', () => {
     expect(start.awaitsConfirmation).toEqual(['pause_change', 'block']);
   });
 
+  it('adds what the printer’s filament needs a person for, asked for the row and the plate (6.5a)', () => {
+    const asked: string[] = [];
+    const luna = printer('Luna', {
+      queueIds: ['Day'],
+      confirms: (_row, plateId) => {
+        asked.push(plateId);
+        return ['filament_not_linked'];
+      },
+    });
+    const queues = [queue('Day', [row('Day', ['Wand handles x10'], 10)])];
+    const start = startOf(decide(input(at('10:00'), [luna], queues)), 'luna');
+    expect(start.awaitsConfirmation).toEqual(['filament_not_linked']);
+    expect(asked).toEqual(['Wand handles x10']);
+  });
+
   describe('a bed measurement in front of the plate (10.6, bed level 6.2 to 6.7)', () => {
     const need = { due: true, forced: false, expectedS: 20 * MIN, heatUpS: 10 * MIN };
     const queues = [queue('Day', [row('Day', ['Wand handles x10'], 10)])];

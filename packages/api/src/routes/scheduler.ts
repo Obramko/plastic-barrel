@@ -42,7 +42,8 @@ const ConfirmBody = Type.Object({
         '(`filament_unmapped`): also link the profile the print begins with to the filament loaded, ' +
         'on a printer that keeps a spool per tool each tool’s own, so later starts need no ' +
         'confirmation. When the profile’s `suggestion` holds that filament, all of its filaments ' +
-        'are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs ' +
+        'are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For ' +
+        '`filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs ' +
         '`filaments.map`. Without it the confirmation holds for this start only.',
     }),
   ),
@@ -51,8 +52,9 @@ const ConfirmBody = Type.Object({
       maxItems: 50,
       description:
         'For the same starts: also link these filaments to these profiles, such as the ' +
-        '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
-        '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
+        '`suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its ' +
+        '`notLinkedSlots` that the person saw. Needs ' +
+        '`filaments.map`. A profile in neither list ' +
         'answers 400 `invalid_request` and nothing is linked or confirmed.',
     }),
   ),
@@ -148,7 +150,8 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
   /**
    * Confirms the start that waits on the printer (spec 10.4). With `save`, the filament profile of
    * the slot each head begins with is linked to the filament on that head, when it is linked to none
-   * (untracked filament per head design 10.7); `links` are linked as given.
+   * (untracked filament per head design 10.7), or when the start waits because it is not linked to
+   * the one loaded (rethink spec 6.5a); `links` are linked as given.
    */
   async function confirm(
     printerId: string,
@@ -173,6 +176,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
     }
     const linked: Static<typeof ConfirmAnswer>['linked'] = [];
     if (save || links.length > 0) {
+      const notLinked = waiting.details?.notLinkedSlots ?? [];
       const version = waiting.awaitsConfirmation.includes('filament_unmapped')
         ? await deps.plates.version(waiting.versionId)
         : null;
@@ -183,13 +187,19 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         if (profile?.filamentIds.length === 0) unmapped.push(slot);
       }
       const asked = new Map(links.map((one) => [one.filamentProfileId, one.filamentIds]));
-      const known = new Set(unmapped.map((slot) => slot.filamentProfileId));
+      const known = new Set([...unmapped, ...notLinked].map((slot) => slot.filamentProfileId));
       if (![...asked.keys()].every((id) => known.has(id))) {
         return reply
           .code(400)
           .send(fail('invalid_request', 'A profile in `links` waits for no links on this start'));
       }
-      let nameOf: ((filamentId: string) => string) | null = null;
+      const nameOf = await deps.filamentNames();
+      const link = async (slot: number, filamentProfileId: string, filamentIds: string[]) => {
+        await deps.colours.linkProfile(filamentProfileId, filamentIds);
+        for (const id of filamentIds) {
+          linked.push({ slot, filamentProfileId, filamentId: id, filamentName: nameOf(id) });
+        }
+      };
       for (const { slot, filamentProfileId } of unmapped) {
         const head = save ? begins.find((one) => one.slot.slot === slot) : undefined;
         const filamentId = head?.holds.spool?.filamentId ?? null;
@@ -197,12 +207,13 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         const proposed = waiting.details?.unmappedSlots.find((one) => one.slot === slot);
         const filamentIds =
           asked.get(filamentProfileId) ?? linksToSave(filamentId, proposed?.suggestion ?? null);
-        if (filamentIds.length === 0) continue;
-        await deps.colours.linkProfile(filamentProfileId, filamentIds);
-        nameOf ??= await deps.filamentNames();
-        for (const id of filamentIds) {
-          linked.push({ slot, filamentProfileId, filamentId: id, filamentName: nameOf(id) });
-        }
+        if (filamentIds.length > 0) await link(slot, filamentProfileId, filamentIds);
+      }
+      // The filament the person saw, even when another is on the printer by now.
+      for (const { slot, filamentProfileId, filamentId } of notLinked) {
+        const loaded = save && filamentId !== null ? [filamentId] : [];
+        const filamentIds = asked.get(filamentProfileId) ?? loaded;
+        if (filamentIds.length > 0) await link(slot, filamentProfileId, filamentIds);
       }
     }
     await player.confirm(printerId, by);

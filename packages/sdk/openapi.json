@@ -167980,9 +167980,15 @@
                                             "enum": [
                                               "filament_unmapped"
                                             ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "filament_not_linked"
+                                            ]
                                           }
                                         ],
-                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                       },
                                       "description": "Why the start waits for a person; empty when it starts by itself."
                                     },
@@ -168236,6 +168242,67 @@
                                         }
                                       },
                                       "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                    },
+                                    "notLinkedSlots": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "slot",
+                                          "tool",
+                                          "filamentProfileId",
+                                          "filamentProfileName",
+                                          "filamentId",
+                                          "filamentName"
+                                        ],
+                                        "properties": {
+                                          "slot": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                          },
+                                          "filamentProfileId": {
+                                            "type": "string",
+                                            "description": "An id; uuids on a running farm."
+                                          },
+                                          "filamentProfileName": {
+                                            "type": "string"
+                                          },
+                                          "filamentId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                          },
+                                          "filamentName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                     },
                                     "confirmation": {
                                       "anyOf": [
@@ -354975,7 +355042,7 @@
                                         "type": "string",
                                         "description": "An id; uuids on a running farm."
                                       },
-                                      "description": "The rows of its queues whose colour rules its loaded spool meets."
+                                      "description": "The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material."
                                     },
                                     "candidates": {
                                       "type": "array",
@@ -356786,7 +356853,7 @@
                                           "type": "string",
                                           "description": "An id; uuids on a running farm."
                                         },
-                                        "description": "The rows of its queues whose colour rules its loaded spool meets."
+                                        "description": "The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material."
                                       },
                                       "candidates": {
                                         "type": "array",
@@ -359224,9 +359291,15 @@
                                           "enum": [
                                             "filament_unmapped"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "filament_not_linked"
+                                          ]
                                         }
                                       ],
-                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                     },
                                     "description": "Why the start waits for a person; empty when it starts by itself."
                                   },
@@ -359480,6 +359553,67 @@
                                       }
                                     },
                                     "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                  },
+                                  "notLinkedSlots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "slot",
+                                        "tool",
+                                        "filamentProfileId",
+                                        "filamentProfileName",
+                                        "filamentId",
+                                        "filamentName"
+                                      ],
+                                      "properties": {
+                                        "slot": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                        },
+                                        "filamentProfileId": {
+                                          "type": "string",
+                                          "description": "An id; uuids on a running farm."
+                                        },
+                                        "filamentProfileName": {
+                                          "type": "string"
+                                        },
+                                        "filamentId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                        },
+                                        "filamentName": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                   },
                                   "confirmation": {
                                     "anyOf": [
@@ -400060,9 +400194,15 @@
                                           "enum": [
                                             "filament_unmapped"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "filament_not_linked"
+                                          ]
                                         }
                                       ],
-                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                     },
                                     "description": "Why the start waits for a person; empty when it starts by itself."
                                   },
@@ -400316,6 +400456,67 @@
                                       }
                                     },
                                     "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                  },
+                                  "notLinkedSlots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "slot",
+                                        "tool",
+                                        "filamentProfileId",
+                                        "filamentProfileName",
+                                        "filamentId",
+                                        "filamentName"
+                                      ],
+                                      "properties": {
+                                        "slot": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                        },
+                                        "filamentProfileId": {
+                                          "type": "string",
+                                          "description": "An id; uuids on a running farm."
+                                        },
+                                        "filamentProfileName": {
+                                          "type": "string"
+                                        },
+                                        "filamentId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                        },
+                                        "filamentName": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                   },
                                   "confirmation": {
                                     "anyOf": [
@@ -495145,9 +495346,15 @@
                                           "enum": [
                                             "filament_unmapped"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "filament_not_linked"
+                                          ]
                                         }
                                       ],
-                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                      "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                     },
                                     "description": "Why the start waits for a person; empty when it starts by itself."
                                   },
@@ -495401,6 +495608,67 @@
                                       }
                                     },
                                     "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                  },
+                                  "notLinkedSlots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "slot",
+                                        "tool",
+                                        "filamentProfileId",
+                                        "filamentProfileName",
+                                        "filamentId",
+                                        "filamentName"
+                                      ],
+                                      "properties": {
+                                        "slot": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                        },
+                                        "filamentProfileId": {
+                                          "type": "string",
+                                          "description": "An id; uuids on a running farm."
+                                        },
+                                        "filamentProfileName": {
+                                          "type": "string"
+                                        },
+                                        "filamentId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                        },
+                                        "filamentName": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                   },
                                   "confirmation": {
                                     "anyOf": [
@@ -496362,9 +496630,15 @@
                                                   "enum": [
                                                     "filament_unmapped"
                                                   ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "filament_not_linked"
+                                                  ]
                                                 }
                                               ],
-                                              "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                              "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                             },
                                             "description": "Why the start waits for a person; empty when it starts by itself."
                                           },
@@ -496619,6 +496893,67 @@
                                             },
                                             "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
                                           },
+                                          "notLinkedSlots": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "slot",
+                                                "tool",
+                                                "filamentProfileId",
+                                                "filamentProfileName",
+                                                "filamentId",
+                                                "filamentName"
+                                              ],
+                                              "properties": {
+                                                "slot": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "tool": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 0
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                                },
+                                                "filamentProfileId": {
+                                                  "type": "string",
+                                                  "description": "An id; uuids on a running farm."
+                                                },
+                                                "filamentProfileName": {
+                                                  "type": "string"
+                                                },
+                                                "filamentId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                                },
+                                                "filamentName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            },
+                                            "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
+                                          },
                                           "confirmation": {
                                             "anyOf": [
                                               {
@@ -496848,7 +497183,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For `filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -496876,7 +497211,7 @@
                       }
                     },
                     "maxItems": 50,
-                    "description": "For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed."
+                    "description": "For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its `notLinkedSlots` that the person saw. Needs `filaments.map`. A profile in neither list answers 400 `invalid_request` and nothing is linked or confirmed."
                   }
                 }
               }
@@ -497468,9 +497803,15 @@
                                             "enum": [
                                               "filament_unmapped"
                                             ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "filament_not_linked"
+                                            ]
                                           }
                                         ],
-                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                       },
                                       "description": "Why the start waits for a person; empty when it starts by itself."
                                     },
@@ -497724,6 +498065,67 @@
                                         }
                                       },
                                       "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                    },
+                                    "notLinkedSlots": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "slot",
+                                          "tool",
+                                          "filamentProfileId",
+                                          "filamentProfileName",
+                                          "filamentId",
+                                          "filamentName"
+                                        ],
+                                        "properties": {
+                                          "slot": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                          },
+                                          "filamentProfileId": {
+                                            "type": "string",
+                                            "description": "An id; uuids on a running farm."
+                                          },
+                                          "filamentProfileName": {
+                                            "type": "string"
+                                          },
+                                          "filamentId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                          },
+                                          "filamentName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                     },
                                     "confirmation": {
                                       "anyOf": [
@@ -499473,7 +499875,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For `filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -499501,7 +499903,7 @@
                       }
                     },
                     "maxItems": 50,
-                    "description": "For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed."
+                    "description": "For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its `notLinkedSlots` that the person saw. Needs `filaments.map`. A profile in neither list answers 400 `invalid_request` and nothing is linked or confirmed."
                   }
                 }
               }
@@ -500123,9 +500525,15 @@
                                             "enum": [
                                               "filament_unmapped"
                                             ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "filament_not_linked"
+                                            ]
                                           }
                                         ],
-                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet (spec 10.4)."
+                                        "description": "`block`: a print block that does not start by itself after it ends. `pause_change`: the plate changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4)."
                                       },
                                       "description": "Why the start waits for a person; empty when it starts by itself."
                                     },
@@ -500379,6 +500787,67 @@
                                         }
                                       },
                                       "description": "For `filament_unmapped`: the slots whose filament profile is linked to no filament."
+                                    },
+                                    "notLinkedSlots": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "slot",
+                                          "tool",
+                                          "filamentProfileId",
+                                          "filamentProfileName",
+                                          "filamentId",
+                                          "filamentName"
+                                        ],
+                                        "properties": {
+                                          "slot": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool."
+                                          },
+                                          "filamentProfileId": {
+                                            "type": "string",
+                                            "description": "An id; uuids on a running farm."
+                                          },
+                                          "filamentProfileName": {
+                                            "type": "string"
+                                          },
+                                          "filamentId": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it."
+                                          },
+                                          "filamentName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "description": "For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any."
                                     },
                                     "confirmation": {
                                       "anyOf": [

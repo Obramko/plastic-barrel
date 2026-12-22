@@ -86,7 +86,8 @@ const PrinterSchema = Type.Object({
     Type.Null(),
   ]),
   takesRowIds: Type.Array(Id, {
-    description: 'The rows of its queues whose colour rules its loaded spool meets.',
+    description:
+      'The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material.',
   }),
   candidates: Type.Array(CandidateSchema),
 });

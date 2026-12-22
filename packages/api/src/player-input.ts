@@ -31,7 +31,6 @@ import {
   SETTINGS,
   type Spool,
   stretchAt,
-  toolsOfSlots,
   type UntrackedEntry,
   valuesInForce,
   visitForecast,
@@ -49,10 +48,12 @@ import type {
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import {
+  confirmsFilament,
   type HeadContext,
   type HeadFilament,
   headRunouts,
   type ListProfile,
+  meetsRules,
   misfitTools,
   type PlateFilament,
 } from './head-fit.ts';
@@ -241,9 +242,10 @@ export async function rowsRefusingSpool(
   const { input } = await inputs.snapshot({ asIfReady: [printerId] });
   const printer = input.printers.find((one) => one.id === printerId);
   if (printer === undefined) return null;
+  const meets = printer.meetsRules ?? printer.takes;
   return printer.queueIds
     .flatMap((queueId) => input.queues.get(queueId)?.rows ?? [])
-    .filter((row) => !takesRow(printer, row))
+    .filter((row) => !row.plateIds.some((plateId) => meets(row, plateId)))
     .map((row) => row.id);
 }
 
@@ -259,11 +261,6 @@ export function takesRow(
 export function decidePlate(plate: SchedulerPlate): DecidePlate {
   const confirm: ConfirmReason[] = [];
   if (plate.slots.some((slot) => slot.feed === 'pause')) confirm.push('pause_change');
-  // A slot the file uses no filament of has nothing to confirm (untracked filament per head 10.7).
-  const printed = toolsOfSlots(plate.slots.map((slot) => ({ ...slot, grams: slot.filamentG })));
-  if (printed.some(({ slot }) => slot.compatibleFilamentIds === null)) {
-    confirm.push('filament_unmapped');
-  }
   const printS = plate.historyS ?? plate.durationS;
   return {
     id: plate.id,
@@ -410,12 +407,14 @@ export class PlayerInputs {
       whole.plates.map((plate) => [
         plate.id,
         {
-          slots: plate.slots.map(({ slot, feed, filamentG }) => ({ slot, feed, grams: filamentG })),
+          slots: plate.slots.map((slot) => ({ ...slot, grams: slot.filamentG })),
           roles: plate.roles,
           grams: plate.filamentG,
         },
       ]),
     );
+    const materials = new Map(filaments?.map((one) => [one.id, one.material]));
+    const materialOf = (filamentId: string) => materials.get(filamentId) ?? null;
     const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
     // The player measures only printers in auto, and those it is asked about as if ready now.
     const measuring = players.filter(
@@ -444,6 +443,7 @@ export class PlayerInputs {
         return this.#printer(printer, ordered, now, {
           world,
           shelf,
+          materialOf,
           uses,
           colourNames,
           lists,
@@ -593,6 +593,7 @@ export class PlayerInputs {
     context: {
       world: (orderId: string | null) => Parameters<typeof orderAccepts>[3];
       shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
+      materialOf: HeadContext['materialOf'];
       /** What the tools of a printer are asked about each plate. */
       uses: Map<string, PlateFilament>;
       colourNames: ReadonlyMap<string, string>;
@@ -610,6 +611,7 @@ export class PlayerInputs {
     const fit: HeadContext = {
       profiles: context.lists.profiles,
       namedOf: context.shelf.namedOf,
+      materialOf: context.materialOf,
       world: context.world,
     };
     const nowhere: PlateFilament = { slots: [], roles: [], grams: 0 };
@@ -656,6 +658,9 @@ export class PlayerInputs {
       startS,
       queueIds,
       takes: (row, plateId) => misfits(row, plateId).length === 0,
+      meetsRules: (row, plateId) => meetsRules(printer, useOf(plateId), row, fit),
+      confirms: (row, plateId) => confirmsFilament(printer, useOf(plateId), row, fit),
+      filament: JSON.stringify((heads.length === 0 ? [printer] : heads).map(filamentKey)),
       runouts: (plateId, printAt, endsAt) =>
         headRunouts(printer, useOf(plateId), context.fullSpoolG, printAt, endsAt),
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
@@ -694,6 +699,12 @@ export class PlayerInputs {
       ]),
     };
   }
+}
+
+/** What a head holds, as `DecidePrinter.filament` tells one from another. */
+function filamentKey({ spool, untracked = null, empty = false }: HeadFilament) {
+  const { id, filamentId, material, colour } = spool ?? {};
+  return [id, filamentId, material, colour, untracked, empty];
 }
 
 /** The pauses in force as the scheduler reads them (spec 11.7). */

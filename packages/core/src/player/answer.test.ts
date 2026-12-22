@@ -87,6 +87,24 @@ describe('an outside scheduler’s answer (rethink spec 11.6f, 11.6g)', () => {
     ).toEqual({ ok: false, reason: 'colour' });
   });
 
+  it('waits for a person as the player’s start does, when the filament needs one', () => {
+    const pink = printer('Whiskers', {
+      queueIds: ['Night'],
+      confirms: () => ['filament_not_linked'],
+    });
+    const night = queue('Night', [row('Night', ['Wand handles x6'], 6)]);
+    const answer = answerOf(input(at('10:00'), [pink], [night]), pink, {
+      kind: 'start',
+      rowId: night.rows[0]?.id ?? '',
+      plateId: 'Wand handles x6',
+      sentence: 'Whiskers takes it.',
+    });
+    expect(answer).toMatchObject({
+      ok: true,
+      decision: { awaitsConfirmation: ['filament_not_linked'] },
+    });
+  });
+
   it('turns nothing into a decision of nothing with its sentence', () => {
     expect(
       answerOf(farm, whiskers, { kind: 'nothing', sentence: 'Whiskers waits for night.' }),
