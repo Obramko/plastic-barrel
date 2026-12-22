@@ -133,7 +133,7 @@ and Old versions the last three:
 | Free space to keep (MiB) | `fileReserveMiB` | 1024 |
 | Compress sliced files | `gcodeCompress` | on |
 | Compression level, 1 to 19 | `gcodeCompressLevel` | 3 |
-| Delete the sliced files of old plate versions | `versionFilesCleanup` | off |
+| Delete the files of old plate versions | `versionFilesCleanup` | off |
 | Newest versions of a plate to keep | `versionFilesKeep` | 3 |
 | Days since the last print | `versionFilesKeepDays` | 90 |
 
@@ -179,13 +179,13 @@ compressed.
 
 ## Deleting the files of old versions
 
-Every re-slice adds a version to its plate, and the farm keeps the sliced file of each one. To let the old
-ones go, open Farm settings, Files, Old versions, and turn on **Delete the sliced files of old plate
-versions**. It is off until you do.
+Every re-slice adds a version to its plate, and the farm keeps the sliced file of each one, and its slicer
+project if it has one. To let the old ones go, open Farm settings, Files, Old versions, and turn on
+**Delete the files of old plate versions**. It is off until you do.
 
 ![Old versions in the file settings: the switch, the two limits and what the cleanup would free now](../../screenshots/en/old-versions.png)
 
-The farm then checks every hour. It deletes a version's file only when the plate has enough newer versions
+The farm then checks every hour. It deletes a version's files only when the plate has enough newer versions
 **and** nobody printed the version for the set number of days. Say Wand handles x4 has six versions and the
 limits are 3 and 90. Versions 4, 5 and 6 keep their files. Version 2, printed last week, keeps its file too.
 Versions 1 and 3 lose theirs.
@@ -198,10 +198,15 @@ These versions always keep their files:
 **What it would free now** counts the files with the numbers on the page, before you save them or turn the
 switch on. A file that another version also uses frees nothing, so a version can count with no megabytes.
 
-The version itself stays on the plate's page with "File deleted on" and the date. Its counts, picture,
-slicer project and print history stay too, but it cannot print again. To print it, slice it again and send
-the new file. Copies already on printers are not touched. A deleted file cannot be brought back, except from
+The version itself stays on the plate's page with "File deleted on" and the date. Its counts, picture
+and print history stay too, but it cannot print again. Its slicer project goes with the sliced file, so the
+farm has nothing left to make that version from. To print it, slice it again from your own copy of the
+project and send the new file. If you need an old project, download it from the version's row before you turn
+the switch on. Copies already on printers are not touched. A deleted file cannot be brought back, except from
 a [backup](#backups).
+
+A version whose sliced file was deleted earlier can still have its project. The cleanup takes that project by
+the same two limits. If you add a project to such a version yourself, it stays for the set number of days.
 
 ## One copy of a version's file
 

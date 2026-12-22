@@ -101,7 +101,7 @@ work as before, so the night's long plates are untouched.
 ## 5. Approaches and the simulation
 
 The owner asked for a simulation of the ways to build it before choosing. It ran `playForward` with the
-farm's own visit planner (`visitsFor`) for a week on a farm shaped like the owner's: three, two and
+farm's own visit planner (`visitsFor`) for a week on an example farm: three, two and
 three printers of three profiles (and the four printers in Auto today), a start of 13 minutes plus a
 bed measurement of about 8, tolerance 45 and interval 30, opening hours 8 to 20 on weekdays and 10 to
 18 at weekends, and Weekend, Day and Night queues as the farm has them. Printers cleared in one visit

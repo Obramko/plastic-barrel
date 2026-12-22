@@ -5,15 +5,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Checkbox, CheckboxGroup, Label, Text } from 'react-aria-components';
 import { useApi } from '../../app/api.ts';
 import { CHIP } from './bits.tsx';
+import { useDeletedText } from './deleted.ts';
 import { useEffectName } from './effects.ts';
-import { filamentEffectsQuery } from './queries.ts';
+import { allFilamentEffectsQuery } from './queries.ts';
 
 const ANY = '*';
 
 /**
  * The effects a colour rule takes, as chips: several at once, or "Any effect", which clears the
  * others and comes back when the last one is turned off. Offers the effects the farm's filaments
- * have and those the rule names; draws nothing while there are none.
+ * have and those the rule names, deleted ones too; draws nothing while there are none.
  */
 export function EffectChips({
   value,
@@ -24,15 +25,19 @@ export function EffectChips({
 }) {
   const { t } = useLingui();
   const api = useApi();
-  const effects = useQuery(filamentEffectsQuery(api));
+  const effects = useQuery(allFilamentEffectsQuery(api));
   const nameOf = useEffectName();
+  const deletedText = useDeletedText();
   const offered = (effects.data ?? []).filter(
     (effect) => effect.filamentIds.length > 0 || value?.includes(effect.id),
   );
   if (offered.length === 0 && value === null) return null;
   const chips = [
     { id: ORDINARY as string, label: t`Ordinary` },
-    ...offered.map((effect) => ({ id: effect.id, label: nameOf(effect) })),
+    ...offered.map((effect) => ({
+      id: effect.id,
+      label: deletedText(nameOf(effect), effect.deleted),
+    })),
     { id: ANY, label: t`Any effect` },
   ];
   return (

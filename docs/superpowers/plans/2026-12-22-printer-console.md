@@ -21,3 +21,15 @@ Each task is test first.
 
 Checks: the tests of the files touched and the typecheck, `nice -n 19`, one worker; `pnpm i18n:check`,
 `pnpm docs:user --check`, `pnpm api:generate --check`, `pnpm size:web`.
+
+## Rework: as Fluidd does it
+
+The owner decided on 2026-12-22 that the console refuses nothing (ADR 0025). Test first again:
+
+1. `consoleRefusal`, `worksDuringPrint` and `WriteGuard.console` go, with the codes `not_a_command`,
+   `print_from_farm` and `not_during_print`. `controlRefusal` answers only `offline` for `console`.
+2. `PrinterControl.sendConsole` sends outside the printer's lock. `running` of `GET …/console` and
+   `duringPrint` of the command list go; the body of `POST …/console` is `{ script }`.
+3. The Console tab: a field of several lines, Enter to send, no wait for the command before, no notice about a
+   print.
+4. The spec, both pages of the documentation, the shot `printer-console`.

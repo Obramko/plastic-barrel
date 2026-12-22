@@ -8,8 +8,7 @@ decision, **[default]** is the author's call that the owner may overturn.
 After M3 the farm manager runs the owner's own farm. The next milestone makes it something other people
 install on their own farms without the owner at their side.
 
-Who it is for: a few people the owner knows, who run Klipper printers and will message him directly when
-something goes wrong. One of them is expected to bring a farm of 50 or more printers on the first day.
+Who it is for: people who run Klipper printers, from a few to a farm of 50 or more on the first day.
 **[owner]**
 
 What success looks like: such a person installs the manager from the instructions, adds their printers,
@@ -38,7 +37,7 @@ Three ways to get there were weighed.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Who the first users are | People the owner knows, Klipper printers, they write to him directly **[owner]** |
+| 1 | Who the first users are | People who run Klipper printers **[owner]** |
 | 2 | Must it hold 50+ printers on day one | Yes; tested on the simulator with 60 printers **[owner]** |
 | 3 | Old design documents | Short architecture overview as the entry point; the main spec describes only what exists; what was removed or went wrong moves to `docs/history/` **[owner]** |
 | 4 | Git history before going public | Rewrite it with `git filter-repo` **[owner]**, after a second, independent privacy audit **[owner]** |
@@ -265,17 +264,13 @@ What fails and is not needed goes behind an "Experimental" mark in Farm settings
 
 ### 7.1 History
 
-A privacy scan of all 2372 commits against the private denylist, then a second audit by a fresh agent with
-no context, found: 7 commits authored with an employer email; one absolute home path in an old plan; a few
-Cyrillic first names in tests and plans; about 20 mockups and design docs that say "the owner"; every
-timestamp in one time zone; local-only refs (backup branches, review refs) that must never be pushed. No
-secrets, no real hosts or addresses, no metadata in images, no private data files. The pull request and issue
-texts on GitHub were not audited; they stay in the old private repository.
+The history was scanned for private details, and a fresh agent audited it a second time. No secrets and no
+real hosts or addresses were found.
 
 The rewrite with `git filter-repo`:
 
 - authors and committers mapped to the personal identity;
-- the home path and the denylisted name replaced in every version;
+- private details replaced in every version;
 - `(#N)` references to old pull requests removed from commit subjects: they point nowhere in the new
   repository **[owner]**;
 - only `main` is pushed, never `--mirror` or `--all`.
@@ -370,7 +365,7 @@ scaling stays long term.
   phone. A Raspberry Pi is for smaller farms; the docs say so. **[default]**
 - **The notification walk of R5 runs after R1**, so the new settings are what gets tested. **[default]**
 - **R9's clean install** is done by an agent on a clean virtual machine that follows the docs word for word
-  and writes down every place it had to guess. The first friend's install is the real test. **[default]**
+  and writes down every place it had to guess. The first install by someone else is the real test. **[default]**
 - **R7's upgrade test** starts from the image the live farm runs today and ends at `v0.1.0`. Migrations are
   kept as they are, never squashed, so the live farm upgrades like everyone else. **[default]**
 - **API compatibility:** settings keys that R1 replaces may leave the API without aliases. This is `v0.1`

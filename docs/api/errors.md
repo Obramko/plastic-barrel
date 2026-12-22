@@ -182,7 +182,11 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_part` | 400 | A BOM line names a part that does not exist. |
 | `unknown_customer` | 400 | A product names a customer that does not exist. |
 | `named_colour_not_found` | 404 | No named colour with that id. |
-| `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule names it. |
+| `named_colour_in_use` | 409 | A named colour cannot be deleted while the colour rule of an active or paused order, or of a queue row with parts to make, names it. The body also carries `usage`: the `order`, or the `queue` of a row outside orders. |
+| `unknown_colour` | 400 | A colour rule names a named colour the farm does not have or has deleted. |
+| `filament_effect_not_found` | 404 | No filament effect with that id. |
+| `filament_effect_in_use` | 409 | A filament effect cannot be deleted while the colour rule of an active or paused order, or of a queue row with parts to make, names it. The body also carries `usage`, as for `named_colour_in_use`. |
+| `unknown_effect` | 400 | A colour rule names an effect the farm does not have or has deleted. |
 | `filament_profile_not_found` | 404 | No filament profile with that id. |
 | `filament_profile_in_use` | 409 | A filament profile cannot be deleted while a plate version has a slot of it. The body also carries `usage`: `plateVersions` and the `plates` those versions belong to. |
 | `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |
@@ -263,9 +267,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_supported` | 409 | The printer's adapter does not offer the command. |
 | `unknown_heater` | 409 | A heater target for a heater the printer does not list. |
 | `not_a_step` | 409 | A move or a babystep by a distance off its step list (`GET /api/printers/{id}/control` names nothing; the steps are 0.1, 1, 10 and 50 mm for X and Y, 0.1, 1 and 10 mm for Z, 0.01, 0.025 and 0.05 mm for a babystep). |
-| `axis_homed` | 409 | `POST /api/printers/{id}/force-move` on an axis that is homed: `POST …/move` moves it. |
-| `force_move_off` | 409 | The printer's Klipper config lacks `enable_force_move: True` in `[force_move]`, so it cannot move an axis that is not homed. |
-| `force_move_unavailable` | 409 | The printer cannot move this axis while it is not homed; `forceMove` of `GET /api/printers/{id}/control` says why. |
+| `force_move_off` | 409 | The printer's Klipper config lacks `enable_force_move: True` in `[force_move]`, so it has no forced moves (`POST /api/printers/{id}/force-move`). |
 | `too_far` | 409 | A babystep that would take the print's Z offset beyond 1 mm either way. |
 | `no_binding` | 409 | A maintenance action with nothing bound to it and nothing of the printer's own to run. |
 | `macro_missing` | 409 | The bound or allowed macro is not on the printer (any more). |
@@ -275,9 +277,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_tool` | 409 | A tool number the printer does not have. |
 | `nothing_to_save` | 409 | Saving to the config when Klipper holds no change and no Z offset waits. |
 | `command_failed` | 502 | The printer refused a control or maintenance command, or did not answer; `error` holds its answer, and the printer log has the entry. |
-| `not_a_command` | 409 | The line sent to the console is empty, a comment, longer than 500 characters or has a line break or another control character. Nothing was sent. |
-| `print_from_farm` | 409 | The console starts no prints (`SDCARD_PRINT_FILE`, `M23`, `M24`): the farm checks the plate and the spool before a print. Nothing was sent. |
-| `not_during_print` | 409 | A print runs or is paused, and the console command is not on the list of those that neither move nor heat, or the printer's config replaces it with a macro. Nothing was sent. |
 | `too_late` | 409 | The start reached `starting`; the print is the printer's now. |
 | `not_unclear` | 409 | The run is not an unclear start. |
 | `printer_has_run` | 409 | The printer has a run that has not reached `ended` or `unclear`, so it cannot be archived. |

@@ -21,6 +21,7 @@ interface Effect {
   name: string | null;
   otherNames: string[];
   filamentIds: string[];
+  deleted?: boolean;
 }
 
 function filament(id: string, name: string, effect: Effect | null = null) {
@@ -43,15 +44,17 @@ function serve({
   refuse,
 }: {
   permissions?: string[];
-  /** What the delete of an effect answers instead of deleting. */
+  /** What the delete of an effect or a colour answers instead of deleting. */
   refuse?: object;
 } = {}) {
   let effects: Effect[] = [
     { id: MATTE, builtin: 'matte', name: null, otherNames: ['matt'], filamentIds: ['1'] },
     { id: GLOW, builtin: 'glow', name: null, otherNames: [], filamentIds: ['2'] },
     { id: SUN, builtin: null, name: 'Sun', otherNames: [], filamentIds: [] },
+    { id: 'gone', builtin: null, name: 'Rusty', otherNames: [], filamentIds: [], deleted: true },
   ];
   const colour = { id: ORANGE, name: 'orange', hex: '#ff8800', otherNames: [], filamentIds: [] };
+  const oldColour = { ...colour, id: 'old', name: 'amber', deleted: true };
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
     if (path === '/api/settings') {
@@ -89,7 +92,10 @@ function serve({
       }));
       return { status: 200, body: { effect: null, ordinary: effectId === null } };
     }
-    if (path === '/api/named-colours') return { status: 200, body: [colour] };
+    if (path === '/api/named-colours') return { status: 200, body: [colour, oldColour] };
+    if (path === `/api/named-colours/${ORANGE}` && method === 'DELETE') {
+      return refuse === undefined ? { status: 204 } : { status: 409, body: refuse };
+    }
     if (path === `/api/named-colours/${ORANGE}/filaments/3`) {
       return { status: 200, body: { ...colour, filamentIds: ['3'] } };
     }
@@ -129,6 +135,8 @@ describe('the Effects section', () => {
     expect(await matte.findByText('Tabby Matte Orange')).toBeVisible();
     expect(matte.getByText('Other names: matt')).toBeVisible();
     expect((await card('Sun')).queryByText(/Tabby/)).toBeNull();
+    // A deleted effect only gives old orders its name.
+    expect(screen.queryByText(/Rusty/)).toBeNull();
   });
 
   it('adds an effect', async () => {
@@ -202,6 +210,25 @@ describe('the Effects section', () => {
     await user.click((await card('Sun')).getByRole('button', { name: 'Change Sun' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Change the effect' }));
     await user.click(dialog.getByRole('button', { name: 'Delete effect' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it.each([
+    [
+      { order: { id: 'o1', name: 'Oak wands' }, queue: null },
+      'The order “Oak wands” still asks for this colour.',
+    ],
+    [
+      { order: null, queue: { id: 'q1', name: null, preset: 'night' } },
+      'A row of the queue “Night” still asks for this colour.',
+    ],
+  ])('says what keeps a colour from being deleted', async (usage, text) => {
+    const user = userEvent.setup();
+    show(serve({ refuse: { error: 'in use', code: 'named_colour_in_use', usage } }), 'colours');
+    await user.click((await card('orange')).getByRole('button', { name: 'Change orange' }));
+    expect(screen.queryByText(/amber/)).toBeNull();
+    const dialog = within(await screen.findByRole('dialog', { name: 'Change the colour' }));
+    await user.click(dialog.getByRole('button', { name: 'Delete colour' }));
     expect(await dialog.findByRole('alert')).toHaveTextContent(text);
   });
 

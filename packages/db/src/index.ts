@@ -57,6 +57,7 @@ export {
   type FilamentProfileUsage,
   type NewFilamentProfile,
   type NewNamedColour,
+  type StoredColour,
 } from './colours.ts';
 export {
   ConfigBackupRepository,
@@ -75,10 +76,9 @@ export {
   type StoredDistribution,
 } from './distributions.ts';
 export {
-  EffectInUseError,
   EffectRepository,
-  type EffectUsage,
   type NewEffect,
+  type StoredEffect,
 } from './effects.ts';
 export {
   type ExternalService,
@@ -336,6 +336,7 @@ export {
   type RejectReasonRule,
   RejectReasonRuleError,
 } from './reject-reasons.ts';
+export { NamedByRuleError, type RuleUsage } from './rule-usage.ts';
 export { type KeyedRun, runPartCounts } from './run-counts.ts';
 export {
   RECORDED_SCHEDULER_MODES,

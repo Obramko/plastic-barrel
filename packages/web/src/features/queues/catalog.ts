@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { currentVersion } from '../production/currentVersion.ts';
+import { useShownColours } from '../production/deleted.ts';
 import {
-  namedColoursQuery,
   type Order,
   ordersQuery,
   type Plate,
@@ -40,8 +40,7 @@ export function useQueueCatalog() {
   const orders = useQuery(ordersQuery(api));
   const products = useQuery(productsQuery(api));
   const profiles = useQuery(profilesQuery(api));
-  const named = useQuery(namedColoursQuery(api));
-  const namedName = new Map((named.data ?? []).map((colour) => [colour.id, colour.name]));
+  const namedName = new Map((useShownColours() ?? []).map((colour) => [colour.id, colour.name]));
   const profileName = new Map((profiles.data ?? []).map((profile) => [profile.id, profile.name]));
   const facts = new Map<string, PlateFacts>(
     (plates.data ?? []).map((plate) => {

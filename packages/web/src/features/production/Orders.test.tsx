@@ -192,6 +192,8 @@ interface Options {
   farmEffects?: ReturnType<typeof effect>[];
   /** The effects the order's rule asks for. */
   ruleEffects?: string[] | null;
+  /** Whether the farm deleted the colour the order's rule names. */
+  colourDeleted?: boolean;
 }
 
 function serve(options: Options = {}) {
@@ -226,7 +228,13 @@ function serve(options: Options = {}) {
       return {
         status: 200,
         body: [
-          { id: BLACK, name: 'black', hex: '111111', filamentIds: ['1', '2', '5'] },
+          {
+            id: BLACK,
+            name: 'black',
+            hex: '111111',
+            filamentIds: ['1', '2', '5'],
+            deleted: options.colourDeleted ?? false,
+          },
           { id: GREY, name: 'grey', hex: '888888', filamentIds: ['4'] },
         ],
       };
@@ -584,6 +592,39 @@ describe('order screens', () => {
     view.unmount();
     renderAt(`/orders/${ORDER}`, serve());
     expect(await screen.findByText('Wand handle: black (PLA)')).toBeVisible();
+  });
+
+  const goneGlow = effects.map((one) =>
+    one.id === GLOW ? { ...one, filamentIds: [], deleted: true } : one,
+  );
+
+  it('an order says that a colour and an effect of its rule were deleted', async () => {
+    renderAt(
+      `/orders/${ORDER}`,
+      serve({ farmEffects: goneGlow, ruleEffects: [GLOW], colourDeleted: true }),
+    );
+    expect(
+      await screen.findByText('Wand handle: black (deleted) · glow (deleted) (PLA)'),
+    ).toBeVisible();
+  });
+
+  it('a rule keeps its deleted colour and effect until they are taken out', async () => {
+    const user = userEvent.setup();
+    renderAt(
+      `/orders/${ORDER}/edit`,
+      serve({ farmEffects: goneGlow, ruleEffects: [GLOW], colourDeleted: true }),
+    );
+    const [handle, clip] = await blocks();
+    const block = within(handle as HTMLElement);
+    await block.findByRole('group', { name: 'Effect' });
+    expect(effectNames(block)).toEqual(['Ordinary', 'Matte', 'Glow (deleted)', 'Any effect']);
+    // The other colours of the order are not offered them.
+    expect(effectNames(within(clip as HTMLElement))).toEqual(['Ordinary', 'Matte', 'Any effect']);
+    await user.click(block.getByRole('button', { name: 'Remove black (deleted)' }));
+    await user.click(block.getByRole('button', { name: 'Add a colour' }));
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'grey',
+    ]);
   });
 
   it('ticking only PETG narrows the preview and adding PLA widens it', async () => {

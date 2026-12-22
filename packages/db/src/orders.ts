@@ -14,14 +14,15 @@ import {
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
 import {
-  effectsExist,
+  MISSING_NAMES,
+  missingName,
   type RuleInput,
+  readEffectMarks,
   ruleColumns,
   ruleOf,
   settledRules,
 } from './colour-rule-rows.ts';
 import type { Database, OrdersTable } from './database.ts';
-import { readEffectMarks } from './effects.ts';
 import { type KeyedRun, runPartCounts } from './run-counts.ts';
 import { writeOverrides } from './settings.ts';
 
@@ -33,7 +34,8 @@ export type OrderRuleCode =
   | 'not_active'
   | 'archived'
   | 'invalid_rule'
-  | 'unknown_effect';
+  | 'unknown_effect'
+  | 'unknown_colour';
 
 /** An order change the rules refuse (M2a spec 2.6). */
 export class OrderRuleError extends Error {
@@ -286,7 +288,7 @@ export class OrderRepository {
         partIds = [input.target.partId];
       }
       const parts = settledParts(input.parts, []);
-      await checkParts(trx, partIds, parts, true);
+      await checkParts(trx, partIds, parts, null);
       const row = await trx
         .insertInto('orders')
         .values({
@@ -326,7 +328,7 @@ export class OrderRepository {
       const partIds = order.needs.map((need) => need.partId);
       if (changes.parts !== undefined) {
         const parts = settledParts(changes.parts, order.parts);
-        await checkParts(trx, partIds, parts, false);
+        await checkParts(trx, partIds, parts, order.parts);
         await writeOrderParts(trx, id, parts);
         await followOrderRules(trx, id, order.parts, parts);
       }
@@ -595,16 +597,17 @@ async function writeOrderParts(
 
 /**
  * Checks the parts and rules of an order: every part is the target's, not archived when the order
- * is new, and every rule names a colour of its part and the farm's effects, with materials and
- * effects that are null or not empty.
+ * is new, and every rule names a colour of its part and the farm's effects and named colours, with
+ * materials and effects that are null or not empty. `stored` are the parts before the change, whose
+ * effects and named colours may be deleted ones; null for a new order.
  */
 async function checkParts(
   trx: Transaction<Database>,
   targetParts: string[],
   parts: OrderPart[],
-  fresh: boolean,
+  stored: readonly OrderPart[] | null,
 ): Promise<void> {
-  if (fresh && targetParts.length > 0) {
+  if (stored === null && targetParts.length > 0) {
     const archived = await trx
       .selectFrom('parts')
       .select('name')
@@ -640,12 +643,10 @@ async function checkParts(
       }
     }
   }
-  if (
-    !(await effectsExist(
-      trx,
-      parts.flatMap((part) => part.rules),
-    ))
-  ) {
-    throw new OrderRuleError('unknown_effect', 'A rule names an effect the farm does not have');
-  }
+  const missing = await missingName(
+    trx,
+    parts.flatMap((part) => part.rules),
+    (stored ?? []).flatMap((part) => part.rules),
+  );
+  if (missing !== null) throw new OrderRuleError(missing, MISSING_NAMES[missing]);
 }

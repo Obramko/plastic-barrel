@@ -62,7 +62,7 @@ export function useRefusalText(): (
     if (code === 'nothing_to_save') return t`Nothing to save: the Z offset is unchanged`;
     if (code === 'no_print') return t`Only during a print`;
     if (code === 'printing') {
-      if (action === 'move' || action === 'force_move') return t`Printing: moves are not available`;
+      if (action === 'move') return t`Printing: moves are not available`;
       if (action === 'cool_down') {
         return t`Printing: the heaters stay on until the print ends; set a target for one instead`;
       }

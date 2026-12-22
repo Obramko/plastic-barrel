@@ -393,8 +393,8 @@ export interface PrinterAdapter {
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
   /**
-   * Homes every axis unless the printer reports them all homed, or always with `always`, through
-   * the write guard; resolves once it is homed. Rejects with the printer's message when the homing fails. Optional, like
+   * Homes every axis unless the printer reports them all homed and no forced move went since, or
+   * always with `always`, through the write guard; resolves once it is homed. Rejects with the printer's message when the homing fails. Optional, like
    * `gcodeDirectory`.
    */
   home?(options?: { always?: boolean }): Promise<void>;
@@ -413,13 +413,13 @@ export interface PrinterAdapter {
   /** Moves the toolhead by a step of `MOVE_STEPS_MM`, relative to where it is. */
   move?(axis: MoveAxis, distanceMm: number): Promise<void>;
   /**
-   * Which axes the printer moves while they are not homed, as Klipper's config said when it was last
-   * ready; null before that.
+   * Whether the printer has forced moves, as Klipper's config said when it was last ready; null before
+   * that and on a printer whose motors are no axes, such as a delta.
    */
   forceMoveOffer?(): ForceMoveOffer | null;
   /**
-   * Moves an axis that is not homed by a distance of `FORCE_MOVE_STEPS_MM`. Klipper checks no limit
-   * and the axis is still not homed afterwards; whether it is homed now is the caller's to check.
+   * Moves an axis by a step of `MOVE_STEPS_MM` with Klipper's `FORCE_MOVE`, homed or not. Klipper
+   * checks no limit, and neither the homed axes nor the position it holds change.
    */
   forceMove?(axis: MoveAxis, distanceMm: number): Promise<void>;
   /**
@@ -430,10 +430,11 @@ export interface PrinterAdapter {
   /** The commands the printer has a description of, macros included, by name. */
   consoleCommands?(): Promise<ConsoleCommandHelp[]>;
   /**
-   * Sends one line of G-code a person typed, through the write guard's check of the console (ADR
-   * 0024). Resolves once Klipper ran it. Klipper reports an unknown command on its console alone.
+   * Sends what a person typed at the console as one script, as it is: the one G-code that does not
+   * go through the write guard (ADR 0025). Resolves once Klipper ran it, however long that takes.
+   * Klipper reports an unknown command on its console alone.
    */
-  sendConsole?(line: string): Promise<void>;
+  sendConsole?(script: string): Promise<void>;
   /** The target of every heater, asked of the printer now, by heater id. */
   heaterTargets?(): Promise<Record<string, number>>;
   /** Shifts the Z offset of the G-code by one babystep and moves the nozzle with it. */
