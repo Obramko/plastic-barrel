@@ -128,11 +128,13 @@ function control(screwsTilt: Screws | null, changes: Partial<ControlView> = {}):
     autoFans: [],
     position: null,
     homedAxes: '',
+    forceMove: null,
     saveSections: [],
     coldPull: { hotC: 250, coldC: 90 },
     screwsTilt,
     steps: {
       moveMm: { X: [0.1, 1, 10, 50], Y: [0.1, 1, 10, 50], Z: [0.1, 1, 10] },
+      forceMoveMm: { X: [1], Y: [1], Z: [1] },
       babystepMm: [0.01, 0.025, 0.05],
     },
     ...changes,

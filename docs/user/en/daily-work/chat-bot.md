@@ -7,7 +7,8 @@ description: The commands of the Telegram and Google Chat bots for the people at
 
 If the farm runs a bot in Telegram or in Google Chat, you can do much of the daily work without opening the
 app: say when you are at the farm, answer "I'm going" and clear plates. Both bots send the
-same messages with the same buttons and read the same commands. At the end of this page you know every
+same messages with the same buttons and read the same commands, except that only the Telegram bot answers
+[questions in plain words](#ask-the-farm). At the end of this page you know every
 command and button the bot has for you, and where Google Chat differs.
 
 The owner sets the bot up, and you link your own chat once; both are in
@@ -22,8 +23,8 @@ The bot speaks the language of your link. A group chat gets the farm's language.
 
 Type `/` in the chat to see the list. In Google Chat the list holds the commands the owner entered in the
 Chat app's configuration; the bot also reads any command below typed as text. In a Telegram group chat
-or a Google Chat space only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work; the rest are
-about one person and work in your private chat. In a space or a Telegram group, the presence buttons of
+or a Google Chat space only `/status`, `/confirm`, `/link`, `/unlink` and `/help` work, and in Telegram
+`/ask` too; the rest are about one person and work in your private chat. In a space or a Telegram group, the presence buttons of
 the day thread do the same as those commands.
 
 | Command | What it does |
@@ -37,6 +38,7 @@ the day thread do the same as those commands.
 | `/skip tomorrow morning` | you are away for that part of a day |
 | `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
+| `/ask what is Luna printing?` | ask in plain words; in Telegram, when the farm has an AI for it (see [Ask the farm](#ask-the-farm)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
 | `/help` | what the bot does and how to link a chat; in a linked Telegram chat, the commands that work there; in a linked Google Chat, that typing `/` lists them |
@@ -72,6 +74,43 @@ tomorrow 09:00: Oscar
 
 With none planned the last line reads "Next visits: none today or tomorrow", and during a clearing hold
 "Next visits: none while clearing is on hold".
+
+## Ask the farm
+
+When the owner has [connected an AI](../getting-started/ai-connections.md) for questions, you can write to
+the Telegram bot in plain words. In your private chat, just write the question:
+
+```text
+what is free for PETG next?
+how much black PETG is left?
+who cleared Tiger yesterday?
+how do I connect Spoolman?
+```
+
+The bot answers from what the manager knows at that moment: printers, visits, who is at the farm, queues,
+orders, spools, the catalog and the prints of the last 7 days. It tells you only what you may see in the app.
+A question about how to do something gets an answer from this documentation, with a link to the page.
+
+- **It only answers.** Asked to stop a printer or change an order, it says how you can do that yourself.
+- **It refuses other subjects.** It talks about the farm, 3D printing and the manager.
+- **It may not know.** When the farm's data does not hold the answer, it says "I don't know that". It
+  says so too when the model names a time or a larger number that the farm's data does not hold.
+- **General advice stands apart.** For a question such as "why does PETG string?" the bot may add what the
+  model knows about 3D printing, under **General advice from the AI, not from your farm's data**. Treat it as
+  advice from a stranger: the farm did not check it.
+- **It remembers for ten minutes.** After "what is Luna printing?" you can ask "and Tiger?".
+
+In a group, write `/ask` and the question. A message that mentions the bot works too if the bot is an admin
+of the group. Everyone in the group reads the answer, so it holds only what both you and the person who
+linked the group may see. In a group that follows one location, printers, people, queues and prints are
+that location's; orders and stock are the whole farm's. You need a linked private chat of your own.
+
+The owner limits how many questions a person and the farm may ask; at the limit the bot says when to ask
+again. If your account may not ask, the bot says so: the `questions.ask` permission allows it.
+
+In the app the same questions go into **Help**, at the bottom of the menu, or under **More** on a phone.
+
+![Help: a question about a print and one about Spoolman, with their answers and a link to the page](../../screenshots/en/help-dialog.png)
 
 ## Who gets which message, and when
 
@@ -352,8 +391,11 @@ It goes at once to the group chats and to everyone who may switch it, apart from
 It has no buttons; switching happens in the app.
 
 **Needs a check**, with the reason, such as "after a failed print", or Klipper's own words when it
-stopped: this one has no button. Check the printer in the app or on the kiosk; see
-[Check a printer](checks.md).
+stopped. Check the printer in the app or on the kiosk; see [Check a printer](checks.md).
+
+**Explain** stands under a message about a stop the farm knows, in Telegram. Press it, and the bot replies
+with what happened and what to check, in order. The button stays for the next person and goes once
+nothing in the message is left to do. It needs `printers.view`; see [Ask why a printer stopped](checks.md#ask-why-a-printer-stopped).
 
 **Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know
 yet** and **Don't ask today**. **Are you at the farm? Until when?**, after you cleared a plate while the

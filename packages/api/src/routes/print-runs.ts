@@ -5,6 +5,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   nextChangeSlot,
+  type StopCause,
 } from '@plastic-barrel/core';
 import type { LabelledRun, PrintRunRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
@@ -14,6 +15,8 @@ import { ErrorBody, fail } from '../errors.ts';
 import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { type PauseChangeDeps, pauseChangeDetails } from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
+import { StopCauseSchema } from '../schemas.ts';
+import type { StopExplanations } from '../stop-explanations.ts';
 import { SpoolId, SpoolRefused, sendSpoolPut } from './spools.ts';
 
 export interface PrintRunDeps extends PauseChangeDeps {
@@ -23,6 +26,7 @@ export interface PrintRunDeps extends PauseChangeDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
   clock: Clock;
+  stopExplanations: Pick<StopExplanations, 'causesOf'>;
   onHookError: (error: unknown, tap: string) => void;
 }
 
@@ -32,7 +36,8 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const DateTime = Type.String({ format: 'date-time' });
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 
-const Manual = Nullable(
+/** A filament a person entered by hand; null for a spool of Spoolman. */
+export const Manual = Nullable(
   Type.Object({
     material: Type.String(),
     colour: Type.String(),
@@ -75,6 +80,10 @@ export const RunSchema = Type.Object({
   }),
   outcome: Nullable(Type.String({ description: '`complete`, `cancelled` or `error`.' })),
   reason: Nullable(Type.String()),
+  stopCause: Type.Union([StopCauseSchema, Type.Null()], {
+    description:
+      'Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run.',
+  }),
   yields: Type.Record(Type.String(), Type.Integer()),
   allocation: Type.Array(
     Type.Object({
@@ -166,9 +175,15 @@ export const RunSchema = Type.Object({
   ),
 });
 
-export async function runOut(deps: PrintRunDeps, run: LabelledRun) {
+export async function runOut(
+  deps: PrintRunDeps,
+  run: LabelledRun,
+  causes?: ReadonlyMap<string, StopCause>,
+) {
+  const stops = causes ?? (await deps.stopExplanations.causesOf([run]));
   return {
     ...run,
+    stopCause: stops.get(run.id) ?? null,
     uploadId: run.uploadId ?? null,
     rejectReasonId: run.rejectReasonId ?? null,
     pauseChange: await pauseChangeDetails(deps, run),
@@ -238,7 +253,8 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
               return view !== null && showsPrinter(shows, view);
             });
       const labelled = await deps.runs.labelled(seen);
-      return Promise.all(labelled.map((run) => runOut(deps, run)));
+      const causes = await deps.stopExplanations.causesOf(labelled);
+      return Promise.all(labelled.map((run) => runOut(deps, run, causes)));
     },
   );
 

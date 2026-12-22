@@ -5,23 +5,71 @@ description: How to give the farm a model at an AI provider, what it sends there
 
 # Connect an AI
 
-The manager can ask a language model at an AI provider for help. For now it asks in one place: colour
-suggestions on the **Filaments** page, where the model reads filament names such as "Feather Olive" or
-the same name in another language, which a colour word or a hex value cannot. At the end of this page
-the farm has a connection to a model, and colour suggestions use it.
+The manager can ask a language model at an AI provider for help. It asks in four places:
 
-A farm can skip this page. Without an AI the manager suggests colours from the colour words in a
-filament's name and from its hex value, and nothing leaves the farm.
+- **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
+  Olive" or the same name in another language, which a colour word or a hex value cannot, and names
+  effects such as matte.
+- **Part suggestions** in **Link the file**: the model guesses which part an object is when the farm
+  has not seen its name before.
+- **Farm questions**: people ask the Telegram bot or **Help** in plain words, such as "what is free for
+  PETG next?", and get a short answer from what the manager knows right now.
+- **Documentation questions**: the same people ask how to do something and get an answer from these pages,
+  with a link to the page.
+
+At the end of this page the farm has a connection to a model, and the uses you picked it for ask it.
+
+A farm can skip this page. Without an AI the manager suggests colours and effects from the words in a
+filament's name, and colours also from its hex value. It proposes the parts people linked before, **Help**
+opens these pages, and nothing is sent to an AI provider.
 
 ## What is sent, and when
 
-Nothing is sent until you pick a connection for a use. For colour suggestions, the farm sends the model
-the following each time someone presses **Suggest colours**:
+Nothing is sent until you pick a connection for a use. Each use has its own connection, so questions about
+the farm can go to a model in your own network while the rest goes to a provider.
+
+For **colour suggestions**, the farm sends the model the following each time someone presses **Suggest
+colours and effects**:
 
 - the farm's colour names, their other names and hex values;
-- the maker, name, material and colours of each filament without a colour name.
+- the farm's effects and their other names;
+- the maker, name, material and colours of each filament without a colour name or an effect mark.
 
-Filament comments, spools, orders and people are not sent. The free models of some providers (Kilo,
+Filament comments, spools, orders and people are not sent.
+
+For **part suggestions**, it sends the following each time someone presses **Ask AI** while linking a file:
+
+- the names of the file's objects the farm does not know, and how many there are of each;
+- the names of the farm's parts.
+
+You decide about three more things, each with its own tick box:
+
+- **The name of the file**. It helps when the exporter called every object `Model`.
+- **The products each part belongs to**. They tell one "Body" from another.
+- **Object names already linked to parts or marked as not a part**. They show the model how your farm
+  names its parts.
+
+The file itself, its picture, orders, printers and people are not sent. Names go as they are, so a file
+named after a customer carries that name; untick **The name of the file** if yours do.
+
+For **farm questions**, each time someone asks the bot or Help a question:
+
+- the question and up to three earlier ones with their answers;
+- what the question needs of: printers and what they print, queues, orders, spools, the catalog and the
+  prints of the last 7 days, with their names and file names;
+- logins of the people in it, such as who started a print or set a clearing hold; for questions about
+  people also when they are at the farm;
+- notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.
+
+The farm picks only the parts a question is about, and only what the person who asks may see in the app.
+Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names
+of orders are sent as you wrote them.
+
+For **documentation questions**, each time someone asks how to use the manager: the question and pages of
+the documentation. While farm questions are off, up to three earlier questions with their answers go too.
+Nothing else about the farm is sent.
+
+The free models of some providers (Kilo,
 OpenRouter, Google Gemini) may use requests for training; the manager says so before you turn one on.
 
 ## 1. Add a connection
@@ -55,16 +103,38 @@ You need the `settings.manage` permission; admins have it.
 - **an answer the farm cannot read**: the model answered something other than what was asked; try
   another model.
 
-## 2. Pick it for colour suggestions
+## 2. Pick what it is used for
 
-Under **What they are used for**, choose the connection in **Colour suggestions**. The farm shows what it
-will send and to whom, with the training warning when it applies. Press **Turn on**.
+Under **What they are used for**, choose the connection for each use you want: **Colour suggestions**,
+**Part suggestions**, **Farm questions** or **Documentation questions**. The farm shows what it will send
+and to whom, with the training warning when it applies. For part suggestions, untick what you do not want to
+send. Press **Turn on**.
 
-![The AI section: a connection that works and is used for colour suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
+![The AI section: a connection that works and is used for colour and part suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
 
 ![What the farm asks before it uses a connection for colour suggestions](../../screenshots/en/ai-turn-on.png)
 
-To stop, choose **Not used**: colour suggestions go back to the built-in matcher.
+![What the farm asks before it uses a connection for part suggestions, with a tick box for each thing you may leave out](../../screenshots/en/ai-turn-on-parts.png)
+
+**What is sent** under **Part suggestions** opens the same tick boxes later. To stop, choose **Not used**:
+colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**. With
+farm questions off, a question about the farm is told so. With documentation questions off, a question about
+how to do something gets a link to these pages. With both off, **Help** opens the documentation and the bot
+answers free text with its list of commands.
+
+## 3. Set the question limits
+
+A question costs up to two requests to the model, and most providers charge for them. **Question limits**,
+under the uses, keeps that in check:
+
+- **Questions a person may ask in an hour**: 20 at first, in the bot and in Help together;
+- **Questions the whole farm may ask in 24 hours**: 200 at first.
+
+Change them and press **Save the limits**. At a limit people read when they can ask again. A question the
+model refused as off topic counts too. The counts start over when the server restarts.
+
+The `questions.ask` permission says who may ask. The built-in roles have it, apart from the kiosk's; to take
+it from a role, open **Access**. How to ask is in [Ask the farm](../daily-work/chat-bot.md#ask-the-farm).
 
 ## When a key expires
 
@@ -78,8 +148,8 @@ provider when a key ends, so it goes by the date in **Key valid until**.
   as **Check**. When the provider rejects the key, the card says **Key does not work since Mar 14** in
   red, and a notification comes, whether or not a date was entered. A provider that is down or busy
   does not count: that usually passes by the next day.
-- Colour suggestions tell the farm the same. A key rejected while someone asks for them is reported
-  at once, and an answer shows that the key works.
+- Colour and part suggestions tell the farm the same. A key rejected while someone asks for them is
+  reported at once, and an answer shows that the key works.
 
 The notifications go only to the people with `settings.manage`, in the app; chats never get them. They
 name the connection and the uses that depend on it, and lead to the **AI** section.
@@ -103,5 +173,6 @@ using AI.
 
 ## Next
 
-[Give filaments colour names](spoolman.md#3-give-filaments-colour-names) with the AI's help, or
+[Give filaments colour names](spoolman.md#3-give-filaments-colour-names) or
+[link a file to its parts](first-print.md#ask-an-ai-which-part-it-is) with the AI's help, or
 [set up the Telegram bot](telegram-bot.md).

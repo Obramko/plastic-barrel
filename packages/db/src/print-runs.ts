@@ -90,6 +90,36 @@ function isOpenRunClash(error: unknown): boolean {
   );
 }
 
+/** What a slot held: a spool of the printer's Spoolman or a filament entered by hand. */
+export type PastSpool = Pick<RunSlot, 'spoolId' | 'filamentId' | 'manual'>;
+
+/** An ended run as the time bars show it in the past (print history spec). */
+export interface PastRun {
+  id: string;
+  printerId: string;
+  rowId: string | null;
+  path: string | null;
+  /** The name its plate has now; null for a print from a file of no plate. */
+  plateName: string | null;
+  /** How long its plate version was sliced for, in seconds, when known. */
+  slicedS: number | null;
+  /** When it first printed; for a run that never printed, when it was created. */
+  startedAt: Date;
+  printed: boolean;
+  endedAt: Date;
+  outcome: RunOutcome;
+  reason: string | null;
+  /** How many parts it was to give and how many of them failed. */
+  yielded: number;
+  rejected: number;
+  /** Whether a person cleared the plate and its rejects need no more numbers. */
+  counted: boolean;
+  settledAt: Date | null;
+  /** Its plate still waits on the printer to be cleared. */
+  waiting: boolean;
+  spoolChanges: Array<{ slot: number; at: Date; from: PastSpool | null; to: PastSpool }>;
+}
+
 /** Print runs with their allocations and filaments (M2b spec 4). */
 export class PrintRunRepository {
   readonly #db: Kysely<Database>;
@@ -434,6 +464,130 @@ export class PrintRunRepository {
       .orderBy('created_at')
       .execute();
     return this.#withLines(rows);
+  }
+
+  /**
+   * The ended runs of these printers whose print or whose wait to be cleared reaches into the time
+   * from `from` to `to`, oldest first, with what the time bars draw of them (print history spec).
+   */
+  async past(printerIds: readonly string[], from: Date, to: Date): Promise<PastRun[]> {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('print_runs as run')
+      .leftJoin('plate_versions as version', 'version.id', 'run.version_id')
+      .leftJoin('plates as plate', 'plate.id', 'version.plate_id')
+      .select([
+        'run.id',
+        'run.printer_id',
+        'run.row_id',
+        'run.path',
+        'run.outcome',
+        'run.reason',
+        'run.yields',
+        'run.rejects',
+        'run.details',
+        'run.reached_at',
+        'run.settled_at',
+        'run.created_at',
+        'plate.name as plate_name',
+        'version.duration_s',
+        sql<boolean>`run.settled_at is null and not exists (
+          select 1 from print_runs later
+          where later.printer_id = run.printer_id and later.state = 'ended'
+            and later.created_at > run.created_at)`.as('waiting'),
+      ])
+      .where('run.printer_id', 'in', [...printerIds])
+      .where('run.state', '=', 'ended')
+      .where('run.created_at', '<', to)
+      .where((eb) =>
+        eb.or([
+          eb(sql<Date>`(run.reached_at->>'ended')::timestamptz`, '>=', from),
+          eb('run.settled_at', '>=', from),
+          eb('run.settled_at', 'is', null),
+        ]),
+      )
+      .orderBy('run.created_at')
+      .execute();
+    const runs = rows.flatMap((row) => {
+      const reached = row.reached_at as Partial<Record<RunState, string>>;
+      if (row.printer_id === null || reached.ended === undefined) return [];
+      const endedAt = new Date(reached.ended);
+      if (endedAt < from && row.settled_at === null && !row.waiting) return [];
+      return [{ row, printerId: row.printer_id, endedAt, printingAt: reached.printing ?? null }];
+    });
+    if (runs.length === 0) return [];
+    const changes = await this.#db
+      .selectFrom('print_run_spool_changes')
+      .selectAll()
+      .where(
+        'run_id',
+        'in',
+        runs.map(({ row }) => row.id),
+      )
+      .orderBy('position')
+      .execute();
+    const changed = [...new Set(changes.map((change) => change.run_id))];
+    const slots =
+      changed.length === 0
+        ? []
+        : await this.#db
+            .selectFrom('print_run_slots')
+            .selectAll()
+            .where('run_id', 'in', changed)
+            .execute();
+    const changesOf = Map.groupBy(changes, (change) => change.run_id);
+    const slotsOf = Map.groupBy(slots, (slot) => slot.run_id);
+    const spool = (one: {
+      spool_id: string | null;
+      filament_id: string | null;
+      manual: unknown;
+    }): PastSpool => ({
+      spoolId: one.spool_id,
+      filamentId: one.filament_id,
+      manual: one.manual as ManualFilament | null,
+    });
+    const sum = (counts: unknown) =>
+      Object.values(counts as Record<string, number>).reduce((total, count) => total + count, 0);
+    return runs.map(({ row, printerId, endedAt, printingAt }): PastRun => {
+      const on = new Map(
+        (slotsOf.get(row.id) ?? []).map((slot) => [slot.slot, spool(slot)] as const),
+      );
+      return {
+        id: row.id,
+        printerId,
+        rowId: row.row_id,
+        path: row.path,
+        plateName: row.plate_name,
+        slicedS: row.duration_s,
+        startedAt: printingAt === null ? row.created_at : new Date(printingAt),
+        printed: printingAt !== null,
+        endedAt,
+        outcome: row.outcome as RunOutcome,
+        reason: row.reason,
+        yielded: sum(row.yields),
+        rejected: sum(row.rejects),
+        counted: row.settled_at !== null && row.details === null,
+        settledAt: row.settled_at,
+        waiting: row.waiting,
+        spoolChanges: (changesOf.get(row.id) ?? []).map((change) => {
+          const before = on.get(change.slot) ?? null;
+          const after = spool(change);
+          on.set(change.slot, after);
+          return { slot: change.slot, at: change.at, from: before, to: after };
+        }),
+      };
+    });
+  }
+
+  /** When the first run of these printers was created; null when none printed. */
+  async oldestAt(printerIds: readonly string[]): Promise<Date | null> {
+    if (printerIds.length === 0) return null;
+    const row = await this.#db
+      .selectFrom('print_runs')
+      .select((eb) => eb.fn.min('created_at').as('at'))
+      .where('printer_id', 'in', [...printerIds])
+      .executeTakeFirst();
+    return row?.at ?? null;
   }
 
   /**

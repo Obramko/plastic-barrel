@@ -213,6 +213,28 @@ describe('finishing sign-in with Google', () => {
     expect(cookieOf(response, 'pb_google')?.value).toBe('');
   });
 
+  it('sends a blocked person back to the sign-in page, which says so', async () => {
+    const shadow = await t.createUser('shadow', 'roar-roar', ['operator']);
+    await t.identities.link({
+      provider: 'google',
+      subject: '1002',
+      email: 'shadow@catfarm.example',
+      domain: 'catfarm.example',
+      userId: shadow.id,
+      now: t.clock.now(),
+    });
+    const tiger = (await t.accounts.findUserByUsername('tiger'))?.id as string;
+    await t.accounts.blockUser(shadow.id, tiger, t.clock.now());
+    const { response } = await signInWith({
+      sub: '1002',
+      email: 'shadow@catfarm.example',
+      email_verified: true,
+      hd: 'catfarm.example',
+    });
+    expect(response.headers.location).toBe(`${FARM}/?signIn=blocked`);
+    expect(cookieOf(response, 'pb_session')).toBeUndefined();
+  });
+
   it('sends an account linked to nobody back with its address while new users are off', async () => {
     const before = await t.accounts.countUsers();
     const { response } = await signInWith({

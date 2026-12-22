@@ -68,6 +68,8 @@ For the people who work with the printers.
 15. [Choose what reaches your chats](en/daily-work/notification-settings.md): the shelf table, single
    kinds, group chats and the farm's defaults.
 16. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+17. [Use the printer's console](en/daily-work/printer-console.md): read what the printer says and send it
+   G-code.
 
 ## Running the server
 

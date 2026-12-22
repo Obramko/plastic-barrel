@@ -4,7 +4,11 @@
  */
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import type { Page } from 'playwright-core';
 import {
   type Account,
@@ -159,6 +163,154 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
+async function earlierProfile(farm: DocsFarm): Promise<void> {
+  const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+    name: string;
+    printerProfileId: string;
+    material: string;
+  }>;
+  const black = profiles.find((profile) => profile.name === 'Cat PLA Basic');
+  if (black === undefined) throw new Error('The docs farm has no profile Cat PLA Basic');
+  const { id } = (await farm.send('admin', 'POST', '/api/filament-profiles', {
+    name: 'Cat PLA Basic 18 September',
+    printerProfileId: black.printerProfileId,
+    material: black.material,
+  })) as { id: string };
+  await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
+    filamentIds: ['1', '2'],
+  });
+}
+
+/**
+ * A week behind the queues of `catQueues`, for the time bars: every printer printed each day, a
+ * print of Tom failed and waited the morning for a check, one of Luna was cancelled, one of Ginger
+ * paused for a new spool, and Smudge was off the network for a day and a half.
+ */
+async function catWeek(farm: DocsFarm): Promise<void> {
+  await catQueues(farm, { player: true });
+  const { t, catalog, printerIds } = farm;
+  const midnight = new Date(farm.now());
+  midnight.setUTCHours(0, 0, 0, 0);
+  /** A moment `daysAgo` days before today, at an hour of that day. */
+  const at = (daysAgo: number, hour: number) =>
+    new Date(midnight.getTime() + (hour - daysAgo * 24) * 3600_000);
+  const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{ id: string }>;
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ rows: Array<{ id: string; plateIds: string[] }> }>;
+  const rows = queues.flatMap((queue) => queue.rows);
+  type Name = keyof typeof printerIds;
+  const print = async (
+    printer: Name,
+    plate: 'handles' | 'clips' | 'mice',
+    [from, to, cleared]: [Date, Date, Date],
+    how: { outcome?: 'complete' | 'cancelled' | 'error'; reason?: string; rejected?: number } = {},
+  ) => {
+    const plateId = catalog.plates[plate];
+    const version = (await t.plates.get(plateId))?.versions.at(-1);
+    if (version === undefined) throw new Error(`The plate ${plate} has no version`);
+    const outcome = how.outcome ?? 'complete';
+    const part = Object.keys(version.yields)[0] ?? '';
+    const run = await t.runs.create({
+      printerId: printerIds[printer],
+      printerName: printer,
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: `${plate}.gcode`,
+      state: 'printing',
+      yields: version.yields,
+      allocation: [],
+      slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: from,
+      rowId: rows.find((row) => row.plateIds.includes(plateId))?.id ?? null,
+      ended: { outcome, at: to, printedS: (to.getTime() - from.getTime()) / 1000 },
+    });
+    await t.database.db
+      .updateTable('print_runs')
+      .set({
+        settled_at: cleared,
+        reason: how.reason ?? null,
+        rejects: JSON.stringify(how.rejected === undefined ? {} : { [part]: how.rejected }),
+      })
+      .where('id', '=', run.id)
+      .execute();
+    await t.farmActions.record({
+      kind: 'plate_cleared',
+      printerId: printerIds[printer],
+      printerName: printer,
+      locationId: farm.locationId,
+      runId: run.id,
+      userId: users[0]?.id ?? null,
+      via: 'web',
+      at: cleared,
+    });
+    return run.id;
+  };
+  const names = Object.keys(printerIds) as Name[];
+  for (const [index, name] of names.entries()) {
+    for (let day = 7; day >= 1; day--) {
+      const late = index * 0.4;
+      if (name === 'Smudge' && (day === 4 || day === 3)) continue;
+      if (name === 'Tom' && day === 3) {
+        await print(name, 'mice', [at(3, 0), at(3, 3.5), at(3, 11.8)], {
+          outcome: 'error',
+          reason: 'Move out of range: 221.400 118.200 12.400',
+          rejected: 4,
+        });
+        await t.printerLog.setStretch(
+          printerIds.Tom,
+          'needs_check',
+          { subject: 'print_failed' },
+          at(3, 3.5),
+        );
+        await t.printerLog.setStretch(printerIds.Tom, 'needs_check', null, at(3, 11.7));
+        await t.printerLog.addEvent(
+          printerIds.Tom,
+          { condition: 'klipper_restart', subject: 'whiskers' },
+          at(3, 11.5),
+        );
+      } else {
+        await print(name, 'mice', [at(day, late), at(day, 7 + late), at(day, 8.4 + late / 2)]);
+      }
+      if (name === 'Luna' && day === 2) {
+        await print(name, 'clips', [at(2, 12.5), at(2, 14), at(2, 14.4)], {
+          outcome: 'cancelled',
+          reason: 'cancelled',
+        });
+      } else {
+        const clips = await print(
+          name,
+          'clips',
+          [at(day, 12.3 + late), at(day, 16 + late), at(day, 17.5)],
+          name === 'Ginger' && day === 5 ? { rejected: 2 } : {},
+        );
+        if (name === 'Ginger' && day === 2) {
+          await t.printerLog.addEvent(
+            printerIds.Ginger,
+            { condition: 'paused', subject: 'runout' },
+            at(2, 13.2),
+            at(2, 14),
+          );
+          await t.runs.recordSpoolChange(clips, {
+            slot: 0,
+            at: at(2, 13.9),
+            spoolId: '14',
+            filamentId: '1',
+            manual: null,
+          });
+        }
+      }
+    }
+  }
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', { subject: null }, at(4, 2));
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', null, at(3, 14));
+}
+
 /**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
@@ -306,6 +458,18 @@ async function addWhiskerMini(farm: DocsFarm): Promise<string> {
   return id;
 }
 
+/** Opens what the farm asks before it uses "Whisker mini" for a use of the AI section. */
+function turnOn(use: 'colour_suggestions' | 'part_suggestions') {
+  return async (_farm: DocsFarm, page: Page) => {
+    await page
+      .getByRole('button', { name: /Not used|Не використовується/ })
+      .nth(use === 'colour_suggestions' ? 0 : 1)
+      .click();
+    await page.getByRole('option', { name: 'Whisker mini' }).click();
+    await page.getByRole('dialog').waitFor();
+  };
+}
+
 /**
  * Adds the AI connection "Whisker large", a model at OpenRouter with a key valid for 20 more days,
  * so its card says the key expires soon. Nothing asks a provider.
@@ -326,6 +490,80 @@ async function addWhiskerLarge(farm: DocsFarm): Promise<string> {
     .where('id', '=', id)
     .execute();
   return id;
+}
+
+/** What people ask in the shot of Help, and the model's words; the farm adds the time and the page. */
+const HELP_TALK = {
+  en: {
+    farm: 'when does Luna finish?',
+    docs: 'how do I connect Spoolman?',
+    ends: (time: string) => `Luna ends its print today at ${time}.`,
+    steps:
+      'Open Farm settings, then External services, then Spoolman. Fill in the name and the address and press Add Spoolman.',
+  },
+  uk: {
+    farm: 'коли закінчить Luna?',
+    docs: 'як підключити Spoolman?',
+    ends: (time: string) => `Luna закінчить друк сьогодні о ${time}.`,
+    steps:
+      'Відкрийте «Налаштування ферми», «Зовнішні сервіси», «Spoolman». Впишіть назву й адресу та натисніть «Додати Spoolman».',
+  },
+};
+
+/**
+ * A model on this computer that answers the questions of `HELP_TALK` from the facts it gets, and the
+ * connection "Whisker mini" to it, picked for both kinds of questions.
+ */
+async function answeringModel(farm: DocsFarm): Promise<void> {
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const { messages } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+      messages: { content: string }[];
+    };
+    const told = messages.map(({ content }) => content).join('\n');
+    const talk = told.includes(HELP_TALK.uk.farm) || told.includes(HELP_TALK.uk.docs) ? 'uk' : 'en';
+    const words = HELP_TALK[talk];
+    const isHowTo = told.lastIndexOf(words.docs) > told.lastIndexOf(words.farm);
+    const block = /<block id="(\w+)" title="[^"]*Spoolman/.exec(told)?.[1];
+    const ends = /Luna[^\n]*?ends today (\d\d:\d\d)/.exec(told)?.[1] ?? '';
+    const said = !told.includes('<block')
+      ? {
+          kind: isHowTo ? 'how_to' : 'farm',
+          topics: isHowTo ? [] : ['printers'],
+          question: isHowTo ? words.docs : words.farm,
+          search: 'Spoolman',
+        }
+      : isHowTo
+        ? { answer: words.steps, used: [block] }
+        : { answer: words.ends(ends), used: ['F1'] };
+    response.setHeader('content-type', 'application/json');
+    response.end(
+      JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'stop',
+            message: { role: 'assistant', content: JSON.stringify(said) },
+          },
+        ],
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // The run ends with the last shot; the model does not hold it up.
+  server.unref();
+  const { port } = server.address() as AddressInfo;
+  const { id } = (await farm.send('admin', 'POST', '/api/settings/ai-connections', {
+    name: 'Whisker mini',
+    preset: 'ollama',
+    baseUrl: `http://127.0.0.1:${port}/v1`,
+    model: 'whisker-mini',
+    acceptsImages: false,
+  })) as { id: string };
+  for (const use of ['farm_questions', 'docs_questions']) {
+    await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: id });
+  }
 }
 
 /** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
@@ -374,6 +612,35 @@ async function catPlaColours(
   await farm.t.colours.linkFilament('1', colour('black'), filaments);
   await farm.t.colours.linkFilament('2', colour('pink'), filaments);
   return { pla, petg: of('Cat PETG'), black: colour('black'), pink: colour('pink') };
+}
+
+/**
+ * Three more filaments in Spoolman whose names say an effect: a matte black without a colour name, a
+ * silk pink linked to pink, and a white marked as glow.
+ */
+async function filamentsWithEffects(farm: DocsFarm): Promise<void> {
+  for (const [id, name, colourHex] of [
+    [3, 'Cat PLA Matte Black', '1a1a1a'],
+    [4, 'Cat PLA Silk Pink', 'f0a0bc'],
+    [5, 'Cat PLA Glow White', 'f4f8e8'],
+  ] as const) {
+    farm.spoolman.filaments.set(id, {
+      id,
+      name,
+      vendor: 'Whisker Works',
+      material: 'PLA',
+      colourHex,
+    });
+  }
+  const pink = (await farm.t.colours.listNamed()).find((colour) => colour.name === 'pink');
+  const glow = (await farm.t.effects.list()).find((effect) => effect.builtin === 'glow');
+  await farm.send('admin', 'POST', '/api/filaments/colour-links', {
+    newColours: [],
+    links: [
+      { filamentId: '4', colourId: pink?.id },
+      { filamentId: '5', effectId: glow?.id },
+    ],
+  });
 }
 
 /** Luna with spool 11 of Cat PLA Black active. */
@@ -488,6 +755,41 @@ async function threeHandleVersions(farm: DocsFarm): Promise<void> {
   }
 }
 
+/** Six versions of "Wand handles x4" made 200 days ago, each with moves of its own, for Old versions. */
+async function sixOldVersions(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const plate = await t.plates.get(catalog.plates.handles);
+  const first = plate?.versions[0];
+  if (first === undefined) throw new Error('The wand handles have no version');
+  let seed = 1;
+  const number = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647) * 220;
+  };
+  for (let made = 2; made <= 6; made += 1) {
+    const version = await t.plates.addVersion(catalog.plates.handles, {
+      yields: first.yields,
+      slots: first.slots,
+      durationS: 7200,
+      bedTempC: first.bedTempC,
+    });
+    const moves = Array.from(
+      { length: 200_000 },
+      () => `G1 X${number().toFixed(3)} Y${number().toFixed(3)} E0.04\n`,
+    );
+    const file = await t.files.put(Readable.from([Buffer.from(moves.join(''))]), GCODE_KIND);
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.attach(trx, version.id, 'original', file.sha256);
+      await t.plateFiles.attach(trx, version.id, 'marked', file.sha256);
+    });
+  }
+  await t.database.db
+    .updateTable('plate_versions')
+    .set({ created_at: new Date(farm.now().getTime() - 200 * 24 * 3600_000) })
+    .where('plate_id', '=', catalog.plates.handles)
+    .execute();
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -576,6 +878,28 @@ async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
     },
   );
 }
+
+/** The wand handles' gcode with other objects on its bed, as `EXCLUDE_OBJECT_DEFINE` lines. */
+function withObjects(defines: readonly string[], note: string): Uint8Array {
+  const text = Buffer.from(fixtureGcode('orca-wand-handles-one-slot.gcode', note))
+    .toString('latin1')
+    .split('\n')
+    .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
+    .flatMap((line, index, lines) =>
+      index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
+        ? [...defines, line]
+        : [line],
+    )
+    .join('\n');
+  return new TextEncoder().encode(text);
+}
+
+/** Objects no plate of the docs farm holds, as an exporter names them. */
+const UNKNOWN_OBJECTS = [
+  'WAND_GRIP_V3.stl_id_0_copy_0',
+  'MOUSE_LID_FINAL.stl_id_1_copy_0',
+  'temp_tower.stl_id_2_copy_0',
+] as const;
 
 /** Uploads a gcode as the browser does, as the admin, and answers the waiting upload. */
 async function uploadFromBrowser(farm: DocsFarm, name: string, gcode: Uint8Array): Promise<string> {
@@ -863,6 +1187,12 @@ function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   };
 }
 
+/** Opens Old versions in the file settings and waits until the files are counted. */
+const openOldVersions: NonNullable<Shot['prepare']> = async (_farm, page) => {
+  await page.getByRole('button', { name: /^(Old versions|Старі версії)$/ }).click();
+  await page.getByText(/^\d.*(files of|файли) \d/).waitFor();
+};
+
 /** Presses the button whose name matches, in either language, and waits for its dialog. */
 function press(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -1060,6 +1390,25 @@ async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
 }
 
+/** Tom's Klipper loses its board, and Smudge's does a second later, as when a power strip goes off. */
+async function klipperStopsOnTom(farm: DocsFarm): Promise<void> {
+  for (const name of ['Tom', 'Smudge'] as const) {
+    farm.sims[name].setKlippy('shutdown', "Lost communication with MCU 'mcu'");
+    await until(`${name}'s Klipper to stop`, () => {
+      return farm.t.farm.view(farm.printerIds[name])?.state === 'error';
+    });
+  }
+}
+
+/** Presses "Explain" on Tom's page. */
+async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /^(Explain why|Пояснити, чому)/ })
+    .first()
+    .click();
+  await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -1090,12 +1439,23 @@ export const shots: readonly Shot[] = [
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
+    name: 'filaments-effects',
+    route: '/filaments?section=effects',
+    viewport: 'desktop',
+    setUp: filamentsWithEffects,
+  },
+  {
     name: 'colour-suggestions',
     route: '/filaments',
     viewport: 'desktop',
     crop: '[role="dialog"]',
+    setUp: filamentsWithEffects,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Suggest colours|Запропонувати кольори)$/ }).click();
+      await page
+        .getByRole('button', {
+          name: /^(Suggest colours and effects|Запропонувати кольори й ефекти)$/,
+        })
+        .click();
       await page.getByRole('dialog').getByRole('checkbox').first().waitFor();
     },
   },
@@ -1103,11 +1463,16 @@ export const shots: readonly Shot[] = [
     name: 'ai-connections',
     route: '/settings?tab=external-services&section=ai',
     viewport: 'desktop',
+    height: 1500,
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
         connectionId: whisker,
+      });
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: whisker,
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
       });
     },
     prepare: async (_farm, page) => {
@@ -1135,10 +1500,38 @@ export const shots: readonly Shot[] = [
     setUp: async (farm) => {
       await addWhiskerMini(farm);
     },
+    prepare: turnOn('colour_suggestions'),
+  },
+  {
+    name: 'ai-turn-on-parts',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    height: 1100,
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await addWhiskerMini(farm);
+    },
+    prepare: turnOn('part_suggestions'),
+  },
+  {
+    name: 'help-dialog',
+    route: '/more',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: answeringModel,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /Not used|Не використовується/ }).click();
-      await page.getByRole('option', { name: 'Whisker mini' }).click();
-      await page.getByRole('dialog').waitFor();
+      const uk = (await page.evaluate('document.documentElement.lang')) === 'uk';
+      const talk = HELP_TALK[uk ? 'uk' : 'en'];
+      await page.getByRole('button', { name: /^(Help|Довідка)$/ }).click();
+      for (const [asked, question] of [talk.farm, talk.docs].entries()) {
+        await page.getByRole('dialog').getByRole('textbox').fill(question);
+        await page.keyboard.press('Enter');
+        await page
+          .getByRole('log')
+          .getByText(asked === 0 ? /Luna (ends|закінчить) / : /press Add|натисніть «Додати/)
+          .waitFor();
+      }
     },
   },
   {
@@ -1155,6 +1548,38 @@ export const shots: readonly Shot[] = [
     viewport: 'phone',
     prepare: async (_farm, page) => {
       await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+    },
+  },
+  {
+    name: 'force-move-dialog',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    prepare: async (farm, page) => {
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+      await press(/^(Move Z by 10 mm|Зсунути Z на 10 мм)$/)(farm, page);
+    },
+  },
+  {
+    name: 'printer-console',
+    route: '/printers/{Ginger}?tab=console',
+    viewport: 'desktop',
+    height: 960,
+    prepare: async (farm, page) => {
+      const { Ginger } = farm.sims;
+      Ginger?.clearGcodeStore();
+      Ginger?.noteCommand('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60');
+      Ginger?.noteCommand('STATUS');
+      Ginger?.emitConsole('// Klipper state: Ready');
+      Ginger?.noteCommand('G1 X400');
+      Ginger?.emitConsole('!! Must home axis first: 400.000 0.000 0.000 [0.000]');
+      Ginger?.noteCommand('PID_CALIBRATE HEATER=extruder TARGET=220');
+      Ginger?.emitConsole(
+        '// PID parameters: pid_Kp=22.140 pid_Ki=1.143 pid_Kd=107.241\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.',
+      );
+      await page.getByText('pid_Kp').waitFor();
+      await page.getByRole('button', { name: /^STATUS/ }).waitFor();
     },
   },
   {
@@ -1611,6 +2036,16 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Tom's Klipper stopped, and the operator asked why.
+    name: 'explain-stop',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: klipperStopsOnTom,
+    prepare: explainTom,
+  },
+  {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
     name: 'printer-klipper-config',
     route: '/printers/{Tom}',
@@ -1809,6 +2244,22 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // The week before today: a failed, a cancelled and a paused print, a check and a printer offline.
+    name: 'print-schedule-past',
+    route: '/print-schedule',
+    viewport: 'desktop',
+    setUp: catWeek,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="week"])').click();
+      const earlier = page.getByRole('button', { name: /^(Earlier|Раніше)$/ });
+      await earlier.click();
+      // The strip has come to its start: the week before is all there is.
+      await until('the first week to show', () => earlier.isDisabled());
+      await page.getByRole('button', { name: /Move out of range/ }).click();
+      await page.getByRole('dialog').waitFor();
+    },
+  },
+  {
     name: 'print-tab-next',
     route: '/printers/{Ginger}?tab=print',
     viewport: 'phone',
@@ -1834,6 +2285,22 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'desktop',
     setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    // A new filament profile: the dialog proposes the links of the closest earlier one.
+    name: 'confirm-start-links',
+    route: '/',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await earlierProfile(farm);
+      await catQueues(farm, { player: true });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /(the start on|старт на) Ginger$/ }).click();
+      await page.getByRole('dialog').getByRole('radio').first().waitFor({ state: 'attached' });
+    },
   },
   {
     name: 'printer-next-print',
@@ -1897,19 +2364,11 @@ export const shots: readonly Shot[] = [
         const y = 60 + index * 40;
         return `EXCLUDE_OBJECT_DEFINE NAME=object_${index + 4} CENTER=160,${y + 10} POLYGON=[[150,${y}],[170,${y}],[170,${y + 20}],[150,${y + 20}]]`;
       });
-      const text = Buffer.from(
-        fixtureGcode('orca-wand-handles-one-slot.gcode', 'named by numbers for the docs'),
-      )
-        .toString('latin1')
-        .split('\n')
-        .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
-        .flatMap((line, index, lines) =>
-          index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
-            ? [...handles, ...clips, line]
-            : [line],
-        )
-        .join('\n');
-      await uploadFromBrowser(farm, 'Wand and clips.gcode', new TextEncoder().encode(text));
+      await uploadFromBrowser(
+        farm,
+        'Wand and clips.gcode',
+        withObjects([...handles, ...clips], 'named by numbers for the docs'),
+      );
     },
     prepare: async (farm, page) => {
       await press(/^(Link…|Прив’язати…)$/)(farm, page);
@@ -1918,6 +2377,55 @@ export const shots: readonly Shot[] = [
       }
       await page.getByRole('button', { name: /^(Give them a row|Окремим рядком)$/ }).click();
       await page.getByText(/^(Picked on the bed|Вибрано на столі): 4–6$/).waitFor();
+    },
+  },
+
+  {
+    // Three objects the farm does not know, each with a hint; the lid's is taken already. The
+    // answer is made up here, so nothing asks a provider.
+    name: 'link-file-ask-ai',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 2200,
+    crop: '[role="dialog"] section:has(> h3:text-matches("^(Which part is each object|Яка деталь який об’єкт)$"))',
+    setUp: async (farm) => {
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: await addWhiskerMini(farm),
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
+      });
+      const objects = UNKNOWN_OBJECTS.map((name, index) => {
+        const x = 40 + index * 45;
+        return `EXCLUDE_OBJECT_DEFINE NAME=${name} CENTER=${x + 15},110 POLYGON=[[${x},80],[${x + 30},80],[${x + 30},140],[${x},140]]`;
+      });
+      await uploadFromBrowser(farm, 'Wand and mouse.gcode', withObjects(objects, 'names to guess'));
+    },
+    prepare: async (farm, page) => {
+      const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+      const [grip, lid, tower] = UNKNOWN_OBJECTS;
+      const hint = { partId: null, newPartName: null };
+      await page.route('**/part-suggestions', (route) =>
+        route.fulfill({
+          json: {
+            ai: { state: 'answered', connection: 'Whisker mini', reason: null },
+            suggestions: [
+              { ...hint, objects: [grip], kind: 'part', partId: farm.catalog.parts.handle },
+              {
+                ...hint,
+                objects: [lid],
+                kind: 'new_part',
+                newPartName: uk ? 'Кришка мишки' : 'Mouse lid',
+              },
+              { ...hint, objects: [tower], kind: 'not_a_part' },
+            ],
+          },
+        }),
+      );
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)$/ }).click();
+      await page
+        .getByRole('button', { name: /^(Use it for|Взяти для)/ })
+        .nth(1)
+        .click();
     },
   },
 
@@ -2010,6 +2518,13 @@ export const shots: readonly Shot[] = [
         .getByRole('status')
         .waitFor();
     },
+  },
+  {
+    name: 'old-versions',
+    route: '/settings?tab=files',
+    viewport: 'desktop',
+    setUp: sixOldVersions,
+    prepare: openOldVersions,
   },
   {
     name: 'visit-lights-setting',

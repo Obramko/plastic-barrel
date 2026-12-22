@@ -41,6 +41,7 @@ import {
   type HealthLimits,
   type OpenWarning,
   type PrinterLogEvent,
+  type PrinterLogStretch,
   type PrinterWarning,
   WARNING_CONDITIONS,
   type WarningRevision,
@@ -341,6 +342,17 @@ export interface FarmStore {
     raisedAt: Date,
     clearedAt: Date,
   ): Promise<void>;
+  /**
+   * Says what the printer's log holds open for `condition`: opens an entry at `at`, or with null
+   * closes the open one then. An open entry with the same subject stays as it is, so the farm may
+   * say it again after a restart; another subject closes the old entry and opens a new one.
+   */
+  setLogStretch(
+    printerId: string,
+    condition: PrinterLogStretch,
+    open: { subject: string | null } | null,
+    at: Date,
+  ): Promise<void>;
   /** Changes the subject, words or value of a warning that is still open; a closed one is left alone. */
   reviseWarning(id: string, change: WarningRevision): Promise<void>;
   /** Stores a bed measurement and returns its id. */
@@ -553,6 +565,13 @@ interface Entry {
   cameras: Camera[];
   /** The farm's own webcam entries as last read; null until the first read of this connection. */
   farmWebcams: FarmWebcam[] | null;
+  /** When the farm stopped reaching the printer; null while it does. For the printer's log. */
+  offlineSince: Date | null;
+  /**
+   * What the printer's log was last told of its stretches (`setLogStretch`); undefined until it was
+   * told once, so an entry left open before a restart is closed or kept.
+   */
+  logged: { check: NeedsCheckReason | null | undefined; offline: boolean | undefined };
   /** Whether this outage of the printer was reported: on its own or in an outage of its location. */
   offlineNotified: boolean;
   /**
@@ -2770,7 +2789,9 @@ export class FarmRuntime {
     await Promise.all(
       [...this.#entries.values()].map((entry) =>
         this.#enqueue(entry, async () => {
-          if (!entry.retired) await this.#notifyOfflineDue(entry);
+          if (entry.retired) return;
+          await this.#logStretches(entry);
+          await this.#notifyOfflineDue(entry);
         }),
       ),
     );
@@ -3137,6 +3158,8 @@ export class FarmRuntime {
       capabilities: [],
       cameras: [],
       farmWebcams: null,
+      offlineSince: null,
+      logged: { check: undefined, offline: undefined },
       offlineNotified: false,
       offlineNotice: null,
       klipperStop: null,
@@ -3546,6 +3569,19 @@ export class FarmRuntime {
       }
     }
     if (pause.began) await this.#notifyPause(entry);
+    if (
+      lost === null &&
+      next.lastKlippy === 'ready' &&
+      previous.lastKlippy !== null &&
+      previous.lastKlippy !== 'ready'
+    ) {
+      try {
+        const event = { condition: 'klipper_restarted', subject: null } as const;
+        await this.#deps.store.addLogEvent(entry.printer.id, event, now, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    }
     if (previousConnection === 'online' && snapshot.connection === 'unreachable') {
       entry.unreachableSince = this.#deps.clock.now();
     } else if (snapshot.connection === 'online') {
@@ -3988,10 +4024,52 @@ export class FarmRuntime {
 
   async #publish(entry: Entry): Promise<void> {
     this.#trackWaiting(entry);
+    await this.#logStretches(entry);
     await callSafely(this.#deps.hooks.printerUpdated, this.#view(entry), (error, tap) =>
       this.#hookError(error, tap),
     );
     await this.#settlePrinterNotifications(entry.printer.id);
+  }
+
+  /**
+   * Tells the printer's log how long it waits for a check and is off the network (print history
+   * spec, Data and API). A write that failed is tried again at the next change.
+   */
+  async #logStretches(entry: Entry): Promise<void> {
+    if (entry.retired) return;
+    const { logged, snapshot } = entry;
+    const now = this.#deps.clock.now();
+    const write = async (
+      condition: PrinterLogStretch,
+      open: { subject: string | null } | null,
+      at: Date,
+    ): Promise<boolean> => {
+      try {
+        await this.#deps.store.setLogStretch(entry.printer.id, condition, open, at);
+        return true;
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return false;
+      }
+    };
+    const check = entry.runtime.needsCheck?.reason ?? null;
+    if (check !== logged.check) {
+      const written = await write('needs_check', check === null ? null : { subject: check }, now);
+      logged.check = written ? check : undefined;
+    }
+    if (snapshot.connection === 'unreachable') entry.offlineSince ??= now;
+    const since = entry.offlineSince;
+    const lost =
+      since !== null &&
+      now.getTime() - since.getTime() > this.#settings(entry).linkLossIdleS.value * 1000;
+    if (lost && logged.offline !== true) {
+      logged.offline = (await write('offline', { subject: null }, since)) ? true : undefined;
+    }
+    if (snapshot.connection !== 'online') return;
+    entry.offlineSince = null;
+    if (logged.offline !== false) {
+      logged.offline = (await write('offline', null, now)) ? false : undefined;
+    }
   }
 
   /**

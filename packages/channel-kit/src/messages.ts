@@ -157,6 +157,9 @@ const TEXT = {
     spoolReplacedButton: 'Spool replaced',
     switchOffButton: 'Switch off',
     backToAutoButton: 'Back to auto',
+    explainButton: 'Explain',
+    stopGone: 'This stop is no longer in the log.',
+    whatToCheck: 'What to check:',
     switchedOffAnswer: 'Switched off.',
     backToAutoAnswer: 'Back in auto.',
     mayNotDoThat: 'You may not do that.',
@@ -327,6 +330,9 @@ const TEXT = {
     spoolReplacedButton: 'Котушку замінено',
     switchOffButton: 'Вимкнути',
     backToAutoButton: 'Повернути в авто',
+    explainButton: 'Пояснити',
+    stopGone: 'Цієї зупинки вже немає в журналі.',
+    whatToCheck: 'Що перевірити:',
     switchedOffAnswer: 'Вимкнено.',
     backToAutoAnswer: 'Знову в режимі «Авто».',
     mayNotDoThat: 'Вам не можна цього робити.',
@@ -698,6 +704,76 @@ export function shiftEndText(language: Language) {
   return SHIFT_END[language];
 }
 
+/** Why the AI gave no answer, by the API's `reason`. */
+type AiFailure =
+  | 'timeout'
+  | 'rate_limited'
+  | 'key_rejected'
+  | 'refused'
+  | 'unreachable'
+  | 'bad_answer';
+
+/** Questions in plain words (ask-the-farm spec, "When there is no answer"). */
+const QUESTIONS = {
+  en: {
+    howToAsk:
+      'Write a question after the command: /ask what is free now? I answer questions about the farm, 3D printing and how to use the manager.',
+    questionsOff: 'Questions are switched off on this farm.',
+    offTopic: 'I only answer questions about the farm, 3D printing and how to use the manager.',
+    unknown: 'I don’t know that. /status shows the printers.',
+    farmOff: 'Questions about the farm are switched off here. I can say how to use the manager.',
+    docsOff: 'How to do that is in the documentation:',
+    documentation: 'Documentation',
+    limit: (time: string) => `Enough questions for now. Ask again after ${time}.`,
+    failed: (reason: AiFailure) =>
+      `The AI did not answer (${
+        {
+          timeout: 'it took too long',
+          rate_limited: 'too many requests',
+          key_rejected: 'it rejected the farm’s key',
+          refused: 'it refused the request',
+          unreachable: 'it could not be reached',
+          bad_answer: 'it sent something else',
+        }[reason]
+      }). Try again later.`,
+    advice: 'General advice from the AI, not from your farm’s data:',
+    mayNotAsk: 'Your account cannot ask questions.',
+    tooLong: 'That question is too long. Keep it under 1000 characters.',
+    linkToAsk: 'Link your own chat with this bot first, then ask again.',
+  },
+  uk: {
+    howToAsk:
+      'Напишіть запитання після команди: /ask що зараз вільне? Я відповідаю на запитання про ферму, 3D-друк і як користуватися менеджером.',
+    questionsOff: 'Запитання на цій фермі вимкнено.',
+    offTopic: 'Я відповідаю лише на запитання про ферму, 3D-друк і як користуватися менеджером.',
+    unknown: 'Цього я не знаю. /status покаже принтери.',
+    farmOff: 'Запитання про ферму тут вимкнено. Можу підказати, як користуватися менеджером.',
+    docsOff: 'Як це зробити, написано в документації:',
+    documentation: 'Документація',
+    limit: (time: string) => `Поки що досить запитань. Спитайте знову після ${time}.`,
+    failed: (reason: AiFailure) =>
+      `ШІ не відповів (${
+        {
+          timeout: 'думав надто довго',
+          rate_limited: 'забагато запитів',
+          key_rejected: 'не прийняв ключ ферми',
+          refused: 'відхилив запит',
+          unreachable: 'немає зв’язку',
+          bad_answer: 'надіслав щось інше',
+        }[reason]
+      }). Спробуйте пізніше.`,
+    advice: 'Загальна порада від ШІ, не з даних вашої ферми:',
+    mayNotAsk: 'Ваш акаунт не може ставити запитання.',
+    tooLong: 'Запитання задовге. Вкладіться в 1000 символів.',
+    linkToAsk: 'Спершу прив’яжіть до цього бота свій особистий чат, потім спитайте ще раз.',
+  },
+} as const;
+
+/** What a chat reads when someone asks it a question. */
+export function questionText(language: Language) {
+  return QUESTIONS[language];
+}
+
 const APOLOGY: Record<Language, string> = {
   en: 'Sorry, something came up after all. Have a look if you still can.',
   uk: 'Вибачте, ще дещо з’явилося. Гляньте, якщо ще можете.',
@@ -1043,6 +1119,26 @@ const KLIPPER_STOPPED: Record<Language, (words: string) => string> = {
   en: (words) => `Klipper stopped: ${words}`,
   uk: (words) => `Klipper зупинився: ${words}`,
 };
+
+/** A stop explained (`GET …/notifications/{id}/explanation`), as plain text for a chat. */
+export function explanationText(
+  language: Language,
+  explanation: {
+    printerName: string;
+    what: string;
+    together: { sentence: string } | null;
+    checks: readonly string[];
+  },
+): string {
+  const { printerName, what, together, checks } = explanation;
+  return [
+    `${printerName}: ${what}`,
+    ...(together === null ? [] : [together.sentence]),
+    '',
+    text(language).whatToCheck,
+    ...checks.map((check, index) => `${index + 1}. ${check}`),
+  ].join('\n');
+}
 
 /** What a `printer_warning` is about, by its condition (spec 4.13). */
 /** Why a print paused, after the line of `print_paused`. */

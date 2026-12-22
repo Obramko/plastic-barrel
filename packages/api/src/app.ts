@@ -12,6 +12,7 @@ import {
   ConfigBackups,
   callSafely,
   DEFAULT_FARM_CONFIG_SETTINGS,
+  type DocSection,
   effectiveSettings,
   FarmConfigSync,
   type FarmHooks,
@@ -42,6 +43,7 @@ import {
   type ConfigBackupRepository,
   type CustomerRepository,
   type DistributionRepository,
+  type EffectRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
   type FilamentCurveRepository,
@@ -123,6 +125,7 @@ import { HistoryImport } from './history-import.ts';
 import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
@@ -147,8 +150,11 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { QuestionDesk } from './questions/desk.ts';
+import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
+import { Readers } from './read-as.ts';
 import {
   holdAudience,
   notificationAudiences,
@@ -156,9 +162,10 @@ import {
   shiftResolver,
 } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
+import { nameOfUser } from './redact.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
-import { aiConnectionRoutes, colourAi, servingColourAi } from './routes/ai-connections.ts';
+import { aiConnectionRoutes, colourAi, partAi, servingAi } from './routes/ai-connections.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
@@ -183,6 +190,7 @@ import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
+import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { googleSettingsRoutes } from './routes/google-settings.ts';
@@ -191,9 +199,11 @@ import { imageRoutes } from './routes/images.ts';
 import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
 import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
+import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
+import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
 import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
@@ -216,6 +226,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { questionRoutes } from './routes/questions.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
@@ -241,11 +252,13 @@ import { slicerPlateLinkRoutes } from './routes/slicer-plate-links.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
+import { stopExplanationRoutes } from './routes/stop-explanations.ts';
 import { systemRoutes } from './routes/system.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
+import { versionFileCleanupRoutes } from './routes/version-file-cleanup.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { planInForce, visitMessageRoutes } from './routes/visit-messages.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
@@ -269,12 +282,14 @@ import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { oneOffReading, startChecks } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
+import { StopExplanations } from './stop-explanations.ts';
 import { farmNotificationOf } from './store.ts';
 import { locationForecast, timeBars } from './time-bars.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
+import type { VersionFileCleanup } from './version-file-cleanup.ts';
 import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
@@ -310,6 +325,7 @@ export interface AppDeps {
   uploads: PlateUploadRepository;
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
+  versionCleanup: VersionFileCleanup;
   /** The slicer settings of plate versions (plate version slicer settings design). */
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
@@ -325,12 +341,14 @@ export interface AppDeps {
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
+  /** The effects of filaments, such as matte (filament effects spec). */
+  effects: EffectRepository;
   /** The filament densities the farm wrote to Spoolman (spec 12.3). */
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
   /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
-  farmActions: RunoutReplacementDeps['farmActions'];
+  farmActions: RunoutReplacementDeps['farmActions'] & LocationHistoryDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
   filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -423,6 +441,12 @@ export interface AppDeps {
   webDist?: string | null;
   /** The built docs site to serve at `/docs/`, or null to serve none. */
   docsDist?: string | null;
+  /** The sections of the user documentation that questions search (`loadPages`). */
+  docsPages?: readonly DocSection[];
+  /** The facts of the printer or print a question is about; the farm's own by default. */
+  subjectFacts?: SubjectFacts;
+  /** How long the facts of a question may take to collect; 10 seconds. */
+  collectMs?: number;
   /**
    * The OrcaSlicer plugin the farm serves; read from `packages/orca-plugin` by default, null to serve
    * none.
@@ -857,7 +881,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     docsScripts: deps.docsDist == null ? [] : docsInlineScriptHashes(deps.docsDist),
   });
   refuseReadsWithoutJson(app);
+  const readers = new Readers();
   registerAuth(app, deps.accounts, deps.clock, {
+    readerOf: (request) => readers.of(request),
     cookieSecure: deps.cookieSecure,
     kiosks: {
       findScreen: (hash) => deps.kiosks.findScreen(hash),
@@ -867,6 +893,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
   readRoutes(app);
+  app.decorate('readAs', readers.through(app));
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {
@@ -1112,7 +1139,25 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });
-  userRoutes(app, { ...deps, accountChanges });
+  /** Presence is kept in memory with names, and only of people who may operate printers. */
+  const presenceOfAccountsChanged = async () => {
+    for (const location of deps.farm.locations()) {
+      await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
+    }
+  };
+  userRoutes(app, {
+    ...deps,
+    accountChanges,
+    renamed: async ({ id, username }) => {
+      logBook.rememberName(nameOfUser({ id, username }));
+      await presenceOfAccountsChanged();
+    },
+    blockChanged: async ({ id, blocked }) => {
+      // Whoever is blocked on their way to a visit no longer comes, so others are called again.
+      if (blocked) await deps.farm.cancelOnMyWay(id);
+      await presenceOfAccountsChanged();
+    },
+  });
   kioskRoutes(app, {
     kiosks: deps.kiosks,
     accounts: deps.accounts,
@@ -1170,7 +1215,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   uploadSessionRoutes(app, { uploadSessions });
   backupRoutes(app, { backups: deps.backups, uploadSessions });
-  uploadRoutes(app, { ...deps, uploadService, uploadSessions });
+  uploadRoutes(app, {
+    ...deps,
+    uploadService,
+    uploadSessions,
+    servingPartAi: servingAi(deps.aiConnections, 'part_suggestions'),
+  });
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
@@ -1209,8 +1259,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     secrets: deps.secrets,
     clock: deps.clock,
   });
+  filamentEffectRoutes(app, { effects: deps.effects, spoolman });
   colourRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     settings,
     settingsRepository: deps.settings,
@@ -1242,10 +1294,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   aiConnectionRoutes(app, ai);
   colourSuggestionRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
+    settings,
     spoolman,
     askAi: colourAi(ai),
-    servingAi: servingColourAi(ai),
+    servingAi: servingAi(deps.aiConnections, 'colour_suggestions'),
   });
+  partSuggestionRoutes(app, { ...deps, askAi: partAi(ai) });
   queueRoutes(app, {
     queues: deps.queues,
     outlook: queueOutlook,
@@ -1269,6 +1324,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     autoStarts,
     schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
   });
+  locationHistoryRoutes(app, {
+    history: async (locationId, from, to) =>
+      locationHistory({ ...deps, presenceAt }, locationId, from, to),
+  });
   pauseRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
@@ -1290,6 +1349,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   spoolListRoutes(app, {
     farm: deps.farm,
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     runs: deps.runs,
     plates: deps.plates,
@@ -1310,7 +1370,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   cameraLeaseRoutes(app, { lights });
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());
-  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy });
+  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy, accountChanges });
   const cameraFeeds = startCameraFeeds({
     store: deps.cameraFeeds,
     farm: deps.farm,
@@ -1380,6 +1440,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   app.addHook('onClose', () => repack.stop());
   fileRepackRoutes(app, { service: repack });
+  versionFileCleanupRoutes(app, { service: deps.versionCleanup });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.
@@ -1509,6 +1570,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printStarts,
     power,
+    heatHeldUntil: (printerId) => dispatcher.heatHeldUntil(printerId),
+    klipperRestarts: (printerId) => dispatcher.klipperRestarts(printerId),
     settings: (printerId) => {
       const resolved = deps.farm.printerSettings(printerId);
       if (resolved === null) return null;
@@ -1548,7 +1611,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       clock: deps.clock,
       onError: (error) => app.log.error({ err: error }, 'A printer could not heat while it waits'),
     }),
-    details: confirmDetails(deps),
+    details: confirmDetails({ ...deps, spoolman }),
     log: deps.playerDecisions,
     clock: deps.clock,
     timers: deps.lightSchedule ?? timerScheduler,
@@ -1634,6 +1697,33 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onServiceFiles?.(serviceFiles);
   printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
+  const factsDeps = {
+    readAs: app.readAs,
+    farmActions: deps.farmActions,
+    accounts: deps.accounts,
+  };
+  questionRoutes(app, {
+    channels: deps.channels,
+    accounts: deps.accounts,
+    settings,
+    desk: new QuestionDesk({
+      connections: deps.aiConnections,
+      keys: aiKeys,
+      fetchFn: aiFetch,
+      limitMs: aiLimitMs,
+      clock: deps.clock,
+      pages: deps.docsPages ?? [],
+      routes: app.routeTable,
+      facts: factsDeps,
+      subjectFacts: deps.subjectFacts ?? subjectFacts(factsDeps),
+      limits: async () => {
+        const farm = effectiveSettings(await settings.farm(), {});
+        return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
+      },
+      onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for a question`),
+      ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
+    }),
+  });
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,
@@ -1694,7 +1784,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   bedMeasurementRoutes(app, { ...deps, bedMeasure });
   printerControlRoutes(app, { ...deps, printerControl });
   channelControlRoutes(app, { ...deps, printStarts, printerControl });
-  const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
+  const stopExplanations = new StopExplanations(deps);
+  stopExplanationRoutes(app, { ...deps, settings, stopExplanations });
+  const printRunDeps = { ...deps, dispatcher, printStarts, stopExplanations, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });
   followRunProgress({ ...deps, onHookError });

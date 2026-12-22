@@ -16,7 +16,7 @@ import {
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
 import type { ActedDecision } from './player-runtime.ts';
-import { ConditionsJson, DateTime } from './schemas.ts';
+import { ConditionsJson, DateTime, LinkSuggestionSchema } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 
@@ -188,6 +188,13 @@ const StartSchema = Type.Object({
       slot: Type.Integer({ minimum: 0 }),
       filamentProfileId: Id,
       filamentProfileName: Type.String(),
+      suggestion: Type.Optional(
+        Type.Union([LinkSuggestionSchema, Type.Null()], {
+          description:
+            'The links the farm proposes for the profile; null without a close enough profile. ' +
+            'Absent in log entries from before proposals.',
+        }),
+      ),
     }),
     {
       description:

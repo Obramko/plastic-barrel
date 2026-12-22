@@ -202,6 +202,18 @@ export function printerRunsQuery(api: Api, printerId: string, limit: number) {
   });
 }
 
+/** One run by its id, for a print older than the list beside it. */
+export function printRunQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: [...PRINT_RUNS_KEY, 'one', id],
+    queryFn: () =>
+      read(
+        'GET /api/print-runs/{id}',
+        api.GET('/api/print-runs/{id}', { params: { path: { id } } }),
+      ),
+  });
+}
+
 export async function cancelRun(api: Api, runId: string): Promise<boolean> {
   const { response } = await api.POST('/api/print-runs/{id}/cancel', {
     params: { path: { id: runId } },

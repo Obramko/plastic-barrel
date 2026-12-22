@@ -2,18 +2,19 @@ import { ChevronRight, Link as LinkIcon, MisuseOutline, Repeat } from '@carbon/i
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ExplainStop } from '../stops/ExplainStop.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
-import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
+import { type PrintRun, printerRunsQuery, printRunQuery, runsQuery } from './queries.ts';
 import { useReasonName } from './rejectReasons.tsx';
 import { usePartNames } from './runParts.ts';
 import { runFileName, runFileTitle, runOneOff, runPlate, runThumbnail } from './runPlate.ts';
@@ -68,18 +69,21 @@ function rowColumns(onPrinter: boolean, repeat: boolean, buttons: boolean): stri
 
 /**
  * One run in a list. `orderId` keeps to what the run gives that order; `showPrinter` names the
- * printer; `onPrinter` is a printer's History tab, with the plate's picture and Repeat.
+ * printer; `onPrinter` is a printer's History tab, with the plate's picture and Repeat; `marked` is
+ * the run the page was opened at.
  */
 function RunRow({
   run,
   orderId,
   showPrinter,
   onPrinter,
+  marked,
 }: {
   run: PrintRun;
   orderId?: string;
   showPrinter: boolean;
   onPrinter: boolean;
+  marked: boolean;
 }) {
   const { t } = useLingui();
   const reasonText = useRunReason();
@@ -116,9 +120,13 @@ function RunRow({
   const places = onPrinter ? PLACES.printer : PLACES.list;
   // A column of buttons on a computer for anyone who may press one, so the rows line up.
   const buttonColumn = decide || (onPrinter && canStart);
+  const intoView = useCallback((row: HTMLLIElement | null) => {
+    row?.scrollIntoView?.({ block: 'center' });
+  }, []);
   return (
     <li
-      className={`grid gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${rowColumns(onPrinter, repeat, buttonColumn)}`}
+      {...(marked ? { ref: intoView, 'aria-current': 'true' as const } : {})}
+      className={`grid gap-y-0.5 border-rule border-t py-2 first:border-t-0 aria-[current=true]:bg-brass-tint ${rowColumns(onPrinter, repeat, buttonColumn)}`}
     >
       {onPrinter && (
         <PlatePicture url={runThumbnail(run)} className={`size-14 ${places.picture}`} />
@@ -134,6 +142,13 @@ function RunRow({
         <span>{result(run)}</span>
         {run.reason !== null && run.outcome !== 'complete' && (
           <span className="text-muted text-sm">{reasonText(run.reason)}</span>
+        )}
+        {run.stopCause !== null && (
+          <ExplainStop
+            subject={{ type: 'run', id: run.id }}
+            printerName={printerName}
+            className="mt-1 self-start"
+          />
         )}
         <DetailsMark run={run} />
       </span>
@@ -229,11 +244,13 @@ export function RunRows({
   orderId,
   showPrinter = false,
   onPrinter = false,
+  marked,
 }: {
   runs: PrintRun[];
   orderId?: string;
   showPrinter?: boolean;
   onPrinter?: boolean;
+  marked?: string | undefined;
 }) {
   return (
     <ul className="m-0 flex list-none flex-col p-0">
@@ -243,6 +260,7 @@ export function RunRows({
           run={run}
           showPrinter={showPrinter}
           onPrinter={onPrinter}
+          marked={run.id === marked}
           {...(orderId === undefined ? {} : { orderId })}
         />
       ))}
@@ -250,15 +268,21 @@ export function RunRows({
   );
 }
 
-/** "Prints from the manager": the printer's last runs (decision 9), each with Repeat. */
-export function RunHistory({ printerId }: { printerId: string }) {
+/**
+ * "Prints from the manager": the printer's last runs (decision 9), each with Repeat. `at` is the run
+ * to open at: it is marked, and stands after the last ones when it is older.
+ */
+export function RunHistory({ printerId, at }: { printerId: string; at?: string }) {
   const { t } = useLingui();
   const api = useApi();
-  const runs = useQuery(printerRunsQuery(api, printerId, SHOWN)).data ?? [];
+  const last = useQuery(printerRunsQuery(api, printerId, SHOWN)).data;
+  const older = at !== undefined && last !== undefined && !last.some((run) => run.id === at);
+  const asked = useQuery({ ...printRunQuery(api, at ?? ''), enabled: older }).data;
+  const runs = [...(last ?? []), ...(older && asked !== undefined ? [asked] : [])];
   if (runs.length === 0) return null;
   return (
     <Section title={t`Prints from the manager`}>
-      <RunRows runs={runs} onPrinter />
+      <RunRows runs={runs} onPrinter marked={at} />
     </Section>
   );
 }

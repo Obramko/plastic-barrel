@@ -12,7 +12,7 @@ import {
   WindStream,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
@@ -36,6 +36,7 @@ import {
   type ControlActionName,
   type ControlView,
   controlErrorText,
+  controlKey,
   controlQuery,
   macrosQuery,
   useControlRequest,
@@ -324,11 +325,169 @@ function PadButton({
   );
 }
 
+type Axis = 'X' | 'Y' | 'Z';
+const AXES: readonly Axis[] = ['X', 'Y', 'Z'];
+
+/** What the printer's config needs before Klipper moves an axis that is not homed. */
+const FORCE_MOVE_CONFIG = '[force_move]\nenable_force_move: True';
+
+/**
+ * The axes that are not homed and that the pad moves by `FORCE_MOVE` instead of an ordinary move.
+ * None on a kiosk, where the question before such a move has no place, and while the printer cannot
+ * be asked.
+ */
+function unhomedAxes(control: ControlView, kiosk: boolean): Axis[] {
+  if (kiosk || control.forceMove === null) return [];
+  return AXES.filter((axis) => !control.homedAxes.includes(axis.toLowerCase()));
+}
+
+/** Under the pad: which axes are not homed, and how they move or why they do not. */
+function UnhomedNote({
+  control,
+  axes,
+  stepMm,
+}: {
+  control: ControlView;
+  axes: Axis[];
+  stepMm: number;
+}) {
+  const { t, i18n } = useLingui();
+  const offer = control.forceMove;
+  if (axes.length === 0 || offer === null) return null;
+  const list = (names: readonly string[]) =>
+    new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(names);
+  const names = list(axes);
+  const reasons = {
+    two_heads: t`two heads share it`,
+    several_motors: t`several motors pull it together`,
+    unknown_kinematics: t`the farm does not know which motors move it`,
+  };
+  const open = axes.filter((axis) => offer.axes[axis] === null);
+  const steps = control.steps.forceMoveMm;
+  const tooFar = open.some(
+    (axis) => !steps[axis].includes(stepMm) || !steps[axis].includes(-stepMm),
+  );
+  const most = i18n.number(Math.max(...open.flatMap((axis) => steps[axis])));
+  const down = i18n.number(Math.abs(Math.min(...steps.Z)));
+  if (!offer.enabled && open.length > 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Refused>
+          <Trans>
+            Not homed: {names}. Home the axes first. To move one without homing, add this to the
+            printer's config and restart Klipper:
+          </Trans>
+        </Refused>
+        <pre className="mono m-0 overflow-auto whitespace-pre rounded-control bg-ground p-3 text-meta">
+          {FORCE_MOVE_CONFIG}
+        </pre>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Refused>
+        {open.length > 0 ? (
+          <Trans>Not homed: {names}. An arrow asks first, then moves without homing.</Trans>
+        ) : (
+          <Trans>Not homed: {names}. Home the axes first.</Trans>
+        )}
+      </Refused>
+      {axes.map((axis) => {
+        const block = offer.axes[axis];
+        if (block === null) return null;
+        const reason = reasons[block];
+        return (
+          <Refused key={axis}>
+            <Trans>
+              {axis} does not move without homing: {reason}.
+            </Trans>
+          </Refused>
+        );
+      })}
+      {tooFar && (
+        <Refused>
+          {open.includes('Z') ? (
+            <Trans>
+              Without homing an axis moves {most} mm at most, and Z− {down} mm.
+            </Trans>
+          ) : (
+            <Trans>Without homing an axis moves {most} mm at most.</Trans>
+          )}
+        </Refused>
+      )}
+    </div>
+  );
+}
+
+/** Asks before an axis that is not homed moves, naming it, the direction and what can go wrong. */
+function ForceMoveDialog({
+  printer,
+  move,
+  onClose,
+}: {
+  printer: PrinterView;
+  /** The move in question; null while the dialog is closed. */
+  move: { axis: Axis; distanceMm: number } | null;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  // Keeps the last move's words while the dialog closes.
+  const [shown, setShown] = useState(move);
+  if (move !== null && move !== shown) setShown(move);
+  if (shown === null) return null;
+  const { axis, distanceMm } = shown;
+  const distance = i18n.number(distanceMm, { signDisplay: 'always', maximumFractionDigits: 3 });
+  return (
+    <ConfirmDialog
+      title={t`Move ${axis} by ${distance} mm without homing?`}
+      isOpen={move !== null}
+      onClose={onClose}
+      confirmLabel={t`Move ${axis} by ${distance} mm`}
+      tone="brass"
+      onConfirm={async () => {
+        const { response, error } = await api.POST('/api/printers/{id}/force-move', {
+          params: { path: { id: printer.id } },
+          body: { axis, distanceMm },
+        });
+        void queryClient.invalidateQueries({ queryKey: controlKey(printer.id) });
+        return response.ok
+          ? null
+          : (controlErrorText(error) ?? t`The server did not answer. Try again in a moment.`);
+      }}
+    >
+      <span className="flex flex-col gap-3">
+        {axis === 'Z' && (
+          <span className="font-medium text-text">
+            {distanceMm > 0 ? (
+              <Trans>The nozzle and the bed move apart.</Trans>
+            ) : (
+              <Trans>The nozzle and the bed move closer together.</Trans>
+            )}
+          </span>
+        )}
+        <span>
+          <Trans>
+            Klipper does not know where this axis is, so nothing stops it at the end of its travel.
+            Look at the printer first.
+          </Trans>
+        </span>
+        <span>
+          <Trans>The axis still has to be homed afterwards.</Trans>
+        </span>
+      </span>
+    </ConfirmDialog>
+  );
+}
+
 /** Movement: home, motors off, the axis pad and babystep (printer control spec 5, 12.6). */
 function MoveBlock({
   printer,
   control,
   request,
+  kiosk,
   canControl,
   canMotors,
 }: BlockProps & { canControl: boolean; canMotors: boolean }) {
@@ -350,13 +509,31 @@ function MoveBlock({
   const position = control.position;
   const decimal = (value: number) => i18n.number(value, { maximumFractionDigits: 3 });
 
-  const move = (axis: 'X' | 'Y' | 'Z', sign: 1 | -1) =>
+  const unhomed = unhomedAxes(control, kiosk);
+  const [asking, setAsking] = useState<{ axis: Axis; distanceMm: number } | null>(null);
+  /** Whether an arrow is greyed: by the rules of a forced move on an axis that is not homed. */
+  const arrowRefused = (axis: Axis, sign: 1 | -1): boolean => {
+    if (!unhomed.includes(axis)) return moveRefused || (axis === 'Z' && zTooFar);
+    return (
+      !canControl ||
+      control.actions.force_move !== null ||
+      control.forceMove?.enabled !== true ||
+      control.forceMove.axes[axis] !== null ||
+      !control.steps.forceMoveMm[axis].includes(sign * stepMm)
+    );
+  };
+  const move = (axis: Axis, sign: 1 | -1) => {
+    if (unhomed.includes(axis)) {
+      setAsking({ axis, distanceMm: sign * stepMm });
+      return;
+    }
     void request.send('move', (client) =>
       client.POST('/api/printers/{id}/move', {
         params: { path: { id: printer.id } },
         body: { axis, distanceMm: sign * stepMm },
       }),
     );
+  };
   const babystep = (sign: 1 | -1) =>
     void request.send('babystep', (client) =>
       client.POST('/api/printers/{id}/babystep', {
@@ -433,7 +610,7 @@ function MoveBlock({
                 icon={ArrowUp}
                 axis="Y+"
                 label={padLabel('Y', 1)}
-                isDisabled={moveRefused}
+                isDisabled={arrowRefused('Y', 1)}
                 onPress={() => move('Y', 1)}
               />
               <span />
@@ -441,7 +618,7 @@ function MoveBlock({
                 icon={ArrowLeft}
                 axis="X−"
                 label={padLabel('X', -1)}
-                isDisabled={moveRefused}
+                isDisabled={arrowRefused('X', -1)}
                 onPress={() => move('X', -1)}
               />
               <span />
@@ -449,7 +626,7 @@ function MoveBlock({
                 icon={ArrowRight}
                 axis="X+"
                 label={padLabel('X', 1)}
-                isDisabled={moveRefused}
+                isDisabled={arrowRefused('X', 1)}
                 onPress={() => move('X', 1)}
               />
               <span />
@@ -457,7 +634,7 @@ function MoveBlock({
                 icon={ArrowDown}
                 axis="Y−"
                 label={padLabel('Y', -1)}
-                isDisabled={moveRefused}
+                isDisabled={arrowRefused('Y', -1)}
                 onPress={() => move('Y', -1)}
               />
               <span />
@@ -467,7 +644,7 @@ function MoveBlock({
                 icon={ArrowUp}
                 axis="Z+"
                 label={padLabel('Z', 1)}
-                isDisabled={moveRefused || zTooFar}
+                isDisabled={arrowRefused('Z', 1)}
                 onPress={() => move('Z', 1)}
               />
               <span />
@@ -475,7 +652,7 @@ function MoveBlock({
                 icon={ArrowDown}
                 axis="Z−"
                 label={padLabel('Z', -1)}
-                isDisabled={moveRefused || zTooFar}
+                isDisabled={arrowRefused('Z', -1)}
                 onPress={() => move('Z', -1)}
               />
             </div>
@@ -483,12 +660,17 @@ function MoveBlock({
           {refusal('move') !== null ? (
             <Refused>{refusal('move')}</Refused>
           ) : (
-            zTooFar && (
+            zTooFar &&
+            !unhomed.includes('Z') && (
               <Refused>
                 <Trans>Z moves {maxZ} mm at most.</Trans>
               </Refused>
             )
           )}
+          {control.actions.force_move === null && (
+            <UnhomedNote control={control} axes={unhomed} stepMm={stepMm} />
+          )}
+          <ForceMoveDialog printer={printer} move={asking} onClose={() => setAsking(null)} />
         </div>
       )}
       {moveError !== undefined && <Alert tone="error">{moveError}</Alert>}

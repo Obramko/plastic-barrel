@@ -141,6 +141,9 @@ describe('route table', () => {
         'GET /api/scheduler/mode',
         'GET /api/print-runs',
         'GET /api/named-colours',
+        // "Explain" beside a stopped printer in "Needs you": Klipper's message, which the screen has
+        // already, what to check, and only the names of printers the screen shows.
+        'GET /api/printers/:id/log/:entryId/explanation',
         'GET /api/printers/:id/lights',
         'GET /api/notifications',
         'GET /api/notifications/unread-count',

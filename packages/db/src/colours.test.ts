@@ -224,6 +224,25 @@ describe('filament profiles', () => {
     expect((await colours.profileLinks()).get(profile.id)).toEqual(['1', '3']);
   });
 
+  it('proposes the links of the closest profile until one filament is linked', async () => {
+    const add = (name: string) =>
+      colours.createProfile({ name, printerProfileId: luna, material: 'TPU' });
+    const september = await add('Tabby TPU 18 September');
+    const december = await add('Tabby TPU 15 December');
+    expect((await colours.linkSuggestions()).has(december.id)).toBe(false);
+    await colours.linkProfile(september.id, ['7', '9']);
+    const suggestions = await colours.linkSuggestions();
+    expect(suggestions.get(december.id)).toEqual({
+      from: { id: september.id, name: 'Tabby TPU 18 September' },
+      filamentIds: ['7', '9'],
+    });
+    expect(suggestions.has(september.id)).toBe(false);
+    await colours.linkProfile(december.id, ['7']);
+    expect((await colours.linkSuggestions()).has(december.id)).toBe(false);
+    await colours.deleteProfile(september.id);
+    await colours.deleteProfile(december.id);
+  });
+
   it('deletes a profile nothing uses, with its filament links', async () => {
     const spare = await colours.createProfile({
       name: 'Cat PLA Spare',

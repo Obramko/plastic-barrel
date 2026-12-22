@@ -26,6 +26,7 @@ function usePhaseText(): (phase: Running['phase']) => string {
   const { t } = useLingui();
   return (phase) =>
     ({
+      waiting_for_klipper: t`Waiting for Klipper to finish starting`,
       waiting_for_power: t`Waiting for power`,
       homing: t`Homing`,
       heating: t`Heating the bed`,

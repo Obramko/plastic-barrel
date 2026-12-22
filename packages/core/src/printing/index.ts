@@ -3,6 +3,7 @@ export * from './gcode-mark.ts';
 export * from './gcode-read.ts';
 export * from './one-off.ts';
 export * from './outcome.ts';
+export * from './part-prompt.ts';
 export * from './placement.ts';
 export * from './plate-names.ts';
 export * from './printer-path.ts';

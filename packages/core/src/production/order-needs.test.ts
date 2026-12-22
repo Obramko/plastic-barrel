@@ -82,7 +82,12 @@ describe('orderComplete', () => {
 });
 
 describe('orderAccepts', () => {
-  const world = { namedFilaments: new Map([['black', ['f-black']]]), filaments: null, deltaE: 5 };
+  const world = {
+    namedFilaments: new Map([['black', ['f-black']]]),
+    filaments: null,
+    deltaE: 5,
+    effects: new Map(),
+  };
   const namedOf = (id: string) => (id === 'f-black' ? 'black' : null);
   const blackClips = wands(
     {},
@@ -97,6 +102,7 @@ describe('orderAccepts', () => {
               materials: null,
               mode: 'named',
               values: ['black'],
+              effects: null,
             },
           ],
         },
@@ -125,6 +131,7 @@ describe('slotColourCheck', () => {
     ]),
     filaments: null,
     deltaE: 5,
+    effects: new Map([['f-black-matte', 'matte']]),
   });
   const names: Record<string, string> = {
     'f-black': 'black',
@@ -132,11 +139,12 @@ describe('slotColourCheck', () => {
     'f-pink': 'pink',
   };
   const namedOf = (id: string) => names[id] ?? null;
-  const rule = (roleId: string, colour: string) => ({
+  const rule = (roleId: string, colour: string, effects: string[] | null = null) => ({
     roleId,
     materials: null,
     mode: 'named' as const,
     values: [colour],
+    effects,
   });
   // A clip prints its body on slot 0 and its tip on slot 1.
   const roles = [
@@ -165,6 +173,26 @@ describe('slotColourCheck', () => {
     expect(check?.('f-black')).toBe(true);
     expect(check?.('f-black-matte')).toBe(true);
     expect(check?.('f-pink')).toBe(false);
+  });
+
+  it('takes only filaments of the effects a rule asks for', () => {
+    const matte = wands(
+      {},
+      {
+        id: 'a',
+        parts: [{ partId: 'clip', margin: null, rules: [rule('body', 'black', ['matte'])] }],
+      },
+    );
+    const check = slotColourCheck({
+      slot: 0,
+      roles,
+      allocation: [{ orderId: 'a', partId: 'clip' }],
+      orders: [matte],
+      world,
+      namedOf,
+    });
+    expect(check?.('f-black-matte')).toBe(true);
+    expect(check?.('f-black')).toBe(false);
   });
 
   it('needs every order of the print to take the filament', () => {
