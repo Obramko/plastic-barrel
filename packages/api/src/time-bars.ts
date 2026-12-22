@@ -211,6 +211,15 @@ export async function timeBars(
           },
           deps.imagine,
         );
+  // The visit that clears the plate on each printer now; one past the presence the snapshot knows
+  // is only in the forecast played here.
+  const clearedAt = new Map(snapshot.busy);
+  for (const { visit } of played.visits) {
+    for (const { printerId, action, doneAt } of visit.printers) {
+      if (action !== 'clear' || !snapshot.waiting.has(printerId)) continue;
+      if (!clearedAt.has(printerId)) clearedAt.set(printerId, doneAt);
+    }
+  }
   const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
   const causes = new Map(views.map((view) => [view.id, view.pauseCause]));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
@@ -254,7 +263,7 @@ export async function timeBars(
           settledAt: run.settledAt,
           clearedAt:
             run.settledAt === null && last.get(run.printerId) === run
-              ? (snapshot.busy.get(run.printerId) ?? null)
+              ? (clearedAt.get(run.printerId) ?? null)
               : null,
         },
       ];

@@ -437,6 +437,11 @@ msgstr "{0}, {percent}, завершиться о {ends}"
 msgid "{0}, per core {1}"
 msgstr "{0}, по ядрах {1}"
 
+#. placeholder {0}: run.plateName
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{0}, since {began}, end unknown"
+msgstr "{0}, з {began}, кінець невідомий"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
@@ -7286,6 +7291,10 @@ msgstr "Завершити заборону зняття?"
 #: src/features/farm/HoldDialog.tsx
 msgid "End time"
 msgstr "Час завершення"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "end unknown"
+msgstr "кінець невідомий"
 
 #: src/features/farm/display.ts
 #: src/features/farm/HoldDialog.tsx
