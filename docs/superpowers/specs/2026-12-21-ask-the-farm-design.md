@@ -149,6 +149,14 @@ few. `formatAnswer` in `core` reads them into parts, and clients show the parts,
 - A picture exists only for an id of the prompt (`P1`): a screenshot of a section that was sent, by its alt
   text, in the language of the section. The build of the docs site writes `screenshots.json` with the
   address and the size of each. An answer shows two at most.
+- **[owner]** The farm's own pictures work the same way: the thumbnail of a plate and the picture of a part.
+  Products have none. The model reads `P3: the plate "Wand handles"` and never the picture or its address.
+  Offered are only pictures of what the facts of this question name, so what the person or the group may not
+  see has none, and the model learns no new name. A part's picture also needs `printers.view`, as its address
+  does. At most 20 are offered, those on the lines that hold the question's words first. They are for an answer
+  about one plate, one part or one printer's print; an answer that lists several has none.
+- A plate shows its current version. A print that runs now, and the one a question is about, shows the version
+  it prints.
 - HTML, an address of the model's own and an id nobody offered never become more than words. A broken mark
   leaves a plain paragraph.
 - The documentation's connection gets the names of the app's pages and the alt texts besides the sections.
@@ -238,7 +246,8 @@ The dialog that turns a use on says it in these words. **[default]**, people's n
   also when they are at the farm;
 - notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.
 
-Not sent: customers, email addresses, passwords and keys, comments of spools, camera pictures.
+Not sent: customers, email addresses, passwords and keys, comments of spools, camera pictures, and the
+pictures of plates and parts, of which the AI reads only that the farm has them.
 
 **Documentation questions**, "each time someone asks how to use the manager": the question, and pages of
 the documentation; while farm questions are off, also up to three earlier questions with their answers. Not
@@ -318,7 +327,8 @@ Bot       1. Open Farm settings > External services > Spoolman.
   title of a page is a link; where the farm's address has no dot in its host, Telegram makes no link of it
   and the bot writes the address out. Without `PB_PUBLIC_URL` the page is named without a link.
 - The bot takes the pictures from the farm's server and sends them after the answer, without a sound, the
-  alt text as the caption. One that does not come is left out.
+  alt text as the caption. A chat cannot open the farm's address, so the bot takes the farm's own pictures with
+  its token, which has the permissions they need. One that does not come is left out.
 
 ## In the app
 
@@ -344,7 +354,7 @@ Open the documentation ↗
 - The line under the field names the connections the questions go to.
 - A failure is a line under the question with **Try again**.
 - An answer that does not fit is shown from its question down.
-- A picture is small under its step and opens over the whole screen on a press. Escape, the cross and a press
+- A picture is small under its step or its answer and opens over the whole screen on a press. Escape, the cross and a press
   beside it close it, and the dialog stays. A link to the documentation opens a new tab; one to a page of the
   app closes the dialog and goes there.
 

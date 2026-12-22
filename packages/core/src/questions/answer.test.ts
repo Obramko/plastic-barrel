@@ -146,9 +146,11 @@ describe('what an answer links to and shows', () => {
       photo: null,
       pages: [{ id: 'A1', name: 'Farm settings' }],
       pictures: [{ id: 'P1', block: 'D1', alt: 'A wand' }],
+      farmPictures: [{ id: 'P2', about: 'the plate "Wand handles"' }],
     });
     expect(user).toContain('A1: Farm settings');
     expect(user).toContain('P1 (D1): A wand');
+    expect(user).toContain('P2: the plate "Wand handles"');
     expect(user).not.toContain('/docs');
   });
 });

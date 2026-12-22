@@ -84,6 +84,9 @@ as you wrote them. Pictures and the end of the printer's own log are sent only i
 
 Both are off until you tick them.
 
+An answer can show the picture of a plate or a part. The AI reads only the plate's or the part's name and that
+the farm has a picture of it; the picture itself stays at the farm.
+
 For **documentation questions**, each time someone asks how to use the manager: the question and pages of
 the documentation. While farm questions are off, up to three earlier questions with their answers go too.
 Nothing else about the farm is sent.

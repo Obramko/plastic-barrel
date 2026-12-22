@@ -8,22 +8,33 @@ export interface Picture {
   src: string;
   /** What it shows. */
   alt: string;
-  width: number;
-  height: number;
+  /** Its size, or null when it is known only once the picture is here. */
+  width: number | null;
+  height: number | null;
 }
 
 /** How far a small picture may grow over its own size before it looks blurred. */
 const GROWTH_MAX = 2;
+/** Until a picture of unknown size is here. */
+const UNKNOWN = { width: 512, height: 512 };
 
 /**
  * A small picture that opens over the whole screen on a press. Escape, the cross and a press beside
- * the picture close it.
+ * the picture close it. One that does not load leaves nothing behind.
  */
 export function PictureViewer({ picture }: { picture: Picture }) {
   const { t } = useLingui();
   const [isOpen, setOpen] = useState(false);
-  const { src, alt, width, height } = picture;
+  const [loaded, setLoaded] = useState<{ width: number; height: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { src, alt } = picture;
+  const known =
+    picture.width === null || picture.height === null
+      ? null
+      : { width: picture.width, height: picture.height };
+  const { width, height } = known ?? loaded ?? UNKNOWN;
   const ratio = width / height;
+  if (failed) return null;
   return (
     <>
       <AriaButton
@@ -34,10 +45,14 @@ export function PictureViewer({ picture }: { picture: Picture }) {
         <img
           src={src}
           alt=""
-          width={width}
-          height={height}
+          {...known}
           loading="lazy"
-          className="h-auto max-h-56 w-auto max-w-full rounded-control"
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            if (naturalWidth > 0 && naturalHeight > 0)
+              setLoaded({ width: naturalWidth, height: naturalHeight });
+          }}
+          onError={() => setFailed(true)}
+          className={`rounded-control ${known === null ? 'size-40 bg-field object-contain' : 'h-auto max-h-56 w-auto max-w-full'}`}
         />
         <span className="absolute right-1 bottom-1 flex rounded-control bg-chrome/80 p-1 text-text">
           <Maximize size={16} aria-hidden="true" />
@@ -60,7 +75,13 @@ export function PictureViewer({ picture }: { picture: Picture }) {
           }}
         >
           <Dialog aria-label={alt} className="size-full outline-none">
-            <img src={src} alt={alt} width={width} height={height} className="size-full" />
+            <img
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              className={`size-full ${known === null ? 'rounded-control bg-field' : ''}`}
+            />
             <Button
               size="icon"
               onPress={() => setOpen(false)}

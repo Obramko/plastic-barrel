@@ -1,5 +1,5 @@
 import { APP_PAGES, FakeClock } from '@plastic-barrel/core';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../app/api.ts';
@@ -9,6 +9,7 @@ import { createAppRouter } from '../../app/router.tsx';
 import { ME_KEY, signedOut } from '../../app/session.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import { AnswerText } from './AnswerText.tsx';
 import { AskPanel } from './AskPanel.tsx';
 import type { QuestionAnswer, QuestionSubject } from './queries.ts';
 
@@ -204,6 +205,30 @@ describe('the look of an answer', () => {
     await closed();
     expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
     expect(small).toHaveFocus();
+  });
+
+  it('takes the size of a picture of the farm from the picture, and leaves out one that is gone', async () => {
+    const plate = { path: '/api/images/wand', alt: 'Wand handles', width: null, height: null };
+    const gone = { ...plate, path: '/api/images/gone', alt: 'Feather clips' };
+    renderInApp(
+      <AnswerText
+        parts={[
+          { kind: 'paragraph', spans: [words('Two plates.')] },
+          { kind: 'picture', picture: plate },
+          { kind: 'picture', picture: gone },
+        ]}
+      />,
+      { fetch: farm().fetch, clock: clock() },
+    );
+    await screen.findByText('Two plates.');
+    const [wand, clips] = document.querySelectorAll('img');
+    fireEvent.error(clips as HTMLImageElement);
+    expect(screen.queryByRole('button', { name: /Feather clips/ })).not.toBeInTheDocument();
+    Object.defineProperties(wand, { naturalWidth: { value: 300 }, naturalHeight: { value: 150 } });
+    fireEvent.load(wand as HTMLImageElement);
+    await userEvent.click(screen.getByRole('button', { name: /Wand handles/ }));
+    const viewer = await screen.findByRole('dialog', { name: 'Wand handles' });
+    expect(viewer.parentElement).toHaveStyle({ aspectRatio: '2' });
   });
 
   it('goes to a page of the app and closes the dialog', async () => {

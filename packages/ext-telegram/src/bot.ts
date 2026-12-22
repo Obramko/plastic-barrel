@@ -45,7 +45,7 @@ export interface BotDeps {
   buttons?: ControlHost;
   /** The web app's address, for links to a printer's page; none without it. */
   webUrl?: string;
-  /** A picture of the documentation from the farm's server, by its path, for answers that show one. */
+  /** A picture from the farm's server, by its path, for answers that show one. */
   picture?: (path: string) => Promise<Uint8Array>;
   /** Where every press and every answer the bot sends is reported (notifications plan R2). */
   record?: ChannelRecord;

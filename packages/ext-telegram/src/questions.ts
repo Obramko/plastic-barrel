@@ -33,7 +33,7 @@ export interface QuestionDeps {
   subjects: MessageSubjects;
   /** The address of a file at Telegram, by the path `getFile` gives. */
   fileUrl: (path: string) => string;
-  /** A picture of the documentation from the farm's server, by its path; without it none is sent. */
+  /** A picture from the farm's server, by its path; without it none is sent. */
   picture?: (path: string) => Promise<Uint8Array>;
   /** The web app's address, for links to the documentation; none without it. */
   webUrl?: string;

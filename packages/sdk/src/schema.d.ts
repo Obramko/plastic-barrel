@@ -55187,7 +55187,7 @@ export interface paths {
                             outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
                             /** @description The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else. */
                             answer: string | null;
-                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer. */
+                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer. */
                             answerParts: ({
                                 kind: "paragraph" | "heading" | "bullet";
                                 spans: {
@@ -55212,12 +55212,13 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "picture";
                                 picture: {
-                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    /** @description The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP. */
                                     path: string;
-                                    /** @description What the picture shows. */
+                                    /** @description What the picture shows: for one of the farm, the name of the plate or the part. */
                                     alt: string;
-                                    width: number;
-                                    height: number;
+                                    /** @description Null, as the height, for a picture of the farm, whose size it does not keep. */
+                                    width: number | null;
+                                    height: number | null;
                                 };
                             })[];
                             /** @description General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so. */
@@ -55247,12 +55248,13 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "picture";
                                 picture: {
-                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    /** @description The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP. */
                                     path: string;
-                                    /** @description What the picture shows. */
+                                    /** @description What the picture shows: for one of the farm, the name of the plate or the part. */
                                     alt: string;
-                                    width: number;
-                                    height: number;
+                                    /** @description Null, as the height, for a picture of the farm, whose size it does not keep. */
+                                    width: number | null;
+                                    height: number | null;
                                 };
                             })[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */
@@ -55397,7 +55399,7 @@ export interface paths {
                             outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
                             /** @description The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else. */
                             answer: string | null;
-                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer. */
+                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer. */
                             answerParts: ({
                                 kind: "paragraph" | "heading" | "bullet";
                                 spans: {
@@ -55422,12 +55424,13 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "picture";
                                 picture: {
-                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    /** @description The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP. */
                                     path: string;
-                                    /** @description What the picture shows. */
+                                    /** @description What the picture shows: for one of the farm, the name of the plate or the part. */
                                     alt: string;
-                                    width: number;
-                                    height: number;
+                                    /** @description Null, as the height, for a picture of the farm, whose size it does not keep. */
+                                    width: number | null;
+                                    height: number | null;
                                 };
                             })[];
                             /** @description General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so. */
@@ -55457,12 +55460,13 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "picture";
                                 picture: {
-                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    /** @description The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP. */
                                     path: string;
-                                    /** @description What the picture shows. */
+                                    /** @description What the picture shows: for one of the farm, the name of the plate or the part. */
                                     alt: string;
-                                    width: number;
-                                    height: number;
+                                    /** @description Null, as the height, for a picture of the farm, whose size it does not keep. */
+                                    width: number | null;
+                                    height: number | null;
                                 };
                             })[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */

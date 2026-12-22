@@ -5,12 +5,13 @@ export interface AnswerSpan {
   path: string | null;
 }
 
-/** A screenshot of the documentation, by its address on this server. */
+/** A screenshot of the documentation, or a picture the farm keeps, by its address on this server. */
 export interface AnswerPicture {
   path: string;
   alt: string;
-  width: number;
-  height: number;
+  /** Its size, or null for a picture of the farm, which keeps none. */
+  width: number | null;
+  height: number | null;
 }
 
 /** A line of an answer, or a picture between its lines. Nothing else can be shown. */
@@ -23,7 +24,7 @@ export type AnswerPart =
 export interface Offered {
   /** Sections of the documentation (`D1`) and pages of the app (`A1`), with their addresses. */
   links: ReadonlyMap<string, string>;
-  /** Pictures of the documentation (`P1`). */
+  /** Pictures of the documentation and of the farm's plates and parts (`P1`). */
   pictures: ReadonlyMap<string, AnswerPicture>;
 }
 

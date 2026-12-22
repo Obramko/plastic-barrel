@@ -70,10 +70,18 @@ const Part = Type.Union([
   Type.Object({
     kind: Type.Literal('picture'),
     picture: Type.Object({
-      path: Type.String({ description: 'The address of a PNG on this server, under `/docs`.' }),
-      alt: Type.String({ description: 'What the picture shows.' }),
-      width: Type.Integer(),
-      height: Type.Integer(),
+      path: Type.String({
+        description:
+          'The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP.',
+      }),
+      alt: Type.String({
+        description:
+          'What the picture shows: for one of the farm, the name of the plate or the part.',
+      }),
+      width: Type.Union([Type.Integer(), Type.Null()], {
+        description: 'Null, as the height, for a picture of the farm, whose size it does not keep.',
+      }),
+      height: Type.Union([Type.Integer(), Type.Null()]),
     }),
   }),
 ]);
@@ -102,7 +110,7 @@ const Answer = Type.Object({
   }),
   answerParts: Type.Array(Part, {
     description:
-      '`answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer.',
+      '`answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer.',
   }),
   advice: Type.Union([Type.String(), Type.Null()], {
     description:

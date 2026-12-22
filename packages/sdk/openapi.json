@@ -412443,17 +412443,32 @@
                                 "properties": {
                                   "path": {
                                     "type": "string",
-                                    "description": "The address of a PNG on this server, under `/docs`."
+                                    "description": "The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP."
                                   },
                                   "alt": {
                                     "type": "string",
-                                    "description": "What the picture shows."
+                                    "description": "What the picture shows: for one of the farm, the name of the plate or the part."
                                   },
                                   "width": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null, as the height, for a picture of the farm, whose size it does not keep."
                                   },
                                   "height": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               }
@@ -412461,7 +412476,7 @@
                           }
                         ]
                       },
-                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer."
+                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer."
                     },
                     "advice": {
                       "anyOf": [
@@ -412615,17 +412630,32 @@
                                 "properties": {
                                   "path": {
                                     "type": "string",
-                                    "description": "The address of a PNG on this server, under `/docs`."
+                                    "description": "The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP."
                                   },
                                   "alt": {
                                     "type": "string",
-                                    "description": "What the picture shows."
+                                    "description": "What the picture shows: for one of the farm, the name of the plate or the part."
                                   },
                                   "width": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null, as the height, for a picture of the farm, whose size it does not keep."
                                   },
                                   "height": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               }
@@ -414533,17 +414563,32 @@
                                 "properties": {
                                   "path": {
                                     "type": "string",
-                                    "description": "The address of a PNG on this server, under `/docs`."
+                                    "description": "The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP."
                                   },
                                   "alt": {
                                     "type": "string",
-                                    "description": "What the picture shows."
+                                    "description": "What the picture shows: for one of the farm, the name of the plate or the part."
                                   },
                                   "width": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null, as the height, for a picture of the farm, whose size it does not keep."
                                   },
                                   "height": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               }
@@ -414551,7 +414596,7 @@
                           }
                         ]
                       },
-                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer."
+                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer."
                     },
                     "advice": {
                       "anyOf": [
@@ -414705,17 +414750,32 @@
                                 "properties": {
                                   "path": {
                                     "type": "string",
-                                    "description": "The address of a PNG on this server, under `/docs`."
+                                    "description": "The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP."
                                   },
                                   "alt": {
                                     "type": "string",
-                                    "description": "What the picture shows."
+                                    "description": "What the picture shows: for one of the farm, the name of the plate or the part."
                                   },
                                   "width": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Null, as the height, for a picture of the farm, whose size it does not keep."
                                   },
                                   "height": {
-                                    "type": "integer"
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               }
