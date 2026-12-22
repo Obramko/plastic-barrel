@@ -23,7 +23,7 @@ export function versionFileCleanupRoutes(
         tags: ['settings'],
         summary: 'What a cleanup of old plate version files would free',
         description:
-          'How many plate versions would lose their sliced files if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.',
+          'How many plate versions would lose their sliced files and slicer projects if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.',
         querystring: Type.Object({
           keep: Type.Optional(
             Type.Integer({

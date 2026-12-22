@@ -77,14 +77,14 @@ export function OldVersionsFields({
         isSelected={values.versionFilesCleanup === 'on'}
         onChange={(on) => onChange({ versionFilesCleanup: on ? 'on' : 'off' })}
       >
-        <Trans>Delete the sliced files of old plate versions</Trans>
+        <Trans>Delete the files of old plate versions</Trans>
       </Switch>
       <p className="m-0 max-w-prose text-meta text-muted">
         <Trans>
-          The farm checks every hour and deletes a file only when it is past both limits below. The
-          version stays with its counts, picture, slicer project and print history, but it cannot
-          print again. The current version always keeps its file. A deleted file cannot be brought
-          back.
+          The farm checks every hour. When a version is past both limits below, its sliced file and
+          its slicer project are deleted. Its counts, picture and print history stay, but it cannot
+          print again, and the farm cannot make the version again without the project. The current
+          version always keeps its files. Deleted files cannot be brought back.
         </Trans>
       </p>
       <NumberField

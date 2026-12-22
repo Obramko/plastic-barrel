@@ -146,6 +146,10 @@ It matches by its whole combination of colours and its kind, never by one of its
 name (M3 screens, `docs/design/m3/README.md`, screen 8). So a named colour holds either single-colour
 filaments or filaments of one combination and kind, never a mix. **[default]**
 
+A named colour can be deleted once no active or paused order and no queue row with parts to make names
+it. **[owner, 22 December]** Its filaments lose it, and finished orders still show its name as deleted.
+The rest works as for effects (`2026-12-21-filament-effects-design.md`, "The list of effects").
+
 A filament profile is a slicer's filament preset as it is named in the gcode, together with the
 material the file states for it and the printer profile it belongs to (decision 14). Its key is the
 name and the printer profile: "Cat PLA Basic" for one printer profile and "Cat PLA Basic" for another are

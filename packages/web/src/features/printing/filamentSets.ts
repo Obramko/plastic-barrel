@@ -2,7 +2,8 @@ import { useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
 import { hexOf } from '../production/bits.tsx';
-import { namedColoursQuery, partsQuery, spoolmanFilamentsQuery } from '../production/queries.ts';
+import { useShownColours } from '../production/deleted.ts';
+import { partsQuery, spoolmanFilamentsQuery } from '../production/queries.ts';
 
 /** The filament of one colour of a part in a recount row's key (see `filamentKey` in core). */
 export type KeyEntry =
@@ -46,10 +47,7 @@ export function useFilamentLook(
   const api = useApi();
   const entries = keys.flatMap(parseFilamentKey);
   const parts = useQuery({ ...partsQuery(api), enabled: entries.length > 0 }).data ?? [];
-  const named = useQuery({
-    ...namedColoursQuery(api),
-    enabled: entries.some((entry) => entry.kind === 'named'),
-  }).data;
+  const named = useShownColours(entries.some((entry) => entry.kind === 'named'));
   const filaments = useQuery({
     ...spoolmanFilamentsQuery(api),
     enabled: entries.some((entry) => entry.kind === 'filaments'),

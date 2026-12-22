@@ -1,5 +1,5 @@
 import { type ColourRule, ORDINARY } from '@plastic-barrel/core';
-import { sql, type Transaction } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import type { Database } from './database.ts';
 
 /**
@@ -49,20 +49,55 @@ export function ruleOf(row: RuleColumns): ColourRule {
   };
 }
 
-/** Whether the farm has every effect the rules name; keeps those from being deleted meanwhile. */
-export async function effectsExist(
+/**
+ * What the rules name that the farm does not have, an effect or a named colour; null when it has them
+ * all. What a rule of `stored` names already passes, so an order or a row that names a deleted one can
+ * still be saved. Those it finds cannot be deleted until the transaction ends.
+ */
+export async function missingName(
   trx: Transaction<Database>,
   rules: readonly ColourRule[],
-): Promise<boolean> {
-  const ids = [...new Set(rules.flatMap((rule) => rule.effects ?? []))].filter(
-    (id) => id !== ORDINARY,
-  );
-  if (ids.length === 0) return true;
-  const found = await trx
-    .selectFrom('filament_effects')
-    .select('id')
-    .where(sql<boolean>`id::text = any(${ids})`)
-    .forShare()
+  stored: readonly ColourRule[],
+): Promise<'unknown_effect' | 'unknown_colour' | null> {
+  const effectsOf = (list: readonly ColourRule[]) => list.flatMap((rule) => rule.effects ?? []);
+  const coloursOf = (list: readonly ColourRule[]) =>
+    list.flatMap((rule) => (rule.mode === 'named' ? rule.values : []));
+  const all = async (
+    table: 'filament_effects' | 'named_colours',
+    named: string[],
+    kept: string[],
+  ): Promise<boolean> => {
+    const ids = [...new Set(named)].filter((id) => !kept.includes(id));
+    if (ids.length === 0) return true;
+    const found = await trx
+      .selectFrom(table)
+      .select('id')
+      .where(sql<boolean>`id::text = any(${ids})`)
+      .where('deleted_at', 'is', null)
+      .forShare()
+      .execute();
+    return found.length === ids.length;
+  };
+  if (!(await all('filament_effects', effectsOf(rules), [ORDINARY, ...effectsOf(stored)]))) {
+    return 'unknown_effect';
+  }
+  return (await all('named_colours', coloursOf(rules), coloursOf(stored)))
+    ? null
+    : 'unknown_colour';
+}
+
+export const MISSING_NAMES = {
+  unknown_effect: 'A rule names an effect the farm does not have',
+  unknown_colour: 'A rule names a colour the farm does not have',
+} as const;
+
+/** What people said about filaments, as `EffectMarks` in core. */
+export async function readEffectMarks(
+  db: Kysely<Database> | Transaction<Database>,
+): Promise<Map<string, string>> {
+  const rows = await db
+    .selectFrom('effect_filaments')
+    .select(['filament_id', 'effect_id'])
     .execute();
-  return found.length === ids.length;
+  return new Map(rows.map((row) => [row.filament_id, row.effect_id ?? ORDINARY]));
 }

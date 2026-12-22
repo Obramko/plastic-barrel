@@ -18,13 +18,13 @@ import { useQueueCatalog } from '../queues/catalog.ts';
 import { PutIntoQueueDialog } from '../queues/PutIntoQueueDialog.tsx';
 import { useQueueName } from '../queues/queueText.ts';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
+import { useShownColours } from './deleted.ts';
 import { useEffectsText } from './effects.ts';
 import { MadeDialog } from './MadeDialog.tsx';
 import { OrderLate } from './OrderLate.tsx';
 import { madeQuantity, orderQuantity } from './OrdersView.tsx';
 import {
   customersQuery,
-  namedColoursQuery,
   ORDERS_KEY,
   type Order,
   orderQuery,
@@ -61,7 +61,7 @@ function OrderView({ order }: { order: Order }) {
   const manage = me != null && can(me, 'orders.manage');
   const parts = useQuery(partsQuery(api));
   const customers = useQuery(customersQuery(api));
-  const named = useQuery(namedColoursQuery(api));
+  const named = useShownColours();
   const [correcting, setCorrecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [putting, setPutting] = useState(false);
@@ -300,7 +300,7 @@ function OrderView({ order }: { order: Order }) {
         ? t`any`
         : rule.mode === 'named'
           ? rule.values
-              .map((id) => named.data?.find((colour) => colour.id === id)?.name ?? '?')
+              .map((id) => named?.find((colour) => colour.id === id)?.name ?? '?')
               .join(', ')
           : rule.mode === 'hex'
             ? rule.values.join(', ')

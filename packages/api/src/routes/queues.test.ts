@@ -363,6 +363,15 @@ describe('queue routes', () => {
     const unknown = await send('PATCH', `/api/queue-rows/${id}`, operator, rules(['shiny']));
     expect(unknown.statusCode).toBe(400);
     expect(unknown.json().code).toBe('unknown_effect');
+    const colour = await send('PATCH', `/api/queue-rows/${id}`, operator, {
+      rules: {
+        [seeded.parts.handle]: [
+          { ...rule, mode: 'named', values: ['00000000-0000-4000-8000-00000000cafe'] },
+        ],
+      },
+    });
+    expect(colour.statusCode).toBe(400);
+    expect(colour.json().code).toBe('unknown_colour');
     const empty = await send('PATCH', `/api/queue-rows/${id}`, operator, rules([]));
     expect(empty.statusCode).toBe(400);
     await send('DELETE', `/api/queue-rows/${id}`, operator);
