@@ -71,6 +71,10 @@ msgstr "«{title}» стане перед «{target}» у черзі {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» пересунуто в черзі {name}."
 
+#: src/features/help/AskPanel.tsx
+msgid "(opens in a new tab)"
+msgstr "(відкриється в новій вкладці)"
+
 #. placeholder {0}: leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
@@ -4106,6 +4110,14 @@ msgstr "Як ви його називаєте на фермі, наприкла�
 msgid "As you call it, such as “Shelf inverter”."
 msgstr "Як ви його називаєте, наприклад «Інвертор полиці»."
 
+#: src/features/help/AskPanel.tsx
+msgid "Ask"
+msgstr "Спитати"
+
+#: src/features/help/AskPanel.tsx
+msgid "Ask about the farm or how to do something"
+msgstr "Спитайте про ферму або як щось зробити"
+
 #: src/features/files/PartHints.tsx
 msgid "Ask AI"
 msgstr "Спитати ШІ"
@@ -4114,9 +4126,17 @@ msgstr "Спитати ШІ"
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Попросіть того, хто керує налаштуваннями ферми, замінити або видалити його."
 
+#: src/features/access/permissions.ts
+msgid "ask the bot and Help questions in plain words; each may cost money at the AI provider"
+msgstr "ставити боту й довідці запитання своїми словами; кожне може коштувати грошей у провайдера ШІ"
+
 #: src/features/settings/texts.ts
 msgid "Ask until when a person stays, before the shift end (minutes)"
 msgstr "Питати, до котрої людина лишається, до кінця зміни за (хвилини)"
+
+#: src/features/help/AskPanel.tsx
+msgid "Asking…"
+msgstr "Питаємо…"
 
 #: src/features/queues/PauseDialog.tsx
 msgid "At a set time"
@@ -6368,6 +6388,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/farm/farmChanges.ts
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/SlicerLinks.tsx
+#: src/features/help/AskPanel.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -6625,6 +6646,10 @@ msgstr "Замовник:"
 #: src/features/production/CustomersPanel.tsx
 msgid "Customers"
 msgstr "Замовники"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
+msgstr "Замовники, адреси пошти, паролі й ключі, коментарі до котушок і знімки з камер не надсилаються. Назви замовлень надсилаються такими, як ви їх написали."
 
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
@@ -7032,6 +7057,15 @@ msgstr "Не перезапускати"
 msgid "Do not send to {name}"
 msgstr "Не надсилати на {name}"
 
+#: src/features/help/AskPanel.tsx
+msgid "Documentation"
+msgstr "Документація"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Documentation questions"
+msgstr "Запитання до документації"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
 msgstr "не відповідає"
@@ -7218,6 +7252,14 @@ msgstr "Кожен зарезервований друк чекає підтве
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone asks how to use the manager"
+msgstr "щоразу, коли хтось питає, як користуватися менеджером"
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone asks the bot or Help a question"
+msgstr "щоразу, коли хтось ставить запитання боту або довідці"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Ask AI” while linking a file"
@@ -7592,6 +7634,10 @@ msgstr "Примусово менеджером"
 msgid "Enlarge the picture of {name}"
 msgstr "Збільшити зображення {name}"
 
+#: src/features/help/AskPanel.tsx
+msgid "Enough questions for now. Ask again after {time}."
+msgstr "Поки що досить запитань. Спитайте знову після {time}."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter a colour."
 msgstr "Введіть колір."
@@ -7924,6 +7970,11 @@ msgstr "Назва кольору на фермі"
 #: src/features/farm/FarmOverview.tsx
 msgid "Farm menu"
 msgstr "Меню ферми"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Farm questions"
+msgstr "Запитання про ферму"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Farm screen"
@@ -8450,6 +8501,10 @@ msgstr "Для всіх принтерів із цим профілем; при�
 msgid "For every printer with this profile; a printer can still set its own. The pictures are at this profile’s real sizes."
 msgstr "Для кожного принтера з цим профілем; принтер може задати власне. Мініатюри у справжніх розмірах цього профілю."
 
+#: src/features/settings/AiConnections.tsx
+msgid "For everyone together. Caps what the provider may charge."
+msgstr "На всіх разом. Обмежує суму, яку може виставити провайдер."
+
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
@@ -8832,6 +8887,10 @@ msgstr "{subject} вирівнює портал"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "Загальне"
+
+#: src/features/help/AskPanel.tsx
+msgid "General advice from the AI, not from your farm’s data"
+msgstr "Загальна порада від ШІ, не з даних вашої ферми"
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "General notification settings"
@@ -9228,6 +9287,11 @@ msgid "Height, mm"
 msgstr "Висота, мм"
 
 #: src/app/HelpLink.tsx
+#: src/features/help/HelpDialog.tsx
+msgid "Help"
+msgstr "Довідка"
+
+#: src/app/HelpLink.tsx
 msgid "Help <0>(opens in a new tab)</0>"
 msgstr "Довідка <0>(відкриється в новій вкладці)</0>"
 
@@ -9517,6 +9581,10 @@ msgstr "Яким цей колір показують зразки. Необов
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
 
+#: src/features/help/AskPanel.tsx
+msgid "How to do that is in the documentation."
+msgstr "Як це зробити, написано в документації."
+
 #: src/features/settings/SpoolDisplay.tsx
 msgid "How to show a spool"
 msgstr "Як показувати котушку"
@@ -9536,6 +9604,14 @@ msgstr "Мене не буде"
 #: src/features/printer/SpoolCard.tsx
 msgid "I do not know how much is left"
 msgstr "Не знаю, скільки лишилось"
+
+#: src/features/help/AskPanel.tsx
+msgid "I don’t know that."
+msgstr "Цього я не знаю."
+
+#: src/features/help/AskPanel.tsx
+msgid "I only answer questions about the farm, 3D printing and how to use the manager."
+msgstr "Я відповідаю лише на запитання про ферму, 3D-друк і як користуватися менеджером."
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -9681,6 +9757,10 @@ msgstr "У Spoolman, г/см³"
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³:"
 msgstr "У Spoolman, г/см³:"
+
+#: src/features/settings/AiConnections.tsx
+msgid "In the bot and in Help together. Then the farm says when to ask again."
+msgstr "У боті й у довідці разом. Далі ферма каже, коли можна спитати знову."
 
 #: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
@@ -11199,6 +11279,10 @@ msgstr "Логін відхилено"
 msgid "Login taken from the address."
 msgstr "Логін узято з адреси."
 
+#: src/features/settings/AiConnections.tsx
+msgid "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
+msgstr "логіни людей, яких це стосується, наприклад хто запустив друк або поставив заборону зняття; для запитань про людей ще й коли вони на фермі;"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "longest"
 msgstr "найдовші"
@@ -11211,6 +11295,10 @@ msgstr "Найдовша"
 #: src/features/printer/SpoolCard.tsx
 msgid "Longitudinal: {words}"
 msgstr "Поздовжній: {words}"
+
+#: src/features/help/AskPanel.tsx
+msgid "Look in the documentation"
+msgstr "Пошукати в документації"
 
 #: src/features/access/permissions.ts
 msgid "looking at a camera switches its light"
@@ -12467,8 +12555,8 @@ msgid "no account"
 msgstr "немає облікового запису"
 
 #: src/features/settings/AiConnections.tsx
-msgid "No AI connections. The farm makes its suggestions by itself."
-msgstr "З’єднань з ШІ немає. Підказки ферма робить сама."
+msgid "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
+msgstr "З’єднань з ШІ немає. Підказки ферма робить сама, а запитань ставити не можна."
 
 #: src/features/settings/aiFailureText.ts
 msgid "no answer within the time limit"
@@ -13116,6 +13204,10 @@ msgstr "Про цю котушку вже не питають."
 msgid "nobody but {listed} is here when a plate is ready at {ready}"
 msgstr "коли плита буде готова о {ready}, тут будуть лише {listed}"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody can ask about the farm. Nothing leaves it."
+msgstr "Про ферму ніхто не може спитати. З неї нічого не надсилається."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
 msgstr "До {swap} ніхто не прийде: пауза близько {idle}."
@@ -13496,9 +13588,17 @@ msgstr "Заперечити (НЕ): {label}"
 msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
 
+#: src/features/settings/AiConnections.tsx
+msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
+msgstr "нотатки до заборон зняття, блокувань друку й ремонтів і повідомлення принтерів про помилки, такими, як вони написані."
+
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
 msgstr "Грамів не рахуємо, попереджень про кінець котушки немає."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nothing else about the farm is sent, only what the person wrote in the question."
+msgstr "Більше нічого про ферму не надсилається, лише те, що людина написала в запитанні."
 
 #. placeholder {0}: printer.name
 #: src/features/queues/NextRowPanel.tsx
@@ -14203,6 +14303,14 @@ msgstr "На відсоток менше"
 msgid "One percent more"
 msgstr "На відсоток більше"
 
+#: src/features/settings/AiConnections.tsx
+msgid "One question less"
+msgstr "На одне запитання менше"
+
+#: src/features/settings/AiConnections.tsx
+msgid "One question more"
+msgstr "На одне запитання більше"
+
 #: src/features/production/OrderForm.tsx
 msgid "One rule per colour of a part. A colour without a rule accepts any filament."
 msgstr "Одне правило на колір деталі. Колір без правила приймає будь-який філамент."
@@ -14392,6 +14500,10 @@ msgstr "Відкрити трансляцію"
 #: src/features/blocks/BlockBanner.tsx
 msgid "Open the block"
 msgstr "Відкрити блокування"
+
+#: src/features/help/HelpDialog.tsx
+msgid "Open the documentation"
+msgstr "Відкрити документацію"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Open the kiosks"
@@ -14691,6 +14803,10 @@ msgstr "Сторінку не знайдено"
 #: src/ui/Table.tsx
 msgid "Pages"
 msgstr "Сторінки"
+
+#: src/features/settings/AiConnections.tsx
+msgid "pages of the documentation."
+msgstr "сторінки документації."
 
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderDetail.tsx
@@ -16169,6 +16285,50 @@ msgctxt "condition columns"
 msgid "Quality in the period"
 msgstr "Якість за період"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Question limits"
+msgstr "Обмеження запитань"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions a person may ask in an hour"
+msgstr "Скільки запитань людина може поставити за годину"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions about how to do something get a link to the documentation. Nothing leaves the farm."
+msgstr "На запитання, як щось зробити, приходить посилання на документацію. З ферми нічого не надсилається."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about how to use the manager go to {docs}."
+msgstr "На запитання, як користуватися менеджером, відповідає {docs}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm are switched off here. I can say how to use the manager."
+msgstr "Запитання про ферму тут вимкнено. Можу підказати, як користуватися менеджером."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm go to {farm}, about how to use the manager to {docs}."
+msgstr "На запитання про ферму відповідає {farm}, на запитання, як користуватися менеджером, — {docs}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions about the farm go to {farm}."
+msgstr "На запитання про ферму відповідає {farm}."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions and answers"
+msgstr "Запитання й відповіді"
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions are switched off on this farm."
+msgstr "Запитання на цій фермі вимкнено."
+
+#: src/features/help/AskPanel.tsx
+msgid "Questions go to {farm}."
+msgstr "На запитання відповідає {farm}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Questions the whole farm may ask in 24 hours"
+msgstr "Скільки запитань уся ферма може поставити за 24 години"
+
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -17242,6 +17402,10 @@ msgstr "Зберегти тихі години"
 #: src/features/notification-settings/FarmSections.tsx
 msgid "Save the defaults"
 msgstr "Зберегти типові"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Save the limits"
+msgstr "Зберегти обмеження"
 
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
@@ -19171,6 +19335,10 @@ msgid "That printer no longer exists. Reload the page."
 msgstr "Цього принтера вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
+msgid "That printer or print is not there any more."
+msgstr "Цього принтера або друку вже немає."
+
+#: src/app/api.ts
 msgid "That printer profile no longer exists."
 msgstr "Цього профілю принтера вже немає."
 
@@ -19261,6 +19429,10 @@ msgstr "Адреса, за якою відкривають ферму, напр�
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
+
+#: src/features/help/AskPanel.tsx
+msgid "The AI did not answer: {reason}."
+msgstr "ШІ не відповів: {reason}."
 
 #: src/features/notifications/kinds.tsx
 msgid "The AI key expires soon"
@@ -20977,6 +21149,14 @@ msgstr "Постачальник відхилив ключ ШІ"
 msgid "the provider rejected the key"
 msgstr "постачальник відхилив ключ"
 
+#: src/features/settings/AiConnections.tsx
+msgid "the question and up to three earlier ones with their answers;"
+msgstr "запитання й до трьох попередніх із відповідями;"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the question, and up to three earlier ones with their answers while farm questions are off;"
+msgstr "запитання, а поки запитання про ферму вимкнено, то й до трьох попередніх із відповідями;"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "Черга не змінилася."
@@ -22621,6 +22801,7 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/stops/StopExplanationDialog.tsx
@@ -23607,6 +23788,10 @@ msgstr "Що означають режими"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "Що є на принтері: {own}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;"
+msgstr "потрібне для запитання з такого: принтери й що вони друкують, черги, замовлення, котушки, каталог і друки за останні 7 днів, з їхніми назвами й назвами файлів;"
 
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "What the rows do"

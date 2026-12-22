@@ -5,10 +5,10 @@ export function badAnswer(reason: string): TextModelError {
 }
 
 /**
- * The list under `key` of the JSON object in a model's answer. Tolerates a reasoning block, code
- * fences and prose around the JSON; anything else is a `bad_answer`.
+ * The JSON object in a model's answer. Tolerates a reasoning block, code fences and prose around the
+ * JSON; anything else is a `bad_answer`.
  */
-export function listInAnswer(text: string, key: string): unknown[] {
+export function objectInAnswer(text: string): Record<string, unknown> {
   const visible = text.replace(/<think>[\s\S]*?<\/think>/g, '');
   const start = visible.indexOf('{');
   const end = visible.lastIndexOf('}');
@@ -19,8 +19,13 @@ export function listInAnswer(text: string, key: string): unknown[] {
   } catch {
     throw badAnswer('broken JSON');
   }
-  const list =
-    typeof data === 'object' && data !== null ? (data as Record<string, unknown>)[key] : undefined;
+  // Between braces JSON is always an object.
+  return data as Record<string, unknown>;
+}
+
+/** The list under `key` of the JSON object in a model's answer; anything else is a `bad_answer`. */
+export function listInAnswer(text: string, key: string): unknown[] {
+  const list = objectInAnswer(text)[key];
   if (!Array.isArray(list)) throw badAnswer(`no list of ${key}`);
   return list;
 }

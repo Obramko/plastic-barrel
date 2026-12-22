@@ -59,6 +59,9 @@ WORKDIR /app
 COPY --from=prod-deps /app ./
 COPY --from=build /app/packages/web/dist packages/web/dist
 COPY --from=build /app/packages/docs-site/dist packages/docs-site/dist
+# The same pages as text, which questions to the documentation search. Screenshots are in the site.
+COPY --from=build /app/docs/user/en docs/user/en
+COPY --from=build /app/docs/user/uk docs/user/uk
 # A new named volume copies this owner, so the server can write to it on the first start.
 RUN mkdir -p /data/files && chown node:node /data/files
 USER node

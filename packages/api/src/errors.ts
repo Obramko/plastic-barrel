@@ -46,6 +46,7 @@ export const ERROR_CODES = [
   'printer_unreachable',
   'plate_in_use',
   'stale_clear',
+  'subject_not_found',
   // The scheduler
   'nothing_to_confirm',
   'reject_above_yield',
