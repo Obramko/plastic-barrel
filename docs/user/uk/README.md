@@ -1,7 +1,7 @@
 ---
 title: Як користуватися Plastic Barrel
 description: Зміст документації для користувачів, від встановлення менеджера до роботи сервера.
-translates: 1b1fa708ab36d5663531370e3a71670e6a8c3189
+translates: eb4a15d8a0d96f35db5f974d5ebbb551dc484c2c
 ---
 
 # Як користуватися Plastic Barrel
@@ -80,3 +80,4 @@ translates: 1b1fa708ab36d5663531370e3a71670e6a8c3189
   оновлення, журнали.
 - [Сховище файлів](running-the-server/file-storage.md): де лежать файли і як зробити їх резервну копію.
 - [Ферма на Raspberry Pi](running-the-server/raspberry-pi.md): які налаштування варто змінити на ньому.
+- [Релізи](releases.md): що нового в кожній версії і що зробити перед оновленням на неї.

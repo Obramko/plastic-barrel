@@ -49,7 +49,8 @@ All product packages are in `packages/` and named `@plastic-barrel/<name>`.
 
 `tools/` holds repository tooling: the Biome plugin, the private terms and raw colour checks, the
 OpenAPI export, the schema docs generator, the user docs checker and screenshot script, the test queue,
-the development seed and simulator launcher, and two player simulations (`player-day`, `player-bench`).
+the development seed and simulator launcher, the text of a release (`release`), and two player simulations
+(`player-day`, `player-bench`).
 
 ## From a printer to the screen and the bots
 

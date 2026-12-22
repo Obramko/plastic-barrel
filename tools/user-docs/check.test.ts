@@ -293,3 +293,28 @@ describe('stampTranslation', () => {
     await expect(stampTranslation(join(root, 'en/a.md'))).rejects.toThrow(/uk\//);
   });
 });
+
+describe('the releases pages', () => {
+  const page = (language: string, ...versions: string[]) =>
+    `---\ntitle: ${language}\ndescription: ${language}.\n---\n\n${versions
+      .map((version) => `## ${version} (2026-12-22)\n\nCats.\n`)
+      .join('\n')}`;
+
+  it('need no stamp', async () => {
+    const root = tree({
+      'en/releases.md': page('en', '0.2.0', '0.1.0'),
+      'uk/releases.md': page('uk', '0.2.0', '0.1.0'),
+    });
+    expect(await checkUserDocs(root, { shots: null })).toEqual([]);
+  });
+
+  it('list the same releases', async () => {
+    const root = tree({
+      'en/releases.md': page('en', '0.2.0', '0.1.0'),
+      'uk/releases.md': page('uk', '0.1.0'),
+    });
+    const [finding] = await checkUserDocs(root, { shots: null });
+    expect(finding).toMatchObject({ level: 'error', file: 'uk/releases.md' });
+    expect(finding?.message).toContain('0.2.0');
+  });
+});
