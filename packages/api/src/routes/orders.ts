@@ -1,6 +1,7 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { callSafely, type FarmHooks, type OrderPart, QueueRuleError } from '@plastic-barrel/core';
 import {
+  type OrderPartInput,
   type OrderRepository,
   type OrderRowPlace,
   OrderRuleError,
@@ -13,7 +14,7 @@ import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
 import { orderForecast } from '../order-forecast.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
-import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { DisplayName, ErrorBody, IdParams, RuleEffects, RuleEffectsIn } from '../schemas.ts';
 import { ForecastSchema, PreviewRows } from './queue-forecast.ts';
 import { GroupChoiceSchema, may, QueueRowSchema } from './queues.ts';
 
@@ -43,6 +44,7 @@ const RuleSchema = Type.Object({
     Type.Literal('filament'),
   ]),
   values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
+  effects: RuleEffectsIn,
 });
 
 const PartSchema = Type.Object({
@@ -86,6 +88,7 @@ const OrderSchema = Type.Object({
           materials: Type.Union([Type.Array(Type.String()), Type.Null()]),
           mode: Type.String(),
           values: Type.Array(Type.String()),
+          effects: RuleEffects,
         }),
       ),
     }),
@@ -147,12 +150,13 @@ type RuleBody = {
   materials?: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
+  effects?: string[] | null;
 };
 
 /** The rules as the order book takes them, or the refusal of a rule without materials (R31). */
 function partsIn(
   parts: Array<{ partId: string; margin: OrderPart['margin']; rules: RuleBody[] }>,
-): OrderPart[] | null {
+): OrderPartInput[] | null {
   const missing = parts.some((part) =>
     part.rules.some(
       (rule) =>
@@ -168,6 +172,7 @@ function partsIn(
       materials: rule.mode === 'filament' ? null : (rule.materials ?? null),
       mode: rule.mode,
       values: rule.values,
+      ...(rule.effects === undefined ? {} : { effects: rule.effects }),
     })),
   }));
 }
@@ -206,7 +211,8 @@ function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply
     case 'archived':
       return answer(400, 'archived_target');
     case 'invalid_rule':
-      return answer(400, 'invalid_rule');
+    case 'unknown_effect':
+      return answer(400, error.code);
   }
 }
 

@@ -105,7 +105,7 @@ function MoreList({ me }: { me: Me }) {
       )}
       <ul className="m-0 max-w-[40rem] list-none p-0">
         <li>
-          <HelpLink placement="row" />
+          <HelpLink placement="row" me={me} />
         </li>
       </ul>
     </>

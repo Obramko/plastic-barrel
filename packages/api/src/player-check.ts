@@ -10,7 +10,12 @@ import {
   spoolLabelParts,
   startHurdles,
 } from '@plastic-barrel/core';
-import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
+import type {
+  ColourRepository,
+  EffectRepository,
+  OrderRepository,
+  QueueRepository,
+} from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import { type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
 import type { ConfirmDetails } from './player-runtime.ts';
@@ -125,12 +130,20 @@ export function confirmDetails(deps: {
     ColourRepository,
     'getProfile' | 'linkSuggestions' | 'listNamed' | 'namedFilaments'
   >;
+  effects: Pick<EffectRepository, 'list'>;
   spoolman: LinkSuggestionDeps['spoolman'];
   settings: Pick<SettingsService, 'farm'>;
 }) {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
     const spool = deps.farm.view(decision.printerId)?.spool ?? null;
-    const names = spool === null ? new Map<string, string>() : await colourNamesOf(deps.colours);
+    const names =
+      spool === null
+        ? new Map<string, string>()
+        : await colourNamesOf(
+            deps.colours,
+            deps.effects,
+            effectiveSettings(await deps.settings.farm(), {}).language,
+          );
     const version = await deps.plates.version(decision.versionId);
     const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
     for (const slot of version?.slots ?? []) {

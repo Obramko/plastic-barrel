@@ -222,7 +222,7 @@ export function Shell({ me }: { me: Me }) {
               </nav>
             )}
             <div className="grow" />
-            <HelpLink placement="side" />
+            <HelpLink placement="side" me={me} />
             <div className="flex flex-col gap-3 px-1">
               <Link
                 to="/account"
