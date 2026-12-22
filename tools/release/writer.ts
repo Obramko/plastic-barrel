@@ -184,6 +184,8 @@ export function appNames(text: string, catalog: string): Map<string, string> {
   for (const [, id = '', translation = ''] of catalog.matchAll(
     /^msgid "(\p{Lu}[\p{L} …-]{2,30})"\nmsgstr "(.+)"$/gmu,
   )) {
+    // A product such as Spoolman is no button.
+    if (translation === id) continue;
     if (new RegExp(`(?<=[\\p{Ll}\\d,:] |\`)${id}(?![\\p{L}-])`, 'u').test(text))
       names.set(id, (names.get(id) ?? new Set()).add(translation));
   }

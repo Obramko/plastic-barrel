@@ -204,12 +204,14 @@ describe('appNames', () => {
     ['Print', 'Друкувати'],
     ['Print', 'Друк'],
     ['Wand', ''],
+    ['Spoolman', 'Spoolman'],
   ]
     .map(([id, text]) => `#: src/cats.tsx\nmsgid "${id}"\nmsgstr "${text}"\n`)
     .join('\n');
 
   it('finds the names a text uses, but not a word that only starts a sentence', () => {
-    const text = 'Print faster. The new Rejects page counts them. Press Add customer, then Wand.';
+    const text =
+      'Print faster. The new Rejects page counts them. Press Add customer, then Wand in Spoolman.';
     expect([...appNames(text, catalog)]).toEqual([
       ['Rejects', 'Брак'],
       ['Add customer', 'Додати клієнта'],
