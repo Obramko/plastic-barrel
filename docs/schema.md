@@ -698,6 +698,7 @@ erDiagram
     uuid upload_id FK
     uuid row_id FK
     boolean credits_orders
+    uuid reject_reason_id FK
   }
   printer_downtime {
     uuid id PK
@@ -904,6 +905,13 @@ erDiagram
     timestamptz updated_at
     jsonb modes
     jsonb reports
+  }
+  reject_reasons {
+    uuid id PK
+    text key
+    text name
+    integer position
+    timestamptz archived_at
   }
   roles {
     text name PK
@@ -1156,6 +1164,7 @@ erDiagram
   print_runs ||--o{ print_run_slots : "run_id"
   print_runs ||--o{ print_run_spool_changes : "run_id"
   printers |o--o{ print_runs : "printer_id"
+  reject_reasons |o--o{ print_runs : "reject_reason_id"
   queue_rows |o--o{ print_runs : "row_id"
   users |o--o{ print_runs : "started_by"
   plate_uploads |o--o{ print_runs : "upload_id"
@@ -2634,9 +2643,11 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `upload_id` | `uuid` | yes |  | The one-off file the run printed; null for a run of a plate version or of a file that was never an upload, and once the upload is deleted. Linking the upload to a plate sets `version_id` on its runs. |
 | `row_id` | `uuid` | yes |  | The queue row the run started from (scheduler rethink spec 8.4); null for a run started without one. Removing the row clears it; the order the parts were for stays on the allocation lines. |
 | `credits_orders` | `boolean` | no | `false` | Whether the parts on the run’s allocation lines add to the progress of their orders (scheduler rethink spec 8.5, 9.2): true for a run started from a queue row. False for every run from before queues and rows, whose parts the frozen count in order_made_parts holds already; their lines keep the order for history. Removing the row keeps it. |
+| `reject_reason_id` | `uuid` | yes |  | Why its parts were rejected, picked by a person; null when nobody said or nothing was rejected. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `reject_reason_id` → [`reject_reasons`](#reject_reasons)`.id` (on delete no action)
 - `row_id` → [`queue_rows`](#queue_rows)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
 - `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
@@ -3047,6 +3058,23 @@ A person's quiet hours (spec 4.8.3a): while they last, the bot writes to the per
 
 - Primary key: `user_id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+
+## reject_reasons
+
+Why the parts of a print were rejected: the farm’s list, which a person picks from in one tap.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The reason’s id, which prints keep. |
+| `key` | `text` | yes |  | Which of the reasons a farm starts with it is (`off_bed`, `stringing`, `layer_shift`, `wrong_colour`, `other`); null for one the farm added. |
+| `name` | `text` | yes |  | The name a person gave it; null shows the translated name of `key`. |
+| `position` | `integer` | no |  | Order in the list, from 0. |
+| `archived_at` | `timestamp with time zone` | yes |  | When it was taken off the list; it is no longer offered and the prints that have it keep it. Null while it is on the list. |
+
+- Primary key: `id`
+- Unique: `key`
+- Check: `CHECK (((key IS NOT NULL) OR (name IS NOT NULL)))`
+- Referenced by: [`print_runs`](#print_runs)`.reject_reason_id`
 
 ## roles
 

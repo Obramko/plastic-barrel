@@ -50,6 +50,8 @@ export const ERROR_CODES = [
   // The scheduler
   'nothing_to_confirm',
   'reject_above_yield',
+  'reject_reason_not_found',
+  'run_has_no_rejects',
   'reject_below_skipped',
   'repeat_needs_check',
   'repeat_no_version',
