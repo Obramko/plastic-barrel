@@ -7,7 +7,13 @@ const changes: Change[] = [
   { number: 5, type: 'feat', breaking: false, title: 'a red feather clip' },
   { number: 6, type: 'fix', breaking: false, title: 'the laser mouse stops' },
 ];
-const release = { version: '0.2.0', date: '2027-01-10', changes, catalog: '' };
+const release = {
+  version: '0.2.0',
+  date: '2027-01-10',
+  changes,
+  catalog: '',
+  modelName: 'tabby-1',
+};
 const english = {
   headline: 'The wand takes red clips.',
   before: [],
@@ -31,7 +37,10 @@ describe('describeRelease', () => {
     });
     expect(made.english).toContain('The wand takes a red clip.');
     expect(made.ukrainian).toContain('Вудочка бере червону кліпсу.');
-    expect(made.remarks).toEqual(['Left out of the text: #6.']);
+    expect(made.remarks).toEqual([
+      'Written by an AI (tabby-1) from the pull requests of this release.',
+      'Left out of the text: #6.',
+    ]);
     expect(made.warnings).toEqual([]);
   });
 
@@ -40,6 +49,7 @@ describe('describeRelease', () => {
     expect(made.english).toContain('- a red feather clip (');
     expect(made.ukrainian).toContain('- a red feather clip (');
     expect(made.warnings).toEqual([expect.stringContaining('ANTHROPIC_API_KEY')]);
+    expect(made.remarks).toEqual([]);
   });
 
   it('uses the plain list when the model fails, and says why', async () => {

@@ -147,11 +147,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "Written by an AI (claude-haiku-5-5) from the pull requests of this release."
+            cat "$RUNNER_TEMP/notes/remarks.md"
+            echo
             echo
             echo "This is the text the release gets when this pull request is merged. To change it, edit \`docs/user/en/releases.md\` and \`docs/user/uk/releases.md\` on this branch right before merging: the next feature or fix on \`main\` writes it again."
-            echo
-            cat "$RUNNER_TEMP/notes/remarks.md"
             printf '\n\n---\n\n'
             # A comment holds 65536 characters at most.
             if [ "$(LC_ALL=C.UTF-8 wc -m < "$RUNNER_TEMP/notes/release.md")" -lt 60000 ]; then

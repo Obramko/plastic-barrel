@@ -304,12 +304,15 @@ describe('Anthropic connection', () => {
           { headers: { 'content-type': 'text/event-stream' } },
         ),
     );
+    const used: { input: number; output: number }[] = [];
     const answer = await textModelFor(anthropic, fetchFn).complete(prompt, {
       json: true,
       signal: signal(),
       maxTokens: 64_000,
+      onUsage: (tokens) => used.push(tokens),
     });
     expect(answer).toBe('red feathers');
+    expect(used).toEqual([{ input: 1, output: 2 }]);
     expect(seen[0]?.body).toMatchObject({ max_tokens: 64_000, stream: true });
   });
 

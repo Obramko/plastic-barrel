@@ -6,8 +6,9 @@
  *
  * `--from` is the previous release, by default the newest tag before `--to`. The folder gets
  * `en/releases.md`, `uk/releases.md`, `release.md`, the GitHub release as it will look, and
- * `remarks.md`, what the owner should know about the text. The model is Claude Haiku with ANTHROPIC_API_KEY. PB_NOTES_URL, PB_NOTES_MODEL and PB_NOTES_KEY name an
- * OpenAI-compatible one instead, for a try. GITHUB_TOKEN reads the pull requests.
+ * `remarks.md`, what the owner should know about the text. The model is `MODEL` with
+ * ANTHROPIC_API_KEY. PB_NOTES_URL, PB_NOTES_MODEL and PB_NOTES_KEY name an OpenAI-compatible one
+ * instead, for a try. GITHUB_TOKEN reads the pull requests.
  *
  * It ends well without a model too: the pages then list the changes, and a warning says why.
  */
@@ -29,6 +30,9 @@ import {
 } from './pages.ts';
 import { appNames, translateNotes, writeNotes } from './writer.ts';
 
+/** The Claude model that writes the notes. */
+const MODEL = 'claude-haiku-5-5';
+
 interface DescribeInput {
   version: string;
   date: string;
@@ -36,6 +40,7 @@ interface DescribeInput {
   descriptions: () => Promise<Map<number, string>>;
   /** Null without a key. */
   model: TextModel | null;
+  modelName: string;
   /** The web app's Ukrainian message catalog. */
   catalog: string;
 }
@@ -67,10 +72,11 @@ export async function describeRelease(input: DescribeInput): Promise<Described> 
       descriptions: await descriptions(),
     });
     const english = releaseSection(notes, { ...input, language: 'en' });
-    const remarks =
-      leftOut.length === 0
-        ? []
-        : [`Left out of the text: ${leftOut.map((number) => `#${number}`).join(', ')}.`];
+    const remarks = [
+      `Written by an AI (${input.modelName}) from the pull requests of this release.`,
+    ];
+    if (leftOut.length > 0)
+      remarks.push(`Left out of the text: ${leftOut.map((number) => `#${number}`).join(', ')}.`);
     try {
       const translated = await translateNotes(model, notes, appNames(english, input.catalog));
       const ukrainian = releaseSection(translated, { ...input, language: 'uk' });
@@ -108,10 +114,19 @@ function chosenModel(env: NodeJS.ProcessEnv): TextModel | null {
   return textModelFor({
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
-    model: 'claude-haiku-5-5',
+    model: MODEL,
     key: env.ANTHROPIC_API_KEY,
   });
 }
+
+/** Logs what each request used, so a run shows what a release costs. */
+const counted = (model: TextModel): TextModel => ({
+  complete: (prompt, options) =>
+    model.complete(prompt, {
+      ...options,
+      onUsage: ({ input, output }) => console.log(`Tokens: ${input} in, ${output} out`),
+    }),
+});
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -133,11 +148,13 @@ async function main(): Promise<void> {
   const from = values.from ?? previousRelease(to);
   const changes = parseChanges(git('log', `--format=${LOG_FORMAT}`, `${from}..${to}`, '--'));
   const numbers = changes.flatMap(({ number }) => (number === null ? [] : [number]));
+  const model = chosenModel(process.env);
   const made = await describeRelease({
     version,
     date,
     changes,
-    model: chosenModel(process.env),
+    model: model && counted(model),
+    modelName: process.env.PB_NOTES_MODEL ?? MODEL,
     catalog: readFileSync('packages/web/src/i18n/locales/uk/messages.po', 'utf8'),
     descriptions: () =>
       readDescriptions(numbers, {

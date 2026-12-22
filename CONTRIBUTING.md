@@ -284,9 +284,10 @@ merged since the last release to `CHANGELOG.md` and sets the version in `package
 pull request's title as its line; other types stay out. Before `1.0.0` a `feat` or a breaking change raises
 the minor version and a `fix` the patch.
 
-A model (Claude Haiku) then writes what the release brings, for a farm owner, in English and Ukrainian. The
-text goes into the same pull request, on the pages `docs/user/en/releases.md` and `docs/user/uk/releases.md`,
-and a comment shows how the GitHub release will look and which pull requests the text leaves out:
+A model (`MODEL` in `tools/release/notes.ts`) then writes what the release brings, for a farm owner, in
+English and Ukrainian. The text goes into the same pull request, on the pages `docs/user/en/releases.md` and
+`docs/user/uk/releases.md`, and a comment shows how the GitHub release will look and which pull requests the
+text leaves out:
 
 - Read it before merging. To change it, edit the two pages on the release branch, right before the merge: the
   next `feat` or `fix` on `main` replaces the branch, and the text is written again.

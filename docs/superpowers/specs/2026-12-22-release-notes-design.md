@@ -7,7 +7,7 @@ decided without them.
 
 release-please lists the titles of merged pull requests. A farm owner who reads "one copy of a plate
 version's gcode (12.4bm)" cannot tell whether it concerns them. From the release after `v0.1.0` on, a model
-(`claude-haiku-5-5`) writes the notes in English and Ukrainian: what is new and why it matters, with what to
+(`MODEL` in `tools/release/notes.ts`) writes the notes in English and Ukrainian: what is new and why it matters, with what to
 do before the upgrade first.
 
 The text appears in three places: the GitHub release, the documentation site and `/docs` inside the app. The

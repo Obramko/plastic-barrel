@@ -20,11 +20,17 @@ export interface TextModel {
   /**
    * The model's answer. With `json` the provider is asked for JSON where it can be. Throws
    * `TextModelError`; stops when `signal` aborts. `maxTokens` asks for room for a long answer, the
-   * model's thinking included; a provider without such a limit ignores it.
+   * model's thinking included; a provider without such a limit ignores it. `onUsage` hears what a
+   * request used, from a provider that tells.
    */
   complete(
     prompt: TextPrompt,
-    options: { json: boolean; signal: AbortSignal; maxTokens?: number },
+    options: {
+      json: boolean;
+      signal: AbortSignal;
+      maxTokens?: number;
+      onUsage?: (tokens: { input: number; output: number }) => void;
+    },
   ): Promise<string>;
 }
 

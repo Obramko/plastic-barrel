@@ -54,7 +54,7 @@ function userContent({ user, images = [] }: TextPrompt): Anthropic.MessageParam[
 export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): TextModel {
   const api = client(config, fetchFn);
   return {
-    async complete(prompt: TextPrompt, { signal, maxTokens }) {
+    async complete(prompt: TextPrompt, { signal, maxTokens, onUsage }) {
       try {
         const request = {
           model: config.model,
@@ -67,6 +67,7 @@ export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): 
           maxTokens === undefined
             ? await api.messages.create(request, { signal })
             : await api.messages.stream(request, { signal }).finalMessage();
+        onUsage?.({ input: message.usage.input_tokens, output: message.usage.output_tokens });
         if (message.stop_reason === 'refusal') {
           throw new TextModelError('refused', 'The AI declined to answer.');
         }
