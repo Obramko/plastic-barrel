@@ -5,6 +5,7 @@ import type {
   PrinterLogCondition,
   PrinterLogEvent,
   PrinterLogSeverity,
+  PrinterLogStretch,
   PrinterWarning,
   WarningCondition,
   WarningRevision,
@@ -204,6 +205,53 @@ export class PrinterLogRepository {
         ]),
       )
       .execute();
+  }
+
+  /**
+   * Opens an entry for a condition that lasts, or with null closes the open one, at `at`. The open
+   * entry with the same subject stays as it is; one with another subject is closed first.
+   */
+  async setStretch(
+    printerId: string,
+    condition: PrinterLogStretch,
+    open: { subject: string | null } | null,
+    at: Date,
+  ): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const current = await trx
+        .selectFrom('printer_log')
+        .select(['id', 'subject'])
+        .where('printer_id', '=', printerId)
+        .where('condition', '=', condition)
+        .where('cleared_at', 'is', null)
+        .execute();
+      const kept = open !== null && current.some((row) => row.subject === open.subject);
+      const ended = current.filter((row) => !kept || row.subject !== open?.subject);
+      if (ended.length > 0) {
+        await trx
+          .updateTable('printer_log')
+          .set({ cleared_at: at })
+          .where(
+            'id',
+            'in',
+            ended.map((row) => row.id),
+          )
+          .execute();
+      }
+      if (open === null || kept) return;
+      await trx
+        .insertInto('printer_log')
+        .values({
+          printer_id: printerId,
+          condition,
+          subject: open.subject,
+          severity: 'info',
+          message: null,
+          value: null,
+          raised_at: at,
+        })
+        .execute();
+    });
   }
 
   /**
