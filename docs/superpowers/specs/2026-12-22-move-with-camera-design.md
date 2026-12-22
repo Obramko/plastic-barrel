@@ -3,8 +3,8 @@
 A dialog on a printer's Control tab with the camera's picture and the movement controls together, for a
 person who is not at the printer. It extends the printer control design
 (`2026-11-15-printer-control-design.md`, sections 5 and 12.6). Agreed with the owner on 2026-12-22, one
-question at a time. **[owner]** marks what the owner decided, **[default]** what the builder did.
-The dialog is drawn in `docs/design/remote-move/1-dialog.png`.
+question at a time, and approved by the owner the same day. **[owner]** marks what the owner decided,
+**[default]** what the builder did. The dialog is drawn in `docs/design/remote-move/1-dialog.png`.
 
 ## Why
 
@@ -39,6 +39,9 @@ tab. **[default]**
 
 ## The dialog
 
+{3a} It fills the whole page, on a phone and on a computer, so the picture is as large as the screen allows.
+**[owner]** There is no setting for a smaller one. **[owner]**
+
 {4} Its title is "Movement: Luna". The emergency stop is in its head beside the close button, with the same
 question as in the page's header, which the dialog covers. **[owner: the stop is always in sight]** When a poll
 of the printer's controls fails, the dialog stays open on what it last knew, so a short break in the network
@@ -58,13 +61,13 @@ head's buttons and goes once the printer is in manual. **[default]**
 6. **Forced moves (FORCE_MOVE)** with its line, as on the tab;
 7. the heat, folded.
 
-On a computer, and on a phone held sideways, the picture is on the left and the rest in a column on the right.
-**[default]**
+On a computer, and on a phone held sideways, the picture is on the left, as large as its shape
+allows, and the rest in a narrow column on the right. **[default]**
 
 {6} The picture, the step, the position and all six arrows are in sight together, with no scrolling, on a
 phone screen of 390 × 660 px (a browser with its bars) and larger. The picture gives way first: it gets smaller
-in its own shape. The arrows are 56 px here, 80 px on the tab. On a lower screen the picture stays at the top
-while the controls scroll under it. **[default]**
+in its own shape. On a phone the arrows are 56 px here and 80 px on the tab; on a computer they are 64 px in
+both. On a lower screen the picture stays at the top while the controls scroll under it. **[default]**
 
 {7} **Heat** is folded each time the dialog opens. **[owner: folded]** Its line shows the temperatures: "Heat:
 nozzle 22 °C, bed 22 °C". It comes last, so opening it does not move the arrows. Unfolded, it has the same
