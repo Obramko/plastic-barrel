@@ -3,6 +3,10 @@
 Written on 2026-12-22 from the owner's backlog, without a design interview. The owner decided that the
 farm proposes and a person confirms, and that no AI takes part; every other call is a default made here.
 
+Changed later the same day, after two questions to the owner: the chat bot and the start dialog of a print
+by hand link the same filaments as the confirmation in the app. Before, both linked the loaded filament
+alone.
+
 ## Why
 
 A sliced file names its filament profile, and the farm adds a profile it has not seen. The new one is
@@ -53,10 +57,31 @@ The button reads **Link and start** or **Confirm start** to match. The dialog na
 press does both. The request carries the links the person saw, so a proposal that changed meanwhile links
 nothing else.
 
-When the loaded filament is not in the proposal, the dialog offers no links and warns: "Tabby PETG 18
-September, the closest earlier profile, prints with Tabby Black and Tabby Orange. The loaded spool is not one
-of them." This is the case where a start could print with the wrong filament, so everyone sees the warning,
-with or without `filaments.map`.
+When the loaded filament is not in the proposal, the dialog warns: "Tabby PETG 18 September, the closest
+earlier profile, prints with Tabby Black and Tabby Orange. The loaded spool is not one of them." This is the
+case where a start could print with the wrong filament, so everyone sees the warning, with or without
+`filaments.map`. People with `filaments.map` can still link the loaded filament alone ("Link Tabby White")
+or start this time only, and this time only is chosen from the start.
+
+**In the chat bot.** `/confirm` says under the start what its button **Save this compatibility** links:
+
+| What is loaded | The line | What the button links |
+|---|---|---|
+| Black, one of the proposal | "Save this compatibility" links Tabby Black and Tabby Orange, as Tabby PETG 18 September. | both |
+| White, not one of them | Tabby PETG 18 September, the closest earlier profile, prints with Tabby Black and Tabby Orange; the printer holds Tabby White. The button links Tabby White alone. | white |
+| Any, without a proposal | none | the loaded one |
+
+The answer to the press names the filaments that were linked. The button links what the message showed: the
+server takes the proposal it worked out when the start began to wait, which the list in the chat reads too.
+**[owner: as the app does, and a warning with the loaded filament alone when it is not among them]**
+
+**A print started by hand.** The start dialog warns "PETG is not linked to Tabby PETG 15 December, the
+file's profile." When that profile has no links and the loaded filament is in its proposal, **Save the link**
+becomes **Link as Tabby PETG 18 September** with the names of the filaments, and links all of them. When the
+loaded filament is not in the proposal, the dialog adds the warning about the closest earlier profile, and
+**Save the link** links the loaded one. The same holds for a profile that already has links and for one
+without a proposal. **This time only** stays the choice from the start. On a printer with a spool per tool each
+slot is judged by the spool of its tool. **[owner: the same in all three places]**
 
 **Filaments → Filament profiles.** The card of a profile without links shows "The same filaments as Tabby PETG 18
 September?" with the filaments and a button **Link these 2 filaments**. **Link filaments** stays beside it.
@@ -70,11 +95,16 @@ September?" with the filaments and a button **Link these 2 filaments**. **Link f
 - `POST /api/printers/{id}/start-confirmation` takes `links: [{ filamentProfileId, filamentIds }]`, with
   `filaments.map`. A profile that is not one of the waiting plate's profiles without links answers 400
   `invalid_request`.
+- The same route's `saveCompatibility` links the whole proposal of a profile when the loaded filament is in
+  it, and the loaded filament alone otherwise. `linked` in the answer gets `filamentName`.
+- A `suggestion` gets `filaments: [{ id, name }]`, optional for the same reason, so that a client without
+  the filament list can name them.
+- `POST /api/printers/{id}/print` takes `spool.links`, of the same shape and with the same permission. A
+  profile that the version does not use, or that has links, answers 400 `invalid_request` and nothing starts.
+  `spool.save` keeps linking the loaded filament.
 
 ## Not in this change
 
-- The chat bot keeps **This time only** and **Save this compatibility**, which links the loaded filament
-  alone.
-- The start dialog of a print by hand keeps **Save the link**, also for the loaded filament alone.
 - A profile that already has links gets no proposal, even when the earlier one has more: someone may have
   linked fewer on purpose.
+- The spool picker's own question about a link still concerns the one spool a person picked in it.

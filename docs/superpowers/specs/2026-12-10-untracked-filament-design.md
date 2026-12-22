@@ -176,8 +176,20 @@ rules the way a loaded spool's filament passes them today (`orderAccepts` with t
 {8.2} An entry with no filament left after the colours are applied counts as an unknown filament: it
 fits a row only when every rule of the row takes any colour. **[my call]**
 
-{8.3} The player does not compare the plate's filament profile with the list, as it does not compare
-it with a known spool today; only the rows' colour rules and their materials decide. **[my call]**
+{8.3} The player compares the plate's filament profile with the list, by the rule for a known spool
+(scheduler rethink spec {6.5a}). Example: Mittens has "Tabby PETG 18 September" on its list.
+
+| The plate's profile | What the player does |
+|---|---|
+| Tabby PETG 18 September, or a profile that shares a linked filament with it | starts the plate |
+| Whiskers PETG, not on the list | takes the plate and waits for a person |
+| Cat PLA | does not take the plate |
+
+With several entries the best one counts, among those that pass the row's colour rules. A profile that is on
+the list starts even without any links. The confirmation of the second case has **Confirm start** and links
+nothing, because the farm does not know which filament is on the printer; adding Whiskers PETG to the list
+makes such plates start by themselves. **[owner, 22 December: the same rule, by the list; before, only the
+rows' colour rules decided]**
 
 {8.4} Such a printer has no runout period and no runout advice: no "Nearly empty", no "Change the spool
 now", no "Leave the spool on". A leftover that runs out pauses the print on the filament sensor and the
