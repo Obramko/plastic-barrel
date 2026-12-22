@@ -869,6 +869,7 @@ msgid "{days, plural, one {# day a week} other {# days a week}}"
 msgstr "{days, plural, one {# день на тиждень} few {# дні на тиждень} many {# днів на тиждень} other {# дня на тиждень}}"
 
 #: src/features/condition/ConditionPage.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
 
@@ -1716,6 +1717,10 @@ msgstr "{printerName} не каже, для якого сопла цей фай�
 msgid "{printerName} has no filament. Load a spool first."
 msgstr "У {printerName} немає філаменту. Спершу заправте котушку."
 
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+msgstr "{printerName} знято, усі деталі в браку. Натисніть причину або пропустіть."
+
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
 msgstr "{printerName} знято, але повтор не почався: {why}."
@@ -1813,6 +1818,10 @@ msgstr "{printers, plural, one {# принтер} few {# принтери} many 
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Обхід о {time}, # принтер} few {Обхід о {time}, # принтери} many {Обхід о {time}, # принтерів} other {Обхід о {time}, # принтера}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{prints, plural, one {# print} other {# prints}}"
+msgstr "{prints, plural, one {# друк} few {# друки} many {# друків} other {# друку}}"
+
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# виробі} few {# виробах} many {# виробах} other {# виробі}}"
@@ -1846,13 +1855,29 @@ msgstr "{reason}. Принтер не працюватиме в автомати
 msgid "{recovered, plural, one {# to check} other {# to check}}"
 msgstr "{recovered, plural, one {# треба перевірити} few {# треба перевірити} many {# треба перевірити} other {# треба перевірити}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected, plural, one {# part} other {# parts}}"
+msgstr "{rejected, plural, one {# деталь} few {# деталі} many {# деталей} other {# деталі}}"
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 msgstr "{rejected, plural, one {Знято, # у брак} few {Знято, # у брак} many {Знято, # у брак} other {Знято, # у брак}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected} of {parts}"
+msgstr "{rejected} із {parts}"
+
 #: src/features/printing/Recount.tsx
 msgid "{rejected} rejected, {goodWords}"
 msgstr "{rejected} у брак, {goodWords}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints}"
+msgstr "{rejectedPrints} із {prints}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
+msgstr "Брак у {rejectedPrints} із {prints} друків: {rejected} із {parts} деталей, {percent}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
@@ -1898,6 +1923,10 @@ msgstr "{sent} / {total} МБ"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} МБ/с, ще близько {left} с"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{share} %"
+msgstr "{share} %"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{short} holds"
@@ -3356,6 +3385,10 @@ msgstr "Додати профіль"
 #: src/features/models/ProfileDialog.tsx
 msgid "Add a profile to {modelName}"
 msgstr "Додати профіль до {modelName}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Add a reason"
+msgstr "Додати причину"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Add a slot"
@@ -4817,6 +4850,10 @@ msgstr "Кликати, коли жоден інший принтер не зв�
 msgid "Came from"
 msgstr "Звідки"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Came off the bed"
+msgstr "Відклеїлося від столу"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -4914,6 +4951,7 @@ msgstr "Можна йти"
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/SplitDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/AiConnections.tsx
@@ -6410,6 +6448,10 @@ msgstr "Не вдалося завантажити рядки черг цієї 
 msgid "Could not load the queues."
 msgstr "Не вдалося завантажити черги."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Could not load the rejects."
+msgstr "Не вдалося завантажити брак."
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -6587,6 +6629,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/printing/RejectReasonDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RepairDialog.tsx
 #: src/features/printing/RepairWayOut.tsx
@@ -6597,6 +6640,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PersonPresence.tsx
@@ -7493,6 +7537,10 @@ msgstr "Змінити локацію"
 msgid "Edit power source"
 msgstr "Змінити джерело живлення"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Edit reasons"
+msgstr "Змінити причини"
+
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/SuggestionEffect.tsx
@@ -8247,6 +8295,7 @@ msgstr "Менше секунд"
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Filament"
 msgstr "Філамент"
 
@@ -8261,6 +8310,10 @@ msgstr "філамент {0}"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Filament {id} in Spoolman"
+msgstr "Філамент {id} у Spoolman"
 
 #: src/features/queues/bars/pastText.ts
 msgid "filament change"
@@ -8379,6 +8432,7 @@ msgstr "Філамент, слот {slot}"
 #: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Філаменти"
@@ -10622,6 +10676,14 @@ msgstr "Пізніше"
 msgid "later in the row order"
 msgstr "пізніше за порядком рядків"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Latest prints with rejects"
+msgstr "Останні друки з браком"
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Layer shift"
+msgstr "Зсув шарів"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Layers from {from} to {to} mm"
 msgstr "Шари від {from} до {to} мм"
@@ -11418,6 +11480,10 @@ msgstr "Завантажуємо рядки черг цієї плити…"
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
 msgstr "Завантажуємо черги…"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Loading the rejects…"
+msgstr "Завантажуємо брак…"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -12260,10 +12326,12 @@ msgid "Move {name}"
 msgstr "Перемістити {name}"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} down"
 msgstr "Посунути {name} нижче"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} up"
 msgstr "Посунути {name} вище"
 
@@ -12409,6 +12477,10 @@ msgstr "Назва плити"
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
 msgstr "Назвати колір {name}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Name the reason or remove it."
+msgstr "Назвіть причину або приберіть її."
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
@@ -13126,6 +13198,10 @@ msgstr "Архівних деталей нема."
 msgid "No part matches the search."
 msgstr "Жодна деталь не підходить під пошук."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "No part was rejected in this period."
+msgstr "За цей період браку не було."
+
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "без деталей"
@@ -13359,6 +13435,10 @@ msgstr "Без черг"
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "причину не вказано"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "No reason given"
+msgstr "Причину не вказано"
 
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
@@ -14970,6 +15050,11 @@ msgstr "Оригінал"
 msgid "Other"
 msgstr "Інше"
 
+#: src/features/printing/rejectReasons.tsx
+msgctxt "a reason for rejects"
+msgid "Other"
+msgstr "Інше"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Інші браузери й пристрої, де ви ввійшли, попросять новий пароль. У цьому браузері ви залишитеся в системі, а API-токени працюватимуть і далі."
@@ -15475,6 +15560,10 @@ msgstr "Люди на зміні"
 msgid "People on shift during the window"
 msgstr "Людей, що на зміні у цей час"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+msgstr "Одну з цих причин обирають, коли відправляють деталі в брак. Прибрана причина лишається в друках, де її вже вказали. Якщо список порожній, застосунок ні про що не питає."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 msgstr "Люди входять акаунтом Google замість пароля. Спершу кожен прив’язує свій акаунт на сторінці свого акаунта."
@@ -15492,6 +15581,7 @@ msgstr "У комплекті: {name}"
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Period"
 msgstr "Період"
 
@@ -15704,6 +15794,7 @@ msgstr "plastic-barrel.cfg змінився. Перезапустіть Klipper,
 #: src/features/production/ArchivePlateDialog.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Plate"
 msgstr "Плита"
 
@@ -15762,6 +15853,7 @@ msgstr "Плита: {name} ×{count}"
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Плити"
@@ -16159,6 +16251,7 @@ msgstr "Надруковано: {label}"
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -16273,6 +16366,7 @@ msgstr "Значення принтера"
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Printers"
 msgstr "Принтери"
 
@@ -16422,6 +16516,7 @@ msgstr "Друкує: нагрівачі працюють до кінця дру
 #: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Prints"
 msgstr "Друки"
 
@@ -16457,6 +16552,10 @@ msgstr "друк має закінчитися до початку"
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Друки, що зупинилися з помилкою або їх скасували, разом із власною історією принтера"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Prints with rejects"
+msgstr "Друки з браком"
 
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -16854,6 +16953,20 @@ msgstr "готовий"
 msgid "ready at <0>{clock}</0>"
 msgstr "готовий о <0>{clock}</0>"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Reason"
+msgstr "Причина"
+
+#. placeholder {0}: index + 1
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Reason {0}"
+msgstr "Причина {0}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
+msgid "Reasons for rejects"
+msgstr "Причини браку"
+
 #. placeholder {0}: bytes(iface.rxBytes)
 #. placeholder {1}: bytes(iface.txBytes)
 #: src/features/printer/HostPanel.tsx
@@ -16927,13 +17040,20 @@ msgstr "У брак: {name}"
 msgid "Rejected {partName}"
 msgstr "{partName} у брак"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Rejected parts"
+msgstr "Деталі в браку"
+
 #: src/features/condition/columns.tsx
 msgid "Rejected parts out of all the period’s finished parts"
 msgstr "Відбраковані деталі з усіх завершених за період"
 
+#: src/app/navItems.tsx
 #: src/features/condition/columns.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
+#: src/pages/RejectsPage.tsx
 msgid "Rejects"
 msgstr "Брак"
 
@@ -17022,8 +17142,9 @@ msgid "Remove {label}"
 msgstr "Вилучити {label}"
 
 #: src/features/account/PasskeysPanel.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Remove {name}"
-msgstr "Вилучити {name}"
+msgstr "Прибрати: {name}"
 
 #: src/features/account/PasskeysPanel.tsx
 msgid "Remove {removeName}?"
@@ -17704,6 +17825,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/settings/AiConnections.tsx
@@ -18368,6 +18490,10 @@ msgstr "Насиченість і яскравість"
 msgid "Shadow"
 msgstr "Тіньовий"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Share"
+msgstr "Частка"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
 msgstr "Частка тривалості плити, %"
@@ -18592,6 +18718,10 @@ msgstr "Розмір"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
 msgstr "Розміри й формати"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Skip"
+msgstr "Пропустити"
 
 #: src/app/Shell.tsx
 msgid "Skip to content"
@@ -19365,6 +19495,10 @@ msgstr "Проміжок {number}, з"
 msgid "Stretch {number}, to"
 msgstr "Проміжок {number}, до"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Stringing"
+msgstr "Павутиння"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Вигляд"
@@ -19777,6 +19911,10 @@ msgstr "Це питання вже закрите. Перезавантажте 
 #: src/app/api.ts
 msgid "That queue no longer exists. Reload the page."
 msgstr "Цієї черги вже немає. Перезавантажте сторінку."
+
+#: src/app/api.ts
+msgid "That reason is no longer on the list. Pick another one."
+msgstr "Цієї причини вже немає у списку. Оберіть іншу."
 
 #: src/app/api.ts
 msgid "That report is not due now."
@@ -22055,6 +22193,10 @@ msgstr "Сервер не прийняв години."
 msgid "The server did not take the key file."
 msgstr "Сервер не прийняв файл ключа."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "The server did not take the list."
+msgstr "Сервер не прийняв список."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "Сервер не прийняв локацію."
@@ -22066,6 +22208,10 @@ msgstr "Сервер не прийняв числа."
 #: src/features/files/VersionProject.tsx
 msgid "The server did not take the project."
 msgstr "Сервер не прийняв проєкт."
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "The server did not take the reason."
+msgstr "Сервер не прийняв причину."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The server did not take the source."
@@ -22900,6 +23046,10 @@ msgid "This print defines no objects, so the printer cannot skip one. Turn on la
 msgstr "Цей друк не описує об’єктів, тож принтер не може пропустити жоден. Увімкніть позначення об’єктів у слайсері для наступних друків."
 
 #: src/app/api.ts
+msgid "This print has no rejects now, so it needs no reason."
+msgstr "У цього друку вже немає браку, тож причина не потрібна."
+
+#: src/app/api.ts
 msgid "This print is already bound to a plate."
 msgstr "Цей друк уже прив’язано до плити."
 
@@ -22982,6 +23132,10 @@ msgstr "цей профіль"
 #: src/features/settings/AiConnections.tsx
 msgid "This provider’s free models may use requests for training."
 msgstr "Безкоштовні моделі цього постачальника можуть використовувати запити для навчання."
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "This reason is on the list already."
+msgstr "Така причина вже є у списку."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
@@ -24049,12 +24203,12 @@ msgid "View printers"
 msgstr "Переглядати принтери"
 
 #: src/features/access/permissions.ts
-msgid "View prints that need details"
-msgstr "Переглядати друки, що потребують уточнення"
-
-#: src/features/access/permissions.ts
 msgid "View queues"
 msgstr "Переглядати черги"
+
+#: src/features/access/permissions.ts
+msgid "View rejects and prints that need details"
+msgstr "Переглядати брак і друки, що потребують уточнення"
 
 #: src/features/access/permissions.ts
 msgid "View the catalog"
@@ -24663,6 +24817,11 @@ msgctxt "decision log"
 msgid "Why"
 msgstr "Чому"
 
+#: src/features/rejects/RejectsView.tsx
+msgctxt "reasons for rejects"
+msgid "Why"
+msgstr "Чому"
+
 #: src/features/printing/NeedsDetails.tsx
 msgctxt "why a print is listed"
 msgid "Why"
@@ -24676,6 +24835,10 @@ msgstr "Чому зупинився {printerName}"
 msgid "Why check"
 msgstr "Чому перевірити"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Why they were rejected <0>· optional</0>"
+msgstr "Чому брак <0>· необов’язково</0>"
+
 #. placeholder {0}: dates.time(new Date(why.at))
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
@@ -24684,6 +24847,14 @@ msgstr "Чому ця плита · {0}"
 #: src/features/stops/ExplainStop.tsx
 msgid "Why this print failed"
 msgstr "Чому цей друк не вдався"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Why were they rejected?"
+msgstr "Чому брак?"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Why, in prints"
+msgstr "Чому, у друках"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -24864,6 +25035,10 @@ msgstr "Напишіть Chat-застосунку ферми в особист�
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Код не підійшов. Новий можна взяти в Налаштуваннях → Кіоски."
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Wrong colour"
+msgstr "Не той колір"
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

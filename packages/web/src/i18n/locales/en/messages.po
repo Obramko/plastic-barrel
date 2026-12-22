@@ -869,6 +869,7 @@ msgid "{days, plural, one {# day a week} other {# days a week}}"
 msgstr "{days, plural, one {# day a week} other {# days a week}}"
 
 #: src/features/condition/ConditionPage.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
 
@@ -1716,6 +1717,10 @@ msgstr "{printerName} does not say which nozzle it is for."
 msgid "{printerName} has no filament. Load a spool first."
 msgstr "{printerName} has no filament. Load a spool first."
 
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+msgstr "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
 msgstr "{printerName} is cleared, but the print did not start again: {why}."
@@ -1813,6 +1818,10 @@ msgstr "{printers, plural, one {# printer} other {# printers}}"
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{prints, plural, one {# print} other {# prints}}"
+msgstr "{prints, plural, one {# print} other {# prints}}"
+
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# product} other {# products}}"
@@ -1846,13 +1855,29 @@ msgstr "{reason}. It stays out of auto until someone has looked at it."
 msgid "{recovered, plural, one {# to check} other {# to check}}"
 msgstr "{recovered, plural, one {# to check} other {# to check}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected, plural, one {# part} other {# parts}}"
+msgstr "{rejected, plural, one {# part} other {# parts}}"
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 msgstr "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected} of {parts}"
+msgstr "{rejected} of {parts}"
+
 #: src/features/printing/Recount.tsx
 msgid "{rejected} rejected, {goodWords}"
 msgstr "{rejected} rejected, {goodWords}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints}"
+msgstr "{rejectedPrints} of {prints}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
+msgstr "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
@@ -1898,6 +1923,10 @@ msgstr "{sent} / {total} MB"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{share} %"
+msgstr "{share} %"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{short} holds"
@@ -3356,6 +3385,10 @@ msgstr "Add a profile"
 #: src/features/models/ProfileDialog.tsx
 msgid "Add a profile to {modelName}"
 msgstr "Add a profile to {modelName}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Add a reason"
+msgstr "Add a reason"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Add a slot"
@@ -4817,6 +4850,10 @@ msgstr "Call when no other printer follows within (minutes)"
 msgid "Came from"
 msgstr "Came from"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Came off the bed"
+msgstr "Came off the bed"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -4914,6 +4951,7 @@ msgstr "Can go"
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/SplitDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/AiConnections.tsx
@@ -6410,6 +6448,10 @@ msgstr "Could not load the queue rows of this plate."
 msgid "Could not load the queues."
 msgstr "Could not load the queues."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Could not load the rejects."
+msgstr "Could not load the rejects."
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -6587,6 +6629,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/printing/RejectReasonDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RepairDialog.tsx
 #: src/features/printing/RepairWayOut.tsx
@@ -6597,6 +6640,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PersonPresence.tsx
@@ -7493,6 +7537,10 @@ msgstr "Edit location"
 msgid "Edit power source"
 msgstr "Edit power source"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Edit reasons"
+msgstr "Edit reasons"
+
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/SuggestionEffect.tsx
@@ -8247,6 +8295,7 @@ msgstr "Fewer seconds"
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Filament"
 msgstr "Filament"
 
@@ -8261,6 +8310,10 @@ msgstr "filament {0}"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Filament {id} in Spoolman"
+msgstr "Filament {id} in Spoolman"
 
 #: src/features/queues/bars/pastText.ts
 msgid "filament change"
@@ -8379,6 +8432,7 @@ msgstr "Filament, slot {slot}"
 #: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Filaments"
@@ -10622,6 +10676,14 @@ msgstr "Later"
 msgid "later in the row order"
 msgstr "later in the row order"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Latest prints with rejects"
+msgstr "Latest prints with rejects"
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Layer shift"
+msgstr "Layer shift"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Layers from {from} to {to} mm"
 msgstr "Layers from {from} to {to} mm"
@@ -11418,6 +11480,10 @@ msgstr "Loading the queue rows of this plate…"
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
 msgstr "Loading the queues…"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Loading the rejects…"
+msgstr "Loading the rejects…"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
@@ -12260,10 +12326,12 @@ msgid "Move {name}"
 msgstr "Move {name}"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} down"
 msgstr "Move {name} down"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} up"
 msgstr "Move {name} up"
 
@@ -12409,6 +12477,10 @@ msgstr "Name of the plate"
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
 msgstr "Name the colour of {name}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Name the reason or remove it."
+msgstr "Name the reason or remove it."
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
@@ -13126,6 +13198,10 @@ msgstr "No part is archived."
 msgid "No part matches the search."
 msgstr "No part matches the search."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "No part was rejected in this period."
+msgstr "No part was rejected in this period."
+
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "no parts"
@@ -13359,6 +13435,10 @@ msgstr "No queues"
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "no reason given"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "No reason given"
+msgstr "No reason given"
 
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
@@ -14970,6 +15050,11 @@ msgstr "Original"
 msgid "Other"
 msgstr "Other"
 
+#: src/features/printing/rejectReasons.tsx
+msgctxt "a reason for rejects"
+msgid "Other"
+msgstr "Other"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
@@ -15475,6 +15560,10 @@ msgstr "People on shift"
 msgid "People on shift during the window"
 msgstr "People on shift during the window"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+msgstr "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 msgstr "People sign in with their Google account instead of a password. Each person links their account on their account page first."
@@ -15492,6 +15581,7 @@ msgstr "Per kit: {name}"
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Period"
 msgstr "Period"
 
@@ -15704,6 +15794,7 @@ msgstr "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after t
 #: src/features/production/ArchivePlateDialog.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Plate"
 msgstr "Plate"
 
@@ -15762,6 +15853,7 @@ msgstr "Plate: {name} ×{count}"
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Plates"
@@ -16159,6 +16251,7 @@ msgstr "Printed: {label}"
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -16273,6 +16366,7 @@ msgstr "Printer’s value"
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Printers"
 msgstr "Printers"
 
@@ -16422,6 +16516,7 @@ msgstr "Printing: the heaters stay on until the print ends; set a target for one
 #: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Prints"
 msgstr "Prints"
 
@@ -16457,6 +16552,10 @@ msgstr "prints must end before it"
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Prints that stopped with an error or were cancelled, the printer’s own history included"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Prints with rejects"
+msgstr "Prints with rejects"
 
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -16854,6 +16953,20 @@ msgstr "ready"
 msgid "ready at <0>{clock}</0>"
 msgstr "ready at <0>{clock}</0>"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Reason"
+msgstr "Reason"
+
+#. placeholder {0}: index + 1
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Reason {0}"
+msgstr "Reason {0}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
+msgid "Reasons for rejects"
+msgstr "Reasons for rejects"
+
 #. placeholder {0}: bytes(iface.rxBytes)
 #. placeholder {1}: bytes(iface.txBytes)
 #: src/features/printer/HostPanel.tsx
@@ -16927,13 +17040,20 @@ msgstr "Rejected {name}"
 msgid "Rejected {partName}"
 msgstr "Rejected {partName}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Rejected parts"
+msgstr "Rejected parts"
+
 #: src/features/condition/columns.tsx
 msgid "Rejected parts out of all the period’s finished parts"
 msgstr "Rejected parts out of all the period’s finished parts"
 
+#: src/app/navItems.tsx
 #: src/features/condition/columns.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
+#: src/pages/RejectsPage.tsx
 msgid "Rejects"
 msgstr "Rejects"
 
@@ -17022,6 +17142,7 @@ msgid "Remove {label}"
 msgstr "Remove {label}"
 
 #: src/features/account/PasskeysPanel.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Remove {name}"
 msgstr "Remove {name}"
 
@@ -17704,6 +17825,7 @@ msgstr "Same as Monday on every day"
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/settings/AiConnections.tsx
@@ -18368,6 +18490,10 @@ msgstr "Shade"
 msgid "Shadow"
 msgstr "Shadow"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Share"
+msgstr "Share"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
 msgstr "Share of the plate’s duration, %"
@@ -18592,6 +18718,10 @@ msgstr "Size"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
 msgstr "Sizes and formats"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Skip"
+msgstr "Skip"
 
 #: src/app/Shell.tsx
 msgid "Skip to content"
@@ -19365,6 +19495,10 @@ msgstr "Stretch {number}, from"
 msgid "Stretch {number}, to"
 msgstr "Stretch {number}, to"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Stringing"
+msgstr "Stringing"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Style"
@@ -19777,6 +19911,10 @@ msgstr "That question is closed. Reload the page."
 #: src/app/api.ts
 msgid "That queue no longer exists. Reload the page."
 msgstr "That queue no longer exists. Reload the page."
+
+#: src/app/api.ts
+msgid "That reason is no longer on the list. Pick another one."
+msgstr "That reason is no longer on the list. Pick another one."
 
 #: src/app/api.ts
 msgid "That report is not due now."
@@ -22055,6 +22193,10 @@ msgstr "The server did not take the hours."
 msgid "The server did not take the key file."
 msgstr "The server did not take the key file."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "The server did not take the list."
+msgstr "The server did not take the list."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "The server did not take the location."
@@ -22066,6 +22208,10 @@ msgstr "The server did not take the numbers."
 #: src/features/files/VersionProject.tsx
 msgid "The server did not take the project."
 msgstr "The server did not take the project."
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "The server did not take the reason."
+msgstr "The server did not take the reason."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The server did not take the source."
@@ -22900,6 +23046,10 @@ msgid "This print defines no objects, so the printer cannot skip one. Turn on la
 msgstr "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
 
 #: src/app/api.ts
+msgid "This print has no rejects now, so it needs no reason."
+msgstr "This print has no rejects now, so it needs no reason."
+
+#: src/app/api.ts
 msgid "This print is already bound to a plate."
 msgstr "This print is already bound to a plate."
 
@@ -22982,6 +23132,10 @@ msgstr "this profile"
 #: src/features/settings/AiConnections.tsx
 msgid "This provider’s free models may use requests for training."
 msgstr "This provider’s free models may use requests for training."
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "This reason is on the list already."
+msgstr "This reason is on the list already."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
@@ -24049,12 +24203,12 @@ msgid "View printers"
 msgstr "View printers"
 
 #: src/features/access/permissions.ts
-msgid "View prints that need details"
-msgstr "View prints that need details"
-
-#: src/features/access/permissions.ts
 msgid "View queues"
 msgstr "View queues"
+
+#: src/features/access/permissions.ts
+msgid "View rejects and prints that need details"
+msgstr "View rejects and prints that need details"
 
 #: src/features/access/permissions.ts
 msgid "View the catalog"
@@ -24663,6 +24817,11 @@ msgctxt "decision log"
 msgid "Why"
 msgstr "Why"
 
+#: src/features/rejects/RejectsView.tsx
+msgctxt "reasons for rejects"
+msgid "Why"
+msgstr "Why"
+
 #: src/features/printing/NeedsDetails.tsx
 msgctxt "why a print is listed"
 msgid "Why"
@@ -24676,6 +24835,10 @@ msgstr "Why {printerName} stopped"
 msgid "Why check"
 msgstr "Why check"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Why they were rejected <0>· optional</0>"
+msgstr "Why they were rejected <0>· optional</0>"
+
 #. placeholder {0}: dates.time(new Date(why.at))
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
@@ -24684,6 +24847,14 @@ msgstr "Why this plate · {0}"
 #: src/features/stops/ExplainStop.tsx
 msgid "Why this print failed"
 msgstr "Why this print failed"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Why were they rejected?"
+msgstr "Why were they rejected?"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Why, in prints"
+msgstr "Why, in prints"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -24864,6 +25035,10 @@ msgstr "Write to the farm’s Chat app in a direct message in Google Chat. It an
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Wrong code. Ask for a new one in Settings → Kiosks."
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Wrong colour"
+msgstr "Wrong colour"
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

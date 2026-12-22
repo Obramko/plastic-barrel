@@ -103,6 +103,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   subject_not_found: msg`That printer or print is not there any more.`,
   stale_clear: msg`The plate changed since you saw it. Look again before you clear it.`,
   nothing_to_confirm: msg`Nothing on this printer waits for a start confirmation.`,
+  reject_reason_not_found: msg`That reason is no longer on the list. Pick another one.`,
+  run_has_no_rejects: msg`This print has no rejects now, so it needs no reason.`,
   reject_above_yield: msg`More parts are rejected than the plate made.`,
   reject_below_skipped: msg`Fewer parts are rejected than the printer skipped. Skipped parts count as rejected.`,
   repeat_needs_check: msg`The printer needs a check first. Mark it as checked, then repeat the print.`,

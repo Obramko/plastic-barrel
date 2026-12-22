@@ -32,6 +32,7 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     stopCause: null,
     yields: {},
     rejects: {},
+    rejectReasonId: null,
     excludedParts: {},
     details: null,
     allocation: [

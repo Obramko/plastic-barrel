@@ -366,6 +366,15 @@ export interface PrintRunsTable {
   runout_check: NullableJson;
   row_id: Generated<string | null>;
   credits_orders: Generated<boolean>;
+  reject_reason_id: Generated<string | null>;
+}
+
+export interface RejectReasonsTable {
+  id: Generated<string>;
+  key: Generated<string | null>;
+  name: string | null;
+  position: number;
+  archived_at: Generated<Date | null>;
 }
 
 export interface HeaterActionsTable {
@@ -1213,6 +1222,7 @@ export interface Database {
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;
   print_runs: PrintRunsTable;
+  reject_reasons: RejectReasonsTable;
   heater_actions: HeaterActionsTable;
   print_run_allocations: PrintRunAllocationsTable;
   print_run_slots: PrintRunSlotsTable;
