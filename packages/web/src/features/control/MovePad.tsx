@@ -126,11 +126,13 @@ function PadButton({
   axis,
   sign,
   moves,
+  className = 'w-full',
 }: {
   icon: CarbonIconType;
   axis: Axis;
   sign: 1 | -1;
   moves: Moves;
+  className?: string;
 }) {
   const { t, i18n } = useLingui();
   const { isForced, stepMm } = moves;
@@ -147,7 +149,7 @@ function PadButton({
       isDisabled={!isPending && (moving !== null || isRefused)}
       isPending={isPending}
       onPress={() => void moves.move(axis, sign)}
-      className="aspect-square w-full flex-col gap-0 px-0 desk:size-16"
+      className={`aspect-square flex-col gap-0 px-0 desk:size-16 ${className}`}
     >
       {!isPending && <Icon size={32} aria-hidden="true" />}
       <span aria-hidden="true" className={`mono text-meta ${isForced ? '' : 'text-muted'}`}>
@@ -157,25 +159,34 @@ function PadButton({
   );
 }
 
-/** The arrows of X and Y, with Z in a column of its own (printer control spec 12.6). */
-export function AxisPad({ moves }: { moves: Moves }) {
+/**
+ * The arrows of X and Y, with Z in a column of its own (printer control spec 12.6). On a phone they
+ * fill the width; `small` keeps them at 56 px, so a picture fits above them.
+ */
+export function AxisPad({ moves, size = 'full' }: { moves: Moves; size?: 'full' | 'small' }) {
+  const small = size === 'small';
+  const button = small ? 'size-14' : 'w-full';
   return (
-    <div className="flex gap-4 desk:gap-6">
-      <div className="grid flex-[3] grid-cols-3 gap-2 desk:flex-none desk:grid-cols-[repeat(3,4rem)]">
+    <div className={small ? 'flex justify-center gap-10 desk:gap-6' : 'flex gap-4 desk:gap-6'}>
+      <div
+        className={`grid gap-2 desk:flex-none desk:grid-cols-[repeat(3,4rem)] ${
+          small ? 'grid-cols-[repeat(3,3.5rem)]' : 'flex-[3] grid-cols-3'
+        }`}
+      >
         <span />
-        <PadButton icon={ArrowUp} axis="Y" sign={1} moves={moves} />
+        <PadButton icon={ArrowUp} axis="Y" sign={1} moves={moves} className={button} />
         <span />
-        <PadButton icon={ArrowLeft} axis="X" sign={-1} moves={moves} />
+        <PadButton icon={ArrowLeft} axis="X" sign={-1} moves={moves} className={button} />
         <span />
-        <PadButton icon={ArrowRight} axis="X" sign={1} moves={moves} />
+        <PadButton icon={ArrowRight} axis="X" sign={1} moves={moves} className={button} />
         <span />
-        <PadButton icon={ArrowDown} axis="Y" sign={-1} moves={moves} />
+        <PadButton icon={ArrowDown} axis="Y" sign={-1} moves={moves} className={button} />
         <span />
       </div>
-      <div className="grid flex-1 grid-rows-3 gap-2 desk:flex-none">
-        <PadButton icon={ArrowUp} axis="Z" sign={1} moves={moves} />
+      <div className={`grid grid-rows-3 gap-2 desk:flex-none ${small ? '' : 'flex-1'}`}>
+        <PadButton icon={ArrowUp} axis="Z" sign={1} moves={moves} className={button} />
         <span />
-        <PadButton icon={ArrowDown} axis="Z" sign={-1} moves={moves} />
+        <PadButton icon={ArrowDown} axis="Z" sign={-1} moves={moves} className={button} />
       </div>
     </div>
   );

@@ -525,6 +525,10 @@ msgstr "{at} spool: {spool}"
 msgid "{at} spool: {spool} instead of {before}"
 msgstr "{at} spool: {spool} instead of {before}"
 
+#: src/features/control/MoveDialog.tsx
+msgid "{axis} {distance} mm"
+msgstr "{axis} {distance} mm"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -1255,6 +1259,10 @@ msgstr "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 #: src/features/production/deleted.ts
 msgid "{name} (deleted)"
 msgstr "{name} (deleted)"
+
+#: src/features/control/MoveDialog.tsx
+msgid "{name} {temperature} °C"
+msgstr "{name} {temperature} °C"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
@@ -4941,6 +4949,10 @@ msgstr "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> 
 msgid "by {day}"
 msgstr "by {day}"
 
+#: src/features/control/MoveDialog.tsx
+msgid "By force: {forced}"
+msgstr "By force: {forced}"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "by hand"
 msgstr "by hand"
@@ -4983,6 +4995,7 @@ msgstr "Came from"
 msgid "Came off the bed"
 msgstr "Came off the bed"
 
+#: src/features/control/MoveDialog.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -9734,6 +9747,7 @@ msgstr "hear of stopped prints, failed starts and hardware trouble at any hour, 
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
+#: src/features/control/MoveDialog.tsx
 msgid "Heat"
 msgstr "Heat"
 
@@ -10264,6 +10278,10 @@ msgstr "in {hours} h {padded} min"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "in auto"
 msgstr "in auto"
+
+#: src/features/control/MoveDialog.tsx
+msgid "In auto: the first action switches it to manual"
+msgstr "In auto: the first action switches it to manual"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
@@ -12724,6 +12742,10 @@ msgstr "Move them to"
 msgid "Move up"
 msgstr "Move up"
 
+#: src/features/control/ControlTab.tsx
+msgid "Move with camera…"
+msgstr "Move with camera…"
+
 #: src/features/control/MovePad.tsx
 msgid "Move without homing and without limits."
 msgstr "Move without homing and without limits."
@@ -12731,6 +12753,10 @@ msgstr "Move without homing and without limits."
 #: src/features/control/ControlTab.tsx
 msgid "Movement"
 msgstr "Movement"
+
+#: src/features/control/MoveDialog.tsx
+msgid "Movement: {name}"
+msgstr "Movement: {name}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Moving a printer"

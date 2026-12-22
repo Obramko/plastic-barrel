@@ -525,6 +525,10 @@ msgstr "{at} котушка: {spool}"
 msgid "{at} spool: {spool} instead of {before}"
 msgstr "{at} котушка: {spool} замість {before}"
 
+#: src/features/control/MoveDialog.tsx
+msgid "{axis} {distance} mm"
+msgstr "{axis} {distance} мм"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -1255,6 +1259,10 @@ msgstr "{morePauses, plural, one {і ще # пауза} few {і ще # пауз�
 #: src/features/production/deleted.ts
 msgid "{name} (deleted)"
 msgstr "{name} (видалено)"
+
+#: src/features/control/MoveDialog.tsx
+msgid "{name} {temperature} °C"
+msgstr "{name} {temperature} °C"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
@@ -4941,6 +4949,10 @@ msgstr "Браузери дозволяють push лише через HTTPS. В
 msgid "by {day}"
 msgstr "до {day}"
 
+#: src/features/control/MoveDialog.tsx
+msgid "By force: {forced}"
+msgstr "Примусово: {forced}"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "by hand"
 msgstr "вручну"
@@ -4983,6 +4995,7 @@ msgstr "Звідки"
 msgid "Came off the bed"
 msgstr "Відклеїлося від столу"
 
+#: src/features/control/MoveDialog.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -9734,6 +9747,7 @@ msgstr "дізнаватися про зупинені друки, невдал�
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
+#: src/features/control/MoveDialog.tsx
 msgid "Heat"
 msgstr "Нагріти"
 
@@ -10264,6 +10278,10 @@ msgstr "за {hours} год {padded} хв"
 #: src/features/queues/bars/TimeBars.tsx
 msgid "in auto"
 msgstr "в автоматі"
+
+#: src/features/control/MoveDialog.tsx
+msgid "In auto: the first action switches it to manual"
+msgstr "В «Авто»: перша дія переведе в ручний режим"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"
@@ -12724,6 +12742,10 @@ msgstr "Перевести на"
 msgid "Move up"
 msgstr "Вище"
 
+#: src/features/control/ControlTab.tsx
+msgid "Move with camera…"
+msgstr "Рух з камерою…"
+
 #: src/features/control/MovePad.tsx
 msgid "Move without homing and without limits."
 msgstr "Рух без паркування і без обмежень."
@@ -12731,6 +12753,10 @@ msgstr "Рух без паркування і без обмежень."
 #: src/features/control/ControlTab.tsx
 msgid "Movement"
 msgstr "Рух"
+
+#: src/features/control/MoveDialog.tsx
+msgid "Movement: {name}"
+msgstr "Рух: {name}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Moving a printer"

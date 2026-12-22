@@ -20,6 +20,7 @@ import { type BlockProps, Refused, useFixed, useRefusal } from './blocks.tsx';
 import { ColdPullDialog } from './ColdPullDialog.tsx';
 import { type FilamentAction, FilamentDialog } from './FilamentDialog.tsx';
 import { HeaterRow } from './HeaterRow.tsx';
+import { camerasToMoveBy, MoveDialog } from './MoveDialog.tsx';
 import {
   AxisPad,
   ForcedSwitch,
@@ -199,7 +200,14 @@ function MoveBlock({
   motion,
   canControl,
   canMotors,
-}: BlockProps & { motion: Motion; canControl: boolean; canMotors: boolean }) {
+  onCamera,
+}: BlockProps & {
+  motion: Motion;
+  canControl: boolean;
+  canMotors: boolean;
+  /** Opens the dialog with the camera; null where the printer cannot be moved by one. */
+  onCamera: (() => void) | null;
+}) {
   const { t, i18n } = useLingui();
   const moves = useMoves({ printer, control, request, motion, kiosk });
   const fixed = useFixed();
@@ -225,7 +233,17 @@ function MoveBlock({
   const moveError = moveErrorOf(request);
 
   return (
-    <Section title={t`Movement`} className={`${BLOCK} desk:border-t-0 desk:pt-0`}>
+    <Section
+      title={t`Movement`}
+      className={`${BLOCK} desk:border-t-0 desk:pt-0`}
+      aside={
+        onCamera !== null && (
+          <Button onPress={onCamera}>
+            <Trans>Move with camera…</Trans>
+          </Button>
+        )
+      }
+    >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {canControl && <HomeButton moves={moves} control={control} />}
@@ -711,6 +729,8 @@ function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps
   const motion = useMotion(printer.id);
   const printerRefusalText = usePrinterRefusalText();
 
+  const [byCamera, setByCamera] = useState(false);
+
   if (control.isPending) {
     return (
       <p role="status" className="m-0 text-muted">
@@ -718,14 +738,13 @@ function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps
       </p>
     );
   }
-  if (control.isError) {
-    return (
-      <p role="alert" className="m-0 text-muted">
-        <Trans>Could not load what the printer takes.</Trans>
-      </p>
-    );
-  }
+  const failed = (
+    <p role="alert" className="m-0 text-muted">
+      <Trans>Could not load what the printer takes.</Trans>
+    </p>
+  );
   const data = control.data;
+  if (data === undefined) return failed;
   const held = data.actions.set_heater ?? null;
   // The person's own move holds the printer too, and the pressed arrow says so already.
   const isOwn = held === 'action_in_progress' && motion.moving !== null && !motion.slow;
@@ -758,14 +777,20 @@ function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      {wholeText !== null && <Alert tone="warning">{wholeText}</Alert>}
+  const refusal = wholeText !== null && (
+    <>
+      <Alert tone="warning">{wholeText}</Alert>
       {whole === 'action_in_progress' && (
         <div>
           <InterruptingRestart printer={printer} />
         </div>
       )}
+    </>
+  );
+
+  const tab = (
+    <div className="flex flex-col gap-6">
+      {refusal}
       {wholeText === null && printer.mode === 'auto' && idle && (
         <Alert tone="info">
           <Trans>
@@ -791,7 +816,17 @@ function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps
         <div className="contents desk:flex desk:min-w-0 desk:flex-col desk:gap-6">
           {showMove && (
             <div id="control-move" className="order-2 desk:order-none">
-              <MoveBlock {...props} motion={motion} canControl={canControl} canMotors={canMotors} />
+              <MoveBlock
+                {...props}
+                motion={motion}
+                canControl={canControl}
+                canMotors={canMotors}
+                onCamera={
+                  canControl && !kiosk && camerasToMoveBy(printer).length > 0
+                    ? () => setByCamera(true)
+                    : null
+                }
+              />
             </div>
           )}
           {canMacros && (
@@ -802,5 +837,22 @@ function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {control.isError ? failed : tab}
+      {/* Beside the tab, so a poll that fails leaves it, and its emergency stop, open. */}
+      {byCamera && canControl && (
+        <MoveDialog
+          printer={printer}
+          control={data}
+          request={request}
+          motion={motion}
+          refusal={refusal}
+          onClose={() => setByCamera(false)}
+        />
+      )}
+    </>
   );
 }
