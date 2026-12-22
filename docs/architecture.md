@@ -190,6 +190,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | print blocks, clearing hold | `blocks/`, `hold.ts` | `print-blocks.ts`, `routes/hold.ts` | `features/blocks` |
 | power budget | `power.ts`, `power-budget.ts` | `power.ts` | `features/power` |
 | spools and runouts | `spools.ts`, `spool-history.ts` | `spool-runout.ts`, `spoolman-*.ts` | `features/spools` |
+| guided filament change | `filament-change.ts` | `filament-change.ts`, `filament-suggestion.ts` | `features/filament-change` |
 | bed level and screws | `bed*.ts`, `screws.ts` | `bed-measure.ts`, `routes/bed-measurements.ts` | `features/condition` |
 | printer control | `control.ts` | `printer-control.ts` | `features/control` |
 | stops in plain words | `stops/` | `stop-explanations.ts` | `features/stops` |

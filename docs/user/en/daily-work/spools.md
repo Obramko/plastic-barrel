@@ -30,25 +30,55 @@ A printer the manager knows nothing about shows that it **has no known filament*
 
 ## Change the filament or the spool
 
-A filament change has three parts: unload the old filament, load the new one, and tell the manager which
-spool is on. Do it this way on a printer that is not printing; for a paused print, see
-[below](#you-change-the-spool-while-a-print-is-paused).
+The farm leads you through a filament change: the printer unloads, the screen says when to pull the old
+filament out and when to put the new one in, and at the end the farm knows which spool is on. It works on
+an idle printer and during a pause, on the printer's page and on a kiosk.
 
-1. Open the printer's page. Press **Filament** (the spool icon under the printer's name), then **Unload
-   filament…**. Check the nozzle temperature and press **Unload**. The nozzle heats and the filament
-   comes out.
-2. Swap the spools. Press **Filament** again, then **Load filament…**. Set the nozzle temperature for the
-   new filament, press **Load**, and feed the filament in once the nozzle is hot.
-3. Tell the manager about the new spool in the **Filament** panel. Press **Spool replaced** for a new
-   spool of the same filament, or **Change filament** for another material or colour. Until you do, the
-   manager plans with the old spool.
-4. The nozzle stays hot. Press **Switch heaters off** on the **Control** tab. If the printer was in
-   **Auto**, loading switched it to **Manual**: return it to **Auto**.
+1. Press **Filament** (the spool icon under the printer's name), then **Change filament…**.
+2. Look at **Put in**: the farm suggests a spool and says why, for example that the next plate needs it.
+   Press **Another spool** to take a different one. Check the **Nozzle temperature, °C** and press
+   **Start**. If you do not know the spool yet, press **Decide later**: the farm then asks at the end.
+3. Wait while the printer heats the nozzle and unloads.
+4. **Pull the old filament out**, then press **It is out**. A filament sensor that saw the filament moves
+   on by itself. If the filament is stuck, press **Unload again** rather than pull hard.
+5. **Put the new filament in** until it stops, then press **It is in, load it**. Nothing feeds before you
+   press.
+6. **Does it run clean?** Look at the nozzle and answer:
+   - **Yes, clean** when only the new filament comes out.
+   - **Feed more** when the old colour still shows: the printer pushes out 50 mm more. Press it as often
+     as you need.
+   - **It did not load, try again** when nothing came out. Free the filament, cut its tip at an angle and
+     put it in again. **Unload first** helps when the gears hold it.
+7. Read which spool the farm wrote down. Press **Another spool was put in** if it was a different one,
+   then end the change: **Done, back to auto** or **Leave in manual** on a printer the change took from
+   auto, **Resume the print** or **Not yet** during a pause.
 
-On a printer with several tools, pick the **Tool** before you unload and load. If the printer has nothing
-set to run for loading, change the filament at the printer itself and go on from step 3. The two buttons
-are also on the **Control** tab, under [Maintenance](printer-control.md#maintenance); they need the
-`printers.maintain` permission, which operators, kiosks and admins have.
+![The dialog Filament change on Ginger: Cat PLA Black on the printer now, Cat PLA Pink to put in, the nozzle temperature and Start](../../screenshots/en/filament-change-start.png)
+
+The steps that wait for you say **Your move** in yellow. While the printer works, the dialog says so and
+asks for nothing.
+
+![The step Your move: Pull the old filament out, with It is out, Unload again and Stop the change](../../screenshots/en/filament-change-pull.png)
+
+![The step Your move: Does it run clean? with Yes, clean, Feed more and It did not load, try again](../../screenshots/en/filament-change-check.png)
+
+You can close the dialog at any step. The change waits, and the printer's page shows whose move it is, with
+**Continue**; another person can carry on from their own phone. No print starts on the printer until the
+change ends. When nobody acts for 15 minutes, the nozzle goes off, and the printer heats it again for the
+next step that needs it. **Stop the change** ends it early. If the old filament is already out by then, the
+farm marks the printer as empty.
+
+On a printer with several tools, pick the **Tool** first. If **Change filament…** is grey, the text under it
+says why. A printer with nothing set to run for loading and unloading cannot be led through a change:
+an admin sets both under **Maintenance** in the printer's settings, or you change the filament at the
+printer itself and press **Spool replaced** or **Change filament** in the **Filament** panel. Until
+you do, the farm plans with the old spool.
+
+**Load filament…** and **Unload filament…** in the same menu do one part each, as do the buttons on the
+**Control** tab under [Maintenance](printer-control.md#maintenance). After them the rest is yours: say in
+the **Filament** panel which spool went in, press **Switch heaters off** on the **Control** tab, and return
+the printer to **Auto** if it was there. Changing, loading and unloading need the `printers.maintain`
+permission, which operators, kiosks and admins have.
 
 ## You put on a new spool of the same filament
 
