@@ -75,7 +75,7 @@ export function Modal({
                 className={`flex items-start justify-between gap-4 ${full ? 'px-4 pt-4 pb-3 desk:px-6' : ''}`}
               >
                 <div className={`flex min-w-0 flex-col ${note == null ? 'pt-2' : ''}`}>
-                  <Heading slot="title" className="m-0 font-semibold text-heading">
+                  <Heading slot="title" className="m-0 break-words font-semibold text-heading">
                     {title}
                   </Heading>
                   {note != null && <p className="m-0 text-meta text-muted">{note}</p>}

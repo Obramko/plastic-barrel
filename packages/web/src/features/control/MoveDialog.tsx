@@ -101,7 +101,7 @@ function MovePicture({
   const cell = { '--picture': `calc(100vw / ${ratio} + ${choice + link}rem)` } as CSSProperties;
   return (
     <div
-      className="flex min-h-32 min-w-0 flex-[1000_1_0%] flex-col gap-2 max-h-(--picture) beside:max-h-none"
+      className="-mx-4 flex min-h-32 min-w-0 flex-[1000_1_0%] flex-col gap-2 max-h-(--picture) beside:mx-0 beside:max-h-none"
       style={cell}
     >
       {several && (
@@ -160,7 +160,7 @@ function FoldedHeat(props: BlockProps) {
           className="-rotate-90 shrink-0 text-muted group-open:rotate-0"
         />
         <span className="font-medium">
-          <Trans>Heat</Trans>
+          <Trans context="the heaters of a printer">Heat</Trans>
         </span>
         <span className="mono min-w-0 text-meta text-muted">{line}</span>
       </summary>
@@ -202,7 +202,8 @@ export function MoveDialog({
   const { name } = printer;
   const jobState = printer.snapshot.job.state;
   const idle = jobState !== 'printing' && jobState !== 'paused';
-  const homeRefusal = refused('home') ?? refused('motors_off');
+  // The line under the arrows says why already when it holds for them too.
+  const homeRefusal = refused('move') === null ? (refused('home') ?? refused('motors_off')) : null;
   const moveError = moveErrorOf(request);
   const forced = AXES.flatMap((axis) => {
     const sum = forcedMm?.[axis];
@@ -237,9 +238,9 @@ export function MoveDialog({
       }
       actions={<EmergencyStop printer={printer} iconOnly />}
     >
-      <div className="flex min-h-0 flex-1 flex-col beside:grid beside:grid-cols-[minmax(0,1fr)_19rem] beside:gap-6 beside:px-4 beside:pb-4 desk:px-6 desk:pb-6">
+      <div className="flex min-h-0 flex-1 flex-col px-4 desk:px-6 beside:grid beside:grid-cols-[minmax(0,1fr)_19rem] beside:gap-6 beside:pb-4">
         <MovePicture printer={printer} cameras={camerasToMoveBy(printer)} onLight={setLight} />
-        <div className="flex min-h-[min(18.5rem,60dvh)] flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] beside:col-start-2 beside:min-h-0 beside:px-0 beside:pt-0">
+        <div className="flex min-h-[min(18.5rem,60dvh)] flex-1 flex-col gap-4 overflow-y-auto pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] beside:col-start-2 beside:min-h-0 beside:pt-0">
           <div className="flex flex-col gap-2">
             <StepChoice moves={moves} />
             <p className="mono m-0 min-h-5 text-meta text-muted">

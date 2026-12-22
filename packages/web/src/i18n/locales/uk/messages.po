@@ -9747,9 +9747,13 @@ msgstr "дізнаватися про зупинені друки, невдал�
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
-#: src/features/control/MoveDialog.tsx
 msgid "Heat"
 msgstr "Нагріти"
+
+#: src/features/control/MoveDialog.tsx
+msgctxt "the heaters of a printer"
+msgid "Heat"
+msgstr "Нагрів"
 
 #: src/features/control/ControlTab.tsx
 msgid "Heat and fans"
@@ -10281,7 +10285,7 @@ msgstr "в автоматі"
 
 #: src/features/control/MoveDialog.tsx
 msgid "In auto: the first action switches it to manual"
-msgstr "В «Авто»: перша дія переведе в ручний режим"
+msgstr "В «Авто»: перша дія переведе в ручний"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "In force now"

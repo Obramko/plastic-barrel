@@ -9747,7 +9747,11 @@ msgstr "hear of stopped prints, failed starts and hardware trouble at any hour, 
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
+msgid "Heat"
+msgstr "Heat"
+
 #: src/features/control/MoveDialog.tsx
+msgctxt "the heaters of a printer"
 msgid "Heat"
 msgstr "Heat"
 
