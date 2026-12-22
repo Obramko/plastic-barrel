@@ -78,9 +78,20 @@ const PRIVATE: readonly (readonly [RegExp, string | ((found: string) => string)]
   [/(?<![\w-])(?=[\w-]*\d)[\w-]{32,}(?![\w-])/g, '[key]'],
 ];
 
-function withoutPrivate(line: string, hide: readonly RegExp[]): string {
+function patternsOf(names: readonly string[]): RegExp[] {
+  return names
+    .map((name) => name.trim())
+    .filter((name) => name !== '')
+    .sort((a, b) => b.length - a.length)
+    .map((name) => {
+      const text = name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+      return new RegExp(`(?<![\\p{L}\\p{N}_])${text}(?![\\p{L}\\p{N}_])`, 'giu');
+    });
+}
+
+function withoutPrivate(line: string, names: readonly RegExp[]): string {
   let clean = line;
-  for (const name of hide) clean = clean.replace(name, '[hidden]');
+  for (const name of names) clean = clean.replace(name, '[hidden]');
   for (const [pattern, placeholder] of PRIVATE) {
     clean =
       typeof placeholder === 'string'
@@ -91,20 +102,21 @@ function withoutPrivate(line: string, hide: readonly RegExp[]): string {
 }
 
 /**
+ * One line a printer wrote, without addresses, paths, file names, keys and the `hide` names; it is
+ * cut when it is very long.
+ */
+export function hidePrivate(line: string, hide: readonly string[]): string {
+  return withoutPrivate(line.slice(0, LINE_READ_MAX), patternsOf(hide));
+}
+
+/**
  * The end of `klippy.log` as a question to an AI may carry it: the lines that lead to the last stop,
  * without the configuration, the dumps of requests and commands, addresses, paths, file names and
  * keys (explain printer stops spec, "The end of klippy.log"). `hide` names more to take out, such as
  * the printer's host and its files. Text a macro wrote may remain. Null when nothing is left.
  */
 export function cleanLogEnd(text: string, hide: readonly string[]): string | null {
-  const names = hide
-    .map((name) => name.trim())
-    .filter((name) => name !== '')
-    .sort((a, b) => b.length - a.length)
-    .map((name) => {
-      const text = name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
-      return new RegExp(`(?<![\\p{L}\\p{N}_])${text}(?![\\p{L}\\p{N}_])`, 'giu');
-    });
+  const names = patternsOf(hide);
   const lines = withoutConfig(text.split(/\r?\n/)).filter(
     (line) => line.trim() !== '' && !DUMPED.test(line),
   );

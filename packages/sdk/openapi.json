@@ -257579,6 +257579,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -257814,6 +257816,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -259320,6 +259338,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -259567,6 +259587,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -260960,6 +260996,30 @@
                     "minimum": 1,
                     "maximum": 10000,
                     "description": "How many questions the whole farm may ask in 24 hours."
+                  },
+                  "questionsSendLog": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "questionsAllowPhotos": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   },
                   "visitNoticeDelayMin": {
                     "type": [
@@ -262432,6 +262492,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -262667,6 +262729,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -264173,6 +264251,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -264420,6 +264500,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -266635,6 +266731,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -266870,6 +266968,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -268376,6 +268490,8 @@
                         "deliveryLogDays",
                         "questionsPerPersonHour",
                         "questionsPerFarmDay",
+                        "questionsSendLog",
+                        "questionsAllowPhotos",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -268623,6 +268739,22 @@
                           "minimum": 1,
                           "maximum": 10000,
                           "description": "How many questions the whole farm may ask in 24 hours."
+                        },
+                        "questionsSendLog": {
+                          "type": "string",
+                          "description": "Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "questionsAllowPhotos": {
+                          "type": "string",
+                          "description": "Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",

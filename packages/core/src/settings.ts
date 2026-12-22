@@ -212,6 +212,13 @@ export interface Settings {
   /** How many questions the whole farm may put to the AI in 24 hours. */
   questionsPerFarmDay: number;
   /**
+   * Whether a question about a printer that stopped takes the end of its log to the AI (explain
+   * printer stops spec, "The end of klippy.log").
+   */
+  questionsSendLog: 'on' | 'off';
+  /** Whether people may send a photo with a question to the AI (the same spec, "Photos"). */
+  questionsAllowPhotos: 'on' | 'off';
+  /**
    * How many minutes after the last work at a location's printers (a visit or a print start) a chat
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
    */
@@ -965,6 +972,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   questionsPerFarmDay: {
     type: { kind: 'integer', minimum: 1, maximum: 10_000 },
     default: 200,
+    scopes: ['farm'],
+  },
+  questionsSendLog: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
+  questionsAllowPhotos: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
     scopes: ['farm'],
   },
   configBackupIntervalH: {

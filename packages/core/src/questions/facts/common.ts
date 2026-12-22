@@ -16,6 +16,13 @@ export const FACTS_MAX = 12_000;
 
 const MIN_MS = 60_000;
 
+/** How a print ended, in words. */
+export const OUTCOMES: Record<string, string> = {
+  complete: 'finished',
+  cancelled: 'cancelled',
+  error: 'failed',
+};
+
 /** "45 min", "2 h 10 min", "3 days 4 h". */
 export function lasting(ms: number): string {
   const minutes = Math.round(ms / MIN_MS);

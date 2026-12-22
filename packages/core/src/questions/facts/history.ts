@@ -1,4 +1,4 @@
-import { cutLines, dayOf, type FactContext, lasting, moment } from './common.ts';
+import { cutLines, dayOf, type FactContext, lasting, moment, OUTCOMES } from './common.ts';
 import { printed } from './printers.ts';
 
 /** How far back the history goes. */
@@ -27,12 +27,6 @@ export interface HistoryInput {
   cleared: readonly { runId: string | null; by: string | null; at: Date }[];
   partNames: ReadonlyMap<string, string>;
 }
-
-const OUTCOMES: Record<string, string> = {
-  complete: 'finished',
-  cancelled: 'cancelled',
-  error: 'failed',
-};
 
 function counted(names: readonly string[]): string {
   const counts = new Map<string, number>();

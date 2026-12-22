@@ -31926,6 +31926,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -32602,6 +32612,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -33215,6 +33235,16 @@ export interface paths {
                         questionsPerPersonHour?: number | null;
                         /** @description How many questions the whole farm may ask in 24 hours. */
                         questionsPerFarmDay?: number | null;
+                        /**
+                         * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                         * @enum {string|null}
+                         */
+                        questionsSendLog?: "on" | "off" | null;
+                        /**
+                         * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                         * @enum {string|null}
+                         */
+                        questionsAllowPhotos?: "on" | "off" | null;
                         /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                         visitNoticeDelayMin?: number | null;
                         /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -33710,6 +33740,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -34386,6 +34426,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -35167,6 +35217,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -35843,6 +35903,16 @@ export interface paths {
                                 questionsPerPersonHour: number;
                                 /** @description How many questions the whole farm may ask in 24 hours. */
                                 questionsPerFarmDay: number;
+                                /**
+                                 * @description Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.
+                                 * @enum {string}
+                                 */
+                                questionsSendLog: "on" | "off";
+                                /**
+                                 * @description Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.
+                                 * @enum {string}
+                                 */
+                                questionsAllowPhotos: "on" | "off";
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
