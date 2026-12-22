@@ -7,7 +7,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { ExplainStop, explainableStop } from '../stops/ExplainStop.tsx';
+import { ExplainStop, useExplainableStop } from '../stops/ExplainStop.tsx';
 
 interface RestartProps {
   printer: PrinterView;
@@ -123,11 +123,11 @@ export function InterruptingRestart({ printer, size = 'md', onAsking }: RestartP
  */
 export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps) {
   const me = useMe().data;
+  const stop = useExplainableStop(printer);
   const { klippy } = printer.snapshot;
   if (klippy !== 'shutdown' && klippy !== 'error') return null;
   const restartable =
     me != null && can(me, 'printers.operate') && restartRefusal(printer.snapshot) === null;
-  const stop = explainableStop(printer);
   return (
     <div className="flex flex-col gap-3">
       <Alert tone="error">

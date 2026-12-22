@@ -99,11 +99,13 @@ function open(
   let connections = start.connections ?? [WHISKER];
   let usedBy = start.usedBy ?? null;
   let parts = start.parts ?? null;
+  let farm = DEFAULT_SETTINGS;
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/settings' || path === '/api/settings/farm') {
+      if (method === 'PUT') farm = { ...farm, ...(body as object) };
       return {
         status: 200,
-        body: { farm: DEFAULT_SETTINGS, mine: {}, effective: { language: 'en', timeZone: 'UTC' } },
+        body: { farm, mine: {}, effective: { language: 'en', timeZone: 'UTC' } },
       };
     }
     if (path === '/api/settings/ai-presets') return { status: 200, body: PRESETS };
@@ -304,12 +306,14 @@ describe('AI connections', () => {
       'farm_questions',
       'Farm questions',
       [
-        'Sent to Kilo each time someone asks the bot or Help a question:',
+        'Sent to Kilo each time someone asks a question in the app or the bot:',
         'the question and up to three earlier ones with their answers;',
         'the prints of the last 7 days, with their names and file names;',
         'logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;',
-        'notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.',
-        'Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent.',
+        'notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;',
+        'for a question asked at a printer or a print: Klipper’s message,',
+        'Customers, email addresses, passwords, keys and comments of spools are not sent.',
+        'Pictures and the end of the printer’s own log are sent only if you allow them below.',
         'Names of orders are sent as you wrote them.',
       ],
     ],
@@ -338,6 +342,28 @@ describe('AI connections', () => {
         body: { connectionId: WHISKER.id, sends: [] },
       }),
     );
+  });
+
+  it('sends the log and photos only once each is allowed, and only with farm questions on', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ use: 'farm_questions', usedBy: WHISKER.id });
+    const log = await screen.findByRole('checkbox', { name: 'Also send the printer’s log' });
+    const photos = screen.getByRole('checkbox', { name: 'Allow photos in questions' });
+    expect(log).not.toBeChecked();
+    expect(photos).not.toBeChecked();
+    expect(log).toHaveAccessibleDescription(/up to 80 lines .* text a macro wrote may remain\.$/);
+    expect(photos).toHaveAccessibleDescription(/does not take images, so none can be sent\.$/);
+    await user.click(log);
+    await waitFor(() => expect(log).toBeChecked());
+    expect(photos).not.toBeChecked();
+    const saved = fetch.calls.filter(({ method }) => method === 'PUT');
+    expect(saved.map(({ body }) => body)).toEqual([{ questionsSendLog: 'on' }]);
+  });
+
+  it('offers neither while farm questions are off', async () => {
+    open({ use: 'farm_questions' });
+    await screen.findByRole('button', { name: /Not used/ });
+    expect(screen.queryByRole('checkbox', { name: /printer’s log/ })).not.toBeInTheDocument();
   });
 
   it('saves the question limits, never below one', async () => {

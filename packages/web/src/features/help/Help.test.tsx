@@ -9,10 +9,10 @@ import { ME_KEY, signedOut } from '../../app/session.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { AskPanel } from './AskPanel.tsx';
-import type { QuestionAnswer } from './queries.ts';
+import type { QuestionAnswer, QuestionSubject } from './queries.ts';
 
 const ASKING: Me = me({ permissions: ['printers.view', 'questions.ask'] });
-const ON: QuestionUses = { farm: 'Whisker mini', docs: 'Whisker mini' };
+const ON: QuestionUses = { farm: 'Whisker mini', docs: 'Whisker mini', photos: false };
 
 const answer = (over: Partial<QuestionAnswer>): QuestionAnswer => ({
   outcome: 'answered',
@@ -28,6 +28,8 @@ const page = {
   heading: 'Add Spoolman',
   path: '/docs/getting-started/spoolman#add',
 };
+
+const MIA: QuestionSubject = { type: 'printer', id: '7d0f6a4e-0d5e-4c57-9a0a-2f0f2d1f7a11' };
 
 type Reply = { status: number; body?: unknown };
 
@@ -66,7 +68,7 @@ const field = () => screen.getByRole('textbox', { name: /^Ask about the farm/ })
 
 describe('Help in the menu', () => {
   it('stays a link while nobody answers questions, or without the permission to ask', async () => {
-    const off = farm({ uses: { farm: null, docs: null } });
+    const off = farm({ uses: { farm: null, docs: null, photos: false } });
     renderInApp(<HelpLink placement="side" me={ASKING} />, { fetch: off.fetch, clock: clock() });
     await waitFor(() => expect(off.usesRead()).toBe(1));
     expect(screen.getByRole('link', { name: /^Help/ })).toHaveAttribute('href', '/docs/');
@@ -114,13 +116,13 @@ describe('Help in the menu', () => {
 });
 
 describe('AskPanel', () => {
-  async function askOnce(reply: Reply, uses?: QuestionUses) {
+  async function askOnce(reply: Reply, uses?: QuestionUses, subject: QuestionSubject | null = MIA) {
     const user = userEvent.setup();
     const { fetch, asked } = farm({ replies: [reply], ...(uses === undefined ? {} : { uses }) });
-    const { queryClient } = renderInApp(
-      <AskPanel subject={{ type: 'printer', id: '7d0f6a4e-0d5e-4c57-9a0a-2f0f2d1f7a11' }} />,
-      { fetch, clock: clock() },
-    );
+    const { queryClient } = renderInApp(<AskPanel {...(subject === null ? {} : { subject })} />, {
+      fetch,
+      clock: clock(),
+    });
     await user.type(await screen.findByRole('textbox'), 'why the gaps?');
     await user.click(screen.getByRole('button', { name: 'Ask' }));
     await waitFor(() => expect(screen.queryByText('Asking…')).not.toBeInTheDocument());
@@ -132,12 +134,10 @@ describe('AskPanel', () => {
     expect(asked).toEqual([
       {
         question: 'why the gaps?',
-        subject: { type: 'printer', id: '7d0f6a4e-0d5e-4c57-9a0a-2f0f2d1f7a11' },
+        subject: MIA,
       },
     ]);
-    expect(
-      screen.getByText('General advice from the AI, not from your farm’s data'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('General advice from the AI. It may be wrong.')).toBeInTheDocument();
     expect(screen.getByText('Dry the filament first.')).toBeInTheDocument();
   });
 
@@ -201,10 +201,11 @@ describe('AskPanel', () => {
   });
 
   it('names both connections when they differ, and forgets the questions on sign-out', async () => {
-    const { queryClient } = await askOnce(says({ answer: 'Mia is free.' }), {
-      farm: 'Attic model',
-      docs: 'Whisker mini',
-    });
+    const { queryClient } = await askOnce(
+      says({ answer: 'Mia is free.' }),
+      { farm: 'Attic model', docs: 'Whisker mini', photos: false },
+      null,
+    );
     expect(
       screen.getByText(
         'Questions about the farm go to Attic model, about how to use the manager to Whisker mini.',

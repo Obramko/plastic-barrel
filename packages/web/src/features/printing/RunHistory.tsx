@@ -8,6 +8,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { AskAi } from '../help/AskAi.tsx';
 import { ExplainStop } from '../stops/ExplainStop.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
@@ -133,13 +134,14 @@ function RunRow({
         {run.reason !== null && run.outcome !== 'complete' && (
           <span className="text-muted text-sm">{reasonText(run.reason)}</span>
         )}
-        {run.stopCause !== null && (
-          <ExplainStop
-            subject={{ type: 'run', id: run.id }}
-            printerName={printerName}
-            className="mt-1 self-start"
-          />
-        )}
+        <span className="flex flex-wrap gap-2 pt-1 empty:hidden">
+          {run.stopCause !== null && (
+            <ExplainStop subject={{ type: 'run', id: run.id }} printerName={printerName} />
+          )}
+          {onPrinter && (
+            <AskAi subject={{ type: 'print_run', id: run.id }} title={t`About the print ${name}`} />
+          )}
+        </span>
         <DetailsMark run={run} />
       </span>
       <span className={`flex min-w-0 flex-col text-muted text-sm ${places.lines}`}>

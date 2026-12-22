@@ -52,6 +52,9 @@ export const GOOGLE_SETTING_KEYS = ['googleClientId', 'googleNewUsers', 'googleD
 /** The settings of External services > AI: how many questions people may ask. */
 export const QUESTION_LIMIT_KEYS = ['questionsPerPersonHour', 'questionsPerFarmDay'] as const;
 
+/** The settings of External services > AI: what more a question may send. */
+export const QUESTION_CONSENT_KEYS = ['questionsSendLog', 'questionsAllowPhotos'] as const;
+
 /** The settings of the Maintenance tab besides the bed level check. */
 export const FARM_MAINTENANCE_KEYS = [
   'screwsToleranceMm',

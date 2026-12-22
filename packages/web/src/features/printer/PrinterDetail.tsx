@@ -21,6 +21,7 @@ import { NextStarterLine } from '../farm/ModeMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
+import { AskAi } from '../help/AskAi.tsx';
 import type { PrintFlowProps } from '../printing/PrintFlow.tsx';
 import { runTarget, TargetLink } from '../printing/RunLink.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
@@ -269,6 +270,7 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const now = useNow();
+  const printerName = printer.name;
   const canOperate = me != null && can(me, 'printers.operate');
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
@@ -304,6 +306,11 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
         <div className="flex flex-col items-start gap-2 desk:items-end">
           <ModeSwitch printer={printer} canOperate={canOperate} fill />
           <NextStarterLine printer={printer} />
+          <AskAi
+            subject={{ type: 'printer', id: printer.id }}
+            title={t`About ${printerName}`}
+            printer={printer}
+          />
           {(canManage || canArchive) && (
             <Link
               to="/printers/$printerId/settings"
