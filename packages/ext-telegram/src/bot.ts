@@ -18,6 +18,7 @@ import { addClearButtons } from './clear-buttons.ts';
 import { commandMenu, removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { addPresenceCommands } from './presence-commands.ts';
+import { addQuestions } from './questions.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
 import { addShiftEndAnswers } from './shift-end-question.ts';
@@ -70,6 +71,9 @@ export interface BotDeps {
  * linked only ever get the help text, never anything about the farm. Messages without text, edited
  * messages and channel posts with media get no answer at all. A chat links as `private` or `group`
  * from its Telegram chat type.
+ *
+ * Questions in plain words (/ask, a mention in a group, free text in a private chat) are in
+ * `questions.ts`.
  *
  * Presence commands (/leaving, /staying, /skip, /coming, /dropby) are in `presence-commands.ts`.
  *
@@ -261,13 +265,23 @@ export function createBot(deps: BotDeps): Bot {
     ...(deps.onPresenceNoted === undefined ? {} : { onNoted: deps.onPresenceNoted }),
   });
 
-  // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,
+  const questions = addQuestions(bot, {
+    client: deps.client,
+    links: deps.links,
+    clock: deps.clock ?? systemClock,
+    help,
+    ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
+    ...(deps.onError === undefined ? {} : { onError: deps.onError }),
+  });
+
+  // Any other text is a question, or gets the help text in a private chat; people in a group talk to
+  // each other, so there only a mention of the bot is for it. Photos, stickers, voice, video and documents get nothing,
   // linked chat or not: a group shares them all day, and a command in a caption is not a command.
   bot.on('message:text', (ctx) => {
     const until = awaitingCode.get(address(ctx));
-    if (until === undefined) return help(ctx);
+    if (until === undefined) return questions.typed(ctx);
     awaitingCode.delete(address(ctx));
-    if (until < (deps.clock ?? systemClock).now().getTime()) return help(ctx);
+    if (until < (deps.clock ?? systemClock).now().getTime()) return questions.typed(ctx);
     return link(ctx, ctx.message.text.trim());
   });
   // A command that failed, most often because plastic-barrel could not be reached, still gets an

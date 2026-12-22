@@ -505,6 +505,11 @@ describe('notifications', () => {
       '2027-03-21 colour_suggestions',
       'The key expires on Mar 21, 2027. Colour suggestions use it.',
     ],
+    [
+      'ai_key_expiring',
+      '2027-03-21 farm_questions,docs_questions',
+      'The key expires on Mar 21, 2027. Farm questions, Documentation questions use it.',
+    ],
     ['ai_key_expiring', '2026-10-01', 'The key expired on Oct 1, 2026.'],
     [
       'ai_key_rejected',
