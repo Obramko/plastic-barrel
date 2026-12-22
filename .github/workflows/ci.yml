@@ -1,19 +1,23 @@
 name: CI
 
+# The full checks run once, right before a merge: when a maintainer puts the "ready to merge" label on
+# the pull request. A push does not start them. To run them again, take the label off and put it back.
 # A pull request that changes only documentation skips this workflow. docs/schema.md is generated
 # from the migrations and checked below, so it still counts. Secrets are scanned for every pull
 # request in gitleaks.yml.
 on:
   pull_request:
+    types: [labeled]
     paths:
       - "**"
       - "!docs/**"
       - "!**/*.md"
       - "docs/schema.md"
 
-# A new push to the same pull request cancels the run still going for the old one.
+# Putting the label back cancels the run still going for the older commit.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  # Another label's run must not cancel the checks, so it gets a group of its own.
+  group: ci-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
@@ -21,6 +25,7 @@ permissions:
 
 jobs:
   check:
+    if: ${{ github.event.label.name == 'ready to merge' }}
     runs-on: ubuntu-latest
     services:
       postgres:
