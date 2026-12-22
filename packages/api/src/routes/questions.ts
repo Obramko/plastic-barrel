@@ -1,5 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { effectiveSettings, type Language, QUESTION_MAX } from '@plastic-barrel/core';
+import {
+  effectiveSettings,
+  type Language,
+  type PromptImage,
+  QUESTION_MAX,
+  withoutJpegMetadata,
+} from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
@@ -11,6 +17,10 @@ import type { SettingsService } from '../settings.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { groupChatSettings } from './chat-settings.ts';
 
+/** The largest photo a question carries, and the request it fits in, as base64 with the question. */
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+const BODY_MAX_BYTES = Math.ceil(PHOTO_MAX_BYTES / 3) * 4 + 16 * 1024;
+
 const Body = Type.Object({
   question: Type.String({ minLength: 1, maxLength: QUESTION_MAX, pattern: '\\S' }),
   subject: Type.Optional(
@@ -21,6 +31,14 @@ const Body = Type.Object({
       },
       { description: 'The printer or the print the question is asked about.' },
     ),
+  ),
+  photo: Type.Optional(
+    Type.String({
+      minLength: 1,
+      pattern: '^[A-Za-z0-9+/]+={0,2}$',
+      description:
+        'A photo that goes with the question: a JPEG of at most 3 MB as base64. The farm removes where and when it was taken, sends it to the AI with this question only and keeps no copy. See `photos` of `GET /api/questions`.',
+    }),
   ),
 });
 
@@ -98,6 +116,38 @@ function goneAway(reply: FastifyReply): AbortSignal {
 
 const SUBJECT_NOT_FOUND = fail('subject_not_found', 'No such printer or print');
 
+const PHOTO_CODES =
+  '400 `photo_not_jpeg`; 409 `photos_not_allowed` when the farm does not allow photos in questions, `photos_not_supported` when its AI connection takes none; 413 for a photo over 3 MB.';
+
+/** The photo of a question, ready to send; or null when the reply already says why it cannot go. */
+async function photoOf(
+  desk: QuestionDesk,
+  encoded: string | undefined,
+  reply: FastifyReply,
+): Promise<{ photo: PromptImage | null } | null> {
+  if (encoded === undefined) return { photo: null };
+  const photos = await desk.photos();
+  if (photos === 'not_allowed') {
+    reply.code(409).send(fail('photos_not_allowed', 'The farm allows no photos in questions'));
+    return null;
+  }
+  if (photos === 'not_supported') {
+    reply.code(409).send(fail('photos_not_supported', 'The AI connection takes no photos'));
+    return null;
+  }
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length > PHOTO_MAX_BYTES) {
+    reply.code(413).send(fail('photo_too_large', 'The photo is larger than 3 MB'));
+    return null;
+  }
+  const data = withoutJpegMetadata(bytes);
+  if (data === null) {
+    reply.code(400).send(fail('photo_not_jpeg', 'The photo is not a JPEG'));
+    return null;
+  }
+  return { photo: { type: 'image/jpeg', data } };
+}
+
 /** Questions in plain words about the farm and its documentation (ask-the-farm spec, "API"). */
 export function questionRoutes(
   app: FastifyInstance,
@@ -123,13 +173,21 @@ export function questionRoutes(
           200: Type.Object({
             farm: Type.Union([Type.String(), Type.Null()]),
             docs: Type.Union([Type.String(), Type.Null()]),
+            photos: Type.Boolean({
+              description:
+                'Whether a question may carry a photo now: the farm allows it and the connection for questions about the farm accepts images.',
+            }),
           }),
         },
       },
     },
     async () => {
-      const { farm, docs } = await deps.desk.serving();
-      return { farm: farm?.name ?? null, docs: docs?.name ?? null };
+      const [{ farm, docs }, photos] = await Promise.all([deps.desk.serving(), deps.desk.photos()]);
+      return {
+        farm: farm?.name ?? null,
+        docs: docs?.name ?? null,
+        photos: photos === 'allowed',
+      };
     },
   );
 
@@ -137,16 +195,20 @@ export function questionRoutes(
     '/api/questions',
     {
       config: { permission: 'questions.ask' },
+      bodyLimit: BODY_MAX_BYTES,
       schema: {
         tags,
         description:
-          'Answers a question about the farm or how to use the manager, in the person’s language. It only answers and never changes anything at the farm. The answer holds only what the person may read. The AI gets the question, the person’s last three questions of ten minutes, and the part of the farm’s data the question needs. It can take up to a minute. 404 `subject_not_found` when the person may not see the subject.',
+          'Answers a question about the farm or how to use the manager, in the person’s language. It only answers and never changes anything at the farm. The answer holds only what the person may read. The AI gets the question, the person’s last three questions of ten minutes, and the part of the farm’s data the question needs. It can take up to a minute. 404 `subject_not_found` when the person may not see the subject. ' +
+          PHOTO_CODES,
         body: Body,
-        response: { 200: Answer, 404: ErrorBody },
+        response: { 200: Answer, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody, 413: ErrorBody },
       },
     },
     async (request, reply) => {
       const person = request.principal as Principal;
+      const attached = await photoOf(deps.desk, request.body.photo, reply);
+      if (attached === null) return reply;
       const { language, timeZone } = await deps.settings.effective(person.userId);
       const result = await deps.desk.ask({
         person,
@@ -156,6 +218,7 @@ export function questionRoutes(
         place: 'app',
         question: request.body.question.trim(),
         subject: request.body.subject ?? null,
+        ...attached,
         signal: goneAway(reply),
       });
       return result === null ? reply.code(404).send(SUBJECT_NOT_FOUND) : answerOut(result);
@@ -166,20 +229,31 @@ export function questionRoutes(
     '/api/channel-links/:channel/:address/questions',
     {
       config: { permission: 'channels.link' },
+      bodyLimit: BODY_MAX_BYTES,
       schema: {
         tags: ['channels'],
         description:
-          'A channel extension asks for the person of a chat what `POST /api/questions` answers; the person needs `questions.ask`. In a group (`actor` names the person) the answer holds only what both the person and the user who linked the group may read, and only the location the group follows, since everyone in it reads the answer; it is in the farm’s language and time zone, as every message of a group.',
+          'A channel extension asks for the person of a chat what `POST /api/questions` answers; the person needs `questions.ask`. In a group (`actor` names the person) the answer holds only what both the person and the user who linked the group may read, and only the location the group follows, since everyone in it reads the answer; it is in the farm’s language and time zone, as every message of a group. ' +
+          PHOTO_CODES,
         params: ChatParams,
         querystring: ActorQuery,
         body: Body,
-        response: { 200: Answer, 403: ErrorBody, 404: ErrorBody },
+        response: {
+          200: Answer,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+          413: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
       const { params, query, body } = request;
       const user = await linkedChatUser(deps, params, reply, 'questions.ask', query.actor);
       if (user === null) return reply;
+      const attached = await photoOf(deps.desk, body.photo, reply);
+      if (attached === null) return reply;
       const chat = await deps.channels.getLink(params.channel, params.address);
       const group = chat?.chatKind === 'group' ? chat : null;
       const linker = group === null ? null : await deps.accounts.getUser(group.userId);
@@ -207,6 +281,7 @@ export function questionRoutes(
         place: `${params.channel}/${params.address}`,
         question: body.question.trim(),
         subject: body.subject ?? null,
+        ...attached,
         signal: goneAway(reply),
       });
       return result === null ? reply.code(404).send(SUBJECT_NOT_FOUND) : answerOut(result);

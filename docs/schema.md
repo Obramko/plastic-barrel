@@ -880,6 +880,17 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
+  push_devices {
+    uuid id PK
+    uuid user_id FK
+    text session_id FK
+    text endpoint
+    text p256dh
+    text auth
+    text name
+    timestamptz created_at
+    timestamptz last_sent_at
+  }
   queue_row_colour_rules {
     uuid row_id PK,FK
     uuid part_id FK
@@ -1212,6 +1223,8 @@ erDiagram
   users |o--o{ printers : "repair_by_user_id"
   users |o--o{ printers : "restart_after_print_by_user_id"
   customers |o--o{ products : "customer_id"
+  sessions ||--o{ push_devices : "session_id"
+  users ||--o{ push_devices : "user_id"
   parts ||--o{ queue_row_colour_rules : "part_id"
   part_roles ||--o{ queue_row_colour_rules : "role_id"
   queue_rows ||--o{ queue_row_colour_rules : "row_id"
@@ -3009,6 +3022,28 @@ A kit of parts, such as the cat wand toy made of a handle and two feather clips 
 - `customer_id` → [`customers`](#customers)`.id` (on delete no action)
 - Referenced by: [`bom_lines`](#bom_lines)`.product_id`, [`orders`](#orders)`.product_id`
 
+## push_devices
+
+The browsers people turned push notifications on in. A device goes with the session it belongs to, so signing out ends its notifications.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Device id; messages sent to it carry it as their address in `channel_messages`. |
+| `user_id` | `uuid` | no |  | Whose notifications it gets. |
+| `session_id` | `text` | no |  | The sign-in session of the browser. Ending the session removes the device; a session that only ran out keeps it until the person signs in there again. |
+| `endpoint` | `text` | no |  | The address at the push service of the browser’s vendor that messages are sent to. |
+| `p256dh` | `text` | no |  | The browser’s public key, which messages to it are encrypted for (RFC 8291). |
+| `auth` | `text` | no |  | The browser’s authentication secret, the other half of that encryption. |
+| `name` | `text` | no |  | What the person sees in the list, such as "Chrome on Android". |
+| `created_at` | `timestamp with time zone` | no |  | When push was turned on in the browser. |
+| `last_sent_at` | `timestamp with time zone` | yes |  | When the push service last took a message for it; null before the first one. |
+
+- Primary key: `id`
+- Unique: `endpoint`
+- Unique: `session_id`
+- `session_id` → [`sessions`](#sessions)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
 ## queue_row_colour_rules
 
 The colour rule of one colour (role) of a part in a row (scheduler rethink spec 5.1, 9.3), the kind an order has. A row put into a queue from an order gets a copy of the order’s rules; a later change of the order’s rules of a part replaces the copy while the row still holds it, and a row whose rules a person changed keeps them. A colour without a rule accepts any filament of the plate’s material.
@@ -3220,6 +3255,7 @@ Browser sign-in sessions behind the `pb_session` cookie.
 - Primary key: `id`
 - Unique: `screen_id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Referenced by: [`push_devices`](#push_devices)`.session_id`
 
 ## setting_values
 
@@ -3445,4 +3481,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

@@ -173,6 +173,24 @@ const USER_FIELDS = {
     description:
       'How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
   },
+  notifyNowPush: {
+    type: 'string',
+    enum: choices('notifyNowPush'),
+    description:
+      'How the installed app gets the Now shelf of notifications by push (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyVisitPush: {
+    type: 'string',
+    enum: choices('notifyVisitPush'),
+    description:
+      'How the installed app gets the Visit shelf of notifications by push ("print finished" on its own, apart from the call to a visit): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyDispatcherPush: {
+    type: 'string',
+    enum: choices('notifyDispatcherPush'),
+    description:
+      'How the installed app gets the Dispatcher shelf of notifications by push (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
   notifyKinds: {
     type: 'string',
     maxLength: 2000,
@@ -373,6 +391,18 @@ const FARM_FIELDS = {
     type: 'integer',
     ...bounds('questionsPerFarmDay'),
     description: 'How many questions the whole farm may ask in 24 hours.',
+  },
+  questionsSendLog: {
+    type: 'string',
+    enum: choices('questionsSendLog'),
+    description:
+      'Whether a question about a printer that stopped, or about the print it stopped, takes the end of the printer’s log to the AI: up to 80 lines, without the configuration, commands, addresses, file names and keys. Text a macro wrote may remain.',
+  },
+  questionsAllowPhotos: {
+    type: 'string',
+    enum: choices('questionsAllowPhotos'),
+    description:
+      'Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.',
   },
   configBackupIntervalH: {
     type: 'integer',
@@ -1100,6 +1130,8 @@ const AllSettings = Type.Object({
   deliveryLogDays: field('deliveryLogDays'),
   questionsPerPersonHour: field('questionsPerPersonHour'),
   questionsPerFarmDay: field('questionsPerFarmDay'),
+  questionsSendLog: field('questionsSendLog'),
+  questionsAllowPhotos: field('questionsAllowPhotos'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
   visitCallGatherMin: field('visitCallGatherMin'),
   visitNextNearMin: field('visitNextNearMin'),
@@ -1111,6 +1143,9 @@ const AllSettings = Type.Object({
   notifyNowGoogleChat: field('notifyNowGoogleChat'),
   notifyVisitGoogleChat: field('notifyVisitGoogleChat'),
   notifyDispatcherGoogleChat: field('notifyDispatcherGoogleChat'),
+  notifyNowPush: field('notifyNowPush'),
+  notifyVisitPush: field('notifyVisitPush'),
+  notifyDispatcherPush: field('notifyDispatcherPush'),
   notifyKinds: field('notifyKinds'),
   visitLights: field('visitLights'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
@@ -1258,6 +1293,8 @@ const FARM_ONLY = [
   'deliveryLogDays',
   'questionsPerPersonHour',
   'questionsPerFarmDay',
+  'questionsSendLog',
+  'questionsAllowPhotos',
   'configBackupIntervalH',
   'configBackupKeepVersions',
   'fileBackendImage',
@@ -1411,6 +1448,8 @@ const AllChanges = Type.Object({
   deliveryLogDays: nullable('deliveryLogDays'),
   questionsPerPersonHour: nullable('questionsPerPersonHour'),
   questionsPerFarmDay: nullable('questionsPerFarmDay'),
+  questionsSendLog: nullable('questionsSendLog'),
+  questionsAllowPhotos: nullable('questionsAllowPhotos'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
   visitCallGatherMin: nullable('visitCallGatherMin'),
   visitNextNearMin: nullable('visitNextNearMin'),
@@ -1422,6 +1461,9 @@ const AllChanges = Type.Object({
   notifyNowGoogleChat: nullable('notifyNowGoogleChat'),
   notifyVisitGoogleChat: nullable('notifyVisitGoogleChat'),
   notifyDispatcherGoogleChat: nullable('notifyDispatcherGoogleChat'),
+  notifyNowPush: nullable('notifyNowPush'),
+  notifyVisitPush: nullable('notifyVisitPush'),
+  notifyDispatcherPush: nullable('notifyDispatcherPush'),
   notifyKinds: nullable('notifyKinds'),
   visitLights: nullable('visitLights'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),

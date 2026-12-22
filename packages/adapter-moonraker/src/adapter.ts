@@ -190,7 +190,11 @@ export const READ_ONLY_METHODS = [
  * or thumbnail that someone asked to import or look at. The one other
  * HTTP request is the guarded upload to `UPLOAD_HTTP_PATH`.
  */
-export const READ_ONLY_HTTP_PATHS = ['/server/files/config/', '/server/files/gcodes/'] as const;
+export const READ_ONLY_HTTP_PATHS = [
+  '/server/files/config/',
+  '/server/files/gcodes/',
+  '/server/files/logs/klippy.log',
+] as const;
 
 /** Where a file goes to a printer; the only `POST` this adapter makes. */
 const UPLOAD_HTTP_PATH = '/server/files/upload';
@@ -323,6 +327,28 @@ export function lightObjectsFrom(
 /** A multipart form built around the file stream, so its length is known without reading the file. */
 /** The most the farm reads of `printer.cfg` or its own file to see where the file stands. */
 const FARM_CONFIG_READ_MAX_BYTES = 1024 * 1024;
+
+/** The body as text, read no further than `maxBytes`; `path` names it in an error. */
+async function bodyText(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+  path: string,
+): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for await (const chunk of body) {
+      size += chunk.byteLength;
+      if (size > maxBytes) throw new PrinterFileError('too_large', `${path} is past the limit`);
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    // The request's timeout runs on while the body arrives, so a body that stalls ends up here.
+    if (error instanceof PrinterFileError) throw error;
+    throw new PrinterFileError('unavailable', `The printer did not send ${path}: ${error}`);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 /** The include line in `printer.cfg`, not commented out (F213 design 2.2). */
 const INCLUDE_LINE = new RegExp(
@@ -593,20 +619,30 @@ class MoonrakerAdapter implements PrinterAdapter {
       throw new PrinterFileError('unavailable', `The printer answered ${response.status}`);
     }
     // The file may have grown since it was listed, so the limit holds while it is read too.
-    const chunks: Uint8Array[] = [];
-    let size = 0;
+    return bodyText(response.body, maxBytes, path);
+  }
+
+  async logEnd(maxBytes: number, signal: AbortSignal): Promise<string> {
+    const path = '/server/files/logs/klippy.log';
+    let response: Response;
     try {
-      for await (const chunk of response.body) {
-        size += chunk.byteLength;
-        if (size > maxBytes) throw new PrinterFileError('too_large', `${path} grew past the limit`);
-        chunks.push(chunk);
-      }
+      response = await this.#httpGet(
+        path,
+        AbortSignal.any([signal, AbortSignal.timeout(this.#requestTimeoutMs)]),
+        { Range: `bytes=-${maxBytes}` },
+      );
     } catch (error) {
-      // The request's timeout runs on while the body arrives, so a body that stalls ends up here.
-      if (error instanceof PrinterFileError) throw error;
-      throw new PrinterFileError('unavailable', `The printer did not send ${path}: ${error}`);
+      throw new PrinterFileError('unavailable', `The printer did not send its log: ${error}`);
     }
-    return Buffer.concat(chunks).toString('utf8');
+    if (!response.ok || response.body === null) {
+      await response.body?.cancel();
+      throw new PrinterFileError(
+        response.status === 404 ? 'not_found' : 'unavailable',
+        `The printer answered ${response.status} for its log`,
+      );
+    }
+    const text = await bodyText(response.body, maxBytes, 'klippy.log');
+    return response.status === 206 ? text.slice(text.indexOf('\n') + 1) : text;
   }
 
   async gcodeDirectory(dir: string): Promise<GcodeEntry[]> {
@@ -1646,7 +1682,11 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   /** Sends the one kind of HTTP request this adapter makes (`READ_ONLY_HTTP_PATHS`). */
-  #httpGet(path: string, signal?: AbortSignal): Promise<Response> {
+  #httpGet(
+    path: string,
+    signal?: AbortSignal,
+    headers: Record<string, string> = {},
+  ): Promise<Response> {
     if (
       !READ_ONLY_HTTP_PATHS.some((prefix) => path.startsWith(prefix)) ||
       path.split('/').some((part) => part === '..' || part === '.')
@@ -1661,6 +1701,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       headers: {
         'User-Agent': this.#userAgent,
         ...(this.#config.apiKey === null ? {} : { 'X-Api-Key': this.#config.apiKey }),
+        ...headers,
       },
       signal: signal ?? AbortSignal.timeout(this.#requestTimeoutMs),
     });

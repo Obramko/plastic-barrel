@@ -30,6 +30,18 @@ async function checkStatus(response: Response, key: string | null): Promise<void
   );
 }
 
+/** The request as plain text, which every provider takes, or as parts when it has pictures. */
+function userContent({ user, images = [] }: TextPrompt) {
+  if (images.length === 0) return user;
+  return [
+    { type: 'text', text: user },
+    ...images.map(({ type, data }) => ({
+      type: 'image_url',
+      image_url: { url: `data:${type};base64,${Buffer.from(data).toString('base64')}` },
+    })),
+  ];
+}
+
 /** A model behind `POST {base}/chat/completions`, the shape most providers copy. */
 export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextModel {
   return {
@@ -43,7 +55,7 @@ export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextMo
             model: config.model,
             messages: [
               { role: 'system', content: prompt.system },
-              { role: 'user', content: prompt.user },
+              { role: 'user', content: userContent(prompt) },
             ],
             ...(json ? { response_format: { type: 'json_object' } } : {}),
           }),

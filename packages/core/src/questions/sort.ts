@@ -25,6 +25,8 @@ export interface SortInput {
   topics: readonly FarmTopic[];
   /** The printer or print the question is asked about, in one line; null without one. */
   subject: string | null;
+  /** Whether a photo comes with the question; it goes only with the request that answers. */
+  photo: boolean;
   /** The language of the documentation the search words are for. */
   language: Language;
   /** The local date and time in words. */
@@ -84,7 +86,7 @@ ${topics}
 
 The question, as a JSON string:
 ${JSON.stringify(input.question)}
-
+${input.photo ? '\nA photo is attached. Another step sees it; do not call the question "off_topic" for want of it.\n' : ''}
 Answer in this shape:
 {"kind":"<one kind>","topics":["<at most ${TOPICS_PER_QUESTION} topic names, only those needed>"],"question":"<the question in its own language, rewritten so that it is clear without the conversation; names and numbers kept>","search":"<up to 12 words in ${LANGUAGE_NAMES[input.language]} to search the documentation with: the subject, its synonyms and the formal words for slang; for the farm, the names, materials and colours asked about>"}`;
   return { system: SORT_SYSTEM, user };

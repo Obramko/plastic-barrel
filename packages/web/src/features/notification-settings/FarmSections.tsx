@@ -77,7 +77,7 @@ export function FarmDefaults({ farm }: { farm: FarmSettings }) {
       onSave={form.submit}
     >
       <p className="m-0 max-w-prose text-muted">
-        {t`What reaches a person’s chats until they change it under What and when. Group chats have their own settings.`}
+        {t`What reaches a person’s chats and devices until they change it under What and when. Group chats have their own settings.`}
       </p>
       <Routing
         farm={farm}

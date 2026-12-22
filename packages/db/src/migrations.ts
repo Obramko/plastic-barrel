@@ -168,6 +168,7 @@ import * as m0162 from './migrations/0162-password-resets.ts';
 import * as m0163 from './migrations/0163-reject-reasons.ts';
 import * as m0164 from './migrations/0164-passkeys.ts';
 import * as m0165 from './migrations/0165-notification-locations.ts';
+import * as m0166 from './migrations/0166-push-devices.ts';
 import * as m0167 from './migrations/0167-printer-tools.ts';
 
 export interface MigrateOptions {
@@ -385,6 +386,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0163-reject-reasons': m0163,
   '0164-passkeys': m0164,
   '0165-notification-locations': m0165,
+  '0166-push-devices': m0166,
   '0167-printer-tools': m0167,
 };
 

@@ -26,6 +26,7 @@ import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
 import { useEffectiveLanguage } from './settings.ts';
 import { TabBadge } from './TabBadge.tsx';
+import { usePush } from './usePush.ts';
 
 function useIsAlsoCurrent(item: NavItem): boolean {
   const matchRoute = useMatchRoute();
@@ -132,6 +133,7 @@ export function Shell({ me }: { me: Me }) {
   const { t } = useLingui();
   const live = useEvents({ clock: useContext(ClockContext) });
   useLoadNewBuildOnNavigation();
+  usePush();
   const matchRoute = useMatchRoute();
   const { main, production, setup, account } = useNavItems(me);
   const productionTitleId = useId();

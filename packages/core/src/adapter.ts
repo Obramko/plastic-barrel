@@ -270,6 +270,12 @@ export interface PrinterAdapter {
    */
   readConfigFile(path: string, maxBytes: number): Promise<string>;
   /**
+   * The end of the log the printer's firmware host keeps, whole lines within its last `maxBytes`,
+   * read now and never written. Rejects with a `PrinterFileError`, also when `signal` aborts.
+   * Optional: only adapters of printers that serve such a log have it.
+   */
+  logEnd?(maxBytes: number, signal: AbortSignal): Promise<string>;
+  /**
    * The bed mesh the printer holds now and the profiles it has saved, asked of the printer and never
    * changed. Null when the printer has no bed mesh; rejects when it cannot be asked.
    */

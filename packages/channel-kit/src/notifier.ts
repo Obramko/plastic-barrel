@@ -3,8 +3,10 @@ import {
   type Clock,
   GROUP_RETURN_HOLD_S,
   NOW_JOIN_S,
+  notificationDelivery,
   quietSound,
   ringsInQuiet,
+  sameCause,
   systemClock,
 } from '@plastic-barrel/core';
 import {
@@ -16,7 +18,7 @@ import {
 } from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { Apologies } from './farewells.ts';
-import { deliveryFor, groupsFor } from './group-chats.ts';
+import { groupsFor } from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import {
   apologyText,
@@ -31,6 +33,7 @@ import {
   notificationLink,
   text,
 } from './messages.ts';
+import type { QuestionSubject } from './questions.ts';
 import { quietSoundOf } from './quiet.ts';
 import type { About, ChannelRecord, MessageRef } from './record.ts';
 
@@ -91,6 +94,11 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
   /** Whether the channel answers a press of "Explain"; without it no message has the button. */
   explains?: boolean;
   /**
+   * Whether the farm answers questions about its printers now. When it does, a stop the farm has no
+   * text for gets "Explain" too, whose press asks the AI; without it, or when it fails, it gets none.
+   */
+  asksAi?: () => Promise<boolean>;
+  /**
    * The address people open the app at, such as `https://farm.example.cat`. A repeat that did not
    * start links to the printer's page there; without it, there is no link.
    */
@@ -127,6 +135,9 @@ const PRINTERS_OPERATE = 'printers.operate';
 const PRINTERS_VIEW = 'printers.view';
 const PRINTS_START = 'prints.start';
 const PRINTS_REJECT = 'prints.reject';
+const QUESTIONS_ASK = 'questions.ask';
+/** The notifications whose `detail` tells of a stop, not of what a person did. */
+const STOP_KINDS: ReadonlySet<string> = new Set(['needs_check', 'print_failed']);
 /** How long a sent message is remembered for marking: the time Telegram lets a bot edit it. */
 const EDITABLE_MS = 48 * 3_600_000;
 
@@ -290,7 +301,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (!canReceive(link)) continue;
       if (!addressedTo(event, link) && !groups.includes(link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
-      const delivery = deliveryFor(link, event);
+      const delivery = notificationDelivery(link.routing, event);
       if (delivery === 'off') continue;
       // Its shelf waits for the morning report inside the chat's quiet hours (release spec 5.5). A
       // group's report leaves out another location, so danger there goes out now, without a sound.
@@ -358,9 +369,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           joined.events.push(event);
           joined.named = true;
           joined.controls = await this.#controlsFor(link, joined.events);
-          if (joined.controls.length > 0) {
-            this.#byMessage.set(`${joined.address}/${joined.messageId}`, joined);
-          }
+          this.#byMessage.set(`${joined.address}/${joined.messageId}`, joined);
           this.#sent.set(event.id, [...(this.#sent.get(event.id) ?? []), joined]);
           await this.#mark(joined);
           return;
@@ -560,9 +569,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           this.#sent.set(event.id, [...(this.#sent.get(event.id) ?? []), message]);
         }
       }
-      if (message.controls.length > 0) {
-        this.#byMessage.set(`${recorded.address}/${message.messageId}`, message);
-      }
+      this.#byMessage.set(`${recorded.address}/${message.messageId}`, message);
     }
   }
 
@@ -607,6 +614,20 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   }
 
   /**
+   * What the message is about, for a question asked in reply to it: a print it names, or its one
+   * printer; null when it is about several, about none, or is not remembered.
+   */
+  subjectAt(address: string, messageId: MessageRef): QuestionSubject | null {
+    const events = this.#byMessage.get(`${address}/${messageId}`)?.events ?? [];
+    const [first] = events;
+    if (first?.printerId == null) return null;
+    if (events.length === 1 && first.runId != null) return { type: 'print_run', id: first.runId };
+    return events.every(({ printerId }) => printerId === first.printerId)
+      ? { type: 'printer', id: first.printerId }
+      : null;
+  }
+
+  /**
    * A person cleared the plate or replaced the spool the buttons named: the buttons go from every
    * copy of the notification, and its line says who did what. False when this message is not
    * remembered, such as after a restart.
@@ -647,7 +668,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         !isHoldKind(event.kind) &&
         !isModeKind(event.kind) &&
         addressedTo(event, link) &&
-        deliveryFor(link, event) !== 'off' &&
+        notificationDelivery(link.routing, event) !== 'off' &&
         // Held through quiet hours: what went out as by day, rang, or waits for the report is not.
         quietSound(
           { inStretch: true, modes: link.quiet.modes, dangerRings: link.quiet.dangerRings },
@@ -735,7 +756,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (link.chatKind !== 'private' || !privateChatIds.includes(link.userId)) continue;
       if (!canReceive(link) || !addressedTo({ ...event, privateChatIds: null }, link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
-      const delivery = deliveryFor(link, event);
+      const delivery = notificationDelivery(link.routing, event);
       if (delivery === 'off') continue;
       await this.#deliver(link.address, [event], {
         shelf: 'now',
@@ -779,6 +800,20 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         this.#options.onError?.(error);
       }
     }
+    const unknownStop = (event: FarmEvent) =>
+      event.stopCause == null &&
+      event.detail != null &&
+      STOP_KINDS.has(event.kind) &&
+      // Its detail is what changed while the farm was off, not Klipper's words.
+      event.reason !== 'restart';
+    let asksAi = false;
+    if (explain && (group || link.permissions.includes(QUESTIONS_ASK)) && shown.some(unknownStop)) {
+      try {
+        asksAi = (await this.#options.asksAi?.()) ?? false;
+      } catch (error) {
+        this.#options.onError?.(error);
+      }
+    }
     const controls = new Map<string, Control>();
     for (const event of shown) {
       if (event.printerId === null) continue;
@@ -787,12 +822,13 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       // which stays until the printer is checked.
       if (
         explain &&
-        event.stopCause != null &&
+        (event.stopCause != null || (asksAi && unknownStop(event))) &&
         (event.kind === 'needs_check' || !controls.has(explained))
       ) {
         controls.set(explained, {
-          kind: 'explain',
-          id: event.id,
+          ...(event.stopCause == null
+            ? { kind: 'ask_stop' as const, id: event.printerId }
+            : { kind: 'explain' as const, id: event.id }),
           eventId: event.id,
           printerName: event.printerName,
           repeat,
@@ -928,7 +964,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       ...aboutOf(events),
       ...(silent ? { rang: false } : {}),
     });
-    if (message.controls.length > 0) this.#byMessage.set(`${address}/${messageId}`, message);
+    this.#byMessage.set(`${address}/${messageId}`, message);
     for (const event of events) {
       // It closed while the message was on its way: mark it at once rather than remember it.
       const closing = this.#closed.get(event.id);
@@ -1034,22 +1070,6 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       ...(more > 0 ? [text(language).more(more)] : []),
     ].join('\n');
   }
-}
-
-/**
- * Whether two Now notifications share one message (notifications design 7.2): the same kind and
- * reason, or a failure and the check it latched on the same printer.
- */
-function sameCause(a: FarmEvent, b: FarmEvent): boolean {
-  if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
-  const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
-  return (
-    a.printerId !== null &&
-    a.printerId === b.printerId &&
-    a.kind !== b.kind &&
-    stops.has(a.kind) &&
-    stops.has(b.kind)
-  );
 }
 
 /**

@@ -1,5 +1,6 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import {
+  askStopButtonData,
   autoButtonData,
   type ControlHost,
   clearButtonData,
@@ -38,6 +39,8 @@ let makeNotifier: (farmStartsNext?: () => Promise<ReadonlySet<string>>) => Notif
 /** The bot's clock, which a test moves to let a stepper's hour pass. */
 let botNow = new Date('2026-11-08T10:00:00Z');
 const errors: unknown[] = [];
+/** Whether the farm answers questions about its printers. */
+let asksAi = false;
 const WEB = 'https://farm.example.cat';
 
 /** Private chats are the Telegram user ids of their people, so a group press names its sender. */
@@ -347,6 +350,7 @@ beforeAll(async () => {
       waitingRuns: waitingRunsOf(client),
       detailsRun: detailsRunOf(client),
       explains: true,
+      asksAi: async () => asksAi,
       ...(farmStartsNext === undefined ? {} : { farmStartsNext }),
       webUrl: WEB,
       onError: (error) => errors.push(error),
@@ -903,6 +907,40 @@ describe('Explain (explain printer stops spec)', () => {
     expect(shown(PUMPKIN).rows).toEqual(rows);
     expect(shown(GROUP).rows).toEqual(rows);
     expect(shown(LUNA).rows).toEqual([[{ text: 'Пояснити', data: explainButtonData(known.id) }]]);
+  });
+
+  it('stands under an unknown stop only while the farm asks the AI, for whoever may ask', async () => {
+    const name = cat();
+    const unknown = await stopOf(name, 'The cat sat on the bed', null);
+    await announce(unknown);
+    expect(shown(SOCKS).rows).toEqual([]);
+    asksAi = true;
+    try {
+      await announce(unknown);
+      const rows = [[{ text: 'Explain', data: askStopButtonData(unknown.printerId ?? '') }]];
+      expect(shown(SOCKS).rows).toEqual(rows);
+      expect(shown(GROUP).rows).toEqual(rows);
+      // A check that no stop of Klipper caused has nothing to explain.
+      await announce({ ...unknown, id: crypto.randomUUID(), detail: null });
+      expect(shown(SOCKS).rows).toEqual([]);
+      const restart = { reason: 'restart', detail: 'config' };
+      await announce({ ...unknown, id: crypto.randomUUID(), ...restart });
+      expect(shown(SOCKS).rows).toEqual([]);
+    } finally {
+      asksAi = false;
+    }
+  });
+
+  it('knows what its messages are about', async () => {
+    const [first, second] = [cat(), cat()];
+    const one = await stopOf(first, LOST, 'board_lost');
+    const two = await stopOf(second, LOST, 'board_lost');
+    const about = () => notifier.subjectAt(String(SOCKS), lastSent(SOCKS)?.messageId ?? 0);
+    await announce({ ...one, stopCause: null });
+    expect(about()).toEqual({ type: 'printer', id: one.printerId });
+    await announce(one, two);
+    expect(about()).toBeNull();
+    expect(notifier.subjectAt(String(SOCKS), 9999)).toBeNull();
   });
 
   it('names the printer on the button of a grouped message, once for a printer', async () => {

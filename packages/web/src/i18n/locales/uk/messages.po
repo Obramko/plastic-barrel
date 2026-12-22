@@ -75,6 +75,10 @@ msgstr "«{title}» пересунуто в черзі {name}."
 msgid "(opens in a new tab)"
 msgstr "(відкриється в новій вкладці)"
 
+#: src/features/help/AskPanel.tsx
+msgid "(with a photo)"
+msgstr "(з фото)"
+
 #. placeholder {0}: leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
@@ -2840,6 +2844,10 @@ msgstr "Наступний друк тут запускає людина."
 msgid "A person who manages the settings can save it."
 msgstr "Зберегти може той, хто керує налаштуваннями."
 
+#: src/features/settings/AiConnections.tsx
+msgid "A photo a person attaches, or a picture from the printer’s camera that a person has looked at and attached. People or the room may be in it."
+msgstr "Фото, яке людина додає сама, або кадр із камери принтера, який людина подивилась і прикріпила. На ньому можуть бути люди чи приміщення."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
 msgstr "Фото цього принтера."
@@ -3233,6 +3241,10 @@ msgstr "З’являється попередження, коли комп’ю
 msgid "About {left} g left, the plate needs {needed} g: a spool change during the print."
 msgstr "Залишилось близько {left} г, плиті треба {needed} г: заміна котушки під час друку."
 
+#: src/features/printer/PrinterDetail.tsx
+msgid "About {printerName}"
+msgstr "Про {printerName}"
+
 #: src/features/settings/RepackPanel.tsx
 msgid "About {time} left"
 msgstr "Лишилось близько {time}"
@@ -3240,6 +3252,10 @@ msgstr "Лишилось близько {time}"
 #: src/features/settings/system/BackupSection.tsx
 msgid "About the archive"
 msgstr "Про архів"
+
+#: src/features/printing/RunHistory.tsx
+msgid "About the print {name}"
+msgstr "Про друк {name}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
@@ -3482,6 +3498,10 @@ msgstr "Додати деталь"
 #: src/features/account/PasskeysPanel.tsx
 msgid "Add passkey"
 msgstr "Додати ключ доступу"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Add photo"
+msgstr "Додати фото"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -3794,6 +3814,10 @@ msgstr "Усі рядки замовлення підуть у цю групу, 
 msgid "Allow new users to sign in"
 msgstr "Дозволити вхід новим користувачам"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Allow photos in questions"
+msgstr "Дозволити фото в запитаннях"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Allowed macros"
 msgstr "Дозволені макроси"
@@ -3834,6 +3858,10 @@ msgstr "Також друкує плити режиму дзеркала ціє�
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
 msgstr "Також надсилати кожен завершений друк окремо"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Also send the printer’s log"
+msgstr "Надсилати й журнал принтера"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Also sent, if ticked. More makes the suggestions better:"
@@ -4231,13 +4259,30 @@ msgstr "Спитати"
 msgid "Ask about the farm or how to do something"
 msgstr "Спитайте про ферму або як щось зробити"
 
+#: src/features/help/AskAiDialog.tsx
+msgid "Ask about this print"
+msgstr "Запитайте про цей друк"
+
+#: src/features/help/AskAiDialog.tsx
+msgid "Ask about this printer"
+msgstr "Запитайте про цей принтер"
+
 #: src/features/files/PartHints.tsx
+#: src/features/help/AskAi.tsx
 msgid "Ask AI"
 msgstr "Спитати ШІ"
+
+#: src/features/help/AskAi.tsx
+msgid "Ask AI: {title}"
+msgstr "Спитати ШІ: {title}"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Попросіть того, хто керує налаштуваннями ферми, замінити або видалити його."
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Ask the AI a follow-up question"
+msgstr "Запитайте ШІ докладніше"
 
 #: src/features/access/permissions.ts
 msgid "ask the bot and Help questions in plain words; each may cost money at the AI provider"
@@ -4300,9 +4345,17 @@ msgstr "Біля принтера"
 msgid "Attach anyway"
 msgstr "Усе одно додати"
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "Attach this picture"
+msgstr "Прикріпити цей кадр"
+
 #: src/features/files/VersionProject.tsx
 msgid "Attach this project anyway?"
 msgstr "Усе одно додати цей проєкт?"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Attached to the question"
+msgstr "Додано до запитання"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -4807,6 +4860,14 @@ msgstr "Обірвалося, ще раз о {at}"
 #: src/ui/ColourChooser.tsx
 msgid "brown"
 msgstr "коричневий"
+
+#: src/features/push/PushPanel.tsx
+msgid "Browsers allow push only over HTTPS, and this page is open without it. Ask whoever runs the farm’s server for an HTTPS address."
+msgstr "Браузери дозволяють push лише через HTTPS, а цю сторінку відкрито без нього. Попросіть адресу з HTTPS у того, хто веде сервер ферми."
+
+#: src/features/push/PushPanel.tsx
+msgid "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> and turn push on there."
+msgstr "Браузери дозволяють push лише через HTTPS. Відкрийте ферму за адресою <0>{httpsUrl}</0> і ввімкніть push там."
 
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
@@ -6258,8 +6319,8 @@ msgid "Could not load the changes of the mode."
 msgstr "Не вдалося завантажити зміни режиму."
 
 #: src/features/notification-settings/Routing.tsx
-msgid "Could not load the chat channels."
-msgstr "Не вдалося завантажити канали чатів."
+msgid "Could not load the channels."
+msgstr "Не вдалося завантажити канали."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Could not load the chat to connect."
@@ -6525,6 +6586,10 @@ msgstr "Не вдалося дізнатися, чи прив’язано Googl
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
 
+#: src/features/push/PushPanel.tsx
+msgid "Could not load your devices."
+msgstr "Не вдалося завантажити ваші пристрої."
+
 #: src/features/account/PasskeysPanel.tsx
 msgid "Could not load your passkeys."
 msgstr "Не вдалося завантажити ваші ключі доступу."
@@ -6640,6 +6705,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/push/PushPanel.tsx
 #: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -6867,8 +6933,8 @@ msgid "Customers"
 msgstr "Замовники"
 
 #: src/features/settings/AiConnections.tsx
-msgid "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
-msgstr "Замовники, адреси пошти, паролі й ключі, коментарі до котушок і знімки з камер не надсилаються. Назви замовлень надсилаються такими, як ви їх написали."
+msgid "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
+msgstr "Замовники, адреси пошти, паролі, ключі й коментарі до котушок не надсилаються. Фото та кінець журналу самого принтера надсилаються, лише якщо ви дозволите це нижче. Назви замовлень надсилаються такими, як ви їх написали."
 
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
@@ -7215,6 +7281,7 @@ msgid "Did not start"
 msgstr "Не почався"
 
 #: src/features/files/FilesNeedingAttention.tsx
+#: src/features/help/QuestionPhoto.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Discard"
 msgstr "Відкинути"
@@ -7474,12 +7541,12 @@ msgid "Each set of parts becomes a row. Its ticked plates become its variants. T
 msgstr "Кожен набір деталей стане рядком. Позначені плити стануть його варіантами. Колір береться із замовлення."
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone asks how to use the manager"
-msgstr "щоразу, коли хтось питає, як користуватися менеджером"
+msgid "each time someone asks a question in the app or the bot"
+msgstr "щоразу, коли хтось ставить запитання в застосунку чи боту"
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone asks the bot or Help a question"
-msgstr "щоразу, коли хтось ставить запитання боту або довідці"
+msgid "each time someone asks how to use the manager"
+msgstr "щоразу, коли хтось питає, як користуватися менеджером"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Ask AI” while linking a file"
@@ -8727,6 +8794,14 @@ msgstr "Для користувача <0>{username}</0>. Після збереж
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "Для друку, що не дає деталей, як-от прохід, який чистить стіл. Плита лишається сервісною назавжди."
 
+#: src/features/settings/AiConnections.tsx
+msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
+msgstr "для запитання про друк ще й: його плита, як він ішов і чим закінчився, заправлений філамент, браковані деталі й заміни котушок; слайсер і його версія, профілі й налаштування, від яких залежить друк: сопло, шари, стінки, температури, швидкості, потік, ретракт, заповнення, обдув, підтримки й брим."
+
+#: src/features/settings/AiConnections.tsx
+msgid "for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;"
+msgstr "для запитання про принтер чи друк: повідомлення Klipper, пояснення зупинки від ферми з принтерами, що зупинилися тоді ж, і недавні записи про принтер у журналі ферми;"
+
 #: src/app/SignIn.tsx
 msgid "For a shared screen at the farm"
 msgstr "Для спільного екрана на фермі"
@@ -9149,6 +9224,10 @@ msgstr "Загальне"
 #: src/features/help/AskPanel.tsx
 msgid "General advice from the AI, not from your farm’s data"
 msgstr "Загальна порада від ШІ, не з даних вашої ферми"
+
+#: src/features/help/AskPanel.tsx
+msgid "General advice from the AI. It may be wrong."
+msgstr "Загальна порада від ШІ. Вона може бути хибною."
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "General notification settings"
@@ -9915,6 +9994,10 @@ msgstr "простій {value}"
 msgid "Idle limit"
 msgstr "Ліміт бездіяльності"
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
+msgstr "Якщо прикріпити цей кадр, він піде до {goesTo} разом із вашим запитанням. Перевірте, чи немає на ньому людей або чогось особистого."
+
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "Якщо піти без збереження, зміни пропадуть."
@@ -10577,7 +10660,7 @@ msgstr "Klipper зупинився з помилкою"
 msgid "Klipper stopped with an error."
 msgstr "Klipper зупинився з помилкою."
 
-#: src/features/stops/StopExplanationDialog.tsx
+#: src/features/stops/KlipperMessage.tsx
 msgid "Klipper’s message"
 msgstr "Повідомлення Klipper"
 
@@ -11235,8 +11318,8 @@ msgid "Loading the changes of the mode…"
 msgstr "Завантажуємо зміни режиму…"
 
 #: src/features/notification-settings/Routing.tsx
-msgid "Loading the chat channels…"
-msgstr "Завантажуємо канали чатів…"
+msgid "Loading the channels…"
+msgstr "Завантаження каналів…"
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Loading the chat to connect…"
@@ -11546,6 +11629,10 @@ msgstr "Завантажуємо записи…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Loading whether the farm can take an archive…"
 msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
+
+#: src/features/push/PushPanel.tsx
+msgid "Loading your devices…"
+msgstr "Завантаження ваших пристроїв…"
 
 #: src/features/account/GooglePanel.tsx
 msgid "Loading your Google account…"
@@ -12123,6 +12210,10 @@ msgstr "Повідомлення про наступний обхід через
 #: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
+
+#: src/features/push/PushPanel.tsx
+msgid "Messages go through the push service of the browser’s maker (Google, Apple, Mozilla or Microsoft), encrypted. They name the printer and what happened, never people, notes or files. Signing out turns push off on that device."
+msgstr "Повідомлення йдуть зашифрованими через push-службу виробника браузера (Google, Apple, Mozilla або Microsoft). У них є принтер і що сталося, але ніколи немає людей, нотаток і файлів. Вихід з акаунта вимикає push на цьому пристрої."
 
 #: src/features/condition/columns.tsx
 msgid "Metres of filament the prints used, from the printer’s own history too"
@@ -13975,8 +14066,8 @@ msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
 
 #: src/features/settings/AiConnections.tsx
-msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
-msgstr "нотатки до заборон зняття, блокувань друку й ремонтів і повідомлення принтерів про помилки, такими, як вони написані."
+msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
+msgstr "нотатки до заборон зняття, блокувань друку й ремонтів і повідомлення принтерів про помилки, такими, як вони написані;"
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
@@ -14184,6 +14275,10 @@ msgstr "Сповіщення про {name} залишаться. Цю дію н�
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Notifications and bots"
 msgstr "Сповіщення й боти"
+
+#: src/features/push/PushPanel.tsx
+msgid "Notifications from this site are blocked in the browser. Allow them in the site’s settings next to the address, or for an installed app in the phone’s settings, then reload the page."
+msgstr "Сповіщення від цього сайту заблоковано в браузері. Дозвольте їх у налаштуваннях сайту біля адреси, а для встановленого застосунку в налаштуваннях телефона, і перезавантажте сторінку."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Notifications raised and closed; browsers, kiosks and bots connecting to the live stream."
@@ -14514,6 +14609,10 @@ msgstr "На кіоску діють лише ці дозволи: бачити 
 msgid "On a phone"
 msgstr "На телефоні"
 
+#: src/features/push/PushPanel.tsx
+msgid "On an iPhone or iPad push works only in the installed app. Press Share, then Add to Home Screen, open Plastic Barrel from there and come back to this page."
+msgstr "На iPhone та iPad push працює лише у встановленому застосунку. Натисніть «Поширити», потім «На початковий екран», відкрийте Plastic Barrel звідти й поверніться на цю сторінку."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "on another printer"
 msgstr "на іншому принтері"
@@ -14539,6 +14638,10 @@ msgstr "На принтерах:"
 #: src/features/farm/NextVisit.tsx
 msgid "On shift:"
 msgstr "На зміні:"
+
+#: src/features/push/PushPanel.tsx
+msgid "On since {date}"
+msgstr "Увімкнено з {date}"
 
 #. placeholder {0}: numbersText(group.numbers)
 #: src/features/files/LinkFileDialog.tsx
@@ -14835,6 +14938,10 @@ msgstr "Беруться лише плити, нарізані під цей м�
 #: src/app/api.ts
 msgid "Only prints of the same file on the same printer can be bound together."
 msgstr "Разом можна прив’язати лише друки того самого файлу на тому самому принтері."
+
+#: src/features/notification-settings/Routing.tsx
+msgid "Only the app shows you notifications. To get them while it is closed, turn on push under <0>My channels</0>."
+msgstr "Сповіщення показує вам лише застосунок. Щоб отримувати їх, коли він закритий, увімкніть push у розділі <0>Мої канали</0>."
 
 #: src/features/console/ConsoleTab.tsx
 msgid "Only the commands that go during a print."
@@ -15626,10 +15733,15 @@ msgstr "Фото"
 msgid "Photo of {name}"
 msgstr "Фото {name}"
 
+#: src/app/api.ts
+msgid "Photos in questions are switched off on this farm."
+msgstr "На цій фермі фото в запитаннях вимкнено."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Pick a colour here, or leave them for the table."
 msgstr "Виберіть колір тут або залиште їх для таблиці."
 
+#: src/features/help/QuestionPhoto.tsx
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Виберіть зображення PNG, JPEG чи WebP."
@@ -15708,6 +15820,14 @@ msgstr "зображення"
 #: src/features/production/PartDetail.tsx
 msgid "Picture"
 msgstr "Зображення"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Picture from {name}"
+msgstr "Кадр із камери {name}"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Picture from the camera"
+msgstr "Кадр із камери"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Picture from the file"
@@ -16689,6 +16809,14 @@ msgstr "фіолетовий"
 msgid "Push"
 msgstr "Протягнути"
 
+#: src/features/push/PushPanel.tsx
+msgid "Push is not on anywhere yet."
+msgstr "Push ще ніде не ввімкнено."
+
+#: src/features/push/PushPanel.tsx
+msgid "Push notifications"
+msgstr "Push-сповіщення"
+
 #: src/features/settings/ColdPullFields.tsx
 msgid "Push through at, °C"
 msgstr "Проштовхувати при, °C"
@@ -17108,6 +17236,7 @@ msgstr "Нагадувати про принтер, залишений вруч�
 
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
+#: src/features/push/PushPanel.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
 #: src/features/settings/AiConnections.tsx
@@ -17155,6 +17284,10 @@ msgstr "Вилучити {label}"
 #: src/features/rejects/EditReasonsDialog.tsx
 msgid "Remove {name}"
 msgstr "Прибрати: {name}"
+
+#: src/features/push/PushPanel.tsx
+msgid "Remove {name} from your devices"
+msgstr "Вилучити {name} з ваших пристроїв"
 
 #: src/features/account/PasskeysPanel.tsx
 msgid "Remove {removeName}?"
@@ -17253,6 +17386,7 @@ msgstr "Прибрати зв’язок"
 msgid "Remove the link of {name}"
 msgstr "Прибрати зв’язок: {name}"
 
+#: src/features/help/QuestionPhoto.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Прибрати фото"
@@ -19764,6 +19898,10 @@ msgid "That day"
 msgstr "У цей день"
 
 #: src/app/api.ts
+msgid "That device is no longer on your list. Reload the page."
+msgstr "Цього пристрою вже немає у вашому списку. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "That effect no longer exists. Reload the page."
 msgstr "Цього ефекту вже немає. Перезавантажте сторінку."
 
@@ -20006,13 +20144,17 @@ msgstr "Ключ ШІ скоро спливає"
 msgid "The answer was not taken. Try again."
 msgstr "Відповідь не прийнято. Спробуйте ще раз."
 
+#: src/features/push/PushPanel.tsx
+msgid "The app has not finished loading here. Reload the page and try again."
+msgstr "Застосунок тут іще не завантажився повністю. Перезавантажте сторінку й спробуйте ще раз."
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
 msgstr "Застосунок нагріє сопло, ви протягнете пруток, тоді сопло охолоне, і ви різко витягнете пруток разом із брудом."
 
 #: src/features/notification-settings/NotificationSettingsView.tsx
-msgid "The app shows every notification. Link a chat to get them on your phone too."
-msgstr "Застосунок показує всі сповіщення. Прив’яжіть чат, щоб отримувати їх і на телефон."
+msgid "The app shows every notification. Turn on push or link a chat to get them while it is closed."
+msgstr "Застосунок показує всі сповіщення. Увімкніть push або прив’яжіть чат, щоб отримувати їх, коли він закритий."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
@@ -20102,9 +20244,25 @@ msgstr "Що бот відповідає на нього"
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
 
+#: src/features/push/PushPanel.tsx
+msgid "The browser could not turn push on. Check the connection and try again."
+msgstr "Браузер не зміг увімкнути push. Перевірте з’єднання й спробуйте ще раз."
+
+#: src/features/push/PushPanel.tsx
+msgid "The browser did not get your permission. Try again."
+msgstr "Браузер не отримав вашого дозволу. Спробуйте ще раз."
+
+#: src/app/api.ts
+msgid "The browser’s push service did not take the first message, so push stays off. Try again in a moment."
+msgstr "Push-служба браузера не прийняла першого повідомлення, тому push лишається вимкненим. Спробуйте ще раз за мить."
+
 #: src/features/settings/AiConnections.tsx
 msgid "The built-in matcher only. Nothing leaves the farm."
 msgstr "Лише вбудований добір. Нічого не виходить за межі ферми."
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "The camera gave no picture. Try again in a moment."
+msgstr "Камера не дала кадру. Спробуйте за хвилину ще раз."
 
 #: src/app/api.ts
 msgid "The camera light lost track of this page. It starts again by itself."
@@ -20187,6 +20345,10 @@ msgstr "Усі кольори разом — не більше {MAX_TEXT} сим
 #: src/features/queues/ConditionTree.tsx
 msgid "the conditions"
 msgstr "умови"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The connection chosen above does not take images, so none can be sent."
+msgstr "Вибране вище з’єднання не приймає зображень, тож надіслати їх не вийде."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The connection keeps its model and the uses that picked it."
@@ -20290,6 +20452,10 @@ msgstr "Ферма ще жодного разу до нього не досту�
 msgid "The farm has no explanation for this stop."
 msgstr "Ферма не має пояснення для цієї зупинки."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "The farm has no explanation of its own for this stop, so the AI is asked."
+msgstr "Ферма не має власного пояснення цієї зупинки, тому питає ШІ."
+
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "У ферми немає групового чату, тож сповіщення ніхто не отримає."
@@ -20358,6 +20524,10 @@ msgstr "Ферма пропонує деталі, які знає. Нічого 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
+
+#: src/app/api.ts
+msgid "The farm’s AI connection does not take photos."
+msgstr "З’єднання ферми з ШІ не приймає фото."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "The farm’s bot asks to connect this chat to your account, {username}:"
@@ -21133,6 +21303,14 @@ msgstr "Пауза чекає: Klipper ще виконує команду, на�
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
 msgstr "Тих, хто на зміні"
+
+#: src/app/api.ts
+msgid "The photo could not be read. Pick another one."
+msgstr "Не вдалося прочитати фото. Виберіть інше."
+
+#: src/app/api.ts
+msgid "The photo is larger than 3 MB. Pick a smaller one."
+msgstr "Фото більше за 3 МБ. Виберіть менше."
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -22114,6 +22292,10 @@ msgstr "Сервер не створив посилання."
 msgid "The server did not move the printer."
 msgstr "Сервер не перемістив принтер."
 
+#: src/features/push/PushPanel.tsx
+msgid "The server did not remove the device."
+msgstr "Сервер не вилучив пристрій."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The server did not remove the key."
 msgstr "Сервер не видалив ключ."
@@ -22254,6 +22436,10 @@ msgstr "Сервер не прийняв вашу відповідь."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "Сервер не прийняв ваш тиждень."
+
+#: src/features/push/PushPanel.tsx
+msgid "The server did not turn push on."
+msgstr "Сервер не ввімкнув push."
 
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not unblock the user."
@@ -22716,6 +22902,10 @@ msgstr "Цього з’єднання з ШІ вже немає. Перезав
 msgid "This API token has registered no scheduler yet."
 msgstr "Цей API-токен ще не зареєстрував жодного планувальника."
 
+#: src/features/push/PushPanel.tsx
+msgid "This app shows notifications on the device while it is closed. A tap opens the page it is about."
+msgstr "Застосунок показує сповіщення на пристрої, навіть коли він закритий. Дотик відкриває сторінку, про яку йдеться."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This archive comes from a newer version of the manager. Update this one first."
 msgstr "Архів зроблено новішою версією менеджера. Спершу оновіть цей."
@@ -22743,6 +22933,14 @@ msgstr "Цей браузер не підтримує ключів доступ�
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
 msgstr "Цей браузер не знає часового поясу {unknown}."
+
+#: src/features/push/PushPanel.tsx
+msgid "This browser has no push notifications. Use a current Chrome, Edge, Firefox or Safari."
+msgstr "Цей браузер не має push-сповіщень. Скористайтеся сучасним Chrome, Edge, Firefox або Safari."
+
+#: src/app/api.ts
+msgid "This browser’s push service is not one the farm sends to. Use Chrome, Edge, Firefox or Safari."
+msgstr "Ферма не надсилає через push-службу цього браузера. Скористайтеся Chrome, Edge, Firefox або Safari."
 
 #: src/app/api.ts
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
@@ -22787,6 +22985,10 @@ msgstr "Цей пристрій не може створити ключ дост
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
 msgstr "Цей пристрій заблоковано під час друку. Moonraker відмовляється вмикати його під час друку."
+
+#: src/features/push/PushPanel.tsx
+msgid "This device, on since {date}"
+msgstr "Цей пристрій, увімкнено з {date}"
 
 #: src/app/api.ts
 msgid "This distance is not one of the steps."
@@ -23583,6 +23785,10 @@ msgstr "Увімкнути {label}"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on for all"
 msgstr "Увімкнути для всіх"
+
+#: src/features/push/PushPanel.tsx
+msgid "Turn on push on this device"
+msgstr "Увімкнути push на цьому пристрої"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Turn over with NOT"
@@ -24548,8 +24754,12 @@ msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
 
 #: src/features/notification-settings/FarmSections.tsx
-msgid "What reaches a person’s chats until they change it under What and when. Group chats have their own settings."
-msgstr "Що приходить у чати людини, доки вона не змінить це в розділі «Що і коли». Групові чати мають власні налаштування."
+msgid "What reaches a person’s chats and devices until they change it under What and when. Group chats have their own settings."
+msgstr "Що приходить у чати й на пристрої людини, доки вона не змінить це в розділі «Що і коли». Групові чати мають власні налаштування."
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "What the camera sees now"
+msgstr "Що камера бачить зараз"
 
 #: src/features/locations/DayModeField.tsx
 msgid "What the modes mean"
@@ -24651,6 +24861,10 @@ msgstr "Коли тихі години закінчуються: що завер
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
 msgstr "Коли тихі години починаються: що друкується всю ніч, що завершиться до ранку й стоятиме до нього, які принтери вільні без роботи."
+
+#: src/features/settings/AiConnections.tsx
+msgid "When someone asks about a printer that stopped: up to 80 lines from the end of Klipper’s log. The farm removes the printer’s configuration, commands, addresses, file names and keys, but text a macro wrote may remain."
+msgstr "Коли хтось питає про принтер, що зупинився: до 80 рядків із кінця журналу Klipper. Ферма прибирає конфігурацію принтера, команди, адреси, назви файлів і ключі, але текст, який написав макрос, може лишитися."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
@@ -24860,6 +25074,10 @@ msgstr "Чому зупинився {printerName}"
 #: src/features/condition/columns.tsx
 msgid "Why check"
 msgstr "Чому перевірити"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Why did this printer stop, and what should I check?"
+msgstr "Чому цей принтер зупинився і що мені перевірити?"
 
 #: src/features/printing/rejectReasons.tsx
 msgid "Why they were rejected <0>· optional</0>"
@@ -25240,6 +25458,10 @@ msgstr "Пристрій не створив ключ доступу. Спроб
 #: src/features/account/PasskeysPanel.tsx
 msgid "Your device then asks for your fingerprint, face or PIN."
 msgstr "Далі пристрій попросить відбиток пальця, обличчя або PIN-код."
+
+#: src/features/push/PushPanel.tsx
+msgid "Your devices"
+msgstr "Ваші пристрої"
 
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."

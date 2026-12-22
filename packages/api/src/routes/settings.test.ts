@@ -22,6 +22,8 @@ const DEFAULTS = {
   deliveryLogDays: 90,
   questionsPerPersonHour: 20,
   questionsPerFarmDay: 200,
+  questionsSendLog: 'off',
+  questionsAllowPhotos: 'off',
   visitNoticeDelayMin: 15,
   visitCallGatherMin: 5,
   visitNextNearMin: 15,
@@ -153,6 +155,9 @@ const DEFAULTS = {
   notifyNowGoogleChat: 'ring',
   notifyVisitGoogleChat: 'off',
   notifyDispatcherGoogleChat: 'ring',
+  notifyNowPush: 'ring',
+  notifyVisitPush: 'off',
+  notifyDispatcherPush: 'ring',
   notifyKinds: '',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */

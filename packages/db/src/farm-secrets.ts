@@ -7,7 +7,8 @@ export type FarmSecretKey =
   | 'github_token'
   | 'spoolman_password'
   | 'google_client_secret'
-  | 'google_service_account_key';
+  | 'google_service_account_key'
+  | 'push_vapid_keys';
 
 /**
  * Credentials the farm uses to reach outside services, encrypted at rest like printer API keys.

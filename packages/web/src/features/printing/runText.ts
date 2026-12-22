@@ -30,6 +30,25 @@ export function useRunTime(): (run: PrintRun) => string {
     });
 }
 
+/** The farm's own words for a print that failed; any other reason is what the printer said. */
+const FARM_WORDS: ReadonlySet<string> = new Set([
+  'the manager restarted',
+  'another print replaced it',
+  'the printer reported an error',
+  'the printer stopped printing',
+  'Klipper shut down during the print',
+  'Klipper disconnected during the print',
+  'it did not start',
+  'emergency_stop',
+  'file_changed',
+]);
+
+/** What the printer itself said of a failed run; null when only the farm's words tell of it. */
+export function printerWords({ outcome, reason }: PrintRun): string | null {
+  if (outcome !== 'error' || reason === null) return null;
+  return FARM_WORDS.has(reason) || BED_TIMEOUT.test(reason) ? null : reason;
+}
+
 /** Why a run ended, in the person's language; a printer's own words stay as they came. */
 export function useRunReason(): (reason: string) => string {
   const { t } = useLingui();

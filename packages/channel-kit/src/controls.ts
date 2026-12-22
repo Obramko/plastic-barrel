@@ -23,6 +23,8 @@ export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
 /** "Switch off" under a left-on warning and "Back to auto" under a printer left in manual. */
 export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
 export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
+/** "Explain" under a stop the farm has no text for, which the AI is asked about; the id is the printer's. */
+export const ASK_STOP_DATA = new RegExp(`^pb:ask:(${ID})$`);
 /** "Explain" under a stop the farm knows; the id is the notification's. */
 export const EXPLAIN_DATA = new RegExp(`^pb:ex:(${ID})$`);
 
@@ -101,6 +103,7 @@ export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId
 export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
 export const switchOffButtonData = (printerId: string): string => `pb:off:${printerId}`;
 export const autoButtonData = (printerId: string): string => `pb:auto:${printerId}`;
+export const askStopButtonData = (printerId: string): string => `pb:ask:${printerId}`;
 export const explainButtonData = (notificationId: string): string => `pb:ex:${notificationId}`;
 
 /**
@@ -140,7 +143,7 @@ export interface Done {
 /**
  * The buttons of one plate or spool under a sent message. `id` is the run a clear or the numbers
  * of its rejects (`details`) name, or the printer a spool change or "Spool replaced?"
- * (`spool_question`) names, or the notification for `explain`.
+ * (`spool_question`) names, the notification for `explain`, or the printer for `ask_stop`.
  */
 export interface Control {
   kind:
@@ -151,7 +154,8 @@ export interface Control {
     | 'same_filament'
     | 'switch_off'
     | 'auto'
-    | 'explain';
+    | 'explain'
+    | 'ask_stop';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -182,6 +186,9 @@ export function controlRows(language: Language, control: Control, named: boolean
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
+  }
+  if (control.kind === 'ask_stop') {
+    return [[{ text: label(texts.explainButton), data: askStopButtonData(control.id) }]];
   }
   if (control.kind === 'explain') {
     return [[{ text: label(texts.explainButton), data: explainButtonData(control.id) }]];

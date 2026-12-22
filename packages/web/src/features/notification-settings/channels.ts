@@ -1,8 +1,9 @@
-import { CHAT_CHANNELS, type ChatChannel } from '@plastic-barrel/core';
+import { CHAT_CHANNELS, type ChatChannel, type NotifyChannel } from '@plastic-barrel/core';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { type Api, useApi } from '../../app/api.ts';
+import { pushQuery } from '../push/devices.ts';
 
-/** The chat channels whose bot runs, in the usual order: the columns of a routing table. */
+/** The chat channels whose bot runs, in the usual order. */
 function runningChannelsQuery(api: Api) {
   return queryOptions({
     queryKey: ['notification-settings', 'channels'],
@@ -24,8 +25,27 @@ export function useRunningChannels() {
   return useQuery(runningChannelsQuery(useApi()));
 }
 
+/**
+ * The columns of a routing table: the running chat channels and push. The farm's defaults always have
+ * push; a person's own table has it once they turned it on in some device.
+ */
+export function useRoutingChannels(personal: boolean): {
+  data: NotifyChannel[] | undefined;
+  isError: boolean;
+} {
+  const chats = useRunningChannels();
+  const push = useQuery({ ...pushQuery(useApi()), enabled: personal });
+  const waiting = chats.data === undefined || (personal && push.isPending);
+  const withPush = !personal || (push.data?.devices.length ?? 0) > 0;
+  return {
+    data: waiting ? undefined : [...(chats.data ?? []), ...(withPush ? ['push' as const] : [])],
+    isError: chats.isError,
+  };
+}
+
 /** A channel's name as its app calls itself. */
-export const CHANNEL_NAMES: Record<ChatChannel, string> = {
+export const CHANNEL_NAMES: Record<NotifyChannel, string> = {
   telegram: 'Telegram',
   'google-chat': 'Google Chat',
+  push: 'Push',
 };

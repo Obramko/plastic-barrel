@@ -143,7 +143,9 @@ function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactCo
     parts.push(`the plate cools until ${when(printer.coolingUntil, ctx)}`);
   }
   if (state === 'error' && snapshot.stateMessage !== null) {
-    parts.push(`the printer says: ${line(snapshot.stateMessage)}`);
+    parts.push(
+      `the printer says: ${line(ctx.clean?.(snapshot.stateMessage) ?? snapshot.stateMessage)}`,
+    );
   }
   return parts;
 }

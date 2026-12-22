@@ -98,7 +98,29 @@ press it.
 
 The texts are part of the app and nothing is sent anywhere. The button shows only for the stops the farm
 knows, such as a lost control board, a heater that does not heat, a wrong thermistor reading or a failed
-homing. Without the button, go by Klipper's own message.
+homing. For any other stop, go by Klipper's own message. If the farm answers
+[questions with an AI](../getting-started/ai-connections.md), **Explain** stands there too, and pressing it
+asks the AI.
+
+## Ask the AI about a printer
+
+When the owner has connected an AI for **Farm questions**, you can ask it about one printer or one print,
+such as "why might parts have gaps here?". **Ask AI** is on the printer's page, next to **Printer settings**,
+and at each print in the printer's **History**. Under an explanation there is a field for a further
+question. A kiosk has none of these.
+
+![Ask AI about Tom on a phone: Klipper's message, a question, the answer from the farm's data, general advice from the AI under it, a field for the next question and Add photo](../../screenshots/en/ask-ai-printer.png)
+
+- The first part of an answer comes from what the farm knows about the printer or the print. **General advice
+  from the AI. It may be wrong.** marks the rest, which is what the model knows about 3D printing.
+- The AI only answers. It does not touch the printer.
+- If the owner allowed photos, **Add photo** takes one with the phone or from a file. **Picture from the
+  camera** shows you what the printer's camera sees; it goes with your question only after you press
+  **Attach this picture**. Check that nobody and nothing private is in it. The farm keeps no copy of a photo
+  you ask about.
+
+You need the `questions.ask` permission. The Telegram bot answers such questions too: see
+[Ask the farm](chat-bot.md#ask-the-farm).
 
 ## Next
 

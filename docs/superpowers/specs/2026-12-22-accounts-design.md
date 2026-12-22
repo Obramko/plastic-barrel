@@ -66,6 +66,7 @@ checks they already make. On top of that:
 | Sessions | deleted at the moment of the block; open event streams and camera streams close |
 | API tokens, slicer addresses | refused from the next request; they work again after unblocking |
 | Private chats with the bot | treated as not linked; linked again by themselves after unblocking |
+| Push on their devices | ends with the sessions; turned on again by the person after unblocking |
 | Codes for linking a chat | deleted |
 | "I'm on my way" | the open one ends, so the farm calls others again |
 

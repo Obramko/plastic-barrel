@@ -21,7 +21,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { NameDialog } from '../production/NameDialog.tsx';
 import { KeyState } from './AiKeyState.tsx';
 import { useAiFailureText } from './aiFailureText.ts';
-import { QUESTION_LIMIT_KEYS } from './farmSettingsKeys.ts';
+import { QUESTION_CONSENT_KEYS, QUESTION_LIMIT_KEYS } from './farmSettingsKeys.ts';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds } from './texts.ts';
 
@@ -113,15 +113,17 @@ function useUseTexts() {
         return {
           label: t`Farm questions`,
           off: t`Nobody can ask about the farm. Nothing leaves it.`,
-          when: t`each time someone asks the bot or Help a question`,
+          when: t`each time someone asks a question in the app or the bot`,
           sends: [
             t`the question and up to three earlier ones with their answers;`,
             t`what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;`,
             t`logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;`,
-            t`notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.`,
+            t`notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;`,
+            t`for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;`,
+            t`for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim.`,
           ],
           extras: {},
-          notSent: t`Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them.`,
+          notSent: t`Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them.`,
         };
       case 'docs_questions':
         return {
@@ -215,7 +217,17 @@ export function AiConnections() {
           <Trans>What they are used for</Trans>
         </h2>
         {uses.map((use) => (
-          <UsePicker key={use.use} use={use} connections={connections} presets={presets} />
+          <div key={use.use} className="flex flex-col gap-2">
+            <UsePicker use={use} connections={connections} presets={presets} />
+            {use.use === 'farm_questions' &&
+              use.connectionId !== null &&
+              settings !== undefined && (
+                <QuestionConsents
+                  farm={settings.farm}
+                  connection={connections.find(({ id }) => id === use.connectionId)}
+                />
+              )}
+          </div>
         ))}
       </section>
       {settings !== undefined && <QuestionLimits farm={settings.farm} />}
@@ -521,6 +533,75 @@ function UsePicker({
           )}
         </div>
       </ConfirmDialog>
+    </div>
+  );
+}
+
+/** What more a question about the farm may send: each its own consent, off until someone gives it. */
+function QuestionConsents({
+  farm,
+  connection,
+}: {
+  farm: SettingsBody['farm'];
+  connection: Connection | undefined;
+}) {
+  const { t } = useLingui();
+  const save = useSaveSettings();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const texts: Record<(typeof QUESTION_CONSENT_KEYS)[number], { label: string; sends: string }> = {
+    questionsSendLog: {
+      label: t`Also send the printer’s log`,
+      sends: t`When someone asks about a printer that stopped: up to 80 lines from the end of Klipper’s log. The farm removes the printer’s configuration, commands, addresses, file names and keys, but text a macro wrote may remain.`,
+    },
+    questionsAllowPhotos: {
+      label: t`Allow photos in questions`,
+      sends: t`A photo a person attaches, or a picture from the printer’s camera that a person has looked at and attached. People or the room may be in it.`,
+    },
+  };
+
+  async function change(key: (typeof QUESTION_CONSENT_KEYS)[number], on: boolean) {
+    setError(null);
+    setSaving(true);
+    try {
+      const result = await save.farm({ [key]: on ? 'on' : 'off' });
+      if (!result.ok) setError(result.error ?? t`The server did not save the choice.`);
+      void queryClient.invalidateQueries({ queryKey: QUESTION_USES_KEY });
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {QUESTION_CONSENT_KEYS.map((key) => (
+        <div key={key}>
+          <Checkbox
+            isSelected={farm[key] === 'on'}
+            isDisabled={saving}
+            onChange={(on) => void change(key, on)}
+            aria-describedby={`${id}-${key}`}
+          >
+            {texts[key].label}
+          </Checkbox>
+          <p id={`${id}-${key}`} className="m-0 pl-7 text-meta text-muted">
+            {texts[key].sends}
+            {key === 'questionsAllowPhotos' && connection?.acceptsImages === false && (
+              <>
+                {' '}
+                <Trans>
+                  The connection chosen above does not take images, so none can be sent.
+                </Trans>
+              </>
+            )}
+          </p>
+        </div>
+      ))}
+      {error !== null && <Alert tone="error">{error}</Alert>}
     </div>
   );
 }

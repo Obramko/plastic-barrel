@@ -12,6 +12,7 @@ import {
   type FactContext,
   type Language,
   localDate,
+  type PromptImage,
   type QuestionLimitSettings,
   QuestionLimits,
   readAnswer,
@@ -74,6 +75,8 @@ export interface AskedQuestion {
   place: string;
   question: string;
   subject: QuestionSubject | null;
+  /** A photo the person attached, without its metadata; it is kept nowhere. */
+  photo: PromptImage | null;
   signal: AbortSignal;
 }
 
@@ -91,6 +94,8 @@ export interface QuestionDeskDeps {
   facts: FactsDeps;
   subjectFacts: SubjectFacts;
   limits: () => Promise<QuestionLimitSettings>;
+  /** Whether the farm agreed to photos in questions. */
+  allowsPhotos: () => Promise<boolean>;
   onError: (error: unknown, what: string) => void;
 }
 
@@ -130,15 +135,27 @@ export class QuestionDesk {
     return { farm, docs };
   }
 
+  /**
+   * Whether a question may carry a photo now: the farm agreed to it and the connection that would get
+   * it accepts images. Only the connection for the farm's data ever gets one.
+   */
+  async photos(): Promise<'allowed' | 'not_allowed' | 'not_supported'> {
+    if (!(await this.#deps.allowsPhotos())) return 'not_allowed';
+    const { farm } = await this.serving();
+    return farm?.acceptsImages === true ? 'allowed' : 'not_supported';
+  }
+
   /** The answer, or null when the person may not see the subject or it does not exist. */
   async ask(asked: AskedQuestion): Promise<QuestionResult | null> {
     const { farm, docs } = await this.serving();
     const sorter = farm ?? docs;
     if (sorter === null) return { outcome: 'not_used' };
-    // People paste the bot's own message with a password link in it; no provider may read that.
+    // People paste the bot's own message with a password link in it; no provider may read that. A
+    // photo's caption is the question; what is in the picture itself cannot be checked.
     if (holdsToken(asked.question)) return { outcome: 'secret' };
-    // What a subject brings may go to the connection for the farm's data only.
-    if (asked.subject !== null && farm === null) return { outcome: 'farm_off' };
+    // What a subject brings, and a photo, may go to the connection for the farm's data only.
+    if ((asked.subject !== null || asked.photo !== null) && farm === null)
+      return { outcome: 'farm_off' };
     const { userId } = asked.person;
     const limits = await this.#deps.limits();
     // Nothing is read for a person at the limit; a subject that is not found does not count.
@@ -172,7 +189,7 @@ export class QuestionDesk {
     signal: AbortSignal;
   }): Promise<QuestionResult> {
     const { asked, farm, docs, sorter, subject, signal } = to;
-    const { question, language, person } = asked;
+    const { question, language, person, photo } = asked;
     const now = this.#nowInWords(to.ctx);
     // A conversation stays with the connection that heard it, so answers from the farm's data never
     // reach the documentation's connection when the farm's is switched off in the middle.
@@ -188,6 +205,7 @@ export class QuestionDesk {
       earlier: this.#conversations.earlier(conversation),
       topics,
       subject: subject?.summary ?? null,
+      photo: asked.photo !== null,
       language,
       now,
     };
@@ -202,7 +220,7 @@ export class QuestionDesk {
     }
 
     // The documentation's connection never gets facts of the farm.
-    const withFacts = farm !== null && (!manual || subject !== undefined);
+    const withFacts = farm !== null && (!manual || subject !== undefined || photo !== null);
     const sections =
       docs !== null && (manual || kind === 'both') ? this.#sections(sorted, language) : [];
     const facts = withFacts ? await this.#facts(to, sorted, ctx, manual) : [];
@@ -217,7 +235,7 @@ export class QuestionDesk {
         text: section.text,
       })),
     ];
-    const advice = kind === 'printing' || subject !== undefined;
+    const advice = kind === 'printing' || subject !== undefined || photo !== null;
     if (blocks.length === 0 && !advice) return { outcome: 'unknown' };
     const answerer = withFacts ? farm : (docs ?? sorter);
     // The sorted question may be completed from the conversation, so from the farm's data. Another
@@ -230,6 +248,7 @@ export class QuestionDesk {
       blocks,
       action: kind === 'action',
       advice,
+      photo,
     });
     const read = readAnswer(await this.#complete(answerer, prompt, signal));
     const checked = checkedAnswer(read, blocks, wording);

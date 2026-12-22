@@ -6,3 +6,4 @@ export * from './people.ts';
 export * from './printers.ts';
 export * from './queues.ts';
 export * from './spools.ts';
+export * from './subject.ts';

@@ -30,7 +30,7 @@ import { usePartNames } from '../printing/runParts.ts';
 import { useLoadText } from '../printing/runText.ts';
 import { useOpenRuns, useWaitingRunList } from '../printing/useOpenRuns.ts';
 import { ConfirmStartRow, useAwaitingStarts } from '../scheduler/ConfirmStartGroup.tsx';
-import { ExplainStop, explainableStop } from '../stops/ExplainStop.tsx';
+import { ExplainStop, useExplainableStop } from '../stops/ExplainStop.tsx';
 import {
   ATTENTION_GROUP_ORDER,
   type AttentionGroup,
@@ -332,7 +332,7 @@ function AttentionRow({
     overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),
   };
   const detail = details[item.reason]();
-  const stop = explainableStop(printer);
+  const stop = useExplainableStop(printer);
   // A plate that cools does not wait for anyone yet; the label says when it will.
   const waited =
     item.since === null || item.reason === 'cooling' ? null : -secondsUntil(item.since, now);
