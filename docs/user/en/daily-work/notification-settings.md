@@ -131,6 +131,15 @@ of their own. The evening report in Telegram comes without a sound.
 shows, the replies and whom a danger reply mentions
 ([Work from the chat bot](chat-bot.md#the-day-thread-in-a-telegram-group)).
 
+On a farm with several locations, **Location** in the same dialog ties the group to one of them. The
+group then gets the notifications, visits and reports of that location, and the news about the whole
+farm, such as a clearing hold. With **Every location** it gets everything. Danger, such as an overheated
+driver, and a print block you post in the group chats never go unheard: when no group of that messenger
+would hear about the location, every group gets them.
+
+For example, the "Workshop" group follows the Workshop, so a paused print in the Cattery does not appear
+there.
+
 ![The Groups section with the Night shift group: its table, Single kinds and Day thread and replies](../../screenshots/en/notification-groups.png)
 
 ## Defaults for people

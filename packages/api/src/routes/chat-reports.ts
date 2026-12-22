@@ -156,7 +156,6 @@ export function chatReportRoutes(
         const report: EveningReport = eveningReport(printers, due.to);
         return report;
       }
-      const ids = new Set(printers.map((printer) => printer.id));
       const notifications: ReportNotification[] = (
         await deps.notifications.list({
           userId: link.userId,
@@ -165,7 +164,8 @@ export function chatReportRoutes(
           everyone: group !== null,
         })
       )
-        .filter((n) => locationId === null || (n.printerId !== null && ids.has(n.printerId)))
+        // A group's own location and the whole farm (group chat location spec 4).
+        .filter((n) => locationId === null || (n.locationIds?.includes(locationId) ?? true))
         .map((n) => ({
           kind: n.kind,
           printerId: n.printerId,

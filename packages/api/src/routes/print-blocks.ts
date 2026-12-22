@@ -343,6 +343,10 @@ export function printBlockRoutes(
       {
         hold: { by: block.liftedBy ?? block.setBy, note: block.note, endsAt: null },
         blockId: block.id,
+        locationIds:
+          block.scope.kind === 'farm'
+            ? null
+            : (await locationsOf(block.scope)).map((location) => location.id),
       },
     );
   }

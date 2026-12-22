@@ -61,6 +61,11 @@ export interface FarmEvent {
    */
   privateChatIds?: string[] | null;
   /**
+   * The locations it is about; a group chat that follows a location gets those of its own. Null or
+   * missing means the whole farm.
+   */
+  locationIds?: string[] | null;
+  /**
    * Where channels tell it (notifications design section 4): `now` at once with a sound, `visit`
    * with the next visit, `dispatcher` at once to the people who start prints, `log` never. Missing
    * from older servers, which channels treat as before routes.

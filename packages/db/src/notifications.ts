@@ -59,6 +59,8 @@ export interface NotificationRecord {
   toPrivateChats: boolean;
   /** The people whose private chats get it, out of those it is for; null means all of them. */
   privateChatIds: string[] | null;
+  /** The locations it is about; null for one about the whole farm (group chat location spec). */
+  locationIds: string[] | null;
   /** Where channels tell it: `now`, `visit`, `dispatcher` or `log` (notifications plan R5). */
   shelf: string;
   /** Raised at night and waiting for the next shift (notifications plan R6). */
@@ -117,6 +119,7 @@ export class NotificationRepository {
       | 'toGroupChats'
       | 'toPrivateChats'
       | 'privateChatIds'
+      | 'locationIds'
       | 'shelf'
       | 'held'
       | 'deliverAt'
@@ -137,6 +140,8 @@ export class NotificationRepository {
       toPrivateChats?: boolean;
       /** Everyone it is for when left out. */
       privateChatIds?: string[] | null;
+      /** The whole farm when left out. */
+      locationIds?: string[] | null;
       /** `now` when left out. */
       shelf?: string;
       /** False when left out. */
@@ -167,6 +172,7 @@ export class NotificationRepository {
         to_group_chats: input.toGroupChats ?? true,
         to_private_chats: input.toPrivateChats ?? true,
         private_chat_ids: input.privateChatIds ?? null,
+        location_ids: input.locationIds ?? null,
         shelf: input.shelf ?? 'now',
         held: input.held ?? false,
         deliver_at: input.deliverAt ?? null,
@@ -353,6 +359,7 @@ function toRecord(row: {
   to_group_chats: boolean;
   to_private_chats: boolean;
   private_chat_ids: string[] | null;
+  location_ids: string[] | null;
   shelf: string;
   held: boolean;
   deliver_at: Date | null;
@@ -380,6 +387,7 @@ function toRecord(row: {
     toGroupChats: row.to_group_chats,
     toPrivateChats: row.to_private_chats,
     privateChatIds: row.private_chat_ids,
+    locationIds: row.location_ids,
     shelf: row.shelf,
     held: row.held,
     deliverAt: row.deliver_at,

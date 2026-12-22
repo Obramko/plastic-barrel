@@ -29126,6 +29126,7 @@ export interface paths {
                             /** @description Whether the bots send it to the private chats of the people it is for. False keeps it to the app and the group chats. */
                             toPrivateChats: boolean;
                             privateChatIds?: string[] | null;
+                            locationIds?: string[] | null;
                             /**
                              * @description Where channels tell it (notifications design section 4): now, at once with a sound; visit, with the next visit; dispatcher, to the people who start prints; log, in the app only. Missing on a server before routes.
                              * @enum {string}

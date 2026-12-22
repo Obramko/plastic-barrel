@@ -54,6 +54,7 @@ import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCall, VisitCalls } from '../visit-calls.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
+import { groupChatSettings } from './chat-settings.ts';
 import { OnMyWaySchema, onMyWayOut, planFor } from './visit.ts';
 
 /** How far back the record is read for a stretch's first message: no stretch is longer. */
@@ -493,9 +494,12 @@ export async function visitMessages(
       continue;
     }
     const group = link.chatKind === 'group';
+    // A group that follows a location hears of its visits only (group chat location spec 4).
+    const followed = group ? groupChatSettings(link.settings).locationId : null;
     const settings = group ? farmSettings : await deps.settings.effective(link.userId);
     const canAnswer = group || user.permissions.includes('printers.operate');
     for (const location of locations) {
+      if (followed !== null && followed !== location.id) continue;
       const content = contents.get(location.id) as LocationContent;
       const { call } = content;
       const way = deps.farm.onMyWay(location.id);

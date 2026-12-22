@@ -380,6 +380,7 @@ erDiagram
     timestamptz deliver_at
     text detail
     uuid run_id FK
+    uuid__ location_ids
   }
   on_my_way {
     uuid id PK
@@ -1948,6 +1949,7 @@ Events shown in the notification centre and sent to channels.
 | `deliver_at` | `timestamp with time zone` | yes |  | When channels may send it; one that closes before is never sent (notifications plan R17). Null means at once. |
 | `detail` | `text` | yes |  | Klipper's own words for a failure, a cancel or a check its stop caused, such as "Lost communication with MCU 'mcu'"; null for every other notification. |
 | `run_id` | `uuid` | yes |  | For `run_needs_details`: the run that waits for the numbers of its rejects, so a chat answers that run and the notification closes once it has them; null for other kinds and for those stored before it was recorded. |
+| `location_ids` | `uuid[]` | yes |  | The locations it is about when it was raised: the printer’s, the one whose printers cannot be reached, or the one a print block covers; a group chat that follows a location gets those of its own. Null for one about the whole farm, which every group chat gets, and for those without a printer stored before it was recorded. |
 
 - Primary key: `id`
 - `block_id` → [`print_blocks`](#print_blocks)`.id` (on delete set null)

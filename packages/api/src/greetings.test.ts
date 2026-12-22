@@ -73,6 +73,7 @@ function held(
     toGroupChats: true,
     toPrivateChats: true,
     privateChatIds: [],
+    locationIds: null,
     shelf: 'now',
     held: true,
     deliverAt: null,

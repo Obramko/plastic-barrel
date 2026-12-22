@@ -2162,7 +2162,10 @@ describe('FarmRuntime', () => {
         detail: 'cat-a, cat-b, cat-c',
         shelf: 'dispatcher',
         privateChatIds: ['u-boss'],
+        locationIds: ['farm'],
       });
+      // The checks of the first connection are each about one printer, and carry its location too.
+      expect(store.notifications.every((n) => n.locationIds?.[0] === 'farm')).toBe(true);
     });
 
     it('says the printers are back once, and closes the outage notice', async () => {
@@ -2184,6 +2187,7 @@ describe('FarmRuntime', () => {
           detail: 'cat-a, cat-b, cat-c',
           privateChatIds: ['u-boss'],
           toGroupChats: false,
+          locationIds: ['farm'],
         },
       ]);
     });

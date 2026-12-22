@@ -2999,6 +2999,7 @@ export class FarmRuntime {
       toGroupChats: groupChatsGet(route.shelf),
       toPrivateChats: true,
       privateChatIds: chats.privateChatIds,
+      locationIds: [location.id],
       createdAt: now,
       closedAt: null,
       closedReason: null,
@@ -3079,6 +3080,7 @@ export class FarmRuntime {
       toGroupChats: false,
       toPrivateChats: route.shelf !== 'log' && about.toPrivateChats,
       privateChatIds: about.privateChatIds ?? null,
+      locationIds: about.locationIds ?? null,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -4134,6 +4136,7 @@ export class FarmRuntime {
       toGroupChats: groupChatsGet(route.shelf),
       toPrivateChats: route.shelf !== 'log',
       privateChatIds: chats.privateChatIds,
+      locationIds: [entry.printer.location.id],
       createdAt: now,
       closedAt: null,
       closedReason: null,
@@ -4308,6 +4311,8 @@ export class FarmRuntime {
       hold?: HoldNotice;
       /** The print block, for the `print_block_*` kinds; its set and changed ones close when it ends. */
       blockId?: string;
+      /** The locations it is about when it names no printer, such as those a print block covers. */
+      locationIds?: string[] | null;
       /** The run, for `run_needs_details`. */
       runId?: string;
       /** What the line adds, such as the note of a repair. */
@@ -4362,6 +4367,7 @@ export class FarmRuntime {
       toGroupChats,
       toPrivateChats,
       privateChatIds: chats.privateChatIds,
+      locationIds: locationId !== undefined ? [locationId] : (about.locationIds ?? null),
       createdAt: now,
       closedAt: null,
       closedReason: null,

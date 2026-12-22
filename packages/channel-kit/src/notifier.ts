@@ -1,12 +1,10 @@
 import {
   type Delivery as ChatDelivery,
   type Clock,
-  chatDelivery,
   GROUP_RETURN_HOLD_S,
   NOW_JOIN_S,
   quietSound,
   ringsInQuiet,
-  routeOf,
   systemClock,
 } from '@plastic-barrel/core';
 import {
@@ -18,6 +16,7 @@ import {
 } from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { Apologies } from './farewells.ts';
+import { deliveryFor, groupsFor } from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import {
   apologyText,
@@ -193,12 +192,12 @@ function canReceive(link: ChannelLink | null): link is ChannelLink {
 }
 
 /**
- * Whether the notification is for this chat (H10): a private chat of one of its recipients, or of
- * anyone when it names nobody, unless it stays out of private chats or its user was not on shift
- * when it was created (spec 4.8.9); a group chat when it goes to the group chats.
+ * Whether the notification is for this private chat (H10): one of its recipients', or anyone's when
+ * it names nobody, unless it stays out of private chats or its user was not on shift when it was
+ * created (spec 4.8.9). Never for a group chat, which `groupsFor` chooses.
  */
 function addressedTo(event: FarmEvent, link: ChannelLink): boolean {
-  if (link.chatKind === 'group') return event.toGroupChats ?? true;
+  if (link.chatKind === 'group') return false;
   if (event.toPrivateChats === false) return false;
   const recipients = event.recipientIds ?? null;
   const onShift = event.privateChatIds ?? null;
@@ -283,13 +282,18 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const links = await this.#options.links.all();
     // It closed while the links were read: there is nothing to tell any more.
     if (this.#closed.has(event.id)) return;
+    const { groups, own } = groupsFor(event, links);
     for (const link of links) {
-      if (!canReceive(link) || !addressedTo(event, link)) continue;
+      if (!canReceive(link)) continue;
+      if (!addressedTo(event, link) && !groups.includes(link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
       const delivery = deliveryFor(link, event);
       if (delivery === 'off') continue;
-      // Its shelf waits for the morning report inside the chat's quiet hours (release spec 5.5).
-      if (quietSoundOf(link, event, this.#clock.now()) === 'report') continue;
+      // Its shelf waits for the morning report inside the chat's quiet hours (release spec 5.5). A
+      // group's report leaves out another location, so danger there goes out now, without a sound.
+      if (own || link.chatKind === 'private') {
+        if (quietSoundOf(link, event, this.#clock.now()) === 'report') continue;
+      }
       // What stands still and what the dispatcher must hear go out at once (section 7.2).
       if (event.shelf === 'now' || event.shelf === 'dispatcher') {
         this.#atOnce(link, event, delivery);
@@ -677,8 +681,11 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
 
   /** Sends a farm announcement to every chat it is for at once, outside the grouping window. */
   async #announceNow(event: FarmEvent, textFor: (link: ChannelLink) => string): Promise<void> {
-    for (const link of await this.#options.links.all()) {
-      if (!canReceiveHold(link) || !addressedTo(event, link)) continue;
+    const links = await this.#options.links.all();
+    const { groups } = groupsFor(event, links);
+    for (const link of links) {
+      if (!canReceiveHold(link)) continue;
+      if (!addressedTo(event, link) && !groups.includes(link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
       const text = textFor(link);
       const render = (closed: ReadonlyMap<string, string>) => {
@@ -1010,18 +1017,6 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
  * Whether two Now notifications share one message (notifications design 7.2): the same kind and
  * reason, or a failure and the check it latched on the same printer.
  */
-/**
- * How the chat takes a notification by its routing (release spec 5.2): off, silent or with a sound.
- * One whose raiser picked the people goes as raised. A shelf with sound keeps a quiet route quiet,
- * as the dispatcher's message about a printer offline while idle.
- */
-function deliveryFor(link: ChannelLink, event: FarmEvent): ChatDelivery {
-  const route = routeOf(event.kind, event.reason ?? null, { printing: event.shelf === 'now' });
-  if (route.ownAudience) return 'ring';
-  const rings = !(event.shelf === 'dispatcher' && !route.ring);
-  return chatDelivery(link.routing, { kind: event.kind, shelf: event.shelf ?? null }, rings);
-}
-
 function sameCause(a: FarmEvent, b: FarmEvent): boolean {
   if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
   const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
