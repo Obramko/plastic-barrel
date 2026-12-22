@@ -5975,6 +5975,10 @@ msgstr "Could not load the decisions."
 msgid "Could not load the events."
 msgstr "Could not load the events."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Could not load the explanation."
+msgstr "Could not load the explanation."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Could not load the external services."
 msgstr "Could not load the external services."
@@ -7697,6 +7701,18 @@ msgstr "Existing colour"
 #: src/features/walk/WalkScreen.tsx
 msgid "Exit full screen"
 msgstr "Exit full screen"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain"
+msgstr "Explain"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why {printerName} stopped"
+msgstr "Explain why {printerName} stopped"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why the print on {printerName} failed"
+msgstr "Explain why the print on {printerName} failed"
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Export"
@@ -10041,6 +10057,10 @@ msgstr "Klipper stopped with an error"
 msgid "Klipper stopped with an error."
 msgstr "Klipper stopped with an error."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Klipper’s message"
+msgstr "Klipper’s message"
+
 #: src/app/LanguageSwitch.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/texts.ts
@@ -10711,6 +10731,10 @@ msgstr "Loading the decisions…"
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Loading the explanation…"
+msgstr "Loading the explanation…"
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Loading the external services…"
@@ -19291,6 +19315,10 @@ msgstr "The farm forgets the connection and its key. {usedBy} will not use AI an
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
 
+#: src/app/api.ts
+msgid "The farm has no explanation for this stop."
+msgstr "The farm has no explanation for this stop."
+
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "The farm has no group chat, so nobody will be told."
@@ -22010,6 +22038,10 @@ msgstr "This spool is on another printer."
 msgid "This start is no longer unclear. Reload the page."
 msgstr "This start is no longer unclear. Reload the page."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "This stop is no longer in the log."
+msgstr "This stop is no longer in the log."
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "This time only"
@@ -22332,6 +22364,7 @@ msgstr "Try {failedName} again"
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/stops/StopExplanationDialog.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -23305,6 +23338,10 @@ msgstr "What the rows do"
 msgid "What they are used for"
 msgstr "What they are used for"
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "What to check"
+msgstr "What to check"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "What to do"
@@ -23570,6 +23607,10 @@ msgctxt "why a print is listed"
 msgid "Why"
 msgstr "Why"
 
+#: src/features/stops/ExplainStop.tsx
+msgid "Why {printerName} stopped"
+msgstr "Why {printerName} stopped"
+
 #: src/features/condition/columns.tsx
 msgid "Why check"
 msgstr "Why check"
@@ -23578,6 +23619,10 @@ msgstr "Why check"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
 msgstr "Why this plate · {0}"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Why this print failed"
+msgstr "Why this print failed"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
