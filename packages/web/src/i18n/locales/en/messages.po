@@ -7196,6 +7196,10 @@ msgstr "Delete role {label}?"
 msgid "Delete the file"
 msgstr "Delete the file"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the files of old plate versions"
+msgstr "Delete the files of old plate versions"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Delete the kiosk"
 msgstr "Delete the kiosk"
@@ -7213,10 +7217,6 @@ msgstr "Delete the queue"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Delete the queue {0}?"
-
-#: src/features/settings/OldVersionsFields.tsx
-msgid "Delete the sliced files of old plate versions"
-msgstr "Delete the sliced files of old plate versions"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -20409,8 +20409,8 @@ msgid "The farm cannot tell which printer profile this file is for."
 msgstr "The farm cannot tell which printer profile this file is for."
 
 #: src/features/settings/OldVersionsFields.tsx
-msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
-msgstr "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
+msgstr "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
