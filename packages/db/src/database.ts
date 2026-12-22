@@ -67,6 +67,17 @@ export interface PrintersTable {
   own_queues_only: Generated<boolean>;
 }
 
+/** What one tool of a printer with tool macros holds (migration 0166). */
+export interface PrinterToolsTable {
+  printer_id: string;
+  tool: number;
+  spool_id: string | null;
+  untracked: unknown;
+  untracked_last: unknown;
+  empty_since: Date | null;
+  empty_by: string | null;
+}
+
 /** A job from a printer's own history, read once (migration 0110). */
 export interface PrinterJobHistoryTable {
   printer_id: string;
@@ -1132,6 +1143,7 @@ export interface LightModesTable {
 
 export interface Database {
   printers: PrintersTable;
+  printer_tools: PrinterToolsTable;
   light_descriptors: LightDescriptorsTable;
   camera_feeds: CameraFeedsTable;
   ai_connections: AiConnectionsTable;

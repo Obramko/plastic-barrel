@@ -141,6 +141,25 @@ export interface SpoolQuestion {
    * loaded?". Missing reads as false.
    */
   untracked?: boolean;
+  /** The tool it is about, on a printer with tool macros; missing or null without them. */
+  tool?: number | null;
+}
+
+/** What one tool of a printer with tool macros holds (untracked filament per head design 8.2). */
+export interface ToolView {
+  /** The tool, from 0. */
+  tool: number;
+  /**
+   * The spool the printer keeps for the tool, or its active spool while the tool is the active one
+   * and names none. Null without one, and while the tool is empty or not tracked.
+   */
+  spool: SpoolView | null;
+  /** As `PrinterView.untracked`, of this tool. */
+  untracked: { since: Date; changedAt: Date; entries: UntrackedEntry[] } | null;
+  /** As `PrinterView.untrackedLast`, of this tool. */
+  untrackedLast: UntrackedEntry[] | null;
+  /** As `PrinterView.empty`, of this tool. */
+  empty: { since: Date; by: EmptyBy } | null;
 }
 
 /** The period a spool may run out in, while a print runs (main design 4.5.14). */
@@ -262,7 +281,7 @@ export interface PrinterView {
   /**
    * The printer is empty (untracked filament design 6): since when and how, `by_hand` when a person
    * said nothing is loaded, `taken` when its spool went to another printer. No print starts. Null or
-   * missing when it is not empty.
+   * missing when it is not empty. A printer with tool macros is empty when each of its tools is.
    */
   empty?: { since: Date; by: EmptyBy } | null;
   /**
@@ -291,9 +310,15 @@ export interface PrinterView {
   bedLevel: BedLevelView;
   /**
    * The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament a person
-   * entered by hand (I18), which wins; null when neither is known.
+   * entered by hand (I18), which wins; null when neither is known, and while the active tool of a
+   * printer with tool macros is empty or not tracked.
    */
   spool: SpoolView | null;
+  /**
+   * What each tool holds on a printer with tool macros and Spoolman, in tool order; empty or missing
+   * on any other printer. `loadedOn` reads it.
+   */
+  tools?: ToolView[];
   /**
    * Filament the farm does not track (untracked filament design 7): what a person said may be
    * loaded, since when tracking is off and when the list was last saved. `spool` is null meanwhile.

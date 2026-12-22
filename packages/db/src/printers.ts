@@ -19,6 +19,7 @@ import type {
   PrinterRuntime,
   RepairReason,
   RepairRecord,
+  StoredTool,
   UntrackedEntry,
   UntrackedFilament,
 } from '@plastic-barrel/core';
@@ -94,6 +95,8 @@ export interface PrinterRecord {
   untracked: UntrackedFilament | null;
   /** The list `untracked` held last; null before the first. */
   untrackedLast: UntrackedEntry[] | null;
+  /** What each tool of a printer with tool macros holds, in tool order; empty on any other. */
+  tools: StoredTool[];
   /** The printer whose `gcodes` folder this one shares; null for a folder of its own. */
   filesFromPrinterId: string | null;
   createdAt: Date;
@@ -126,7 +129,18 @@ type PrinterRow = Selectable<PrintersTable> & {
   place_source_id: string | null;
   model_image_id: string | null;
   model_id: string | null;
+  tools: ToolRow[] | null;
 };
+
+/** A row of `printer_tools` as JSON, its times as text. */
+interface ToolRow {
+  tool: number;
+  spool_id: string | null;
+  untracked: unknown;
+  untracked_last: unknown;
+  empty_since: string | null;
+  empty_by: string | null;
+}
 
 /** Filament without tracking as the column keeps it, with its times as dates. */
 function untrackedOf(stored: unknown): UntrackedFilament | null {
@@ -136,6 +150,29 @@ function untrackedOf(stored: unknown): UntrackedFilament | null {
     since: new Date(value.since),
     changedAt: new Date(value.changedAt),
     entries: value.entries,
+  };
+}
+
+/** The same as the column takes it. */
+function untrackedJson(untracked: UntrackedFilament | null): string | null {
+  if (untracked === null) return null;
+  return JSON.stringify({
+    since: untracked.since.toISOString(),
+    changedAt: untracked.changedAt.toISOString(),
+    entries: untracked.entries,
+  });
+}
+
+function toolOf(row: ToolRow): StoredTool {
+  return {
+    tool: row.tool,
+    spoolId: row.spool_id,
+    untracked: untrackedOf(row.untracked),
+    untrackedLast: (row.untracked_last ?? null) as UntrackedEntry[] | null,
+    empty:
+      row.empty_since === null || row.empty_by === null
+        ? null
+        : { since: new Date(row.empty_since), by: row.empty_by as EmptyBy },
   };
 }
 
@@ -242,6 +279,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     spoolmanSpoolId: row.spoolman_spool_id,
     untracked: untrackedOf(row.untracked_filament),
     untrackedLast: (row.untracked_filament_last ?? null) as UntrackedEntry[] | null,
+    tools: (row.tools ?? []).map(toolOf),
     filesFromPrinterId: row.files_from_printer_id,
     createdAt: row.created_at,
   };
@@ -473,6 +511,8 @@ export class PrinterRepository {
         'places.power_source_id as place_source_id',
         'printer_models.image_id as model_image_id',
         'printer_profiles.model_id as model_id',
+        sql<ToolRow[] | null>`(select json_agg(printer_tools order by printer_tools.tool)
+          from printer_tools where printer_tools.printer_id = printers.id)`.as('tools'),
       ]);
   }
 
@@ -861,21 +901,13 @@ export class PrinterRepository {
    * keeps the last list. False for no active printer.
    */
   async setUntracked(id: string, untracked: UntrackedFilament | null): Promise<boolean> {
-    const stored =
-      untracked === null
-        ? null
-        : JSON.stringify({
-            since: untracked.since.toISOString(),
-            changedAt: untracked.changedAt.toISOString(),
-            entries: untracked.entries,
-          });
     const result = await this.#db
       .updateTable('printers')
       .set(
         untracked === null
           ? { untracked_filament: null }
           : {
-              untracked_filament: stored,
+              untracked_filament: untrackedJson(untracked),
               untracked_filament_last: JSON.stringify(untracked.entries),
             },
       )
@@ -883,6 +915,28 @@ export class PrinterRepository {
       .where('archived_at', 'is', null)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
+  }
+
+  /** Keeps what the tools of a printer hold, in place of what was kept before. */
+  async setTools(id: string, tools: StoredTool[]): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      await trx.deleteFrom('printer_tools').where('printer_id', '=', id).execute();
+      if (tools.length === 0) return;
+      await trx
+        .insertInto('printer_tools')
+        .values(
+          tools.map((tool) => ({
+            printer_id: id,
+            tool: tool.tool,
+            spool_id: tool.spoolId,
+            untracked: untrackedJson(tool.untracked),
+            untracked_last: tool.untrackedLast === null ? null : JSON.stringify(tool.untrackedLast),
+            empty_since: tool.empty?.since ?? null,
+            empty_by: tool.empty?.by ?? null,
+          })),
+        )
+        .execute();
+    });
   }
 
   /** Keeps a filament entered by hand, or forgets it with null. False for no active printer. */

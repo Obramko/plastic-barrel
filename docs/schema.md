@@ -772,6 +772,15 @@ erDiagram
     text manual_colour
     jsonb untracked
   }
+  printer_tools {
+    uuid printer_id PK,FK
+    integer tool PK
+    text spool_id
+    jsonb untracked
+    jsonb untracked_last
+    timestamptz empty_since
+    text empty_by
+  }
   printers {
     uuid id PK
     text name
@@ -1146,6 +1155,7 @@ erDiagram
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
   printers ||--o{ printer_spool_history : "printer_id"
+  printers ||--o{ printer_tools : "printer_id"
   printers |o--o{ printers : "files_from_printer_id"
   stored_files |o--o{ printers : "image_id"
   users |o--o{ printers : "manual_by_user_id"
@@ -2752,6 +2762,27 @@ Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Sp
 - Check: `CHECK ((((unloaded_at IS NULL) = (unloaded_by IS NULL)) AND ((unloaded_at IS NULL) OR (unloaded_at >= loaded_at))))`
 - Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'unlinked'::text, 'history'::text])))`
 
+## printer_tools
+
+What each tool of a printer with tool macros (`T0`, `T1`) holds, as the printer last reported it or a person said; a printer without them has no rows.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer. |
+| `tool` | `integer` | no |  | The tool, from 0. |
+| `spool_id` | `text` | yes |  | Spoolman's id of the spool the tool's macro or saved variable names, as text; null when it names none. |
+| `untracked` | `jsonb` | yes |  | Filament the farm does not track on the tool: `{ since, changedAt, entries }`, as `printers.untracked_filament`. Null unless a person said so. |
+| `untracked_last` | `jsonb` | yes |  | The last list `untracked` held, as its `entries`, offered again the next time the spool is unlinked from the tool; null before the first. |
+| `empty_since` | `timestamp with time zone` | yes |  | When the tool became empty: a person said nothing is loaded, or its spool went elsewhere. No print that uses the tool starts while it is set. Null unless empty. |
+| `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
+
+- Primary key: `printer_id`, `tool`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((empty_by = ANY (ARRAY['by_hand'::text, 'taken'::text])))`
+- Check: `CHECK (((empty_since IS NULL) = (empty_by IS NULL)))`
+- Check: `CHECK ((((((spool_id IS NOT NULL))::integer + ((untracked IS NOT NULL))::integer) + ((empty_since IS NOT NULL))::integer) <= 1))`
+- Check: `CHECK ((tool >= 0))`
+
 ## printers
 
 A printer the farm manages, reached through one adapter.
@@ -2842,7 +2873,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printer_tools`](#printer_tools)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
