@@ -1337,6 +1337,59 @@ describe('Moonraker adapter host details and config files', () => {
       expect(sim.received.some((r) => r.method === 'server.spoolman.post_spool_id')).toBe(false);
     });
 
+    describe('the spools of the tools', () => {
+      const toolEvents = (events: AdapterEvent[]) =>
+        events.flatMap((e) => (e.type === 'tool_spools' ? [e.spools] : []));
+      const connectWith = async (tools: Parameters<MoonrakerSim['giveTools']>[0]) => {
+        const harness = await connect('cat-key', (s) => s.giveTools(tools), SPOOLMAN);
+        await harness.waitFor(online, 'online');
+        await until(() => toolEvents(harness.events).length > 0, 'the tool spools');
+        return harness;
+      };
+
+      it('come with the connection, from the macro or else from the saved value', async () => {
+        const { events } = await connectWith([
+          { spoolId: 7, savedId: 7 },
+          { spoolId: null, savedId: 8 },
+        ]);
+        expect(toolEvents(events)).toEqual([{ 0: '7', 1: '8' }]);
+      });
+
+      it('come again when somebody sets one at the printer', async () => {
+        const { sim, events } = await connectWith([{ spoolId: 7 }, { spoolId: null }]);
+        sim.setStatus({ 'gcode_macro T1': { spool_id: 8 } });
+        await until(() => toolEvents(events).length === 2, 'the change');
+        expect(toolEvents(events)[1]).toEqual({ 0: '7', 1: '8' });
+      });
+
+      it('takes a spool off the macro and off the saved value', async () => {
+        const { sim, events } = await connectWith([
+          { spoolId: null, savedId: 7 },
+          { spoolId: 8, savedId: 8 },
+        ]);
+        expect(await adapter?.setToolSpool?.(0, null)).toEqual({ 0: null, 1: '8' });
+        expect(sim.toolSpool(0)).toEqual({ macro: null, saved: null });
+        expect(sim.toolSpool(1)).toEqual({ macro: 8, saved: 8 });
+        await until(() => toolEvents(events).length === 2, 'the change');
+        expect(toolEvents(events)[1]).toEqual({ 0: null, 1: '8' });
+      });
+
+      it('puts a spool on a tool', async () => {
+        const { sim } = await connectWith([{ spoolId: null }, { spoolId: null }]);
+        expect(await adapter?.setToolSpool?.(1, '8')).toEqual({ 0: null, 1: '8' });
+        expect(sim.toolSpool(1)).toEqual({ macro: 8, saved: null });
+        await expect(adapter?.setToolSpool?.(1, '8; M112')).rejects.toThrow();
+        await expect(adapter?.setToolSpool?.(2, '8')).rejects.toThrow('no tool 2');
+      });
+
+      it('sends nothing to a macro that has no place for a spool', async () => {
+        const { sim } = await connectWith([{ spoolId: 7 }, {}]);
+        const before = sim.sentScripts.length;
+        expect(await adapter?.setToolSpool?.(1, '8')).toEqual({ 0: '7', 1: null });
+        expect(sim.sentScripts).toHaveLength(before);
+      });
+    });
+
     it('a printer without Spoolman sends no spool', async () => {
       const { sim, events, waitFor } = await connect();
       await waitFor(online, 'online');

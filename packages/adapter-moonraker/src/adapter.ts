@@ -371,6 +371,38 @@ function spoolIdFrom(value: unknown): string | null {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? String(value) : null;
 }
 
+/** What to ask Klipper for to learn each tool's spool; empty for a printer without tool macros. */
+function toolSpoolObjects(
+  names: string[],
+  fields: string[] | null,
+): Record<string, string[] | null> {
+  const macros = names.filter((name) => TOOL_MACRO.test(name));
+  if (macros.length === 0) return {};
+  return {
+    ...Object.fromEntries(macros.map((name) => [name, fields])),
+    ...(names.includes('save_variables') ? { save_variables: ['variables'] } : {}),
+  };
+}
+
+/** The spool of each tool among `names`: what its macro holds, else the value saved for it. */
+function toolSpoolsFrom(names: string[], status: ObjectState): Record<number, string | null> {
+  const saved = record(record(status.save_variables).variables);
+  return Object.fromEntries(
+    names.flatMap((name) => {
+      const tool = TOOL_MACRO.exec(name)?.[1];
+      return tool === undefined
+        ? []
+        : [
+            [
+              Number(tool),
+              spoolIdFrom(record(status[name]).spool_id) ??
+                spoolIdFrom(saved[`t${Number(tool)}__spool_id`]),
+            ],
+          ];
+    }),
+  );
+}
+
 class MoonrakerAdapter implements PrinterAdapter {
   readonly #config: MoonrakerConfig;
   readonly #userAgent: string;
@@ -433,6 +465,10 @@ class MoonrakerAdapter implements PrinterAdapter {
   #savedProfiles: Record<string, number[][]> | null = null;
   /** Whether `server.info` listed the `spoolman` component on this connection. */
   #hasSpoolman = false;
+  /** The `T<n>` macros of a printer with Spoolman, by their object names. */
+  #toolMacros: string[] = [];
+  /** The tool spools sent last, as JSON; null before the first of a connection. */
+  #toolSpoolsSent: string | null = null;
   /** The components `server.info` listed when Klipper was last ready; null before that. */
   #components: string[] | null = null;
   /** The heaters with their `max_temp`, for the write guard. */
@@ -868,25 +904,44 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   async toolSpools(): Promise<Record<number, string | null>> {
+    const names = await this.#objectNames();
+    const objects = toolSpoolObjects(names, ['spool_id']);
+    if (Object.keys(objects).length === 0) return {};
+    return toolSpoolsFrom(
+      names,
+      record(record(await this.#call('printer.objects.query', { objects })).status) as ObjectState,
+    );
+  }
+
+  async setToolSpool(tool: number, spoolId: string | null): Promise<Record<number, string | null>> {
+    if (spoolId !== null && spoolIdFrom(Number(spoolId)) !== spoolId) {
+      throw new RpcError(-1, `${spoolId} is not a spool id`);
+    }
+    const names = await this.#objectNames();
+    const macro = names.find((name) => Number(TOOL_MACRO.exec(name)?.[1]) === tool);
+    if (macro === undefined) throw new RpcError(-1, `The printer has no tool ${tool}`);
+    // Asked for by name, a variable the macro does not have reads as null; the whole macro tells.
+    const objects = toolSpoolObjects(names, null);
+    const read = async () =>
+      record(record(await this.#call('printer.objects.query', { objects })).status) as ObjectState;
+    const before = await read();
+    const inMacro = 'spool_id' in record(before[macro]);
+    const saved = record(record(before.save_variables).variables);
+    const id = spoolId === null ? null : Number(spoolId);
+    const steps: GcodeStep[] = [];
+    if (names.includes('save_variables') && (inMacro || `t${tool}__spool_id` in saved)) {
+      steps.push({ kind: 'save_tool_spool', tool, spoolId: id });
+    }
+    if (inMacro) steps.push({ kind: 'set_tool_spool', tool, spoolId: id });
+    if (steps.length === 0) return toolSpoolsFrom(names, before);
+    await this.#runSteps(steps);
+    return toolSpoolsFrom(names, await read());
+  }
+
+  /** The names of the printer's Klipper objects, asked now. */
+  async #objectNames(): Promise<string[]> {
     const listed = record(await this.#call('printer.objects.list')).objects;
-    const names = Array.isArray(listed) ? listed.filter((name) => typeof name === 'string') : [];
-    const macros = names.flatMap((name) => {
-      const tool = TOOL_MACRO.exec(name)?.[1];
-      return tool === undefined ? [] : [{ name, tool: Number(tool) }];
-    });
-    if (macros.length === 0) return {};
-    const objects: Record<string, string[]> = Object.fromEntries(
-      macros.map(({ name }) => [name, ['spool_id']]),
-    );
-    if (names.includes('save_variables')) objects.save_variables = ['variables'];
-    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
-    const saved = record(record(status.save_variables).variables);
-    return Object.fromEntries(
-      macros.map(({ name, tool }) => [
-        tool,
-        spoolIdFrom(record(status[name]).spool_id) ?? spoolIdFrom(saved[`t${tool}__spool_id`]),
-      ]),
-    );
+    return Array.isArray(listed) ? listed.filter((name) => typeof name === 'string') : [];
   }
 
   async setBedTargets(targets: Array<{ heater: string; targetC: number }>): Promise<void> {
@@ -1859,6 +1914,10 @@ class MoonrakerAdapter implements PrinterAdapter {
         // The farm's runout macro, while it counts the length it prints on (F213 design 4.4).
         if (name === `gcode_macro ${RUNOUT_MACRO}`) subscription[name] = ['start_mm', 'extra_mm'];
       }
+      this.#toolMacros = this.#hasSpoolman ? objects.filter((name) => TOOL_MACRO.test(name)) : [];
+      if (this.#toolMacros.length > 0) {
+        Object.assign(subscription, toolSpoolObjects(objects, ['spool_id']));
+      }
       this.#pendingUpdates = [];
       const subscribed = record(
         await this.#call('printer.objects.subscribe', { objects: subscription }),
@@ -1880,6 +1939,8 @@ class MoonrakerAdapter implements PrinterAdapter {
       if (await this.#refreshHost(generation)) this.#emitSnapshot();
       await this.#backfillTemperatures(generation);
       this.#refreshSpool();
+      this.#toolSpoolsSent = null;
+      this.#sendToolSpools();
     } catch (error) {
       this.#pendingUpdates = null;
       if (generation === this.#generation) this.#onRequestError(error);
@@ -2079,6 +2140,16 @@ class MoonrakerAdapter implements PrinterAdapter {
     });
   }
 
+  /** Sends the spool of each tool from the cached state, when it differs from what was sent last. */
+  #sendToolSpools(): void {
+    if (!this.#hasSpoolman) return;
+    const spools = toolSpoolsFrom(this.#toolMacros, this.#status);
+    const sent = JSON.stringify(spools);
+    if (sent === this.#toolSpoolsSent) return;
+    this.#toolSpoolsSent = sent;
+    this.#emit({ type: 'tool_spools', spools });
+  }
+
   /** Reads the spool again after a wait that doubles with each failure, while `rpc` is open. */
   #retrySpool(rpc: RpcConnection | null): void {
     if (rpc !== this.#rpc || this.#stopped || this.#spoolRetryTimer !== null) return;
@@ -2148,6 +2219,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         this.#takeWebhooks(record(record(params[0]).webhooks));
         this.#emitSnapshot();
         this.#takeBedMesh(record(record(params[0]).bed_mesh));
+        if (this.#toolSpoolsSent !== null) this.#sendToolSpools();
         // A finished job may have left files behind, such as a timelapse.
         if (
           ['complete', 'cancelled', 'error'].includes(

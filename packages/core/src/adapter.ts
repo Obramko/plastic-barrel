@@ -62,7 +62,13 @@ export type AdapterEvent =
    * null when none is active. Sent only by a printer that has Spoolman. While Spoolman cannot be
    * reached nothing is sent, so the last spool stays the one to go by.
    */
-  | { type: 'spool'; spool: SpoolReading | null };
+  | { type: 'spool'; spool: SpoolReading | null }
+  /**
+   * The spool of each tool as `toolSpools` reads it, sent after a connection and whenever one
+   * changes, whoever changed it. Sent only by a printer that has Spoolman; empty when it has no
+   * tool macros.
+   */
+  | { type: 'tool_spools'; spools: Record<number, string | null> };
 
 /** How a job in a printer's history stands; the names are Moonraker's. */
 export type HistoryJobStatus =
@@ -289,6 +295,14 @@ export interface PrinterAdapter {
    * without such macros. A tool's spool is a convention of the printer's interfaces, not Moonraker's.
    */
   toolSpools?(): Promise<Record<number, string | null>>;
+  /**
+   * Puts a spool on one tool the way the printer's interfaces do, or takes the one it has off with
+   * null, and answers what `toolSpools` reads then. The answer tells whether the printer kept it: a
+   * tool whose macro has no place for a spool stays without one, and a macro may put its old spool
+   * back. Rejects for a tool the printer does not have, or when it cannot be asked. Optional, like
+   * `toolSpools`.
+   */
+  setToolSpool?(tool: number, spoolId: string | null): Promise<Record<number, string | null>>;
   /**
    * One spool as the printer's Spoolman knows it, asked and never changed; null when it has no such
    * spool. Rejects when Spoolman cannot be asked. Optional, like `setSpool`.
