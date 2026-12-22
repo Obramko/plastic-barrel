@@ -327,4 +327,35 @@ describe('PrinterLogRepository', () => {
     expect(await ids(at('18:00'), at('18:01'), [tiger])).toEqual([second]);
     expect(await ids(at('18:00'), at('18:01'), [])).toEqual([]);
   });
+
+  it('keeps one open entry for what lasts, and closes it once', async () => {
+    const rows = async () =>
+      (await log.list(smudge, { limit: 10 })).map((entry) => [
+        entry.subject,
+        entry.raisedAt,
+        entry.clearedAt,
+      ]);
+    const smudge = (
+      await printers.create({
+        name: 'Smudge',
+        adapter: 'moonraker',
+        baseUrl: 'http://cat.local',
+        apiKey: null,
+      })
+    ).id;
+    await log.setStretch(smudge, 'needs_check', null, at('08:00'));
+    expect(await rows()).toEqual([]);
+    await log.setStretch(smudge, 'needs_check', { subject: 'restart' }, at('09:00'));
+    await log.setStretch(smudge, 'needs_check', { subject: 'restart' }, at('09:30'));
+    expect(await rows()).toEqual([['restart', at('09:00'), null]]);
+    expect((await log.open()).filter((entry) => entry.printerId === smudge)).toEqual([]);
+    await log.setStretch(smudge, 'needs_check', { subject: 'print_failed' }, at('10:00'));
+    await log.setStretch(smudge, 'offline', null, at('10:30'));
+    await log.setStretch(smudge, 'needs_check', null, at('11:00'));
+    await log.setStretch(smudge, 'needs_check', null, at('12:00'));
+    expect(await rows()).toEqual([
+      ['print_failed', at('10:00'), at('11:00')],
+      ['restart', at('09:00'), at('10:00')],
+    ]);
+  });
 });

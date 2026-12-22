@@ -14049,6 +14049,7 @@ msgstr "офлайн"
 #: src/features/farm/states.tsx
 #: src/features/files/DistributeDialog.tsx
 #: src/features/kiosk/KioskOverview.tsx
+#: src/features/printer/warningText.ts
 msgid "Offline"
 msgstr "Не на зв’язку"
 
@@ -23535,6 +23536,10 @@ msgstr "чекає {minutes} хв"
 #: src/features/printing/RunStatus.tsx
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Чекаємо, поки {printerName} повідомить про друк. Тепер друк належить принтеру; за потреби зупиніть його на принтері."
+
+#: src/features/printer/warningText.ts
+msgid "Waiting for a check: {reason}"
+msgstr "Чекає перевірки: {reason}"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
