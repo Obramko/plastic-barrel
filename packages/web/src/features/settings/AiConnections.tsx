@@ -3,20 +3,27 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
-import { type Api, errorMessage, useApi } from '../../app/api.ts';
+import { type Api, errorMessage, type SettingsBody, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
+import { QUESTION_USES_KEY } from '../../app/questions.ts';
+import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ComboBox } from '../../ui/ComboBox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { NameDialog } from '../production/NameDialog.tsx';
 import { KeyState } from './AiKeyState.tsx';
 import { useAiFailureText } from './aiFailureText.ts';
+import { QUESTION_LIMIT_KEYS } from './farmSettingsKeys.ts';
+import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
+import { bounds } from './texts.ts';
 
 type Preset =
   paths['/api/settings/ai-presets']['get']['responses'][200]['content']['application/json'][number];
@@ -77,10 +84,11 @@ function useUseTexts() {
         return {
           label: t`Colour suggestions`,
           off: t`The built-in matcher only. Nothing leaves the farm.`,
-          when: t`each time someone presses “Suggest colours”`,
+          when: t`each time someone presses “Suggest colours and effects”`,
           sends: [
             t`the farm’s colour names, their other names and hex values;`,
-            t`the maker, name, material and colours of each filament without a colour name.`,
+            t`the farm’s effects and their other names;`,
+            t`the maker, name, material and colours of each filament without a colour name or an effect mark.`,
           ],
           extras: {},
           notSent: t`Filament comments, spools, orders and people are not sent.`,
@@ -101,6 +109,32 @@ function useUseTexts() {
           },
           notSent: t`The file itself, its picture, orders, printers and people are not sent.`,
         };
+      case 'farm_questions':
+        return {
+          label: t`Farm questions`,
+          off: t`Nobody can ask about the farm. Nothing leaves it.`,
+          when: t`each time someone asks the bot or Help a question`,
+          sends: [
+            t`the question and up to three earlier ones with their answers;`,
+            t`what the question needs of: printers and what they print, queues, orders, spools, the catalog and the prints of the last 7 days, with their names and file names;`,
+            t`logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;`,
+            t`notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.`,
+          ],
+          extras: {},
+          notSent: t`Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them.`,
+        };
+      case 'docs_questions':
+        return {
+          label: t`Documentation questions`,
+          off: t`Questions about how to do something get a link to the documentation. Nothing leaves the farm.`,
+          when: t`each time someone asks how to use the manager`,
+          sends: [
+            t`the question, and up to three earlier ones with their answers while farm questions are off;`,
+            t`pages of the documentation.`,
+          ],
+          extras: {},
+          notSent: t`Nothing else about the farm is sent, only what the person wrote in the question.`,
+        };
       default:
         return { label: use, off: '', when: '', sends: [], extras: {}, notSent: '' };
     }
@@ -115,6 +149,7 @@ function useUseTexts() {
 export function AiConnections() {
   const api = useApi();
   const query = useQuery(aiQuery(api));
+  const settings = useSettings().data;
   const titleId = useId();
   const usesId = useId();
   const [adding, setAdding] = useState(false);
@@ -157,7 +192,10 @@ export function AiConnections() {
         </div>
         {connections.length === 0 ? (
           <p className="m-0 text-muted">
-            <Trans>No AI connections. The farm makes its suggestions by itself.</Trans>
+            <Trans>
+              No AI connections. The farm makes its suggestions by itself, and nobody can ask
+              questions.
+            </Trans>
           </p>
         ) : (
           connections.map((connection) => (
@@ -180,6 +218,7 @@ export function AiConnections() {
           <UsePicker key={use.use} use={use} connections={connections} presets={presets} />
         ))}
       </section>
+      {settings !== undefined && <QuestionLimits farm={settings.farm} />}
       <AddConnectionDialog
         isOpen={adding}
         presets={presets}
@@ -339,6 +378,7 @@ function ConnectionCard({
           });
           if (!response.ok) return errorMessage(error);
           void queryClient.invalidateQueries({ queryKey: AI_KEY });
+          void queryClient.invalidateQueries({ queryKey: QUESTION_USES_KEY });
           return null;
         }}
       >
@@ -380,6 +420,7 @@ function UsePicker({
     });
     if (!response.ok) return errorMessage(failure) ?? t`The server did not save the choice.`;
     await queryClient.invalidateQueries({ queryKey: AI_KEY });
+    void queryClient.invalidateQueries({ queryKey: QUESTION_USES_KEY });
     return null;
   }
 
@@ -481,6 +522,57 @@ function UsePicker({
         </div>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** How many questions people may ask: each one may cost money at the provider. */
+function QuestionLimits({ farm }: { farm: SettingsBody['farm'] }) {
+  const { t } = useLingui();
+  const save = useSaveSettings();
+  const [draft, setDraft] = useState(farm);
+  const [state, setState] = useState<SaveState>('idle');
+  const changes: FarmSettingsChanges = {};
+  for (const key of QUESTION_LIMIT_KEYS) if (draft[key] !== farm[key]) changes[key] = draft[key];
+  const field = (key: (typeof QUESTION_LIMIT_KEYS)[number], label: string, help: string) => (
+    <NumberField
+      label={label}
+      value={draft[key]}
+      onChange={(value) => {
+        setDraft((previous) => ({ ...previous, [key]: value }));
+        setState('idle');
+      }}
+      {...bounds(key)}
+      incrementLabel={t`One question more`}
+      decrementLabel={t`One question less`}
+      description={help}
+    />
+  );
+  return (
+    <SettingsForm
+      label={t`Question limits`}
+      submitLabel={t`Save the limits`}
+      state={state}
+      isDirty={Object.keys(changes).length > 0}
+      onSave={async () => {
+        setState('pending');
+        const result = await runSave(() => save.farm(changes));
+        setState(result);
+        return result === 'saved';
+      }}
+    >
+      <FieldGroup legend={t`Question limits`}>
+        {field(
+          'questionsPerPersonHour',
+          t`Questions a person may ask in an hour`,
+          t`In the bot and in Help together. Then the farm says when to ask again.`,
+        )}
+        {field(
+          'questionsPerFarmDay',
+          t`Questions the whole farm may ask in 24 hours`,
+          t`For everyone together. Caps what the provider may charge.`,
+        )}
+      </FieldGroup>
+    </SettingsForm>
   );
 }
 

@@ -114,6 +114,7 @@ function snapshotOf(
     },
     settings: { farm: async () => ({}) },
     farm: { view: () => ({ mode: 'auto' }), hold: () => null },
+    effects: { list: async () => [] },
     colours: {
       listNamed: async () => [],
       namedFilaments: async () => new Map(),

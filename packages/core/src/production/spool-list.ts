@@ -1,3 +1,4 @@
+import { effectNames, type FilamentMark } from './effects.ts';
 import { materialKey } from './filament-maps.ts';
 import type { SpoolmanFilament } from './spoolman.ts';
 
@@ -10,7 +11,7 @@ export type SpoolLink = 'linked' | 'not_linked' | 'other_material' | 'unknown';
 /** One spool as the spool picker lists it. */
 export interface SpoolRow {
   id: string;
-  filament: SpoolmanFilament & { namedColour: string | null };
+  filament: SpoolmanFilament & FilamentMark & { namedColour: string | null };
   remainingG: number | null;
   /** The spool's comment in Spoolman; null for none. */
   comment: string | null;
@@ -23,7 +24,7 @@ export interface SpoolRow {
 
 export interface SpoolQuery {
   profileId: string | null;
-  /** The spool number, the filament name or the named colour, without regard to case. */
+  /** The spool number, the filament name, the named colour or the effect, without regard to case. */
   search: string;
   /** Compared trimmed and without regard to case; null for every material. */
   material: string | null;
@@ -92,9 +93,12 @@ function keeps(row: SpoolRow, query: SpoolQuery, withColour: boolean): boolean {
   }
   const search = query.search.trim().toLowerCase();
   if (search === '') return true;
-  return [row.id, row.filament.name, row.filament.namedColour ?? ''].some((text) =>
-    text.toLowerCase().includes(search),
-  );
+  return [
+    row.id,
+    row.filament.name,
+    row.filament.namedColour ?? '',
+    ...effectNames(row.filament.effect),
+  ].some((text) => text.toLowerCase().includes(search));
 }
 
 /**

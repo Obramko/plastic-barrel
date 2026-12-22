@@ -167,7 +167,7 @@ export function googleAuthRoutes(
       schema: {
         tags,
         description:
-          'Where Google sends the browser back. Signing in: a linked account’s user gets a session like a password sign-in and goes to `/`; an account linked to nobody gets a new user without roles when new users are allowed, its address is verified and its Workspace domain is listed, else goes back with `/?signIn=not_linked&email=…`. Linking: `/account?google=linked`, or `/account?google=taken` when another user holds the account (with `&user=` naming them to a person with `users.manage`). Any failure (no flow cookie, a wrong state, a used or expired code, a wrong nonce) gives `/?signIn=failed` or `/account?google=failed`; failures count against the address’s sign-in limit, and a locked address gets `/?signIn=throttled`.',
+          'Where Google sends the browser back. Signing in: a linked account’s user gets a session like a password sign-in and goes to `/`; an account linked to nobody gets a new user without roles when new users are allowed, its address is verified and its Workspace domain is listed, else goes back with `/?signIn=not_linked&email=…`. A blocked user goes back with `/?signIn=blocked`. Linking: `/account?google=linked`, or `/account?google=taken` when another user holds the account (with `&user=` naming them to a person with `users.manage`). Any failure (no flow cookie, a wrong state, a used or expired code, a wrong nonce) gives `/?signIn=failed` or `/account?google=failed`; failures count against the address’s sign-in limit, and a locked address gets `/?signIn=throttled`.',
         querystring: Type.Object({
           code: Type.Optional(Type.String({ description: 'The code Google sent.' })),
           state: Type.Optional(Type.String({ description: 'The state the farm sent to Google.' })),
@@ -251,6 +251,9 @@ export function googleAuthRoutes(
     const linked = await deps.identities.find(GOOGLE, account.sub);
     if (linked !== null) {
       throttle.succeed(THROTTLE_ACCOUNT, address);
+      if ((await deps.accounts.getUser(linked.userId))?.blockedAt != null) {
+        return back(reply, found.publicUrl, '/?signIn=blocked');
+      }
       if (account.email !== null && account.email !== linked.email) {
         await deps.identities.link({
           ...identityOf(account, account.email),

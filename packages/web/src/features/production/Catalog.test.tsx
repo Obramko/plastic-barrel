@@ -102,7 +102,10 @@ const FILAMENTS = [
   filament('2', 'Furball PLA Charcoal'),
   filament('3', 'Catnip PLA Hot Pink'),
   filament('4', 'Furball PLA Teal'),
-  filament('5', 'Furball PETG Black', 'PETG'),
+  {
+    ...filament('5', 'Furball PETG Black', 'PETG'),
+    effect: { id: 'e-glow', builtin: 'glow', name: null },
+  },
 ];
 
 interface Options {
@@ -752,6 +755,7 @@ describe('catalog screens', () => {
     const question = await screen.findByText('The same filaments as Cat PETG Basic 18 September?');
     const card = within(question.closest('article') as HTMLElement);
     expect(card.getByText('Furball PETG Black')).toBeInTheDocument();
+    expect(card.getByText('Furball · PETG · Glow')).toBeInTheDocument();
     // One that Spoolman did not list this time still shows, by its number.
     expect(card.getByText('Filament 77')).toBeInTheDocument();
     await user.click(card.getByRole('button', { name: 'Link these 2 filaments' }));

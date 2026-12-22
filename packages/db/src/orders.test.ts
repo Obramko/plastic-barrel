@@ -2,6 +2,8 @@ import { type ColourRule, FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CatalogRuleError } from './catalog-errors.ts';
+import type { RuleInput } from './colour-rule-rows.ts';
+import { EffectRepository } from './effects.ts';
 import { LocationRepository } from './locations.ts';
 import { OrderRepository, OrderRuleError } from './orders.ts';
 import { PartRepository } from './parts.ts';
@@ -93,6 +95,7 @@ describe('orders in the database', () => {
             materials: ['PLA', 'PLA Matte'],
             mode: 'named',
             values: [seeded.colours.black],
+            effects: null,
           },
         ],
       },
@@ -250,11 +253,92 @@ describe('orders in the database', () => {
 });
 
 describe('an order’s colour rules and its rows in queues', () => {
-  const rule = (colourId: string): ColourRule => ({
+  const rule = (colourId: string, effects: string[] | null = null): ColourRule => ({
     roleId: seeded.roles.handle,
     materials: ['PLA'],
     mode: 'named',
     values: [colourId],
+    effects,
+  });
+  const without = ({ effects: _effects, ...rest }: ColourRule): RuleInput => rest;
+  const part = (rules: RuleInput[]) => [{ partId: seeded.parts.handle, margin: null, rules }];
+  const matteWands = (rules: RuleInput[]) =>
+    orders.create(
+      {
+        name: 'Matte cat wands',
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 40 },
+        parts: part(rules),
+      },
+      null,
+    );
+  const effect = async (name: string) =>
+    (await new EffectRepository(test.db).list()).find((one) => one.builtin === name)?.id ?? '';
+  const rulesOf = async (id: string) => (await orders.get(id))?.parts[0]?.rules;
+
+  it('an order keeps the effects of its rules', async () => {
+    const { black, pink } = seeded.colours;
+    const [matte, glow] = [await effect('matte'), await effect('glow')];
+    const order = await matteWands([rule(black, [matte, 'ordinary'])]);
+    expect(await rulesOf(order.id)).toEqual([rule(black, [matte, 'ordinary'])]);
+    await orders.update(order.id, { parts: part([rule(pink, [glow])]) });
+    expect(await rulesOf(order.id)).toEqual([rule(pink, [glow])]);
+    expect(await codeOf(matteWands([rule(black, [])]))).toBe('invalid_rule');
+    expect(await codeOf(matteWands([rule(black, ['00000000-0000-4000-8000-000000000000'])]))).toBe(
+      'unknown_effect',
+    );
+    expect(await codeOf(matteWands([rule(black, ['shiny'])]))).toBe('unknown_effect');
+  });
+
+  it('a change that leaves the effects out keeps them, and null takes them away', async () => {
+    const { black, pink } = seeded.colours;
+    const matte = await effect('matte');
+    const order = await matteWands([rule(black, [matte])]);
+    await orders.update(order.id, { parts: part([without(rule(pink))]) });
+    expect(await rulesOf(order.id)).toEqual([rule(pink, [matte])]);
+    await orders.update(order.id, { parts: part([rule(pink, null)]) });
+    expect(await rulesOf(order.id)).toEqual([rule(pink, null)]);
+    await orders.update(order.id, { parts: part([]) });
+    await orders.update(order.id, { parts: part([without(rule(pink))]) });
+    expect(await rulesOf(order.id)).toEqual([rule(pink, null)]);
+    await orders.update(order.id, { parts: part([rule(pink, [matte])]) });
+    const exact: RuleInput = {
+      roleId: seeded.roles.handle,
+      materials: null,
+      mode: 'filament',
+      values: ['7'],
+    };
+    await orders.update(order.id, { parts: part([exact]) });
+    expect(await rulesOf(order.id)).toEqual([{ ...exact, effects: null }]);
+    await orders.update(order.id, { parts: part([{ ...exact, effects: [matte] }]) });
+    expect(await rulesOf(order.id)).toEqual([{ ...exact, effects: null }]);
+  });
+
+  it('a change of the effects alone reaches the rows that still copy the rules', async () => {
+    const { black } = seeded.colours;
+    const [matte, glow] = [await effect('matte'), await effect('glow')];
+    const queues = new QueueRepository(test.db);
+    const location = await new LocationRepository(test.db).default();
+    const day = (await queues.list({ kind: 'location', id: location.id })).find(
+      (queue) => queue.preset === 'day',
+    );
+    if (day === undefined) throw new Error('no Day');
+    const order = await matteWands([rule(black, [matte])]);
+    const row = (rules: ColourRule[]) => ({
+      orderId: order.id,
+      plateIds: [seeded.plates.handles],
+      targets: { [seeded.parts.handle]: 20 },
+      rules: { [seeded.parts.handle]: rules },
+    });
+    const copied = await queues.addRow(day.id, row([rule(black, [matte])]), { newAt: 1 });
+    const own = await queues.addRow(day.id, row([rule(black, null)]), { newAt: 2 });
+    await orders.update(order.id, { parts: part([rule(black, [glow])]) });
+    expect((await queues.row(copied.id)).rules).toEqual({
+      [seeded.parts.handle]: [rule(black, [glow])],
+    });
+    expect((await queues.row(own.id)).rules).toEqual({
+      [seeded.parts.handle]: [rule(black, null)],
+    });
   });
 
   it('a change of the order’s rules reaches the rows that still copy them; a row changed by hand keeps its own', async () => {

@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import type { PrinterView } from '../../app/api.ts';
+import { useCheckReason } from '../farm/states.tsx';
 
 // Apart from the warnings panel, so the farm page can word warnings without loading the panel and
 // the bed chart it draws.
@@ -68,6 +69,7 @@ function useControlText(): (entry: LogItem) => string | null {
 export function useWarningText(): (warning: LogItem) => string {
   const { i18n, t } = useLingui();
   const action = useControlText();
+  const checkReason = useCheckReason();
   return (warning) => {
     const done = action(warning);
     if (done !== null) return warning.failed === true ? t`The printer refused: ${done}` : done;
@@ -167,6 +169,14 @@ export function useWarningText(): (warning: LogItem) => string {
       case 'paused':
         if (warning.subject === 'runout') return t`Paused: out of filament`;
         return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;
+      case 'klipper_restarted':
+        return t`Klipper restarted`;
+      case 'needs_check': {
+        const reason = checkReason(subject);
+        return t`Waiting for a check: ${reason}`;
+      }
+      case 'offline':
+        return t`Offline`;
       case 'spool_archived':
         return t`Spool №${subject} archived in Spoolman: nothing was left on it`;
       case 'file_deleted':

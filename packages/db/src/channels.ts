@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import type { ExpressionBuilder, Kysely } from 'kysely';
 import type { Database } from './database.ts';
 
 export const CHAT_KINDS = ['private', 'group'] as const;
@@ -124,6 +124,13 @@ function toLink(row: {
         : {},
   };
 }
+
+/**
+ * Leaves out the private chats of blocked people: they count as not linked until the block ends. A
+ * group chat stays, whoever linked it (accounts spec 3.3).
+ */
+const inUse = (eb: ExpressionBuilder<Database, 'channel_links' | 'users'>) =>
+  eb.or([eb('users.blocked_at', 'is', null), eb('channel_links.chat_kind', '=', 'group')]);
 
 type Executor = Pick<Kysely<Database>, 'insertInto'>;
 
@@ -276,7 +283,7 @@ export class ChannelRepository {
     });
   }
 
-  /** The chat linked at the address, or null. */
+  /** The chat linked at the address, or null; also for the private chat of a blocked person. */
   async getLink(channel: string, address: string): Promise<ChannelLink | null> {
     const row = await this.#db
       .selectFrom('channel_links')
@@ -284,6 +291,7 @@ export class ChannelRepository {
       .select(LINK_COLUMNS)
       .where('channel', '=', channel)
       .where('address', '=', address)
+      .where(inUse)
       .executeTakeFirst();
     return row === undefined ? null : toLink(row);
   }
@@ -300,6 +308,7 @@ export class ChannelRepository {
       .where('channel', '=', channel)
       .where('actor', '=', actor)
       .where('chat_kind', '=', 'private')
+      .where(inUse)
       .orderBy('channel_links.created_at', 'desc')
       .executeTakeFirst();
     return row === undefined ? null : toLink(row);
@@ -331,12 +340,14 @@ export class ChannelRepository {
     return updated.numUpdatedRows > 0n;
   }
 
+  /** The channel's linked chats, without the private chats of blocked people. */
   async listLinks(channel: string): Promise<ChannelLink[]> {
     const rows = await this.#db
       .selectFrom('channel_links')
       .innerJoin('users', 'users.id', 'channel_links.user_id')
       .select(LINK_COLUMNS)
       .where('channel', '=', channel)
+      .where(inUse)
       .orderBy('address')
       .execute();
     return rows.map(toLink);

@@ -1,5 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { colourWithEffect } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useApi } from '../../app/api.ts';
@@ -9,6 +10,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { hexOf, makerAndMaterial, SearchBox, Swatch } from './bits.tsx';
+import { useEffectName } from './effects.ts';
 import { namedColoursQuery, type SpoolmanFilament, spoolmanFilamentsQuery } from './queries.ts';
 
 const ALL = 'all';
@@ -59,6 +61,7 @@ export function LinkFilamentsDialog({
 }: LinkFilamentsDialogProps) {
   const { t } = useLingui();
   const api = useApi();
+  const effectName = useEffectName();
   const [search, setSearch] = useState('');
   const [material, setMaterial] = useState(initialMaterial === '' ? ALL : initialMaterial);
   const [maker, setMaker] = useState(ALL);
@@ -198,7 +201,10 @@ export function LinkFilamentsDialog({
                   <span className="font-medium">{filament.name}</span>
                   <span className="text-meta text-muted">{makerAndMaterial(filament)}</span>
                   <span className="text-meta text-muted">
-                    {filament.namedColour?.name ?? t`no colour name`}
+                    {colourWithEffect(
+                      filament.namedColour?.name ?? t`no colour name`,
+                      filament.effect ? effectName(filament.effect) : null,
+                    )}
                   </span>
                 </span>
               </Checkbox>

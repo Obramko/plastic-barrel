@@ -49,6 +49,46 @@ export class FarmActionRepository {
     return rows.map(toAction);
   }
 
+  /** When each of these runs' plates was cleared and by whom, by run id; the newest clear of a run. */
+  async clearsOf(runIds: readonly string[]): Promise<Map<string, { at: Date; by: string | null }>> {
+    if (runIds.length === 0) return new Map();
+    const rows = await this.#db
+      .selectFrom('farm_actions')
+      .leftJoin('users', 'users.id', 'farm_actions.user_id')
+      .select(['farm_actions.run_id', 'farm_actions.at', 'users.username'])
+      .where('farm_actions.kind', '=', 'plate_cleared')
+      .where('farm_actions.run_id', 'in', [...runIds])
+      .orderBy('farm_actions.at')
+      .execute();
+    return new Map(
+      rows.flatMap((row) =>
+        row.run_id === null ? [] : [[row.run_id, { at: row.at, by: row.username }] as const],
+      ),
+    );
+  }
+
+  /** The checks people confirmed on these printers between two moments, oldest first. */
+  async checksConfirmed(
+    printerIds: readonly string[],
+    from: Date,
+    to: Date,
+  ): Promise<Array<{ printerId: string; at: Date; by: string | null }>> {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('farm_actions')
+      .leftJoin('users', 'users.id', 'farm_actions.user_id')
+      .select(['farm_actions.printer_id', 'farm_actions.at', 'users.username'])
+      .where('farm_actions.kind', '=', 'check_confirmed')
+      .where('farm_actions.printer_id', 'in', [...printerIds])
+      .where('farm_actions.at', '>=', from)
+      .where('farm_actions.at', '<=', to)
+      .orderBy('farm_actions.at')
+      .execute();
+    return rows.flatMap((row) =>
+      row.printer_id === null ? [] : [{ printerId: row.printer_id, at: row.at, by: row.username }],
+    );
+  }
+
   /** The person's latest action at the location; null for none. */
   async lastBy(userId: string, locationId: string): Promise<FarmAction | null> {
     const row = await this.#db

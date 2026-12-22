@@ -1,9 +1,11 @@
 import { Link as LinkIcon } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { colourWithEffect } from '@plastic-barrel/core';
 import { type ReactNode, useState } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { makerAndMaterial, Swatch } from './bits.tsx';
+import { useEffectName } from './effects.ts';
 import { filamentHexes } from './LinkFilamentsDialog.tsx';
 import type { ProfileLinkSuggestion, SpoolmanFilament } from './queries.ts';
 
@@ -22,6 +24,7 @@ export interface SuggestedLinksProps {
  */
 export function SuggestedLinks({ suggestion, filamentOf, onLink, children }: SuggestedLinksProps) {
   const { t } = useLingui();
+  const effectName = useEffectName();
   const [pending, setPending] = useState(false);
   const earlier = suggestion.from.name;
   const count = suggestion.filamentIds.length;
@@ -48,7 +51,12 @@ export function SuggestedLinks({ suggestion, filamentOf, onLink, children }: Sug
               <Swatch hexes={filament === undefined ? [] : filamentHexes(filament)} />
               <span>{filament?.name ?? t`Filament ${id}`}</span>
               {filament !== undefined && (
-                <span className="text-meta text-muted">{makerAndMaterial(filament)}</span>
+                <span className="text-meta text-muted">
+                  {colourWithEffect(
+                    makerAndMaterial(filament),
+                    filament.effect ? effectName(filament.effect) : null,
+                  )}
+                </span>
               )}
             </li>
           );

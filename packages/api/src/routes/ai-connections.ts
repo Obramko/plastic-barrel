@@ -477,7 +477,7 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
  * day.
  */
 export function colourAi(deps: AiConnectionDeps): AskColourAi {
-  return async (colours, unnamed, signal) => {
+  return async (question, signal) => {
     const connection = await deps.connections.connectionFor('colour_suggestions');
     if (connection === null) return { state: 'not_used' };
     // The person gets the suggestions even when the key's state cannot be written.
@@ -486,14 +486,13 @@ export function colourAi(deps: AiConnectionDeps): AskColourAi {
         .recordCheck(connection.id, outcome)
         .catch((error: unknown) => deps.onError(error, 'colour-suggestions'));
     try {
-      const picks = await askForColours(
+      const answer = await askForColours(
         textModelFor(connection.config, deps.fetchFn),
-        colours,
-        unnamed,
+        question,
         AbortSignal.any([signal, AbortSignal.timeout(deps.limitMs)]),
       );
       await record({ ok: true });
-      return { state: 'answered', connection: connection.name, picks };
+      return { state: 'answered', connection: connection.name, answer };
     } catch (error) {
       const { reason } = failureOf(error);
       await record({ ok: false, failure: reason });

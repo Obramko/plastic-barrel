@@ -36,7 +36,8 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const DateTime = Type.String({ format: 'date-time' });
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 
-const Manual = Nullable(
+/** A filament a person entered by hand; null for a spool of Spoolman. */
+export const Manual = Nullable(
   Type.Object({
     material: Type.String(),
     colour: Type.String(),

@@ -23,7 +23,15 @@ const WHISKERS: LabelSpool = {
 
 const RED = { id: '00000000-0000-4000-8000-0000000000c1', name: 'red', hex: '#c8322d' };
 
-function serve(settings: Record<string, string> = {}) {
+const GLOW = {
+  id: '00000000-0000-4000-8000-0000000000d1',
+  builtin: 'glow',
+  name: null,
+  otherNames: [],
+  filamentIds: ['7'],
+};
+
+function serve(settings: Record<string, string> = {}, effects: object[] = []) {
   return fakeFetch((_method, path) => {
     if (path === '/api/settings') {
       const values = { language: 'en', timeZone: 'UTC', ...settings };
@@ -32,6 +40,7 @@ function serve(settings: Record<string, string> = {}) {
     if (path === '/api/named-colours') {
       return { status: 200, body: [{ ...RED, filamentIds: ['7'] }] };
     }
+    if (path === '/api/filament-effects') return { status: 200, body: effects };
     return { status: 404 };
   });
 }
@@ -55,6 +64,18 @@ describe('SpoolLabel', () => {
       'Meow Filaments · dried 12.12',
     );
     expect(screen.getByTestId('spool-label-details')).not.toHaveTextContent('№');
+  });
+
+  it('puts the effect after the colour name, and leaves the filament’s own name as it is', async () => {
+    const { unmount } = renderInApp(<SpoolLabel spool={WHISKERS} left={null} />, {
+      clock,
+      fetch: serve({ spoolTitle: 'colourName' }, [GLOW]),
+    });
+    expect(await screen.findByText('PETG, red · Glow')).toBeInTheDocument();
+    unmount();
+    renderInApp(<SpoolLabel spool={WHISKERS} left={null} />, { clock, fetch: serve({}, [GLOW]) });
+    expect(await screen.findByText('Whiskers Red PETG')).toBeInTheDocument();
+    expect(screen.queryByText(/Glow/)).toBeNull();
   });
 
   it('says a hand-entered filament was entered by hand', async () => {

@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button.tsx';
 import { useRoleLabel } from './labels.ts';
 import type { Role } from './queries.ts';
 
-const MENU_ITEM =
+export const MENU_ITEM =
   'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover';
 
 export interface RoleMenuProps {

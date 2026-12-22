@@ -52,6 +52,7 @@ export const PERMISSIONS = [
   'prints.pause',
   'prints.reject',
   'prints.start',
+  'questions.ask',
   'queues.manage',
   'queues.rows',
   'queues.view',
@@ -128,6 +129,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   // The owner's call on clear-to-repair spec 6.2: a worker at the screen can reject and send to repair.
   'prints.reject': true,
   'prints.start': false,
+  // Every question may cost the farm money, and nobody signed in stands behind a screen.
+  'questions.ask': false,
   'queues.manage': false,
   'queues.rows': false,
   'queues.view': false,
