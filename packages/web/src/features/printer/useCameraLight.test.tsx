@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode, RefObject } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiContext, createApi, type LightView } from '../../app/api.ts';
+import { SETTINGS_KEY } from '../../app/settings.ts';
 import { i18n } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
 import { FakeObserver } from '../../test/intersection.ts';
@@ -52,6 +53,8 @@ interface Setup {
   lazy?: boolean;
   /** The screen is a kiosk of this kind. */
   kiosk?: 'touch' | 'board';
+  /** The kiosk's setting "Light the camera while it is on the screen", read at every answer. */
+  kioskLight?: { current: 'on' | 'off' };
   /** Whether something covers the cameras, read at every render, as a screen saver does. */
   covered?: { current: boolean };
 }
@@ -78,6 +81,11 @@ function setup(options: Setup = {}) {
               }),
         }),
       };
+    }
+    if (path === '/api/settings') {
+      const kioskCameraLight = options.kioskLight?.current ?? 'on';
+      const values = { language: 'en', timeZone: 'UTC', kioskCameraLight };
+      return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
     if (path === `/api/printers/${PRINTER}/lights`) {
       return { status: 200, body: options.lights ?? [light()] };
@@ -134,7 +142,7 @@ function setup(options: Setup = {}) {
       .map((call) => ({ method: call.method, path: call.path, body: call.body }));
   const lightLoads = () =>
     answer.calls.filter((call) => call.path === `/api/printers/${PRINTER}/lights`).length;
-  return { ...view, leaseCalls, keepalive, lightLoads };
+  return { ...view, leaseCalls, keepalive, lightLoads, queryClient };
 }
 
 /** Lets timers run for `ms`, with the promises they start. */
@@ -381,6 +389,30 @@ describe('useCameraLight', () => {
 
   it('a display board takes a lease too', async () => {
     const { leaseCalls } = setup({ permissions: ['printers.view'], kiosk: 'board' });
+    FakeObserver.show(true);
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+  });
+
+  it('a kiosk told not to light its cameras takes no lease, and takes one once told to', async () => {
+    const kioskLight: { current: 'on' | 'off' } = { current: 'off' };
+    const { leaseCalls, queryClient } = setup({
+      permissions: ['printers.view'],
+      kiosk: 'touch',
+      kioskLight,
+    });
+    FakeObserver.show(true);
+    await pass(60_000);
+    expect(leaseCalls()).toEqual([]);
+
+    kioskLight.current = 'on';
+    await act(() => queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }));
+    await pass(0);
+    expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);
+  });
+
+  it('the kiosk setting does not stop a person', async () => {
+    const { leaseCalls } = setup({ kioskLight: { current: 'off' } });
     FakeObserver.show(true);
     await pass(0);
     expect(leaseCalls().map((call) => call.method)).toEqual(['POST']);

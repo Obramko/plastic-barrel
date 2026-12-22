@@ -620,6 +620,8 @@ export interface Settings {
   kioskScreenSaverMin: number;
   /** Whether a kiosk keeps the screen on while the page is visible (Screen Wake Lock). */
   kioskKeepAwake: OnOff;
+  /** Whether a kiosk lights the camera it shows (spec 4.16.2). */
+  kioskCameraLight: OnOff;
   /**
    * The address people open the farm at, such as `https://farm.catfarm.example`, without a trailing
    * slash; empty while unknown. Sign-in with Google and Google Chat need it (Google spec 4.1).
@@ -702,7 +704,8 @@ export type KioskSettingKey =
   | 'kioskDisplayPlaces'
   | 'kioskBackToOverviewMin'
   | 'kioskScreenSaverMin'
-  | 'kioskKeepAwake';
+  | 'kioskKeepAwake'
+  | 'kioskCameraLight';
 /** What a kiosk may hold for itself: the kiosk settings and a few a person also holds. */
 export type KioskOwnSettingKey = KioskSettingKey | 'language' | 'timeZone' | 'animations';
 export type KioskOwnSettings = Pick<Settings, KioskOwnSettingKey>;
@@ -1479,6 +1482,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: KIOSK,
   },
   kioskKeepAwake: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: KIOSK },
+  kioskCameraLight: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: KIOSK },
   publicUrl: {
     type: { kind: 'text', maxLength: 200, check: isPublicUrl },
     default: '',

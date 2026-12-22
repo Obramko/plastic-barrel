@@ -10255,6 +10255,11 @@ msgstr "Light switched off by hand"
 msgid "Light switched on by hand"
 msgstr "Light switched on by hand"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Light the camera while it is on the screen"
+msgstr "Light the camera while it is on the screen"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Light the neighbours"
 msgstr "Light the neighbours"
@@ -23327,6 +23332,10 @@ msgstr "When to start"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Where"
 msgstr "Where"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Where Auto light is off, no light comes on either way."
+msgstr "Where Auto light is off, no light comes on either way."
 
 #: src/features/production/PartDetail.tsx
 msgid "Where it is used"
