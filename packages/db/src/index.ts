@@ -49,6 +49,7 @@ export {
   type ChatKind,
   type LinkOffer,
 } from './channels.ts';
+export type { RuleInput } from './colour-rule-rows.ts';
 export {
   ColourRepository,
   FilamentProfileInUseError,
@@ -73,6 +74,12 @@ export {
   type SendableTarget,
   type StoredDistribution,
 } from './distributions.ts';
+export {
+  EffectInUseError,
+  EffectRepository,
+  type EffectUsage,
+  type NewEffect,
+} from './effects.ts';
 export {
   type ExternalService,
   ExternalServiceError,
@@ -158,6 +165,7 @@ export {
   loadOrders,
   type NewOrder,
   type OrderChanges,
+  type OrderPartInput,
   OrderRepository,
   type OrderRuleCode,
   OrderRuleError,

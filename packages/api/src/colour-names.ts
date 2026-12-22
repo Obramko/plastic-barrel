@@ -1,16 +1,27 @@
-import type { Spool } from '@plastic-barrel/core';
-import type { ColourRepository } from '@plastic-barrel/db';
+import { colourWithEffect, effectName, type Language, type Spool } from '@plastic-barrel/core';
+import type { ColourRepository, EffectRepository } from '@plastic-barrel/db';
 
-/** The farm's name for the colour of each Spoolman filament linked to a named colour, by filament id. */
+/**
+ * The farm's name for the colour of each Spoolman filament linked to a named colour, with its effect
+ * after it, by filament id: "Orange · Glow".
+ */
 export async function colourNamesOf(
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>,
+  effects: Pick<EffectRepository, 'list'>,
+  language: Language,
 ): Promise<Map<string, string>> {
   const names = new Map((await colours.listNamed()).map((colour) => [colour.id, colour.name]));
+  const effectOf = new Map<string, string>();
+  for (const effect of await effects.list()) {
+    for (const id of effect.filamentIds) effectOf.set(id, effectName(effect, language));
+  }
   const out = new Map<string, string>();
   for (const [colourId, filamentIds] of await colours.namedFilaments()) {
     const name = names.get(colourId);
     if (name === undefined || name === '') continue;
-    for (const filamentId of filamentIds) out.set(filamentId, name);
+    for (const filamentId of filamentIds) {
+      out.set(filamentId, colourWithEffect(name, effectOf.get(filamentId) ?? null));
+    }
   }
   return out;
 }

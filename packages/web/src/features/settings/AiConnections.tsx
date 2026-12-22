@@ -77,10 +77,11 @@ function useUseTexts() {
         return {
           label: t`Colour suggestions`,
           off: t`The built-in matcher only. Nothing leaves the farm.`,
-          when: t`each time someone presses “Suggest colours”`,
+          when: t`each time someone presses “Suggest colours and effects”`,
           sends: [
             t`the farm’s colour names, their other names and hex values;`,
-            t`the maker, name, material and colours of each filament without a colour name.`,
+            t`the farm’s effects and their other names;`,
+            t`the maker, name, material and colours of each filament without a colour name or an effect mark.`,
           ],
           extras: {},
           notSent: t`Filament comments, spools, orders and people are not sent.`,

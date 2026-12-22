@@ -26,6 +26,7 @@ import {
   DensityCorrectionRepository,
   type DiskBackend,
   DistributionRepository,
+  EffectRepository,
   ExternalServiceRepository,
   FarmActionRepository,
   FarmSecretRepository,
@@ -157,6 +158,7 @@ export interface TestApp {
   queues: QueueRepository;
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
+  effects: EffectRepository;
   densityCorrections: DensityCorrectionRepository;
   filamentCurves: FilamentCurveRepository;
   spoolHistory: SpoolHistoryRepository;
@@ -326,6 +328,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const queues = new QueueRepository(database.db);
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
+  const effects = new EffectRepository(database.db);
   const densityCorrections = new DensityCorrectionRepository(database.db);
   const filamentCurves = new FilamentCurveRepository(database.db);
   const spoolHistory = new SpoolHistoryRepository(database.db);
@@ -422,6 +425,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     queues,
     externalServices,
     colours,
+    effects,
     densityCorrections,
     filamentCurves,
     spoolHistory,
@@ -555,6 +559,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     queues,
     externalServices,
     colours,
+    effects,
     densityCorrections,
     filamentCurves,
     spoolHistory,
