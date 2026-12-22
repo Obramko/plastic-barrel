@@ -536,6 +536,10 @@ msgstr "{changed} changed"
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
+msgstr "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
+
 #. placeholder {0}: Math.round(mesh.bedTemperatureC)
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{columns} × {rows}, bed {0} °C"
@@ -716,6 +720,10 @@ msgstr "{count, plural, one {Import # file} other {Import # files}}"
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
 msgstr "{count, plural, one {Link # filament} other {Link # filaments}}"
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "{count, plural, one {Link this filament} other {Link these # filaments}}"
+msgstr "{count, plural, one {Link this filament} other {Link these # filaments}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # print as cleared?} other {Mark # prints as cleared?}}"
@@ -5869,6 +5877,10 @@ msgstr "Could not import from {printerName}."
 msgid "Could not keep the file as a one-off file."
 msgstr "Could not keep the file as a one-off file."
 
+#: src/features/production/FilamentsView.tsx
+msgid "Could not link the filaments."
+msgstr "Could not link the filaments."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
 msgstr "Could not link the file."
@@ -7828,6 +7840,8 @@ msgid "filament {0}"
 msgstr "filament {0}"
 
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestedLinks.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
 
@@ -10399,6 +10413,14 @@ msgstr "Link and distribute…"
 msgid "Link and print…"
 msgstr "Link and print…"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link and start"
+msgstr "Link and start"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link as {earlier}"
+msgstr "Link as {earlier}"
+
 #: src/features/access/permissions.ts
 msgid "Link chats"
 msgstr "Link chats"
@@ -10497,6 +10519,10 @@ msgstr "Linked: {linkedName}"
 #: src/features/account/GooglePanel.tsx
 msgid "Linking did not finish. Try again."
 msgstr "Linking did not finish. Try again."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Links {linkedNames}. Later starts need no confirmation."
+msgstr "Links {linkedNames}. Later starts need no confirmation."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
@@ -20601,6 +20627,10 @@ msgstr "The profile is removed from its model. This cannot be undone."
 msgid "The profile is removed. A profile that plates use cannot be deleted."
 msgstr "The profile is removed. A profile that plates use cannot be deleted."
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "The profile stays without links."
+msgstr "The profile stays without links."
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
@@ -20716,6 +20746,10 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "The same filaments as {earlier}?"
+msgstr "The same filaments as {earlier}?"
 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
@@ -21951,6 +21985,7 @@ msgid "This start is no longer unclear. Reload the page."
 msgstr "This start is no longer unclear. Reload the page."
 
 #: src/features/printing/SpoolWarnings.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "This time only"
 msgstr "This time only"
 
@@ -23251,6 +23286,10 @@ msgstr "What to do"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
 msgstr "What to do with the link"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "What to do with the links"
+msgstr "What to do with the links"
 
 #: src/features/production/OrderForm.tsx
 msgid "What to make"

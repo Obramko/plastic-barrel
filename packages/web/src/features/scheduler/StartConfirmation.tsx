@@ -1,14 +1,20 @@
 import { Play } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { printersQuery } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { FILAMENT_PROFILES_KEY, spoolmanFilamentsQuery } from '../production/queries.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { useConfirmationLines, usePlateName, useStartWhy } from './decisionText.tsx';
 import { SCHEDULER_DECISIONS_KEY, type StartDecision } from './queries.ts';
+import { startLinks } from './startLinks.ts';
 
 export interface StartConfirmationProps {
   printerId: string;
@@ -19,7 +25,9 @@ export interface StartConfirmationProps {
 
 /**
  * Confirms a start the scheduler holds for a person (`POST /api/printers/{id}/start-confirmation`):
- * the plate, its queue and why it was chosen, the loaded spool and why a person confirms it.
+ * the plate, its queue and why it was chosen, the loaded spool and why a person confirms it. For a
+ * new filament profile it offers the links of the closest earlier one, or warns when the loaded
+ * filament is not among them.
  */
 export function StartConfirmation({
   printerId,
@@ -27,7 +35,7 @@ export function StartConfirmation({
   start,
   onClose,
 }: StartConfirmationProps) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const now = useNow();
@@ -40,14 +48,46 @@ export function StartConfirmation({
   const loaded = useQuery(printersQuery(api)).data?.find((p) => p.id === printerId)?.spool ?? null;
   const live = loaded !== null && spool !== null && loaded.id === spool.spoolId ? loaded : null;
 
+  const { offered, mismatched } = startLinks(start);
+  const me = useMe().data;
+  const links = me != null && can(me, 'filaments.map') ? offered : [];
+  const [linking, setLinking] = useState<'links' | 'once'>('links');
+  const saves = links.length > 0 && linking === 'links';
+  const proposes = links.length > 0 || mismatched.length > 0;
+  const spoolman = useQuery({ ...spoolmanFilamentsQuery(api), enabled: proposes });
+  const filaments = spoolman.data?.filaments;
+  // The person confirms filaments by name, so nothing is offered or confirmed before the names come.
+  const naming = proposes && spoolman.isPending;
+  const list = (words: Iterable<string>) =>
+    new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(new Set(words));
+  const filamentNames = (ids: string[]) =>
+    list(
+      ids.map((id) => {
+        const filament = filaments?.find((entry) => entry.id === id);
+        return filament === undefined
+          ? t`Filament ${id}`
+          : [filament.vendor, filament.name].filter(Boolean).join(' ');
+      }),
+    );
+  const earlier = list(links.map((link) => link.from.name));
+  const linkedNames = filamentNames(links.flatMap((link) => link.filamentIds));
+
   async function confirm(): Promise<string | null> {
     const { data, error } = await api.POST('/api/printers/{id}/start-confirmation', {
       params: { path: { id: printerId } },
-      body: {},
+      body: saves
+        ? {
+            links: links.map(({ filamentProfileId, filamentIds }) => ({
+              filamentProfileId,
+              filamentIds,
+            })),
+          }
+        : {},
     });
     if (data === undefined)
       return errorMessage(error) ?? t`The server did not take the confirmation.`;
     void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
+    if (saves) void queryClient.invalidateQueries({ queryKey: FILAMENT_PROFILES_KEY });
     return null;
   }
 
@@ -58,7 +98,8 @@ export function StartConfirmation({
       onClose={onClose}
       tone="brass"
       confirmIcon={Play}
-      confirmLabel={t`Confirm start`}
+      confirmLabel={saves ? t`Link and start` : t`Confirm start`}
+      isConfirmDisabled={naming}
       onConfirm={confirm}
     >
       <div className="flex flex-col gap-4 text-text">
@@ -81,6 +122,36 @@ export function StartConfirmation({
             {line}
           </p>
         ))}
+        {!naming &&
+          mismatched.map(({ from, filamentIds }) => {
+            const closest = from.name;
+            const suited = filamentNames(filamentIds);
+            return (
+              <Alert key={from.id} tone="warning">
+                {t`${closest}, the closest earlier profile, prints with ${suited}. The loaded spool is not one of them.`}
+              </Alert>
+            );
+          })}
+        {!naming && links.length > 0 && (
+          <ChoiceCards
+            label={t`What to do with the links`}
+            labelHidden
+            value={linking}
+            onChange={setLinking}
+            options={[
+              {
+                id: 'links',
+                label: t`Link as ${earlier}`,
+                description: t`Links ${linkedNames}. Later starts need no confirmation.`,
+              },
+              {
+                id: 'once',
+                label: t`This time only`,
+                description: t`The profile stays without links.`,
+              },
+            ]}
+          />
+        )}
         <p className="m-0 text-muted">
           {t`The bed heats as soon as you confirm, if the scheduler still picks this plate.`}
         </p>

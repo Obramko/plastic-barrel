@@ -32,6 +32,28 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason.
 
+### A new filament profile
+
+A preset saved under a new name, such as after a new calibration, comes to the farm as a new filament
+profile with no filaments linked to it. The farm looks for the closest earlier profile: the same printer
+profile and material, and a similar name without its dates and nozzle sizes. "Tabby PETG 15 December"
+finds "Tabby PETG 18 September".
+
+![The dialog Confirm the start on Ginger with two choices: Link as Cat PLA Basic 18 September, and This time only](../../screenshots/en/confirm-start-links.png)
+
+When the loaded spool suits that profile, the dialog offers two choices to people with `filaments.map`:
+
+- **Link as** the earlier profile links the filaments it names to the new one. Press **Link and start**;
+  later starts need no confirmation.
+- **This time only** starts this print and links nothing.
+
+When the loaded spool is not one of the earlier profile's filaments, the dialog says so and offers no
+links: check the spool before you confirm.
+
+The same proposal is on the **Filaments** page, under **Filament profiles**: a profile without links asks
+**The same filaments as** the earlier profile and lists them, and one button links them all. For other
+filaments, use **Link filaments**. The farm never links anything by itself.
+
 ## Before the bed heats
 
 A start does not always heat at once. Once it begins, the printer shows its steps, such as

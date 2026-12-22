@@ -1556,7 +1556,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       clock: deps.clock,
       onError: (error) => app.log.error({ err: error }, 'A printer could not heat while it waits'),
     }),
-    details: confirmDetails(deps),
+    details: confirmDetails({ ...deps, spoolman }),
     log: deps.playerDecisions,
     clock: deps.clock,
     timers: deps.lightSchedule ?? timerScheduler,
