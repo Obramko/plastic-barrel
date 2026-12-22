@@ -2,10 +2,12 @@ name: Upgrade check
 
 # A busy farm on the previous release upgrades to the image of the pull request, keeps its data and
 # rolls back to its backup (tools/upgrade-check/run.ts, `pnpm upgrade:check`). It builds two images
-# and takes minutes, so it runs only for pull requests that change the migrations or the check, and
-# by hand before a release: Actions > Upgrade check > Run workflow.
+# and takes minutes, so it runs only for pull requests that change the migrations or the check, once
+# they get the "ready to merge" label (see ci.yml), and by hand before a release: Actions > Upgrade
+# check > Run workflow.
 on:
   pull_request:
+    types: [labeled]
     paths:
       - "packages/db/src/migrations.ts"
       - "packages/db/src/migrations/**"
@@ -18,7 +20,7 @@ on:
         type: string
 
 concurrency:
-  group: upgrade-check-${{ github.event.pull_request.number || github.ref }}
+  group: upgrade-check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
@@ -26,6 +28,7 @@ permissions:
 
 jobs:
   upgrade:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready to merge' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

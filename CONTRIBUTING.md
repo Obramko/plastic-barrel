@@ -298,15 +298,15 @@ Merging that pull request makes the release:
    owner.
 
 Before merging the release pull request, run the upgrade check: Actions > Upgrade check > Run workflow, or
-`pnpm upgrade:check` on a machine with Docker. It also runs on every pull request that changes the
-migrations. It upgrades from its baseline, `BASELINE` in `tools/upgrade-check/farm.ts`, and its farm is
+`pnpm upgrade:check` on a machine with Docker. It also runs on a pull request that changes the
+migrations, once it gets the `ready to merge` label. It upgrades from its baseline, `BASELINE` in `tools/upgrade-check/farm.ts`, and its farm is
 SQL written for the baseline's schema. After a release, move the baseline to it: set `BASELINE` and
 `BASELINE_MIGRATION` to the release, then run `pnpm exec vitest run tools/upgrade-check`, which fails on the
 first table or column of the farm that changed, and bring the farm up to date. `--from` takes the
 baseline as a published image instead of its commit.
 
-The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it: close
-and reopen it to run the checks. A tag pushed by hand, such as `v0.3.0-rc.1`, runs `images.yml` alone: a
+The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it: put the
+`ready to merge` label on it to run the checks. A tag pushed by hand, such as `v0.3.0-rc.1`, runs `images.yml` alone: a
 pre-release gets only its own image tag, and no GitHub release is made.
 
 What the repository needs once, in its settings: Actions may create pull requests (Settings, Actions,
@@ -342,5 +342,7 @@ Git hooks (lefthook):
 The private terms check reads `.private-terms`, a local and gitignored denylist (one term per line). Without
 that file it skips. `AGENTS.md` explains how to keep it up to date.
 
-CI (GitHub Actions) runs lint, typecheck, tests and gitleaks on pull requests only, and checks
-that the PR title follows Conventional Commits.
+CI (GitHub Actions) runs on pull requests only. Every push gets the quick checks: gitleaks and the PR title,
+which follows Conventional Commits. The full checks (lint, typecheck, tests and the rest of `ci.yml`) run once,
+right before a merge: a maintainer puts the `ready to merge` label on the pull request. After a later push, take
+the label off and put it back to run them again. Until then, run `pnpm check` on your machine.
