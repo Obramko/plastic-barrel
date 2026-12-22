@@ -85,6 +85,44 @@ function serverAnswer(pathname: string): Response {
   });
 }
 
+/** A notification on the device's screen. */
+interface Shown {
+  title: string;
+  body: string;
+  tag: string;
+  silent: boolean;
+  renotify: boolean;
+  data: { path: string };
+  close: () => void;
+}
+
+/** An open window as the worker sees it; `answers` says whether the app in it hears the worker. */
+class FakeWindow {
+  readonly went: string[] = [];
+  readonly url: string;
+  readonly visibilityState: 'visible' | 'hidden';
+  readonly answers: boolean;
+  focused = false;
+  constructor(url: string, visibilityState: 'visible' | 'hidden' = 'hidden', answers = true) {
+    this.url = url;
+    this.visibilityState = visibilityState;
+    this.answers = answers;
+  }
+  async focus() {
+    this.focused = true;
+    return this;
+  }
+  postMessage(message: { path: string }, ports: MessagePort[]) {
+    if (!this.answers) return;
+    this.went.push(`router ${message.path}`);
+    ports[0]?.postMessage('ok');
+    ports[0]?.close();
+  }
+  async navigate(path: string) {
+    this.went.push(`load ${path}`);
+  }
+}
+
 /** Runs `public/sw.js` against fake browser parts: one origin, a cache store and a network. */
 class Worker {
   readonly listeners = new Map<string, (event: unknown) => void>();
@@ -93,6 +131,12 @@ class Worker {
   /** Answers by path that differ from the server's usual ones. */
   readonly answers = new Map<string, () => Response>();
   online = true;
+  /** What is on the device's screen. */
+  screen: Shown[] = [];
+  windows: FakeWindow[] = [];
+  readonly opened: string[] = [];
+  /** What the worker told the farm: the method, the path and the body. */
+  readonly told: Array<[string, string, unknown]> = [];
 
   async start(): Promise<void> {
     const caches = {
@@ -131,7 +175,12 @@ class Worker {
       keys: async () => [...this.store.keys()],
       delete: async (name: string) => this.store.delete(name),
     };
-    const network = async (request: string | FakeRequest) => {
+    const network = async (request: string | FakeRequest, init?: RequestInit) => {
+      if (init?.method !== undefined) {
+        this.told.push([init.method, String(request), JSON.parse(String(init.body))]);
+        if (!this.online) throw new TypeError('Failed to fetch');
+        return new Response(null, { status: 204 });
+      }
       const url = typeof request === 'string' ? request : request.url;
       this.fetched.push(url);
       if (!this.online) throw new TypeError('Failed to fetch');
@@ -143,7 +192,33 @@ class Worker {
       addEventListener: (type: string, listener: (event: unknown) => void) =>
         this.listeners.set(type, listener),
       skipWaiting: async () => {},
-      clients: { claim: async () => {} },
+      clients: {
+        claim: async () => {},
+        matchAll: async () => this.windows,
+        openWindow: async (path: string) => void this.opened.push(path),
+      },
+      registration: {
+        getNotifications: async ({ tag }: { tag?: string } = {}) =>
+          this.screen.filter((shown) => tag === undefined || shown.tag === tag),
+        showNotification: async (title: string, options: Omit<Shown, 'title' | 'close'>) => {
+          const shown: Shown = {
+            ...options,
+            title,
+            close: () => {
+              this.screen = this.screen.filter((each) => each !== shown);
+            },
+          };
+          this.screen = [...this.screen.filter((each) => each.tag !== shown.tag), shown];
+        },
+        pushManager: {
+          subscribe: async () => ({
+            toJSON: () => ({
+              endpoint: 'https://fcm.googleapis.com/fcm/send/new',
+              keys: { p256dh: 'p', auth: 'a' },
+            }),
+          }),
+        },
+      },
     };
     runInNewContext(await read('public/sw.js'), {
       self,
@@ -152,10 +227,35 @@ class Worker {
       URL,
       Response,
       Promise,
+      MessageChannel,
+      setTimeout,
+      clearTimeout,
     });
     let installed: Promise<unknown> = Promise.resolve();
     this.listeners.get('install')?.({ waitUntil: (work: Promise<unknown>) => (installed = work) });
     await installed;
+  }
+
+  /** An event the worker waits with; resolves when it is done. */
+  async happens(type: string, event: object): Promise<void> {
+    let work: Promise<unknown> = Promise.resolve();
+    this.listeners.get(type)?.({
+      ...event,
+      waitUntil: (promise: Promise<unknown>) => {
+        work = promise;
+      },
+    });
+    await work;
+  }
+
+  push(message: object): Promise<void> {
+    return this.happens('push', { data: { json: () => message } });
+  }
+
+  /** The person taps the notification with this tag. */
+  tap(tag: string): Promise<void> {
+    const notification = this.screen.find((shown) => shown.tag === tag);
+    return this.happens('notificationclick', { notification });
   }
 
   /** A message from the page, such as the assets it loaded; resolves when the worker is done. */
@@ -386,5 +486,141 @@ describe('the service worker', () => {
     const assets = worker.cached().filter((path) => path.startsWith('/assets/'));
     expect(assets).toHaveLength(200);
     expect(assets).toContain('/assets/chunk-249.js');
+  });
+});
+
+describe('push messages in the service worker (Web Push spec)', () => {
+  const PAUSED = {
+    type: 'show',
+    tag: 'n-mittens',
+    title: 'Mittens',
+    body: 'Print paused: filament ran out',
+    path: '/printers/mittens',
+    silent: false,
+    renotify: false,
+    lang: 'en',
+  };
+  const RESUMED = {
+    type: 'close',
+    tags: ['n-mittens'],
+    title: 'Mittens',
+    body: 'Print paused: filament ran out ✓ print resumed',
+    lang: 'en',
+  };
+  let worker: Worker;
+  const tags = () => worker.screen.map((shown) => shown.tag);
+
+  beforeEach(async () => {
+    worker = new Worker();
+    await worker.start();
+  });
+
+  it('shows a notification with what the farm says of it', async () => {
+    await worker.push(PAUSED);
+    expect(worker.screen).toMatchObject([
+      {
+        title: 'Mittens',
+        body: 'Print paused: filament ran out',
+        tag: 'n-mittens',
+        silent: false,
+        data: { path: '/printers/mittens' },
+      },
+    ]);
+  });
+
+  it('shows something for a message it cannot read, as browsers ask', async () => {
+    await worker.happens('push', { data: null });
+    await worker.happens('push', {
+      data: {
+        json: () => {
+          throw new SyntaxError('no JSON');
+        },
+      },
+    });
+    expect(worker.screen).toMatchObject([
+      { title: 'Plastic Barrel', data: { path: '/notifications' } },
+    ]);
+  });
+
+  it('takes a closed notification away while another one stays', async () => {
+    await worker.push(PAUSED);
+    await worker.push({ ...PAUSED, tag: 'n-luna', title: 'Luna' });
+    await worker.push(RESUMED);
+    expect(tags()).toEqual(['n-luna']);
+  });
+
+  it('leaves a quiet line when the screen would be empty, until the next message', async () => {
+    await worker.push(PAUSED);
+    await worker.push(RESUMED);
+    expect(worker.screen).toMatchObject([
+      { tag: 'done', silent: true, renotify: false, body: RESUMED.body },
+    ]);
+    await worker.push({ ...PAUSED, tag: 'n-luna' });
+    expect(tags()).toEqual(['n-luna']);
+  });
+
+  it('leaves no line while the person looks at the app', async () => {
+    worker.windows = [new FakeWindow('https://farm.cats/', 'visible')];
+    await worker.push(PAUSED);
+    await worker.push(RESUMED);
+    expect(tags()).toEqual([]);
+  });
+
+  it('opens the page in the open window through the app, and tells the farm', async () => {
+    const docs = new FakeWindow('https://farm.cats/docs/en/', 'visible');
+    const app = new FakeWindow('https://farm.cats/queue');
+    worker.windows = [docs, app];
+    await worker.push(PAUSED);
+    await worker.tap('n-mittens');
+    expect(app.focused).toBe(true);
+    expect(app.went).toEqual(['router /printers/mittens']);
+    expect(docs.went).toEqual([]);
+    expect(worker.opened).toEqual([]);
+    expect(tags()).toEqual([]);
+    expect(worker.told).toEqual([['POST', '/api/push/dismissed', { tags: ['n-mittens'] }]]);
+  });
+
+  it('loads the page in a window that does not answer', async () => {
+    const app = new FakeWindow('https://farm.cats/', 'visible', false);
+    worker.windows = [app];
+    await worker.push(PAUSED);
+    await worker.tap('n-mittens');
+    expect(app.went).toEqual(['load /printers/mittens']);
+  });
+
+  it('opens a window when there is none, and never one of another site', async () => {
+    worker.online = false;
+    await worker.push(PAUSED);
+    await worker.tap('n-mittens');
+    await worker.push({ ...PAUSED, path: '//cat-toys.example/feather' });
+    await worker.tap('n-mittens');
+    expect(worker.opened).toEqual(['/printers/mittens', '/notifications']);
+  });
+
+  it('tells the farm what the person swiped away', async () => {
+    await worker.happens('notificationclose', { notification: { tag: 'n-mittens' } });
+    expect(worker.told).toEqual([['POST', '/api/push/dismissed', { tags: ['n-mittens'] }]]);
+  });
+
+  it('tells the farm the new address when the browser changed it', async () => {
+    await worker.happens('pushsubscriptionchange', {
+      oldSubscription: {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/old',
+        options: { applicationServerKey: new ArrayBuffer(65) },
+      },
+      newSubscription: null,
+    });
+    expect(worker.told).toEqual([
+      [
+        'PUT',
+        '/api/push/devices/current',
+        {
+          endpoint: 'https://fcm.googleapis.com/fcm/send/new',
+          p256dh: 'p',
+          auth: 'a',
+          knownAs: 'https://fcm.googleapis.com/fcm/send/old',
+        },
+      ],
+    ]);
   });
 });

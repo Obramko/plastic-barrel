@@ -173,6 +173,24 @@ const USER_FIELDS = {
     description:
       'How a chat in Google Chat gets the Dispatcher shelf of notifications (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
   },
+  notifyNowPush: {
+    type: 'string',
+    enum: choices('notifyNowPush'),
+    description:
+      'How the installed app gets the Now shelf of notifications by push (what stands still or is lost and hardware in danger): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyVisitPush: {
+    type: 'string',
+    enum: choices('notifyVisitPush'),
+    description:
+      'How the installed app gets the Visit shelf of notifications by push ("print finished" on its own, apart from the call to a visit): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
+  notifyDispatcherPush: {
+    type: 'string',
+    enum: choices('notifyDispatcherPush'),
+    description:
+      'How the installed app gets the Dispatcher shelf of notifications by push (free printers, starts that did not begin and printers going offline while idle): `ring` with a sound where the kind rings, `silent` without one, `off` not at all. The farm value is the default for people; a person may set their own.',
+  },
   notifyKinds: {
     type: 'string',
     maxLength: 2000,
@@ -1125,6 +1143,9 @@ const AllSettings = Type.Object({
   notifyNowGoogleChat: field('notifyNowGoogleChat'),
   notifyVisitGoogleChat: field('notifyVisitGoogleChat'),
   notifyDispatcherGoogleChat: field('notifyDispatcherGoogleChat'),
+  notifyNowPush: field('notifyNowPush'),
+  notifyVisitPush: field('notifyVisitPush'),
+  notifyDispatcherPush: field('notifyDispatcherPush'),
   notifyKinds: field('notifyKinds'),
   visitLights: field('visitLights'),
   shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
@@ -1440,6 +1461,9 @@ const AllChanges = Type.Object({
   notifyNowGoogleChat: nullable('notifyNowGoogleChat'),
   notifyVisitGoogleChat: nullable('notifyVisitGoogleChat'),
   notifyDispatcherGoogleChat: nullable('notifyDispatcherGoogleChat'),
+  notifyNowPush: nullable('notifyNowPush'),
+  notifyVisitPush: nullable('notifyVisitPush'),
+  notifyDispatcherPush: nullable('notifyDispatcherPush'),
   notifyKinds: nullable('notifyKinds'),
   visitLights: nullable('visitLights'),
   shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),

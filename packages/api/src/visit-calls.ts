@@ -99,6 +99,8 @@ export interface VisitCallsDeps {
   /** Everyone on site declined the call: tell the dispatchers (plan R11). */
   declinedByAll: (call: VisitCall) => Promise<void>;
   onError: (error: unknown) => void;
+  /** Hears that every location was looked at, so whoever tells people of calls can follow them. */
+  afterPass?: () => void;
   checkMs?: number;
 }
 
@@ -173,6 +175,7 @@ export class VisitCalls {
           for (const locationId of this.#deps.locations()) {
             await this.#refresh(locationId).catch((error: unknown) => this.#deps.onError(error));
           }
+          this.#deps.afterPass?.();
         } while (this.#again);
       } finally {
         this.#running = null;

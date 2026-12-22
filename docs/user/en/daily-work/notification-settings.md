@@ -1,12 +1,12 @@
 ---
 title: Choose what reaches your chats
-description: "The notification settings page: your chats, what reaches them and with what sound, single kinds, quiet hours with the evening and morning reports, and for an admin the group chats, the defaults for people and the farm's timings."
+description: "The notification settings page: push on your devices, your chats, what reaches them and with what sound, single kinds, quiet hours with the evening and morning reports, and for an admin the group chats, the defaults for people and the farm's timings."
 ---
 
 # Choose what reaches your chats
 
-The app shows every notification. Your Telegram or Google Chat gets the ones you choose, with a sound or
-silently. At the end of this page you can choose them for yourself, and an admin can choose them for a
+The app shows every notification. Your Telegram, Google Chat or the phone with the installed app gets the
+ones you choose, with a sound or silently. At the end of this page you can choose them for yourself, and an admin can choose them for a
 group chat and for everyone who has not changed anything.
 
 Open **Notification settings** from the gear on the **Notifications** page or from **Your account**. The
@@ -15,6 +15,41 @@ list on the left has two parts: **Mine** for everyone, and **Farm** for admins.
 ![Notification settings with the sections on the left and What and when open: the shelf table with a Telegram column](../../screenshots/en/notification-settings.png)
 
 ## My channels
+
+### Push notifications
+
+The app can show the farm's notifications on a phone or a computer while it is closed. No bot is needed.
+
+1. Open the farm on the device by its HTTPS address. On an iPhone or iPad, first add the app to the Home
+   Screen (**Share**, then **Add to Home Screen**) and open it from there: Apple allows push only in an
+   installed app.
+2. Under **Push notifications**, press **Turn on push on this device** and allow notifications when the
+   browser asks.
+3. The device shows "Notifications are on for this device."
+
+![Push notifications under My channels: this phone and a laptop, each with Remove](../../screenshots/en/push-devices.png)
+
+Do the same on every device you want notifications on. **Your devices** lists them all, and **Remove**
+turns push off on one of them.
+
+For example, a print on Mittens pauses because the filament ran out. Your phone shows "Mittens" and
+"Print paused: filament ran out", and a tap opens Mittens in the app. Once someone replaces the spool and
+the print goes on, the notification leaves the phone. One you read in the app leaves your other devices too.
+An iPhone or iPad keeps such notifications until you open the app there.
+
+Push follows your choices under **What and when**, your quiet hours and your shifts, as a chat does. It
+also says **Time to go** when the farm calls you to a visit. Questions, planned visits and the evening and
+morning reports come only to chats.
+
+- Without HTTPS browsers do not allow push. The page then says so and links to the farm's public address,
+  if an admin has set one ([Public address](../running-the-server/docker-compose.md#public-address)).
+- Signing out turns push off on that device. Turn it on again after you sign in.
+- Messages pass through the push service of whoever makes your browser: Google, Apple, Mozilla or
+  Microsoft. They are encrypted, so the service cannot read them; it sees which device gets a message, when
+  and how large it is. The text names the printer and what happened, without people's names, notes or file
+  names.
+
+### Chats
 
 Link a chat here, see the chats you have linked and turn notifications to one of them off.
 [Set up the Telegram bot](../getting-started/telegram-bot.md#4-link-your-chat) and
@@ -29,7 +64,8 @@ Notifications come in three shelves:
 - **Dispatcher**: starts and orders. A print did not start, an order lacks details. This shelf is for
   the people who start prints and take orders.
 
-The table has a row per shelf and a column per channel the farm has a bot for. Each cell is **With
+The table has a row per shelf and a column per channel the farm has a bot for, and a **Push** column once
+you have turned push on in a device. Each cell is **With
 sound**, **Silent** or **Off**. Under a cell, **From the farm** means you have not changed it and get the
 farm's default. A cell you changed says what the farm's value is, for example "Changed · the farm's:
 off", and **Use the farm's** takes it back. Press **Save my settings** when you are done.
@@ -53,7 +89,7 @@ farm's single kinds apply to you until you set the same kind yourself.
 ### Below the table
 
 - **Wake me when a print stops at night**: while nobody is on shift, a paused, failed or lost print waits
-  for the morning. Turned on, it comes to your chats at once, with a sound.
+  for the morning. Turned on, it comes to your chats and devices at once, with a sound.
 - The grouping window, what happens to messages already sent, the delay of the message about the next
   visit and when the chat asks about your shift end. Each follows the farm until you change it.
 - **Quiet hours** and **Do not disturb**: see below.
@@ -72,17 +108,18 @@ as a plate that was cleared:
 
 A message about a stopped print gets its ✓ under **Leave as sent** too. Telegram lets the bot delete its
 messages for two days, so older ones stay. Your private chat follows your choice; a group chat follows
-the farm's.
+the farm's. Push notifications always leave the device once they are over.
 
 ### Quiet hours and reports
 
-Quiet hours apply to all your chats. Set the days and times under **Every week**, as
+Quiet hours apply to all your chats and to push. Set the days and times under **Every week**, as
 [Set up the Telegram bot](../getting-started/telegram-bot.md#quiet-hours) describes. Then choose what
 each shelf does inside them, under **Inside quiet hours**:
 
 - **As by day**: nothing changes, a notification rings as it would by day.
 - **Silent**: it comes without a sound. Quiet hours did this before, and it is still the default.
-- **Into the report**: nothing comes at night; the notification goes into the morning report.
+- **Into the report**: nothing comes at night; the notification goes into the morning report. Push has no report, so
+  there the notification waits in the app.
 
 **Danger to the hardware still rings** sits under **Now**: heaters left on, overheating, a shorted
 driver and under-voltage ring even when **Now** is silent or goes into the report. With **Now** on **As
@@ -144,7 +181,8 @@ there.
 
 ## Defaults for people
 
-Admins only. The same table and single kinds, for everyone who has not changed a cell. A change here
+Admins only. The same table and single kinds, for everyone who has not changed a cell, with
+a **Push** column always there. A change here
 reaches every person's **From the farm** cells at once, and leaves the cells people changed alone.
 
 ## General

@@ -387,6 +387,10 @@ export const ERROR_CODES = [
   'last_object',
   // A farm setting the server's environment sets (PB_WEB_URL)
   'set_by_environment',
+  // Push on a person's own devices (Web Push spec)
+  'push_device_not_found',
+  'unknown_push_service',
+  'push_not_delivered',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
