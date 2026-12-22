@@ -206,6 +206,32 @@ describe('farm/plate-links/lookup', () => {
     expect(many.json().proposed).toBeNull();
   });
 
+  it('sets a link aside for objects known as parts its plate does not print', async () => {
+    const linked = await wandPlate('Aside wand x4');
+    const tail = await t.parts.create('Tail');
+    const version = (await t.plates.get(linked))?.versions.at(-1)?.id ?? '';
+    await t.database.db
+      .transaction()
+      .execute((trx) =>
+        t.plateFiles.setObjects(trx, version, [
+          { name: 'tail_id_0_copy_0', outline: null, partId: tail.id },
+        ]),
+      );
+    await t.slicerLinks.put(keyOf('print'), linked, adminId, t.clock.now());
+    const lookup = async (objects: string[]) =>
+      (
+        await farm('POST', whiskersAddress, 'plate-links/lookup', {
+          projectName: 'print',
+          plateKey: '#1',
+          fileName: 'print.gcode',
+          objects,
+        })
+      ).json();
+    expect((await lookup(['tail.stl', 'tail.stl'])).linked).toMatchObject({ plateId: linked });
+    expect((await lookup(['paw.stl'])).linked).toMatchObject({ plateId: linked });
+    expect((await lookup(['handle.stl'])).linked).toBeNull();
+  });
+
   it('refuses a wrong key before reading a body', async () => {
     const answer = await farm(
       'POST',
@@ -233,6 +259,44 @@ describe('a session with a slicer plate', () => {
       versionNumber: 2,
     });
     expect(await t.slicerLinks.find(keyOf('Session'))).toMatchObject({ plateId: plate });
+  });
+
+  it('without a slicer plate goes to the picked plate and links nothing', async () => {
+    const plate = await wandPlate('Nameless wand x4');
+    const done = await sendPlate(whiskersAddress, resliced('nameless 2'), {
+      target: { plateId: plate },
+      autoVersion: true,
+      remember: true,
+    });
+    expect(done.result).toMatchObject({
+      kind: 'version_added',
+      plateName: 'Nameless wand x4',
+      versionNumber: 2,
+    });
+    expect((await send('GET', `/api/plates/${plate}/slicer-links`, admin)).json()).toEqual([]);
+  });
+
+  it('without a slicer plate waits for the picked plate and names no slicer plate', async () => {
+    const plate = await wandPlate('Nameless waiting x4');
+    const done = await sendPlate(whiskersAddress, resliced('nameless waiting'), {
+      target: { plateId: plate },
+      autoVersion: false,
+    });
+    expect(done.result.kind).toBe('waiting');
+    const upload = (await send('GET', `/api/uploads/${done.result.uploadId}`, admin)).json();
+    expect(upload.proposal.plateId).toBe(plate);
+    expect(upload.slicerPlate).toBeNull();
+  });
+
+  it('from someone without files.confirm ignores the target without a slicer plate too', async () => {
+    const picked = await wandPlate('Ginger nameless x4', true);
+    const done = await sendPlate(gingerAddress, resliced('ginger nameless'), {
+      target: { plateId: picked },
+      autoVersion: true,
+    });
+    expect(done.result.kind).toBe('waiting');
+    const upload = (await send('GET', `/api/uploads/${done.result.uploadId}`, admin)).json();
+    expect(upload.proposal.plateId).not.toBe(picked);
   });
 
   it('from someone without files.confirm ignores the choice and proposes the linked plate', async () => {

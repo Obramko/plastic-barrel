@@ -19,6 +19,11 @@ export interface SelectOption {
   label: string;
   /** A second line under the label in the list, such as what the choice means; the field shows the label alone. */
   line?: string;
+  /**
+   * What the field shows once the option is chosen, when the label needs its section to be clear. It
+   * wraps rather than being cut, since its end is what tells two options apart.
+   */
+  fieldText?: string;
   /** The heading of the section the option stands under; options of a section follow each other. */
   section?: string;
   /** Shown but not choosable; say why in its `line` or near the field. */
@@ -41,7 +46,7 @@ function Option({ option }: { option: SelectOption }) {
   return (
     <ListBoxItem
       id={option.id}
-      textValue={option.label}
+      textValue={option.fieldText ?? option.label}
       isDisabled={option.isDisabled === true}
       className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-1 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[disabled]:cursor-default data-[disabled]:text-muted desk:min-h-9"
     >
@@ -110,6 +115,7 @@ export function Select({
       {label}
     </FieldLabel>
   );
+  const wraps = options.find((option) => option.id === value)?.fieldText !== undefined;
   return (
     <AriaSelect
       autoFocus={autoFocus}
@@ -123,12 +129,12 @@ export function Select({
     >
       {labelHidden ? <span className="sr-only">{fieldLabel}</span> : fieldLabel}
       <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">
-        <SelectValue className="truncate">
+        <SelectValue className={wraps ? 'min-w-0 break-words py-1.5 text-left' : 'truncate'}>
           {({ selectedText, isPlaceholder, defaultChildren }) =>
             isPlaceholder ? defaultChildren : selectedText
           }
         </SelectValue>
-        <ChevronDown size={16} aria-hidden="true" className="text-muted" />
+        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-muted" />
       </Button>
       {description !== undefined && (
         <Text slot="description" className="flex max-w-prose flex-col gap-0.5 text-meta text-muted">

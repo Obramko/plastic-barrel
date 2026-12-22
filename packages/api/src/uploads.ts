@@ -6,12 +6,12 @@ import {
   type Clock,
   callSafely,
   createGcodeReader,
-  currentVersion,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
   formatThumbnailList,
   type GcodeAnalysis,
+  linkFits,
   matchPlate,
   matchProfile,
   type NewestVersion,
@@ -57,6 +57,7 @@ import {
   UploadNotFoundError,
   UploadStateError,
 } from '@plastic-barrel/db';
+import { readPlateMatching } from './plate-matching.ts';
 
 /** What a person confirms an upload into (M2b spec 2.4). */
 export interface ConfirmInput {
@@ -124,19 +125,21 @@ export interface ReceiveMeta {
   /** The printer and path of a file imported from a printer, whose profile is the `endpoint`'s (R16). */
   printer?: { id: string; name: string; path: string };
   /**
-   * The slicer plate a farm plugin sent the file from, with what the sender chose in the plugin's
-   * window (OrcaSlicer plugin design, release 2). The caller clears `target`, `autoVersion` and
-   * `remember` for a sender who may not confirm files.
+   * The slicer plate a farm plugin sent the file from (OrcaSlicer plugin design, release 2). Left
+   * out when the slicer named no project: the file then finds and makes no link.
    */
   slicerPlate?: {
     projectName: string;
     plateKey: string;
+    /** Link the slicer plate to the target plate; false for a sender who may not confirm files. */
+    remember: boolean;
+  };
+  /** What the sender chose in the plugin's window; left out for one who may not confirm files. */
+  choice?: {
     /** A plate of the endpoint's profile, a new plate's name, or null to leave it to the farm. */
     target: { plateId: string } | { newPlateName: string } | null;
     /** Make the version at once when the file fits, without the farm's `plateAutoVersion`. */
     autoVersion: boolean;
-    /** Link the slicer plate to the target plate. */
-    remember: boolean;
     /**
      * With a new plate's name: make it a service plate (plain printing 9.2), at once when the file
      * was sliced for the endpoint's profile.
@@ -266,8 +269,9 @@ export class UploadService {
 
   /** Reads a stored file and answers what became of it. */
   async receive(file: StoredFile, meta: ReceiveMeta): Promise<ReceiveResult> {
-    const { uploads, plateFiles, plates, parts, slicerLinks } = this.#deps;
+    const { uploads, plateFiles, slicerLinks } = this.#deps;
     const slicer = meta.slicerPlate;
+    const choice = meta.choice;
     const linkKey: SlicerPlateKey | null =
       slicer === undefined || meta.endpoint === null
         ? null
@@ -278,7 +282,9 @@ export class UploadService {
           };
     const oneOff = meta.oneOff === true;
     const target =
-      linkKey === null || oneOff ? null : await this.#target(slicer?.target ?? null, linkKey);
+      meta.endpoint === null || oneOff
+        ? null
+        : await this.#target(choice?.target ?? null, meta.endpoint.profileId);
     // The send asked for the link, whatever becomes of the file.
     if (linkKey !== null && slicer?.remember === true && target !== null && 'plate' in target) {
       await slicerLinks.put(linkKey, target.plate.id, meta.by, this.#deps.clock.now());
@@ -315,18 +321,24 @@ export class UploadService {
     const own = mismatch === null ? null : matchProfile(analysis, candidates, null).profileId;
     if (own !== null && own !== profileId) await this.#createFilamentProfiles(analysis, own);
 
-    const all = await plates.list();
+    const matching = await readPlateMatching(this.#deps);
+    const { plates: all, parts } = matching;
     const baseName = plateBaseName(meta.name);
-    const linked = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
-    const linkedPlate = all.find(
-      (p) => p.id === linked?.plateId && !p.archived && p.printerProfileId === profileId,
+    const objects = analysis.objects.map((object) => object.name);
+    const link = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
+    const linked = all.find(
+      (p) =>
+        p.id === link?.plateId &&
+        !p.archived &&
+        p.printerProfileId === profileId &&
+        linkFits(objects, matching.candidate(p), parts, matching.known),
     );
-    const plateId =
-      target !== null
-        ? 'plate' in target
-          ? target.plate.id
-          : null
-        : (linkedPlate?.id ?? matchPlate(baseName, all, profileId, await uploads.lastFileNames()));
+    const matchedPlate =
+      target === null && linked === undefined && profileId !== null
+        ? matchPlate({ baseName, objects }, matching.candidates(profileId), parts, matching.known)
+        : null;
+    const targetPlate = target !== null && 'plate' in target ? target.plate.id : null;
+    const plateId = targetPlate ?? linked?.id ?? matchedPlate?.plateId ?? null;
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
     const newPlateName = target !== null && 'newPlateName' in target ? target.newPlateName : null;
     const waiting = await uploads.findWaitingBySha(file.sha256);
@@ -337,20 +349,13 @@ export class UploadService {
     }
 
     // A re-slice is compared with the current version, else the newest (plate current version 4.4).
-    const newestVersion =
-      plate === null
-        ? null
-        : (currentVersion(plate, plate.versions) ?? plate.versions.at(-1) ?? null);
+    const newestVersion = plate === null ? null : matching.compared(plate);
     const previous = newestVersion === null ? null : await plateFiles.objects(newestVersion.id);
     const proposal = {
       profileId,
       plateId,
       newPlateName: newPlateName ?? baseName,
-      objectMap: proposeObjectMap(
-        analysis.objects.map((object) => object.name),
-        await parts.list({ archived: false }),
-        previous,
-      ),
+      objectMap: proposeObjectMap(objects, parts, previous, matching.known),
       mismatch,
     };
     const newest =
@@ -379,7 +384,7 @@ export class UploadService {
               plateKey: slicer.plateKey,
               remember: slicer.remember,
               newPlateName,
-              service: newPlateName !== null && slicer.service === true,
+              service: newPlateName !== null && choice?.service === true,
             },
       analysis: uploadAnalysis(analysis),
       proposal,
@@ -389,13 +394,17 @@ export class UploadService {
     if (oneOff) return { kind: 'one_off', upload: await this.makeOneOff(upload.id, meta.by) };
 
     // A person who picked the target decided in the plugin's window; the farm's switch is for the rest.
+    // The same parts alone do not make a version without a person: the link or the file's name must
+    // point at the plate too, since another object may carry a name as general as "Model".
     const settings = effectiveSettings(await this.#deps.settings.farm(), {});
     const autoVersion =
       target === null
-        ? meta.source === 'slicer' && settings.plateAutoVersion === 'on'
-        : slicer?.autoVersion === true;
+        ? meta.source === 'slicer' &&
+          settings.plateAutoVersion === 'on' &&
+          matchedPlate?.named !== false
+        : choice?.autoVersion === true;
     // A service plate maps nothing to parts, so the window's choice is enough (plain printing 9.2).
-    const service = newPlateName !== null && slicer?.service === true;
+    const service = newPlateName !== null && choice?.service === true;
     if (
       newPlateName !== null &&
       (autoVersion || service) &&
@@ -703,8 +712,8 @@ export class UploadService {
    * endpoint's profile is no target, and nor is a blank name.
    */
   async #target(
-    target: NonNullable<ReceiveMeta['slicerPlate']>['target'],
-    key: SlicerPlateKey,
+    target: NonNullable<ReceiveMeta['choice']>['target'],
+    profileId: string,
   ): Promise<Target> {
     if (target === null) return null;
     if ('newPlateName' in target) {
@@ -712,7 +721,7 @@ export class UploadService {
       return name === '' ? null : { newPlateName: name };
     }
     const plate = await this.#deps.plates.get(target.plateId);
-    if (plate === null || plate.archived || plate.printerProfileId !== key.printerProfileId) {
+    if (plate === null || plate.archived || plate.printerProfileId !== profileId) {
       return null;
     }
     return { plate: { id: plate.id, name: plate.name } };
@@ -720,9 +729,9 @@ export class UploadService {
 
   /**
    * Makes a new plate and its version 1 from a send that named it (OrcaSlicer plugin design, "A new
-   * plate from the slicer"): only when every object finds exactly one part by the rules of **Link
-   * the file**, every slot finds exactly one filament profile of the profile by name, and no active
-   * plate of the profile has the name. The plate gets no tags and no product is made. Null otherwise,
+   * plate from the slicer"): only when every object is named like exactly one part and was not
+   * confirmed as another, every slot finds exactly one filament profile of the profile by name, and
+   * no active plate of the profile has the name. The plate gets no tags and no product is made. Null otherwise,
    * and the upload waits.
    */
   async #newPlate(
@@ -748,7 +757,10 @@ export class UploadService {
       const partName = nameOf.get(entry.partId) ?? '';
       return parts.filter((part) => same(part.name, partName)).length === 1;
     });
-    if (!resolves || objectMap.every((entry) => entry.partId === null)) return null;
+    const agrees = objectMap.every(
+      (entry, i) => entry.partId === (upload.proposal.objectMap[i]?.partId ?? null),
+    );
+    if (!resolves || !agrees || objectMap.every((entry) => entry.partId === null)) return null;
     // The base name of an object named by a number is the number; it copies the part above it.
     if (objectMap.some((entry) => entry.partId === null && objectBaseName(entry.object) === '')) {
       return null;

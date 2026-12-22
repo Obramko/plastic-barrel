@@ -122,6 +122,20 @@ describe('PlateFileRepository', () => {
     expect(await files.objects(v.id)).toEqual(objects);
   });
 
+  it('the objects of several versions are read together, without those that have none', async () => {
+    const { version: v, handle } = await version('Wand handles x7');
+    const { version: empty } = await version('Wand handles x8');
+    const objects = [
+      { name: 'handle_2', outline: null, partId: handle.id },
+      { name: 'purge_tower', outline: null, partId: null },
+    ];
+    await test.db.transaction().execute(async (trx) => files.setObjects(trx, v.id, objects));
+    expect(await files.objectsOf([v.id, empty.id])).toEqual(
+      new Map([[v.id, objects.map(({ name, partId }) => ({ name, partId }))]]),
+    );
+    expect(await files.objectsOf([])).toEqual(new Map());
+  });
+
   it('a part used by an object cannot be deleted', async () => {
     const { version: v, handle } = await version('Wand handles x6');
     await test.db

@@ -175,10 +175,23 @@ The profile comes first, because a file is never printed on a printer it was not
   `printer_model` and `printer_variant` (kept for imported models, {4.6.8}) and whose nozzle has the
   file's diameter. When exactly one fits, the dialog picks it; otherwise the person picks.
 
-The plate is the one of that profile whose name matches the file name without its extension and
-without a version suffix the slicer or the template added ("Wand handles x4 v3" matches "Wand handles
-x4"), or the file its newest version came from, so a plate renamed or given a picked name (2.4) still
-finds its re-slice. With no match the dialog proposes a new plate named after the file. **[default]**
+Revised on 2026-12-21: a farm got files of different projects as `print.gcode`, and a match by name made versions of whichever plate last came from one. The plate is
+now found by what the file holds.
+
+The plate is the one of that profile whose current version gives the same parts in the same counts,
+with each object's part taken as in 2.4; objects that are no part are compared by name. One clip and
+five clips are two plates. The file name, without its extension and without a version suffix ("Wand
+handles x4 v3" is "Wand handles x4"), is compared with the plate's name and with the name of the file
+its newest version came from, and only supports a match:
+
+- it picks one of several plates with the same parts;
+- it finds a plate with the same number of pieces when some of them are the plate's and the farm knows
+  nothing about the rest, such as a renamed object;
+- it decides alone for a file, or a plate, without objects.
+
+A slicer plate linked to a plate by a person (OrcaSlicer plugin design, release 2) goes to that plate,
+unless the farm knows its objects as parts and the plate has none of them. Several plates that fit are
+no match. With no match the dialog proposes a new plate named after the file. **[default]**
 
 ### 2.4 Confirming an upload
 
@@ -186,8 +199,10 @@ The confirmation dialog shows what the manager read and lets the person set:
 
 - the printer profile and the plate, or a new plate with its name and tags;
 - the object-to-part map: each object to a part, a new part made on the spot, or "not a part" for a
-  purge tower or a test piece ({4.11.3}). Names are matched against existing parts and against the
-  previous version's map; "handle_1" to "handle_4" become four handles;
+  purge tower or a test piece ({4.11.3}). An object takes the part the previous version gave it, else the
+  one it was confirmed as in the current version of any plate, for any profile, else the part of its name.
+  Object names confirmed as different parts are not guessed, and a file that waits looks its unknown
+  objects up again when it is opened. "handle_1" to "handle_4" become four handles;
 - the role map of M2a 2.5, which the dialog calls "Which slot prints which colour of the part", filled
   in by itself in the cases M2a lists;
 - for each slot, the filament profile (one of the chosen printer profile), the grams and how it is fed,
@@ -216,7 +231,8 @@ like any other file, with its plate proposed. The setting stays for farms that w
 
 When `plateAutoVersion` is on (section 7), an upload from a slicer endpoint that matches a plate (2.3)
 whose newest version has the same object names, the same number of slots, the same filament profile
-per slot and the same feed per slot becomes the next version with no dialog. The object map, role map and tags are copied. The notification says "Wand handles x4:
+per slot and the same feed per slot becomes the next version with no dialog, when the file name or a
+link points at that plate too. The object map, role map and tags are copied. The notification says "Wand handles x4:
 version 3 from OrcaSlicer, maps copied". An upload from the browser always shows the dialog.
 
 #### Files that need attention

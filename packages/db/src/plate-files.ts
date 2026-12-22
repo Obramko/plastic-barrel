@@ -245,6 +245,27 @@ export class PlateFileRepository {
     }));
   }
 
+  /** The object names and parts of several versions, by version id; one without objects is absent. */
+  async objectsOf(
+    versionIds: readonly string[],
+  ): Promise<Map<string, Array<Pick<VersionObject, 'name' | 'partId'>>>> {
+    const objects = new Map<string, Array<Pick<VersionObject, 'name' | 'partId'>>>();
+    if (versionIds.length === 0) return objects;
+    const rows = await this.#db
+      .selectFrom('plate_version_objects')
+      .select(['version_id', 'name', 'part_id'])
+      .where('version_id', 'in', [...versionIds])
+      .orderBy('version_id')
+      .orderBy('position')
+      .execute();
+    for (const row of rows) {
+      const own = objects.get(row.version_id) ?? [];
+      own.push({ name: row.name, partId: row.part_id });
+      objects.set(row.version_id, own);
+    }
+    return objects;
+  }
+
   /** The version whose original is these bytes, newest first; null when no version has them. */
   async versionOfOriginal(sha256: string): Promise<{
     versionId: string;

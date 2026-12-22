@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { createGcodeReader, type GcodeAnalysis } from './gcode-read.ts';
 import {
   autoVersionFits,
+  knownObjects,
+  linkFits,
   matchPlate,
   matchProfile,
+  type PlateCandidate,
   type ProfileCandidate,
   plateBaseName,
   proposeObjectMap,
-  sameObjectBases,
   type UploadProposal,
   uploadReasons,
 } from './upload-match.ts';
@@ -163,32 +165,11 @@ describe('matching an upload', () => {
     });
   });
 
-  it('"Wand handles x4 v3" matches the plate "Wand handles x4"', () => {
+  it('a version suffix is no part of the plate’s name', () => {
     expect(plateBaseName('Wand handles x4 v3.gcode')).toBe('Wand handles x4');
     expect(plateBaseName('Wand handles x4_v12.GCODE')).toBe('Wand handles x4');
     expect(plateBaseName('Wand handles x4-v2')).toBe('Wand handles x4');
     expect(plateBaseName('Laser mouse #2 "ears" 50%.gcode')).toBe('Laser mouse #2 "ears" 50%');
-    const plates = [
-      {
-        id: 'wand-handles',
-        name: 'Wand handles x4',
-        printerProfileId: catTower.id,
-        archived: false,
-      },
-      { id: 'old-wand', name: 'wand handles x4 ', printerProfileId: catTower.id, archived: true },
-      {
-        id: 'mini-wand',
-        name: 'Wand handles x4',
-        printerProfileId: kittenMini.id,
-        archived: false,
-      },
-    ];
-    expect(matchPlate(plateBaseName('wand handles X4 v3.gcode'), plates, catTower.id)).toBe(
-      'wand-handles',
-    );
-    expect(matchPlate('Wand handles x4', plates, kittenMini.id)).toBe('mini-wand');
-    expect(matchPlate('Wand handles x4', plates, null)).toBeNull();
-    expect(matchPlate('Feather clips', plates, catTower.id)).toBeNull();
   });
 
   it('a re-slice with a renamed object waits with changed_objects', () => {
@@ -318,74 +299,262 @@ describe('an object named only by a number', () => {
   });
 });
 
-describe('a plate found by the file of its newest version', () => {
-  const plates = [
-    { id: 'plate-1', name: 'Cat wand – Wand handle x4', printerProfileId: 'p', archived: false },
-    { id: 'plate-2', name: 'handles-x4', printerProfileId: 'q', archived: false },
+describe('an object the farm confirmed before', () => {
+  const parts = [
+    { id: 'handle', name: 'Ручка' },
+    { id: 'clip-8', name: 'Затискач 8' },
+    { id: 'clip-10', name: 'Затискач 10' },
   ];
-  const files = new Map([
-    ['plate-1', 'wand-handles-x4.gcode'],
-    ['plate-2', 'wand-handles-x4.gcode'],
-  ]);
 
-  it('matches within the profile', () => {
-    expect(matchPlate('wand-handles-x4', plates, 'p', files)).toBe('plate-1');
-    expect(matchPlate('wand-handles-x4', plates, 'q', files)).toBe('plate-2');
-  });
-
-  it('prefers a plate named like the file', () => {
-    const named = [
-      ...plates,
-      { id: 'plate-3', name: 'wand-handles-x4', printerProfileId: 'p', archived: false },
-    ];
-    expect(matchPlate('wand-handles-x4', named, 'p', files)).toBe('plate-3');
-  });
-
-  it('finds nothing when two plates came from a file of this name', () => {
-    const twins = [
-      { id: 'one', name: 'Wand handles', printerProfileId: 'p', archived: false },
-      { id: 'two', name: 'Spare handles', printerProfileId: 'p', archived: false },
-    ];
-    const same = new Map([
-      ['one', 'handles.gcode'],
-      ['two', 'handles.gcode'],
+  it('is the same part on any plate, whatever the part is called', () => {
+    const known = knownObjects(
+      [[{ name: 'WAND_HANDLE.stl_id_0_copy_0', partId: 'handle' }]],
+      parts,
+    );
+    expect(
+      proposeObjectMap(['WAND_HANDLE.stl_id_0_copy_0', '2_id_1_copy_0'], parts, null, known),
+    ).toEqual([
+      { object: 'WAND_HANDLE.stl_id_0_copy_0', partId: 'handle', newPartName: null },
+      { object: '2_id_1_copy_0', partId: 'handle', newPartName: null },
     ]);
-    expect(matchPlate('handles', twins, 'p', same)).toBeNull();
+    // The slicer's project names it without the copy number.
+    expect(proposeObjectMap(['wand_handle.stl'], parts, null, known)[0]?.partId).toBe('handle');
   });
 
-  it('finds nothing when two plates have this name', () => {
-    const twins = [
-      { id: 'one', name: 'handles', printerProfileId: 'p', archived: false },
-      { id: 'two', name: 'Handles', printerProfileId: 'p', archived: false },
-    ];
-    expect(matchPlate('handles', twins, 'p')).toBeNull();
+  it('keeps a number that belongs to the name: clip-10 is not clip-8', () => {
+    const known = knownObjects([[{ name: 'clip-8_id_0_copy_0', partId: 'clip-8' }]], parts);
+    expect(proposeObjectMap(['clip-8_id_3_copy_0'], parts, null, known)[0]?.partId).toBe('clip-8');
+    expect(proposeObjectMap(['clip-10_id_0_copy_0'], parts, null, known)[0]?.partId).toBeNull();
   });
 
-  it('does not fall back on a file when the name is ambiguous', () => {
-    const twins = [
-      { id: 'one', name: 'handles', printerProfileId: 'p', archived: false },
-      { id: 'two', name: 'Handles', printerProfileId: 'p', archived: false },
-      { id: 'three', name: 'Wand handle x4', printerProfileId: 'p', archived: false },
-    ];
-    expect(matchPlate('handles', twins, 'p', new Map([['three', 'handles.gcode']]))).toBeNull();
+  it('takes a number after a plain name for a copy, when every copy was one part', () => {
+    const one = knownObjects(
+      [
+        [
+          { name: 'handle_1', partId: 'handle' },
+          { name: 'handle_2', partId: 'handle' },
+        ],
+      ],
+      parts,
+    );
+    expect(proposeObjectMap(['handle_7'], parts, null, one)[0]?.partId).toBe('handle');
+    // Picked apart on the bed: the numbers mean nothing on another plate.
+    const apart = knownObjects(
+      [
+        [
+          { name: 'object_1', partId: 'handle' },
+          { name: 'object_2', partId: 'clip-8' },
+        ],
+      ],
+      parts,
+    );
+    expect(proposeObjectMap(['object_1'], parts, null, apart)[0]?.partId).toBeNull();
   });
 
-  it('leaves an archived plate out', () => {
-    const archived = plates.map((plate) => ({ ...plate, archived: true }));
-    expect(matchPlate('wand-handles-x4', archived, 'p', files)).toBeNull();
+  it('is unknown when plates disagree, and when its part is archived', () => {
+    const disagree = knownObjects(
+      [[{ name: 'Model', partId: 'handle' }], [{ name: 'Model', partId: 'clip-8' }]],
+      parts,
+    );
+    expect(proposeObjectMap(['Model'], parts, null, disagree)[0]).toEqual({
+      object: 'Model',
+      partId: null,
+      newPartName: 'Model',
+    });
+    const archived = knownObjects([[{ name: 'Model', partId: 'old-tail' }]], parts);
+    expect(proposeObjectMap(['Model'], parts, null, archived)[0]?.newPartName).toBe('Model');
+  });
+
+  it('is no part when it never was one, copies included; a part confirmed anywhere wins', () => {
+    const cube = [{ name: 'Cube_id_0_copy_0', partId: null }];
+    expect(
+      proposeObjectMap(
+        ['Cube_id_0_copy_0', '2_id_1_copy_0'],
+        parts,
+        null,
+        knownObjects([cube], parts),
+      ),
+    ).toEqual([
+      { object: 'Cube_id_0_copy_0', partId: null, newPartName: null },
+      { object: '2_id_1_copy_0', partId: null, newPartName: null },
+    ]);
+    const both = knownObjects([cube, [{ name: 'Cube', partId: 'handle' }]], parts);
+    expect(proposeObjectMap(['Cube'], parts, null, both)[0]?.partId).toBe('handle');
+  });
+
+  it('never learns a bare copy number', () => {
+    const known = knownObjects(
+      [
+        [
+          { name: 'handle_id_0_copy_0', partId: 'handle' },
+          { name: '2_id_1_copy_0', partId: 'handle' },
+        ],
+      ],
+      parts,
+    );
+    expect(proposeObjectMap(['2_id_0_copy_0'], parts, null, known)[0]?.partId).toBeNull();
+  });
+
+  it('gives way to the plate’s own previous version', () => {
+    const known = knownObjects([[{ name: 'grip', partId: 'clip-8' }]], parts);
+    const previous = [{ name: 'grip', partId: 'handle' }];
+    expect(proposeObjectMap(['grip'], parts, previous, known)[0]?.partId).toBe('handle');
   });
 });
 
-describe('objects compared by their base names', () => {
-  it('a slicer project’s names fit the gcode’s, in any order', () => {
+describe('the plate a file belongs to', () => {
+  const parts = [
+    { id: 'handle', name: 'Ручка' },
+    { id: 'clip', name: 'Затискач' },
+    { id: 'bell', name: 'Дзвіночок' },
+  ];
+  const HANDLE = 'WAND_HANDLE.stl_id_0_copy_0';
+  const clips = (count: number) =>
+    Array.from({ length: count }, (_, i) => `FEATHER_CLIP.stl_id_${i}_copy_0`);
+  const plate = (
+    id: string,
+    objects: PlateCandidate['objects'],
+    overrides: Partial<PlateCandidate> = {},
+  ): PlateCandidate => ({
+    id,
+    name: id,
+    lastFile: 'print.gcode',
+    objects,
+    yields: {},
+    ...overrides,
+  });
+  const housing = plate('handle-x1', [{ name: HANDLE, partId: 'handle' }]);
+  const oneClip = plate('clip-x1', [{ name: 'FEATHER_CLIP.stl_id_0_copy_0', partId: 'clip' }]);
+  const fiveClips = plate(
+    'clip-x5',
+    clips(5).map((name) => ({ name, partId: 'clip' })),
+  );
+  const match = (
+    objects: string[],
+    plates: PlateCandidate[],
+    { fileName = 'print', confirmed = plates.map((p) => p.objects) } = {},
+  ) => matchPlate({ baseName: fileName, objects }, plates, parts, knownObjects(confirmed, parts));
+
+  it('five clips in print.gcode are no version of the handle that came from print.gcode', () => {
+    expect(match(clips(5), [housing])).toBeNull();
     expect(
-      sameObjectBases(['handle.stl', 'Handle.stl', 'bell.stl'], ['handle_1', 'bell_1', 'handle_2']),
-    ).toBe(true);
+      match(clips(5), [housing], { confirmed: [housing.objects, oneClip.objects] }),
+    ).toBeNull();
+    expect(match(clips(1), [housing])).toBeNull();
+    expect(match([...clips(1), 'BELL.stl_id_1_copy_0'], [housing])).toBeNull();
+    expect(match(['Assembly_id_0_copy_0'], [housing])).toBeNull();
   });
 
-  it('another count or another object does not fit', () => {
-    expect(sameObjectBases(['handle.stl'], ['handle_1', 'handle_2'])).toBe(false);
-    expect(sameObjectBases(['handle.stl', 'tail.stl'], ['handle_1', 'bell_1'])).toBe(false);
+  it('one clip and five clips are two plates', () => {
+    expect(match(clips(5), [oneClip])).toBeNull();
+    expect(match(clips(1), [fiveClips])).toBeNull();
+    expect(match(clips(5), [housing, oneClip, fiveClips])).toEqual({
+      plateId: 'clip-x5',
+      named: true,
+    });
+  });
+
+  it('the same parts in the same counts are the plate, whatever the file is called', () => {
+    expect(match(clips(5), [housing, fiveClips], { fileName: 'clips 1h PETG' })).toEqual({
+      plateId: 'clip-x5',
+      named: false,
+    });
+    // A slicer project's names, and an object under another name that was confirmed as the clip.
+    expect(match(Array(5).fill('FEATHER_CLIP.stl'), [fiveClips])?.plateId).toBe('clip-x5');
+    expect(
+      match(['clip_mirrored'], [oneClip], {
+        confirmed: [oneClip.objects, [{ name: 'clip_mirrored', partId: 'clip' }]],
+      })?.plateId,
+    ).toBe('clip-x1');
+  });
+
+  it('two plates with the same parts are told apart by the file name, or not at all', () => {
+    const fine = { ...oneClip, id: 'fine', name: 'Clip fine', lastFile: 'clip-fine.gcode' };
+    const fast = { ...oneClip, id: 'fast', name: 'Clip fast', lastFile: 'clip-fast.gcode' };
+    expect(match(clips(1), [fine, fast], { fileName: 'clip-fast' })?.plateId).toBe('fast');
+    expect(match(clips(1), [fine, fast], { fileName: 'Clip fine' })?.plateId).toBe('fine');
+    expect(match(clips(1), [fine, fast])).toBeNull();
+  });
+
+  it('two plates whose objects share a generic name are told apart by the file name', () => {
+    const body = plate('body', [{ name: 'Model_id_0_copy_0', partId: 'handle' }], {
+      lastFile: 'toy_plate_1.gcode',
+    });
+    const lid = plate('lid', [{ name: 'Model_id_0_copy_0', partId: 'clip' }], {
+      lastFile: 'toy_plate_2.gcode',
+    });
+    expect(match(['Model_id_0_copy_0'], [body, lid], { fileName: 'toy_plate_2' })?.plateId).toBe(
+      'lid',
+    );
+    expect(match(['Model_id_0_copy_0'], [body, lid])).toBeNull();
+  });
+
+  it('a file of the plate’s name with one object renamed is still the plate', () => {
+    const wand = plate('wand', [
+      { name: HANDLE, partId: 'handle' },
+      { name: 'FEATHER_CLIP.stl_id_1_copy_0', partId: 'clip' },
+    ]);
+    const renamed = [HANDLE, 'clip_v2_id_1_copy_0'];
+    expect(match(renamed, [wand])).toEqual({ plateId: 'wand', named: true });
+    expect(match(renamed, [wand], { fileName: 'other' })).toBeNull();
+    // An object known as another part makes another plate.
+    expect(
+      match([HANDLE, 'BELL.stl_id_1_copy_0'], [wand], {
+        confirmed: [wand.objects, [{ name: 'BELL.stl', partId: 'bell' }]],
+      }),
+    ).toBeNull();
+  });
+
+  it('a purge tower that comes or goes changes nothing', () => {
+    expect(match([...clips(1), 'purge_tower'], [oneClip])?.plateId).toBe('clip-x1');
+  });
+
+  it('objects that are no part are compared by name', () => {
+    const cube = plate('cube', [{ name: 'Cube_id_0_copy_0', partId: null }]);
+    const tower = plate('tower', [{ name: 'Tower_id_0_copy_0', partId: null }]);
+    expect(match(['Cube_id_0_copy_0'], [cube, tower])?.plateId).toBe('cube');
+  });
+
+  it('a plate whose file had no objects is compared by the parts it yields', () => {
+    const plain = plate('plain', [], { yields: { clip: 5 }, lastFile: 'clips.gcode' });
+    const confirmed = [oneClip.objects];
+    expect(match(clips(5), [plain], { confirmed })?.plateId).toBe('plain');
+    expect(match(clips(1), [plain], { confirmed, fileName: 'clips' })).toBeNull();
+    // Objects the farm knows nothing about cannot contradict the name.
+    expect(match(clips(5), [plain], { fileName: 'clips' })?.plateId).toBe('plain');
+  });
+
+  describe('of a file without objects goes by the names alone', () => {
+    const wand = { ...housing, id: 'wand', name: 'Wand handles x4', lastFile: 'handles.gcode' };
+
+    it('the plate’s name, in any case, before the file of its newest version', () => {
+      expect(match([], [wand], { fileName: 'wand handles X4' })?.plateId).toBe('wand');
+      expect(match([], [wand], { fileName: 'handles' })?.plateId).toBe('wand');
+      expect(
+        match([], [wand, { ...wand, id: 'two', name: 'handles' }], { fileName: 'handles' }),
+      ).toEqual({ plateId: 'two', named: true });
+      expect(match([], [wand], { fileName: 'Feather clips' })).toBeNull();
+    });
+
+    it('and finds nothing when two plates fit', () => {
+      const twin = { ...wand, id: 'twin' };
+      expect(match([], [wand, twin], { fileName: 'Wand handles x4' })).toBeNull();
+      expect(match([], [wand, twin], { fileName: 'handles' })).toBeNull();
+      const other = { ...wand, id: 'three', name: 'Three', lastFile: 'Wand handles x4.gcode' };
+      expect(match([], [wand, twin, other], { fileName: 'Wand handles x4' })).toBeNull();
+    });
+  });
+
+  it('a remembered link gives way only to objects known as parts its plate does not have', () => {
+    const known = knownObjects([housing.objects, oneClip.objects], parts);
+    const fits = (objects: string[], linked = housing) => linkFits(objects, linked, parts, known);
+    expect(fits(clips(1))).toBe(false);
+    expect(fits([HANDLE])).toBe(true);
+    expect(fits([HANDLE, ...clips(2)])).toBe(true);
+    expect(fits(clips(5), oneClip)).toBe(true);
+    // Nothing is known about it, so the person's link stands.
+    expect(fits(['Assembly_id_0_copy_0'])).toBe(true);
+    expect(fits([])).toBe(true);
   });
 });
 

@@ -28,7 +28,15 @@ The **Plate** field in **Link the file** has two more choices below the plates: 
 
 For a new plate, **Which part is each object** maps the file's objects to parts. An object the catalog
 does not know becomes **New part…** with a name taken from the object; you can change the name. An object
+you linked before, on any plate and for any printer profile, opens with the part you gave it, even when the
+part has another name. If you gave objects of one name to different parts, the manager does not guess. An object
 named only by a number takes the part of the row above.
+
+To pick a part the farm already has, open the list on the row. The parts stand under their products, so
+the lid of a cat wand and the lid of a laser mouse are easy to tell apart, and once you pick one the field
+says "Lid ×2 · Cat wand". A part of several products stands under each of them, with the others named below
+it; whichever you press, it is the same part. Parts of no product come last. **New part…** and
+**Not a part** are at the top. The list looks the same when you add a part to a product or order a part.
 
 Objects that share a name but for their number make one row, so `handle_1` to `handle_4` is one row
 and gets one part. When the slicer named the objects so that the names
