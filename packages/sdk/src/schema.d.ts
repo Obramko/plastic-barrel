@@ -4650,7 +4650,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -23997,7 +23997,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -24400,7 +24400,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -24796,7 +24796,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -25215,7 +25215,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -45052,7 +45052,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -45401,7 +45401,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -45796,7 +45796,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -46224,7 +46224,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -47102,7 +47102,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -47520,7 +47520,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -47887,7 +47887,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -48257,7 +48257,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -48627,7 +48627,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -48995,7 +48995,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -49379,7 +49379,7 @@ export interface paths {
                                     running: {
                                         trigger: "manual" | "automatic" | "forced";
                                         /** @description Where the measurement stands. */
-                                        phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                        phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                         /** Format: date-time */
                                         startedAt: string;
                                     } | null;
@@ -49984,7 +49984,7 @@ export interface paths {
                                     running: {
                                         trigger: "manual" | "automatic" | "forced";
                                         /** @description Where the measurement stands. */
-                                        phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                        phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                         /** Format: date-time */
                                         startedAt: string;
                                     } | null;
@@ -50424,7 +50424,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -50849,7 +50849,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
@@ -55045,7 +55045,7 @@ export interface paths {
                                 running: {
                                     trigger: "manual" | "automatic" | "forced";
                                     /** @description Where the measurement stands. */
-                                    phase: "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
+                                    phase: "waiting_for_klipper" | "waiting_for_power" | "homing" | "heating" | "soaking" | "measuring" | "restoring" | "finishing";
                                     /** Format: date-time */
                                     startedAt: string;
                                 } | null;
