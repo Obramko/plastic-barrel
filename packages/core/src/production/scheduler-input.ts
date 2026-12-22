@@ -56,6 +56,7 @@ function plateFor(
       const links = profile?.filamentIds ?? [];
       return {
         slot: slot.slot,
+        filamentProfileId: slot.filamentProfileId,
         compatibleFilamentIds: links.length === 0 ? null : links,
         material: profile?.material ?? '',
         filamentG: slot.grams,

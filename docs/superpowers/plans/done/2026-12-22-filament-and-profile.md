@@ -1,6 +1,6 @@
 # The loaded filament and the plate's profile Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Saving a link does the same in the app, the chat bot and a start by hand, and automatic starts compare the loaded filament with the plate's filament profile.
 
@@ -48,11 +48,11 @@ filamentName: string;
 
 `linkSuggestions` fills `filaments` from the Spoolman list as vendor and name, with the effect in brackets as `StartConfirmation.tsx` writes it, and "Filament 12" for one it cannot name. The route reads the suggestion from the waiting decision's `details`, so it links what the chat showed.
 
-- [ ] Tests, `linksToSave`: `('1', ['1','2'])` gives `['1','2']`; `('3', ['1','2'])` gives `['3']`; `('1', null)` gives `['1']`; `(null, ['1','2'])` gives `[]`.
-- [ ] Tests, route: `saveCompatibility` with black loaded links black and orange and names both in `linked`; with white loaded it links white alone; a profile someone linked during the wait is left as it is; an explicit `links` entry still wins for its profile.
-- [ ] Tests, bot, in Ukrainian and English: the three rows of the spec's table give the three lines; no line for a reader without `filaments.map` except the warning about the closest earlier profile; the answer to the press reads "Старт підтверджено, пов’язано: Tabby Black і Tabby Orange."; an older server's answer without names falls back to today's text.
-- [ ] Run them and see them fail, implement, run `nice -n 19 pnpm exec vitest run packages/core/src/production/profile-links.test.ts packages/api/src/routes/scheduler.test.ts packages/ext-telegram/src/start-confirmation.test.ts --maxWorkers=1`, typecheck the four packages.
-- [ ] Commit `feat: the chat bot links every filament of the profile`.
+- [x] Tests, `linksToSave`: `('1', ['1','2'])` gives `['1','2']`; `('3', ['1','2'])` gives `['3']`; `('1', null)` gives `['1']`; `(null, ['1','2'])` gives `[]`.
+- [x] Tests, route: `saveCompatibility` with black loaded links black and orange and names both in `linked`; with white loaded it links white alone; a profile someone linked during the wait is left as it is; an explicit `links` entry still wins for its profile.
+- [x] Tests, bot, in Ukrainian and English: the three rows of the spec's table give the three lines; no line for a reader without `filaments.map` except the warning about the closest earlier profile; the answer to the press reads "Старт підтверджено, пов’язано: Tabby Black і Tabby Orange."; an older server's answer without names falls back to today's text.
+- [x] Run them and see them fail, implement, run `nice -n 19 pnpm exec vitest run packages/core/src/production/profile-links.test.ts packages/api/src/routes/scheduler.test.ts packages/ext-telegram/src/start-confirmation.test.ts --maxWorkers=1`, typecheck the four packages.
+- [x] Commit `feat: the chat bot links every filament of the profile`.
 
 ### Task 2: A print started by hand offers the same links
 
@@ -60,12 +60,12 @@ filamentName: string;
 
 **Interfaces:** The start body's `spool` gains `links?: Array<{ filamentProfileId: string; filamentIds: string[] }>` with the confirmation route's limits; it needs `filaments.map`. The dialog reads proposals with the existing `linkSuggestionsQuery`, so the preview does not change. `startLinks` gains `loadedOnly: Array<{ filamentProfileId: string; filamentId: string }>`, the profiles whose proposal lacks the loaded filament.
 
-- [ ] Tests, route: `links` for a version's profile without links saves them and starts; for a profile of another version, or one with links, 400 `invalid_request`, nothing linked, no run; without `filaments.map` 403 `override_needed`; `save: true` alone still links the loaded filament.
-- [ ] Tests, dialog: black loaded shows **Link as Tabby PETG 18 September** with both names and sends `links`; white loaded shows the second warning and **Save the link** sends `save`; a profile with links of its own keeps today's choice; **This time only** is chosen from the start in all three; on Twins the slot of T1 is judged by T1's spool.
-- [ ] Tests, confirmation: white loaded with `filaments.map` shows the warning and the choice **Link Tabby White** / **This time only**, the second one chosen; without the permission the warning alone.
-- [ ] Read `docs/design/style-guide.md`, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`, `pnpm api:generate`. Render both dialogs at 1440 and 390 px in both languages and go through the guide's Review section.
-- [ ] Documentation: `docs/user/en/daily-work/confirm-starts.md`, `daily-work/chat-bot.md` and `getting-started/first-print.md`, then the Ukrainian pages, `pnpm docs:user --stamp` for each and `pnpm docs:user --check`. Retake a shot only where a changed line shows.
-- [ ] Commit `feat: a print by hand links every filament of the profile`. Rebase, run the touched tests once more, open the pull request. Do not merge.
+- [x] Tests, route: `links` for a version's profile without links saves them and starts; for a profile of another version, or one with links, 400 `invalid_request`, nothing linked, no run; without `filaments.map` 403 `override_needed`; `save: true` alone still links the loaded filament.
+- [x] Tests, dialog: black loaded shows **Link as Tabby PETG 18 September** with both names and sends `links`; white loaded shows the second warning and **Save the link** sends `save`; a profile with links of its own keeps today's choice; **This time only** is chosen from the start in all three; on Twins the slot of T1 is judged by T1's spool.
+- [x] Tests, confirmation: white loaded with `filaments.map` shows the warning and the choice **Link Tabby White** / **This time only**, the second one chosen; without the permission the warning alone.
+- [x] Read `docs/design/style-guide.md`, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`, `pnpm api:generate`. Render both dialogs at 1440 and 390 px in both languages and go through the guide's Review section.
+- [x] Documentation: `docs/user/en/daily-work/confirm-starts.md`, `daily-work/chat-bot.md` and `getting-started/first-print.md`, then the Ukrainian pages, `pnpm docs:user --stamp` for each and `pnpm docs:user --check`. Retake a shot only where a changed line shows.
+- [x] Commit `feat: a print by hand links every filament of the profile`. Rebase, run the touched tests once more, open the pull request. Do not merge.
 
 ---
 
@@ -89,9 +89,9 @@ export function filamentFit(slot: SlotProfile, held: HeldFilament, materialOf: (
 
 `filamentFit` answers `fits` for the slot's own profile or a shared linked filament; else `confirm` when a held material is the same as the profile's or as that of a filament linked to it, or when either side names no material; else `other_material`. `sameMaterial` splits lower-case names into runs of letters and digits.
 
-- [ ] Tests, `sameMaterial`: true for PLA/PLA+, PLA/PLA-CF, "Silk PLA"/PLA, "PLA Matte"/"PLA Silk", " petg "/PETG; false for PETG/PET, PLA/PETG, PLA-CF/PETG-CF, ABS/ASA.
-- [ ] Tests, `filamentFit`, for a PETG profile linked to black and orange: black fits; white PETG confirms; grey PLA is `other_material`; a PLA filament that is linked fits; a filament with the material of a linked one confirms although the profile's material differs. For a profile without links: PETG confirms, PLA is `other_material`. For a list entry: the slot's own profile fits, also without links; an entry sharing orange fits; Whiskers PETG confirms; Cat PLA is `other_material`.
-- [ ] Run, implement, run, core typecheck. Commit `feat: judge a filament against a plate's profile`.
+- [x] Tests, `sameMaterial`: true for PLA/PLA+, PLA/PLA-CF, "Silk PLA"/PLA, "PLA Matte"/"PLA Silk", " petg "/PETG; false for PETG/PET, PLA/PETG, PLA-CF/PETG-CF, ABS/ASA.
+- [x] Tests, `filamentFit`, for a PETG profile linked to black and orange: black fits; white PETG confirms; grey PLA is `other_material`; a PLA filament that is linked fits; a filament with the material of a linked one confirms although the profile's material differs. For a profile without links: PETG confirms, PLA is `other_material`. For a list entry: the slot's own profile fits, also without links; an entry sharing orange fits; Whiskers PETG confirms; Cat PLA is `other_material`.
+- [x] Run, implement, run, core typecheck. Commit `feat: judge a filament against a plate's profile`.
 
 ### Task 4: The player passes over, waits or starts (api)
 
@@ -118,15 +118,15 @@ notLinkedSlots?: Array<{ slot: number; tool: number | null; filamentProfileId: s
 
 From the finished code of "plates on several heads": `headFit` stands beside `headTakes`, which stays the answer for the colour rules alone and is what `meetsRules` asks. `DecidePrinter.takes` is "no misfits", so without `meetsRules` the material rule would reach `rowsRefusingSpool`. The filament of a slot comes from `headStarts(view, slots)`, in `confirmDetails` and in the route's `confirm`. That `confirm` reads the version only for `filament_unmapped` and links only profiles without links; both conditions widen for `filament_not_linked`.
 
-- [ ] End-to-end tests on the simulator with a PLA profile linked to black PLA and grey PETG loaded. These reproduce today's behaviour, so the first and third fail before the change (they start a run now):
+- [x] End-to-end tests on the simulator with a PLA profile linked to black PLA and grey PETG loaded. These reproduce today's behaviour, so the first and third fail before the change (they start a run now):
   1. a row without a rule: no run, sentence "Nothing in Whiskers's queues fits its grey PETG."; a second row with a PETG plate starts;
   2. a row that asks for PLA: nothing starts, as today;
   3. pink PLA loaded: the decision waits with `filament_not_linked`; `saveCompatibility` links pink and starts; the next plate starts by itself;
   4. pink PLA, confirmed without saving: it starts, and the next plate waits again.
-- [ ] Tests, `headFit`: the table of untracked design 8.3; the white PLA and black PETG list from Review Focus gives `other_material`; a known spool without a filament id and an empty context give `fits`.
-- [ ] Tests, runtime: a wait for white is replaced by one for grey, and a confirmation given for white starts nothing; putting on black, which is linked, starts the plate without a press; the wait stays the same while only the spool's weight changes.
-- [ ] Tests: `rowsRefusingSpool` does not list the row without a rule while PETG is loaded; the check answers `other_material` for a spool changed after the decision; a stored decision without `notLinkedSlots` passes the schema; an outside scheduler's start for pink waits with the same reason.
-- [ ] Run, implement, run, typecheck of core and api. Commit `feat: automatic starts compare the filament with the profile`.
+- [x] Tests, `headFit`: the table of untracked design 8.3; the white PLA and black PETG list from Review Focus gives `other_material`; a known spool without a filament id and an empty context give `fits`.
+- [x] Tests, runtime: a wait for white is replaced by one for grey, and a confirmation given for white starts nothing; putting on black, which is linked, starts the plate without a press; the wait stays the same while only the spool's weight changes.
+- [x] Tests: `rowsRefusingSpool` does not list the row without a rule while PETG is loaded; the check answers `other_material` for a spool changed after the decision; a stored decision without `notLinkedSlots` passes the schema; an outside scheduler's start for pink waits with the same reason.
+- [x] Run, implement, run, typecheck of core and api. Commit `feat: automatic starts compare the filament with the profile`.
 
 ### Task 5: What people see
 
@@ -134,9 +134,9 @@ From the finished code of "plates on several heads": `headFit` stands beside `he
 
 Texts, English first: the line "Tabby White is not linked to the filament profile Tabby PETG 18 September; a person confirms the spool."; the choice **Link Tabby White** with "Later starts need no confirmation." and **This time only**, the first chosen, and the button **Link and start**; without tracking "Whiskers PETG is not on Mittens's list of filaments; a person confirms the start. Add it to the list to start such plates without a question." with **Confirm start** alone. "Needs you" keeps "spool to confirm".
 
-- [ ] Tests, web: both cases, with and without `filaments.map`; the dialog sends `saveCompatibility: true` for the link.
-- [ ] Tests, bot: `filament_not_linked` gives **This time only** and **Save this compatibility**, the second only with `filaments.map` and a known filament; a list gives **Confirm start** alone.
-- [ ] Read the style guide, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`, `pnpm api:generate`. Render at 1440 and 390 px in both languages and go through the Review section.
-- [ ] Documentation: `confirm-starts.md` (a second case of "spool to confirm"), `scheduler.md` (another material is passed over), `spools.md` (what the list decides), then Ukrainian, `--stamp`, `--check`. Update the last bullet of section 9 in the untracked filament per head design, which says the player does not compare.
-- [ ] Commit `feat: link a loaded filament from the waiting start`. Move this plan to `plans/done/` once both parts are in. Rebase, run the touched tests, open the pull request. Do not merge.
-- [ ] Report what was decided without the owner and what no real printer has checked.
+- [x] Tests, web: both cases, with and without `filaments.map`; the dialog sends `saveCompatibility: true` for the link.
+- [x] Tests, bot: `filament_not_linked` gives **This time only** and **Save this compatibility**, the second only with `filaments.map` and a known filament; a list gives **Confirm start** alone.
+- [x] Read the style guide, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`, `pnpm api:generate`. Render at 1440 and 390 px in both languages and go through the Review section.
+- [x] Documentation: `confirm-starts.md` (a second case of "spool to confirm"), `scheduler.md` (another material is passed over), `spools.md` (what the list decides), then Ukrainian, `--stamp`, `--check`. Update the last bullet of section 9 in the untracked filament per head design, which says the player does not compare.
+- [x] Commit `feat: link a loaded filament from the waiting start`. Move this plan to `plans/done/` once both parts are in. Rebase, run the touched tests, open the pull request. Do not merge.
+- [x] Report what was decided without the owner and what no real printer has checked.

@@ -39,12 +39,18 @@ const QueueRefSchema = Type.Object(
 );
 
 const ConfirmReasonSchema = Type.Union(
-  [Type.Literal('block'), Type.Literal('pause_change'), Type.Literal('filament_unmapped')],
+  [
+    Type.Literal('block'),
+    Type.Literal('pause_change'),
+    Type.Literal('filament_unmapped'),
+    Type.Literal('filament_not_linked'),
+  ],
   {
     description:
       '`block`: a print block that does not start by itself after it ends. `pause_change`: the plate ' +
       'changes filament at a pause, so someone has to be there. `filament_unmapped`: a slot’s ' +
-      'filament profile is linked to no filament yet (spec 10.4).',
+      'filament profile is linked to no filament yet. `filament_not_linked`: the profile is linked ' +
+      'to other filaments than the one loaded, which is of the right material (spec 6.5a, 10.4).',
   },
 );
 
@@ -219,6 +225,34 @@ const StartSchema = Type.Object({
       description:
         'For `filament_unmapped`: the slots whose filament profile is linked to no filament.',
     },
+  ),
+  notLinkedSlots: Type.Optional(
+    Type.Array(
+      Type.Object({
+        slot: Type.Integer({ minimum: 0 }),
+        tool: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()], {
+          description: 'The tool that prints the slot; null on a printer that keeps one spool.',
+        }),
+        filamentProfileId: Id,
+        filamentProfileName: Type.String(),
+        filamentId: Type.Union([Type.String(), Type.Null()], {
+          description:
+            'The loaded filament, which `saveCompatibility` links; null without tracking, when the farm does not know it.',
+        }),
+        filamentName: Type.Union([Type.String(), Type.Null()]),
+      }),
+      {
+        description:
+          'For `filament_not_linked`: the slots whose filament profile is not linked to the filament loaded. Absent without any.',
+      },
+    ),
+  ),
+  waitId: Type.Optional(
+    Type.String({
+      description:
+        'While the start waits: names it with its plate and the spool on the printer. Send it back ' +
+        'with the confirmation, so it counts for nothing else.',
+    }),
   ),
   confirmation: Type.Union(
     [
@@ -417,6 +451,10 @@ export function decisionOut(
               ? {}
               : { loadedTools: acted.details.loadedTools }),
             unmappedSlots: acted?.details?.unmappedSlots ?? [],
+            ...(acted?.details == null || acted.details.notLinkedSlots.length === 0
+              ? {}
+              : { notLinkedSlots: acted.details.notLinkedSlots }),
+            ...(acted?.waitId === undefined ? {} : { waitId: acted.waitId }),
             confirmation:
               acted?.confirmation == null
                 ? null

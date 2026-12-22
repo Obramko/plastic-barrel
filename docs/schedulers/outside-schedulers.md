@@ -13,7 +13,8 @@ Node 24. Read it beside this page.
 
 - The server checks every answer on the farm as it is at that moment, as it checks the player's: the
   printer still waits, the row lies in a queue the printer was handed and still needs parts, the plate
-  fits the printer's profile and tags, its loaded spool meets the row's colour rule, no print block
+  fits the printer's profile and tags, its loaded spool meets the row's colour rule and is of the
+  plate's material, no print block
   covers the print, the plate passes the queue's conditions, and nothing of it is paused: the queue,
   the row, a part it makes, or its order's product. A start that fails is dropped and
   logged with the reason. You cannot start anything the farm would refuse.
@@ -97,9 +98,9 @@ The answer tells you what happened to each decision:
 | `outcome` | Meaning |
 |---|---|
 | `started` | The farm started it. |
-| `waiting` | It waits for a person to confirm (a filament change at a pause, an unlinked filament, a block that asks for one). You are asked about the printer again; answer the same plate and the confirmed start goes ahead. |
+| `waiting` | It waits for a person to confirm (a filament change at a pause, a filament profile without links or without one to the loaded filament, a block that asks for one). You are asked about the printer again; answer the same plate and the confirmed start goes ahead. |
 | `walked_on` | You said nothing; the printer walks on. |
-| `dropped` | Refused, with `reason`: `off`, `not_waiting`, `wrong_queue`, `row_gone`, `row_mismatch`, `row_done`, `row_closed`, `no_fit`, `colour`, `print_blocked`, `conditions`, `paused` or a start check's code. |
+| `dropped` | Refused, with `reason`: `off`, `not_waiting`, `wrong_queue`, `row_gone`, `row_mismatch`, `row_done`, `row_closed`, `no_fit`, `colour`, `print_blocked`, `conditions`, `paused` or a start check's code. `colour` also stands for a loaded spool of another material than the plate was sliced for; `other_material` says the same when the spool changed after your answer. |
 
 ## 4. Imagined situations and the forecast
 

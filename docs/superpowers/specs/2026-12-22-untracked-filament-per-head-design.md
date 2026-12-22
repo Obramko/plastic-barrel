@@ -154,8 +154,9 @@ positive whole number or `None`.
   it reads none nothing starts, and it does not clear an empty head.
 - A printer that lists no `T<n>` macros tells the farm one spool. A plate for several tools on it stays as
   it was: the player goes by that spool, and "Repeat" and a one-off start refuse with `several_tools`.
-- The player does not compare a loaded spool with the filaments linked to the plate's profile, on one head
-  or on several (one-tool design 8.3).
+- Until 22 December the player did not compare a loaded spool with the filaments linked to the plate's
+  profile. It does now, for each head by the slot it begins with (scheduler rethink spec {6.5a}, one-tool
+  design {8.3}).
 
 ## 10. Plates that several heads print
 

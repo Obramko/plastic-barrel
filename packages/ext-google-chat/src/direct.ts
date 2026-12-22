@@ -339,6 +339,7 @@ export class DirectMessages {
         sender,
         confirm[1] as string,
         confirm[2] === 's',
+        confirm[3],
       );
       if (!result.ok) {
         await this.#tell(event, chat, result.notice);

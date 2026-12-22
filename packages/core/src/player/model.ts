@@ -12,14 +12,14 @@ import type { Span } from '../visit.ts';
 import type { PersonStretch } from './shift.ts';
 
 /** Why a start needs a person to confirm it (spec 10.4). */
-export type ConfirmReason = 'block' | 'pause_change' | 'filament_unmapped';
+export type ConfirmReason = 'block' | 'pause_change' | 'filament_unmapped' | 'filament_not_linked';
 
 /** A plate as a scheduler sees it: what it fits, how long it prints, what it asks of a start. */
 export interface DecidePlate extends WalkPlate {
   name: string;
   /** Parts one print gives, by part id. */
   yields: Record<string, number>;
-  /** Why its start needs a person, apart from print blocks: a change at a pause, an unlinked slot. */
+  /** Why its start needs a person whatever printer takes it, such as a change at a pause. */
   confirm: ConfirmReason[];
   /** The bed temperature it prints at, for a bed measurement in front of it; unknown when left out. */
   bedTempC?: number;
@@ -106,10 +106,18 @@ export interface DecidePrinter {
    */
   walked?: PassedQueue[];
   /**
-   * Whether its loaded spools take a row's colour rules for one of the row's plates: on a printer
-   * that keeps a spool per tool, the tool that prints the plate. The player never swaps a spool.
+   * Whether its loaded spools take a row's colour rules for one of the row's plates and are of the
+   * material the plate was sliced for (spec 6.5a): on a printer that keeps a spool per tool, the
+   * tool that prints the plate. The player never swaps a spool.
    */
   takes(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): boolean;
+  /**
+   * Whether its loaded spools take the row's colour rules alone, for a print a person starts, which
+   * counts for its row whatever the material (6.5a); as `takes` says when left out.
+   */
+  meetsRules?(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): boolean;
+  /** Why its filament needs a person for this plate of the row (6.5a, 10.4); none when left out. */
+  confirms?(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): ConfirmReason[];
   /**
    * The tools whose filament does not suit the row's plate, on a printer that keeps a spool per
    * tool; `takes` is false when there are any. Left out on a printer with one.
@@ -128,6 +136,11 @@ export interface DecidePrinter {
   measurement: MeasurementNeed | null;
   /** The spool on it, for "nothing fits its white PLA"; null when none is known. */
   spool: { material: string; colour: string | null } | null;
+  /**
+   * What it holds as a key: another one means other filament, so a person's confirmation of the
+   * start before it no longer counts (10.4). The weight of a spool is no part of it.
+   */
+  filament?: string;
   /** What each tool holds, on a printer that keeps a spool per tool; left out on another. */
   heads?: DecideHead[];
   /**

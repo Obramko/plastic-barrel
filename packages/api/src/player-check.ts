@@ -2,6 +2,8 @@ import {
   type Clock,
   effectiveSettings,
   loadedSlots,
+  type PlateVersion,
+  type PrinterView,
   QueueRuleError,
   type RunSlot,
   rowNeedsPlate,
@@ -21,6 +23,7 @@ import type {
   QueueRepository,
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
+import { headFit } from './head-fit.ts';
 import { filamentNames, type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
 import { untrackedSpool } from './player-input.ts';
 import type { ConfirmDetails, ConfirmSpool } from './player-runtime.ts';
@@ -42,12 +45,14 @@ export type CheckRefusal =
   | 'row_done'
   | 'version_gone'
   | 'print_blocked'
+  | 'other_material'
   | string;
 
 export interface PlayerCheckDeps extends StartCheckDeps {
   queues: Pick<QueueRepository, 'row'>;
   orders: Pick<OrderRepository, 'get'>;
   blocks: Pick<PrintBlocks, 'schedule' | 'featureOn'>;
+  colours: Pick<ColourRepository, 'listProfiles'>;
   clock: Clock;
   /** Whether a start or another holder has the printer's lock now. */
   holds(printerId: string): boolean;
@@ -65,11 +70,47 @@ export type CheckResult =
   | { ok: false; reason: CheckRefusal };
 
 /**
+ * How what each head holds suits the filament profile of the slot it begins with (6.5a), whatever
+ * the row's colour rules. Slots changed at a pause and of no known profile are left out.
+ */
+async function loadedFits(
+  deps: {
+    colours: Pick<ColourRepository, 'listProfiles'>;
+    spoolman: LinkSuggestionDeps['spoolman'];
+  },
+  view: PrinterView,
+  slots: PlateVersion['slots'],
+) {
+  const [profiles, filaments] = await Promise.all([
+    deps.colours.listProfiles(),
+    deps.spoolman.filaments(),
+  ]);
+  const context = {
+    profiles,
+    namedOf: () => null,
+    materialOf: (id: string) => filaments?.find((one) => one.id === id)?.material ?? null,
+    world: () => ({ namedFilaments: new Map(), filaments, deltaE: 0, effects: new Map() }),
+  };
+  return headStarts(view, slots).flatMap(({ tool, holds, slot }) => {
+    const profile = profiles.find((one) => one.id === slot.filamentProfileId);
+    if (profile === undefined || slot.feed === 'pause') return [];
+    const begins = {
+      filamentProfileId: profile.id,
+      material: profile.material,
+      compatibleFilamentIds: profile.filamentIds.length === 0 ? null : profile.filamentIds,
+    };
+    const loaded = { spool: holds.spool, untracked: holds.untracked?.entries ?? null };
+    return [{ tool, slot, holds, profile, fit: headFit(loaded, {}, begins, null, context) }];
+  });
+}
+
+/**
  * The server's check of a start a scheduler decided (scheduler rethink spec 11.3), read again from
  * the farm as it is now: the printer is in auto, ready and free, the row still needs a plate and
  * prints this one, its order is active, the version may start on the printer (the start checks of a
- * start by hand), and no print block covers the start. Heat of the printer's own preparation for a
- * print leaves it ready (`screenPreparationHeat`). A decision that fails it is logged and
+ * start by hand), the filament loaded is of the plate's material (6.5a), and no print block covers
+ * the start. Heat of the printer's own preparation for a print leaves it ready
+ * (`screenPreparationHeat`). A decision that fails it is logged and
  * dropped; one that passes comes with the spools each slot records.
  */
 export function playerCheck(deps: PlayerCheckDeps) {
@@ -111,6 +152,9 @@ export function playerCheck(deps: PlayerCheckDeps) {
     if (toolHurdle !== undefined) return { ok: false, reason: toolHurdle };
     const refusal = (await versionRefusals(view, version.id, ownHeat)).refusals[0];
     if (refusal !== undefined) return { ok: false, reason: refusal };
+    if ((await loadedFits(deps, view, version.slots)).some(({ fit }) => fit === 'other_material')) {
+      return { ok: false, reason: 'other_material' };
+    }
     if (deps.blocks.featureOn()) {
       const waitsForBlock = decision.printAt.getTime() > now.getTime();
       const blocked = deps.blocks.schedule.at(view.id, now).blocking.length > 0;
@@ -130,7 +174,7 @@ export function playerCheck(deps: PlayerCheckDeps) {
  * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
  * farm's name for its colour, or what each head holds for a plate that several print, and the
  * plate's slots whose filament profile is linked to no filament, each with the links the farm
- * proposes for it.
+ * proposes for it, or to others than the filament loaded, each with that filament.
  */
 export function confirmDetails(deps: {
   farm: Pick<PlayerCheckDeps['farm'], 'view'>;
@@ -174,10 +218,20 @@ export function confirmDetails(deps: {
     const colours = new Map(named.map(({ id, name }) => [id, name]));
     const inWords = (list: UntrackedFilament | null | undefined) =>
       list == null ? null : (untrackedSpool(list.entries, profiles, colours)?.material ?? null);
+    const fits = view === null ? [] : await loadedFits(deps, view, slots);
+    // A list that names the profile needs no links for it (untracked filament design 8.3).
+    const onList = new Set(
+      fits
+        .filter(({ holds, fit }) => holds.untracked != null && fit === 'fits')
+        .map(({ slot }) => slot.slot),
+    );
+    const notLinked = decision.awaitsConfirmation.includes('filament_not_linked')
+      ? fits.filter(({ profile, fit }) => fit === 'confirm' && profile.filamentIds.length > 0)
+      : [];
     const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
     for (const { tool, slot } of toolsOfSlots(slots)) {
       const profile = await deps.colours.getProfile(slot.filamentProfileId);
-      if (profile === null || profile.filamentIds.length > 0) continue;
+      if (profile === null || profile.filamentIds.length > 0 || onList.has(slot.slot)) continue;
       unmapped.push({
         slot: slot.slot,
         tool: heads.some((head) => head.tool === tool) ? tool : null,
@@ -186,7 +240,10 @@ export function confirmDetails(deps: {
       });
     }
     const suggestions = unmapped.length === 0 ? null : await linkSuggestions(deps);
-    const nameOf = suggestions === null ? null : await filamentNames(deps, settings.language);
+    const nameOf =
+      suggestions === null && notLinked.length === 0
+        ? null
+        : await filamentNames(deps, settings.language);
     const suggestionFor = (profileId: string) => {
       const suggestion = suggestions?.get(profileId);
       if (suggestion === undefined || nameOf === null) return null;
@@ -212,6 +269,17 @@ export function confirmDetails(deps: {
         ...slot,
         suggestion: suggestionFor(slot.filamentProfileId),
       })),
+      notLinkedSlots: notLinked.map(({ tool, slot, holds, profile }) => {
+        const filamentId = holds.spool?.filamentId ?? null;
+        return {
+          slot: slot.slot,
+          tool,
+          filamentProfileId: profile.id,
+          filamentProfileName: profile.name,
+          filamentId,
+          filamentName: filamentId === null ? null : (nameOf?.(filamentId) ?? null),
+        };
+      }),
     };
   };
 }

@@ -35,6 +35,14 @@ const DecisionAnswer = Type.Object({
 });
 
 const ConfirmBody = Type.Object({
+  waitId: Type.Optional(
+    Type.String({
+      description:
+        'The `waitId` of the decision the person saw. When the start that waits now has another ' +
+        'plate or spool, the answer is 409 `start_changed`. Without it the start that waits now is ' +
+        'confirmed.',
+    }),
+  ),
   saveCompatibility: Type.Optional(
     Type.Boolean({
       description:
@@ -42,7 +50,8 @@ const ConfirmBody = Type.Object({
         '(`filament_unmapped`): also link the profile the print begins with to the filament loaded, ' +
         'on a printer that keeps a spool per tool each tool’s own, so later starts need no ' +
         'confirmation. When the profile’s `suggestion` holds that filament, all of its filaments ' +
-        'are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs ' +
+        'are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. For ' +
+        '`filament_not_linked`: links each of `notLinkedSlots` to its `filamentId` too. Needs ' +
         '`filaments.map`. Without it the confirmation holds for this start only.',
     }),
   ),
@@ -51,8 +60,9 @@ const ConfirmBody = Type.Object({
       maxItems: 50,
       description:
         'For the same starts: also link these filaments to these profiles, such as the ' +
-        '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
-        '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
+        '`suggestion` of the decision’s `unmappedSlots` or the `filamentId` of its ' +
+        '`notLinkedSlots` that the person saw. Needs ' +
+        '`filaments.map`. A profile in neither list ' +
         'answers 400 `invalid_request` and nothing is linked or confirmed.',
     }),
   ),
@@ -77,7 +87,8 @@ const ConfirmAnswer = Type.Object({
 });
 
 const CONFIRM_REFUSALS =
-  '404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 ' +
+  '404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 409 ' +
+  '`start_changed` when the spool or the plate changed since, and nothing is linked or started; 403 ' +
   '`missing_permission` for `saveCompatibility` or `links` without `filaments.map`.';
 
 const NextSchema = Type.Object({
@@ -132,7 +143,7 @@ export interface SchedulerRouteDeps {
   filamentNames(): Promise<(filamentId: string) => string>;
   decisionLog: Pick<PlayerDecisionRepository, 'list'>;
   /** The scheduler at work; set once the server built it. */
-  player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'waiting'>;
+  player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'changedSince' | 'waiting' | 'run'>;
   /** What each of these printers takes next (spec 14.4). */
   next(printerIds: readonly string[]): Promise<NextDecision[]>;
 }
@@ -148,7 +159,8 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
   /**
    * Confirms the start that waits on the printer (spec 10.4). With `save`, the filament profile of
    * the slot each head begins with is linked to the filament on that head, when it is linked to none
-   * (untracked filament per head design 10.7); `links` are linked as given.
+   * (untracked filament per head design 10.7), or when the start waits because it is not linked to
+   * the one loaded (rethink spec 6.5a); `links` are linked as given.
    */
   async function confirm(
     printerId: string,
@@ -171,8 +183,18 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         .code(409)
         .send(fail('nothing_to_confirm', 'Nothing on this printer awaits a start confirmation'));
     }
+    const changed = () =>
+      reply
+        .code(409)
+        .send(fail('start_changed', 'The spool or the plate changed since; look again'));
+    if (await player.changedSince(printerId, body.waitId)) {
+      // The person looks again at once, so the decision they get has to be the new one.
+      await player.run();
+      return changed();
+    }
     const linked: Static<typeof ConfirmAnswer>['linked'] = [];
     if (save || links.length > 0) {
+      const notLinked = waiting.details?.notLinkedSlots ?? [];
       const version = waiting.awaitsConfirmation.includes('filament_unmapped')
         ? await deps.plates.version(waiting.versionId)
         : null;
@@ -182,30 +204,47 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         const profile = await deps.colours.getProfile(slot.filamentProfileId);
         if (profile?.filamentIds.length === 0) unmapped.push(slot);
       }
-      const asked = new Map(links.map((one) => [one.filamentProfileId, one.filamentIds]));
-      const known = new Set(unmapped.map((slot) => slot.filamentProfileId));
+      // Two heads may ask for one profile, each with its own filament.
+      const asked = new Map<string, string[]>();
+      for (const { filamentProfileId: id, filamentIds } of links) {
+        asked.set(id, [...new Set([...(asked.get(id) ?? []), ...filamentIds])]);
+      }
+      const known = new Set([...unmapped, ...notLinked].map((slot) => slot.filamentProfileId));
       if (![...asked.keys()].every((id) => known.has(id))) {
         return reply
           .code(400)
           .send(fail('invalid_request', 'A profile in `links` waits for no links on this start'));
       }
-      let nameOf: ((filamentId: string) => string) | null = null;
+      /** What `links` names for a profile, once: its first slot links it all. */
+      const takeAsked = (filamentProfileId: string) => {
+        const filamentIds = asked.get(filamentProfileId);
+        if (filamentIds !== undefined) asked.set(filamentProfileId, []);
+        return filamentIds;
+      };
+      const nameOf = await deps.filamentNames();
+      const link = async (slot: number, filamentProfileId: string, filamentIds: string[]) => {
+        await deps.colours.linkProfile(filamentProfileId, filamentIds);
+        for (const id of filamentIds) {
+          linked.push({ slot, filamentProfileId, filamentId: id, filamentName: nameOf(id) });
+        }
+      };
       for (const { slot, filamentProfileId } of unmapped) {
         const head = save ? begins.find((one) => one.slot.slot === slot) : undefined;
         const filamentId = head?.holds.spool?.filamentId ?? null;
         // The proposal the person saw: it was worked out when the start began to wait.
         const proposed = waiting.details?.unmappedSlots.find((one) => one.slot === slot);
         const filamentIds =
-          asked.get(filamentProfileId) ?? linksToSave(filamentId, proposed?.suggestion ?? null);
-        if (filamentIds.length === 0) continue;
-        await deps.colours.linkProfile(filamentProfileId, filamentIds);
-        nameOf ??= await deps.filamentNames();
-        for (const id of filamentIds) {
-          linked.push({ slot, filamentProfileId, filamentId: id, filamentName: nameOf(id) });
-        }
+          takeAsked(filamentProfileId) ?? linksToSave(filamentId, proposed?.suggestion ?? null);
+        if (filamentIds.length > 0) await link(slot, filamentProfileId, filamentIds);
+      }
+      // The filament the person saw, even when another is on the printer by now.
+      for (const { slot, filamentProfileId, filamentId } of notLinked) {
+        const loaded = save && filamentId !== null ? [filamentId] : [];
+        const filamentIds = takeAsked(filamentProfileId) ?? loaded;
+        if (filamentIds.length > 0) await link(slot, filamentProfileId, filamentIds);
       }
     }
-    await player.confirm(printerId, by);
+    if ((await player.confirm(printerId, by, body.waitId)) === 'changed') return changed();
     const last = player.last();
     const after = last?.decisions.find((one) => one.printerId === printerId);
     return {

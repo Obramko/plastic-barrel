@@ -12,11 +12,12 @@ const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * A press of a confirmation button: `pb:cs:<printer id>:o` confirms this time only,
- * `pb:cs:<printer id>:s` also saves the filament compatibility. 46 bytes, within Telegram's 64.
+ * `pb:cs:<printer id>:s` also saves the filament compatibility. The start's `waitId` follows, so an
+ * old message confirms nothing but what it showed. 55 bytes, within Telegram's 64.
  */
-export const CONFIRM_DATA = new RegExp(`^pb:cs:(${ID}):([os])$`);
-export const confirmButtonData = (printerId: string, save: boolean): string =>
-  `pb:cs:${printerId}:${save ? 's' : 'o'}`;
+export const CONFIRM_DATA = new RegExp(`^pb:cs:(${ID}):([os])(?::([0-9a-f]{8}))?$`);
+export const confirmButtonData = (printerId: string, save: boolean, waitId?: string): string =>
+  `pb:cs:${printerId}:${save ? 's' : 'o'}${waitId === undefined ? '' : `:${waitId}`}`;
 
 export interface StartConfirmationOptions {
   client: Client;
@@ -42,9 +43,18 @@ function reasonsOf(language: Language, decision: Decision): string[] {
   const texts = text(language);
   const start = decision.start;
   if (start === null) return [];
-  return start.awaitsConfirmation.map((reason) => {
+  return start.awaitsConfirmation.flatMap((reason) => {
     if (reason === 'block') return texts.confirmBlock;
     if (reason === 'pause_change') return texts.confirmPauseChange;
+    if (reason === 'filament_not_linked') {
+      const slots = start.notLinkedSlots ?? [];
+      if (slots.length === 0) return texts.confirmNotLinkedPlain;
+      return slots.map(({ tool, filamentName, filamentProfileName }) =>
+        filamentName === null
+          ? texts.confirmNotOnList(filamentProfileName, tool)
+          : texts.confirmNotLinked(filamentName, filamentProfileName),
+      );
+    }
     const spool = start.loadedSpool;
     const heads = (start.loadedTools ?? []).map(
       (head) => `T${head.tool}: ${head.spool?.label ?? head.untracked ?? texts.confirmNoSpool}`,
@@ -56,16 +66,21 @@ function reasonsOf(language: Language, decision: Decision): string[] {
   });
 }
 
+/** Whether the start waits with a filament the farm knows and its profile is not linked to. */
+function unlinkedFilament(decision: Decision): boolean {
+  return (decision.start?.notLinkedSlots ?? []).some((slot) => slot.filamentId !== null);
+}
+
 /**
  * What "Save this compatibility" links, in the chat's language, for each profile whose closest
  * earlier one has links: all of those when the loaded filament is among them, else that filament
- * alone, with a warning everyone sees. Only the filament a head prints first is on it now, so a later
+ * alone, with a warning everyone sees. For a profile with other links it is the loaded one alone. Only the filament a head prints first is on it now, so a later
  * one of a pause is left out, as the core leaves it out.
  */
 function linkLines(language: Language, decision: Decision, mayMap: boolean): string[] {
   const texts = text(language);
   const start = decision.start;
-  return (start?.unmappedSlots ?? []).flatMap(({ slot, tool = null, suggestion }) => {
+  const lines = (start?.unmappedSlots ?? []).flatMap(({ slot, tool = null, suggestion }) => {
     if (suggestion?.filaments === undefined || slot !== (tool ?? 0)) return [];
     const head = start?.loadedTools?.find((one) => one.tool === tool);
     const loaded = (head === undefined ? start?.loadedSpool : head.spool)?.filamentId ?? null;
@@ -79,6 +94,8 @@ function linkLines(language: Language, decision: Decision, mayMap: boolean): str
       ...(mayMap ? [texts.confirmLinksLoaded] : []),
     ];
   });
+  if (mayMap && unlinkedFilament(decision)) lines.push(texts.confirmLinksLoaded);
+  return [...new Set(lines)];
 }
 
 /** The longest text Telegram shows as the answer to a press. */
@@ -94,7 +111,7 @@ export interface Reply {
  * Start confirmation in any channel (M3 plan Task 7.6). `/confirm` lists the starts the scheduler
  * reserved that wait for a person, with why and a link to each printer's page, and a button for
  * each; `/confirm <printer>` confirms that printer's start for this print only. A start waiting
- * because its filament profile is linked to no filament gets two buttons: "This time only" and, for
+ * because its filament profile is not linked to the filament loaded gets two buttons: "This time only" and, for
  * a user with `filaments.map`, "Save this compatibility".
  *
  * Buttons follow the permissions of the person who reads: one without `printers.operate` sees the
@@ -114,13 +131,14 @@ export class StartConfirmation {
     sender: ChannelLink,
     printerId: string,
     save: boolean,
+    waitId?: string,
   ): Promise<Answer & { linked: string[] }> {
     try {
       const { data, response, error } = await this.#options.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/start-confirmation',
         {
           params: pressParams(this.#options.channel, chat, sender, { printerId }),
-          body: { saveCompatibility: save },
+          body: { saveCompatibility: save, ...(waitId === undefined ? {} : { waitId }) },
         },
       );
       return {
@@ -149,6 +167,7 @@ export class StartConfirmation {
     if (answer.code === 'link_not_found') return texts.notLinked;
     if (answer.code === 'printer_not_found') return texts.printerGone;
     if (answer.code === 'nothing_to_confirm') return texts.nothingToConfirmAnswer;
+    if (answer.code === 'start_changed') return texts.startChangedAnswer;
     return texts.apiDown;
   }
 
@@ -180,24 +199,29 @@ export class StartConfirmation {
       }
       if (!mayConfirm) continue;
       const label = (button: string) => texts.printerButton(name, button);
-      if (start.awaitsConfirmation.includes('filament_unmapped')) {
+      const linkable =
+        start.awaitsConfirmation.includes('filament_unmapped') || unlinkedFilament(decision);
+      if (linkable) {
         rows.push([
           {
             text: label(texts.confirmOnceButton),
-            data: confirmButtonData(decision.printerId, false),
+            data: confirmButtonData(decision.printerId, false, start.waitId),
           },
           ...(mayMap
             ? [
                 {
                   text: label(texts.confirmSaveButton),
-                  data: confirmButtonData(decision.printerId, true),
+                  data: confirmButtonData(decision.printerId, true, start.waitId),
                 },
               ]
             : []),
         ]);
       } else {
         rows.push([
-          { text: label(texts.confirmButton), data: confirmButtonData(decision.printerId, false) },
+          {
+            text: label(texts.confirmButton),
+            data: confirmButtonData(decision.printerId, false, start.waitId),
+          },
         ]);
       }
     }
@@ -251,6 +275,7 @@ export class StartConfirmation {
     sender: ChannelLink,
     printerId: string,
     save: boolean,
+    waitId?: string,
   ): Promise<{ ok: boolean; notice: string }> {
     const texts = text(sender.language);
     if (!sender.permissions.includes('printers.operate')) {
@@ -259,7 +284,7 @@ export class StartConfirmation {
     if (save && !sender.permissions.includes('filaments.map')) {
       return { ok: false, notice: texts.cannotMap };
     }
-    const answer = await this.#confirm(chat, sender, printerId, save);
+    const answer = await this.#confirm(chat, sender, printerId, save, waitId);
     if (!answer.ok) {
       return { ok: false, notice: this.#refusal(sender.language, answer, save, sender) };
     }

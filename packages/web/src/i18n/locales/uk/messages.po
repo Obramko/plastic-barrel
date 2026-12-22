@@ -941,6 +941,10 @@ msgstr "{farmStyle}, {farmPlaces}"
 msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
 msgstr "{fetchingCount, plural, one {Завантажуємо # файл із {printerName}…} few {Завантажуємо # файли із {printerName}…} many {Завантажуємо # файлів із {printerName}…} other {Завантажуємо # файлу із {printerName}…}}"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{filamentName} is not linked to the filament profile {profile}; a person confirms the spool."
+msgstr "Філамент {filamentName} не пов’язаний із профілем філаменту {profile}; котушку підтверджує людина."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "{filaments, plural, one {# filament} other {# filaments}}"
 msgstr "{filaments, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
@@ -20630,6 +20634,14 @@ msgid "the filament on the printer is not known"
 msgstr "невідомо, який філамент завантажено в принтер"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "The filament profile {profile} is not on the list of filaments of {head}; a person confirms the start. Add it to the list to start such plates without a question."
+msgstr "Профілю філаменту {profile} немає у списку філаментів {head}; старт підтверджує людина. Додайте профіль до списку, щоб такі плити стартували без питань."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
+msgstr "Профілю філаменту {profile} немає у списку філаментів принтера; старт підтверджує людина. Додайте профіль до списку, щоб такі плити стартували без питань."
+
+#: src/features/scheduler/decisionText.tsx
 msgid "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
 msgstr "Профіль філаменту {profiles} ще не пов’язаний із жодним філаментом; котушку підтверджує людина."
 
@@ -20975,6 +20987,10 @@ msgstr "невідомо, який філамент завантажено"
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "завантажений філамент не пов’язано з філаментом плити"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
+msgstr "Заправлений філамент не пов’язаний із профілем філаменту плити; котушку підтверджує людина."
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "The location has no staffed hours to take."
@@ -21661,6 +21677,10 @@ msgstr "Принтер тримає цей файл завантаженим, т
 msgid "The printer heated up by itself for a file started on its screen."
 msgstr "Принтер сам нагрівся для файлу, запущеного з його екрана."
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the printer held another material"
+msgstr "на принтері був інший матеріал"
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
 msgstr "Принтер зробить хомінг і виміряє висоту над кожним з {count} гвинтів. Це займе кілька хвилин."
@@ -21939,6 +21959,10 @@ msgstr "Профіль буде видалено. Профіль, який ви�
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "The profile stays without links."
 msgstr "Профіль лишиться без привʼязок."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "The profile’s links stay as they are."
+msgstr "Привʼязки профілю лишаються, як були."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -22648,6 +22672,10 @@ msgstr "Котушка може закінчитися між {from} і {to}."
 #: src/features/notifications/repeatReasons.ts
 msgid "the spool may run short"
 msgstr "котушки може не вистачити"
+
+#: src/app/api.ts
+msgid "The spool or the plate changed since you saw it, so nothing started. Look again before you confirm."
+msgstr "Котушка або плита змінилася, відколи ви її бачили, тож нічого не запущено. Перегляньте ще раз, перш ніж підтверджувати."
 
 #: src/features/farm/spoolRunout.tsx
 msgid "The spool ran out. The printer pauses in about {mm} mm."

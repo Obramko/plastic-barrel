@@ -21,6 +21,8 @@ export type SchedulerMode = 'off' | 'on';
 export interface PlateSlot {
   /** The slot index as the file numbers it, from 0. */
   slot: number;
+  /** The filament profile the file was sliced with for the slot; empty when none is known. */
+  filamentProfileId: string;
   /** Spoolman filaments linked to the slot's filament profile; null when the profile has no links yet. */
   compatibleFilamentIds: string[] | null;
   /** The material of the slot's filament profile, as the file states it. */

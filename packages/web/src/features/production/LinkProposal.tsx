@@ -18,6 +18,7 @@ export function useWordList(): (words: Iterable<string>) => string {
  */
 export function useFilamentNames(enabled: boolean): {
   pending: boolean;
+  nameOf: (id: string) => string;
   namesOf: (ids: string[]) => string;
 } {
   const { t } = useLingui();
@@ -33,7 +34,11 @@ export function useFilamentNames(enabled: boolean): {
     const effect = filament.effect.name ?? effectName(filament.effect).toLowerCase();
     return `${name} (${effect})`;
   };
-  return { pending: enabled && spoolman.isPending, namesOf: (ids) => list(ids.map(nameOf)) };
+  return {
+    pending: enabled && spoolman.isPending,
+    nameOf,
+    namesOf: (ids) => list(ids.map(nameOf)),
+  };
 }
 
 /** Says that the closest earlier profile prints with other filaments than the loaded one. */

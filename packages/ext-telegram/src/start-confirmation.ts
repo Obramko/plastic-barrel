@@ -73,7 +73,7 @@ export function addStartConfirmation(bot: Bot, deps: StartConfirmationDeps): voi
         show_alert: true,
       });
     }
-    const result = await confirmation.press(chat, sender, printerId, save);
+    const result = await confirmation.press(chat, sender, printerId, save, ctx.match[3]);
     await ctx.answerCallbackQuery({ text: result.notice });
     if (!result.ok) return;
     // The printer is done with; the other printers keep their buttons.

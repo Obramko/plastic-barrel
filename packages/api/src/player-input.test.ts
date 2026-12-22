@@ -40,18 +40,19 @@ describe('the spool a decision names (rethink spec 7.5)', () => {
 });
 
 describe('what a plate asks a person to confirm', () => {
-  it('a filament linked to nothing, but not for a slot the file uses none of', () => {
-    const slot = (number: number, filamentG: number, linked: string[] | null) => ({
-      slot: number,
-      compatibleFilamentIds: linked,
+  it('a change at a pause, whatever printer takes it', () => {
+    const slot = (feed: 'tool' | 'pause') => ({
+      slot: 0,
+      filamentProfileId: 'cat-pla',
+      compatibleFilamentIds: null,
       material: 'PLA',
-      filamentG,
-      feed: 'tool' as const,
+      filamentG: 12,
+      feed,
     });
-    const confirm = (slots: ReturnType<typeof slot>[]) =>
-      decidePlate({ slots, durationS: 600, historyS: null } as never).confirm;
-    expect(confirm([slot(0, 0, null), slot(1, 12, ['7'])])).toEqual([]);
-    expect(confirm([slot(0, 30, ['7']), slot(1, 12, null)])).toEqual(['filament_unmapped']);
+    const confirm = (feed: 'tool' | 'pause') =>
+      decidePlate({ slots: [slot(feed)], durationS: 600, historyS: null } as never).confirm;
+    expect(confirm('pause')).toEqual(['pause_change']);
+    expect(confirm('tool')).toEqual([]);
   });
 });
 
@@ -86,6 +87,17 @@ describe('the rows whose colour rules a printer’s loaded spool does not meet (
     expect(asked).toEqual(['tom']);
   });
 
+  it('leaves out the rows only the material keeps the player from: a print by hand counts for them', async () => {
+    const tom = cats.printer('Tom', {
+      queueIds: ['Day'],
+      takes: () => false,
+      meetsRules: (row) => Object.keys(row.rules).length === 0,
+    });
+    const snapshot = async () =>
+      ({ input: cats.input(cats.at('10:00'), [tom], [day]) }) as unknown as PlayerSnapshot;
+    expect(await rowsRefusingSpool({ snapshot }, 'tom')).toEqual([pink.id]);
+  });
+
   it('is null for a printer the player does not know', async () => {
     expect(
       await rowsRefusingSpool(
@@ -98,8 +110,8 @@ describe('the rows whose colour rules a printer’s loaded spool does not meet (
 
 describe('a printer without tracking and the rows it takes (untracked filament design 8)', () => {
   const profiles = [
-    { id: 'pla', name: 'Cat PLA Basic', filamentIds: ['f-white', 'f-red'] },
-    { id: 'petg', name: 'Tabby PETG', filamentIds: [] },
+    { id: 'pla', name: 'Cat PLA Basic', material: 'PLA', filamentIds: ['f-white', 'f-red'] },
+    { id: 'petg', name: 'Tabby PETG', material: 'PETG', filamentIds: [] },
   ];
   const named = new Map([
     ['f-white', 'white'],

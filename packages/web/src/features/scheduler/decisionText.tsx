@@ -348,15 +348,30 @@ export function useConfirmationLines(): (start: StartDecision) => string[] {
   const { t } = useLingui();
   return (start) => {
     const profiles = start.unmappedSlots.map((slot) => slot.filamentProfileName).join(', ');
-    const lines: Record<StartDecision['awaitsConfirmation'][number], string> = {
+    const notLinked = (start.notLinkedSlots ?? []).map(
+      ({ filamentName, filamentProfileName: profile, tool }) => {
+        if (filamentName !== null) {
+          return t`${filamentName} is not linked to the filament profile ${profile}; a person confirms the spool.`;
+        }
+        const head = `T${tool}`;
+        return tool === null
+          ? t`The filament profile ${profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question.`
+          : t`The filament profile ${profile} is not on the list of filaments of ${head}; a person confirms the start. Add it to the list to start such plates without a question.`;
+      },
+    );
+    const lines: Record<StartDecision['awaitsConfirmation'][number], string | string[]> = {
       block: t`After a print block, a person confirms the start.`,
+      filament_not_linked:
+        notLinked.length > 0
+          ? notLinked
+          : t`The loaded filament is not linked to the plate’s filament profile; a person confirms the spool.`,
       filament_unmapped:
         profiles === ''
           ? t`The filament profile has no compatible filaments yet; a person confirms the spool.`
           : t`The filament profile ${profiles} has no compatible filaments yet; a person confirms the spool.`,
       pause_change: t`The plate has a filament change at a pause; someone has to be there.`,
     };
-    return start.awaitsConfirmation.map((reason) => lines[reason]);
+    return start.awaitsConfirmation.flatMap((reason) => lines[reason]);
   };
 }
 
@@ -366,10 +381,11 @@ export function useConfirmationShort(): (start: StartDecision) => string {
   return (start) => {
     const words: Record<StartDecision['awaitsConfirmation'][number], string> = {
       block: t`after a print block`,
+      filament_not_linked: t`spool to confirm`,
       filament_unmapped: t`spool to confirm`,
       pause_change: t`filament change at a pause`,
     };
-    return start.awaitsConfirmation.map((reason) => words[reason]).join(', ');
+    return [...new Set(start.awaitsConfirmation.map((reason) => words[reason]))].join(', ');
   };
 }
 

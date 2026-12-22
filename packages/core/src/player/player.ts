@@ -233,7 +233,10 @@ export function startOf(
   const { printer, set, choice } = assignment;
   const { candidate, measurement } = withMeasurement(printer, choice.chosen, input, location);
   const plate = input.plates.get(candidate.plateId);
-  const confirm: ConfirmReason[] = [...(plate?.confirm ?? [])];
+  const confirm: ConfirmReason[] = [
+    ...(plate?.confirm ?? []),
+    ...(printer.confirms?.(candidate.row, candidate.plateId) ?? []),
+  ];
   if (printer.block !== null && !printer.block.autoStart) confirm.push('block');
   const decision: StartDecision = {
     kind: 'start',

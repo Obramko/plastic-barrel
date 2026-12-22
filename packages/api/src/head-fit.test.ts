@@ -1,6 +1,14 @@
 import { runoutPeriod } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { type HeadContext, headRunouts, misfitTools, rulesOfHead } from './head-fit.ts';
+import {
+  confirmsFilament,
+  type HeadContext,
+  headFit,
+  headRunouts,
+  meetsRules,
+  misfitTools,
+  rulesOfHead,
+} from './head-fit.ts';
 
 const spool = (filamentId: string, remainingG: number | null = 800) =>
   ({ id: filamentId, filamentId, material: 'PLA', remainingG, initialG: 1000 }) as never;
@@ -21,6 +29,9 @@ const slot = (number: number, grams: number, feed: 'tool' | 'pause' = 'tool') =>
   slot: number,
   grams,
   feed,
+  filamentProfileId: 'tabby-pla',
+  compatibleFilamentIds: ['f-white', 'f-red', 'f-orange'],
+  material: 'PLA',
 });
 
 const named = new Map([
@@ -29,8 +40,11 @@ const named = new Map([
   ['f-red', 'red'],
 ]);
 const context: HeadContext = {
-  profiles: [{ id: 'tabby-pla', name: 'Tabby PLA', filamentIds: ['f-white', 'f-red'] }],
+  profiles: [
+    { id: 'tabby-pla', name: 'Tabby PLA', material: 'PLA', filamentIds: ['f-white', 'f-red'] },
+  ],
   namedOf: (id) => named.get(id) ?? null,
+  materialOf: () => 'PLA',
   world: () => ({
     namedFilaments: new Map(),
     filaments: null,
@@ -152,5 +166,108 @@ describe('when the spools of a plate run out (untracked filament per head 10.5)'
 
   it('one head goes by the grams of the plate, as before', () => {
     expect(of({ spool: spool('f-white', 25) }, [slot(0, 30)], 44)).toEqual([period(44, 25)]);
+  });
+});
+
+describe('a head’s filament and the plate’s filament profile (rethink spec 6.5a)', () => {
+  const farm: HeadContext = {
+    ...context,
+    profiles: [
+      { id: 'tabby', name: 'Tabby PETG', material: 'PETG', filamentIds: ['black', 'orange'] },
+      { id: 'whiskers', name: 'Whiskers PETG', material: 'PETG', filamentIds: ['white'] },
+      { id: 'sharing', name: 'Mittens PETG', material: 'PETG', filamentIds: ['orange'] },
+      { id: 'cat', name: 'Cat PLA', material: 'PLA', filamentIds: ['white-pla'] },
+      { id: 'bare', name: 'Socks PETG', material: 'PETG', filamentIds: [] },
+    ],
+    namedOf: (id) => (id === 'white-pla' ? 'white' : id),
+    materialOf: (id) => (id.endsWith('pla') ? 'PLA' : 'PETG'),
+  };
+  const tabby = {
+    slot: 0,
+    grams: 30,
+    feed: 'tool' as const,
+    filamentProfileId: 'tabby',
+    compatibleFilamentIds: ['black', 'orange'] as string[] | null,
+    material: 'PETG',
+  };
+  const bare = { ...tabby, filamentProfileId: 'bare', compatibleFilamentIds: null };
+  const loaded = (filamentId: string | null, material: string) => ({
+    spool: { id: '9', filamentId, material, remainingG: 800 } as never,
+  });
+  const listed = (...profileIds: string[]) => ({
+    spool: null,
+    untracked: profileIds.map((filamentProfileId) => ({ filamentProfileId, namedColourIds: [] })),
+  });
+  const fit = (holds: Parameters<typeof headFit>[0], slot = tabby, rules = {}) =>
+    headFit(holds, rules, slot, null, farm);
+  const plate = (...slots: Array<Omit<typeof tabby, 'feed'> & { feed: 'tool' | 'pause' }>) => ({
+    slots,
+    roles: [{ partId: 'mouse', roleId: 'body', slot: 0 }],
+  });
+  const any = { orderId: null, rules: {} };
+  const whiteOnly = { mouse: [rule('body', 'white')] } as never;
+
+  it('a spool: a linked filament fits, its material waits, another is passed over', () => {
+    expect(fit(loaded('black', 'PETG'))).toBe('fits');
+    expect(fit(loaded('white', 'PETG'))).toBe('confirm');
+    expect(fit(loaded('white-pla', 'PLA'))).toBe('other_material');
+    expect(headFit(loaded('white-pla', 'PLA'), {}, null, null, farm)).toBe('fits');
+  });
+
+  it('a list: the profile or a shared filament fits, its material waits, another is passed over', () => {
+    expect(fit(listed('tabby'))).toBe('fits');
+    expect(fit(listed('sharing'))).toBe('fits');
+    expect(fit(listed('bare'), bare)).toBe('fits');
+    expect(fit(listed('whiskers'))).toBe('confirm');
+    expect(fit(listed('cat'))).toBe('other_material');
+    expect(fit(listed('cat', 'whiskers', 'sharing'))).toBe('fits');
+  });
+
+  it('the colour rule and the material are asked of the same entry of a list', () => {
+    expect(fit(listed('cat', 'tabby'), tabby, whiteOnly)).toBe('other_material');
+    expect(fit(listed('cat', 'whiskers'), tabby, whiteOnly)).toBe('confirm');
+    expect(fit(listed('tabby'), tabby, whiteOnly)).toBe('colour');
+  });
+
+  it('a spool the farm does not know and one typed in by hand are not compared', () => {
+    expect(fit({ spool: null })).toBe('fits');
+    expect(fit(loaded(null, 'PLA'))).toBe('fits');
+  });
+
+  it('another material is a misfit, although the colour rules take it', () => {
+    const grey = loaded('white-pla', 'PLA');
+    expect(misfitTools(grey, plate(tabby), any, farm)).toEqual([0]);
+    expect(meetsRules(grey, plate(tabby), any, farm)).toBe(true);
+    expect(
+      meetsRules(loaded('black', 'PETG'), plate(tabby), { ...any, rules: whiteOnly }, farm),
+    ).toBe(false);
+    const heads = tiger({ ...loaded('black', 'PETG') }, { ...grey });
+    const both = plate(tabby, { ...tabby, slot: 1 });
+    expect(misfitTools(heads, both, any, farm)).toEqual([1]);
+  });
+
+  it('a filament changed at a pause is not compared', () => {
+    const paused = plate({ ...tabby, feed: 'pause' }, { ...tabby, slot: 1, feed: 'pause' });
+    expect(misfitTools(loaded('white-pla', 'PLA'), paused, any, farm)).toEqual([]);
+    expect(confirmsFilament(loaded('white', 'PETG'), paused, any, farm)).toEqual([]);
+  });
+
+  it('says why a person is needed', () => {
+    const why = (holds: Parameters<typeof headFit>[0], slot = tabby) =>
+      confirmsFilament(holds, plate(slot), any, farm);
+    expect(why(loaded('black', 'PETG'))).toEqual([]);
+    expect(why(loaded('white', 'PETG'))).toEqual(['filament_not_linked']);
+    expect(why(loaded('white', 'PETG'), bare)).toEqual(['filament_unmapped']);
+    expect(why({ spool: null }, bare)).toEqual(['filament_unmapped']);
+    expect(why(listed('whiskers'))).toEqual(['filament_not_linked']);
+    expect(why(listed('bare'), bare)).toEqual([]);
+    expect(why(listed('whiskers'), bare)).toEqual(['filament_unmapped']);
+  });
+
+  it('a slot the file uses no filament of asks for nothing', () => {
+    const second = { ...tabby, slot: 1 };
+    const heads = tiger({}, loaded('black', 'PETG'));
+    expect(confirmsFilament(heads, plate({ ...bare, grams: 0 }, second), any, farm)).toEqual([]);
+    expect(confirmsFilament(heads, plate(bare, second), any, farm)).toEqual(['filament_unmapped']);
   });
 });

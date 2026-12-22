@@ -572,11 +572,12 @@ describe('a print of a two-head file started at the printer', () => {
 });
 
 describe('a start that waits because a filament profile is linked to nothing', () => {
-  const profile = async (name: string) => {
+  // T0 holds pink PLA, T1 grey PETG.
+  const profile = async (name: string, material = 'PLA') => {
     const made = await farm.t.colours.createProfile({
       name,
       printerProfileId: profileId,
-      material: 'PLA',
+      material,
     });
     return made.id;
   };
@@ -598,7 +599,7 @@ describe('a start that waits because a filament profile is linked to nothing', (
   }
 
   it('shows what each head holds and links each profile to its own', async () => {
-    const [rose, ash] = [await profile('Rose mouse'), await profile('Ash mouse')];
+    const [rose, ash] = [await profile('Rose mouse'), await profile('Ash mouse', 'PETG')];
     const both: Array<[string, number]> = [
       [rose, 30],
       [ash, 12],
@@ -621,7 +622,7 @@ describe('a start that waits because a filament profile is linked to nothing', (
   });
 
   it('a head without tracking shows its list and links nothing', async () => {
-    const [rose, ash] = [await profile('Rose kitten'), await profile('Ash kitten')];
+    const [rose, ash] = [await profile('Rose kitten'), await profile('Ash kitten', 'PETG')];
     await listed(rose, 0);
     const both: Array<[string, number]> = [
       [rose, 30],
@@ -634,7 +635,7 @@ describe('a start that waits because a filament profile is linked to nothing', (
   });
 
   it('a plate only T1 prints is linked to the filament on T1, and asks nothing of slot 0', async () => {
-    const [rose, ash] = [await profile('Rose cat'), await profile('Ash cat')];
+    const [rose, ash] = [await profile('Rose cat'), await profile('Ash cat', 'PETG')];
     const ear = (await farm.t.plates.version(ears))?.roles[0]?.partId ?? '';
     const second: Array<[string, number]> = [
       [rose, 0],

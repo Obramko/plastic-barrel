@@ -14,7 +14,16 @@ export function oneSlot(
   compatibleFilamentIds: string[] | null = [ORANGE_PLA],
 ): { slots: PlateSlot[]; roles: PlateRole[] } {
   return {
-    slots: [{ slot: 0, compatibleFilamentIds, material, filamentG, feed: 'tool' }],
+    slots: [
+      {
+        slot: 0,
+        filamentProfileId: 'cat-pla',
+        compatibleFilamentIds,
+        material,
+        filamentG,
+        feed: 'tool',
+      },
+    ],
     roles: Object.keys(yields).map((partId) => ({ partId, roleId: `${partId}:colour`, slot: 0 })),
   };
 }

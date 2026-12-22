@@ -64,7 +64,13 @@ function start(printerId: string, plate: string, reasons: string[], extra: objec
 /** The farm as the bot reads it, and what the bot asked of it. */
 const farm = {
   decisions: [] as object[],
-  confirmations: [] as Array<{ address: string; actor?: string; printerId: string; save: boolean }>,
+  confirmations: [] as Array<{
+    address: string;
+    actor?: string;
+    printerId: string;
+    save: boolean;
+    waitId?: string;
+  }>,
   refuse: null as { status: number; code: string } | null,
   linked: [] as object[],
 };
@@ -95,7 +101,7 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
     /^\/api\/channel-links\/telegram\/([^/]+)\/printers\/([^/]+)\/start-confirmation$/;
   const match = confirm.exec(pathname);
   if (match !== null && request.method === 'POST') {
-    const body = (await request.json()) as { saveCompatibility?: boolean };
+    const body = (await request.json()) as { saveCompatibility?: boolean; waitId?: string };
     if (farm.refuse !== null) {
       return json({ error: 'refused', code: farm.refuse.code }, farm.refuse.status);
     }
@@ -105,6 +111,7 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
       ...(actor === null ? {} : { actor }),
       printerId: match[2] as string,
       save: body.saveCompatibility === true,
+      ...(body.waitId === undefined ? {} : { waitId: body.waitId }),
     });
     return json({ decision: null, linked: farm.linked });
   }
@@ -313,6 +320,73 @@ describe('start confirmation in the bot', () => {
       expect(await press(WHISKERS, confirmButtonData(MITTENS, true))).toBe(
         'Старт підтверджено, сумісність збережено.',
       );
+    });
+  });
+
+  describe('of a filament that is not linked to the profile', () => {
+    const notLinked = (filamentId: string | null, extra: object = {}, whole: object = {}) => {
+      farm.decisions = [
+        start(MITTENS, 'Wand handles x4', ['filament_not_linked'], {
+          notLinkedSlots: [
+            {
+              slot: 0,
+              tool: null,
+              filamentProfileId: 'petg',
+              filamentProfileName: 'Tabby PETG 18 September',
+              filamentId,
+              filamentName: filamentId === null ? null : 'Tabby White',
+              ...extra,
+            },
+          ],
+          ...whole,
+        }),
+      ];
+    };
+
+    it('names it, says what saving links, and gives both buttons', async () => {
+      notLinked('4');
+      const message = await say(WHISKERS, '/confirm');
+      expect(message.text).toContain(
+        'заправлений філамент Tabby White не пов’язаний із профілем «Tabby PETG 18 September»',
+      );
+      expect(message.text).toContain('«Зберегти сумісність» пов’яже лише заправлений філамент');
+      expect(labels(message)).toEqual(['Mittens: Лише цього разу', 'Mittens: Зберегти сумісність']);
+    });
+
+    it('its buttons confirm the start the message showed, and say when it changed since', async () => {
+      notLinked('4', {}, { waitId: '0a1b2c3d' });
+      const message = await say(WHISKERS, '/confirm');
+      const [once, save] = message.rows.flat().map((button) => button.data ?? '');
+      expect(Buffer.byteLength(save ?? '')).toBeLessThanOrEqual(64);
+      await press(WHISKERS, once ?? '');
+      await press(WHISKERS, save ?? '');
+      expect(farm.confirmations).toMatchObject([
+        { printerId: MITTENS, save: false, waitId: '0a1b2c3d' },
+        { printerId: MITTENS, save: true, waitId: '0a1b2c3d' },
+      ]);
+      farm.refuse = { status: 409, code: 'start_changed' };
+      expect(await press(WHISKERS, save ?? '')).toBe(
+        'Котушка або плита вже інша, нічого не запущено. Надішліть /confirm ще раз.',
+      );
+    });
+
+    it('offers no link to a user without filaments.map', async () => {
+      notLinked('4');
+      const message = await say(SOCKS, '/confirm');
+      expect(message.text).toContain('Tabby White');
+      expect(message.text).not.toContain('Зберегти сумісність');
+      expect(labels(message)).toEqual(['Mittens: Лише цього разу']);
+    });
+
+    it('of a printer without tracking names its list, and only confirms', async () => {
+      notLinked(null);
+      const message = await say(WHISKERS, '/confirm');
+      expect(message.text).toContain(
+        'профілю «Tabby PETG 18 September» немає у списку філаментів принтера; додайте його туди, щоб такі плити стартували без питань',
+      );
+      expect(labels(message)).toEqual(['Mittens: Підтвердити старт']);
+      notLinked(null, { tool: 1 });
+      expect((await say(WHISKERS, '/confirm')).text).toContain('немає у списку філаментів T1;');
     });
   });
 

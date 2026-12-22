@@ -301,7 +301,7 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
     expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['block'] });
     await f.runtime.run();
     expect(f.logged.filter((entry) => entry.outcome === 'waiting')).toHaveLength(1);
-    expect(await f.runtime.confirm('whiskers', 'tabby')).toBe(true);
+    expect(await f.runtime.confirm('whiskers', 'tabby')).toBe('confirmed');
     expect(f.starts).toHaveLength(1);
 
     pick = start({ awaitsConfirmation: ['block'], rowId: 'clips' });
@@ -309,7 +309,83 @@ describe('the player at work (rethink spec 7.1, 10, 11.3, 12.2)', () => {
     pick = start({ awaitsConfirmation: ['block'], rowId: 'mice' });
     await f.runtime.run();
     expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['block'] });
-    expect(await f.runtime.confirm('mittens', 'tabby')).toBe(false);
+    expect(await f.runtime.confirm('mittens', 'tabby')).toBe('nothing');
+  });
+
+  it('another spool begins the wait again, and a confirmation given for the one before starts nothing', async () => {
+    let filament = 'white';
+    let pick = start({ awaitsConfirmation: ['filament_not_linked'] });
+    const f = farm({
+      decisions: () => [pick],
+      inputs: () => ({
+        ...READY_INPUT,
+        printers: READY_INPUT.printers.map((printer) => ({ ...printer, filament })),
+      }),
+    });
+    const waits = () => f.logged.filter((entry) => entry.outcome === 'waiting').length;
+    await f.runtime.run();
+    await f.runtime.run();
+    expect(waits()).toBe(1);
+
+    // The person saw white and pressed; grey is on the printer by then.
+    filament = 'grey';
+    expect(await f.runtime.changedSince('whiskers')).toBe(true);
+    expect(await f.runtime.confirm('whiskers', 'tabby')).toBe('changed');
+    expect(f.starts).toEqual([]);
+    expect(waits()).toBe(2);
+    expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['filament_not_linked'] });
+
+    // Black is linked: the plate starts without a press.
+    filament = 'black';
+    pick = start();
+    await f.runtime.run();
+    expect(f.starts).toHaveLength(1);
+  });
+
+  it('a confirmation that names the wait counts for that spool and plate alone, however late', async () => {
+    let filament = 'white';
+    let pick = start({ awaitsConfirmation: ['filament_not_linked'] });
+    const f = farm({
+      decisions: () => [pick],
+      inputs: () => ({
+        ...READY_INPUT,
+        printers: READY_INPUT.printers.map((printer) => ({ ...printer, filament })),
+      }),
+    });
+    const waitId = () => f.runtime.last()?.decisions[0]?.waitId ?? '';
+    await f.runtime.run();
+    const white = waitId();
+    expect(white).toMatch(/^[0-9a-f]{8}$/);
+    await f.runtime.run();
+    expect(waitId()).toBe(white);
+
+    // Grey went on, and a run has seen it: the wait on the printer is the grey one's by now.
+    filament = 'grey';
+    await f.runtime.run();
+    const grey = waitId();
+    expect(grey).not.toBe(white);
+    expect(await f.runtime.changedSince('whiskers', white)).toBe(true);
+    expect(await f.runtime.confirm('whiskers', 'tabby', white)).toBe('changed');
+    expect(f.starts).toEqual([]);
+
+    pick = start({ awaitsConfirmation: ['filament_not_linked'], plateId: 'clips' });
+    await f.runtime.run();
+    expect(await f.runtime.confirm('whiskers', 'tabby', grey)).toBe('changed');
+    expect(f.starts).toEqual([]);
+
+    expect(await f.runtime.changedSince('whiskers', waitId())).toBe(false);
+    expect(await f.runtime.confirm('whiskers', 'tabby', waitId())).toBe('confirmed');
+    expect(f.starts).toHaveLength(1);
+  });
+
+  it('a wait says what there is to confirm now, when links changed meanwhile', async () => {
+    let pick = start({ awaitsConfirmation: ['filament_unmapped'] });
+    const f = farm({ decisions: () => [pick] });
+    await f.runtime.run();
+    pick = start({ awaitsConfirmation: ['filament_not_linked'] });
+    await f.runtime.run();
+    expect(f.runtime.waiting('whiskers')).toEqual({ reasons: ['filament_not_linked'] });
+    expect(f.logged.filter((entry) => entry.outcome === 'waiting')).toHaveLength(1);
   });
 
   it('an idle printer is logged once, not once a minute', async () => {

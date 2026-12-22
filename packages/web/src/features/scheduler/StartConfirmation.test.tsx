@@ -311,3 +311,117 @@ describe('a start that waits for a new filament profile’s links', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('a start that waits because the loaded filament is not linked to the profile', () => {
+  const PROFILE = '00000000-0000-4000-8000-0000000000a2';
+  type Slot = NonNullable<StartDecision['notLinkedSlots']>[number];
+  const slot: Slot = {
+    slot: 0,
+    tool: null,
+    filamentProfileId: PROFILE,
+    filamentProfileName: 'Tabby PETG 18 September',
+    filamentId: '4',
+    filamentName: 'Tabby White',
+  };
+
+  function wait(
+    slots: Slot[] | undefined,
+    permissions = ['printers.operate', 'filaments.map'],
+    changed = false,
+  ) {
+    const whiskers = printer();
+    const fetch = fakeFetch((method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
+      if (path === '/api/printers') return { status: 200, body: [whiskers] };
+      if (method === 'POST' && path.endsWith('/start-confirmation')) {
+        return changed
+          ? { status: 409, body: { error: 'Changed', code: 'start_changed' } }
+          : { status: 200, body: { decision: null, linked: [] } };
+      }
+      return { status: 404, body: { error: 'Not found' } };
+    });
+    const start = schedulerStart({
+      waitId: '0a1b2c3d',
+      awaitsConfirmation: ['filament_not_linked'],
+      ...(slots === undefined ? {} : { notLinkedSlots: slots }),
+    });
+    renderInApp(
+      <StartConfirmation
+        printerId={whiskers.id}
+        printerName={whiskers.name}
+        start={start}
+        onClose={() => {}}
+      />,
+      { clock, fetch },
+    );
+    return () => fetch.calls.filter((call) => call.method === 'POST').map((call) => call.body);
+  }
+
+  it('links the loaded filament and starts, in one press', async () => {
+    const user = userEvent.setup();
+    const sent = wait([slot]);
+    expect(
+      await screen.findByText(
+        'Tabby White is not linked to the filament profile Tabby PETG 18 September; a person confirms the spool.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /^Link Tabby White/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Link and start' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        { waitId: '0a1b2c3d', links: [{ filamentProfileId: PROFILE, filamentIds: ['4'] }] },
+      ]),
+    );
+  });
+
+  it('starts this time only', async () => {
+    const user = userEvent.setup();
+    const sent = wait([slot]);
+    await user.click(await screen.findByRole('radio', { name: /^This time only/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm start' }));
+    await waitFor(() => expect(sent()).toEqual([{ waitId: '0a1b2c3d' }]));
+  });
+
+  it('says that the spool or the plate changed since', async () => {
+    const user = userEvent.setup();
+    wait([slot], undefined, true);
+    await user.click(await screen.findByRole('button', { name: 'Link and start' }));
+    expect(
+      await screen.findByText(
+        'The spool or the plate changed since you saw it, so nothing started. Look again before you confirm.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('names one filament once when two heads of a plate hold it', async () => {
+    wait([
+      { ...slot, tool: 0 },
+      { ...slot, slot: 1, tool: 1 },
+    ]);
+    expect(await screen.findByRole('radio', { name: /^Link Tabby White(?! and)/ })).toBeChecked();
+    expect(screen.getAllByText(/^Tabby White is not linked/)).toHaveLength(1);
+  });
+
+  it('offers no link to a person who may not link filaments', async () => {
+    wait([slot], ['printers.operate']);
+    expect(await screen.findByText(/^Tabby White is not linked/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm start' })).toBeEnabled();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('names the list of a printer without tracking, and only confirms', async () => {
+    wait([{ ...slot, filamentId: null, filamentName: null }]);
+    expect(
+      await screen.findByText(
+        'The filament profile Tabby PETG 18 September is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm start' })).toBeEnabled();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('says so in general when the farm names no slot', async () => {
+    wait(undefined);
+    expect(await screen.findByText(/^The loaded filament is not linked/)).toBeInTheDocument();
+  });
+});

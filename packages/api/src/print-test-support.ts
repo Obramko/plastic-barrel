@@ -166,7 +166,14 @@ export async function printFarm(
         bedTempC,
         yields: { [handle]: 4 },
         slots: [
-          { slot: 0, compatibleFilamentIds: null, material: 'PLA', filamentG: 41.3, feed: 'tool' },
+          {
+            slot: 0,
+            filamentProfileId: pla,
+            compatibleFilamentIds: null,
+            material: 'PLA',
+            filamentG: 41.3,
+            feed: 'tool',
+          },
         ],
         roles: [],
       };

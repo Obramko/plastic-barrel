@@ -5,6 +5,7 @@ export * from './colour-suggestions.ts';
 export * from './effect-suggestions.ts';
 export * from './effects.ts';
 export * from './filament-density.ts';
+export * from './filament-fit.ts';
 export * from './filament-maps.ts';
 export * from './margins.ts';
 export * from './model.ts';

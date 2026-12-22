@@ -245,6 +245,11 @@ const TEXT = {
     confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
+    confirmNotLinked: (filament: string, profile: string) =>
+      `the loaded filament ${filament} is not linked to the profile “${profile}”`,
+    confirmNotOnList: (profile: string, tool: number | null) =>
+      `the profile “${profile}” is not on the list of filaments of ${tool === null ? 'the printer' : `T${tool}`}; add it there to start such plates without a question`,
+    confirmNotLinkedPlain: 'the loaded filament is not linked to the plate’s filament profile',
     confirmNoSpool: 'no known spool',
     confirmLinksAll: (filaments: string[], from: string) =>
       `“Save this compatibility” links ${listOf('en', filaments)}, as the profile “${from}” is linked`,
@@ -261,6 +266,7 @@ const TEXT = {
     confirmedNamed: (printer: string) => `${printer}: start confirmed.`,
     nothingToConfirm: (printer: string) => `${printer}: nothing waits for a start confirmation.`,
     nothingToConfirmAnswer: 'Nothing on this printer waits for a confirmation.',
+    startChangedAnswer: 'The spool or the plate has changed, nothing started. Send /confirm again.',
     cannotConfirm: 'Your account cannot confirm starts.',
     cannotMap: 'Your account cannot link filaments.',
     unknownPrinter: (name: string, names: string[]) =>
@@ -418,6 +424,11 @@ const TEXT = {
     confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
+    confirmNotLinked: (filament: string, profile: string) =>
+      `заправлений філамент ${filament} не пов’язаний із профілем «${profile}»`,
+    confirmNotOnList: (profile: string, tool: number | null) =>
+      `профілю «${profile}» немає у списку філаментів ${tool === null ? 'принтера' : `T${tool}`}; додайте його туди, щоб такі плити стартували без питань`,
+    confirmNotLinkedPlain: 'заправлений філамент не пов’язаний із профілем філаменту плити',
     confirmNoSpool: 'невідома котушка',
     confirmLinksAll: (filaments: string[], from: string) =>
       `«Зберегти сумісність» пов’яже ${listOf('uk', filaments)}, як у профілі «${from}»`,
@@ -434,6 +445,8 @@ const TEXT = {
     confirmedNamed: (printer: string) => `${printer}: старт підтверджено.`,
     nothingToConfirm: (printer: string) => `${printer}: ніщо не чекає підтвердження старту.`,
     nothingToConfirmAnswer: 'На цьому принтері ніщо не чекає підтвердження.',
+    startChangedAnswer:
+      'Котушка або плита вже інша, нічого не запущено. Надішліть /confirm ще раз.',
     cannotConfirm: 'Ваш акаунт не має права підтверджувати старт.',
     cannotMap: 'Ваш акаунт не має права пов’язувати філаменти.',
     unknownPrinter: (name: string, names: string[]) =>
