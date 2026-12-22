@@ -24920,6 +24920,10 @@ msgstr "Your own address"
 msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
 msgstr "Your password is changed, and you are signed out everywhere. Sign in with the new one."
 
+#: src/features/help/AskPanel.tsx
+msgid "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+msgstr "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Your session has ended. Sign in again."

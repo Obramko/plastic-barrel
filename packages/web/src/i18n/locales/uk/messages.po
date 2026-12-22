@@ -24920,6 +24920,10 @@ msgstr "Своя адреса"
 msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
 msgstr "Пароль змінено, а всі ваші сеанси завершено. Увійдіть з новим паролем."
 
+#: src/features/help/AskPanel.tsx
+msgid "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+msgstr "У вашому запитанні є посилання для пароля або токен, тож до ШІ воно не потрапило. Нікому його не надсилайте."
+
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Сеанс завершився. Увійдіть знову."

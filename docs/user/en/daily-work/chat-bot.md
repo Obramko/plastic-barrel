@@ -99,6 +99,8 @@ A question about how to do something gets an answer from this documentation, wit
 - **General advice stands apart.** For a question such as "why does PETG string?" the bot may add what the
   model knows about 3D printing, under **General advice from the AI, not from your farm's data**. Treat it as
   advice from a stranger: the farm did not check it.
+- **It keeps password links from the AI.** A message with a password link or an access token in it does not go
+  to the AI, and the bot tells you so.
 - **It remembers for ten minutes.** After "what is Luna printing?" you can ask "and Tiger?".
 
 In a group, write `/ask` and the question. A message that mentions the bot works too if the bot is an admin

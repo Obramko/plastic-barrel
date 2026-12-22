@@ -52641,8 +52641,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
-                            outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "limit" | "failed";
+                            /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
+                            outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
                             /** @description The answer from the farm’s data or its documentation, as plain text. */
                             answer: string | null;
                             /** @description General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so. */
@@ -52732,8 +52732,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
-                            outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "limit" | "failed";
+                            /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
+                            outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
                             /** @description The answer from the farm’s data or its documentation, as plain text. */
                             answer: string | null;
                             /** @description General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so. */
