@@ -16,6 +16,8 @@ import { AREAS, type Notes, type NotesItem } from './pages.ts';
 const LIMIT_MS = 5 * 60_000;
 /** How long to wait after a request that failed: a busy provider needs a moment. */
 const PAUSE_MS = 30_000;
+/** How many strings one request translates: a longer answer could be cut off. */
+const STRINGS_PER_REQUEST = 30;
 
 const STYLE = `Write plainly, as one farm owner tells another. Say what a person can now do or what no longer goes wrong, then why it helps if that is not obvious. Short sentences, everyday words.
 No sales language: no "exciting", "powerful", "seamless", "enhanced", "effortless". No "not only X but Y". No closing remark that repeats the point. Do not force things into threes.
@@ -30,12 +32,12 @@ Answer with one JSON object and nothing else:
 {"headline": "...", "before": [{"title": "", "text": "...", "prs": [12]}], "items": [{"area": "queue", "title": "...", "text": "...", "prs": [34, 35]}]}
 
 - headline: one or two sentences with what matters most in this release.
-- before: what a person has to do before or during the upgrade so that nothing breaks. Only what a description says outright; usually an empty list. Every pull request with "breaking": true is here.
+- before: what a person has to do before or during the upgrade so that nothing breaks. Only what a description says outright; usually an empty list. The advice to make a backup is given elsewhere. Every pull request with "breaking": true is here.
 - items: read the whole list before you choose. It is in the order of merging, which says nothing about importance. Every change a farm owner notices belongs in an item, at most 50 items. One item is one or two sentences. Put pull requests about the same thing into one item, and small fixes in one area too.
 - area: one of ${Object.keys(AREAS).join(', ')}.
 - title: two to five words that name a new feature; "" for a fix.
 - prs: the numbers of the pull requests the item rests on. State only what they say. Leave out a detail you are not sure of.
-- Leave out what a farm owner does not notice: tests, checks, build tools, refactoring, work on the documentation. A "revert" takes back an earlier change: do not describe either.
+- Leave out what a farm owner does not notice: tests, checks of the project's own code, build tools, refactoring, work on the documentation. A "revert" takes back an earlier change: do not describe either.
 
 ${STYLE}`;
 
@@ -104,6 +106,9 @@ const list = (value: unknown): Record<string, unknown>[] =>
 
 function readNotes(answer: Record<string, unknown>, changes: readonly Change[]): Reading<Notes> {
   const known = new Set(changes.map(({ number }) => number));
+  const features = new Set(
+    changes.filter(({ type }) => type === 'feat').map(({ number }) => number),
+  );
   const value: Notes = { headline: string(answer.headline), before: [], items: [] };
   const reading: Reading<Notes> = { value, faults: [], minor: [] };
   const check = (where: string, text: string) => {
@@ -129,7 +134,10 @@ function readNotes(answer: Record<string, unknown>, changes: readonly Change[]):
     const area = string(one.area);
     if (!Object.hasOwn(AREAS, area))
       reading.faults.push(`item ${i + 1} has an unknown area "${area}"`);
-    return { area, ...item(`item ${i + 1}`, one) };
+    const read = item(`item ${i + 1}`, one);
+    // A fix has no name; models give it one anyway.
+    if (!read.prs.some((number) => features.has(number))) read.title = '';
+    return { area, ...read };
   });
   if (value.items.length === 0) reading.faults.push('there are no items');
   const first = new Set(value.before.flatMap(({ prs }) => prs));
@@ -199,34 +207,45 @@ export async function translateNotes(
   collect('before', notes.before);
   collect('item', notes.items);
 
-  const user = JSON.stringify(Object.fromEntries(strings));
   const named = [...names].map(([english, ukrainian]) => `"${english}": «${ukrainian}»`);
   const system =
     named.length === 0
       ? TRANSLATE
       : `${TRANSLATE}\n\nThe app calls its buttons and pages so in Ukrainian. Where a string means one of them, use this name in «»: ${named.join(', ')}.`;
-  return ask(model, system, user, (answer) => {
-    const words = (key: string) => string(answer[key]);
-    const put = <T extends NotesItem>(kind: string, items: readonly T[]) =>
-      items.map((item, i) => ({
-        ...item,
-        title: item.title === '' ? '' : words(`${kind} ${i + 1} title`),
-        text: words(`${kind} ${i + 1} text`),
-      }));
-    const reading: Reading<Notes> = {
-      value: {
-        headline: words('headline'),
-        before: put('before', notes.before),
-        items: put('item', notes.items),
-      },
-      faults: [],
-      minor: [],
-    };
-    for (const [key, english] of strings) {
-      checkText(`"${key}"`, words(key), reading);
-      if (words(key) === english && /\p{L}/u.test(outsideCode(english)))
-        reading.faults.push(`"${key}" is not translated`);
-    }
-    return reading;
-  });
+  const all = [...strings];
+  const translated = new Map<string, string>();
+  for (let at = 0; at < all.length; at += STRINGS_PER_REQUEST) {
+    const part = all.slice(at, at + STRINGS_PER_REQUEST);
+    const user = JSON.stringify(Object.fromEntries(part));
+    const answer = await ask(model, system, user, (given) => readStrings(given, part));
+    for (const [key, text] of answer) translated.set(key, text);
+  }
+
+  const words = (key: string) => translated.get(key) ?? '';
+  const put = <T extends NotesItem>(kind: string, items: readonly T[]) =>
+    items.map((item, i) => ({
+      ...item,
+      title: words(`${kind} ${i + 1} title`),
+      text: words(`${kind} ${i + 1} text`),
+    }));
+  return {
+    headline: words('headline'),
+    before: put('before', notes.before),
+    items: put('item', notes.items),
+  };
+}
+
+function readStrings(
+  answer: Record<string, unknown>,
+  asked: readonly [string, string][],
+): Reading<[string, string][]> {
+  const reading: Reading<[string, string][]> = { value: [], faults: [], minor: [] };
+  for (const [key, english] of asked) {
+    const text = string(answer[key]);
+    checkText(`"${key}"`, text, reading);
+    if (text === english && /\p{L}/u.test(outsideCode(english)))
+      reading.faults.push(`"${key}" is not translated`);
+    reading.value.push([key, text]);
+  }
+  return reading;
 }

@@ -81,8 +81,9 @@ its part of the farm and its pull requests. Code writes the Markdown.
 - A pull request marked as a breaking change must be among the things to do before the upgrade.
 - The text may hold no address, link, HTML or issue number. The code writes the links, and escapes what
   Markdown, HTML or the site's templates would read as markup.
-- The Ukrainian text is a second request that translates the English strings one by one, so both pages have
-  the same items and links. Its answer must have every string.
+- The Ukrainian text is a translation of the English strings, in further requests of thirty strings each, so
+  both pages have the same items and links. An answer must have every string. Names of buttons and pages come
+  from the web app's Ukrainian catalog.
 - `NO_RUSSIAN_RULE` is in both prompts and `inRussian` checks both answers.
 
 An answer that breaks a rule is asked for once more, with the reasons. A dash that is still there becomes a
@@ -91,10 +92,11 @@ the text leaves out.
 
 ## 5. When the model fails
 
-A release never waits for the model. Without a key, after two failed requests or two bad answers, both pages
-get the plain list of titles, and the workflow shows a warning that says why. When only the translation fails,
-the English text stays and the Ukrainian page says that this release is described in English, with a link. If
-the pages are missing at the tag, the release keeps release-please's list as today.
+A release never fails because of the model. A merge right after a push can wait some minutes for the text of
+that push. Without a key, after two failed requests or two bad answers, both pages get the plain list of
+titles, and the workflow shows a warning that says why. When only the translation fails, the English text stays
+and the Ukrainian page says that this release is described in English, with a link. If the pages are missing at
+the tag, the release gets the plain list, the migrations and how to upgrade.
 
 ## 6. Security
 

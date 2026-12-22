@@ -52,6 +52,15 @@ describe('writeNotes', () => {
     expect(asked[0]?.user).toContain('The wand takes a red clip.');
   });
 
+  it('drops the name of a fix', async () => {
+    const named = {
+      ...good,
+      items: good.items.map((item) => ({ ...item, title: 'Name' })),
+    };
+    const { notes } = await writeNotes(fake(named).model, input);
+    expect(notes.items.map(({ title }) => title)).toEqual(['Name', '']);
+  });
+
   it('names the pull requests the text leaves out', async () => {
     const { model } = fake(saying('The wand takes a red clip.'));
     expect((await writeNotes(model, input)).leftOut).toEqual([6]);
@@ -129,6 +138,29 @@ describe('translateNotes', () => {
       { ...good.items[1], text: 'Лазерна миша зупиняється, коли просять.' },
     ]);
     expect(asked[0]?.system).toContain(NO_RUSSIAN_RULE);
+  });
+
+  it('translates a long text in parts', async () => {
+    const sizes: number[] = [];
+    const model: TextModel = {
+      async complete({ user }) {
+        const strings = Object.entries(JSON.parse(user) as Record<string, string>);
+        sizes.push(strings.length);
+        return JSON.stringify(
+          Object.fromEntries(strings.map(([key, text]) => [key, `Кіт ${text.split(' ')[1]}`])),
+        );
+      },
+    };
+    const items = Array.from({ length: 70 }, (_, i) => ({
+      area: 'queue',
+      title: '',
+      text: `Cat ${i}`,
+      prs: [5],
+    }));
+    const uk = await translateNotes(model, { headline: 'Cat 100', before: [], items });
+    expect(sizes).toEqual([30, 30, 11]);
+    expect(uk.headline).toBe('Кіт 100');
+    expect(uk.items.map(({ text }) => text)).toEqual(items.map((_, i) => `Кіт ${i}`));
   });
 
   it('is told what the app calls its buttons and pages', async () => {
