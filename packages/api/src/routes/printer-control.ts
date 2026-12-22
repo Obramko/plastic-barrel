@@ -600,7 +600,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.control', kiosk: true },
       schema: {
         tags,
-        description: `Moves the toolhead along one axis by a step, either way, relative to where it is: 0.1, 1, 10 or 50 mm on X and Y, 0.1, 1 or 10 mm on Z (409 \`not_a_step\` otherwise). Klipper refuses an axis that is not homed or a move out of range (502). Not while a print runs. Moves by one person within a minute make one log entry. ${RefusalText}`,
+        description: `Moves the toolhead along one axis by a step, either way, relative to where it is: 0.1, 1, 10 or 50 mm on X and Y, 0.1, 1 or 10 mm on Z (409 \`not_a_step\` otherwise). Answers once the head has arrived. Klipper refuses an axis that is not homed or a move out of range (502). Not while a print runs. Moves by one person within a minute make one log entry. ${RefusalText}`,
         params: IdParams,
         body: Type.Object({
           axis: Type.Union([Type.Literal('X'), Type.Literal('Y'), Type.Literal('Z')]),
@@ -632,7 +632,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.control' },
       schema: {
         tags,
-        description: `Moves an axis by Klipper’s \`FORCE_MOVE\`, homed or not, such as a nozzle that sits against the bed or the frame after a power cut. Nothing stops it at the end of its travel or at the bed, and Klipper does not notice that it moved: an axis that was not homed still is not, and a homed one is no longer where Klipper believes. A client warns the person before it sends such moves. The steps of \`POST …/move\`, either way (409 \`not_a_step\` otherwise), every motor of the axis in turns. Not while a print runs. 409 \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`not_supported\` when \`forceMove\` of \`GET …/control\` is null. Moves by one person within a minute make one log entry. ${RefusalText}`,
+        description: `Moves an axis by Klipper’s \`FORCE_MOVE\`, homed or not, such as a nozzle that sits against the bed or the frame after a power cut. Nothing stops it at the end of its travel or at the bed, and Klipper does not notice that it moved: an axis that was not homed still is not, and a homed one is no longer where Klipper believes. A client warns the person before it sends such moves. The steps of \`POST …/move\`, either way (409 \`not_a_step\` otherwise), every motor of the axis in turns. Answers once the motors have stopped. Not while a print runs. 409 \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`not_supported\` when \`forceMove\` of \`GET …/control\` is null. Moves by one person within a minute make one log entry. ${RefusalText}`,
         params: IdParams,
         body: Type.Object({
           axis: Type.Union([Type.Literal('X'), Type.Literal('Y'), Type.Literal('Z')]),

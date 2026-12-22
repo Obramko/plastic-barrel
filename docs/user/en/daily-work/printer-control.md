@@ -142,6 +142,28 @@ of 0.1, 1, 10 or 50 mm and press an arrow; Z moves 10 mm at most. Moves wait whi
 homing and motors off wait during a pause, since the nozzle would come down on the print or the head would
 lose its place.
 
+The arrow you pressed shows a spinner until the head arrives. The other arrows, homing and motors off take no
+press until then.
+
+#### Move with the camera
+
+When you are not at the printer, press **Move with camera…** beside the heading. It opens the camera's picture
+and the movement controls together, over the whole page.
+
+![Ginger's movement dialog: the camera's picture on the left, the step, the arrows, homing and the folded heat on the right](../../screenshots/en/move-with-camera.png)
+
+The arrows, homing and forced moves work as on the tab. The emergency stop is at the top right, and **Light**
+lies over the corner of the picture when the camera has a light you may switch. **Heat** at the bottom shows
+the temperatures; press it to set them. With several cameras, pick one above the picture.
+
+![The same dialog on a phone: the picture at the top, the step and the arrows under it](../../screenshots/en/move-with-camera-phone.png)
+
+The picture may lag behind the head by a second or more, so before you press again wait for the picture as
+well as for the arrow. The arrows are not turned to the camera: **X+** moves the way the printer calls X+,
+even where the camera shows that as left.
+
+The button is there when the printer has a camera that its page shows. A kiosk doesn't have it.
+
 #### Forced moves
 
 After a power cut the nozzle may sit on the part or against the bed, and homing would drag it across.
@@ -155,12 +177,15 @@ bed, so look at the printer before you press **Turn on**.
 
 While it is on, the arrows are red. Each press moves the axis at once by the step you picked, in any
 direction, homed or not. To lift a nozzle off a part, pick 1 or 10 mm and press **Z+**. Turning the switch
-off asks nothing, and it is off again whenever you open the tab.
+off asks nothing, and it is off again whenever you open the tab or the dialog with the camera.
 
 ![Ginger's Movement block with forced moves on: the switch is brass and the arrows are red](../../screenshots/en/force-move-on.png)
 
 Klipper doesn't notice a forced move. An axis that wasn't homed still isn't, and one that was homed is no
-longer where Klipper believes it is. Once the way is clear, press **Home all axes**.
+longer where Klipper believes it is. The dialog with the camera therefore shows how far the forced moves
+went, such as "By force: Z +10 mm", instead of the position. If the connection drops during a forced move,
+nobody knows whether it went, so the dialog says "By force: distance unknown": look before you press again.
+Once the way is clear, press **Home all axes**.
 
 Forced moves wait while a print runs and work during a pause. If you force the head aside in a pause, the
 print goes on shifted by as much. A kiosk doesn't have the switch, and neither do printers with a round bed,
@@ -175,9 +200,10 @@ enable_force_move: True
 ```
 
 An axis with several motors turns them one after another, half a millimetre at a time, so the bed stays
-nearly level. On a CoreXY printer both belt motors turn, so the head moves straight. On other belt
-arrangements, such as a hybrid CoreXY or a printer with two heads, only the motors named after the axis
-turn: the head may move at an angle, and **X** moves the first head.
+nearly level. That takes time: 10 mm on a bed with three motors may take 8 seconds. On a CoreXY printer both
+belt motors turn, so the head moves straight. On other belt arrangements, such as a hybrid CoreXY or a
+printer with two heads, only the motors named after the axis turn: the head may move at an angle, and **X**
+moves the first head.
 
 #### Z offset
 

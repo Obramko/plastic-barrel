@@ -1046,7 +1046,10 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   async move(axis: MoveAxis, distanceMm: number): Promise<void> {
-    await this.#runSteps([{ kind: 'move', axis, distanceMm, feedMmMin: MOVE_FEED_MM_MIN[axis] }]);
+    await this.#runSteps([
+      { kind: 'move', axis, distanceMm, feedMmMin: MOVE_FEED_MM_MIN[axis] },
+      { kind: 'wait_moves' },
+    ]);
   }
 
   forceMoveOffer(): ForceMoveOffer | null {
@@ -1057,7 +1060,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     const steps =
       this.#forceMotion === null ? [] : forceMoveSteps(this.#forceMotion, axis, distanceMm);
     this.#forcedSinceHoming = true;
-    await this.#runSteps(steps);
+    await this.#runSteps(steps.length === 0 ? [] : [...steps, { kind: 'wait_moves' }]);
   }
 
   async consoleLines(count: number): Promise<ConsoleLine[]> {

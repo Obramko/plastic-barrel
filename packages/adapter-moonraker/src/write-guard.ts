@@ -79,6 +79,8 @@ export type GcodeStep =
       velocityMmS: number;
       accelMmS2: number;
     }
+  /** Waits for the end of the move or the forced move before it, so the script answers after it. */
+  | { kind: 'wait_moves' }
   /** Feeds `FEED_MM` of filament through the active nozzle and leaves the G-code state as it was. */
   | { kind: 'feed_filament' }
   /** Shifts the Z offset by one babystep and moves the nozzle with it. */
@@ -179,6 +181,8 @@ export function stepLine(step: GcodeStep): string {
       return FEED_BLOCK;
     case 'force_move':
       return `FORCE_MOVE STEPPER=${step.stepper} DISTANCE=${lightNumber(step.distanceMm)} VELOCITY=${step.velocityMmS} ACCEL=${step.accelMmS2}`;
+    case 'wait_moves':
+      return WAIT_LINE;
     case 'babystep':
       return `SET_GCODE_OFFSET Z_ADJUST=${lightNumber(step.adjustMm)} MOVE=1`;
     case 'exclude_object':
@@ -395,6 +399,8 @@ const FIXED_LINES: ReadonlySet<string> = new Set([
   `BED_MESH_PROFILE REMOVE=${BED_PROFILE}`,
   'BED_MESH_CLEAR',
 ]);
+/** Klipper takes this line once every move sent before it has ended. */
+const WAIT_LINE = 'M400';
 /** The job states in which nothing prints, so a Klipper restart loses nothing. */
 const IDLE_JOBS: ReadonlySet<JobState> = new Set(['standby', 'complete', 'cancelled', 'error']);
 const NUMBER = '(\\d+(?:\\.\\d+)?)';
@@ -576,6 +582,14 @@ function checkForceMove(lines: readonly string[], printer: GuardedPrinter): bool
     );
   if (!planned) refuse(`Not a move of one axis the printer offers: ${sent}`);
   return true;
+}
+
+/** Checks what a wait for the end of the moves follows: one whole move or forced move, nothing else. */
+function checkMoveBeforeWait(lines: readonly string[], printer: GuardedPrinter): void {
+  if (checkForceMove(lines, printer)) return;
+  const [move = '', ...rest] = lines;
+  if (rest.length > 0 || !MOVE_BLOCK.test(move)) refuse(`${WAIT_LINE} only ends a move`);
+  checkControlLine(move, printer);
 }
 
 /**
@@ -783,6 +797,10 @@ export function createWriteGuard(): WriteGuard {
   return {
     gcode(lines, printer) {
       if (lines.length === 0) refuse('No G-code to send');
+      if (lines.length > 1 && lines.at(-1) === WAIT_LINE) {
+        checkMoveBeforeWait(lines.slice(0, -1), printer);
+        return;
+      }
       if (checkForceMove(lines, printer)) return;
       for (const line of lines) {
         // First: a line of the measurement command passes only as part of the whole command,

@@ -1,7 +1,7 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Me, PrinterView } from '../../app/api.ts';
 import { fakeFetch, me, printer, printing, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
@@ -123,6 +123,176 @@ function show(view: PrinterView, body: ControlView = control(), user: Me = ADMIN
 
 const sent = (fetch: ReturnType<typeof fakeFetch>, method: string, path: string) =>
   fetch.calls.filter((call) => call.method === method && call.path === path);
+
+/** Shows the tab with a server that keeps every move, homing and motors off until `arrive`. */
+function showMoving(
+  options: {
+    view?: PrinterView;
+    /** What the printer takes, asked again on every poll. */
+    now?: () => ControlView;
+    answer?: { status: number; body?: unknown };
+  } = {},
+) {
+  const { view = printer({ mode: 'manual' }), now = control, answer = { status: 204 } } = options;
+  const waiting: Array<() => void> = [];
+  const plain = fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: ADMIN };
+    if (path === `/api/printers/${ID}/control`) return { status: 200, body: now() };
+    if (path === `/api/printers/${ID}/macros`) return { status: 200, body: [] };
+    if (/\/(move|force-move|home|motors-off)$/.test(path)) return answer;
+    if (method === 'POST' || method === 'PUT') return { status: 204 };
+    return { status: 404 };
+  });
+  const fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await plain(input, init);
+      const path = plain.calls.at(-1)?.path ?? '';
+      if (/\/(move|force-move|home|motors-off)$/.test(path)) {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+      }
+      return response;
+    },
+    { calls: plain.calls },
+  );
+  renderInApp(<ControlTab printer={view} />, { clock, fetch });
+  return {
+    fetch,
+    arrive: () => {
+      for (const resolve of waiting.splice(0)) resolve();
+    },
+  };
+}
+
+const BUSY = Object.fromEntries(
+  Object.keys(IDLE_ACTIONS).map((action) => [action, 'action_in_progress']),
+) as ControlView['actions'];
+const ANOTHER_ACTION = /^Another action is under way/;
+
+describe('one motion at a time', () => {
+  it('takes no second move until the first one ends', async () => {
+    const user = userEvent.setup();
+    const { fetch, arrive } = showMoving();
+    const right = await screen.findByRole('button', { name: 'Move X by 10 mm' });
+    const back = screen.getByRole('button', { name: 'Move Y by 10 mm' });
+    const home = screen.getByRole('button', { name: 'Home all axes' });
+    await user.click(right);
+    expect(right).toHaveAttribute('data-pending', 'true');
+    expect(right).toHaveFocus();
+    expect(back).toBeDisabled();
+    expect(home).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Motors off' })).toBeDisabled();
+    await user.click(right);
+    await user.click(back);
+    await user.click(home);
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(1);
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/home`)).toHaveLength(0);
+    arrive();
+    await waitFor(() => expect(back).toBeEnabled());
+    await user.click(back);
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(2);
+    arrive();
+    await waitFor(() => expect(right).toBeEnabled());
+  });
+
+  it('keeps the arrows waiting while the axes home', async () => {
+    const user = userEvent.setup();
+    const { arrive } = showMoving();
+    const home = await screen.findByRole('button', { name: 'Home all axes' });
+    await user.click(home);
+    expect(home).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByRole('button', { name: 'Move X by 10 mm' })).toBeDisabled();
+    arrive();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Move X by 10 mm' })).toBeEnabled(),
+    );
+  });
+
+  it('keeps the arrows waiting when a heater answers during a move', async () => {
+    const user = userEvent.setup();
+    const { fetch, arrive } = showMoving({ view: withHeaters(printer({ mode: 'manual' })) });
+    await user.click(await screen.findByRole('button', { name: 'Move X by 10 mm' }));
+    const polls = () => sent(fetch, 'GET', `/api/printers/${ID}/control`).length;
+    const before = polls();
+    await user.click(screen.getAllByRole('button', { name: 'Off' })[0] as HTMLElement);
+    await waitFor(() => expect(polls()).toBeGreaterThan(before));
+    expect(screen.getByRole('button', { name: 'Move Y by 10 mm' })).toBeDisabled();
+    arrive();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Move Y by 10 mm' })).toBeEnabled(),
+    );
+  });
+
+  it('gives the arrows back after a refused move', async () => {
+    const user = userEvent.setup();
+    const { arrive } = showMoving({
+      answer: {
+        status: 502,
+        body: { code: 'command_failed', message: 'failed', error: 'Move out of range' },
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Move X by 10 mm' }));
+    arrive();
+    expect(await screen.findByText('Move out of range')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Move Y by 10 mm' })).toBeEnabled(),
+    );
+  });
+
+  it("says nothing about another action during a person's own short move", async () => {
+    const user = userEvent.setup();
+    let actions: ControlView['actions'] = IDLE_ACTIONS;
+    const said: string[] = [];
+    const watch = new MutationObserver(() => {
+      if (screen.queryByText(ANOTHER_ACTION) !== null) said.push('said');
+    });
+    const { fetch, arrive } = showMoving({
+      view: withHeaters(printer({ mode: 'manual' })),
+      now: () => control({ actions }),
+    });
+    const right = await screen.findByRole('button', { name: 'Move X by 10 mm' });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await user.click(right);
+    actions = BUSY;
+    // Any answer refreshes what the printer takes, here in the middle of the move.
+    await user.click(screen.getAllByRole('button', { name: 'Off' })[0] as HTMLElement);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Switch heaters off' })).toBeDisabled(),
+    );
+    actions = IDLE_ACTIONS;
+    const polls = sent(fetch, 'GET', `/api/printers/${ID}/control`).length;
+    arrive();
+    await waitFor(() => expect(right).not.toHaveAttribute('data-pending'));
+    expect(sent(fetch, 'GET', `/api/printers/${ID}/control`).length).toBeGreaterThan(polls);
+    expect(right).toBeEnabled();
+    watch.disconnect();
+    expect(said).toEqual([]);
+  });
+
+  it('says that another action is under way once an own move takes 15 seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let actions: ControlView['actions'] = IDLE_ACTIONS;
+      const { arrive } = showMoving({ now: () => control({ actions }) });
+      await user.click(await screen.findByRole('button', { name: 'Move X by 10 mm' }));
+      actions = BUSY;
+      await act(() => vi.advanceTimersByTimeAsync(14_000));
+      expect(screen.queryByText(ANOTHER_ACTION)).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(1_500));
+      expect(screen.getByText(ANOTHER_ACTION)).toBeInTheDocument();
+      actions = IDLE_ACTIONS;
+      arrive();
+      await waitFor(() => expect(screen.queryByText(ANOTHER_ACTION)).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says at once that somebody else's action is under way", async () => {
+    showMoving({ now: () => control({ actions: BUSY }) });
+    expect(await screen.findByText(ANOTHER_ACTION)).toBeInTheDocument();
+  });
+});
 
 describe('ControlTab', () => {
   it('says that the first action switches an idle printer in auto to manual', async () => {

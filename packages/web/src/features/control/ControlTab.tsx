@@ -1,16 +1,4 @@
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  type CarbonIconType,
-  CheckmarkOutline,
-  Home,
-  Information,
-  Power,
-  TemperatureFrigid,
-  WindStream,
-} from '@carbon/icons-react';
+import { CheckmarkOutline, TemperatureFrigid, WindStream } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -22,137 +10,43 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { Switch } from '../../ui/Switch.tsx';
-import { GaugeRing, HeaterGauge } from '../printer/HeaterGauge.tsx';
-import { useHeaterName } from '../printer/heaterName.ts';
+import { GaugeRing } from '../printer/HeaterGauge.tsx';
 import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
+import { type BlockProps, Refused, useFixed, useRefusal } from './blocks.tsx';
 import { ColdPullDialog } from './ColdPullDialog.tsx';
 import { type FilamentAction, FilamentDialog } from './FilamentDialog.tsx';
+import { HeaterRow } from './HeaterRow.tsx';
+import { camerasToMoveBy, MoveDialog } from './MoveDialog.tsx';
 import {
-  type ControlActionName,
+  AxisPad,
+  ForcedSwitch,
+  HomeButton,
+  MotorsOffButton,
+  MoveRefusal,
+  moveErrorOf,
+  StepChoice,
+  useMoves,
+} from './MovePad.tsx';
+import { type Motion, useMotion } from './motion.ts';
+import {
   type ControlView,
   controlErrorText,
   controlQuery,
   macrosQuery,
   useControlRequest,
 } from './queries.ts';
-import { PRINTER_REFUSALS, usePrinterRefusalText, useRefusalText } from './refusals.ts';
+import { PRINTER_REFUSALS, usePrinterRefusalText } from './refusals.ts';
 import { ScrewsDialog } from './ScrewsDialog.tsx';
-
-type Request = ReturnType<typeof useControlRequest>;
-
-interface BlockProps {
-  printer: PrinterView;
-  control: ControlView;
-  request: Request;
-  /** On a kiosk: dialogs with large buttons (kiosk design, section 8). */
-  kiosk: boolean;
-}
 
 /**
  * The heading row of every block holds a 44 px button's height, so the two columns' headings line up
  * whether a block has a button beside its heading or not.
  */
 const BLOCK = '[&>div:first-child]:min-h-11';
-
-/** Why a control is greyed, under it (printer control spec 12.4). */
-function Refused({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-start gap-1.5 text-meta text-muted">
-      <Information size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </span>
-  );
-}
-
-/** A refusal line for an action, when it has one of its own. */
-function useRefusal(control: ControlView) {
-  const text = useRefusalText();
-  return (action: ControlActionName) => text(action, control.actions[action]);
-}
-
-/** A number with a fixed count of decimals in the app language, such as "0,025". */
-function useFixed() {
-  const { i18n } = useLingui();
-  return (value: number, digits: number) =>
-    i18n.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
-
-/** The tool a heater serves: `extruder` is 0, `extruder1` is 1; null for any other heater. */
-function heaterTool(id: string): number | null {
-  if (id === 'extruder') return 0;
-  const match = /^extruder(\d+)$/.exec(id);
-  return match === null ? null : Number(match[1]);
-}
-
-function HeaterRow({
-  printer,
-  control,
-  request,
-  heater,
-}: BlockProps & { heater: PrinterView['snapshot']['heaters'][number] }) {
-  const { t, i18n } = useLingui();
-  const name = useHeaterName()(heater);
-  const [draft, setDraft] = useState<number | null>(null);
-  const tool = heaterTool(heater.id);
-  const quick =
-    tool !== null
-      ? (control.spoolTempsC[String(tool)] ?? null)
-      : heater.kind === 'bed'
-        ? control.spoolBedC
-        : null;
-  const value = draft ?? (heater.target > 0 ? heater.target : (quick ?? 0));
-  const refused = control.actions.set_heater !== null;
-  const key = `heater:${heater.id}`;
-  const set = (targetC: number) =>
-    void request
-      .send(key, (client) =>
-        client.PUT('/api/printers/{id}/heaters/{heater}', {
-          params: { path: { id: printer.id, heater: heater.id } },
-          body: { targetC },
-        }),
-      )
-      .then((ok) => {
-        if (ok) setDraft(null);
-      });
-  const quickText = quick === null ? null : i18n.number(quick, { maximumFractionDigits: 0 });
-  return (
-    <li className="flex flex-col gap-3">
-      <HeaterGauge heater={heater} as="div" />
-      <div className="flex flex-wrap items-end gap-2">
-        <NumberField
-          label={t`Target for ${name}, °C`}
-          labelHidden
-          minValue={0}
-          maxValue={400}
-          step={5}
-          incrementLabel={t`Warmer`}
-          decrementLabel={t`Cooler`}
-          value={value}
-          onChange={setDraft}
-          isDisabled={refused}
-        />
-        <Button isDisabled={refused} isPending={request.pending === key} onPress={() => set(value)}>
-          <Trans>Set</Trans>
-        </Button>
-        {quickText !== null && quick !== null && (
-          <Button variant="quiet" isDisabled={refused} onPress={() => set(quick)}>
-            <Trans>Spool {quickText} °C</Trans>
-          </Button>
-        )}
-        <Button variant="quiet" isDisabled={refused} onPress={() => set(0)}>
-          <Trans context="switch a heater or a fan off">Off</Trans>
-        </Button>
-      </div>
-      {request.errors[key] !== undefined && <Alert tone="error">{request.errors[key]}</Alert>}
-    </li>
-  );
-}
 
 /** A fan in a person's words: the part cooling fan, or the name of its `fan_generic`. */
 function useFanName(): (id: string) => string {
@@ -297,157 +191,35 @@ function HeatBlock(props: BlockProps) {
   );
 }
 
-function PadButton({
-  icon: Icon,
-  axis,
-  label,
-  isForced,
-  isDisabled,
-  onPress,
-}: {
-  icon: CarbonIconType;
-  axis: string;
-  label: string;
-  /** Moves by `FORCE_MOVE`, so the button is red. */
-  isForced: boolean;
-  isDisabled: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Button
-      variant={isForced ? 'danger' : 'plain'}
-      aria-label={label}
-      isDisabled={isDisabled}
-      onPress={onPress}
-      className="aspect-square w-full flex-col gap-0 px-0 desk:size-16"
-    >
-      <Icon size={32} aria-hidden="true" />
-      <span aria-hidden="true" className={`mono text-meta ${isForced ? '' : 'text-muted'}`}>
-        {axis}
-      </span>
-    </Button>
-  );
-}
-
-type Axis = 'X' | 'Y' | 'Z';
-
-/** What the printer's config needs before Klipper has `FORCE_MOVE`. */
-const FORCE_MOVE_CONFIG = '[force_move]\nenable_force_move: True';
-
-/**
- * The switch that sends the pad's moves as `FORCE_MOVE`. Turning it on warns first, turning it off
- * asks nothing; without the command in the printer's config it says what to add.
- */
-function ForceMoveSwitch({
-  isOn,
-  isEnabled,
-  isDisabled,
-  onChange,
-}: {
-  isOn: boolean;
-  /** Whether Klipper has the command. */
-  isEnabled: boolean;
-  isDisabled: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  const { t } = useLingui();
-  const [asking, setAsking] = useState(false);
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <Switch
-        isSelected={isOn}
-        isDisabled={isDisabled || !isEnabled}
-        onChange={(on) => (on ? setAsking(true) : onChange(false))}
-      >
-        <Trans>Forced moves (FORCE_MOVE)</Trans>
-      </Switch>
-      {isEnabled ? (
-        <span className="text-meta text-muted">
-          {isOn ? (
-            <Trans>The red arrows move with no homing and no limits.</Trans>
-          ) : (
-            <Trans>Move without homing and without limits.</Trans>
-          )}
-        </span>
-      ) : (
-        <>
-          <Refused>
-            <Trans>
-              Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:
-            </Trans>
-          </Refused>
-          <pre className="mono m-0 self-stretch overflow-auto whitespace-pre rounded-control bg-ground p-3 text-meta">
-            {FORCE_MOVE_CONFIG}
-          </pre>
-        </>
-      )}
-      <ConfirmDialog
-        title={t`Turn on forced moves?`}
-        isOpen={asking}
-        onClose={() => setAsking(false)}
-        confirmLabel={t`Turn on`}
-        onConfirm={async () => {
-          onChange(true);
-          return null;
-        }}
-      >
-        <span className="flex flex-col gap-3">
-          <span className="font-medium text-text">
-            <Trans>This can damage the printer.</Trans>
-          </span>
-          <span>
-            <Trans>
-              Klipper does not know where the axis is, so nothing stops it at the end of its travel
-              or at the bed. The arrows move at once, without asking again.
-            </Trans>
-          </span>
-          <span>
-            <Trans>Home the axes afterwards, even if they were homed before.</Trans>
-          </span>
-        </span>
-      </ConfirmDialog>
-    </div>
-  );
-}
-
 /** Movement: home, motors off, the axis pad and babystep (printer control spec 5, 12.6). */
 function MoveBlock({
   printer,
   control,
   request,
   kiosk,
+  motion,
   canControl,
   canMotors,
-}: BlockProps & { canControl: boolean; canMotors: boolean }) {
+  onCamera,
+}: BlockProps & {
+  motion: Motion;
+  canControl: boolean;
+  canMotors: boolean;
+  /** Opens the dialog with the camera; null where the printer cannot be moved by one. */
+  onCamera: (() => void) | null;
+}) {
   const { t, i18n } = useLingui();
+  const moves = useMoves({ printer, control, request, motion, kiosk });
   const fixed = useFixed();
   const refusal = useRefusal(control);
-  const xySteps = control.steps.moveMm.X;
-  const zSteps = control.steps.moveMm.Z;
-  const [step, setStep] = useState(String(xySteps.includes(10) ? 10 : (xySteps[0] ?? 1)));
   const babySteps = control.steps.babystepMm;
   const [baby, setBaby] = useState(
     String(babySteps.includes(0.025) ? 0.025 : (babySteps[0] ?? 0.01)),
   );
-  const stepMm = Number(step);
-  const moveRefused = !canControl || control.actions.move !== null;
-  const zTooFar = !zSteps.includes(stepMm);
-  const maxZ = fixed(Math.max(...zSteps), 0);
   const homeRefusal = refusal('home') ?? refusal('motors_off');
   const position = control.position;
   const decimal = (value: number) => i18n.number(value, { maximumFractionDigits: 3 });
 
-  const offer = kiosk ? null : control.forceMove;
-  const [forced, setForced] = useState(false);
-  const isForced = forced && offer?.enabled === true;
-  const arrowRefused = (axis: Axis): boolean => moveRefused || (axis === 'Z' && zTooFar);
-  const move = (axis: Axis, sign: 1 | -1) =>
-    void request.send('move', (client) =>
-      client.POST(isForced ? '/api/printers/{id}/force-move' : '/api/printers/{id}/move', {
-        params: { path: { id: printer.id } },
-        body: { axis, distanceMm: sign * stepMm },
-      }),
-    );
   const babystep = (sign: 1 | -1) =>
     void request.send('babystep', (client) =>
       client.POST('/api/printers/{id}/babystep', {
@@ -455,49 +227,27 @@ function MoveBlock({
         body: { adjustMm: sign * Number(baby) },
       }),
     );
-  const padLabel = (axis: string, sign: 1 | -1) => {
-    const distance = decimal(sign * stepMm);
-    return isForced ? t`Force ${axis} by ${distance} mm` : t`Move ${axis} by ${distance} mm`;
-  };
   const offset = control.unsavedZOffsetMm;
   const offsetText = fixed(offset, 3);
   const babyRefusal = refusal('babystep');
-  const moveError = request.errors.move ?? request.errors.home ?? request.errors.motors_off;
+  const moveError = moveErrorOf(request);
 
   return (
-    <Section title={t`Movement`} className={`${BLOCK} desk:border-t-0 desk:pt-0`}>
+    <Section
+      title={t`Movement`}
+      className={`${BLOCK} desk:border-t-0 desk:pt-0`}
+      aside={
+        onCamera !== null && (
+          <Button onPress={onCamera}>
+            <Trans>Move with camera…</Trans>
+          </Button>
+        )
+      }
+    >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {canControl && (
-            <Button
-              isDisabled={control.actions.home !== null}
-              isPending={request.pending === 'home'}
-              onPress={() =>
-                void request.send('home', (client) =>
-                  client.POST('/api/printers/{id}/home', { params: { path: { id: printer.id } } }),
-                )
-              }
-            >
-              <Home size={16} aria-hidden="true" />
-              <Trans>Home all axes</Trans>
-            </Button>
-          )}
-          {canMotors && (
-            <Button
-              isDisabled={control.actions.motors_off !== null}
-              isPending={request.pending === 'motors_off'}
-              onPress={() =>
-                void request.send('motors_off', (client) =>
-                  client.POST('/api/printers/{id}/motors-off', {
-                    params: { path: { id: printer.id } },
-                  }),
-                )
-              }
-            >
-              <Power size={16} aria-hidden="true" />
-              <Trans>Motors off</Trans>
-            </Button>
-          )}
+          {canControl && <HomeButton moves={moves} control={control} />}
+          {canMotors && <MotorsOffButton moves={moves} control={control} />}
           {position !== null && (
             <span className="mono text-muted">
               {`X ${fixed(position.X, 1)} · Y ${fixed(position.Y, 1)} · Z ${fixed(position.Z, 1)}`}
@@ -508,92 +258,10 @@ function MoveBlock({
       </div>
       {canControl && (
         <div className="flex flex-col gap-3">
-          <InGroupContext.Provider value={true}>
-            <SegmentedControl
-              label={t`Step, mm`}
-              value={step}
-              onChange={setStep}
-              isDisabled={moveRefused}
-              options={xySteps.map((value) => ({ id: String(value), label: decimal(value) }))}
-            />
-          </InGroupContext.Provider>
-          <div className="flex gap-4 desk:gap-6">
-            <div className="grid flex-[3] grid-cols-3 gap-2 desk:flex-none desk:grid-cols-[repeat(3,4rem)]">
-              <span />
-              <PadButton
-                icon={ArrowUp}
-                axis="Y+"
-                label={padLabel('Y', 1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('Y')}
-                onPress={() => move('Y', 1)}
-              />
-              <span />
-              <PadButton
-                icon={ArrowLeft}
-                axis="X−"
-                label={padLabel('X', -1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('X')}
-                onPress={() => move('X', -1)}
-              />
-              <span />
-              <PadButton
-                icon={ArrowRight}
-                axis="X+"
-                label={padLabel('X', 1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('X')}
-                onPress={() => move('X', 1)}
-              />
-              <span />
-              <PadButton
-                icon={ArrowDown}
-                axis="Y−"
-                label={padLabel('Y', -1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('Y')}
-                onPress={() => move('Y', -1)}
-              />
-              <span />
-            </div>
-            <div className="grid flex-1 grid-rows-3 gap-2 desk:flex-none">
-              <PadButton
-                icon={ArrowUp}
-                axis="Z+"
-                label={padLabel('Z', 1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('Z')}
-                onPress={() => move('Z', 1)}
-              />
-              <span />
-              <PadButton
-                icon={ArrowDown}
-                axis="Z−"
-                label={padLabel('Z', -1)}
-                isForced={isForced}
-                isDisabled={arrowRefused('Z')}
-                onPress={() => move('Z', -1)}
-              />
-            </div>
-          </div>
-          {refusal('move') !== null ? (
-            <Refused>{refusal('move')}</Refused>
-          ) : (
-            zTooFar && (
-              <Refused>
-                <Trans>Z moves {maxZ} mm at most.</Trans>
-              </Refused>
-            )
-          )}
-          {offer !== null && (
-            <ForceMoveSwitch
-              isOn={isForced}
-              isEnabled={offer.enabled}
-              isDisabled={control.actions.force_move !== null}
-              onChange={setForced}
-            />
-          )}
+          <StepChoice moves={moves} />
+          <AxisPad moves={moves} />
+          <MoveRefusal moves={moves} control={control} />
+          <ForcedSwitch moves={moves} control={control} />
         </div>
       )}
       {moveError !== undefined && <Alert tone="error">{moveError}</Alert>}
@@ -1041,7 +709,12 @@ export interface ControlTabProps {
  * macros, in two columns on a computer and stacked on a phone. Each block shows only for the people
  * who may use it; what the printer refuses now stays greyed with its reason.
  */
-export function ControlTab({ printer, withMacros = true, kiosk = false }: ControlTabProps) {
+export function ControlTab(props: ControlTabProps) {
+  // A new printer starts with forced moves off and nothing under way.
+  return <Controls key={props.printer.id} {...props} />;
+}
+
+function Controls({ printer, withMacros = true, kiosk = false }: ControlTabProps) {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
@@ -1053,7 +726,10 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
   const canManage = may('printers.manage');
   const control = useQuery(controlQuery(api, printer.id));
   const request = useControlRequest(printer.id);
+  const motion = useMotion(printer.id);
   const printerRefusalText = usePrinterRefusalText();
+
+  const [byCamera, setByCamera] = useState(false);
 
   if (control.isPending) {
     return (
@@ -1062,15 +738,17 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
       </p>
     );
   }
-  if (control.isError) {
-    return (
-      <p role="alert" className="m-0 text-muted">
-        <Trans>Could not load what the printer takes.</Trans>
-      </p>
-    );
-  }
+  const failed = (
+    <p role="alert" className="m-0 text-muted">
+      <Trans>Could not load what the printer takes.</Trans>
+    </p>
+  );
   const data = control.data;
-  const whole = data.actions.set_heater ?? null;
+  if (data === undefined) return failed;
+  const held = data.actions.set_heater ?? null;
+  // The person's own move holds the printer too, and the pressed arrow says so already.
+  const isOwn = held === 'action_in_progress' && motion.moving !== null && !motion.slow;
+  const whole = isOwn ? null : held;
   // A screw measurement holds the printer for minutes, so the tab says that rather than a start.
   const wholeText =
     (whole === 'start_in_progress' || whole === 'action_in_progress') &&
@@ -1099,14 +777,20 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      {wholeText !== null && <Alert tone="warning">{wholeText}</Alert>}
+  const refusal = wholeText !== null && (
+    <>
+      <Alert tone="warning">{wholeText}</Alert>
       {whole === 'action_in_progress' && (
         <div>
           <InterruptingRestart printer={printer} />
         </div>
       )}
+    </>
+  );
+
+  const tab = (
+    <div className="flex flex-col gap-6">
+      {refusal}
       {wholeText === null && printer.mode === 'auto' && idle && (
         <Alert tone="info">
           <Trans>
@@ -1132,12 +816,16 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
         <div className="contents desk:flex desk:min-w-0 desk:flex-col desk:gap-6">
           {showMove && (
             <div id="control-move" className="order-2 desk:order-none">
-              {/* A new printer starts with forced moves off. */}
               <MoveBlock
-                key={printer.id}
                 {...props}
+                motion={motion}
                 canControl={canControl}
                 canMotors={canMotors}
+                onCamera={
+                  canControl && !kiosk && camerasToMoveBy(printer).length > 0
+                    ? () => setByCamera(true)
+                    : null
+                }
               />
             </div>
           )}
@@ -1149,5 +837,22 @@ export function ControlTab({ printer, withMacros = true, kiosk = false }: Contro
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {control.isError ? failed : tab}
+      {/* Beside the tab, so a poll that fails leaves it, and its emergency stop, open. */}
+      {byCamera && canControl && (
+        <MoveDialog
+          printer={printer}
+          control={data}
+          request={request}
+          motion={motion}
+          refusal={refusal}
+          onClose={() => setByCamera(false)}
+        />
+      )}
+    </>
   );
 }

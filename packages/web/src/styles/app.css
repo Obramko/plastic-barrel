@@ -141,6 +141,13 @@
   }
 }
 
+/* Where a picture and its controls stand side by side: a computer, and a phone held sideways. */
+@custom-variant beside {
+  @media (min-width: 47.5625rem) or (orientation: landscape) {
+    @slot;
+  }
+}
+
 /* On a kiosk screen (kioskSize.ts marks the root). It wins over `desk:`: a kiosk is as wide as a
    computer and is used with a finger. */
 @custom-variant kiosk (:root[data-kiosk] &);

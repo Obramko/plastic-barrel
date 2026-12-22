@@ -2183,9 +2183,25 @@ describe('printer control', () => {
     await adapter?.move?.('X', -50);
     expect(sim.toolhead.position.slice(0, 3)).toEqual([170, 220, 10]);
     expect(sim.sentScripts).toContain('G1 Z10 F600');
-    expect(sim.sentScripts.at(-1)).toBe('RESTORE_GCODE_STATE NAME=pb_move');
+    expect(sim.sentScripts.slice(-2)).toEqual(['RESTORE_GCODE_STATE NAME=pb_move', 'M400']);
     await adapter?.motorsOff?.();
     expect(sim.toolhead.homedAxes).toBe('');
+  });
+
+  it('a move settles once Klipper is through with it', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.home?.();
+    sim.beginLongCommand();
+    let settled = false;
+    const move = adapter?.move?.('X', -10).then(() => {
+      settled = true;
+    });
+    await expect.poll(() => sim.received.at(-1)?.method).toBe('printer.gcode.script');
+    expect(settled).toBe(false);
+    sim.finishLongCommand();
+    await move;
+    expect(sim.sentScripts.at(-1)).toBe('M400');
   });
 
   it("a move Klipper refuses rejects with Klipper's answer", async () => {
@@ -2212,6 +2228,7 @@ describe('printer control', () => {
     await waitFor(ready, 'ready');
     expect(adapter?.forceMoveOffer?.()).toEqual({ enabled: true });
     await adapter?.forceMove?.('Z', -10);
+    expect(sim.sentScripts.at(-1)).toBe('M400');
     await adapter?.forceMove?.('Y', -1);
     expect(sim.forcedMm).toEqual({
       stepper_z: -10,

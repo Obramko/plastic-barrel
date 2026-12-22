@@ -1519,6 +1519,32 @@ async function askForcedMoves(page: Page): Promise<void> {
   await page.getByRole('dialog').waitFor();
 }
 
+/** One camera on Ginger. It has no stream, which moves: each run takes the same picture. */
+async function cameraOnGinger(farm: DocsFarm): Promise<void> {
+  farm.sims.Ginger.setWebcams([
+    {
+      name: 'Cam',
+      service: 'mjpegstreamer',
+      stream_url: '',
+      snapshot_url: '/webcam/?action=snapshot',
+    },
+  ]);
+  await until(
+    "Ginger's camera",
+    () => farm.t.farm.view(farm.printerIds.Ginger)?.cameras.length === 1,
+  );
+}
+
+/** Opens the dialog that moves a printer by its camera, with the picture loaded. */
+async function openMoveWithCamera(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^(Move with camera|Рух з камерою)/ }).click();
+  await until('the picture in the dialog', () =>
+    page.evaluate(
+      "[...document.querySelectorAll('[role=dialog] img')].some((image) => image.naturalWidth > 0)",
+    ),
+  );
+}
+
 /** Asks the AI about Tom, whose Klipper stopped. */
 async function askAboutTom(_farm: DocsFarm, page: Page): Promise<void> {
   await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)/ }).click();
@@ -1659,6 +1685,7 @@ export const shots: readonly Shot[] = [
     name: 'printer-control',
     route: '/printers/{Ginger}?tab=control',
     viewport: 'desktop',
+    setUp: cameraOnGinger,
     prepare: async (_farm, page) => {
       await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
     },
@@ -1667,9 +1694,26 @@ export const shots: readonly Shot[] = [
     name: 'printer-control-phone',
     route: '/printers/{Ginger}?tab=control',
     viewport: 'phone',
+    setUp: cameraOnGinger,
     prepare: async (_farm, page) => {
       await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
     },
+  },
+  {
+    name: 'move-with-camera',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'desktop',
+    height: 800,
+    setUp: cameraOnGinger,
+    prepare: async (_farm, page) => openMoveWithCamera(page),
+  },
+  {
+    name: 'move-with-camera-phone',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: cameraOnGinger,
+    prepare: async (_farm, page) => openMoveWithCamera(page),
   },
   {
     name: 'force-move-dialog',
