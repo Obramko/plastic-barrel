@@ -137,6 +137,7 @@ layout only.
 | Text, several lines, a number | `TextField`, `TextAreaField` (technical text), `NumberField` |
 | A colour | `ColourChooser` |
 | A picture | `PictureUpload` |
+| A small picture that opens over the whole screen | `PictureViewer` |
 | Fields that make one setting | `FieldGroup` |
 | A part of a page | `Section` |
 | Several sections on a settings page | `SectionList` |

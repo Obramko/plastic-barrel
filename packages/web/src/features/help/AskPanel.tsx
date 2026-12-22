@@ -65,9 +65,13 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
   const last = asked.at(-1);
   const isAsking = last?.state === 'asking';
 
-  // The newest answer and the field under it stay in sight as the exchange grows.
+  // The newest answer and the field under it stay in sight as the exchange grows; an answer that
+  // does not fit is read from its question down.
+  const newest = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (last !== undefined) form.current?.scrollIntoView?.({ block: 'end' });
+    if (last === undefined) return;
+    form.current?.scrollIntoView?.({ block: 'end' });
+    newest.current?.scrollIntoView?.({ block: 'nearest' });
   }, [last]);
 
   const start = useRef(() => {});
@@ -91,7 +95,10 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
       <div role="log" aria-label={t`Questions and answers`} className="flex flex-col gap-4">
         {asked.map((one) => (
           <div key={one.id} className="flex flex-col gap-1.5">
-            <p className="m-0 break-words text-muted">
+            <p
+              ref={one === last ? newest : null}
+              className="m-0 scroll-mt-4 break-words text-muted"
+            >
               {one.question}
               {one.withPhoto && (
                 <>

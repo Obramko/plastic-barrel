@@ -49,11 +49,14 @@ export function PictureViewer({ picture }: { picture: Picture }) {
         isDismissable
         className="fixed inset-0 z-30 flex items-center justify-center bg-chrome"
       >
-        {/* As large as the picture, so that a press beside it is a press outside. */}
+        {/*
+         * As large as the picture, so that a press beside it is a press outside. The space above holds
+         * the cross, and the same below leaves somewhere to press.
+         */}
         <Modal
           style={{
             aspectRatio: ratio,
-            width: `min(100%, calc(100dvh * ${ratio}), ${width * GROWTH_MAX}px)`,
+            width: `min(100%, calc((100dvh - 7rem) * ${ratio}), ${width * GROWTH_MAX}px)`,
           }}
         >
           <Dialog aria-label={alt} className="size-full outline-none">

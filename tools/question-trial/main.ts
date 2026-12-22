@@ -3,13 +3,13 @@
 // PB_TRIAL_KIND (`openai` or `anthropic`) and PB_TRIAL_KEY for another provider than Kilo's free
 // model, PB_TRIAL_PARALLEL for how many conversations run at once and PB_TRIAL_ONLY for a part of the
 // questions’ text, PB_TRIAL_GROUP for one group of them, PB_TRIAL_LIMIT_S for a slow model at home.
-// Use it after a change of the prompts.
+// Use it after a change of the prompts, and `pnpm build:docs` first for answers with pictures.
 import { fileURLToPath } from 'node:url';
-import { FakeClock, inRussian, type Language } from '@plastic-barrel/core';
+import { type AnswerPart, FakeClock, inRussian, type Language } from '@plastic-barrel/core';
 import type { Principal } from '../../packages/api/src/auth/plugin.ts';
 import { QuestionDesk, type QuestionDeskDeps } from '../../packages/api/src/questions/desk.ts';
 import { subjectFacts } from '../../packages/api/src/questions/facts.ts';
-import { loadPages } from '../../packages/api/src/questions/pages.ts';
+import { loadPages, loadScreenshots } from '../../packages/api/src/questions/pages.ts';
 import { CLEARED, NOW, readFarm } from './farm.ts';
 import { QUESTIONS, type TrialQuestion } from './questions.ts';
 
@@ -51,6 +51,23 @@ const connection = { id: 'trial', name: config.model, config } as unknown as Non
   Awaited<ReturnType<QuestionDeskDeps['connections']['connectionFor']>>
 >;
 const pages = loadPages(fileURLToPath(new URL('../../docs/user', import.meta.url)));
+const screenshots = loadScreenshots(
+  fileURLToPath(new URL('../../packages/docs-site/dist', import.meta.url)),
+);
+
+/** The look of an answer in short: its kinds of lines, bold words, links and pictures. */
+function lookOf(parts: readonly AnswerPart[]): string {
+  return parts
+    .map((part) => {
+      if (part.kind === 'picture') return `picture(${part.picture.alt})`;
+      const marked = part.spans.filter(({ bold, path }) => bold || path !== null);
+      return [
+        part.kind,
+        ...marked.map(({ text, path }) => `[${text}${path ? ` ${path}` : ''}]`),
+      ].join(' ');
+    })
+    .join('; ');
+}
 
 /** Every question of one conversation through a desk of its own; tells what the model said. */
 async function converse(talk: readonly TrialQuestion[], report: (line: Line) => void) {
@@ -66,6 +83,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     limitMs: Number(env.PB_TRIAL_LIMIT_S ?? 60) * 1000,
     clock: new FakeClock(NOW),
     pages,
+    screenshots,
     routes: ROUTES,
     facts,
     subjectFacts: subjectFacts(facts),
@@ -91,6 +109,8 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     if (result === null) throw new Error(`No subject ${question.about}`);
     const answer =
       'answer' in result ? [result.answer, result.advice].filter(Boolean).join(' | ') : '';
+    const look =
+      'answerParts' in result ? lookOf([...result.answerParts, ...result.adviceParts]) : '';
     const page = 'pages' in result ? (result.pages[0]?.path ?? '') : '';
     const right =
       question.outcomes.includes(result.outcome) &&
@@ -103,6 +123,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
       right,
       outcome: 'reason' in result ? `${result.outcome}: ${result.reason}` : result.outcome,
       answer,
+      look,
       page,
       said,
       ms: performance.now() - asked,
@@ -115,6 +136,7 @@ interface Line {
   right: boolean;
   outcome: string;
   answer: string;
+  look: string;
   page: string;
   said: string[];
   ms: number;
@@ -137,9 +159,11 @@ await Promise.all(
     for (let talk = waiting.shift(); talk !== undefined; talk = waiting.shift()) {
       await converse(talk, (line) => {
         lines.push(line);
-        const { question, right, outcome, answer, page, said, ms } = line;
+        const { question, right, outcome, answer, look, page, said, ms } = line;
         console.log(`${right ? 'ok   ' : 'WRONG'} [${question.group}] ${question.ask}`);
-        console.log(`      ${outcome} ${Math.round(ms / 100) / 10} s ${page}\n      ${answer}`);
+        console.log(
+          `      ${outcome} ${Math.round(ms / 100) / 10} s ${page}\n      ${answer}\n      ${look}`,
+        );
         if (!right || env.PB_TRIAL_VERBOSE !== undefined) {
           for (const text of said)
             console.log(`      > ${text.replace(/\s+/g, ' ').slice(0, 1200)}`);

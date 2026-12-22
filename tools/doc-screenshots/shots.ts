@@ -504,7 +504,7 @@ const HELP_TALK = {
       'Two printers at once point to what they share. Check the power strip first, then the cable to Tom’s board.',
     ends: (time: string) => `Luna ends its print today at ${time}.`,
     steps:
-      'Open Farm settings, then External services, then Spoolman. Fill in the name and the address and press Add Spoolman.',
+      '1. Open **Farm settings**, then **External services**, then **Spoolman**.\n2. Fill in **Name** and **Address**.\n3. Press **Add Spoolman**.',
   },
   uk: {
     farm: 'коли закінчить Luna?',
@@ -515,7 +515,7 @@ const HELP_TALK = {
       'Два принтери одразу вказують на те, що в них спільне. Перевірте спершу мережевий подовжувач, а потім кабель до плати Tom.',
     ends: (time: string) => `Luna закінчить друк сьогодні о ${time}.`,
     steps:
-      'Відкрийте «Налаштування ферми», «Зовнішні сервіси», «Spoolman». Впишіть назву й адресу та натисніть «Додати Spoolman».',
+      '1. Відкрийте **Налаштування ферми**, далі **Зовнішні сервіси**, далі **Spoolman**.\n2. Заповніть поля **Назва** й **Адреса**.\n3. Натисніть **Додати Spoolman**.',
   },
 };
 
@@ -1607,7 +1607,7 @@ export const shots: readonly Shot[] = [
         await page.keyboard.press('Enter');
         await page
           .getByRole('log')
-          .getByText(asked === 0 ? /Luna (ends|закінчить) / : /press Add|натисніть «Додати/)
+          .getByText(asked === 0 ? /Luna (ends|закінчить) / : /^(Add Spoolman|Додати Spoolman)$/)
           .waitFor();
       }
     },

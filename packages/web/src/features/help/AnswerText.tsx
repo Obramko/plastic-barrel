@@ -121,11 +121,13 @@ function AnswerLink({ path, children }: { path: string; children: ReactNode }) {
     return (
       <a href={path} target="_blank" rel="noopener" className={LINK}>
         {children}
+        {/* The joiner keeps the icon on the line of the last word. */}
+        {'\u2060'}
+        <Launch size={14} aria-hidden="true" className="ml-1 inline text-muted" />
         <span className="sr-only">
           {' '}
           <Trans>(opens in a new tab)</Trans>
         </span>
-        <Launch size={14} aria-hidden="true" className="ml-1 inline text-muted" />
       </a>
     );
   }
