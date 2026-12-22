@@ -869,6 +869,7 @@ msgid "{days, plural, one {# day a week} other {# days a week}}"
 msgstr "{days, plural, one {# день на тиждень} few {# дні на тиждень} many {# днів на тиждень} other {# дня на тиждень}}"
 
 #: src/features/condition/ConditionPage.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
 
@@ -1716,6 +1717,10 @@ msgstr "{printerName} не каже, для якого сопла цей фай�
 msgid "{printerName} has no filament. Load a spool first."
 msgstr "У {printerName} немає філаменту. Спершу заправте котушку."
 
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "{printerName} is cleared, all parts rejected. Tap a reason, or skip this."
+msgstr "{printerName} знято, усі деталі в браку. Натисніть причину або пропустіть."
+
 #: src/features/printing/clearing.tsx
 msgid "{printerName} is cleared, but the print did not start again: {why}."
 msgstr "{printerName} знято, але повтор не почався: {why}."
@@ -1813,6 +1818,10 @@ msgstr "{printers, plural, one {# принтер} few {# принтери} many 
 msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 msgstr "{printers, plural, one {Обхід о {time}, # принтер} few {Обхід о {time}, # принтери} many {Обхід о {time}, # принтерів} other {Обхід о {time}, # принтера}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{prints, plural, one {# print} other {# prints}}"
+msgstr "{prints, plural, one {# друк} few {# друки} many {# друків} other {# друку}}"
+
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# виробі} few {# виробах} many {# виробах} other {# виробі}}"
@@ -1846,13 +1855,29 @@ msgstr "{reason}. Принтер не працюватиме в автомати
 msgid "{recovered, plural, one {# to check} other {# to check}}"
 msgstr "{recovered, plural, one {# треба перевірити} few {# треба перевірити} many {# треба перевірити} other {# треба перевірити}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected, plural, one {# part} other {# parts}}"
+msgstr "{rejected, plural, one {# деталь} few {# деталі} many {# деталей} other {# деталі}}"
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 msgstr "{rejected, plural, one {Знято, # у брак} few {Знято, # у брак} many {Знято, # у брак} other {Знято, # у брак}}"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejected} of {parts}"
+msgstr "{rejected} із {parts}"
+
 #: src/features/printing/Recount.tsx
 msgid "{rejected} rejected, {goodWords}"
 msgstr "{rejected} у брак, {goodWords}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints}"
+msgstr "{rejectedPrints} із {prints}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{rejectedPrints} of {prints} prints had rejects: {rejected} of {parts} parts, {percent}"
+msgstr "Брак у {rejectedPrints} із {prints} друків: {rejected} із {parts} деталей, {percent}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{removed, plural, one {# line removed} other {# lines removed}}"
@@ -1898,6 +1923,10 @@ msgstr "{sent} / {total} МБ"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} МБ/с, ще близько {left} с"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "{share} %"
+msgstr "{share} %"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "{short} holds"
@@ -2785,6 +2814,10 @@ msgstr "Частина файлу надійшла не в тому порядк
 msgid "A part with several colours needs a name for each of them."
 msgstr "Деталь із кількома кольорами потребує назви для кожного з них."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+msgstr "З ключем доступу ви входите відбитком пальця, обличчям або PIN-кодом свого пристрою, а не паролем."
+
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent less"
@@ -3353,6 +3386,10 @@ msgstr "Додати профіль"
 msgid "Add a profile to {modelName}"
 msgstr "Додати профіль до {modelName}"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Add a reason"
+msgstr "Додати причину"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Add a slot"
 msgstr "Додати слот"
@@ -3441,6 +3478,10 @@ msgstr "Додайте кольорам інші назви, і пропозиц
 #: src/features/production/PartsView.tsx
 msgid "Add part"
 msgstr "Додати деталь"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Add passkey"
+msgstr "Додати ключ доступу"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -3534,6 +3575,10 @@ msgstr "додавання, зміна, ключі принтерів"
 #: src/features/access/UsersPanel.tsx
 msgid "Added"
 msgstr "Додано"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Added on {added}"
+msgstr "Додано {added}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
@@ -4215,6 +4260,7 @@ msgstr "У заданий час"
 msgid "At a time"
 msgstr "У певний час"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
@@ -4812,6 +4858,10 @@ msgstr "Кликати, коли жоден інший принтер не зв�
 msgid "Came from"
 msgstr "Звідки"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Came off the bed"
+msgstr "Відклеїлося від столу"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
 msgid "Camera"
@@ -4848,9 +4898,11 @@ msgstr "Камери, затримка, пауза, хто керує, ріве�
 msgid "Can go"
 msgstr "Можна йти"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -4907,6 +4959,7 @@ msgstr "Можна йти"
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/SplitDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/AiConnections.tsx
@@ -5319,6 +5372,10 @@ msgstr "Перевірка нових котушок у Spoolman…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Checking the archive…"
 msgstr "Перевіряємо архів…"
+
+#: src/app/ResetPassword.tsx
+msgid "Checking the link…"
+msgstr "Перевіряємо посилання…"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
@@ -6053,6 +6110,10 @@ msgstr "Копіювання й дзеркало — для принтера з 
 msgid "Copy it by hand"
 msgstr "Скопіюйте вручну"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Copy link"
+msgstr "Скопіювати посилання"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Copy Monday to every day"
 msgstr "Копіювати понеділок на всі дні"
@@ -6395,6 +6456,10 @@ msgstr "Не вдалося завантажити рядки черг цієї 
 msgid "Could not load the queues."
 msgstr "Не вдалося завантажити черги."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Could not load the rejects."
+msgstr "Не вдалося завантажити брак."
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -6472,6 +6537,10 @@ msgstr "Не вдалося з’ясувати, чи можна віднови�
 msgid "Could not load your devices."
 msgstr "Не вдалося завантажити ваші пристрої."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Could not load your passkeys."
+msgstr "Не вдалося завантажити ваші ключі доступу."
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Could not load your quiet hours."
 msgstr "Не вдалося завантажити ваші тихі години."
@@ -6514,6 +6583,7 @@ msgstr "Не вдалося зв'язатися з фермою. Спробуй�
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Не вдалося зв’язатися з базою принтерів. Спробуйте ще раз за хвилину."
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
@@ -6523,13 +6593,17 @@ msgstr "Не вдалося зв’язатися із сервером."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Не вдалося зв’язатися із сервером. Екран спробує ще раз за мить."
 
+#: src/app/PasskeyButton.tsx
+#: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/LinkedChats.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -6567,6 +6641,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/printing/RejectReasonDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RepairDialog.tsx
 #: src/features/printing/RepairWayOut.tsx
@@ -6578,6 +6653,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/push/PushPanel.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PersonPresence.tsx
@@ -6755,6 +6831,7 @@ msgstr "поточна"
 msgid "current name"
 msgstr "поточна назва"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Current password"
 msgstr "Поточний пароль"
@@ -7241,6 +7318,7 @@ msgstr "Ще не знаю"
 msgid "done"
 msgstr "готово"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -7471,6 +7549,10 @@ msgstr "Змінити локацію"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Edit power source"
 msgstr "Змінити джерело живлення"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Edit reasons"
+msgstr "Змінити причини"
 
 #: src/features/production/EffectChips.tsx
 #: src/features/production/FilamentsView.tsx
@@ -7854,6 +7936,7 @@ msgstr "Введіть температуру сопла."
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Спершу введіть, що заряджено, тоді «Котушку замінено» знатиме, що на новій котушці."
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Enter your current password."
 msgstr "Введіть поточний пароль."
@@ -8225,6 +8308,7 @@ msgstr "Менше секунд"
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Filament"
 msgstr "Філамент"
 
@@ -8239,6 +8323,10 @@ msgstr "філамент {0}"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Filament {id} in Spoolman"
+msgstr "Філамент {id} у Spoolman"
 
 #: src/features/queues/bars/pastText.ts
 msgid "filament change"
@@ -8357,6 +8445,7 @@ msgstr "Філамент, слот {slot}"
 #: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Філаменти"
@@ -8641,6 +8730,10 @@ msgstr "Для"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "Для «Знято, повторити» з принтера, бота й застосунку. Увімкнено: коли на котушці лишилося 40 г, плита на 55 г повторюється, лише якщо хтось прийде замінити котушку невдовзі після того, як вона закінчиться, у межах часу «Порада про закінчення філаменту для принтерів у простої до»; інакше вона не повторюється, а сповіщення пояснює чому. Вимкнено: плита повторюється, а котушку ви заміните, коли вона закінчиться. Будь-яка інша причина й далі зупиняє повтор."
 
+#: src/app/ResetPassword.tsx
+msgid "For <0>{username}</0>. Saving it signs you out everywhere."
+msgstr "Для користувача <0>{username}</0>. Після збереження всі ваші сеанси завершаться."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "Для друку, що не дає деталей, як-от прохід, який чистить стіл. Плита лишається сервісною назавжди."
@@ -8734,6 +8827,10 @@ msgstr "прогноз"
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Забути збережений пароль"
+
+#: src/app/SignIn.tsx
+msgid "Forgot your password?"
+msgstr "Забули пароль?"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -9178,6 +9275,10 @@ msgstr "Дайте моделі назву."
 msgid "Give the order a name."
 msgstr "Дайте замовленню назву."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Give the passkey a name."
+msgstr "Дайте ключу доступу назву."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
 msgstr "Дайте місцю назву."
@@ -9240,6 +9341,10 @@ msgstr "Далі до друку"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Перейти до плит"
+
+#: src/app/ResetPassword.tsx
+msgid "Go to sign-in"
+msgstr "Перейти до входу"
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
@@ -9825,6 +9930,10 @@ msgstr "Ліміт бездіяльності"
 msgid "If you leave without saving, the changes are lost."
 msgstr "Якщо піти без збереження, зміни пропадуть."
 
+#: src/app/SignIn.tsx
+msgid "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
+msgstr "Якщо ви користуєтеся Telegram-ботом ферми, надішліть йому <0>/password</0> у своєму особистому чаті. Він надішле посилання, щоб задати новий пароль."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "Ignore and start"
 msgstr "Ігнорувати й запустити"
@@ -10097,6 +10206,10 @@ msgstr "Тоді пауза зніметься сама."
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
 msgstr "Принтер не дивиться в жодну чергу."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "It no longer signs you in to the farm. Your device may still list it; delete it there too."
+msgstr "Ви більше не зможете входити з ним на ферму. Пристрій може й далі його показувати; видаліть його і там."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it prints only on {list}"
@@ -10576,6 +10689,14 @@ msgstr "Пізніше"
 msgid "later in the row order"
 msgstr "пізніше за порядком рядків"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Latest prints with rejects"
+msgstr "Останні друки з браком"
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Layer shift"
+msgstr "Зсув шарів"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Layers from {from} to {to} mm"
 msgstr "Шари від {from} до {to} мм"
@@ -10986,6 +11107,10 @@ msgstr "Прив’язування не завершилося. Спробуй�
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Привʼяже {linkedNames}. Наступні старти не потребуватимуть підтвердження."
 
+#: src/features/access/permissions.ts
+msgid "links for a new password, for a chat bot people ask with /password"
+msgstr "посилання для нового пароля: їх надсилає чат-бот у відповідь на /password"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Посилання ведуть до {stored}."
@@ -11369,6 +11494,10 @@ msgstr "Завантажуємо рядки черг цієї плити…"
 msgid "Loading the queues…"
 msgstr "Завантажуємо черги…"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Loading the rejects…"
+msgstr "Завантажуємо брак…"
+
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -11436,6 +11565,10 @@ msgstr "Завантаження ваших пристроїв…"
 #: src/features/account/GooglePanel.tsx
 msgid "Loading your Google account…"
 msgstr "Завантаження вашого акаунта Google…"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Loading your passkeys…"
+msgstr "Завантажуємо ваші ключі доступу…"
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
@@ -11659,6 +11792,10 @@ msgstr "Обслуговування"
 #: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Make a link"
+msgstr "Створити посилання"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
@@ -12210,10 +12347,12 @@ msgid "Move {name}"
 msgstr "Перемістити {name}"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} down"
 msgstr "Посунути {name} нижче"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Move {name} up"
 msgstr "Посунути {name} вище"
 
@@ -12293,6 +12432,7 @@ msgid "name"
 msgstr "назва"
 
 #: src/features/access/RoleDialog.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -12358,6 +12498,10 @@ msgstr "Назва плити"
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
 msgstr "Назвати колір {name}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Name the reason or remove it."
+msgstr "Назвіть причину або приберіть її."
 
 #: src/features/production/PlateBrowser.tsx
 msgid "Name, A to Z"
@@ -12532,7 +12676,7 @@ msgstr "ще не друкувалася"
 msgid "never seen"
 msgstr "ще не був на зв’язку"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Never used"
 msgstr "Ще не використовувався"
 
@@ -12605,6 +12749,7 @@ msgstr "Нова деталь…"
 msgid "New parts of this file"
 msgstr "Нові деталі цього файлу"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -13074,6 +13219,10 @@ msgstr "Архівних деталей нема."
 msgid "No part matches the search."
 msgstr "Жодна деталь не підходить під пошук."
 
+#: src/features/rejects/RejectsView.tsx
+msgid "No part was rejected in this period."
+msgstr "За цей період браку не було."
+
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "без деталей"
@@ -13094,6 +13243,10 @@ msgstr "Деталей ще нема."
 #: src/features/production/PartsView.tsx
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 msgstr "Деталей ще нема. Додайте першу: деталь — це один надрукований елемент, наприклад ручка дражнилки."
+
+#: src/app/PasskeyButton.tsx
+msgid "No passkey was used. Try again, or sign in another way."
+msgstr "Ключ доступу не використано. Спробуйте ще раз або увійдіть іншим способом."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "No path: the template cannot be saved."
@@ -13303,6 +13456,10 @@ msgstr "Без черг"
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "причину не вказано"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "No reason given"
+msgstr "Причину не вказано"
 
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
@@ -14930,6 +15087,11 @@ msgstr "Оригінал"
 msgid "Other"
 msgstr "Інше"
 
+#: src/features/printing/rejectReasons.tsx
+msgctxt "a reason for rejects"
+msgid "Other"
+msgstr "Інше"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Інші браузери й пристрої, де ви ввійшли, попросять новий пароль. У цьому браузері ви залишитеся в системі, а API-токени працюватимуть і далі."
@@ -14996,6 +15158,10 @@ msgstr "Інші котушки: {0}"
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Other time…"
 msgstr "Інший час…"
+
+#: src/app/SignIn.tsx
+msgid "Otherwise ask whoever looks after the farm to make you a link."
+msgstr "Інакше попросіть посилання в того, хто керує фермою."
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
@@ -15166,6 +15332,30 @@ msgstr "деталі, вироби, плити, замовники, назван
 msgid "passes"
 msgstr "проходить"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys"
+msgstr "Ключі доступу"
+
+#: src/app/api.ts
+msgid "Passkeys cannot work at the farm’s public address. Your account page says why."
+msgstr "За публічною адресою ферми ключі доступу не працюють. Причина є на сторінці вашого акаунта."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+msgstr "Ключі доступу тут не працюють: публічна адреса ферми є IP-адресою, а ключу доступу потрібне ім’я, наприклад farm.example.com."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+msgstr "Ключі доступу тут не працюють: публічна адреса ферми починається з http://, а браузери дозволяють їх лише через HTTPS."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+msgstr "Ключі доступу ще не працюють: ферма не має публічної адреси. Її вказують у налаштуваннях ферми."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+msgstr "Ключі доступу працюють лише за публічною адресою ферми. Щоб додати ключ, відкрийте <0>{origin}</0>."
+
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/AccountView.tsx
@@ -15180,6 +15370,14 @@ msgstr "Пароль змінено."
 #: src/features/account/PasswordPanel.tsx
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Пароль змінено. В інших браузерах і на пристроях вас виведено із системи."
+
+#: src/features/access/UserMenu.tsx
+msgid "Password link"
+msgstr "Посилання для пароля"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Password link for {name}"
+msgstr "Посилання для пароля: {name}"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Password set."
@@ -15399,6 +15597,10 @@ msgstr "Люди на зміні"
 msgid "People on shift during the window"
 msgstr "Людей, що на зміні у цей час"
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "People pick one of these when they reject parts. A reason you remove stays on the prints that have it. With an empty list nobody is asked."
+msgstr "Одну з цих причин обирають, коли відправляють деталі в брак. Прибрана причина лишається в друках, де її вже вказали. Якщо список порожній, застосунок ні про що не питає."
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "People sign in with their Google account instead of a password. Each person links their account on their account page first."
 msgstr "Люди входять акаунтом Google замість пароля. Спершу кожен прив’язує свій акаунт на сторінці свого акаунта."
@@ -15416,6 +15618,7 @@ msgstr "У комплекті: {name}"
 #: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Period"
 msgstr "Період"
 
@@ -15628,6 +15831,7 @@ msgstr "plastic-barrel.cfg змінився. Перезапустіть Klipper,
 #: src/features/production/ArchivePlateDialog.tsx
 #: src/features/production/PlateBrowser.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Plate"
 msgstr "Плита"
 
@@ -15686,6 +15890,7 @@ msgstr "Плита: {name} ×{count}"
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Плити"
@@ -16083,6 +16288,7 @@ msgstr "Надруковано: {label}"
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/production/VersionSettings.tsx
+#: src/features/rejects/RejectsView.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -16197,6 +16403,7 @@ msgstr "Значення принтера"
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Printers"
 msgstr "Принтери"
 
@@ -16346,6 +16553,7 @@ msgstr "Друкує: нагрівачі працюють до кінця дру
 #: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
 msgid "Prints"
 msgstr "Друки"
 
@@ -16381,6 +16589,10 @@ msgstr "друк має закінчитися до початку"
 #: src/features/condition/columns.tsx
 msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
 msgstr "Друки, що зупинилися з помилкою або їх скасували, разом із власною історією принтера"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Prints with rejects"
+msgstr "Друки з браком"
 
 #: src/features/queues/PlateActions.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
@@ -16786,6 +16998,20 @@ msgstr "готовий"
 msgid "ready at <0>{clock}</0>"
 msgstr "готовий о <0>{clock}</0>"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Reason"
+msgstr "Причина"
+
+#. placeholder {0}: index + 1
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "Reason {0}"
+msgstr "Причина {0}"
+
+#: src/features/rejects/EditReasonsDialog.tsx
+#: src/features/rejects/RejectsView.tsx
+msgid "Reasons for rejects"
+msgstr "Причини браку"
+
 #. placeholder {0}: bytes(iface.rxBytes)
 #. placeholder {1}: bytes(iface.txBytes)
 #: src/features/printer/HostPanel.tsx
@@ -16859,13 +17085,20 @@ msgstr "У брак: {name}"
 msgid "Rejected {partName}"
 msgstr "{partName} у брак"
 
+#: src/features/rejects/RejectsView.tsx
+msgid "Rejected parts"
+msgstr "Деталі в браку"
+
 #: src/features/condition/columns.tsx
 msgid "Rejected parts out of all the period’s finished parts"
 msgstr "Відбраковані деталі з усіх завершених за період"
 
+#: src/app/navItems.tsx
 #: src/features/condition/columns.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
+#: src/features/rejects/RejectsView.tsx
+#: src/pages/RejectsPage.tsx
 msgid "Rejects"
 msgstr "Брак"
 
@@ -16908,6 +17141,7 @@ msgstr "Запам’ятати для цієї плити слайсера"
 msgid "Remind about a printer left in manual after (minutes)"
 msgstr "Нагадувати про принтер, залишений вручну, через (хвилини)"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/push/PushPanel.tsx
 #: src/features/queues/ConditionTree.tsx
@@ -16953,9 +17187,18 @@ msgstr "Прибрати проміжок {number}: {dayName}"
 msgid "Remove {label}"
 msgstr "Вилучити {label}"
 
-#: src/features/push/PushPanel.tsx
+#: src/features/account/PasskeysPanel.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 msgid "Remove {name}"
-msgstr "Вилучити {name}"
+msgstr "Прибрати: {name}"
+
+#: src/features/push/PushPanel.tsx
+msgid "Remove {name} from your devices"
+msgstr "Вилучити {name} з ваших пристроїв"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {removeName}?"
+msgstr "Вилучити {removeName}?"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove {revoked} from {label}?"
@@ -17001,6 +17244,10 @@ msgstr "Прибрати рядок"
 #: src/features/production/BomEditor.tsx
 msgid "Remove line: {name}"
 msgstr "Прибрати рядок: {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove passkey"
+msgstr "Вилучити ключ доступу"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
@@ -17176,6 +17423,7 @@ msgstr "Повторити {what}, {when}"
 msgid "Repeat did not start"
 msgstr "Повтор не почався"
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Repeat the new password"
 msgstr "Повторіть новий пароль"
@@ -17278,6 +17526,10 @@ msgstr "Зарезервовані друки стартують самі"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
 msgstr "Скинути фільтри"
+
+#: src/features/access/permissions.ts
+msgid "Reset passwords from a chat"
+msgstr "Скидати паролі з чату"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Reset the filters"
@@ -17623,6 +17875,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/queues/RowDialog.tsx
+#: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/settings/AiConnections.tsx
@@ -17710,6 +17963,10 @@ msgstr "Зберегти обмеження"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
 msgstr "Зберегти привʼязку"
+
+#: src/app/ResetPassword.tsx
+msgid "Save the new password"
+msgstr "Зберегти новий пароль"
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
@@ -18010,6 +18267,10 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+msgstr "Надішліть його лише цій людині: пароль задасть той, хто відкриє посилання першим. Коли ви закриєте це вікно, побачити посилання знову буде неможливо."
+
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Надсилати сповіщення сюди"
@@ -18149,6 +18410,10 @@ msgstr "Встановити"
 msgid "Set a margin for this order, or leave none."
 msgstr "Задайте запас для цього замовлення або залиште без нього."
 
+#: src/app/ResetPassword.tsx
+msgid "Set a new password"
+msgstr "Новий пароль"
+
 #: src/features/account/PasswordPanel.tsx
 msgid "Set a password"
 msgstr "Задати пароль"
@@ -18274,6 +18539,10 @@ msgstr "Насиченість і яскравість"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Shadow"
 msgstr "Тіньовий"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Share"
+msgstr "Частка"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
@@ -18402,6 +18671,10 @@ msgstr "зупинений"
 msgid "Sign in"
 msgstr "Увійти"
 
+#: src/app/PasskeyButton.tsx
+msgid "Sign in with a passkey"
+msgstr "Увійти з ключем доступу"
+
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Sign in with a password"
 msgstr "Увійти з паролем"
@@ -18495,6 +18768,10 @@ msgstr "Розмір"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
 msgstr "Розміри й формати"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Skip"
+msgstr "Пропустити"
 
 #: src/app/Shell.tsx
 msgid "Skip to content"
@@ -19268,6 +19545,10 @@ msgstr "Проміжок {number}, з"
 msgid "Stretch {number}, to"
 msgstr "Проміжок {number}, до"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Stringing"
+msgstr "Павутиння"
+
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Style"
 msgstr "Вигляд"
@@ -19686,6 +19967,10 @@ msgid "That queue no longer exists. Reload the page."
 msgstr "Цієї черги вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
+msgid "That reason is no longer on the list. Pick another one."
+msgstr "Цієї причини вже немає у списку. Оберіть іншу."
+
+#: src/app/api.ts
 msgid "That report is not due now."
 msgstr "Цей звіт зараз не очікується."
 
@@ -20025,6 +20310,10 @@ msgstr "Ферма перевіряє щогодини й видаляє фай�
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."
 
+#: src/app/api.ts
+msgid "The farm did not accept this passkey. Try again, or sign in with your password."
+msgstr "Ферма не прийняла цей ключ доступу. Спробуйте ще раз або увійдіть із паролем."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
 msgstr "Ферма не знає, що вони підходять до цього профілю. Але ви можете взяти будь-яку."
@@ -20060,6 +20349,10 @@ msgstr "Ферма не має пояснення для цієї зупинки
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "У ферми немає групового чату, тож сповіщення ніхто не отримає."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
+msgstr "Ферма не має публічної адреси, тому посилання починається з адреси, за якою ви її відкрили. З іншого місця воно може не відкритися."
 
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
@@ -20687,6 +20980,7 @@ msgstr "список «Потребує уточнення» і його ліч�
 msgid "The new part of another row."
 msgstr "Нова деталь з іншого рядка."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The new passwords do not match."
 msgstr "Нові паролі не збігаються."
@@ -21736,6 +22030,10 @@ msgstr "Сервер не прийняв це значення. Перевірт
 msgid "The server did not add the connection."
 msgstr "Сервер не додав з’єднання."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not add the passkey."
+msgstr "Сервер не додав ключ доступу."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "Сервер не відповів."
@@ -21790,6 +22088,7 @@ msgstr "Сервер не змінив режим."
 msgid "The server did not change the order. Try again."
 msgstr "Сервер не змінив порядок. Спробуйте ще раз."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "Сервер не змінив пароль."
@@ -21851,6 +22150,10 @@ msgstr "Сервер не видав код."
 msgid "The server did not import the models."
 msgstr "Сервер не імпортував моделі."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The server did not make a link."
+msgstr "Сервер не створив посилання."
+
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
 msgstr "Сервер не перемістив принтер."
@@ -21862,6 +22165,10 @@ msgstr "Сервер не вилучив пристрій."
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The server did not remove the key."
 msgstr "Сервер не видалив ключ."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not remove the passkey."
+msgstr "Сервер не вилучив ключ доступу."
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
@@ -21912,6 +22219,10 @@ msgstr "Сервер не зберіг токен."
 msgid "The server did not save your quiet hours."
 msgstr "Сервер не зберіг ваші тихі години."
 
+#: src/app/PasskeyButton.tsx
+msgid "The server did not sign you in."
+msgstr "Сервер не виконав вхід."
+
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
 msgid "The server did not take it."
@@ -21956,6 +22267,10 @@ msgstr "Сервер не прийняв години."
 msgid "The server did not take the key file."
 msgstr "Сервер не прийняв файл ключа."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "The server did not take the list."
+msgstr "Сервер не прийняв список."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "The server did not take the location."
 msgstr "Сервер не прийняв локацію."
@@ -21967,6 +22282,10 @@ msgstr "Сервер не прийняв числа."
 #: src/features/files/VersionProject.tsx
 msgid "The server did not take the project."
 msgstr "Сервер не прийняв проєкт."
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "The server did not take the reason."
+msgstr "Сервер не прийняв причину."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "The server did not take the source."
@@ -22436,6 +22755,7 @@ msgstr "З цим іменем людина входить у систему. Ї
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/SignIn.tsx
 msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
 msgstr "Цей обліковий запис заблоковано. Попросіть того, хто керує фермою, розблокувати його."
@@ -22471,6 +22791,10 @@ msgstr "Ця вісь уже запаркована, тож рухайте її 
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "Цей браузер не може зв’язатися з камерою за адресою {host}. Перевірте, чи відкривається ця адреса на цьому пристрої."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This browser cannot use passkeys."
+msgstr "Цей браузер не підтримує ключів доступу."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -22515,6 +22839,14 @@ msgstr "Лише цього дня; тиждень лишається як є."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "Це видалить усі сповіщення для всіх."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device already has a passkey for your account."
+msgstr "На цьому пристрої вже є ключ доступу до вашого акаунта."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device cannot make a passkey for the farm."
+msgstr "Цей пристрій не може створити ключ доступу для ферми."
 
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
@@ -22723,9 +23055,17 @@ msgstr "Цього кіоска вже немає. Перезавантажте 
 msgid "This LED has only white light, so it has no colour."
 msgstr "Цей LED світить лише білим, тож кольору в нього немає."
 
+#: src/app/ResetPassword.tsx
+msgid "This link is incomplete. Open it again from the message it came in."
+msgstr "Посилання неповне. Відкрийте його ще раз із повідомлення, у якому воно прийшло."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "Це посилання невідоме, уже використане або застаріле. Попросіть у бота нове."
+
+#: src/app/api.ts
+msgid "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
+msgstr "Це посилання більше не діє: його вже використали, минув його час або є новіше. Попросіть нове."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "This link no longer works."
@@ -22779,6 +23119,10 @@ msgstr "Цю сторінку видно з дозволом «{label}»."
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "Ця деталь в архіві. Відновіть її, перш ніж додати до виробу."
 
+#: src/app/api.ts
+msgid "This passkey no longer exists. Reload the page."
+msgstr "Цього ключа доступу вже немає. Перезавантажте сторінку."
+
 #: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
 msgstr "Цього дозволу вже не існує"
@@ -22794,6 +23138,10 @@ msgstr "Ця плита має версії. Натомість заархіву
 #: src/features/control/ExcludeObjectDialog.tsx
 msgid "This print defines no objects, so the printer cannot skip one. Turn on labelling objects in the slicer for the next prints."
 msgstr "Цей друк не описує об’єктів, тож принтер не може пропустити жоден. Увімкніть позначення об’єктів у слайсері для наступних друків."
+
+#: src/app/api.ts
+msgid "This print has no rejects now, so it needs no reason."
+msgstr "У цього друку вже немає браку, тож причина не потрібна."
 
 #: src/app/api.ts
 msgid "This print is already bound to a plate."
@@ -22879,6 +23227,10 @@ msgstr "цей профіль"
 msgid "This provider’s free models may use requests for training."
 msgstr "Безкоштовні моделі цього постачальника можуть використовувати запити для навчання."
 
+#: src/features/rejects/EditReasonsDialog.tsx
+msgid "This reason is on the list already."
+msgstr "Така причина вже є у списку."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
 msgstr "Буде видалено:"
@@ -22932,6 +23284,10 @@ msgstr "Це завантаження вже завершилося. Надіш�
 #: src/app/api.ts
 msgid "This use needs a model that accepts images."
 msgstr "Цьому застосуванню потрібна модель, що приймає зображення."
+
+#: src/app/api.ts
+msgid "This user is blocked. Unblock them first."
+msgstr "Цього користувача заблоковано. Спершу розблокуйте його."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -23241,6 +23597,7 @@ msgstr "Біда"
 msgid "Try {failedName} again"
 msgstr "Спробувати {failedName} ще раз"
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -23595,6 +23952,7 @@ msgstr "Використати 2 × L"
 msgid "Use an http or https address without a login. Enter the login and password in their own fields."
 msgstr "Вкажіть адресу http або https без логіна. Логін і пароль введіть в окремі поля."
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
@@ -23752,7 +24110,7 @@ msgstr "Використайте котушку до кінця."
 msgid "Use this spool"
 msgstr "Взяти цю котушку"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used {duration} ago"
 msgstr "Використано {duration} тому"
 
@@ -23768,11 +24126,11 @@ msgstr "Його використовують усі місця й принте�
 msgid "Used in"
 msgstr "Входить до"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used just now"
 msgstr "Використано щойно"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used on {date}"
 msgstr "Використано {date}"
 
@@ -23943,12 +24301,12 @@ msgid "View printers"
 msgstr "Переглядати принтери"
 
 #: src/features/access/permissions.ts
-msgid "View prints that need details"
-msgstr "Переглядати друки, що потребують уточнення"
-
-#: src/features/access/permissions.ts
 msgid "View queues"
 msgstr "Переглядати черги"
+
+#: src/features/access/permissions.ts
+msgid "View rejects and prints that need details"
+msgstr "Переглядати брак і друки, що потребують уточнення"
 
 #: src/features/access/permissions.ts
 msgid "View the catalog"
@@ -24464,6 +24822,10 @@ msgstr "Чи увімкнений і чи бачить філамент"
 msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 msgstr "Чи беруть принтери в авто плити зі своїх черг самі. Вимкнено: кожен друк запускають люди."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Which device it is on, such as Phone."
+msgstr "На якому він пристрої, наприклад «Телефон»."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Які філаменти"
@@ -24553,6 +24915,11 @@ msgctxt "decision log"
 msgid "Why"
 msgstr "Чому"
 
+#: src/features/rejects/RejectsView.tsx
+msgctxt "reasons for rejects"
+msgid "Why"
+msgstr "Чому"
+
 #: src/features/printing/NeedsDetails.tsx
 msgctxt "why a print is listed"
 msgid "Why"
@@ -24566,6 +24933,10 @@ msgstr "Чому зупинився {printerName}"
 msgid "Why check"
 msgstr "Чому перевірити"
 
+#: src/features/printing/rejectReasons.tsx
+msgid "Why they were rejected <0>· optional</0>"
+msgstr "Чому брак <0>· необов’язково</0>"
+
 #. placeholder {0}: dates.time(new Date(why.at))
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
@@ -24574,6 +24945,14 @@ msgstr "Чому ця плита · {0}"
 #: src/features/stops/ExplainStop.tsx
 msgid "Why this print failed"
 msgstr "Чому цей друк не вдався"
+
+#: src/features/printing/RejectReasonDialog.tsx
+msgid "Why were they rejected?"
+msgstr "Чому брак?"
+
+#: src/features/rejects/RejectsView.tsx
+msgid "Why, in prints"
+msgstr "Чому, у друках"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -24614,6 +24993,10 @@ msgstr "З ключем"
 #: src/features/settings/OldVersionsFields.tsx
 msgid "With these numbers there is nothing to delete."
 msgstr "З такими числами видаляти нічого."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
+msgstr "За цим посиланням людина сама задасть новий пароль, а ви його не побачите. Воно спрацює один раз, протягом години. Доти діє її теперішній пароль."
 
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
@@ -24702,6 +25085,10 @@ msgstr "Робочі години, розклади й обходи цієї л�
 msgid "Working hours: {name}"
 msgstr "Робочі години: {name}"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Works only at the farm’s old address, {host}"
+msgstr "Працює лише за старою адресою ферми, {host}"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Працює, лише коли ферму відкрито через HTTPS."
@@ -24746,6 +25133,10 @@ msgstr "Напишіть Chat-застосунку ферми в особист�
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Код не підійшов. Новий можна взяти в Налаштуваннях → Кіоски."
+
+#: src/features/printing/rejectReasons.tsx
+msgid "Wrong colour"
+msgstr "Не той колір"
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx
@@ -24867,6 +25258,10 @@ msgstr "У вас немає доступу до користувачів і р�
 msgid "You do not have permission to do this."
 msgstr "У вас немає дозволу на цю дію."
 
+#: src/app/api.ts
+msgid "You have 20 passkeys, which is the most one person can have. Remove one first."
+msgstr "У вас 20 ключів доступу, більше мати не можна. Спершу вилучіть один."
+
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"
 msgstr "Є незбережені зміни"
@@ -24910,6 +25305,14 @@ msgstr "Ваш акаунт створено. Адміністратор фер�
 msgid "Your account may not do this."
 msgstr "Ваш обліковий запис не може цього робити."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device did not make a passkey. Try again."
+msgstr "Пристрій не створив ключ доступу. Спробуйте ще раз."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device then asks for your fingerprint, face or PIN."
+msgstr "Далі пристрій попросить відбиток пальця, обличчя або PIN-код."
+
 #: src/features/push/PushPanel.tsx
 msgid "Your devices"
 msgstr "Ваші пристрої"
@@ -24921,6 +25324,14 @@ msgstr "Ваш акаунт Google прив’язано."
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"
 msgstr "Своя адреса"
+
+#: src/app/ResetPassword.tsx
+msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+msgstr "Пароль змінено, а всі ваші сеанси завершено. Увійдіть з новим паролем."
+
+#: src/features/help/AskPanel.tsx
+msgid "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+msgstr "У вашому запитанні є посилання для пароля або токен, тож до ШІ воно не потрапило. Нікому його не надсилайте."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."

@@ -7,7 +7,7 @@ import {
   partCounts,
   type RepairRecord,
 } from '@plastic-barrel/core';
-import type { PrintRunRepository } from '@plastic-barrel/db';
+import type { PrintRunRepository, RejectReasonRepository } from '@plastic-barrel/db';
 import type { RepeatResult, RepeatSource, Repeats } from './repeat.ts';
 
 /** One plate to clear: the printer, the run waiting on it (the token, M2c R3) and what of its parts. */
@@ -17,6 +17,8 @@ export interface ClearRequest {
   runId?: string;
   /** `good` when left out. */
   outcome?: ClearOutcome;
+  /** Why the parts were rejected, one of the reasons on the farm's list. */
+  rejectReasonId?: string;
   /** With `repair_all_rejected`: who sends the printer to repair, by name, and why. */
   repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
@@ -27,7 +29,11 @@ export interface ClearResult {
   repeats: RepeatResult[];
 }
 
-export type ClearProblem = 'printer_not_found' | 'stale_clear' | 'reject_above_yield';
+export type ClearProblem =
+  | 'printer_not_found'
+  | 'stale_clear'
+  | 'reject_above_yield'
+  | 'reject_reason_not_found';
 
 /** A clear that was refused before anything was cleared. */
 export class ClearError extends Error {
@@ -45,6 +51,7 @@ export class ClearError extends Error {
 export interface PlateClearingDeps {
   farm: FarmRuntime;
   runs: PrintRunRepository;
+  rejectReasons: Pick<RejectReasonRepository, 'offers'>;
   repeats: Pick<Repeats, 'afterClear' | 'notStarted'>;
   onHookError: (error: unknown, tap: string) => void;
 }
@@ -67,7 +74,8 @@ export class PlateClearing {
   /**
    * Clears the plates of these printers. Refuses, clearing nothing, a printer that does not exist
    * (404 `printer_not_found`), a run that is not the one waiting on its printer (409 `stale_clear`)
-   * and more rejects of a part than the waiting run made (400 `reject_above_yield`). A printer that
+   * and more rejects of a part than the waiting run made (400 `reject_above_yield`), and a reason
+   * for rejects that is not on the farm's list (400 `reject_reason_not_found`). A printer that
    * is printing or paused refuses with `PlateInUseError`, as the farm does. Once the plates are
    * cleared a repeat that cannot start never undoes it: the result says why (a run with no plate
    * version is `no_version`, an unexpected error `start_failed`). `source` says who asked, which
@@ -112,12 +120,22 @@ export class PlateClearing {
         `More parts rejected than the plate made; nothing was cleared: ${above.join(', ')}.`,
       );
     }
+    for (const { rejectReasonId } of requests) {
+      if (rejectReasonId === undefined) continue;
+      if (await this.#deps.rejectReasons.offers(rejectReasonId)) continue;
+      throw new ClearError(
+        'reject_reason_not_found',
+        400,
+        'That reason is not on the list of reasons; nothing was cleared.',
+      );
+    }
     const said = new Map<string, ClearSaid>(
-      requests.map(({ printerId, runId, outcome = 'good', repair }) => [
+      requests.map(({ printerId, runId, outcome = 'good', rejectReasonId, repair }) => [
         printerId,
         {
           outcome,
           ...(runId === undefined ? {} : { runId }),
+          ...(rejectReasonId === undefined ? {} : { rejectReasonId }),
           // "Repair, all rejected" always sends the printer to repair, reasons or not.
           ...(outcome === 'repair_all_rejected'
             ? { repair: repair ?? { name: null, reasons: [], note: null } }

@@ -333,8 +333,11 @@ Named by capability, for any client.
   person of a chat, who needs `questions.ask`. In a group a subject must be visible to the group's link too.
 
 Both answer 200 with `{ outcome, answer, advice, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
-`off_topic`, `farm_off`, `docs_off`, `not_used`, `limit` or `failed`; `pages` holds the title, the heading
-and the path under `/docs`; `retryAt` comes with `limit`, `reason` (a `TextModelFailure`) with `failed`.
+`off_topic`, `farm_off`, `docs_off`, `not_used`, `secret`, `limit` or `failed`; `pages` holds the title, the
+heading and the path under `/docs`; `retryAt` comes with `limit`, `reason` (a `TextModelFailure`) with `failed`.
+
+`secret` means the question holds a password link or an access token (accounts spec 4.2). It goes to no
+provider, is not kept in the conversation and does not count towards the limits. **[default]**
 
 ## Where the code goes
 

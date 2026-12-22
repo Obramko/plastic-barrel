@@ -93,7 +93,7 @@ export const Me = Type.Object({
   awaitingRoleSince: Type.Optional(
     Type.Union([DateTime, Type.Null()], {
       description:
-        'When signing in with Google created this person, who has no role yet; null for everyone else. Only `GET /api/auth/me` says it.',
+        'When signing in with Google created this person, who has no role yet; null for everyone else. Only `GET /api/auth/me` and signing in with a passkey say it.',
     }),
   ),
 });

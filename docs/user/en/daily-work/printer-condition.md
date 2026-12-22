@@ -73,4 +73,4 @@ Two more columns watch the bed:
 
 ## Next
 
-[Work from the chat bot](chat-bot.md).
+[See what gets rejected and why](rejects.md).

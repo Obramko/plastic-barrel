@@ -179,6 +179,13 @@ export {
   OutsideSchedulerTaken,
 } from './outside-schedulers.ts';
 export { type PartListOptions, PartRepository } from './parts.ts';
+export {
+  type NewPasskey,
+  PASSKEYS_MAX,
+  type PasskeyRecord,
+  PasskeyRepository,
+} from './passkeys.ts';
+export { type PasswordReset, PasswordResetRepository } from './password-resets.ts';
 export { PAUSE_KINDS, type Pause, type PauseKind, PauseRepository } from './pauses.ts';
 export {
   type NewPlace,
@@ -323,6 +330,12 @@ export {
   type RowPlace,
 } from './queues.ts';
 export { QuietHoursRepository, type StoredQuietHours } from './quiet-hours.ts';
+export {
+  type RejectReasonInput,
+  RejectReasonRepository,
+  type RejectReasonRule,
+  RejectReasonRuleError,
+} from './reject-reasons.ts';
 export { type KeyedRun, runPartCounts } from './run-counts.ts';
 export {
   RECORDED_SCHEDULER_MODES,

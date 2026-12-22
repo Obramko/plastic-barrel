@@ -36,7 +36,8 @@ The arrow beside **Cleared** opens more ways to clear.
 
 ![Ginger's page with Plate to clear and the menu under Cleared: All rejected, Some rejected…, Cleared, repeat and, under a rule, Repair, all rejected…](../../screenshots/en/clear-plate-menu.png)
 
-- **All rejected**: no part goes on. The row still needs them, so they are printed again later.
+- **All rejected**: no part goes on. The row still needs them, so they are printed again later. The app
+  then asks why (see below).
 - **Some rejected…**: you count them now (see below).
 - **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
   outside the queues. The app leaves it out when the farm starts this printer's next plate by itself,
@@ -90,6 +91,20 @@ If the printer skipped objects during the print, they count as rejects already, 
 go below them.
 
 You can change the rejects later on the printer's **History** tab.
+
+### Say why
+
+After **All rejected** the plate is cleared, and the app asks **Why were they rejected?** One tap on a
+reason answers and closes the question. **Skip** leaves the print without a reason.
+
+![The question Why were they rejected? after All rejected on Ginger: Came off the bed, Stringing, Layer shift, Wrong colour, Other, and Skip](../../screenshots/en/reject-reason.png)
+
+When you count the rejects, the same reasons wait under the numbers. Tap one to pick it, tap it again to
+take it back.
+
+A print takes one reason, and it is always optional. To give or change a reason later, press
+**Rejects** beside the print on the printer's **History** tab or on the [Rejects](rejects.md) page. Do
+the same for a print you cleared on the printer's own screen or in a chat, where nobody asks why.
 
 ### Send the printer to repair
 

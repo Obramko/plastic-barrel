@@ -60,13 +60,15 @@ For the people who work with the printers.
    works.
 11. [Watch the printers' condition](en/daily-work/printer-condition.md): the printer that needs care
    first.
-12. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
+12. [See what gets rejected and why](en/daily-work/rejects.md): rejected parts by reason, printer, plate and
+   filament, and the list of reasons.
+13. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
    filament, a cold pull and the allowed macros.
-13. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
-14. [Choose what reaches your chats](en/daily-work/notification-settings.md): push on your
+14. [Work from the chat bot](en/daily-work/chat-bot.md): commands, messages and buttons in Telegram and Google Chat.
+15. [Choose what reaches your chats](en/daily-work/notification-settings.md): push on your
    devices, the shelf table, single kinds, group chats and the farm's defaults.
-15. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
-16. [Use the printer's console](en/daily-work/printer-console.md): read what the printer says and send it
+16. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+17. [Use the printer's console](en/daily-work/printer-console.md): read what the printer says and send it
    G-code.
 
 ## Running the server

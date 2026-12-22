@@ -207,10 +207,14 @@ describe('push in My channels (Web Push spec 8)', () => {
       device('d-laptop', 'Firefox on Linux', false),
     ];
     open(serve({ devices }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove Firefox on Linux' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Remove Firefox on Linux from your devices' }),
+    );
     await waitFor(() => expect(screen.queryByText('Firefox on Linux')).toBeNull());
     expect(browser.held).not.toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Chrome on Android' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Chrome on Android from your devices' }),
+    );
     expect(
       await screen.findByRole('button', { name: 'Turn on push on this device' }),
     ).toBeVisible();

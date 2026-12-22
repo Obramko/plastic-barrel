@@ -113,8 +113,8 @@ tunnel. Upload it from the local network, or put it on the printer and import it
 ## Public address
 
 The public address is the address people open the farm at, such as `https://farm.catfarm.example`.
-Sign-in with Google, the Google Chat bot and the links in the Telegram bot's messages use it. Set it once,
-in `.env`:
+Sign-in with Google, [passkeys](../getting-started/first-sign-in.md#sign-in-with-a-passkey), the Google Chat
+bot and the links in the Telegram bot's messages use it. Set it once, in `.env`:
 
 ```sh
 PB_WEB_URL=https://farm.catfarm.example
@@ -133,7 +133,8 @@ The server limits wrong passwords, at the sign-in page and as the current passwo
   15 minutes. A correct password resets that count.
 - 20 failures from one address, whatever the accounts, lock the address for 15 minutes.
 
-Failed sign-ins with Google ([Set up Google](../getting-started/google.md)) count toward the same limits.
+Failed sign-ins with Google ([Set up Google](../getting-started/google.md)) and wrong password links count
+toward the same limits.
 
 A locked attempt gets `429` with `Retry-After`, the same for an account that does not exist. Each lock is
 logged as a warning with the account and the address. The counts live in the server's memory, so a restart
@@ -158,10 +159,24 @@ then: when the walk found a client, the header came from that client, since ngin
 client sends. A lock warning in the server log names the address the server settled on; it should be a
 visitor's, not the tunnel container's.
 
+## When nobody can sign in
+
+If the only admin forgot their password, make a link on the server:
+
+```sh
+docker compose exec app node packages/api/src/reset-password.ts whiskers
+```
+
+It prints a link that sets a new password for `whiskers`. The link works once, for an hour. Run the command
+without a name to see who the admins are. When the farm has no [public address](#public-address), it prints
+only the end of the link: put the address you open the farm at in front of it. If `app` does not run, use
+`docker compose run --rm app` instead of `docker compose exec app`.
+
 ## Telegram
 
 1. Create an API token on an admin's account page, with the permissions `channels.link`,
-   `notifications.view` and `printers.view`.
+   `notifications.view` and `printers.view`. Add `passwords.reset` only if the bot should
+   [reset passwords](../getting-started/telegram-bot.md#let-the-bot-reset-passwords).
 2. In `.env`, set `PB_API_TOKEN` to that token and `TELEGRAM_BOT_TOKEN` to the token from @BotFather, and
    add `telegram` to `COMPOSE_PROFILES`.
 3. Start the bot:

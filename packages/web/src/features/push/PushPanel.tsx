@@ -231,7 +231,11 @@ function PushDevice({ device }: { device: Device }) {
             )}
           </span>
         </span>
-        <Button isPending={pending} onPress={() => void remove()} aria-label={t`Remove ${name}`}>
+        <Button
+          isPending={pending}
+          onPress={() => void remove()}
+          aria-label={t`Remove ${name} from your devices`}
+        >
           <Trans>Remove</Trans>
         </Button>
       </div>

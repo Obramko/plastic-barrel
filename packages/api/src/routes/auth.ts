@@ -30,7 +30,7 @@ function me(principal: Principal) {
 }
 
 /** Refuses a password check while its account or address is locked (429 with `Retry-After`). */
-function tooManyAttempts(reply: FastifyReply, retryAfterSec: number) {
+export function tooManyAttempts(reply: FastifyReply, retryAfterSec: number) {
   return reply
     .code(429)
     .header('retry-after', String(retryAfterSec))

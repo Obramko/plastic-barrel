@@ -3,6 +3,7 @@ import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { RunOutcomeError, type RunOutcomes } from '../run-outcomes.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { type PrintRunDeps, RunSchema, runOut } from './print-runs.ts';
@@ -90,17 +91,65 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       schema: {
         tags,
         description:
-          'Gives a settled run its rejects: the full count of each part that failed, by part id (the objects the printer skipped included), and clears its `details` mark. 400 `reject_above_yield` for more rejects of a part than the run made; 400 `reject_below_skipped` for fewer rejects of a part than the objects the printer skipped (they always count as rejects); 409 `run_not_settled` while the run prints or its plate waits to be cleared; 409 `run_delivered_nothing` for a cancelled or failed run.',
+          'Gives a settled run its rejects: the full count of each part that failed, by part id (the objects the printer skipped included), and clears its `details` mark. 400 `reject_above_yield` for more rejects of a part than the run made; 400 `reject_below_skipped` for fewer rejects of a part than the objects the printer skipped (they always count as rejects); 409 `run_not_settled` while the run prints or its plate waits to be cleared; 409 `run_delivered_nothing` for a cancelled or failed run. A run left with no rejects loses its reason.',
         params: IdParams,
         body: Type.Object({
           rejects: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
+          reasonId: Type.Optional(
+            Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
+              description:
+                'Why they were rejected, one of `GET /api/reject-reasons`; null for no reason, left out for the one the run has. 400 `reject_reason_not_found` for a reason not on the list, unless the run has it already.',
+            }),
+          ),
         }),
         response: { 200: RunSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
     },
     async (request, reply) => {
       try {
-        const run = await deps.outcomes.changeRejects(request.params.id, request.body.rejects);
+        const { rejects, reasonId } = request.body;
+        const run = await deps.outcomes.changeRejects(
+          request.params.id,
+          rejects,
+          reasonId === undefined ? {} : { reasonId },
+        );
+        const [labelled] = await deps.runs.labelled([run]);
+        if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
+        return await runOut(deps, labelled);
+      } catch (error) {
+        if (!(error instanceof RunOutcomeError)) throw error;
+        return reply.code(error.status).send(fail(error.code, error.message));
+      }
+    },
+  );
+
+  api.put(
+    '/api/print-runs/:id/reject-reason',
+    {
+      config: { ...reject, kiosk: true },
+      schema: {
+        tags,
+        description:
+          'Says why the run’s parts were rejected, or takes the reason off with null; the counts and the `details` mark stay. 400 `reject_reason_not_found` for a reason not on the list (`GET /api/reject-reasons`), unless the run has it already; 409 `run_has_no_rejects` for a run with no rejects that waits for no numbers. A kiosk that shows part of the farm gets 404 for a run on a printer it does not show.',
+        params: IdParams,
+        body: Type.Object({
+          reasonId: Type.Union([Type.Null(), Type.String({ format: 'uuid' })]),
+        }),
+        response: { 200: RunSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const shows = shownBy(request.principal);
+      if (shows !== null) {
+        const printerId = (await deps.runs.get(id))?.printerId ?? null;
+        const view = printerId === null ? null : deps.farm.view(printerId);
+        if (view === null || !showsPrinter(shows, view)) {
+          return reply.code(404).send(fail('not_found', 'No such run'));
+        }
+      }
+      try {
+        const run = await deps.outcomes.setReason(id, request.body.reasonId);
         const [labelled] = await deps.runs.labelled([run]);
         if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
         return await runOut(deps, labelled);

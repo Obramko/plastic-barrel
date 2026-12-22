@@ -164,6 +164,9 @@ import * as m0158 from './migrations/0158-ai-use-extras.ts';
 import * as m0159 from './migrations/0159-filament-effects.ts';
 import * as m0160 from './migrations/0160-printer-log-stretches.ts';
 import * as m0161 from './migrations/0161-blocked-users.ts';
+import * as m0162 from './migrations/0162-password-resets.ts';
+import * as m0163 from './migrations/0163-reject-reasons.ts';
+import * as m0164 from './migrations/0164-passkeys.ts';
 import * as m0165 from './migrations/0165-notification-locations.ts';
 import * as m0166 from './migrations/0166-push-devices.ts';
 
@@ -378,6 +381,9 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0159-filament-effects': m0159,
   '0160-printer-log-stretches': m0160,
   '0161-blocked-users': m0161,
+  '0162-password-resets': m0162,
+  '0163-reject-reasons': m0163,
+  '0164-passkeys': m0164,
   '0165-notification-locations': m0165,
   '0166-push-devices': m0166,
 };

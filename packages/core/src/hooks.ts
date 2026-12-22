@@ -676,7 +676,12 @@ export interface FarmHooks {
   plateCleared: AsyncParallelHook<
     [
       {
-        printers: Array<{ id: string; outcome: ClearOutcome; runId?: string }>;
+        printers: Array<{
+          id: string;
+          outcome: ClearOutcome;
+          runId?: string;
+          rejectReasonId?: string;
+        }>;
         by: string | null;
         via: ActionVia;
       },
