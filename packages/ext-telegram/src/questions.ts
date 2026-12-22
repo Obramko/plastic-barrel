@@ -173,18 +173,36 @@ export function addQuestions(
     said: ChatAnswer | string,
     subject: QuestionSubject | null = null,
   ) => {
-    const answer = typeof said === 'string' ? { text: said, marks: [], pictures: [] } : said;
+    const answer =
+      typeof said === 'string' ? { text: said, marks: [], pictures: [], cameras: [] } : said;
     const about = (sent: { chat: { id: number }; message_id: number }) => {
       if (subject !== null) deps.subjects.answered(String(sent.chat.id), sent.message_id, subject);
     };
-    const sent = await ctx.reply(answer.text, {
-      entities: entitiesOf(answer),
-      ...(under === undefined
+    const underIt =
+      under === undefined
         ? {}
-        : { reply_parameters: { message_id: under, allow_sending_without_reply: true } }),
-      link_preview_options: { is_disabled: true },
-    });
-    about(sent);
+        : { reply_parameters: { message_id: under, allow_sending_without_reply: true } };
+    // An answer may be only what a camera saw; its first photo is then the reply.
+    let isFirst = answer.text === '';
+    if (!isFirst) {
+      const sent = await ctx.reply(answer.text, {
+        entities: entitiesOf(answer),
+        ...underIt,
+        link_preview_options: { is_disabled: true },
+      });
+      about(sent);
+    }
+    for (const { photo, caption, failed } of answer.cameras) {
+      const look = isFirst ? underIt : { disable_notification: true };
+      isFirst = false;
+      try {
+        const file = new InputFile(photo, 'picture.jpg');
+        about(await ctx.replyWithPhoto(file, { caption, ...look }));
+      } catch (error) {
+        deps.onError?.(error);
+        about(await ctx.reply(failed, look));
+      }
+    }
     for (const { path, alt } of answer.pictures) {
       if (deps.picture === undefined) return;
       try {
