@@ -18,6 +18,9 @@ import { type BlockProps, Refused, type Request, useFixed, useRefusal } from './
 import type { Axis, Motion } from './motion.ts';
 import type { ControlView } from './queries.ts';
 
+/** One key for every motion, so that a new one clears what the last one failed with. */
+const MOTION = 'motion';
+
 /** The pad's own state: the step, whether moves are forced, and what a press sends. */
 export function useMoves({
   printer,
@@ -26,6 +29,7 @@ export function useMoves({
   motion,
   kiosk,
 }: BlockProps & { motion: Motion }) {
+  const { t } = useLingui();
   const xySteps = control.steps.moveMm.X;
   const [step, setStep] = useState(String(xySteps.includes(10) ? 10 : (xySteps[0] ?? 1)));
   const [forced, setForced] = useState(false);
@@ -44,24 +48,29 @@ export function useMoves({
     setForced,
     isRefused: control.actions.move !== null,
     motion,
-    move: (axis: Axis, sign: 1 | -1) =>
+    /** `onUnanswered` runs when no answer came: the printer may have moved all the same. */
+    move: (axis: Axis, sign: 1 | -1, onUnanswered?: () => void) =>
       motion.run(`${axis}${sign === 1 ? '+' : '-'}`, () =>
-        request.send('move', (client) =>
-          client.POST(isForced ? '/api/printers/{id}/force-move' : '/api/printers/{id}/move', {
-            params,
-            body: { axis, distanceMm: sign * stepMm },
-          }),
+        request.send(
+          MOTION,
+          (client) =>
+            client.POST(isForced ? '/api/printers/{id}/force-move' : '/api/printers/{id}/move', {
+              params,
+              body: { axis, distanceMm: sign * stepMm },
+            }),
+          {
+            text: t`No answer came, but the printer may have moved. Check before you press again.`,
+            onUnanswered,
+          },
         ),
       ),
     home: () =>
       motion.run('home', () =>
-        request.send('home', (client) => client.POST('/api/printers/{id}/home', { params })),
+        request.send(MOTION, (client) => client.POST('/api/printers/{id}/home', { params })),
       ),
     motorsOff: () =>
       motion.run('motors_off', () =>
-        request.send('motors_off', (client) =>
-          client.POST('/api/printers/{id}/motors-off', { params }),
-        ),
+        request.send(MOTION, (client) => client.POST('/api/printers/{id}/motors-off', { params })),
       ),
   };
 }
@@ -70,7 +79,7 @@ export type Moves = ReturnType<typeof useMoves>;
 
 /** The printer's or the server's words on the last motion that failed. */
 export function moveErrorOf(request: Request): string | undefined {
-  return request.errors.move ?? request.errors.home ?? request.errors.motors_off;
+  return request.errors[MOTION];
 }
 
 export function HomeButton({ moves, control }: { moves: Moves; control: ControlView }) {

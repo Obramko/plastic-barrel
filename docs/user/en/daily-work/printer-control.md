@@ -182,8 +182,10 @@ off asks nothing, and it is off again whenever you open the tab or the dialog wi
 ![Ginger's Movement block with forced moves on: the switch is brass and the arrows are red](../../screenshots/en/force-move-on.png)
 
 Klipper doesn't notice a forced move. An axis that wasn't homed still isn't, and one that was homed is no
-longer where Klipper believes it is. The dialog with the camera therefore shows how far the forced moves went,
-such as "By force: Z +10 mm", instead of the position. Once the way is clear, press **Home all axes**.
+longer where Klipper believes it is. The dialog with the camera therefore shows how far the forced moves
+went, such as "By force: Z +10 mm", instead of the position. If the connection drops during a forced move,
+nobody knows whether it went, so the dialog says "By force: distance unknown": look before you press again.
+Once the way is clear, press **Home all axes**.
 
 Forced moves wait while a print runs and work during a pause. If you force the head aside in a pause, the
 print goes on shifted by as much. A kiosk doesn't have the switch, and neither do printers with a round bed,

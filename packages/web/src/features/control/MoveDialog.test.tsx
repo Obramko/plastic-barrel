@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -109,7 +109,11 @@ function show(
   options: { user?: Me; kiosk?: boolean; now?: () => ControlView | null; held?: boolean } = {},
 ) {
   const { user = PERSON, kiosk = false, now = control, held = false } = options;
-  const state = { answer: { status: 204 } as { status: number; body?: unknown } };
+  const state = {
+    answer: { status: 204 } as { status: number; body?: unknown },
+    /** Whether the network drops before the answer to a command arrives. */
+    isLost: false,
+  };
   const waiting: Array<() => void> = [];
   const plain = fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
@@ -127,6 +131,7 @@ function show(
       if (held && plain.calls.at(-1)?.method === 'POST') {
         await new Promise<void>((resolve) => waiting.push(resolve));
       }
+      if (state.isLost && plain.calls.at(-1)?.method === 'POST') throw new TypeError('network');
       return response;
     },
     { calls: plain.calls },
@@ -266,15 +271,108 @@ describe('the dialog that moves a printer by its camera', () => {
     ]);
   });
 
-  it('loads a snapshot again every second', async () => {
+  it('loads a snapshot again a second after the last one arrived', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     show(luna({ cameras: [camera({ streamUrl: null })] }));
     const dialog = await open(user);
     const image = dialog.getByRole('img', { name: 'Whisker cam' });
     const first = image.getAttribute('src');
+    // On a slow link the picture is still on its way: asking again would drop it.
+    await act(() => vi.advanceTimersByTimeAsync(2_500));
+    expect(image.getAttribute('src')).toBe(first);
+    fireEvent.load(image);
     await act(() => vi.advanceTimersByTimeAsync(1_100));
+    const second = image.getAttribute('src');
+    expect(second).not.toBe(first);
+    fireEvent.error(image);
+    await act(() => vi.advanceTimersByTimeAsync(1_100));
+    expect(image.getAttribute('src')).not.toBe(second);
+  });
+
+  it('asks again for a snapshot that never arrives', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    show(luna({ cameras: [camera({ streamUrl: null })] }));
+    const dialog = await open(user);
+    const image = dialog.getByRole('img', { name: 'Whisker cam' });
+    const first = image.getAttribute('src');
+    await act(() => vi.advanceTimersByTimeAsync(5_100));
     expect(image.getAttribute('src')).not.toBe(first);
+  });
+
+  it('says that the printer may have moved when the answer to a move is lost', async () => {
+    const user = userEvent.setup();
+    const { state } = show();
+    const dialog = await open(user);
+    state.isLost = true;
+    await user.click(dialog.getByRole('button', { name: 'Move X by 10 mm' }));
+    expect(
+      await dialog.findByText(
+        'No answer came, but the printer may have moved. Check before you press again.',
+      ),
+    ).toBeInTheDocument();
+    expect(dialog.queryByText(/Try again in a moment/)).toBeNull();
+  });
+
+  it.each<
+    [string, (state: { isLost: boolean; answer: { status: number; body?: unknown } }) => void]
+  >([
+    [
+      'the network drops',
+      (state) => {
+        state.isLost = true;
+      },
+    ],
+    [
+      'a proxy gives up',
+      (state) => {
+        state.answer = { status: 504 };
+      },
+    ],
+  ])('no longer knows how far forced moves went when %s, until homing', async (_, lose) => {
+    const user = userEvent.setup();
+    const { state } = show();
+    const dialog = await open(user);
+    await user.click(dialog.getByRole('switch', { name: /^Forced moves/ }));
+    await user.click(await screen.findByRole('button', { name: 'Turn on' }));
+    const up = await dialog.findByRole('button', { name: 'Force Z by 10 mm' });
+    await user.click(up);
+    expect(await dialog.findByText('By force: Z +10 mm')).toBeInTheDocument();
+    lose(state);
+    await user.click(up);
+    expect(await dialog.findByText('By force: distance unknown')).toBeInTheDocument();
+    state.isLost = false;
+    state.answer = { status: 204 };
+    await waitFor(() => expect(up).toBeEnabled());
+    await user.click(up);
+    await waitFor(() => expect(dialog.queryByText(/^No answer came/)).toBeNull());
+    await waitFor(() => expect(up).toBeEnabled());
+    expect(dialog.getByText('By force: distance unknown')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Home all axes' }));
+    expect(await dialog.findByText('X 110.0 · Y 110.0 · Z 10.0')).toBeInTheDocument();
+  });
+
+  it('says why the last motion failed, not an earlier one', async () => {
+    const user = userEvent.setup();
+    const { state } = show();
+    const dialog = await open(user);
+    const refuse = (error: string) => {
+      state.answer = { status: 502, body: { code: 'command_failed', message: 'failed', error } };
+    };
+    refuse('Must home axis first');
+    await user.click(dialog.getByRole('button', { name: 'Move X by 10 mm' }));
+    expect(await dialog.findByText('Must home axis first')).toBeInTheDocument();
+    refuse('Probe asleep');
+    const home = dialog.getByRole('button', { name: 'Home all axes' });
+    await waitFor(() => expect(home).toBeEnabled());
+    await user.click(home);
+    expect(await dialog.findByText('Probe asleep')).toBeInTheDocument();
+    expect(dialog.queryByText('Must home axis first')).toBeNull();
+    state.answer = { status: 204 };
+    await waitFor(() => expect(home).toBeEnabled());
+    await user.click(home);
+    await waitFor(() => expect(dialog.queryByText('Probe asleep')).toBeNull());
   });
 
   it('shows how far forced moves went in place of the position', async () => {

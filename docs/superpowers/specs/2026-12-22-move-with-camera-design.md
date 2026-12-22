@@ -86,8 +86,8 @@ above the picture. Only the chosen one plays. **[default]**
 button opens the same menu. The button lies over the picture's top right corner, so it takes no row. The note
 about a light that does not answer comes under the controls. **[default]**
 
-{10a} A camera whose stream a browser cannot play shows snapshots, as on Overview. In the dialog they load every
-second instead of every five. **[default]**
+{10a} A camera whose stream a browser cannot play shows snapshots, as on Overview. In the dialog the
+next one loads one second after the last arrived, not five, so a slow link still shows a picture. **[default]**
 
 {11} A camera that does not answer shows the usual message in the picture's place, and its box keeps its
 size. The controls work as on the tab: they never depend on the picture. **[default]**
@@ -106,6 +106,10 @@ which tells a person that the press worked before the picture does. The emergenc
 {12a} Klipper does not notice a forced move: the position is missing on an axis that is not homed, and wrong on
 one that is. After the first forced move the position's place shows how far such moves went since the dialog
 opened, "By force: Z +10 mm", until the printer is homed. **[default]**
+
+{12b} When no answer to a move comes, because the network dropped or a proxy gave up, the printer may have moved
+all the same. The dialog says so and asks to check before the next press, and after a forced move the distance
+reads "By force: distance unknown" until the printer is homed. **[default]**
 
 {13} The server knows when the head has arrived: it sends `M400` after the move, and Klipper answers that only
 when its moves are finished (`cmd_M400` in `klippy/toolhead.py`). The same goes for forced moves. The printer

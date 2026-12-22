@@ -112,6 +112,12 @@ export function controlErrorText(error: unknown): string | null {
   return errorMessage(error);
 }
 
+/** What to say and do when no answer to a request came, so that nobody knows whether it was carried out. */
+export interface Unanswered {
+  text: string;
+  onUnanswered?: (() => void) | undefined;
+}
+
 /**
  * Sends control requests for one printer, one at a time per key, and refreshes what the printer
  * shows afterwards. `pending` holds the key of the request under way; `error` the text of the last
@@ -125,7 +131,18 @@ export function useControlRequest(printerId: string) {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const send = useCallback(
-    async (key: string, request: (api: Api) => Promise<Answer>): Promise<boolean> => {
+    async (
+      key: string,
+      request: (api: Api) => Promise<Answer>,
+      unanswered?: Unanswered,
+    ): Promise<boolean> => {
+      const fail = (text: string | null) => {
+        if (text === null) unanswered?.onUnanswered?.();
+        const shown =
+          text ?? unanswered?.text ?? t`The server did not answer. Try again in a moment.`;
+        setErrors((current) => ({ ...current, [key]: shown }));
+        return false;
+      };
       setPending(key);
       setErrors((current) => {
         const { [key]: _, ...rest } = current;
@@ -134,16 +151,9 @@ export function useControlRequest(printerId: string) {
       try {
         const { response, error } = await request(api);
         if (response.ok) return true;
-        const text =
-          controlErrorText(error) ?? t`The server did not answer. Try again in a moment.`;
-        setErrors((current) => ({ ...current, [key]: text }));
-        return false;
+        return fail(controlErrorText(error));
       } catch {
-        setErrors((current) => ({
-          ...current,
-          [key]: t`The server did not answer. Try again in a moment.`,
-        }));
-        return false;
+        return fail(null);
       } finally {
         setPending(null);
         void queryClient.invalidateQueries({ queryKey: controlKey(printerId) });

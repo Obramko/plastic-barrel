@@ -4953,6 +4953,10 @@ msgstr "by {day}"
 msgid "By force: {forced}"
 msgstr "By force: {forced}"
 
+#: src/features/control/MoveDialog.tsx
+msgid "By force: distance unknown"
+msgstr "By force: distance unknown"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "by hand"
 msgstr "by hand"
@@ -13282,6 +13286,10 @@ msgstr "no account"
 #: src/features/settings/AiConnections.tsx
 msgid "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
 msgstr "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
+
+#: src/features/control/MovePad.tsx
+msgid "No answer came, but the printer may have moved. Check before you press again."
+msgstr "No answer came, but the printer may have moved. Check before you press again."
 
 #: src/features/settings/aiFailureText.ts
 msgid "no answer within the time limit"

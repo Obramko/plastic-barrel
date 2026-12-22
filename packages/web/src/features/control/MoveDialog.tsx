@@ -34,7 +34,7 @@ import type { Axis, Motion } from './motion.ts';
 type Camera = PrinterView['cameras'][number];
 
 const AXES: readonly Axis[] = ['X', 'Y', 'Z'];
-/** How often a snapshot is loaded again, for a camera whose stream a browser cannot play. */
+/** How soon after one snapshot the next is loaded, for a camera whose stream a browser cannot play. */
 const SNAPSHOT_MS = 1000;
 
 /** The cameras a person can move the printer by: those shown on Overview that give an address. */
@@ -47,10 +47,11 @@ export function camerasToMoveBy(printer: PrinterView): Camera[] {
 
 /**
  * How far forced moves took each axis. Klipper does not notice them, so its position is of no use
- * until the printer is homed. `moves` counts them; everything else is as given.
+ * until the printer is homed. `moves` counts them; everything else is as given. One forced move
+ * without an answer may or may not have gone, so from then on the distance is `unknown`.
  */
 function useForcedDistance(moves: Moves, position: unknown) {
-  const [forcedMm, setForcedMm] = useState<Partial<Record<Axis, number>> | null>(null);
+  const [forcedMm, setForcedMm] = useState<Partial<Record<Axis, number>> | 'unknown' | null>(null);
   const wasHomed = useRef(position !== null);
   useEffect(() => {
     const isHomed = position !== null;
@@ -61,12 +62,16 @@ function useForcedDistance(moves: Moves, position: unknown) {
     ...moves,
     move: async (axis, sign) => {
       const { isForced, stepMm } = moves;
-      const ok = await moves.move(axis, sign);
+      const ok = await moves.move(axis, sign, isForced ? () => setForcedMm('unknown') : undefined);
       if (ok && isForced) {
-        setForcedMm((sum) => ({
-          ...sum,
-          [axis]: Math.round(((sum?.[axis] ?? 0) + sign * stepMm) * 1000) / 1000,
-        }));
+        setForcedMm((sum) =>
+          sum === 'unknown'
+            ? sum
+            : {
+                ...sum,
+                [axis]: Math.round(((sum?.[axis] ?? 0) + sign * stepMm) * 1000) / 1000,
+              },
+        );
       }
       return ok;
     },
@@ -206,7 +211,7 @@ export function MoveDialog({
   const homeRefusal = refused('move') === null ? (refused('home') ?? refused('motors_off')) : null;
   const moveError = moveErrorOf(request);
   const forced = AXES.flatMap((axis) => {
-    const sum = forcedMm?.[axis];
+    const sum = forcedMm === 'unknown' ? undefined : forcedMm?.[axis];
     if (sum === undefined) return [];
     const distance = i18n.number(sum, { maximumFractionDigits: 3, signDisplay: 'exceptZero' });
     return [t`${axis} ${distance} mm`];
@@ -244,10 +249,12 @@ export function MoveDialog({
           <div className="flex flex-col gap-2">
             <StepChoice moves={moves} />
             <p className="mono m-0 min-h-5 text-meta text-muted">
-              {forcedMm !== null
-                ? t`By force: ${forced}`
-                : position !== null &&
-                  `X ${fixed(position.X, 1)} · Y ${fixed(position.Y, 1)} · Z ${fixed(position.Z, 1)}`}
+              {forcedMm === 'unknown'
+                ? t`By force: distance unknown`
+                : forcedMm !== null
+                  ? t`By force: ${forced}`
+                  : position !== null &&
+                    `X ${fixed(position.X, 1)} · Y ${fixed(position.Y, 1)} · Z ${fixed(position.Z, 1)}`}
             </p>
             <AxisPad moves={moves} size="small" />
           </div>

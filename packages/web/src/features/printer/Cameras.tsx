@@ -24,6 +24,8 @@ type CameraAccess = PrinterView['cameraAccess'];
 
 /** How often the snapshot of a stream the browser cannot play is loaded again. */
 const SNAPSHOT_REFRESH_MS = 5000;
+/** How long a snapshot may take to arrive before it is asked for again. */
+const SNAPSHOT_WAIT_MS = 5000;
 
 /** How long a camera that did not load waits before it is tried again. */
 const RETRY_MS = 15_000;
@@ -394,6 +396,8 @@ export function CameraView({
   const stream = useMjpegStream(printerId, camera.name, read && playing, streamTimings);
   const [count, setCount] = useState(0);
   const [failed, setFailed] = useState(false);
+  // The picture that has arrived or failed, by its count.
+  const [settled, setSettled] = useState(-1);
   const stage = useRef<HTMLDivElement | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const fullScreen = useFullScreen(stage, opener);
@@ -414,13 +418,16 @@ export function CameraView({
     if (reloads && kind === 'returned') setCount((n) => n + 1);
   });
 
-  // A snapshot is loaded again every few seconds; a stream the image plays only after it failed.
+  // A snapshot is loaded again a while after the last one settled, since asking sooner would drop a
+  // picture still on its way; one that never arrives is given up. A stream the image plays is loaded
+  // again only after it failed.
   const ticking = playing && url !== null && !read && (!live || failed);
   useEffect(() => {
     if (!ticking) return;
-    const timer = setInterval(() => setCount((n) => n + 1), live ? RETRY_MS : refreshMs);
-    return () => clearInterval(timer);
-  }, [ticking, live, refreshMs]);
+    const snapshotMs = settled === count ? refreshMs : Math.max(refreshMs, SNAPSHOT_WAIT_MS);
+    const timer = setTimeout(() => setCount((n) => n + 1), live ? RETRY_MS : snapshotMs);
+    return () => clearTimeout(timer);
+  }, [ticking, live, refreshMs, count, settled]);
 
   const name = camera.name;
   const openStream = sources.link;
@@ -444,8 +451,14 @@ export function CameraView({
       src={url === null ? null : fresh(url, count)}
       throughServer={access === 'server'}
       failed={failed}
-      onFailed={() => setFailed(true)}
-      onLoaded={() => setFailed(false)}
+      onFailed={() => {
+        setFailed(true);
+        setSettled(count);
+      }}
+      onLoaded={() => {
+        setFailed(false);
+        setSettled(count);
+      }}
     />
   );
 

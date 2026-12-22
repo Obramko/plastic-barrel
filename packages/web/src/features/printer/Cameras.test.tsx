@@ -128,6 +128,7 @@ describe('cameras', () => {
     const image = await screen.findByRole('img', { name: 'Nozzle cam' });
     const first = image.getAttribute('src') ?? '';
     expect(first).toMatch(/^http:\/\/luna\.local\/webcam\/\?action=snapshot/);
+    fireEvent.load(image);
     await waitFor(() => expect(image.getAttribute('src')).not.toBe(first));
     expect(image.getAttribute('src')).toMatch(/^http:\/\/luna\.local\/webcam\/\?action=snapshot/);
     expect(screen.getByRole('link', { name: /Open stream/ })).toHaveAttribute(
@@ -387,6 +388,7 @@ describe('cameras', () => {
       );
       const image = await screen.findByRole('img', { name: 'Whisker cam' });
       expect(image).toHaveAttribute('src', `${base}/Whisker%20cam/snapshot`);
+      fireEvent.load(image);
       await waitFor(() =>
         expect(image.getAttribute('src')).toMatch(/\/Whisker%20cam\/snapshot\?cacheBust=\d+$/),
       );
