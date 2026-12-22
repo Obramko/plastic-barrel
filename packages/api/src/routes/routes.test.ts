@@ -186,6 +186,8 @@ describe('route table', () => {
         'GET /api/spools',
         'GET /api/spoolman/filaments',
         'GET /api/filament-profiles',
+        // The names of the effects in the spool labels, read only.
+        'GET /api/filament-effects',
         'POST /api/spoolman/refresh',
         'PUT /api/printers/:id/filament',
         'PUT /api/printers/:id/loaded',

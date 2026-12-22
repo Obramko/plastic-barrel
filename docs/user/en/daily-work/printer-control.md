@@ -359,6 +359,12 @@ minute make one entry. A move of an axis that was not homed reads "Axis moved wi
 measurement reads "Bed screws measured by Bob", with the screws to turn and the bed temperature:
 "front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C".
 
+The log also keeps, from when until when, what stopped the printer from printing: "Waiting for a check:
+Print failed" until someone confirms the check, and "Offline" while the farm could not reach the
+printer. A loss no longer than **Lost connection without a check, idle printer (seconds)** is left
+out. "Klipper restarted" with
+no name is a restart nobody asked for in the manager, for example one from the printer's own screen.
+
 ## Set up the macros
 
 ![The Maintenance section of Ginger's settings: the bed level, the screw tolerance, the cold pull temperatures and the macros for actions](../../screenshots/en/printer-maintenance-settings.png)

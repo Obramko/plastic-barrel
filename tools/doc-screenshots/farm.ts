@@ -5,7 +5,7 @@
  * from one run to the next, and it may write only to the simulators on 127.0.0.1.
  */
 import { join } from 'node:path';
-import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import { createTestApp, loadPages, type TestApp } from '@plastic-barrel/api/testing';
 import { rectangleBed } from '@plastic-barrel/core';
 import { type SeededCatalog, seedDevelopment } from '@plastic-barrel/db/testing';
 import { MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
@@ -72,6 +72,15 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
     webDist: options.webDist,
     // The farm's plastic-barrel.cfg, which the Klipper config shot shows.
     farmConfig: true,
+    // Questions about the manager are answered from the pages themselves.
+    docsPages: loadPages(join(import.meta.dirname, '..', '..', 'docs', 'user')),
+    // Only a model a shot runs on this computer answers; nothing goes to a provider.
+    aiFetch: (input, init) => {
+      const { hostname } = new URL(input instanceof Request ? input.url : input);
+      return hostname === '127.0.0.1'
+        ? fetch(input, init)
+        : Promise.reject(new Error(`The docs farm asks no AI at ${hostname}`));
+    },
     schemaCompilation: 'at-start',
   });
   const sims: MoonrakerSim[] = [];

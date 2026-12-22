@@ -487,6 +487,20 @@ describe('printer health', () => {
     expect(klipper).not.toHaveTextContent('still there');
   });
 
+  it('says what kept the printer from printing, and until when', async () => {
+    const info = { ...shutdown, severity: 'info', message: null } as const;
+    const fetch = serve([
+      { ...info, id: 'e1', condition: 'needs_check', subject: 'print_failed', clearedAt: null },
+      { ...info, id: 'e2', condition: 'offline' },
+      { ...info, id: 'e3', condition: 'klipper_restarted' },
+    ]);
+    renderInApp(<HealthPanel printer={printer()} />, { clock, fetch });
+    const check = (await screen.findByText('Waiting for a check: Print failed')).closest('li');
+    expect(check).toHaveTextContent('still there');
+    expect(screen.getByText('Offline').closest('li')).toHaveTextContent(/From .* to /);
+    expect(screen.getByText('Klipper restarted').closest('li')).toHaveTextContent('Noticed');
+  });
+
   it('says when nothing is logged yet', async () => {
     renderInApp(<HealthPanel printer={printer()} />, { clock, fetch: serve([]) });
     expect(

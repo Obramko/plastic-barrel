@@ -25,6 +25,7 @@ import {
   GOOGLE_SETTING_KEYS,
   PERSONALISATION_KEYS,
   POWER_TAB_KEYS,
+  QUESTION_LIMIT_KEYS,
   SCHEDULER_TAB_KEYS,
 } from './farmSettingsKeys.ts';
 import { SettingLevels } from './SettingLevels.tsx';
@@ -103,6 +104,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...FILES_TAB_KEYS,
   ...POWER_TAB_KEYS,
   ...GOOGLE_SETTING_KEYS,
+  ...QUESTION_LIMIT_KEYS,
 ]);
 
 /** The farm's own values that differ from what is stored and that `wanted` names, as a partial update. */

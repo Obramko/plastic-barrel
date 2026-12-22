@@ -1,4 +1,5 @@
 import {
+  type ColourRule,
   type ConditionGroup,
   type GroupChoice,
   type Queue,
@@ -6,6 +7,7 @@ import {
 } from '@plastic-barrel/core';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { EffectRepository } from './effects.ts';
 import { LocationRepository } from './locations.ts';
 import { PlateRepository } from './plates.ts';
 import { QueueRepository, type RowInput } from './queues.ts';
@@ -287,6 +289,39 @@ describe('rows', () => {
 
     await queues.placeRow((await queues.get(queueId)).rows[1]?.id ?? '', { group: { newAt: 2 } });
     expect(await layout(queueId)).toEqual(['1:handles', '2:clips', '3:mice']);
+  });
+
+  it('a row keeps the effects of its rules when a change leaves them out', async () => {
+    const effects = await new EffectRepository(test.db).list();
+    const matte = effects.find((effect) => effect.builtin === 'matte')?.id ?? '';
+    const pink = {
+      roleId: seeded.roles.handle,
+      materials: ['PLA'],
+      mode: 'named' as const,
+      values: [seeded.colours.pink],
+    };
+    const rules = (rule: Omit<ColourRule, 'effects'> & { effects?: string[] | null }) => ({
+      [seeded.parts.handle]: [rule],
+    });
+    const row = await queues.addRow(
+      await day(),
+      { ...handles(), rules: rules({ ...pink, effects: [matte] }) },
+      { newAt: 1 },
+    );
+    expect(row.rules).toEqual(rules({ ...pink, effects: [matte] }));
+    const grey = { ...pink, values: [seeded.colours.grey] };
+    expect((await queues.updateRow(row.id, { rules: rules(grey) })).rules).toEqual(
+      rules({ ...grey, effects: [matte] }),
+    );
+    expect(
+      (await queues.updateRow(row.id, { rules: rules({ ...grey, effects: null }) })).rules,
+    ).toEqual(rules({ ...grey, effects: null }));
+    expect((await queues.updateRow(row.id, { rules: rules(grey) })).rules).toEqual(
+      rules({ ...grey, effects: null }),
+    );
+    expect(
+      await codeOf(queues.updateRow(row.id, { rules: rules({ ...grey, effects: ['x'] }) })),
+    ).toBe('unknown_effect');
   });
 
   it('a row alone in its group joins a later group by its number as it stands', async () => {

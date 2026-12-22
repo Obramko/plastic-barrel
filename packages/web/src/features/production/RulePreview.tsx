@@ -40,6 +40,7 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
           materials: rule.materials ?? null,
           mode: rule.mode,
           values: rule.values,
+          effects: rule.effects ?? null,
           ...(deltaE === undefined ? {} : { deltaE }),
           ...(orderId === undefined ? {} : { orderId }),
         };

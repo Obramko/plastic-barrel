@@ -142,6 +142,9 @@ export type PrinterLogEvent =
    * Spoolman's id of the spool.
    */
   | 'spool_archived'
+  /** Klipper ran again after it had stopped, whoever restarted it, while the farm saw the printer. */
+  | 'klipper_restarted'
+  | PrinterLogStretch
   /** A pause of the job, from when the farm saw it begin to its end (spec 4.8.7); the subject is its cause. */
   | 'paused'
   /**
@@ -149,6 +152,13 @@ export type PrinterLogEvent =
    * path, the message `own` or `others`, the value the free bytes read before the round.
    */
   | 'file_deleted';
+/**
+ * What lasts on a printer without being a warning, written when it begins and closed when it ends
+ * (print history spec, Data and API): `needs_check` from the moment a check latched, its subject the
+ * reason, to the moment it was confirmed; `offline` while the farm could not reach the printer, once
+ * that took longer than `linkLossIdleS`.
+ */
+export type PrinterLogStretch = 'needs_check' | 'offline';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

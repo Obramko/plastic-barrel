@@ -4,6 +4,8 @@
  */
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { GCODE_KIND } from '@plastic-barrel/db';
@@ -178,6 +180,135 @@ async function earlierProfile(farm: DocsFarm): Promise<void> {
   await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
     filamentIds: ['1', '2'],
   });
+}
+
+/**
+ * A week behind the queues of `catQueues`, for the time bars: every printer printed each day, a
+ * print of Tom failed and waited the morning for a check, one of Luna was cancelled, one of Ginger
+ * paused for a new spool, and Smudge was off the network for a day and a half.
+ */
+async function catWeek(farm: DocsFarm): Promise<void> {
+  await catQueues(farm, { player: true });
+  const { t, catalog, printerIds } = farm;
+  const midnight = new Date(farm.now());
+  midnight.setUTCHours(0, 0, 0, 0);
+  /** A moment `daysAgo` days before today, at an hour of that day. */
+  const at = (daysAgo: number, hour: number) =>
+    new Date(midnight.getTime() + (hour - daysAgo * 24) * 3600_000);
+  const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{ id: string }>;
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ rows: Array<{ id: string; plateIds: string[] }> }>;
+  const rows = queues.flatMap((queue) => queue.rows);
+  type Name = keyof typeof printerIds;
+  const print = async (
+    printer: Name,
+    plate: 'handles' | 'clips' | 'mice',
+    [from, to, cleared]: [Date, Date, Date],
+    how: { outcome?: 'complete' | 'cancelled' | 'error'; reason?: string; rejected?: number } = {},
+  ) => {
+    const plateId = catalog.plates[plate];
+    const version = (await t.plates.get(plateId))?.versions.at(-1);
+    if (version === undefined) throw new Error(`The plate ${plate} has no version`);
+    const outcome = how.outcome ?? 'complete';
+    const part = Object.keys(version.yields)[0] ?? '';
+    const run = await t.runs.create({
+      printerId: printerIds[printer],
+      printerName: printer,
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: `${plate}.gcode`,
+      state: 'printing',
+      yields: version.yields,
+      allocation: [],
+      slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: from,
+      rowId: rows.find((row) => row.plateIds.includes(plateId))?.id ?? null,
+      ended: { outcome, at: to, printedS: (to.getTime() - from.getTime()) / 1000 },
+    });
+    await t.database.db
+      .updateTable('print_runs')
+      .set({
+        settled_at: cleared,
+        reason: how.reason ?? null,
+        rejects: JSON.stringify(how.rejected === undefined ? {} : { [part]: how.rejected }),
+      })
+      .where('id', '=', run.id)
+      .execute();
+    await t.farmActions.record({
+      kind: 'plate_cleared',
+      printerId: printerIds[printer],
+      printerName: printer,
+      locationId: farm.locationId,
+      runId: run.id,
+      userId: users[0]?.id ?? null,
+      via: 'web',
+      at: cleared,
+    });
+    return run.id;
+  };
+  const names = Object.keys(printerIds) as Name[];
+  for (const [index, name] of names.entries()) {
+    for (let day = 7; day >= 1; day--) {
+      const late = index * 0.4;
+      if (name === 'Smudge' && (day === 4 || day === 3)) continue;
+      if (name === 'Tom' && day === 3) {
+        await print(name, 'mice', [at(3, 0), at(3, 3.5), at(3, 11.8)], {
+          outcome: 'error',
+          reason: 'Move out of range: 221.400 118.200 12.400',
+          rejected: 4,
+        });
+        await t.printerLog.setStretch(
+          printerIds.Tom,
+          'needs_check',
+          { subject: 'print_failed' },
+          at(3, 3.5),
+        );
+        await t.printerLog.setStretch(printerIds.Tom, 'needs_check', null, at(3, 11.7));
+        await t.printerLog.addEvent(
+          printerIds.Tom,
+          { condition: 'klipper_restart', subject: 'whiskers' },
+          at(3, 11.5),
+        );
+      } else {
+        await print(name, 'mice', [at(day, late), at(day, 7 + late), at(day, 8.4 + late / 2)]);
+      }
+      if (name === 'Luna' && day === 2) {
+        await print(name, 'clips', [at(2, 12.5), at(2, 14), at(2, 14.4)], {
+          outcome: 'cancelled',
+          reason: 'cancelled',
+        });
+      } else {
+        const clips = await print(
+          name,
+          'clips',
+          [at(day, 12.3 + late), at(day, 16 + late), at(day, 17.5)],
+          name === 'Ginger' && day === 5 ? { rejected: 2 } : {},
+        );
+        if (name === 'Ginger' && day === 2) {
+          await t.printerLog.addEvent(
+            printerIds.Ginger,
+            { condition: 'paused', subject: 'runout' },
+            at(2, 13.2),
+            at(2, 14),
+          );
+          await t.runs.recordSpoolChange(clips, {
+            slot: 0,
+            at: at(2, 13.9),
+            spoolId: '14',
+            filamentId: '1',
+            manual: null,
+          });
+        }
+      }
+    }
+  }
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', { subject: null }, at(4, 2));
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', null, at(3, 14));
 }
 
 /**
@@ -361,6 +492,80 @@ async function addWhiskerLarge(farm: DocsFarm): Promise<string> {
   return id;
 }
 
+/** What people ask in the shot of Help, and the model's words; the farm adds the time and the page. */
+const HELP_TALK = {
+  en: {
+    farm: 'when does Luna finish?',
+    docs: 'how do I connect Spoolman?',
+    ends: (time: string) => `Luna ends its print today at ${time}.`,
+    steps:
+      'Open Farm settings, then External services, then Spoolman. Fill in the name and the address and press Add Spoolman.',
+  },
+  uk: {
+    farm: 'коли закінчить Luna?',
+    docs: 'як підключити Spoolman?',
+    ends: (time: string) => `Luna закінчить друк сьогодні о ${time}.`,
+    steps:
+      'Відкрийте «Налаштування ферми», «Зовнішні сервіси», «Spoolman». Впишіть назву й адресу та натисніть «Додати Spoolman».',
+  },
+};
+
+/**
+ * A model on this computer that answers the questions of `HELP_TALK` from the facts it gets, and the
+ * connection "Whisker mini" to it, picked for both kinds of questions.
+ */
+async function answeringModel(farm: DocsFarm): Promise<void> {
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const { messages } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+      messages: { content: string }[];
+    };
+    const told = messages.map(({ content }) => content).join('\n');
+    const talk = told.includes(HELP_TALK.uk.farm) || told.includes(HELP_TALK.uk.docs) ? 'uk' : 'en';
+    const words = HELP_TALK[talk];
+    const isHowTo = told.lastIndexOf(words.docs) > told.lastIndexOf(words.farm);
+    const block = /<block id="(\w+)" title="[^"]*Spoolman/.exec(told)?.[1];
+    const ends = /Luna[^\n]*?ends today (\d\d:\d\d)/.exec(told)?.[1] ?? '';
+    const said = !told.includes('<block')
+      ? {
+          kind: isHowTo ? 'how_to' : 'farm',
+          topics: isHowTo ? [] : ['printers'],
+          question: isHowTo ? words.docs : words.farm,
+          search: 'Spoolman',
+        }
+      : isHowTo
+        ? { answer: words.steps, used: [block] }
+        : { answer: words.ends(ends), used: ['F1'] };
+    response.setHeader('content-type', 'application/json');
+    response.end(
+      JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'stop',
+            message: { role: 'assistant', content: JSON.stringify(said) },
+          },
+        ],
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // The run ends with the last shot; the model does not hold it up.
+  server.unref();
+  const { port } = server.address() as AddressInfo;
+  const { id } = (await farm.send('admin', 'POST', '/api/settings/ai-connections', {
+    name: 'Whisker mini',
+    preset: 'ollama',
+    baseUrl: `http://127.0.0.1:${port}/v1`,
+    model: 'whisker-mini',
+    acceptsImages: false,
+  })) as { id: string };
+  for (const use of ['farm_questions', 'docs_questions']) {
+    await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: id });
+  }
+}
+
 /** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
 async function catTower(farm: DocsFarm): Promise<string> {
   const plate = await farm.t.database.db
@@ -407,6 +612,35 @@ async function catPlaColours(
   await farm.t.colours.linkFilament('1', colour('black'), filaments);
   await farm.t.colours.linkFilament('2', colour('pink'), filaments);
   return { pla, petg: of('Cat PETG'), black: colour('black'), pink: colour('pink') };
+}
+
+/**
+ * Three more filaments in Spoolman whose names say an effect: a matte black without a colour name, a
+ * silk pink linked to pink, and a white marked as glow.
+ */
+async function filamentsWithEffects(farm: DocsFarm): Promise<void> {
+  for (const [id, name, colourHex] of [
+    [3, 'Cat PLA Matte Black', '1a1a1a'],
+    [4, 'Cat PLA Silk Pink', 'f0a0bc'],
+    [5, 'Cat PLA Glow White', 'f4f8e8'],
+  ] as const) {
+    farm.spoolman.filaments.set(id, {
+      id,
+      name,
+      vendor: 'Whisker Works',
+      material: 'PLA',
+      colourHex,
+    });
+  }
+  const pink = (await farm.t.colours.listNamed()).find((colour) => colour.name === 'pink');
+  const glow = (await farm.t.effects.list()).find((effect) => effect.builtin === 'glow');
+  await farm.send('admin', 'POST', '/api/filaments/colour-links', {
+    newColours: [],
+    links: [
+      { filamentId: '4', colourId: pink?.id },
+      { filamentId: '5', effectId: glow?.id },
+    ],
+  });
 }
 
 /** Luna with spool 11 of Cat PLA Black active. */
@@ -1148,12 +1382,23 @@ export const shots: readonly Shot[] = [
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
+    name: 'filaments-effects',
+    route: '/filaments?section=effects',
+    viewport: 'desktop',
+    setUp: filamentsWithEffects,
+  },
+  {
     name: 'colour-suggestions',
     route: '/filaments',
     viewport: 'desktop',
     crop: '[role="dialog"]',
+    setUp: filamentsWithEffects,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Suggest colours|Запропонувати кольори)$/ }).click();
+      await page
+        .getByRole('button', {
+          name: /^(Suggest colours and effects|Запропонувати кольори й ефекти)$/,
+        })
+        .click();
       await page.getByRole('dialog').getByRole('checkbox').first().waitFor();
     },
   },
@@ -1161,6 +1406,7 @@ export const shots: readonly Shot[] = [
     name: 'ai-connections',
     route: '/settings?tab=external-services&section=ai',
     viewport: 'desktop',
+    height: 1500,
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
@@ -1209,6 +1455,27 @@ export const shots: readonly Shot[] = [
       await addWhiskerMini(farm);
     },
     prepare: turnOn('part_suggestions'),
+  },
+  {
+    name: 'help-dialog',
+    route: '/more',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: answeringModel,
+    prepare: async (_farm, page) => {
+      const uk = (await page.evaluate('document.documentElement.lang')) === 'uk';
+      const talk = HELP_TALK[uk ? 'uk' : 'en'];
+      await page.getByRole('button', { name: /^(Help|Довідка)$/ }).click();
+      for (const [asked, question] of [talk.farm, talk.docs].entries()) {
+        await page.getByRole('dialog').getByRole('textbox').fill(question);
+        await page.keyboard.press('Enter');
+        await page
+          .getByRole('log')
+          .getByText(asked === 0 ? /Luna (ends|закінчить) / : /press Add|натисніть «Додати/)
+          .waitFor();
+      }
+    },
   },
   {
     name: 'printer-control',
@@ -1872,6 +2139,22 @@ export const shots: readonly Shot[] = [
     prepare: async (_farm, page) => {
       await page.locator('label:has(input[type="radio"][value="day"])').click();
       await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
+    },
+  },
+  {
+    // The week before today: a failed, a cancelled and a paused print, a check and a printer offline.
+    name: 'print-schedule-past',
+    route: '/print-schedule',
+    viewport: 'desktop',
+    setUp: catWeek,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="week"])').click();
+      const earlier = page.getByRole('button', { name: /^(Earlier|Раніше)$/ });
+      await earlier.click();
+      // The strip has come to its start: the week before is all there is.
+      await until('the first week to show', () => earlier.isDisabled());
+      await page.getByRole('button', { name: /Move out of range/ }).click();
+      await page.getByRole('dialog').waitFor();
     },
   },
   {
