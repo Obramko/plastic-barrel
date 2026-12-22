@@ -17,7 +17,7 @@ import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { CONDITIONS_SHAPE, ErrorBody, IdParams } from '../schemas.ts';
+import { CONDITIONS_SHAPE, ErrorBody, IdParams, RuleEffects, RuleEffectsIn } from '../schemas.ts';
 import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
@@ -41,7 +41,7 @@ const Owner = Type.Object({
   id: Id,
 });
 
-export const ColourRuleSchema = Type.Object({
+const ColourRuleIn = Type.Object({
   roleId: Id,
   materials: Type.Union([
     Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 20 }),
@@ -54,7 +54,10 @@ export const ColourRuleSchema = Type.Object({
     Type.Literal('filament'),
   ]),
   values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
+  effects: RuleEffectsIn,
 });
+
+const ColourRuleSchema = Type.Object({ ...ColourRuleIn.properties, effects: RuleEffects });
 
 const Count = Type.Integer({ minimum: 1, maximum: 1_000_000 });
 
@@ -178,13 +181,9 @@ const RowBody = Type.Object({
   targets: Type.Record(Type.String({ format: 'uuid' }), Type.Union([Count, Type.Null()]), {
     maxProperties: 50,
   }),
-  rules: Type.Record(
-    Type.String({ format: 'uuid' }),
-    Type.Array(ColourRuleSchema, { maxItems: 50 }),
-    {
-      maxProperties: 50,
-    },
-  ),
+  rules: Type.Record(Type.String({ format: 'uuid' }), Type.Array(ColourRuleIn, { maxItems: 50 }), {
+    maxProperties: 50,
+  }),
 });
 
 /** Tells the `queueChanged` listeners about each queue, once. */
@@ -329,6 +328,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   too_many: 409,
   bad_window: 400,
   bad_condition: 400,
+  unknown_effect: 400,
 };
 
 export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {

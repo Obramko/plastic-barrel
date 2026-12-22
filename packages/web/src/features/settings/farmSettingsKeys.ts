@@ -49,6 +49,9 @@ export const SCHEDULER_TAB_KEYS = [
 /** The settings of External services > Google; the farm's public address stays on General. */
 export const GOOGLE_SETTING_KEYS = ['googleClientId', 'googleNewUsers', 'googleDomains'] as const;
 
+/** The settings of External services > AI: how many questions people may ask. */
+export const QUESTION_LIMIT_KEYS = ['questionsPerPersonHour', 'questionsPerFarmDay'] as const;
+
 /** The settings of the Maintenance tab besides the bed level check. */
 export const FARM_MAINTENANCE_KEYS = [
   'screwsToleranceMm',

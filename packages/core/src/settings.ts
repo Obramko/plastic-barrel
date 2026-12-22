@@ -207,6 +207,10 @@ export interface Settings {
    * design section 10); notifications themselves are kept.
    */
   deliveryLogDays: number;
+  /** How many questions a person may put to the AI in an hour (ask-the-farm spec, "Limits"). */
+  questionsPerPersonHour: number;
+  /** How many questions the whole farm may put to the AI in 24 hours. */
+  questionsPerFarmDay: number;
   /**
    * How many minutes after the last work at a location's printers (a visit or a print start) a chat
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
@@ -957,6 +961,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   deliveryLogDays: {
     type: { kind: 'integer', minimum: 1, maximum: 3650 },
     default: 90,
+    scopes: ['farm'],
+  },
+  questionsPerPersonHour: {
+    type: { kind: 'integer', minimum: 1, maximum: 1000 },
+    default: 20,
+    scopes: ['farm'],
+  },
+  questionsPerFarmDay: {
+    type: { kind: 'integer', minimum: 1, maximum: 10_000 },
+    default: 200,
     scopes: ['farm'],
   },
   configBackupIntervalH: {

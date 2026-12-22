@@ -81,6 +81,8 @@ export class FakeTelegram {
     languageCode: string | null;
     commands: Array<{ command: string; description: string }>;
   }> = [];
+  /** The chats a `sendChatAction` was sent to, in order. */
+  readonly actions: Array<{ chatId: number; action: string }> = [];
   /** Messages that cannot be edited, by message id, with the Bot API's description of why. */
   readonly uneditable = new Map<number, string>();
   /** Edits refused because the message was in `uneditable`. */
@@ -129,7 +131,8 @@ export class FakeTelegram {
 
   /**
    * Queues a text message from a private chat, or from a group with `chatType`; commands get a
-   * bot_command entity like real Telegram. In a group `fromId` is who wrote it; `replyTo` is the
+   * bot_command entity and mentions of the bot (`@cat_bot`) a mention entity, like real Telegram. In
+   * a group `fromId` is who wrote it; `replyTo` is the
    * message it replies to.
    */
   say(
@@ -140,15 +143,22 @@ export class FakeTelegram {
     { fromId, replyTo }: { fromId?: number; replyTo?: number } = {},
   ): void {
     const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
+    const mentions = [...text.matchAll(/(?<![\w/])@cat_bot\b/gi)].map(({ index, 0: name }) => ({
+      offset: index,
+      length: name.length,
+      type: 'mention',
+    }));
+    const entities = [
+      ...(command === null ? [] : [{ offset: 0, length: command.length, type: 'bot_command' }]),
+      ...mentions,
+    ];
     this.#push(
       chatId,
       languageCode,
       chatType,
       {
         text,
-        ...(command === null
-          ? {}
-          : { entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+        ...(entities.length === 0 ? {} : { entities }),
         ...(replyTo === undefined
           ? {}
           : {
@@ -518,6 +528,9 @@ export class FakeTelegram {
           },
         };
       }
+      case 'sendChatAction':
+        this.actions.push({ chatId: Number(params.chat_id), action: String(params.action) });
+        return { ok: true, result: true };
       case 'answerCallbackQuery':
         this.answers.push({
           id: String(params.callback_query_id),

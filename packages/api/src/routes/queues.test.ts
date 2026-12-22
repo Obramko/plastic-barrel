@@ -341,6 +341,33 @@ describe('queue routes', () => {
     expect(response.json()).toMatchObject({ code: 'mixed_parts' });
   });
 
+  it('a row’s rule asks for effects the farm has, and keeps them when a change leaves them out', async () => {
+    const day = await queueOf('day');
+    const matte = (await t.effects.list()).find((effect) => effect.builtin === 'matte')?.id;
+    const rule = { roleId: seeded.roles.handle, materials: null, mode: 'any', values: [] };
+    const rules = (effects?: unknown) => ({
+      rules: {
+        [seeded.parts.handle]: [effects === undefined ? rule : { ...rule, effects }],
+      },
+    });
+    const added = await send('POST', `/api/queues/${day}/rows`, operator, {
+      ...handles(),
+      ...rules([matte]),
+    });
+    expect(added.json()).toMatchObject(rules([matte]));
+    const id = added.json().id;
+    const kept = await send('PATCH', `/api/queue-rows/${id}`, operator, rules());
+    expect(kept.json()).toMatchObject(rules([matte]));
+    const any = await send('PATCH', `/api/queue-rows/${id}`, operator, rules(null));
+    expect(any.json()).toMatchObject(rules(null));
+    const unknown = await send('PATCH', `/api/queue-rows/${id}`, operator, rules(['shiny']));
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().code).toBe('unknown_effect');
+    const empty = await send('PATCH', `/api/queue-rows/${id}`, operator, rules([]));
+    expect(empty.statusCode).toBe(400);
+    await send('DELETE', `/api/queue-rows/${id}`, operator);
+  });
+
   it('moves a row into a new group between two others', async () => {
     const day = await queueOf('day');
     const first = (await send('POST', `/api/queues/${day}/rows`, operator, handles())).json() as {
