@@ -12,6 +12,7 @@ import {
   controlState,
   emergencyStopRefusal,
   type FarmRuntime,
+  FEED_MM,
   type ForceMoveOffer,
   isBuiltInCommand,
   isConsoleQuestion,
@@ -36,6 +37,8 @@ import {
   type ScrewResult,
   type ScrewState,
   type ScrewsTiltConfig,
+  type SpoolPut,
+  type SpoolUnlinked,
   screwsVerdict,
 } from '@plastic-barrel/core';
 import type { HeaterVia } from '@plastic-barrel/db';
@@ -68,7 +71,14 @@ export type ControlRefusalCode =
   | 'unknown_fan'
   | 'no_result'
   | 'unknown_object'
-  | 'last_object';
+  | 'last_object'
+  | 'filament_change_open'
+  | Exclude<SpoolPut, { ok: true }>['reason']
+  | Exclude<SpoolUnlinked, { ok: true }>['reason']
+  | 'no_filament_change'
+  | 'change_moved_on'
+  | 'spool_not_found'
+  | 'spool_not_recorded';
 
 /** The action is refused now; nothing reached the printer. */
 export class ControlRefused extends Error {
@@ -403,7 +413,7 @@ function heaterVia(actor: ControlActor): HeaterVia {
 }
 
 /** The Klipper heater of a tool: `extruder` for tool 0, `extruder<n>` for the others. */
-function toolHeater(tool: number): string {
+export function toolHeater(tool: number): string {
   return tool === 0 ? 'extruder' : `extruder${tool}`;
 }
 
@@ -919,6 +929,50 @@ export class PrinterControl {
           await this.#waitForHeat(printerId, heater, tempC);
         }
         await this.#runBinding(adapter, binding, action, tempC, tool);
+      });
+    });
+  }
+
+  /**
+   * What a filament change may work on now: the heads its macros can be told to take, only the active
+   * one when either macro names no tool, and why it cannot start, null when it can.
+   */
+  async changeHeads(
+    printerId: string,
+  ): Promise<{ tools: number[]; refusal: ControlRefusalCode | null }> {
+    const view = this.#view(printerId);
+    const adapter = this.#deps.farm.adapter(printerId);
+    const bound = this.#deps.settings(printerId)?.bindings;
+    const objects = await this.#objects(view, adapter);
+    const macros = (['unload_filament', 'load_filament'] as const).map((action) =>
+      resolveBinding(action, bound?.[action] ?? null, objects),
+    );
+    const every = macros.every((macro) => (macro?.toolParam ?? null) !== null);
+    const count = Math.max(adapter?.controlObjects?.().tools ?? 1, 1);
+    const conflict = this.#deps.printStarts.conflict(printerId);
+    const refusal =
+      controlRefusal({ ...this.#controlView(view), startInProgress: false }, 'load_filament') ??
+      (conflict === null ? null : lockRefusal(conflict)) ??
+      (macros.includes(null) ? 'no_binding' : null) ??
+      (macros.some((macro) => macro?.present === false) ? 'macro_missing' : null);
+    return {
+      tools: every ? [...Array(count).keys()] : [view.snapshot.activeTool ?? 0],
+      refusal,
+    };
+  }
+
+  /**
+   * Feeds `FEED_MM` of filament through the active nozzle at `tempC`, heating it first (filament
+   * change design): refused whenever loading is, and logged with it.
+   */
+  feedFilament(printerId: string, tempC: number, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'load_filament', actor, async (adapter, view) => {
+      const heater = toolHeater(view.snapshot.activeTool ?? 0);
+      const message = `${FEED_MM} mm, ${tempC} °C`;
+      await this.#send(printerId, 'load_filament', actor, message, async () => {
+        await this.#setTarget(printerId, adapter, heater, tempC, actor);
+        await this.#waitForHeat(printerId, heater, tempC);
+        await this.#need(adapter.feedFilament?.bind(adapter))();
       });
     });
   }

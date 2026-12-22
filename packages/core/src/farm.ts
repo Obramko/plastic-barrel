@@ -36,6 +36,7 @@ import {
 } from './control.ts';
 import { estimateRemainingS } from './eta.ts';
 import type { Actor, FarmAction, FarmActionKind, NewFarmAction } from './farm-action.ts';
+import type { FilamentChange } from './filament-change.ts';
 import {
   detectWarnings,
   type HealthLimits,
@@ -1087,6 +1088,8 @@ export class FarmRuntime {
     { file: string | null; last: JobState | null; watching: boolean }
   >();
   readonly #entries = new Map<string, Entry>();
+  /** See `PrinterView.filamentChange`, by printer id. */
+  readonly #filamentChanges = new Map<string, FilamentChange>();
   /** Spools "spool replaced" is making active right now, so no second printer gets them. */
   readonly #spoolsBeingHanded = new Set<string>();
   /** Reloads and runtime changes of one printer run one at a time, in call order. */
@@ -1273,6 +1276,18 @@ export class FarmRuntime {
       entry.queuedAction = queued;
       await this.#publish(entry);
     });
+  }
+
+  /**
+   * Records the filament change under way on a printer, null once it ended. The map outlives the
+   * printer's connection, so a printer opened again still shows it.
+   */
+  async noteFilamentChange(id: string, change: FilamentChange | null): Promise<void> {
+    if (change === null) this.#filamentChanges.delete(id);
+    else this.#filamentChanges.set(id, change);
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#enqueue(entry, () => this.#publish(entry));
   }
 
   /**
@@ -4324,6 +4339,7 @@ export class FarmRuntime {
       farmConfig: entry.farmConfig,
       waitingSince: entry.waitingSince,
       queuedAction: entry.queuedAction,
+      filamentChange: this.#filamentChanges.get(entry.printer.id) ?? null,
       preparedUntil:
         entry.preparedAt !== null && this.#settings(entry).quirkScreenPrepares.value === 'on'
           ? new Date(entry.preparedAt.getTime() + PREPARATION_HEAT_MS)

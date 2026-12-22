@@ -4,6 +4,7 @@ import type { BedMeasurementKind, BedMeasurementTrigger } from './bed-level.ts';
 import type { BedRunPhase } from './bed-measurement.ts';
 import type { Camera, FarmWebcam } from './camera.ts';
 import type { ActionVia, FarmAction } from './farm-action.ts';
+import type { FilamentChange } from './filament-change.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
@@ -252,6 +253,11 @@ export interface PrinterView {
    * waits.
    */
   queuedAction?: QueuedAction | null;
+  /**
+   * The guided filament change under way (filament change design), with the step it stands at; null
+   * or missing when there is none. No print starts meanwhile.
+   */
+  filamentChange?: FilamentChange | null;
   /**
    * Until when heat with no print behind it is the printer's own preparation for one (F139): the
    * printer has the quirk "Starting from the printer's screen prepares the print" and wrote that it

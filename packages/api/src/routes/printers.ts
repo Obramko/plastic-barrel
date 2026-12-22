@@ -642,7 +642,7 @@ export function printerRoutes(
           '`missing_permission`, and one such plate refuses the whole request); `some_rejected` ' +
           'gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: ' +
           '`started` with the new run, or not started with the `reasons` that stood in the way ' +
-          '(a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, ' +
+          '(a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`, `print_blocked`, ' +
           '`spool_unknown` when no spool is known on the printer, `not_on_list` when the printer ' +
           'has filament without tracking and the plate’s profile is not on its list, ' +
           '`several_tools` for a plate for several tools on a printer that keeps one spool, which ' +

@@ -200,6 +200,29 @@ export function queueCandidates(
   return verdict.kind === 'found' ? verdict.candidates : [];
 }
 
+/**
+ * The plates of a queue that fit the printer and whose rows still need parts, by group, row and
+ * variant, whatever filament the printer has and whatever the queue's conditions say: what a person
+ * who changes the filament may prepare the printer for.
+ */
+export function openPlates(
+  queue: Queue,
+  printer: DecidePrinter,
+  input: DecideInput,
+): Array<{ row: QueueRow; plateId: string; versionId: string }> {
+  if (queuePaused(queue, input)) return [];
+  return queue.rows
+    .filter((row) => rowOpen(row, input) && !rowPaused(row, input) && needsPlate(row, new Map()))
+    .sort((a, b) => a.group - b.group || a.position - b.position)
+    .flatMap((row) =>
+      row.plateIds.flatMap((plateId) => {
+        const plate = input.plates.get(plateId);
+        if (!fitsPrinter(plate, printer) || plate.versionId === null) return [];
+        return [{ row, plateId, versionId: plate.versionId }];
+      }),
+    );
+}
+
 /** Why a printer cannot start a plate of a row now (spec 6.5, 11.6g); null when it can. */
 export type PlateRefusal =
   | 'row_done'

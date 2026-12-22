@@ -39,6 +39,7 @@ function snapshot(): Pick<PlayerSnapshot, 'waiting' | 'facts' | 'auto'> {
           },
         ],
       ]),
+      takesSpool: new Map(),
       plateGrams: new Map([
         ['Post base', 310],
         ['Laser mouse x4', 95],

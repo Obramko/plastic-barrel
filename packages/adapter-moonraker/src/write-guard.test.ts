@@ -621,6 +621,21 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode(['SET_GCODE_OFFSET Z=-5 MOVE=1'], simba)).toThrow(WriteRefusedError);
   });
 
+  it('feeds filament by one fixed block, never while a print runs', () => {
+    const feed = stepLine({ kind: 'feed_filament' });
+    expect(feed).toBe(
+      'SAVE_GCODE_STATE NAME=pb_feed\nM83\nG1 E50 F300\nRESTORE_GCODE_STATE NAME=pb_feed',
+    );
+    for (const job of ['standby', 'paused', 'complete'] as const) {
+      expect(() => guard.gcode([feed], { ...simba, job })).not.toThrow();
+    }
+    expect(() => guard.gcode([feed], { ...simba, job: 'printing' })).toThrow(WriteRefusedError);
+    expect(() => guard.gcode([feed], { ...simba, job: null })).toThrow(WriteRefusedError);
+    for (const other of ['G1 E50 F300', feed.replace('E50', 'E500'), `${feed}\nSAVE_CONFIG`]) {
+      expect(() => guard.gcode([other], { ...simba, job: 'standby' })).toThrow(WriteRefusedError);
+    }
+  });
+
   it('a Z offset is applied from the probe or the endstop', () => {
     expect(stepLine({ kind: 'apply_z_offset', source: 'probe' })).toBe('Z_OFFSET_APPLY_PROBE');
     expect(stepLine({ kind: 'apply_z_offset', source: 'endstop' })).toBe('Z_OFFSET_APPLY_ENDSTOP');

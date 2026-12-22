@@ -2306,6 +2306,15 @@ describe('printer control', () => {
     });
   });
 
+  it('feeds filament through a hot nozzle, and passes on that a cold one refuses', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await expect(adapter?.feedFilament?.()).rejects.toThrow('Extrude below minimum temp');
+    sim.setStatus({ extruder: { temperature: 220 } });
+    await adapter?.feedFilament?.();
+    expect(sim.fedMm).toBe(50);
+  });
+
   it('babysteps the Z offset and reads it back', async () => {
     const { waitFor } = await connect();
     await waitFor(ready, 'ready');

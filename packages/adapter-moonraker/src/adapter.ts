@@ -1246,6 +1246,10 @@ class MoonrakerAdapter implements PrinterAdapter {
     );
   }
 
+  async feedFilament(): Promise<void> {
+    await this.#runSteps([{ kind: 'feed_filament' }]);
+  }
+
   async runMacro(name: string): Promise<void> {
     await this.#runSteps([{ kind: 'run_macro', macro: name }]);
   }

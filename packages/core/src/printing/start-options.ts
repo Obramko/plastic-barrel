@@ -29,7 +29,12 @@ export type StartRefusal =
   | 'start_in_progress';
 
 /** What a person settles first, in the check window of spec 5.4. */
-export type StartHurdle = 'needs_check' | 'not_cleared' | 'restart_waiting' | 'no_filament';
+export type StartHurdle =
+  | 'needs_check'
+  | 'not_cleared'
+  | 'restart_waiting'
+  | 'filament_change_open'
+  | 'no_filament';
 
 export type SpoolWarning =
   | { kind: 'not_linked'; slot: number; filamentId: string; profileId: string }
@@ -247,7 +252,8 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   if (view.state === 'awaiting_clear') hurdles.push('not_cleared');
   // A restart a person armed goes first; it frees the printer within a minute (F208).
   if ((view.restartAfterPrint ?? null) !== null) hurdles.push('restart_waiting');
-  if (lacksFilament(view)) hurdles.push('no_filament');
+  if ((view.filamentChange ?? null) !== null) hurdles.push('filament_change_open');
+  else if (lacksFilament(view)) hurdles.push('no_filament');
   return hurdles;
 }
 

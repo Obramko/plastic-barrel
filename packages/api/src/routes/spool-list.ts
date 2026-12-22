@@ -1,17 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import {
-  compatibility,
-  type FarmRuntime,
-  listSpools,
-  markReader,
-  materialKey,
-  nextChangeSlot,
-  printingSlot,
-  type SpoolLink,
-  type SpoolmanDirectory,
-  type SpoolRow,
-  slotColourCheck,
-} from '@plastic-barrel/core';
+import { type FarmRuntime, listSpools, type SpoolmanDirectory } from '@plastic-barrel/core';
 import type {
   ColourRepository,
   EffectRepository,
@@ -23,10 +11,11 @@ import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { ErrorBody } from '../schemas.ts';
+import { pausedSlot, spoolRows } from '../spool-rows.ts';
 import type { ServerSpoolmanDirectory } from '../spoolman-directory.ts';
 import { SpoolmanFilamentSchema } from './colours.ts';
 
-const SpoolRowSchema = Type.Object({
+export const SpoolRowSchema = Type.Object({
   id: Type.String({ description: "The spool's number in the farm's Spoolman." }),
   filament: Type.Object({
     ...SpoolmanFilamentSchema.properties,
@@ -163,63 +152,13 @@ export function spoolListRoutes(
       if (query.runId !== undefined && run === null) {
         return reply.code(404).send(fail('not_found', 'No such print run'));
       }
-      const paused = run === null ? null : await pausedSlot(run);
+      const paused = run === null ? null : await pausedSlot(deps, run);
       const profileId = query.profileId ?? paused?.profileId ?? undefined;
       const profile = profileId === undefined ? null : await deps.colours.getProfile(profileId);
       if (query.profileId !== undefined && profile === null) {
         return reply.code(404).send(fail('filament_profile_not_found', 'No such filament profile'));
       }
-      const spools = (await deps.spoolman.spools()) ?? [];
-      const filaments = new Map(
-        ((await deps.spoolman.filaments()) ?? []).map((filament) => [filament.id, filament]),
-      );
-      const names = new Map((await deps.colours.listNamed()).map((c) => [c.id, c.name]));
-      const namedOf = new Map<string, string>();
-      for (const [colourId, ids] of await deps.colours.namedFilaments()) {
-        for (const id of ids) namedOf.set(id, names.get(colourId) ?? '');
-      }
-      const markOf = markReader(await deps.effects.list(), await deps.effects.marks());
-      const onPrinter = new Map<string, { id: string; name: string; printing: boolean }>();
-      for (const view of deps.farm.views()) {
-        const printing = ['heating', 'printing', 'paused'].includes(view.state);
-        for (const spool of [view.spool, ...(view.tools ?? []).map((tool) => tool.spool)]) {
-          if (spool?.source !== 'spoolman' || spool.id === null) continue;
-          onPrinter.set(spool.id, { id: view.id, name: view.name, printing });
-        }
-      }
-      for (const view of deps.farm.views()) {
-        const printing = ['heating', 'printing', 'paused'].includes(view.state);
-        for (const spoolId of deps.farm.heldSpools(view.id)) {
-          onPrinter.set(spoolId, { id: view.id, name: view.name, printing });
-        }
-      }
-      const linkOf = (filamentId: string, material: string): SpoolLink => {
-        if (profile === null) return 'unknown';
-        const known = compatibility(profile.filamentIds, filamentId);
-        if (known !== 'not_linked') return known;
-        return materialKey(material) === materialKey(profile.material)
-          ? 'not_linked'
-          : 'other_material';
-      };
-      const rows: SpoolRow[] = spools.flatMap((spool) => {
-        const filament = filaments.get(spool.filamentId);
-        if (filament === undefined) return [];
-        return [
-          {
-            id: spool.id,
-            filament: {
-              ...filament,
-              namedColour: namedOf.get(filament.id) ?? null,
-              ...markOf(filament.id),
-            },
-            remainingG: spool.remainingG,
-            comment: spool.comment ?? null,
-            state: spool.usedG > 0 ? 'started' : 'new',
-            link: linkOf(filament.id, filament.material),
-            printer: onPrinter.get(spool.id) ?? null,
-          },
-        ];
-      });
+      const rows = await spoolRows(deps, profile);
       const material =
         query.material === undefined ? (profile?.material ?? null) : query.material || null;
       return {
@@ -247,35 +186,6 @@ export function spoolListRoutes(
       };
     },
   );
-
-  /**
-   * The slot of a paused run a spool goes to, with its filament profile and what its orders' colour
-   * rules take there; null for a run that is not paused or prints no plate version.
-   */
-  async function pausedSlot(run: NonNullable<Awaited<ReturnType<typeof deps.runs.get>>>) {
-    if (run.state !== 'paused' || run.versionId === null) return null;
-    const version = await deps.plates.version(run.versionId);
-    if (version === null) return null;
-    const activeTool =
-      run.printerId === null ? null : (deps.farm.view(run.printerId)?.snapshot.activeTool ?? null);
-    const slot = run.atChange
-      ? nextChangeSlot(run, version)
-      : printingSlot(run, version, activeTool);
-    const shelf = await deps.orders.shelf();
-    const filaments = await deps.spoolman.filaments();
-    return {
-      slot,
-      profileId: version.slots.find((entry) => entry.slot === slot)?.filamentProfileId ?? null,
-      colours: slotColourCheck({
-        slot,
-        roles: version.roles,
-        allocation: run.allocation,
-        orders: shelf.orders,
-        world: (orderId) => ({ ...shelf.world(orderId), filaments }),
-        namedOf: shelf.namedOf,
-      }),
-    };
-  }
 
   api.post(
     '/api/spoolman/refresh',

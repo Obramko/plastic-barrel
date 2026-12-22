@@ -1,4 +1,6 @@
 import {
+  CHANGE_STEPS,
+  type ChangeStep,
   CLOSE_REASONS,
   type CloseReason,
   type ConditionGroupJson,
@@ -1121,6 +1123,67 @@ export const PrinterView = Type.Object({
       ),
     ),
   ),
+  filamentChange: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          tool: Type.Integer({ description: 'The head whose filament changes, from 0.' }),
+          step: Type.Unsafe<ChangeStep>({
+            type: 'string',
+            enum: [...CHANGE_STEPS],
+            description:
+              'Where it stands: the printer works in `unload`, `load` and `feed`; a person acts in `pull`, `insert` and `look`; `done` waits for the spool to be written down and for what comes next.',
+          }),
+          failure: Nullable(
+            Type.String({
+              description:
+                'Why the last thing failed: a refusal code, such as `offline`, `interrupted` when the server stopped meanwhile, or the printer’s own answer. Null when it did not.',
+            }),
+          ),
+          attempt: Type.Integer({ description: 'How many times the new filament was put in.' }),
+          tempC: Type.Number({ description: 'The nozzle temperature of the change, in °C.' }),
+          inPause: Type.Boolean({ description: 'Whether a paused print waits behind it.' }),
+          fromAuto: Type.Boolean({ description: 'Whether the printer was in auto before it.' }),
+          spool: Nullable(
+            Type.Object(
+              {
+                id: Type.String(),
+                filamentId: Type.String(),
+                filamentName: Nullable(Type.String()),
+                vendor: Nullable(Type.String()),
+                material: Type.String(),
+                colourHex: Nullable(Type.String()),
+                multiColourHexes: Nullable(Type.Array(Type.String())),
+                multiColourKind: Nullable(
+                  Type.Union([Type.Literal('coaxial'), Type.Literal('longitudinal')]),
+                ),
+                comment: Nullable(Type.String()),
+              },
+              { description: 'The spool that goes in; null until one is chosen.' },
+            ),
+          ),
+          recorded: Type.Boolean({
+            description: 'Whether the farm wrote down what is on the printer now.',
+          }),
+          heatOff: Type.Boolean({
+            description:
+              'Whether the farm switched the nozzle off, as nobody acted for 15 minutes.',
+          }),
+          stopping: Type.Optional(
+            Type.Boolean({
+              description: 'A person stopped it; it ends once the printer finishes what it does.',
+            }),
+          ),
+          startedAt: DateTime,
+          startedBy: Type.Object({ name: Nullable(Type.String()) }),
+        },
+        {
+          description:
+            'The guided filament change under way (`POST /api/printers/{id}/filament-change`), with the step it stands at. No print starts meanwhile. Null or missing without one.',
+        },
+      ),
+    ),
+  ),
   preparedUntil: Type.Optional(
     Nullable(
       Type.Unsafe<Date>({
@@ -1833,7 +1896,7 @@ export const RepeatResult = Type.Union(
       printerId: Type.String({ format: 'uuid' }),
       reasons: Type.Array(Type.String(), {
         description:
-          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `filament_change_open`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
       }),
       versionId: Nullable(
         Type.String({

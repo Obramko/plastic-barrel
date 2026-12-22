@@ -220,6 +220,9 @@ function excludeObjectState(objects: DefinedObject[] = []): ObjectState[string] 
   };
 }
 
+/** A nozzle's heater object: `extruder`, `extruder1`… */
+const NOZZLE = /^extruder\d*$/;
+
 /** The name `SET_HEATER_TEMPERATURE` knows a heater object by. */
 function heaterId(objectName: string): string {
   return objectName.replace(/^heater_generic /, '');
@@ -466,6 +469,8 @@ const WEBCAM_DEFAULTS = {
 /** What `machine.proc_stats` reports for memory, in kB. */
 const SYSTEM_MEMORY = { total: 3_884_836, available: 3_000_000, used: 884_836 };
 
+/** Klipper's default `min_extrude_temp`, in °C. */
+const MIN_EXTRUDE_C = 170;
 /** The simulated printer's one filament sensor, a switch that pauses a print on a runout. */
 const FILAMENT_SENSOR = 'filament_switch_sensor runout';
 
@@ -925,7 +930,7 @@ export class MoonrakerSim {
   #advanceHeaters(seconds: number): void {
     const patch: ObjectState = {};
     for (const [name, object] of Object.entries(this.#objects)) {
-      if (name !== 'extruder' && name !== 'heater_bed' && !name.startsWith('heater_generic ')) {
+      if (!NOZZLE.test(name) && name !== 'heater_bed' && !name.startsWith('heater_generic ')) {
         continue;
       }
       const status = object as unknown as HeaterStatus;
@@ -1439,6 +1444,14 @@ export class MoonrakerSim {
     this.#applyStatus(patch);
   }
 
+  /** Gives the printer a second nozzle, `extruder1`, cold and off, with the limits of the first. */
+  addSecondNozzle(): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    settings.extruder1 = { max_power: 1, max_temp: 300 };
+    this.#objects.extruder1 = { temperature: 22, target: 0, power: 0 };
+    this.#applyStatus({ toolhead: { extruder: 'extruder' } });
+  }
+
   /** The spool a `T<n>` macro keeps and the one saved for the tool; null for none. */
   toolSpool(tool: number): { macro: number | null; saved: number | null } {
     const macro = this.#objects[`gcode_macro T${tool}`] as { spool_id?: number | null } | undefined;
@@ -1567,7 +1580,7 @@ export class MoonrakerSim {
   /** `SET_HEATER_TEMPERATURE`, refused as Klipper refuses it. */
   #setHeater(heater: string, target: number): void {
     const name =
-      heater === 'heater_bed' || heater === 'extruder' ? heater : `heater_generic ${heater}`;
+      heater === 'heater_bed' || NOZZLE.test(heater) ? heater : `heater_generic ${heater}`;
     if (this.#objects[name] === undefined) {
       throw new RpcError(400, `Unknown heater '${heater}'`);
     }
@@ -2812,6 +2825,16 @@ export class MoonrakerSim {
     );
   }
 
+  /** Filament fed by a `G1` that only extrudes, in millimetres; a cold nozzle refuses it as Klipper does. */
+  fedMm = 0;
+
+  #extrude(mm: number): void {
+    const tool = String((this.#objects.toolhead as { extruder?: string }).extruder ?? 'extruder');
+    const { temperature = 0 } = (this.#objects[tool] ?? {}) as { temperature?: number };
+    if (temperature < MIN_EXTRUDE_C) throw new RpcError(400, 'Extrude below minimum temp');
+    this.fedMm += mm;
+  }
+
   #requireHomed(axes: string): void {
     const homed = String((this.#objects.toolhead as { homed_axes: string }).homed_axes);
     for (const axis of axes) {
@@ -2901,6 +2924,9 @@ export class MoonrakerSim {
       case 'G91':
         this.#relativeMoves = command === 'G91';
         return true;
+      case 'M82':
+      case 'M83':
+        return true;
       case 'SAVE_GCODE_STATE':
         this.#savedGcodeStates.set(args.NAME ?? 'default', this.#relativeMoves);
         return true;
@@ -2929,6 +2955,7 @@ export class MoonrakerSim {
           }
           position[index] = Math.round(target * 1000) / 1000;
         }
+        if (moves.E !== undefined) this.#extrude(Number(moves.E));
         this.#applyStatus({ toolhead: { position } });
         return true;
       }

@@ -70,6 +70,7 @@ export {
 export { waitsTogether } from './together.ts';
 export {
   eligible,
+  openPlates,
   type PlateRefusal,
   plateRefusal,
   queueCandidates,

@@ -38,7 +38,7 @@ export type RepeatSource = 'web' | 'printer' | 'bot';
 /**
  * What a repeat did: it started, or something stood in the way and nothing started. `reasons` are
  * codes: a start refusal (`bed_too_small`, `printing`, ...), `needs_check`, `not_cleared`,
- * `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer),
+ * `restart_waiting`, `filament_change_open`, `print_blocked`, `spool_unknown` (no spool is known on the printer),
  * `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick
  * the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the
  * run has no plate version), `file_gone` (the run's one-off file was deleted) or `start_failed` (an
