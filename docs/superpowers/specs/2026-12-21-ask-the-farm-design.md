@@ -91,7 +91,7 @@ not see is not offered in the first request.
 | `people` | planned visits, who is at each location today and tomorrow | `/api/visits/forecast`, `/api/presence` |
 | `orders` | active orders: target, made, printing, left, deadline, forecast end | `/api/orders?state=active`, `/api/orders/forecast` |
 | `queues` | queues with their rows, progress and forecast end | `/api/locations/{id}/queues`, `/api/printers/{id}/queues` |
-| `spools` | filaments with their spools: count, grams left, on which printer; totals by material and by material and colour | `/api/spools` |
+| `spools` | filaments with their spools: count, grams left, on which printer; totals by material, by colour and by effect | `/api/spools` |
 | `catalog` | parts, products and plates: what a plate yields, how long it prints, grams by filament | `/api/parts`, `/api/products`, `/api/plates` |
 | `history` | the last 7 days, at most 200 prints: printer, plate, start, end, outcome, rejects, who started it, who cleared it; totals by day | `/api/print-runs`, the record of who cleared a plate |
 
@@ -317,6 +317,9 @@ Every sentence here is ours, in the chat's or the person's language:
 | no `questions.ask` | Your account cannot ask questions. |
 | over 1000 characters | That question is too long. Keep it under 1000 characters. |
 | both uses are off | Questions are switched off on this farm. (To `/ask` and mentions; free text gets the help.) |
+
+How the key fared is recorded after each request, as a check of the connection records it: the people who
+manage farm settings hear of a rejected key at once.
 
 ## API
 

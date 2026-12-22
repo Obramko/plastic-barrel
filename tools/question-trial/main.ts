@@ -56,6 +56,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
   let said: string[] = [];
   const desk = new QuestionDesk({
     connections: { connectionFor: async () => connection },
+    keys: { recordCheck: async () => {} },
     fetchFn: async (input, init) => {
       const response = await fetch(input, init);
       said.push(await response.clone().text());

@@ -1,4 +1,4 @@
-import { objectInAnswer } from '../ai/json-object.ts';
+import { objectInAnswer } from '../ai/json-answer.ts';
 import type { TextPrompt } from '../ai/text-model.ts';
 import type { Language } from '../settings.ts';
 import { KEEP_RULES, LANGUAGE_NAMES } from './sort.ts';

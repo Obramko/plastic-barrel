@@ -1670,6 +1670,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     desk: new QuestionDesk({
       connections: deps.aiConnections,
+      keys: aiKeys,
       fetchFn: aiFetch,
       limitMs: aiLimitMs,
       clock: deps.clock,

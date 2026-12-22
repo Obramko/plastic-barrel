@@ -13,6 +13,8 @@ export interface SpoolsInput {
       material: string;
       colourHex: string | null;
       namedColour: string | null;
+      /** What it has besides its colour, such as matte. */
+      effect: { name: string } | null;
     };
     remainingG: number | null;
     state: string;
@@ -40,7 +42,7 @@ function amount(spools: readonly Spool[]): string {
 
 const byName = (a: [string, Spool[]], b: [string, Spool[]]) => a[0].localeCompare(b[0]);
 
-/** What filament the farm has: totals by material and colour, then every filament. */
+/** What filament the farm has: totals by material, colour and effect, then every filament. */
 export function spoolsText(input: SpoolsInput, ctx: FactContext): string {
   if (input.spoolman === 'unconfigured') {
     return 'The farm has no Spoolman connected, so nobody knows which spools it has in stock.';
@@ -63,12 +65,22 @@ export function spoolsText(input: SpoolsInput, ctx: FactContext): string {
   const totals = [...grouped(spools, (s) => `${s.filament.material}, ${colour(s)}`)]
     .sort(byName)
     .map(([name, group]) => `Total ${name}: ${amount(group)}`);
+  const effect = ({ filament }: Spool) =>
+    filament.effect === null ? '' : `, ${line(filament.effect.name, 80)}`;
+  const withEffect = [
+    ...grouped(
+      spools.filter((s) => s.filament.effect !== null),
+      (s) => `${s.filament.material}, ${colour(s)}${effect(s)}`,
+    ),
+  ]
+    .sort(byName)
+    .map(([name, group]) => `Total ${name}: ${amount(group)}`);
   const filaments = [...grouped(spools, (s) => s.filament.id).values()]
     .map((group): [string, Spool[]] => {
       const first = group[0] as Spool;
       const { vendor, name, material } = first.filament;
       const full = [vendor, name].filter((part) => part !== null).join(' ');
-      return [`${material}, ${colour(first)}, "${line(full, 100)}"`, group];
+      return [`${material}, ${colour(first)}${effect(first)}, "${line(full, 100)}"`, group];
     })
     .sort(byName)
     .map(([name, group]) => {
@@ -76,5 +88,5 @@ export function spoolsText(input: SpoolsInput, ctx: FactContext): string {
       const on = group.flatMap((spool) => (spool.printer === null ? [] : [spool.printer.name]));
       return `- ${name}: ${amount(group)}, ${started} started${on.length === 0 ? '' : `, in ${on.join(', ')}`}`;
     });
-  return cutLines(head, [...totals, ...filaments], ctx.search);
+  return cutLines(head, [...totals, ...withEffect, ...filaments], ctx.search);
 }

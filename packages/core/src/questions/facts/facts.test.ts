@@ -357,6 +357,7 @@ const spool = (
     material: 'PETG',
     colourHex: null,
     namedColour: colour,
+    effect: null,
   },
   remainingG,
   state: 'new',
@@ -385,6 +386,24 @@ describe('spoolsText', () => {
       '- PETG, black, "Purr Yarn 1": 2 spools, 1.4 kg (1400 g), 1 started, in Luna',
     );
     expect(text).toContain('Total PETG, white: 1 spool, weight unknown');
+  });
+
+  it('adds up by effect too, within the colour', () => {
+    const matte = spool('2', 'white', 500);
+    const text = spoolsText(
+      {
+        spoolman: 'available',
+        total: 2,
+        spools: [
+          spool('1', 'white', 1000),
+          { ...matte, filament: { ...matte.filament, effect: { name: 'matte' } } },
+        ],
+      },
+      ctx,
+    );
+    expect(text).toContain('Total PETG, white: 2 spools, 1.5 kg (1500 g)');
+    expect(text).toContain('Total PETG, white, matte: 1 spool, 500 g');
+    expect(text).toContain('- PETG, white, matte, "Purr Yarn 2": 1 spool');
   });
 
   it('says when it does not know everything', () => {

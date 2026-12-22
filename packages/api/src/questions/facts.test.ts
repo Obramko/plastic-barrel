@@ -161,7 +161,7 @@ describe('collectFacts', () => {
   it('names no printer of another location in the stock', async () => {
     const filament = { id: 'f1', name: 'Cat PLA', vendor: null, material: 'PLA' };
     const spool = (name: string, id: string | undefined) => ({
-      filament: { ...filament, colourHex: null, namedColour: 'black' },
+      filament: { ...filament, colourHex: null, namedColour: 'black', effect: null },
       remainingG: 500,
       state: 'started',
       printer: { id, name },

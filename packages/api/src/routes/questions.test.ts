@@ -414,6 +414,22 @@ describe('misuse and limits', () => {
     answers = [{ mood: 'sleepy' }];
     expect((await ask('what is free?')).json().reason).toBe('bad_answer');
   });
+
+  it('records a rejected key at once, and a working one', async () => {
+    const connection = async () =>
+      (await send('GET', '/api/settings/ai-connections', 'whiskers'))
+        .json()
+        .find((one: { name: string }) => one.name === 'The farm model');
+    answers = [new Response('{}', { status: 401 })];
+    expect((await ask('what is free?')).json()).toMatchObject({
+      outcome: 'failed',
+      reason: 'key_rejected',
+    });
+    expect((await connection()).keyRejectedAt).toEqual(expect.any(String));
+    answers = [sort('off_topic')];
+    expect((await ask('one mouse?')).json().outcome).toBe('off_topic');
+    expect((await connection()).keyRejectedAt).toBeNull();
+  });
 });
 
 describe('who may ask', () => {
