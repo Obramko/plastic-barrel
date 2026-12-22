@@ -43,7 +43,7 @@ async function printed(): Promise<string> {
   expect(started.statusCode).toBe(202);
   const runId: string = started.json().runId;
   await until('a bed target', () => (view().snapshot.heaters[0]?.target ?? 0) > 0);
-  mittens.sim.tick(1000);
+  mittens.sim.heatUp();
   await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   mittens.sim.finishPrint('complete');
   await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
@@ -76,7 +76,7 @@ async function finish(): Promise<void> {
   const open = await farm.t.runs.open(mittens.id);
   if (open !== null) {
     await until('a bed target', () => (view().snapshot.heaters[0]?.target ?? 0) > 0);
-    mittens.sim.tick(1000);
+    mittens.sim.heatUp();
     await until('printing', async () => (await farm.t.runs.get(open.id))?.state === 'printing');
     mittens.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(open.id))?.state === 'ended');

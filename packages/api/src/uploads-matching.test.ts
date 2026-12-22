@@ -48,7 +48,7 @@ async function send(
     source: 'slicer',
     by: whiskers,
     endpoint: { id: null, profileId },
-    slicerPlate: { projectName, plateKey, target: null, autoVersion: false, remember: false },
+    slicerPlate: { projectName, plateKey, remember: false },
   });
   if (result.kind !== 'waiting') throw new Error(`answered ${result.kind}`);
   return result.upload;

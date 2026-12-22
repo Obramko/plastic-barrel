@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 const MiB = 1024 * 1024;
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,14 +17,6 @@ let catTower: string;
 let handle: string;
 let pla: string;
 const sims: MoonrakerSim[] = [];
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /** A file of `mib` MiB whose bytes differ by `tag`. */
 function gcode(mib: number, tag: string): Buffer {

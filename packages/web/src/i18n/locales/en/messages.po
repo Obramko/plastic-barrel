@@ -43,6 +43,22 @@ msgstr "“Maybe until” must come after the end of the hours, within a day of 
 msgid "“Spool replaced”"
 msgstr "“Spool replaced”"
 
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded"
+msgstr "“Spool replaced” was not recorded"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman did not answer"
+msgstr "“Spool replaced” was not recorded: Spoolman did not answer"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+msgstr "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+msgstr "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
 msgstr "«{title}» already stands in front of «{target}»."

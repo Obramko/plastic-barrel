@@ -66,6 +66,14 @@ class SlicerPlateTest(unittest.TestCase):
         self.assertEqual(plugin.project_name("Cat wand.gcode.3mf", "/tmp/x.gcode.3mf"), "Cat wand")
         self.assertEqual(plugin.project_name("Cat wand", "/tmp/x.gcode.3mf"), "Cat wand")
 
+    def test_a_job_without_a_name_names_no_project(self):
+        # OrcaSlicer loses a name its locale cannot write: Send then passes the suffix alone and
+        # Print an empty name.
+        for job in ("", "  ", ".gcode.3mf", ".3mf"):
+            self.assertFalse(plugin.names_project(job), job)
+        for job in ("Cat wand.gcode.3mf", "Cat wand", "Котяча вудка.gcode.3mf", "print.gcode.3mf"):
+            self.assertTrue(plugin.names_project(job), job)
+
 
 class WindowTest(unittest.TestCase):
     def setUp(self):
@@ -95,8 +103,8 @@ class WindowTest(unittest.TestCase):
         self.agent.connect_printer(params)
         self.assertTrue(self.record.connected.wait(5))
 
-    def send(self, cancel=lambda: False):
-        params = pa.PrintParams(filename=self.source, project_name="Cat wand.gcode.3mf", plate_index=1)
+    def send(self, cancel=lambda: False, job="Cat wand.gcode.3mf"):
+        params = pa.PrintParams(filename=self.source, project_name=job, plate_index=1)
         return self.agent.start_send_gcode_to_sdcard(params, lambda *a: None, cancel, None)
 
     def opened(self) -> dict:
@@ -217,6 +225,83 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.send(), 0)
         self.assertEqual(orca.host.ui.windows, [])
         self.assertEqual(self.opened()["slicerPlate"], {"projectName": "Cat wand", "plateKey": "#1"})
+
+    def test_a_send_without_a_name_finds_and_remembers_no_link(self):
+        """Every project OrcaSlicer loses the name of would share one link."""
+        self.farm.lookup = {
+            "linked": {"id": "link-1", "plateId": HOLLOW, "plateName": "Wand handles x4 hollow"},
+            "proposed": {"plateId": WANDS, "plateName": "Wand handles x4"},
+            "plates": PLATES,
+        }
+        orca.host.ui.answer = {"choice": "plate", "plateId": WANDS, "autoVersion": True, "remember": True}
+        for job in (".gcode.3mf", ""):
+            with self.subTest(job=job):
+                orca.host.ui.windows.clear()
+                self.farm.sessions.clear()
+                self.assertEqual(self.send(job=job), 0)
+                data = window_data(orca.host.ui.windows[0]["html"])
+                self.assertIsNone(data["linked"])
+                self.assertEqual([plate["plateId"] for plate in data["offered"]], [WANDS])
+                self.assertEqual(data["chosen"], f"plate:{WANDS}")
+                self.assertFalse(data["canRemember"])
+                self.assertFalse(data["showRemember"])
+                body = self.opened()
+                self.assertEqual(body["target"], {"plateId": WANDS})
+                self.assertTrue(body["autoVersion"])
+                self.assertNotIn("slicerPlate", body)
+                self.assertNotIn("remember", body)
+
+    def test_a_name_orcaslicer_lost_comes_from_the_projects_file(self):
+        """A saved project keeps its links: its file's name, with the plate as OrcaSlicer adds it."""
+        orca.host.the_plater.path = "/home/whiskers/Кіт/Котяча вудка.3mf"
+        two = {1: HANDLE_GCODE, 2: HANDLE_GCODE}
+        cases = [
+            ({1: HANDLE_GCODE}, {}, "Котяча вудка", "#1"),
+            (two, {}, "Котяча вудка_plate_1", "#1"),
+            (two, {1: "Руків’я"}, "Котяча вудка_Руків’я", "Руків’я"),
+            (two, {1: "Руків’я: [ліве/праве]"}, "Котяча вудка_Руків’я лівеправе", "Руків’я: [ліве/праве]"),
+        ]
+        orca.host.ui.answer = {"choice": "plate", "plateId": WANDS, "autoVersion": True, "remember": True}
+        for plates, names, project, key in cases:
+            for job in (".gcode.3mf", ""):
+                with self.subTest(project=project, job=job):
+                    self.farm.sessions.clear()
+                    self.farm.lookups.clear()
+                    orca.host.ui.windows.clear()
+                    gcode_3mf(self.source, plates, names=names, objects={1: HANDLES})
+                    self.assertEqual(self.send(job=job), 0)
+                    self.assertEqual(self.farm.lookups[0]["projectName"], project)
+                    self.assertEqual(self.farm.lookups[0]["fileName"], f"{project}.gcode")
+                    self.assertTrue(window_data(orca.host.ui.windows[0]["html"])["canRemember"])
+                    body = self.opened()
+                    self.assertEqual(body["name"], f"{project}.gcode")
+                    self.assertEqual(body["slicerPlate"], {"projectName": project, "plateKey": key})
+                    self.assertTrue(body["remember"])
+
+    def test_a_name_orcaslicer_gave_wins_over_the_projects_file(self):
+        orca.host.the_plater.path = "/home/whiskers/Laser mouse.3mf"
+        orca.host.ui.answer = {"choice": "farm"}
+        self.assertEqual(self.send(), 0)
+        self.assertEqual(self.opened()["slicerPlate"]["projectName"], "Cat wand")
+
+    def test_a_project_path_orcaslicer_cannot_tell_leaves_the_send_nameless(self):
+        orca.host.the_plater.path = None
+        orca.host.ui.answer = {"choice": "farm"}
+        self.assertEqual(self.send(job=".gcode.3mf"), 0)
+        self.assertEqual(self.opened()["name"], "print.gcode")
+        self.assertNotIn("slicerPlate", self.opened())
+
+    def test_a_send_without_a_name_leaves_the_slicer_plate_out_for_the_farm_too(self):
+        orca.host.ui.answer = {"choice": "farm", "autoVersion": True, "remember": True}
+        self.assertEqual(self.send(job=".gcode.3mf"), 0)
+        self.assertNotIn("slicerPlate", self.opened())
+
+    def test_a_send_without_a_name_or_a_window_leaves_the_slicer_plate_out(self):
+        self.farm.can_confirm = False
+        self.agent.refresh_info()
+        self.assertEqual(self.send(job=".gcode.3mf"), 0)
+        self.assertEqual(orca.host.ui.windows, [])
+        self.assertNotIn("slicerPlate", self.opened())
 
     def test_every_window_string_has_a_ukrainian_text(self):
         self.assertEqual(set(plugin.STRINGS["en"]), set(plugin.STRINGS["uk"]))

@@ -168,6 +168,7 @@ export function routeOf(
     case 'printer_warning':
       return warningRoute(reason);
     case 'spool_replaced_question':
+    case 'spool_replaced_refused':
       return { ...NOW, dispatchers: false };
     case 'visit_declined':
       return DISPATCHER;

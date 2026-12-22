@@ -110,6 +110,11 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: Renew,
       tone: 'text-check',
     },
+    spool_replaced_refused: {
+      text: t`“Spool replaced” was not recorded`,
+      icon: MisuseOutline,
+      tone: 'text-check',
+    },
     manual_left: {
       text: t`Still in manual since someone worked on it. Return it to auto?`,
       icon: PauseOutline,
@@ -401,6 +406,11 @@ export function useNotificationText(): (
     paused_hot_nozzle: t`Paused for a long time, the nozzle is still hot`,
     nozzle_reset_while_printing: t`The print went on while the farm cooled the nozzle back; the farm heated it again`,
   };
+  const spoolRefusals: Record<string, string> = {
+    no_filament_known: t`“Spool replaced” was not recorded: the farm does not know which filament was on the printer`,
+    no_unused_spool: t`“Spool replaced” was not recorded: Spoolman has no new spool of this filament`,
+    spoolman_unreachable: t`“Spool replaced” was not recorded: Spoolman did not answer`,
+  };
   const pauses: Record<string, string> = {
     runout: t`Print paused: out of filament`,
     jam: t`Print paused: filament stuck`,
@@ -441,7 +451,9 @@ export function useNotificationText(): (
               ? pauses[reason]
               : kind === 'filament_change_needed'
                 ? t`Load ${reason}`
-                : undefined) ??
+                : kind === 'spool_replaced_refused'
+                  ? spoolRefusals[reason]
+                  : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
 }

@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a Plastic Barrel farm through your slicer address, compressed and in parts."
 # author = "Plastic Barrel contributors"
-# version = "1.4.1"
+# version = "1.4.2"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -48,7 +48,7 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.4.1"
+VERSION = "1.4.2"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "Plastic Barrel"
 
@@ -74,6 +74,8 @@ STATUS_SECONDS = 5.0
 GZIP_LEVEL = 6
 # How long the UI thread may take to write the project copy before the send goes on without it.
 EXPORT_SECONDS = 60.0
+# How long to wait for the UI thread to say where the project is saved, before sending without a name.
+PROJECT_PATH_SECONDS = 10.0
 # The capability's settings, kept per printer profile: the slicer address and its key, and whether
 # the project goes with each plate (on unless turned off).
 ADDRESS = "address"
@@ -492,13 +494,43 @@ def project_name(job_name: str, source_path: str) -> str:
 
 def file_name(project_name: str, source_path: str) -> str:
     """The name the farm gets: the job's name ending in ``.gcode``, as a plain Send names it."""
-    name = project_name.strip() or os.path.basename(source_path)
+    name = bare_name(project_name.strip() or os.path.basename(source_path))
+    return (name or "print") + ".gcode"
+
+
+def bare_name(name: str) -> str:
+    """A file's name without its suffixes and what the farm's file names cannot hold."""
     for suffix in (".3mf", ".gcode"):
         if name.lower().endswith(suffix):
             name = name[: -len(suffix)]
     name = "".join("_" if ord(c) < 0x20 or c in '"#;*/\\' else c for c in name)
-    name = name.lstrip(". ")[:240]
-    return (name or "print") + ".gcode"
+    return name.lstrip(". ")[:240]
+
+
+def names_project(job_name: str) -> bool:
+    """Whether the job has a name. OrcaSlicer loses a name its locale cannot write: the Linux
+    AppImage runs in the C locale, so a project called "Котяча вудка" sends ``.gcode.3mf`` and
+    prints as an empty name. What `file_name` then falls back to is shared by every such project,
+    so no slicer plate may be found or remembered by it."""
+    return bare_name(job_name.strip()) != ""
+
+
+def saved_name(project_path: str, archive: zipfile.ZipFile, plate: int) -> str:
+    """The name OrcaSlicer would give the job of a saved project: its file's name, then the plate's
+    name, or its number when the project has several plates, less the characters its send dialogs
+    drop. Empty for a project never saved. A plate's name with a slash is the one difference:
+    OrcaSlicer keeps only what follows the slash, which no longer names the project."""
+    name = bare_name(os.path.basename(project_path))
+    if name == "":
+        return ""
+    key, _ = slicer_plate(archive, plate)
+    if key != f"#{plate}":
+        name = f"{name}_{key}"
+    else:
+        settings = _config(archive, "Metadata/model_settings.config")
+        if settings is not None and len(settings.findall("plate")) > 1:
+            name = f"{name}_plate_{plate}"
+    return "".join(c for c in name if c not in '<>[]:/\\|?*"')
 
 
 Progress = Callable[[str, int], None]
@@ -888,7 +920,7 @@ button.quiet{background:transparent;color:var(--orca-fg);border-color:var(--orca
     // Print once makes no version and keeps its own choice: the plate boxes have nothing to do.
     document.getElementById('boxes').hidden = c === 'farm' || c === 'once';
     var linked = data.linked && target() === data.linked.plateId;
-    document.getElementById('remember-row').hidden = !!linked;
+    document.getElementById('remember-row').hidden = !data.canRemember || !!linked;
     var send = document.getElementById('send');
     var chosen = null;
     if (c === 'once') data.printers.forEach(function (p) { if (p.id === printer()) chosen = p; });
@@ -998,12 +1030,13 @@ def window_html(
     can_upload: bool | None = None,
     can_start: bool = False,
     tz: datetime.tzinfo | None = None,
+    can_remember: bool = True,
 ) -> str:
     """The window that asks where a slicer plate goes, in OrcaSlicer's theme. The plate choices
     need `files.confirm`; **Print once** needs `files.upload` and a farm that keeps one-off files
     (`can_upload` None for an older one), its printers `prints.start`. It opens on the linked
     plate, else on a remembered **Print once**, else on the farm's proposal, else on **Decide on
-    the farm**."""
+    the farm**. A send that names no project cannot remember its plate (`can_remember`)."""
     linked = lookup.get("linked") if can_confirm else None
     proposed = lookup.get("proposed") if can_confirm else None
     offered = []
@@ -1059,7 +1092,8 @@ def window_html(
         "linked": linked,
         "offered": offered,
         "chosen": chosen,
-        "showRemember": not linked or chosen != f"plate:{linked.get('plateId')}",
+        "canRemember": can_remember,
+        "showRemember": can_remember and (not linked or chosen != f"plate:{linked.get('plateId')}"),
         "plates": plates,
         "newPlateName": project if key.startswith("#") else f"{project} {key}",
         # A farm that keeps one-off files also makes service plates.
@@ -1712,14 +1746,16 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         """Sends on the plugin's thread and relays its progress on OrcaSlicer's job thread."""
         events: queue.Queue = queue.Queue()
         stop = threading.Event()
-        name = file_name(params.project_name, params.filename)
-        project = project_name(params.project_name, params.filename)
         plate = int(getattr(params, "plate_index", 0) or 0) or 1
 
         def work() -> None:
             try:
+                job = self._job_name(params, plate, stop)
+                name = file_name(job, params.filename)
+                project = project_name(job, params.filename)
+                named = names_project(job)
                 events.put(
-                    ("done", self._send(params.filename, plate, name, project, print_, events, stop))
+                    ("done", self._send(params.filename, plate, name, project, named, print_, events, stop))
                 )
             except Cancelled:
                 events.put(("cancelled", None))
@@ -1759,6 +1795,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         plate: int,
         name: str,
         project: str,
+        named: bool,
         print_: bool,
         events: queue.Queue,
         stop: threading.Event,
@@ -1773,7 +1810,7 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
             self.told_old_farm = True
             self._notify("WarningNotificationLevel", text(self.language(), "old_farm"))
         farm = self.make_farm(self.address)
-        fields = {} if self.old_farm else self._where(farm, source, plate, name, project, stop)
+        fields = {} if self.old_farm else self._where(farm, source, plate, name, project, named, stop)
         progress = lambda message, percent: events.put(("progress", (message, percent)))  # noqa: E731
         sender = Sender(farm, self.work_dir, sleep=self.sleep, language=self.language())
         sends_project = not self.old_farm and self.info is not None and self.send_project_enabled()
@@ -1807,6 +1844,38 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
                     os.remove(exported[0])
                 except FileNotFoundError:
                     pass
+
+    def _job_name(self, params, plate: int, stop: threading.Event) -> str:
+        """The job's name, or the one of the project's file when OrcaSlicer lost it."""
+        if names_project(params.project_name):
+            return params.project_name
+        try:
+            with zipfile.ZipFile(params.filename) as archive:
+                return saved_name(self._project_path(stop), archive, plate) or params.project_name
+        except (OSError, zipfile.BadZipFile):
+            return params.project_name
+
+    def _project_path(self, stop: threading.Event) -> str:
+        """Asks OrcaSlicer's UI thread where the open project is saved; empty when it never was or
+        OrcaSlicer does not say."""
+        done = threading.Event()
+        found: list[str] = []
+
+        def read() -> None:
+            try:
+                found.append(orca.host.plater().project_path())
+            except Exception:  # noqa: BLE001 - the send goes on without a name
+                pass
+            finally:
+                done.set()
+
+        self._on_main(read)
+        waited = 0.0
+        while not done.wait(0.2) and waited < PROJECT_PATH_SECONDS:
+            waited += 0.2
+            if stop.is_set():
+                raise Cancelled()
+        return found[0] if found else ""
 
     def _export_project(self, stop: threading.Event) -> tuple[str | None, str | None]:
         """Asks OrcaSlicer's UI thread to save a copy of the open project, unsaved changes
@@ -1875,19 +1944,27 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         )
 
     def _where(
-        self, farm: Farm, source: str, plate: int, name: str, project: str, stop: threading.Event
+        self,
+        farm: Farm,
+        source: str,
+        plate: int,
+        name: str,
+        project: str,
+        named: bool,
+        stop: threading.Event,
     ) -> dict:
         """The slicer plate the file comes from and, for someone who has a choice besides
         **Decide on the farm**, where the window says it goes: a plate with `files.confirm`,
-        **Print once** with `files.upload` on a farm that keeps one-off files. Raises `Cancelled`
-        when the person closes the window."""
+        **Print once** with `files.upload` on a farm that keeps one-off files. A send that is not
+        `named` leaves the slicer plate out and ignores what the farm remembers under the name it
+        fell back to. Raises `Cancelled` when the person closes the window."""
         try:
             with zipfile.ZipFile(source) as archive:
                 key, objects = slicer_plate(archive, plate)
                 filament_g = plate_filament_g(archive, plate)
         except (OSError, zipfile.BadZipFile):
             return {}
-        fields: dict = {"slicerPlate": {"projectName": project, "plateKey": key}}
+        fields: dict = {"slicerPlate": {"projectName": project, "plateKey": key}} if named else {}
         info = self.info or {}
         can_confirm = info.get("canConfirm") is True
         # `canUpload` is missing on a farm from before one-off files.
@@ -1908,6 +1985,8 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
                 # A farm without plate links: it keeps deciding as before.
                 return fields
             raise
+        if not named:
+            lookup = {**lookup, "linked": None, "oneOff": None}
         page = window_html(
             self.language(),
             project,
@@ -1916,9 +1995,12 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
             can_confirm=can_confirm,
             can_upload=can_upload,
             can_start=info.get("canStart") is True,
+            can_remember=named,
         )
-        answer = self._ask(page, stop)
-        return {**fields, **session_fields(answer), **wording}
+        chosen = session_fields(self._ask(page, stop))
+        if not named:
+            chosen.pop("remember", None)
+        return {**fields, **chosen, **wording}
 
     def _ask(self, page: str, stop: threading.Event) -> dict:
         """Shows the window as a modal OrcaSlicer dialog and waits for its answer; closing it, or

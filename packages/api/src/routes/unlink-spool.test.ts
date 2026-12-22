@@ -2,6 +2,7 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { catSpoolStock, MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 let t: TestApp;
 let admin: string;
@@ -12,14 +13,6 @@ let sim: MoonrakerSim;
 let printerId: string;
 let profileId: string;
 let whiteId: string;
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 400; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const put = (session: string, id: string, payload: object) =>
   t.app.inject({

@@ -952,6 +952,28 @@ const SAME_FILAMENT: Record<Language, (printer: string) => string> = {
   uk: (printer) => `${printer}: філамент закінчився. Заправлено той самий?`,
 };
 
+/** Why the farm could not record a spool replaced, by `SpoolRefusal`. */
+const SPOOL_REFUSALS: Record<Language, Record<string, string>> = {
+  en: {
+    no_filament_known: 'the farm does not know which filament was on the printer',
+    no_unused_spool: 'Spoolman has no new spool of this filament',
+    spoolman_unreachable: 'Spoolman did not answer',
+  },
+  uk: {
+    no_filament_known: 'ферма не знає, який філамент був на принтері',
+    no_unused_spool: 'у Spoolman немає нової котушки цього філаменту',
+    spoolman_unreachable: 'Spoolman не відповів',
+  },
+};
+
+/** "Spool replaced" said on the printer that the farm could not record: why, and what to do. */
+const SPOOL_REFUSED: Record<Language, (printer: string, why: string) => string> = {
+  en: (printer, why) =>
+    `${printer}: “Spool replaced” was not recorded${why}. Say in the app which spool is loaded.`,
+  uk: (printer, why) =>
+    `${printer}: «Котушку замінено» не записано${why}. Вкажіть у застосунку, яка котушка стоїть.`,
+};
+
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
     print_finished: (printer) => `${printer}: print finished`,
@@ -1378,7 +1400,7 @@ function startFailedLine(language: Language, printer: string, reason: string | n
 
 /**
  * The page of the web app a notification sends a person to, under its line: the printer of a repeat
- * that did not start, and **Print once** of a one-off file left to the farm (plain printing 4.5).
+ * that did not start or of a spool replaced the farm could not record, and **Print once** of a one-off file left to the farm (plain printing 4.5).
  * Null for every other notification and without the web app's address.
  */
 export function notificationLink(
@@ -1386,7 +1408,8 @@ export function notificationLink(
   event: { kind: string; printerId: string | null; upload?: UploadNotice | null },
 ): string | null {
   if (webUrl === undefined) return null;
-  if (event.kind === 'repeat_not_started' && event.printerId !== null) {
+  const onPrinter = event.kind === 'repeat_not_started' || event.kind === 'spool_replaced_refused';
+  if (onPrinter && event.printerId !== null) {
     return `${webUrl}/printers/${event.printerId}`;
   }
   const uploadId = event.upload?.uploadId ?? null;
@@ -1437,6 +1460,10 @@ export function notificationLine(
   }
   if (kind === 'spool_replaced_question' && reason === 'untracked') {
     return SAME_FILAMENT[language](printer);
+  }
+  if (kind === 'spool_replaced_refused') {
+    const why = reason === null ? undefined : SPOOL_REFUSALS[language][reason];
+    return SPOOL_REFUSED[language](printer, why === undefined ? '' : `: ${why}`);
   }
   const aiKey = AI_KEY[language][kind];
   if (aiKey !== undefined) return `${printer}: ${aiKey}`;
