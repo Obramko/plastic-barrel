@@ -6,7 +6,7 @@ Spec: `docs/superpowers/specs/2026-12-22-group-chat-location-design.md`.
 
 Each one starts with its failing test.
 
-1. **The notification knows its locations.** Migration `0168-notification-locations` adds
+1. **The notification knows its locations.** Migration `0165-notification-locations` adds
    `notifications.location_ids uuid[]`, null for the whole farm, and fills it for stored notifications
    about a printer. `FarmNotification.locationIds` in `core/src/hooks.ts`, set in `farm.ts` wherever a
    notification is stored; `announce` takes `about.locationIds` for a print block. The repository, the
