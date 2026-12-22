@@ -13,9 +13,11 @@ printers from time to time instead of standing next to them. The manager plans a
 tells people when to come, so they can clear several printers in one trip and the printers do not stand
 idle for hours.
 
-These pages come with the manager: **Help** at the bottom of its menu opens them in a new tab. Your own
-server serves them at `/docs`, in the language you use the manager in, so they open without internet
-access too. The **?** beside the title of a page, such as **Queues**, opens the page about it.
+These pages come with the manager: **Help** at the bottom of its menu opens them in a new tab. On a farm
+with an [AI for questions](ai-connections.md), **Help** first takes a question in plain words, and
+**Open the documentation** in it leads here. Your own server serves the pages at `/docs`, in the language
+you use the manager in, so they open without internet access too. The **?** beside the title of a page,
+such as **Queues**, opens the page about it.
 
 ## A day on the farm
 

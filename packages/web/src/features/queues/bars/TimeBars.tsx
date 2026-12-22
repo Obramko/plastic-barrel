@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, ChartLine, InProgress, ZoomIn, ZoomOut } from '@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Fragment,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -22,17 +23,24 @@ import { QUEUES_KEY, type Queue, type QueueRow } from '../queries.ts';
 import { queueColourCss } from '../queueColour.ts';
 import { useQueueName } from '../queueText.ts';
 import { rowTitle } from '../RowLine.tsx';
-import { atHour, dayStarts, hoursFrom } from './axis.ts';
+import { atHour, dayStarts, hoursFrom, midnightOf } from './axis.ts';
+import { type Past, type PastRun, PIECE_MS, useHistory } from './history.ts';
+import { Legend, type LegendMark } from './Legend.tsx';
 import { dropMove, earlierMove, laterMove, type Move, undoMove } from './moves.ts';
+import { PastBand } from './PastBand.tsx';
+import { type OpenedPast, PastSheet } from './PastSheet.tsx';
 import { type OpenedPlate, PlateSheet } from './PlateSheet.tsx';
+import { usePastText } from './pastText.ts';
 import { type PlannedStart, type TimeBarsData, timeBarsQuery } from './queries.ts';
 import { activePreset, type Preset, presetPx, stepHours, zoomPx } from './scale.ts';
 import { ToleranceField, TolerancePreview } from './TolerancePreview.tsx';
 
-/** A queue's colour on the bars: its stripe and the legend's. */
+/** A queue's colour on the bars: its stripe. */
 const queueColour = (queue: Pick<Queue, 'colour'> | undefined) => ({
   background: queueColourCss(queue?.colour),
 });
+
+const HOUR_MS = 3_600_000;
 
 const BAND = 'relative min-h-14 border-rule border-t';
 
@@ -68,9 +76,10 @@ const PREVIEW_DELAY_MS = 600;
 
 /**
  * The time bars of a location (scheduler rethink spec 14.2, owner 24 November): one strip from the
- * start of today to the end of the forecast, a band per printer with the plates printed, printing
- * and forecast, presence behind them and planned visits above. Day, Week and Month preset the
- * scale, the zoom changes it; dragging a plate onto another of its queue moves its row in front.
+ * location's first print (print history spec) to the end of the forecast, a band per printer with
+ * the plates printed, printing and forecast, presence behind them and planned visits above. Day,
+ * Week and Month preset the scale, the zoom changes it; dragging a plate onto another of its queue
+ * moves its row in front.
  */
 export function TimeBars({
   locationId,
@@ -114,7 +123,9 @@ export function TimeBars({
   const placed = useRef(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragged = useRef(false);
-  const [opened, setOpened] = useState<{ plate: OpenedPlate; trigger: HTMLElement } | null>(null);
+  const [opened, setOpened] = useState<
+    (({ plate: OpenedPlate } | { past: OpenedPast }) & { trigger: HTMLElement }) | null
+  >(null);
   const [done, setDone] = useState<Done | null>(null);
   const [pending, setPending] = useState(false);
   const latest = useRef<TimeBarsData | undefined>(undefined);
@@ -122,9 +133,41 @@ export function TimeBars({
   const rem = rootRem();
 
   const data = bars.data;
-  const from = useMemo(() => (data === undefined ? null : new Date(data.from)), [data]);
+  // The midnight before the first print once the past has said when that was; today until then.
+  const [firstDay, setFirstDay] = useState<number | null>(null);
+  const from = useMemo(
+    () =>
+      data === undefined
+        ? null
+        : new Date(Math.min(firstDay ?? Number.POSITIVE_INFINITY, Date.parse(data.from))),
+    [data, firstDay],
+  );
   const stripHours = data === undefined || from === null ? 0 : hoursFrom(from, data.until);
+  const forecastHours = data === undefined ? 0 : hoursFrom(new Date(data.from), data.until);
   const width = px ?? 0;
+  // The time on the screen, and with a screen to each side the time that is drawn.
+  const view =
+    data === undefined || from === null
+      ? null
+      : width === 0
+        ? { from: Date.parse(data.from), to: Date.parse(data.until) }
+        : {
+            from: from.getTime() + (scroll / width) * HOUR_MS,
+            to: from.getTime() + ((scroll + chartPx) / width) * HOUR_MS,
+          };
+  const drawn =
+    view === null ? null : { from: view.from * 2 - view.to, to: view.to * 2 - view.from };
+  const history = useHistory(
+    locationId,
+    data === undefined || from === null || drawn === null || view === null
+      ? null
+      : {
+          from: width === 0 ? view.from : drawn.from,
+          to: width === 0 ? view.to : drawn.to,
+          first: from.getTime(),
+          now: Date.parse(data.now),
+        },
+  );
 
   // The chart's width follows the box; the names column keeps its own.
   useLayoutEffect(() => {
@@ -171,6 +214,26 @@ export function TimeBars({
     setScroll(element.scrollLeft);
   }, [px, data, from, chartPx]);
 
+  // The first print is known: the strip grows to the left under a screen that stays where it is, or
+  // shows now where Today puts it if it stood there.
+  const oldestAt = history.oldestAt;
+  useEffect(() => {
+    if (data === undefined || from === null || oldestAt === null) return;
+    const first = midnightOf(new Date(oldestAt), data.zone).getTime();
+    if (first === firstDay || (firstDay === null && first >= from.getTime())) return;
+    const grown = new Date(Math.min(first, Date.parse(data.from)));
+    if (px !== null) {
+      const home = (origin: Date) => Math.max(0, hoursFrom(origin, data.now) * px - chartPx / 4);
+      const left =
+        Math.abs(scroll - home(from)) <= 1
+          ? home(grown)
+          : Math.max(0, scroll + hoursFrom(grown, from) * px);
+      anchor.current = { hour: left / px, offset: 0 };
+      setScroll(left);
+    }
+    setFirstDay(first);
+  }, [oldestAt, firstDay, data, from, px, chartPx, scroll]);
+
   // Ctrl + wheel and a pinch zoom around the pointer; the browser would zoom the page otherwise.
   useEffect(() => {
     const element = box.current;
@@ -178,7 +241,7 @@ export function TimeBars({
     const zoomAt = (clientX: number, factor: number) => {
       const offset =
         clientX - element.getBoundingClientRect().left - (names.current?.offsetWidth ?? 0);
-      const next = zoomPx(px, factor, chartPx, stripHours);
+      const next = zoomPx(px, factor, chartPx, forecastHours);
       anchor.current = { hour: (element.scrollLeft + offset) / px, offset };
       setPx(next);
       onPreset(activePreset(next, chartPx, rem));
@@ -215,9 +278,14 @@ export function TimeBars({
       element.removeEventListener('touchstart', touchStart);
       element.removeEventListener('touchmove', touchMove);
     };
-  }, [px, chartPx, stripHours, rem, onPreset]);
+  }, [px, chartPx, forecastHours, rem, onPreset]);
 
-  if (data === undefined || from === null) {
+  const text = usePastText(
+    data?.zone ?? 'UTC',
+    history.past.runs.some((run) => run.spoolChanges.length > 0),
+  );
+
+  if (data === undefined || from === null || view === null || drawn === null) {
     return (
       <p role={bars.isError ? 'alert' : 'status'} className="m-0 text-muted">
         {bars.isError ? (
@@ -240,14 +308,31 @@ export function TimeBars({
   const zone = data.zone;
   const format = (at: Date, options: Intl.DateTimeFormatOptions) =>
     i18n.date(at, { ...options, timeZone: zone });
-  const pauseCauses = {
-    runout: t`filament ran out`,
-    jam: t`filament stuck`,
-    filament_change: t`filament change`,
+  const { time } = text;
+  const today = Date.parse(data.from);
+  const within = (window: { from: number; to: number }, since: string, until: string) =>
+    Date.parse(since) <= window.to && Date.parse(until) >= window.from;
+  const near = (since: string, until: string) => within(drawn, since, until);
+  const days = dayStarts(
+    midnightOf(new Date(Math.max(from.getTime(), drawn.from)), zone),
+    new Date(Math.min(Date.parse(data.until), drawn.to)),
+    zone,
+  );
+  // An ended print is told by the past, with how it ended; one that just ended, by the bars.
+  const told = new Set(history.past.runs.map((run) => run.runId));
+  const barRuns = data.runs.filter((run) => !told.has(run.runId));
+  const pastEnd = (run: PastRun) => (run.waiting ? data.now : (run.clearedAt ?? run.endedAt));
+  const past: Past = {
+    runs: history.past.runs.filter((run) => near(run.startedAt, pastEnd(run))),
+    checks: history.past.checks.filter((check) => near(check.from, check.to ?? data.now)),
+    offline: history.past.offline.filter((one) => near(one.from, one.to ?? data.now)),
+    restarts: history.past.restarts.filter((restart) => near(restart.at, restart.at)),
+    // The forecast holds the presence from now on.
+    presence: history.past.presence.filter(
+      (window) =>
+        near(window.from, window.to) && !data.presence.some((one) => one.from === window.from),
+    ),
   };
-  const time = (at: Date | string) =>
-    format(new Date(at), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const days = dayStarts(from, new Date(data.until), zone);
   const mayMove = (queue: Queue) =>
     me != null &&
     (can(me, 'queues.rows') || (queue.owner.kind === 'printer' && can(me, 'prints.start')));
@@ -413,7 +498,14 @@ export function TimeBars({
   const sameDay =
     format(rangeFrom, { day: 'numeric', month: 'numeric' }) ===
     format(new Date(rangeTo.getTime() - 1), { day: 'numeric', month: 'numeric' });
-  const dayOf = (at: Date) => format(at, { weekday: 'short', day: 'numeric', month: 'short' });
+  const thisYear = format(now, { year: 'numeric' });
+  const dayOf = (at: Date) =>
+    format(at, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      ...(format(at, { year: 'numeric' }) === thisYear ? {} : { year: 'numeric' }),
+    });
   const lastDay = dayOf(new Date(rangeTo.getTime() - 1));
   // A day or two on screen says the times too; a longer span only the days.
   const range = sameDay
@@ -433,21 +525,23 @@ export function TimeBars({
   ];
 
   const ticks: ReactNode[] = [];
-  for (const [index, day] of days.entries()) {
+  for (const day of days) {
     const left = x(day);
     const weekly = width < 3;
-    if (!weekly || index % 7 === 0) {
+    // Counted from today, so a month shows the weeks before and after it.
+    const daysOff = Math.round((day.getTime() - today) / (24 * HOUR_MS));
+    if (!weekly || daysOff % 7 === 0) {
       ticks.push(
         <span
-          key={`d${index}`}
-          className={`absolute top-0 whitespace-nowrap pl-1.5 font-medium text-meta ${index === 0 ? 'text-text' : 'text-muted'}`}
+          key={`d${daysOff}`}
+          className={`absolute top-0 whitespace-nowrap pl-1.5 font-medium text-meta ${daysOff === 0 ? 'text-text' : 'text-muted'}`}
           style={{ left }}
         >
           {format(
             day,
             weekly
               ? { day: 'numeric', month: 'short' }
-              : { weekday: 'short', day: 'numeric', month: index === 0 ? 'short' : undefined },
+              : { weekday: 'short', day: 'numeric', month: daysOff === 0 ? 'short' : undefined },
           )}
         </span>,
       );
@@ -456,7 +550,7 @@ export function TimeBars({
       for (let hour = 3; hour < 24; hour += 3) {
         ticks.push(
           <span
-            key={`h${index}-${hour}`}
+            key={`h${daysOff}-${hour}`}
             className="absolute top-0 mono pl-1 text-meta text-faint"
             style={{ left: left + hour * width }}
           >
@@ -469,7 +563,7 @@ export function TimeBars({
 
   const background = (
     <>
-      {data.presence.map((window) => (
+      {[...past.presence, ...data.presence].map((window) => (
         <span
           key={window.from}
           aria-hidden="true"
@@ -477,20 +571,101 @@ export function TimeBars({
           style={{ left: x(window.from), width: x(window.to) - x(window.from) }}
         />
       ))}
-      {days.slice(1).map((day) => (
-        <span
-          key={day.toISOString()}
-          aria-hidden="true"
-          className="absolute inset-y-0 w-px bg-rule"
-          style={{ left: x(day) }}
-        />
-      ))}
+      {days
+        .filter((day) => day > from)
+        .map((day) => (
+          <span
+            key={day.toISOString()}
+            aria-hidden="true"
+            className="absolute inset-y-0 w-px bg-rule"
+            style={{ left: x(day) }}
+          />
+        ))}
       <span
         aria-hidden="true"
         className="absolute inset-y-0 z-[3] w-0.5 bg-text"
         style={{ left: nowHour * width }}
       />
     </>
+  );
+
+  const seen = (since: string, until: string) => within(view, since, until);
+  const marks = new Set<LegendMark>();
+  const mark = (name: LegendMark, shown: boolean) => {
+    if (shown) marks.add(name);
+  };
+  const queueOfRow = (rowId: string | null) => {
+    const row = rowId === null ? undefined : rowOf.get(rowId);
+    return row === undefined ? undefined : queueOf.get(row.queueId);
+  };
+  const seenQueues = new Set<string>();
+  const queueSeen = (rowId: string | null) => {
+    const queue = queueOfRow(rowId);
+    if (queue !== undefined) seenQueues.add(queue.id);
+  };
+  const openPast = (run: PastRun, printerName: string, trigger: HTMLElement) => {
+    const queue = queueOfRow(run.rowId);
+    const row = queue?.rows.find((one) => one.id === run.rowId);
+    setOpened({
+      past: {
+        run,
+        printerName,
+        place:
+          queue === undefined || row === undefined
+            ? null
+            : { queue: queueName(queue), row: rowTitle(row, catalog) },
+        // The printer asks for a check a moment after the print ended, so a minute is allowed.
+        checks: history.past.checks.filter(
+          (check) =>
+            check.printerId === run.printerId &&
+            check.from >= run.startedAt &&
+            Date.parse(check.from) <= Date.parse(pastEnd(run)) + 60_000,
+        ),
+      },
+      trigger,
+    });
+  };
+  for (const run of past.runs) {
+    mark('waits', run.endedAt < pastEnd(run) && seen(run.endedAt, pastEnd(run)));
+    if (!seen(run.startedAt, run.endedAt)) continue;
+    queueSeen(run.rowId);
+    mark(run.outcome, true);
+    mark('rejects', run.parts !== null && run.parts.good < run.parts.total);
+    for (const pause of run.pauses) mark('paused', seen(pause.from, pause.to));
+    for (const change of run.spoolChanges) mark('spool', seen(change.at, change.at));
+  }
+  for (const run of barRuns) {
+    const ends = run.endsAt ?? data.now;
+    if (!seen(run.startedAt, ends)) continue;
+    queueSeen(run.rowId);
+    mark(run.ended ? 'complete' : 'printing', true);
+    for (const pause of run.pauses) mark('paused', seen(pause.from, pause.to ?? data.now));
+  }
+  for (const start of data.starts) {
+    const cleared = start.clearedAt ?? data.until;
+    mark('waits', start.endsAt < cleared && seen(start.endsAt, cleared));
+    if (!seen(start.printAt, start.endsAt)) continue;
+    seenQueues.add(start.queueId);
+    mark(start.listOrder ? 'listOrder' : 'forecast', true);
+  }
+  for (const check of past.checks) mark('check', seen(check.from, check.to ?? data.now));
+  for (const one of past.offline) mark('offline', seen(one.from, one.to ?? data.now));
+  for (const restart of past.restarts) mark('restart', seen(restart.at, restart.at));
+  for (const one of data.measurements) mark('measurement', seen(one.from, one.to));
+  for (const at of visits) mark('visit', view.from <= at && at <= view.to);
+  for (const window of [...past.presence, ...data.presence]) {
+    mark('presence', seen(window.from, window.to));
+  }
+  const pastSeen = (pieces: number[]) =>
+    pieces.some((piece) => piece < view.to && piece + PIECE_MS > view.from);
+
+  // When each printer started its plates, for the end of a wait that nobody recorded.
+  const begun = Map.groupBy(
+    [...history.past.runs, ...barRuns].map(({ printerId, startedAt }) => ({
+      printerId,
+      startedAt,
+    })),
+    (run) => run.printerId,
   );
 
   const over = drag?.over ?? null;
@@ -508,26 +683,39 @@ export function TimeBars({
     return t`«${title}» goes in front of «${target}» in ${name}.`;
   })();
 
-  const sheet =
-    opened === null ? null : (
-      <PlateSheet
-        opened={opened.plate}
-        catalog={catalog}
-        zone={zone}
-        canMove={mayMove(opened.plate.queue)}
-        pending={pending}
-        onMove={(move) => {
-          const { queue, row } = opened.plate;
-          setOpened(null);
-          void moveRow(move, queue, row);
-        }}
-        onOpenRow={() => {
-          const { queue, row } = opened.plate;
-          setOpened(null);
-          onOpenRow(queue, row);
-        }}
-      />
-    );
+  const dialog = (() => {
+    if (opened === null) return null;
+    if ('past' in opened) {
+      const { run } = opened.past;
+      return {
+        title: run.plateName,
+        queue: queueOfRow(run.rowId),
+        body: <PastSheet opened={opened.past} now={data.now} text={text} />,
+      };
+    }
+    const { plate } = opened;
+    return {
+      title: plate.start.plateName,
+      queue: plate.queue,
+      body: (
+        <PlateSheet
+          opened={plate}
+          catalog={catalog}
+          zone={zone}
+          canMove={mayMove(plate.queue)}
+          pending={pending}
+          onMove={(move) => {
+            setOpened(null);
+            void moveRow(move, plate.queue, plate.row);
+          }}
+          onOpenRow={() => {
+            setOpened(null);
+            onOpenRow(plate.queue, plate.row);
+          }}
+        />
+      ),
+    };
+  })();
 
   return (
     <section className="flex flex-col gap-4" aria-label={t`Time bars`}>
@@ -536,11 +724,7 @@ export function TimeBars({
           <Trans>Auto starts are off, so the bars show no forecast.</Trans>
         </p>
       )}
-      <Legend
-        queues={queues}
-        listOrder={starts.some((start) => start.listOrder)}
-        measurements={data.measurements.length > 0}
-      />
+      <Legend queues={queues.filter((queue) => seenQueues.has(queue.id))} marks={marks} />
       <div className="flex items-center gap-4">
         <span className="flex shrink-0 items-center gap-2">
           <Button
@@ -567,6 +751,17 @@ export function TimeBars({
           </Button>
         </span>
         <span className="min-w-0 font-medium">{width === 0 ? null : range}</span>
+        {pastSeen(history.failed) ? (
+          <span role="alert" className="min-w-0 text-muted">
+            <Trans>Could not load the past.</Trans>
+          </span>
+        ) : (
+          pastSeen(history.loading) && (
+            <span role="status" className="min-w-0 text-muted">
+              <Trans>Loading the past…</Trans>
+            </span>
+          )
+        )}
       </div>
       {farmTolerance !== undefined && (
         <div className="flex max-w-md flex-col gap-2">
@@ -707,7 +902,21 @@ export function TimeBars({
                         </span>
                       );
                     })}
-                  {data.runs
+                  <PastBand
+                    {...ofPrinter(past, printer.id)}
+                    now={data.now}
+                    x={x}
+                    text={text}
+                    stripe={(run) => queueColour(queueOfRow(run.rowId))}
+                    onOpen={(run, trigger) => openPast(run, printer.name, trigger)}
+                    nextStart={(after) =>
+                      (begun.get(printer.id) ?? [])
+                        .map((run) => run.startedAt)
+                        .filter((startedAt) => startedAt >= after)
+                        .sort()[0] ?? null
+                    }
+                  />
+                  {barRuns
                     .filter((run) => run.printerId === printer.id)
                     .map((run) => {
                       const ends = run.endsAt ?? data.now;
@@ -725,19 +934,17 @@ export function TimeBars({
                       const queue = row === undefined ? undefined : queueOf.get(row.queueId);
                       const paused = run.pauses.map((pause) => {
                         const to = pause.to ?? (run.ended ? ends : data.now);
-                        const span = t`paused ${time(pause.from)}–${time(to)}`;
-                        const why = pause.cause === null ? null : pauseCauses[pause.cause];
-                        return {
-                          from: pause.from,
-                          to,
-                          label: why === null ? span : `${span}: ${why}`,
-                        };
+                        return { from: pause.from, to, label: text.pause(pause, to) };
                       });
+                      const endUnknown = printing && run.endsAt === null;
+                      const began = time(run.startedAt);
                       const label = [
-                        `${run.plateName}, ${time(run.startedAt)}–${time(ends)}`,
+                        endUnknown
+                          ? t`${run.plateName}, since ${began}, end unknown`
+                          : `${run.plateName}, ${began}–${time(ends)}`,
                         ...paused.map((pause) => pause.label),
                       ].join(', ');
-                      return (
+                      const bar = (
                         <span
                           key={run.runId}
                           role="img"
@@ -779,6 +986,27 @@ export function TimeBars({
                           )}
                           <span className="relative truncate">{run.plateName}</span>
                         </span>
+                      );
+                      if (!endUnknown) return bar;
+                      // Busy with no end known: the forecast starts nothing here, and the bars say why.
+                      return (
+                        <Fragment key={run.runId}>
+                          {bar}
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1/2 border-faint border-t-2 border-dotted"
+                            style={{ left: x(ends), width: x(data.until) - x(ends) }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-0 flex items-center text-meta text-muted"
+                            style={{ left: x(ends) }}
+                          >
+                            <span className="ml-2 whitespace-nowrap bg-ground px-1">
+                              <Trans>end unknown</Trans>
+                            </span>
+                          </span>
+                        </Fragment>
                       );
                     })}
                   {starts.map((start, index) =>
@@ -853,7 +1081,7 @@ export function TimeBars({
               onPress={() => {
                 const element = box.current;
                 if (element === null || width === 0) return;
-                const next = zoomPx(width, way === 'in' ? 2 : 0.5, chartPx, stripHours);
+                const next = zoomPx(width, way === 'in' ? 2 : 0.5, chartPx, forecastHours);
                 anchor.current = {
                   hour: (element.scrollLeft + chartPx / 2) / width,
                   offset: chartPx / 2,
@@ -872,13 +1100,10 @@ export function TimeBars({
         </span>
       </div>
       {opened !== null &&
+        dialog !== null &&
         (device === 'phone' ? (
-          <Modal
-            title={opened.plate.start.plateName}
-            isOpen
-            onOpenChange={(open) => !open && setOpened(null)}
-          >
-            {sheet}
+          <Modal title={dialog.title} isOpen onOpenChange={(open) => !open && setOpened(null)}>
+            {dialog.body}
           </Modal>
         ) : (
           <Popover
@@ -888,24 +1113,32 @@ export function TimeBars({
             placement="bottom"
             className="surface w-96 p-4 shadow-surface"
           >
-            <Dialog
-              aria-label={opened.plate.start.plateName}
-              className="flex flex-col gap-3 outline-none"
-            >
+            <Dialog aria-label={dialog.title} className="flex flex-col gap-3 outline-none">
               <span className="flex items-center gap-2 font-semibold text-heading">
                 <span
                   aria-hidden="true"
                   className="inline-block h-5 w-1 rounded-full"
-                  style={queueColour(opened.plate.queue)}
+                  style={queueColour(dialog.queue)}
                 />
-                {opened.plate.start.plateName}
+                {dialog.title}
               </span>
-              {sheet}
+              {dialog.body}
             </Dialog>
           </Popover>
         ))}
     </section>
   );
+}
+
+/** What of the past stands on one printer's band. */
+function ofPrinter(past: Past, printerId: string): Omit<Past, 'presence'> {
+  const mine = (one: { printerId: string }) => one.printerId === printerId;
+  return {
+    runs: past.runs.filter(mine),
+    checks: past.checks.filter(mine),
+    offline: past.offline.filter(mine),
+    restarts: past.restarts.filter(mine),
+  };
 }
 
 /** A plate of the forecast: a button that opens its sheet, and a handle to drag its row. */
@@ -977,91 +1210,5 @@ function PlateBar({
         <span className="truncate">{wide ? `${name} · ${queueLabel}` : name}</span>
       </button>
     </>
-  );
-}
-
-/** What the marks of the bars mean. */
-function Legend({
-  queues,
-  listOrder,
-  measurements,
-}: {
-  queues: Queue[];
-  listOrder: boolean;
-  measurements: boolean;
-}) {
-  const queueName = useQueueName();
-  const seen = new Map<string, Queue>();
-  for (const queue of queues) {
-    const key = queue.preset ?? queue.id;
-    if (!seen.has(key)) seen.set(key, queue);
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted">
-      {[...seen.entries()].map(([key, queue]) => (
-        <span key={key} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-1 rounded-full"
-            style={queueColour(queue)}
-          />
-          {queueName(queue)}
-        </span>
-      ))}
-      <span className="inline-flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className="relative inline-block h-3 w-5 overflow-hidden rounded-sm border border-busy bg-surface-hover"
-        >
-          <span className="absolute inset-y-0 left-0 w-1/2 bg-busy/30" />
-        </span>
-        <Trans>printing now</Trans>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className="inline-block h-3 w-5 rounded-sm border border-control-edge border-dashed"
-        />
-        <Trans>forecast</Trans>
-      </span>
-      {listOrder && (
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-5 rounded-sm border border-control-edge border-dotted"
-          />
-          <Trans>in list order: its scheduler gave no forecast</Trans>
-        </span>
-      )}
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-pause/40" />
-        <Trans>paused</Trans>
-      </span>
-      {measurements && (
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="caution-tape inline-block h-3 w-5 rounded-sm" />
-          <Trans>bed measurement</Trans>
-        </span>
-      )}
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-rule" />
-        <Trans>printed</Trans>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className="inline-block w-5 border-faint border-t-2 border-dotted"
-        />
-        <Trans>waits for clearing</Trans>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="inline-block h-3 w-0.5 bg-brass-hi" />
-        <Trans>planned visit</Trans>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-surface" />
-        <Trans>someone is here</Trans>
-      </span>
-    </div>
   );
 }

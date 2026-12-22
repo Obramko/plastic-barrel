@@ -21,6 +21,7 @@ function stubAccounts(accounts: Record<string, Account>): AccountRepository {
     roles: [],
     permissions: accounts[key]?.permissions ?? [],
     createdAt: new Date(0),
+    blockedAt: null,
   });
   return {
     async findSession(hash: string) {
@@ -152,7 +153,14 @@ describe('the time a token was last used', () => {
       },
       async getUser(id: string) {
         return id === 'whiskers'
-          ? { id, username: id, roles: [], permissions: ['printers.view'], createdAt: new Date(0) }
+          ? {
+              id,
+              username: id,
+              roles: [],
+              permissions: ['printers.view'],
+              createdAt: new Date(0),
+              blockedAt: null,
+            }
           : null;
       },
       async touchToken(_id: string, now: Date) {

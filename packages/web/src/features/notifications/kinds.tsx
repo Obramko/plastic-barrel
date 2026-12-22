@@ -469,7 +469,12 @@ function useAiKeyText(): (notification: {
   const { t } = useLingui();
   const dates = useDates();
   const now = useNow();
-  const useLabels: Record<string, string> = { colour_suggestions: t`Colour suggestions` };
+  const useLabels: Record<string, string> = {
+    colour_suggestions: t`Colour suggestions`,
+    part_suggestions: t`Part suggestions`,
+    farm_questions: t`Farm questions`,
+    docs_questions: t`Documentation questions`,
+  };
   return ({ kind, detail }) => {
     if (kind !== 'ai_key_expiring' && kind !== 'ai_key_rejected') return null;
     const parsed = parseKeyDetail(detail);

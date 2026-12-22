@@ -65,7 +65,10 @@ function role(overrides: Partial<Role> & { name: string }): Role {
 
 /** `more` adds users who hold only `camera_watchers`; `extraRoles` adds roles to the list. */
 function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
-  const users = [
+  let users: (Pick<Me, 'id' | 'username' | 'roles' | 'permissions'> & {
+    createdAt: string;
+    blockedAt?: string | null;
+  })[] = [
     { ...admin, createdAt: '2026-10-20T10:00:00.000Z' },
     {
       id: '00000000-0000-4000-8000-0000000000bb',
@@ -74,12 +77,14 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
       permissions: ['printers.operate', 'printers.view'],
       createdAt: '2026-10-21T10:00:00.000Z',
     },
-    ...[
-      ['mina', ['camera_watchers']],
-      ['socks', ['camera_watchers']],
-      ['luna', ['camera_watchers', 'viewer']],
-      ...more.map((username) => [username, ['camera_watchers']] as const),
-    ].map(([username, given], index) => ({
+    ...(
+      [
+        ['mina', ['camera_watchers']],
+        ['socks', ['camera_watchers']],
+        ['luna', ['camera_watchers', 'viewer']],
+        ...more.map((username) => [username, ['camera_watchers']]),
+      ] as [string, string[]][]
+    ).map(([username, given], index) => ({
       id: `00000000-0000-4000-8000-0000000001${index}0`,
       username,
       roles: given,
@@ -125,6 +130,22 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
         return { status: 400, body: { error: 'Cannot remove the last user with the admin role' } };
       }
       return { status: 200, body: users[0] };
+    }
+    const block = path.match(/^\/api\/users\/([^/]+)\/(block|unblock|access)$/);
+    if (block !== null) {
+      const target = users.find((item) => item.id === block[1]);
+      if (block[2] === 'access') {
+        return {
+          status: 200,
+          body: {
+            tokens: ['night bot'],
+            groupChats: [{ channel: 'telegram', title: 'Laser mouse room' }],
+          },
+        };
+      }
+      const blockedAt = block[2] === 'block' ? clock.now().toISOString() : null;
+      users = users.map((item) => (item === target ? { ...item, blockedAt } : item));
+      return { status: 200, body: { ...target, blockedAt } };
     }
     if (path === '/api/permissions') {
       return {
@@ -221,6 +242,56 @@ describe('access', () => {
       body: { roles: ['operator'] },
     });
     expect(screen.getByRole('dialog', { name: 'Edit whiskers' })).toBeInTheDocument();
+  });
+
+  it('renames a user and sends only the name', async () => {
+    const fetch = serve(admin);
+    renderAccess(fetch);
+    const user = userEvent.setup();
+
+    const users = await screen.findByRole('region', { name: 'Users' });
+    await user.click(await within(users).findByRole('button', { name: 'Edit whiskers' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit whiskers' });
+    const name = within(dialog).getByLabelText('Username');
+    expect(name).toHaveValue('whiskers');
+    await user.clear(name);
+    await user.type(name, 'mittens');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: `/api/users/${admin.id}`,
+        body: { username: 'mittens' },
+      }),
+    );
+  });
+
+  it('blocks a user after naming what stops with them, and unblocks without asking', async () => {
+    const fetch = serve(admin);
+    renderAccess(fetch);
+    const user = userEvent.setup();
+
+    const users = await screen.findByRole('region', { name: 'Users' });
+    const row = (await within(users).findByText('tiger')).closest('tr') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Actions for tiger' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Block' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Block tiger?' });
+    expect(await within(dialog).findByText('night bot')).toBeVisible();
+    expect(within(dialog).getByText('Laser mouse room')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Block user' }));
+    expect(await within(row).findByText('Blocked')).toBeVisible();
+
+    await user.click(within(row).getByRole('button', { name: 'Actions for tiger' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Unblock' }));
+    await waitFor(() => expect(within(row).queryByText('Blocked')).toBeNull());
+  });
+
+  it('offers nobody to block or delete themselves', async () => {
+    renderAccess(serve(admin));
+    const users = await screen.findByRole('region', { name: 'Users' });
+    expect(await within(users).findByRole('button', { name: 'Edit whiskers' })).toBeVisible();
+    expect(within(users).queryByRole('button', { name: 'Actions for whiskers' })).toBeNull();
   });
 
   it('adds a user with a role', async () => {

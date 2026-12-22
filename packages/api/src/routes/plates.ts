@@ -60,7 +60,8 @@ export const VersionSchema = Type.Object({
       'Whether it has its file for printers (the marked copy); one without never prints.',
   }),
   filesDeletedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
-    description: 'When a person deleted its files; null while it has them.',
+    description:
+      'When a person or the cleanup of old versions deleted its sliced files; null while it has them.',
   }),
   sentByName: Type.Union([Type.String(), Type.Null()], {
     description:

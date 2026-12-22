@@ -28,6 +28,7 @@ import type {
   ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
+  EffectRepository,
   NotificationRecord,
   NotificationRepository,
   PrintRunRepository,
@@ -276,6 +277,7 @@ export interface VisitMessagesDeps {
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+  effects: Pick<EffectRepository, 'list'>;
   /** The temperature the farm heats a printer's nozzle to for a visit; null when it heats none. */
   heating?: (printerId: string) => number | null;
   /** What a repeat of the printer's last print would meet now; null while repeats cannot tell. */
@@ -378,7 +380,13 @@ async function contentOf(
     return spool === null ? [] : [spool];
   });
   const take =
-    spools.length === 0 ? [] : takeOf(spools, await colourNamesOf(deps.colours), settings);
+    spools.length === 0
+      ? []
+      : takeOf(
+          spools,
+          await colourNamesOf(deps.colours, deps.effects, settings.language),
+          settings,
+        );
   return {
     call,
     plan,
@@ -485,19 +493,18 @@ export async function visitMessages(
   const out: VisitMessageOut[] = [];
   for (const link of await deps.channels.listLinks(channel)) {
     if (!link.notify) continue;
-    const user = await deps.accounts.getUser(link.userId);
-    if (
-      user === null ||
-      !user.permissions.includes('printers.view') ||
-      !user.permissions.includes('notifications.view')
-    ) {
+    const group = link.chatKind === 'group';
+    // A group goes by the roles of whoever linked it, also once that person is blocked.
+    const permissions = group
+      ? await deps.accounts.rolePermissions(link.userId)
+      : ((await deps.accounts.getUser(link.userId))?.permissions ?? []);
+    if (!permissions.includes('printers.view') || !permissions.includes('notifications.view')) {
       continue;
     }
-    const group = link.chatKind === 'group';
     // A group that follows a location hears of its visits only (group chat location spec 4).
     const followed = group ? groupChatSettings(link.settings).locationId : null;
     const settings = group ? farmSettings : await deps.settings.effective(link.userId);
-    const canAnswer = group || user.permissions.includes('printers.operate');
+    const canAnswer = group || permissions.includes('printers.operate');
     for (const location of locations) {
       if (followed !== null && followed !== location.id) continue;
       const content = contents.get(location.id) as LocationContent;

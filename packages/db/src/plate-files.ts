@@ -1,6 +1,6 @@
 import { Transform } from 'node:stream';
 import { createMarker } from '@plastic-barrel/core';
-import type { Kysely, Transaction } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import type { Database } from './database.ts';
 import type { FileRecipe, FileStore } from './files/store.ts';
 
@@ -120,7 +120,8 @@ export class PlateFileRepository {
       await trx.deleteFrom('plate_version_projects').where('version_id', '=', versionId).execute();
       await trx
         .updateTable('plate_versions')
-        .set({ files_deleted_at: at })
+        // A version the cleanup took the file of keeps that day.
+        .set({ files_deleted_at: sql`coalesce(files_deleted_at, ${at})` })
         .where('id', '=', versionId)
         .execute();
       return held;

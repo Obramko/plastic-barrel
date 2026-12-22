@@ -1,5 +1,6 @@
 import type { SchedulerPlate } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { KLIPPER_SETTLE_MS } from './dispatcher.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
@@ -27,6 +28,41 @@ function call(method: 'GET' | 'PUT' | 'POST', url: string, payload?: Record<stri
 }
 
 describe('a bed measurement the player places on a simulated printer (spec 10.6)', () => {
+  it('measures again by itself after a Klipper restart broke the first try off', async () => {
+    const settings = await call('PUT', '/api/settings/farm', {
+      bedCheck: 'on',
+      bedAutoMeasure: 'on',
+      bedSoakMin: 0,
+    });
+    expect(settings.statusCode).toBe(200);
+    // Nothing to print and a cold bed: the measurement waits for heat when Klipper restarts.
+    const { id, sim } = await farm.addPrinter('Biscuit');
+    await until(
+      'Biscuit to take part',
+      () => farm.t.farm.view(id)?.bedLevel.availability === 'available',
+    );
+    await farm.t.farm.setMode(id, 'auto');
+    expect((await call('PUT', '/api/scheduler/mode', { mode: 'on' })).statusCode).toBe(200);
+    await until('the bed set to heat', () => sim.status().heater_bed?.target === 60);
+    sim.restartKlipper();
+    await until('Klipper away', () => farm.t.farm.view(id)?.snapshot.klippy !== 'ready');
+    sim.tick(7);
+    const latest = async () => (await farm.t.bedMeasurements.latest(id)).controlled;
+    // The run looks at the printer every five seconds of real time.
+    const slow = { timeout: 20_000, interval: 50 };
+    await expect.poll(async () => (await latest())?.outcome, slow).toBe('interrupted');
+    expect(farm.t.farm.view(id)?.needsCheck).toBeNull();
+
+    sim.setStatus({ heater_bed: { temperature: 60 } });
+    await expect
+      .poll(() => farm.t.farm.view(id)?.bedLevel.running?.phase, slow)
+      .toBe('waiting_for_klipper');
+    farm.t.clock.advance(KLIPPER_SETTLE_MS);
+    await expect.poll(async () => (await latest())?.outcome, slow).toBe('done');
+    await farm.t.farm.setMode(id, 'manual');
+    expect((await call('PUT', '/api/scheduler/mode', { mode: 'off' })).statusCode).toBe(200);
+  }, 60_000);
+
   it('measures a never measured bed before the plate, then starts the plate', async () => {
     const settings = await call('PUT', '/api/settings/farm', {
       bedCheck: 'on',

@@ -1,4 +1,4 @@
-import { rectangleBed } from '@plastic-barrel/core';
+import { rectangleBed, type SpoolmanFilament } from '@plastic-barrel/core';
 import { SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -192,6 +192,34 @@ describe('filament profiles', () => {
     expect(onLuna.json().map((profile: { id: string }) => profile.id)).toEqual([basic]);
   });
 
+  it('proposes the links of the closest profile, without filaments Spoolman lacks', async () => {
+    const ids: string[] = [];
+    for (const name of ['Purr PETG 18 September', 'Purr PETG 15 December']) {
+      const created = await send('POST', '/api/filament-profiles', admin, {
+        name,
+        printerProfileId: luna,
+        material: 'PETG',
+      });
+      ids.push(created.json().id);
+    }
+    const [september, december] = ids;
+    const suggested = async () =>
+      (await send('GET', '/api/filament-profiles/link-suggestions', operator)).json();
+    const link = (filamentIds: string[]) =>
+      send('POST', `/api/filament-profiles/${september}/filaments`, operator, { filamentIds });
+    await link(['99']);
+    expect(await suggested()).toEqual([]);
+    await link(['3']);
+    expect(await suggested()).toEqual([
+      {
+        filamentProfileId: december,
+        from: { id: september, name: 'Purr PETG 18 September' },
+        filamentIds: ['3'],
+      },
+    ]);
+    for (const id of ids) await send('DELETE', `/api/filament-profiles/${id}`, admin);
+  });
+
   it('links several filaments at once and says whether one is compatible', async () => {
     const compatibility = async (filamentId: string) =>
       (
@@ -245,6 +273,8 @@ describe('filament profiles', () => {
           multiColourHexes: null,
           multiColourKind: null,
           namedColour: { id: pink.id, name: 'pink' },
+          effect: null,
+          ordinary: false,
         },
         expect.objectContaining({ id: '4', namedColour: null }),
       ],
@@ -377,6 +407,19 @@ describe('the colour rule preview', () => {
       expect(response.statusCode).toBe(400);
       expect(response.json().code).toBe('materials_required');
     }
+  });
+
+  it('a rule with effects lists only filaments that have them', async () => {
+    const matte = (await t.effects.list()).find((effect) => effect.builtin === 'matte')?.id ?? '';
+    await t.effects.mark('1', matte, new Map([['1', {} as SpoolmanFilament]]));
+    const ids = async (rule: Record<string, unknown>) =>
+      (await preview({ materials: ['PLA'], values: [], ...rule }))
+        .json()
+        .groups.map((group: { filaments: { id: string }[] }) => group.filaments.map((f) => f.id));
+    expect(await ids({ mode: 'any', effects: ['ordinary'] })).toEqual([['2', '4']]);
+    expect(await ids({ mode: 'any', effects: [matte] })).toEqual([['1']]);
+    expect(await ids({ mode: 'named', values: [night], effects: [matte] })).toEqual([['1']]);
+    expect(await ids({ mode: 'any', effects: null })).toEqual([['1', '2', '4']]);
   });
 
   it('a filament no longer in Spoolman stays in its group and the preview marks it', async () => {

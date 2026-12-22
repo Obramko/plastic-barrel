@@ -1,7 +1,11 @@
 import { type PrinterView, type RunOpening, StartRefused } from '@plastic-barrel/core';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { KLIPPER_SETTLE_MS, type MoonrakerDispatcher } from './dispatcher.ts';
+import {
+  KLIPPER_SETTLE_MS,
+  type MoonrakerDispatcher,
+  STARTUP_GCODE_MARGIN_MS,
+} from './dispatcher.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 const OUTER = 'heater_generic heater_bed_outer';
@@ -56,19 +60,24 @@ async function startupGcodeRuns(id: string, sim: MoonrakerSim): Promise<void> {
 }
 
 /** A printer with a two-zone bed and the start-up G-code above, its Klipper just restarted. */
-async function restarted(name: string): Promise<{ id: string; sim: MoonrakerSim }> {
+async function restarted(
+  name: string,
+  sections: Record<string, Record<string, string>> = BED_OFF_AT_START,
+): Promise<{ id: string; sim: MoonrakerSim }> {
   const printer = await farm.addPrinter(name, {}, undefined, (sim) => {
     sim.setStatus({
       [OUTER]: { temperature: 22, target: 0, power: 0 },
       configfile: { settings: { heater_bed: { max_temp: 110 }, [OUTER]: { max_temp: 110 } } },
     });
-    sim.setKlipperSections(BED_OFF_AT_START);
+    sim.setKlipperSections(sections);
   });
   const { id, sim } = printer;
   sim.restartKlipper();
   await until('Klipper away', () => view(id).snapshot.klippy !== 'ready');
+  // The dispatcher notes Klipper's return when the farm publishes it, after the view shows it.
+  const back = farm.published(id, (printer) => printer.snapshot.klippy === 'ready');
   sim.tick(7);
-  await until('Klipper back', () => view(id).snapshot.klippy === 'ready');
+  await back;
   await farm.t.farm.clearNeedsCheck([id], { userId: null, via: 'web' });
   await until('the printer idle', () => view(id).state === 'idle');
   return printer;
@@ -81,6 +90,19 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await farm?.close();
+});
+
+it('counts a restart once, and by the time the printer shows as ready again', async () => {
+  const { id, sim } = await farm.addPrinter('Ginger');
+  expect(dispatcher.klipperRestarts(id)).toBe(0);
+  for (const count of [1, 2]) {
+    sim.restartKlipper();
+    await until('Klipper away', () => view(id).snapshot.klippy !== 'ready');
+    // On its way back it is starting up first, which is still the same restart.
+    sim.tick(7);
+    await until('Klipper back', () => view(id).snapshot.klippy === 'ready');
+    expect(dispatcher.klipperRestarts(id)).toBe(count);
+  }
 });
 
 describe('heat right after a Klipper start', { timeout: 20_000 }, () => {
@@ -111,6 +133,24 @@ describe('heat right after a Klipper start', { timeout: 20_000 }, () => {
 
     await startupGcodeRuns(id, sim);
     await farm.t.lightSchedule.advance(KLIPPER_SETTLE_MS);
+    await dispatcher.warm(id, 60);
+    sim.tick(1);
+    expect(bedTargets(sim)).toEqual([60, 60]);
+    await dispatcher.heatersOff(id);
+  });
+
+  it('the heat waits for start-up G-code that comes later than usual', async () => {
+    const { id, sim } = await restarted('Pepper', {
+      'delayed_gcode late_reset': {
+        initial_duration: '45.0',
+        gcode: 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
+      },
+    });
+    await farm.t.lightSchedule.advance(KLIPPER_SETTLE_MS);
+    await expect(dispatcher.warm(id, 60)).rejects.toThrow(StartRefused);
+
+    sim.tick(45);
+    await farm.t.lightSchedule.advance(15_000 + STARTUP_GCODE_MARGIN_MS);
     await dispatcher.warm(id, 60);
     sim.tick(1);
     expect(bedTargets(sim)).toEqual([60, 60]);
