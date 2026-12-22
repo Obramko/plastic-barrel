@@ -52,7 +52,9 @@ scheduler design (`2026-10-28-scheduler-design.md`), the kiosk design
 (section 7).
 
 {1.5} There is no free G-code console. Every command is a typed step that the write guard checks
-(section 13). People who need a console still have the printer's own interface.
+(section 13). People who need a console still have the printer's own interface. **Changed on
+2026-12-22:** administrators have a console on the printer page, see
+`2026-12-22-printer-console-design.md` and ADR 0024.
 
 ## 2. When an action is allowed
 
@@ -414,7 +416,7 @@ Values marked **[default]** above, gathered:
 
 ## 16. Not in this design
 
-- A G-code console.
+- A G-code console (added later, `2026-12-22-printer-console-design.md`).
 - Macro parameters other than a binding's temperature and tool.
 - Extruding or retracting by the farm itself.
 - Lights other than today's, and the power devices of a printer.

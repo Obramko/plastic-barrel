@@ -109,6 +109,8 @@ export type PrinterLogEvent =
   | 'moved'
   /** A person moved an axis that is not homed (`FORCE_MOVE`); the message is the axis and distance. */
   | 'force_moved'
+  /** A person sent a line of G-code from the console; the message is the line. */
+  | 'console'
   | 'motors_off'
   | 'babystep'
   | 'filament_loaded'

@@ -36,6 +36,7 @@ export const PERMISSIONS = [
   'presence.report',
   'presence.view',
   'printers.archive',
+  'printers.console',
   'printers.control',
   'printers.delete',
   'printers.klipper_config',
@@ -106,6 +107,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'presence.report': false,
   'presence.view': false,
   'printers.archive': false,
+  // Never on a kiosk: a line of G-code may do anything a printer can (console design, rule 1).
+  'printers.console': false,
   'printers.control': true,
   'printers.delete': false,
   // Never on a kiosk: own Klipper text can keep a printer from starting (F213 design 7.4).
