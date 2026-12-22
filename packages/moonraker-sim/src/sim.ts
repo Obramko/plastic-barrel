@@ -517,10 +517,12 @@ function bedMeshState(
   };
 }
 
+/** The motors a printer has unless `addMotion` gives it others. */
+const DEFAULT_STEPPERS = ['stepper_x', 'stepper_y', 'stepper_z'];
+
 /** The `stepper_enable` object with every stepper powered or none. */
-function steppersEnabled(enabled: boolean): ObjectState[string] {
-  const names = ['stepper_x', 'stepper_y', 'stepper_z', 'extruder'];
-  return { steppers: Object.fromEntries(names.map((name) => [name, enabled])) };
+function steppersEnabled(enabled: boolean, names = DEFAULT_STEPPERS): ObjectState[string] {
+  return { steppers: Object.fromEntries([...names, 'extruder'].map((name) => [name, enabled])) };
 }
 
 function defaultObjects(): ObjectState {
@@ -682,6 +684,10 @@ export class MoonrakerSim {
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
   /** What `G28` answers with instead of homing; null homes. */
   #homingFailure: string | null = null;
+  /** The motors of the printer's axes, by their section names. */
+  #steppers: string[] = [...DEFAULT_STEPPERS];
+  /** How far `FORCE_MOVE` turned each motor, in millimetres; Klipper itself never knows. */
+  readonly forcedMm: Record<string, number> = {};
   /** Whether `G1` moves relative to where the toolhead is (`G91`) rather than to a position. */
   #relativeMoves = false;
   /** What the next `BED_MESH_CALIBRATE` probes; null probes the default bed. */
@@ -1370,6 +1376,28 @@ export class MoonrakerSim {
   }
 
   /**
+   * Gives the printer's settings its `[printer] kinematics` and a section per motor (`stepper_x`,
+   * `stepper_z1`), and with `forceMove` the `FORCE_MOVE` command. `dualCarriage` puts a second
+   * head on the X axis. `forceMove: 'off'` keeps the section with the command switched off.
+   */
+  addMotion(motion: {
+    kinematics: string;
+    steppers?: string[];
+    dualCarriage?: boolean;
+    forceMove?: boolean | 'off';
+  }): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    this.#steppers = [...(motion.steppers ?? DEFAULT_STEPPERS)];
+    settings.printer = { kinematics: motion.kinematics };
+    for (const name of this.#steppers) settings[name] = { rotation_distance: 40 };
+    if (motion.dualCarriage === true) settings.dual_carriage = { axis: 'x' };
+    if (motion.forceMove !== undefined && motion.forceMove !== false) {
+      settings.force_move = { enable_force_move: motion.forceMove === true };
+    }
+    this.#objects.stepper_enable = steppersEnabled(false, this.#steppers);
+  }
+
+  /**
    * Gives the printer `[screws_tilt_adjust]` on `CW-M3` threads. Without `screws` it has four near
    * the corners of its bed, named as people name them: front left (the base), front right, back
    * right, back left, with two of them off. `screws` places others, by the nozzle's X and Y, all
@@ -1787,7 +1815,7 @@ export class MoonrakerSim {
 
   /** Powers every stepper or none, as homing does and `M84` undoes. */
   setSteppersEnabled(enabled: boolean): void {
-    this.setStatus({ stepper_enable: steppersEnabled(enabled) });
+    this.setStatus({ stepper_enable: steppersEnabled(enabled, this.#steppers) });
   }
 
   /** Switches the runout sensor on or off, as `SET_FILAMENT_SENSOR ENABLE=` does. */
@@ -2528,7 +2556,7 @@ export class MoonrakerSim {
       const max = (this.#objects.toolhead as { axis_maximum: number[] }).axis_maximum;
       this.#applyStatus({
         toolhead: { homed_axes: 'xyz', position: [max[0] ?? 0, max[1] ?? 0, 0, 0] },
-        stepper_enable: steppersEnabled(true),
+        stepper_enable: steppersEnabled(true, this.#steppers),
       });
       return;
     }
@@ -2604,8 +2632,55 @@ export class MoonrakerSim {
         this.#applyStatus({ [name]: { speed: Number(args.SPEED) } });
         return true;
       }
+      case 'FORCE_MOVE': {
+        const settings = (this.#objects.configfile as { settings: Record<string, unknown> })
+          .settings;
+        const section = settings.force_move as { enable_force_move?: boolean } | undefined;
+        // `klippy/extras/force_move.py` registers the command only when it is enabled, and
+        // `klippy/gcode.py` answers an unknown command on the console alone: the script succeeds.
+        if (section?.enable_force_move !== true) {
+          this.emitConsole('// Unknown command:"FORCE_MOVE"');
+          return true;
+        }
+        const line = [command, ...params].join(' ');
+        const number = (key: string): number => {
+          const value = args[key];
+          if (value === undefined) throw new RpcError(400, `Error on '${line}': missing ${key}`);
+          if (value === '' || !Number.isFinite(Number(value))) {
+            throw new RpcError(400, `Error on '${line}': unable to parse ${value}`);
+          }
+          return Number(value);
+        };
+        const stepper = args.STEPPER;
+        if (stepper === undefined) {
+          throw new RpcError(400, `Error on '${line}': missing STEPPER`);
+        }
+        const steppers = [...this.#steppers, 'extruder'];
+        if (!steppers.includes(stepper)) {
+          const options = steppers
+            .sort()
+            .map((name) => `'${name}'`)
+            .join(', ');
+          throw new RpcError(
+            400,
+            `The value '${stepper}' is not valid for STEPPER. Options: ${options}`,
+          );
+        }
+        const distance = number('DISTANCE');
+        if (!(number('VELOCITY') > 0)) {
+          throw new RpcError(400, `Error on '${line}': VELOCITY must be above 0.0`);
+        }
+        this.forcedMm[stepper] =
+          Math.round(((this.forcedMm[stepper] ?? 0) + distance) * 1000) / 1000;
+        const enabled = (this.#objects.stepper_enable?.steppers ?? {}) as Record<string, boolean>;
+        this.#applyStatus({ stepper_enable: { steppers: { ...enabled, [stepper]: true } } });
+        return true;
+      }
       case 'M84':
-        this.#applyStatus({ toolhead: { homed_axes: '' }, stepper_enable: steppersEnabled(false) });
+        this.#applyStatus({
+          toolhead: { homed_axes: '' },
+          stepper_enable: steppersEnabled(false, this.#steppers),
+        });
         return true;
       case 'G90':
       case 'G91':

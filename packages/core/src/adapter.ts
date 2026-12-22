@@ -1,7 +1,7 @@
 import type { BedPoint } from './bed.ts';
 import type { BedMeshReading } from './bed-level.ts';
 import type { Camera, FarmWebcam, FarmWebcamWrite } from './camera.ts';
-import type { MoveAxis } from './control.ts';
+import type { ForceMoveOffer, MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
@@ -391,6 +391,16 @@ export interface PrinterAdapter {
   setHeaterTarget?(heater: string, targetC: number): Promise<void>;
   /** Moves the toolhead by a step of `MOVE_STEPS_MM`, relative to where it is. */
   move?(axis: MoveAxis, distanceMm: number): Promise<void>;
+  /**
+   * Which axes the printer moves while they are not homed, as Klipper's config said when it was last
+   * ready; null before that.
+   */
+  forceMoveOffer?(): ForceMoveOffer | null;
+  /**
+   * Moves an axis that is not homed by a distance of `FORCE_MOVE_STEPS_MM`. Klipper checks no limit
+   * and the axis is still not homed afterwards; whether it is homed now is the caller's to check.
+   */
+  forceMove?(axis: MoveAxis, distanceMm: number): Promise<void>;
   /** Shifts the Z offset of the G-code by one babystep and moves the nozzle with it. */
   babystep?(adjustMm: number): Promise<void>;
   /** The Z offset the G-code runs with now, in millimetres; babysteps add up here. */

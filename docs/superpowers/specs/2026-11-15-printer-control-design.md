@@ -90,7 +90,8 @@ homes it, moves the head. **[owner]**
 {2.6} Babystep goes in steps of 0.01, 0.025 and 0.05 mm, and the total offset of one print is held
 within ±1 mm. **[default]** Axis moves go in steps of 0.1, 1, 10 and 50 mm for X and Y, and 0.1, 1 and
 10 mm for Z. Klipper itself refuses a move on an axis that is not homed or out of its range, and the app
-shows Klipper's answer. **[default]**
+shows Klipper's answer. **[default]** Since 2026-12-22 an axis that is not homed moves by a small step
+after a question; see `2026-12-22-move-unhomed-axis-design.md`.
 
 ## 3. The scheduler
 

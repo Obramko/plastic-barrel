@@ -382,6 +382,7 @@ export const PrinterLogEntry = Type.Object({
       'object_excluded',
       'homed',
       'moved',
+      'force_moved',
       'motors_off',
       'babystep',
       'filament_loaded',
@@ -428,7 +429,8 @@ export const PrinterLogEntry = Type.Object({
       '`subject`; `message` says what was sent (such as `X +10` for a move, the macro for ' +
       '`macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one ' +
       'person within a minute extend one entry. A command the printer refused has `failed` and ' +
-      'its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the ' +
+      'its answer in `message`. `force_moved` is the same for an axis moved while it was not homed. ' +
+      '`screws_measured` is a bed screw measurement: `message` lists the ' +
       'screws out of tolerance with their turns and ends with the bed temperature (`front right CW ' +
       '01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base ' +
       'screw in mm. ' +

@@ -487,6 +487,10 @@ msgstr "{amount} хв"
 msgid "{amount} mm"
 msgstr "{amount} мм"
 
+#: src/features/control/ControlTab.tsx
+msgid "{axis} does not move without homing: {reason}."
+msgstr "{axis} не рухається без паркування: {reason}."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -4121,6 +4125,10 @@ msgstr "Немає на місці до {to}"
 #: src/features/printer/warningText.ts
 msgid "Axes homed by {subject}"
 msgstr "{subject} паркує осі"
+
+#: src/features/printer/warningText.ts
+msgid "Axis moved without homing by {subject}"
+msgstr "{subject} рухає вісь без паркування"
 
 #: src/features/control/ControlTab.tsx
 msgid "Babystep, mm"
@@ -9886,6 +9894,10 @@ msgstr "Klipper"
 msgid "Klipper config from the farm"
 msgstr "Конфіг Klipper від ферми"
 
+#: src/features/control/ControlTab.tsx
+msgid "Klipper does not know where this axis is, so nothing stops it at the end of its travel. Look at the printer first."
+msgstr "Klipper не знає, де ця вісь, тож у кінці ходу її ніщо не зупинить. Спершу гляньте на принтер."
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
@@ -11663,6 +11675,10 @@ msgstr "Перемістити «{0}» вище"
 msgid "Move {axis} by {distance} mm"
 msgstr "Зсунути {axis} на {distance} мм"
 
+#: src/features/control/ControlTab.tsx
+msgid "Move {axis} by {distance} mm without homing?"
+msgstr "Зсунути {axis} на {distance} мм без паркування?"
+
 #: src/features/queues/ConditionTree.tsx
 msgid "Move {label}"
 msgstr "Перемістити: {label}"
@@ -13106,6 +13122,18 @@ msgstr "Не на місці"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Not here yet"
 msgstr "Ще нема"
+
+#: src/features/control/ControlTab.tsx
+msgid "Not homed: {names}. An arrow asks first, then moves without homing."
+msgstr "Не запарковані осі: {names}. Стрілка спершу перепитає, а тоді зсуне вісь без паркування."
+
+#: src/features/control/ControlTab.tsx
+msgid "Not homed: {names}. Home the axes first."
+msgstr "Не запарковані осі: {names}. Спершу поверніть усі осі додому."
+
+#: src/features/control/ControlTab.tsx
+msgid "Not homed: {names}. Home the axes first. To move one without homing, add this to the printer's config and restart Klipper:"
+msgstr "Не запарковані осі: {names}. Спершу поверніть усі осі додому. Щоб рухати вісь без паркування, додайте це до конфігу принтера й перезапустіть Klipper:"
 
 #: src/features/production/OrderDetail.tsx
 msgid "not in a queue"
@@ -17508,6 +17536,10 @@ msgstr "Керування"
 msgid "several colours"
 msgstr "кілька кольорів"
 
+#: src/features/control/ControlTab.tsx
+msgid "several motors pull it together"
+msgstr "її тягнуть кілька моторів разом"
+
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
@@ -18998,6 +19030,10 @@ msgstr "Архів пошкоджений або неповний. Завант�
 msgid "The archive’s secrets need the encryption key of the farm it came from."
 msgstr "Для секретів з архіву потрібен ключ шифрування ферми, з якої він."
 
+#: src/features/control/ControlTab.tsx
+msgid "The axis still has to be homed afterwards."
+msgstr "Після цього вісь усе одно треба запаркувати."
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "Смуги показують обходи з допуском {preview} хв. Ферма планує з {farm} хв."
@@ -19217,6 +19253,10 @@ msgstr "Ферма не знає цього постачальника. Пере
 #: src/app/api.ts
 msgid "The farm does not know this use. Reload the page."
 msgstr "Ферма не знає такого застосування. Перезавантажте сторінку."
+
+#: src/features/control/ControlTab.tsx
+msgid "the farm does not know which motors move it"
+msgstr "ферма не знає, які мотори її рухають"
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -19855,6 +19895,14 @@ msgstr "Наступний друк закінчиться о <0>{clock}</0>."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The next send of this slicer plate goes to the plate you link the file to."
 msgstr "Наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
+
+#: src/features/control/ControlTab.tsx
+msgid "The nozzle and the bed move apart."
+msgstr "Сопло і стіл розійдуться."
+
+#: src/features/control/ControlTab.tsx
+msgid "The nozzle and the bed move closer together."
+msgstr "Сопло і стіл зблизяться."
 
 #: src/features/settings/ColdPullFields.tsx
 msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
@@ -20532,6 +20580,10 @@ msgstr "Плати керування принтера зупинені, тож 
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 msgstr "Плати керування принтера перезавантажаться, і Klipper запуститься знову. Це не позначає принтер перевіреним."
+
+#: src/app/api.ts
+msgid "The printer's config does not allow moving an axis that is not homed."
+msgstr "Конфіг принтера не дозволяє рухати незапарковану вісь."
 
 #. placeholder {0}: sections(item.missing)
 #: src/features/printer/FarmConfigPanel.tsx
@@ -21505,6 +21557,14 @@ msgstr "Архів зроблено новішою версією менедже
 msgid "This archive is in a format this version does not know. Update the manager."
 msgstr "Ця версія не знає формату архіву. Оновіть менеджер."
 
+#: src/app/api.ts
+msgid "This axis does not move without homing on this printer."
+msgstr "На цьому принтері ця вісь не рухається без паркування."
+
+#: src/app/api.ts
+msgid "This axis is homed now, so it moves as usual."
+msgstr "Ця вісь уже запаркована, тож рухайте її як звичайно."
+
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "Цей браузер не може зв’язатися з камерою за адресою {host}. Перевірте, чи відкривається ця адреса на цьому пристрої."
@@ -22325,6 +22385,10 @@ msgstr "Затримка ввімкнення, с"
 #: src/features/settings/Personalisation.tsx
 msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 msgstr "Вмикає світло камер у принтерів обабіч того, що на екрані, щоб наступна картинка вже була світлою. Працює, лише коли ввімкнено автосвітло."
+
+#: src/features/control/ControlTab.tsx
+msgid "two heads share it"
+msgstr "на ній дві голови"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
@@ -23544,6 +23608,14 @@ msgstr "У межах"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
 msgstr "Без токена GitHub відповідає серверу 60 разів на годину, і імпорт багатьох моделей це вичерпує."
+
+#: src/features/control/ControlTab.tsx
+msgid "Without homing an axis moves {most} mm at most, and Z− {down} mm."
+msgstr "Без паркування вісь рухається щонайбільше на {most} мм, а Z− на {down} мм."
+
+#: src/features/control/ControlTab.tsx
+msgid "Without homing an axis moves {most} mm at most."
+msgstr "Без паркування вісь рухається щонайбільше на {most} мм."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Without it the scheduler cannot plan this plate."

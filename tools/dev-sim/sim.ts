@@ -138,6 +138,14 @@ if (args.printers !== undefined) {
   heating.setHeatRate('heater_bed', 1);
   // Some firmwares switch their filament sensors off outside prints (spec 4.10.7).
   idle.setFilamentSensorEnabled(false);
+  // Three Z motors and force moves on: its axes move before they are homed. The heating printer lacks
+  // the setting, so its page says what to add.
+  idle.addMotion({
+    kinematics: 'corexy',
+    steppers: ['stepper_x', 'stepper_y', 'stepper_z', 'stepper_z1', 'stepper_z2'],
+    forceMove: true,
+  });
+  heating.addMotion({ kinematics: 'cartesian' });
   idle.setSteppersEnabled(true);
   // Something to control and maintain: a gantry to level, filament macros and one of the farm's own.
   idle.addLevelling('z_tilt');

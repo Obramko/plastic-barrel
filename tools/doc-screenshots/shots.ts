@@ -1101,6 +1101,17 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'force-move-dialog',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    prepare: async (farm, page) => {
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+      await press(/^(Move Z by 10 mm|Зсунути Z на 10 мм)$/)(farm, page);
+    },
+  },
+  {
     name: 'cold-pull-dialog',
     route: '/printers/{Ginger}?tab=control',
     viewport: 'phone',

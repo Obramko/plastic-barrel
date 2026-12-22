@@ -249,6 +249,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `not_supported` | 409 | The printer's adapter does not offer the command. |
 | `unknown_heater` | 409 | A heater target for a heater the printer does not list. |
 | `not_a_step` | 409 | A move or a babystep by a distance off its step list (`GET /api/printers/{id}/control` names nothing; the steps are 0.1, 1, 10 and 50 mm for X and Y, 0.1, 1 and 10 mm for Z, 0.01, 0.025 and 0.05 mm for a babystep). |
+| `axis_homed` | 409 | `POST /api/printers/{id}/force-move` on an axis that is homed: `POST …/move` moves it. |
+| `force_move_off` | 409 | The printer's Klipper config lacks `enable_force_move: True` in `[force_move]`, so it cannot move an axis that is not homed. |
+| `force_move_unavailable` | 409 | The printer cannot move this axis while it is not homed; `forceMove` of `GET /api/printers/{id}/control` says why. |
 | `too_far` | 409 | A babystep that would take the print's Z offset beyond 1 mm either way. |
 | `no_binding` | 409 | A maintenance action with nothing bound to it and nothing of the printer's own to run. |
 | `macro_missing` | 409 | The bound or allowed macro is not on the printer (any more). |

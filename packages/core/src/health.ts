@@ -107,6 +107,8 @@ export type PrinterLogEvent =
   | 'object_excluded'
   | 'homed'
   | 'moved'
+  /** A person moved an axis that is not homed (`FORCE_MOVE`); the message is the axis and distance. */
+  | 'force_moved'
   | 'motors_off'
   | 'babystep'
   | 'filament_loaded'

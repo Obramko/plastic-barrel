@@ -12,6 +12,7 @@ import {
   FARM_CONFIG_FILE,
   type FarmConfigFacts,
   type FarmWebcamWrite,
+  type ForceMoveOffer,
   type GcodeEntry,
   type GcodeFolderFile,
   type HistoryJob,
@@ -48,6 +49,7 @@ import {
   StartRefused,
   StartUnclear,
 } from '@plastic-barrel/core';
+import { type ForceMotion, forceMotionFrom, forceMoveSteps } from './force-move.ts';
 import { readHistorySince } from './history.ts';
 import {
   createLightDriver,
@@ -451,6 +453,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #fanObjects: string[] = [];
   /** The fans Klipper runs by itself (`heater_fan …`, `controller_fan …`, `temperature_fan …`). */
   #autoFans: string[] = [];
+  /** The motors that move each axis while it is not homed; null until Klipper was ready once. */
+  #forceMotion: ForceMotion | null = null;
   /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
   #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -937,6 +941,16 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'move', axis, distanceMm, feedMmMin: MOVE_FEED_MM_MIN[axis] }]);
   }
 
+  forceMoveOffer(): ForceMoveOffer | null {
+    return this.#forceMotion?.offer ?? null;
+  }
+
+  async forceMove(axis: MoveAxis, distanceMm: number): Promise<void> {
+    const steps =
+      this.#forceMotion === null ? [] : forceMoveSteps(this.#forceMotion, axis, distanceMm);
+    await this.#runSteps(steps);
+  }
+
   async babystep(adjustMm: number): Promise<void> {
     await this.#runSteps([{ kind: 'babystep', adjustMm }]);
   }
@@ -1408,6 +1422,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     return {
       macros: [...objects.macros],
       tools: this.#tools,
+      forceMotion: this.#forceMotion,
       fans: {
         part: this.#fanObjects.includes('fan'),
         generic: this.#fanObjects
@@ -1813,6 +1828,7 @@ class MoonrakerAdapter implements PrinterAdapter {
           : null;
       this.#screwsTilt = screwsTiltConfigFrom(settings.screws_tilt_adjust);
       this.#excludeObject = objects.includes('exclude_object');
+      this.#forceMotion = forceMotionFrom(settings);
       this.#meshArea = meshAreaFrom(settings.bed_mesh);
       const variables = record(settings.save_variables).filename;
       this.#savedVariablesFile = typeof variables === 'string' ? variables : null;
