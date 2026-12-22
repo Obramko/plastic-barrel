@@ -4537,6 +4537,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -23883,6 +23884,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -24285,6 +24287,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -24680,6 +24683,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -25098,6 +25102,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -44879,6 +44884,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -45227,6 +45233,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -45621,6 +45628,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -46048,6 +46056,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -46925,6 +46934,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -47342,6 +47352,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -47708,6 +47719,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -48077,6 +48089,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -48446,6 +48459,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -48813,6 +48827,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -49196,6 +49211,7 @@ export interface paths {
                                     /** Format: date-time */
                                     since: string;
                                 } | null;
+                                preparedUntil?: string | null;
                                 manualBy?: {
                                     name: string | null;
                                     via: "web" | "kiosk" | "bot" | "api";
@@ -49800,6 +49816,7 @@ export interface paths {
                                     /** Format: date-time */
                                     since: string;
                                 } | null;
+                                preparedUntil?: string | null;
                                 manualBy?: {
                                     name: string | null;
                                     via: "web" | "kiosk" | "bot" | "api";
@@ -50239,6 +50256,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -50663,6 +50681,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";
@@ -54858,6 +54877,7 @@ export interface paths {
                                 /** Format: date-time */
                                 since: string;
                             } | null;
+                            preparedUntil?: string | null;
                             manualBy?: {
                                 name: string | null;
                                 via: "web" | "kiosk" | "bot" | "api";

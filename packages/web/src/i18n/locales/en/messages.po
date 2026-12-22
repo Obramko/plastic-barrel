@@ -1200,6 +1200,10 @@ msgstr "{name} has no known filament"
 msgid "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
 msgstr "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "{name} heated up by itself for a file started on its screen: {heaters}."
+msgstr "{name} heated up by itself for a file started on its screen: {heaters}."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} homed the printer"
@@ -15080,6 +15084,11 @@ msgstr "pre-heat {preheat} min before the end"
 msgid "Pre-heat may start before it ends by, min"
 msgstr "Pre-heat may start before it ends by, min"
 
+#: src/features/farm/states.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Prepared for a print"
+msgstr "Prepared for a print"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Presence"
 msgstr "Presence"
@@ -20297,6 +20306,10 @@ msgstr "The printer has this file in use"
 #: src/app/api.ts
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "The printer has this file loaded, so it stays as it is."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "The printer heated up by itself for a file started on its screen."
+msgstr "The printer heated up by itself for a file started on its screen."
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."

@@ -234,6 +234,12 @@ export interface PrinterView {
    */
   queuedAction?: QueuedAction | null;
   /**
+   * Until when heat with no print behind it is the printer's own preparation for one (F139): the
+   * printer has the quirk "Starting from the printer's screen prepares the print" and wrote that it
+   * prepared one. Null or missing without such a preparation.
+   */
+  preparedUntil?: Date | null;
+  /**
    * Who switched the printer to manual by acting on it from the farm, how and when (printer control
    * spec 3.2); null or missing while it is not in manual that way.
    */

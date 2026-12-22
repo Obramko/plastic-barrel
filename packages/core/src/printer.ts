@@ -872,6 +872,21 @@ export function preparationHeat(
 }
 
 /**
+ * What stands behind the heat of a printer that has no job and no run, by its view:
+ * `preparation` until `preparedUntil` (`PrinterView.preparedUntil`), `stray` otherwise. Null for a
+ * printer without such heat.
+ */
+export function heatWithoutPrint(
+  view: HeatView & { preparedUntil?: Date | string | null },
+  openRun: boolean,
+  now: Date,
+): 'preparation' | 'stray' | null {
+  if (!strayHeat(view, openRun)) return null;
+  const until = view.preparedUntil;
+  return until != null && now.getTime() < new Date(until).getTime() ? 'preparation' : 'stray';
+}
+
+/**
  * Whether the heat on a printer is the farm's own, set while the printer waits for the rest of its
  * visit (rethink spec 7.3a): no job and no run behind it, and every heater at the target the farm
  * holds for it (`ours`, by heater id; 0 for one it holds none for). The start that follows heats on

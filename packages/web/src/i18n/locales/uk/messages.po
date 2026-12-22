@@ -1200,6 +1200,10 @@ msgstr "Для {name} невідомий філамент"
 msgid "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
 msgstr "{name} не відповідає для {names} з {since}. Вони чекають, доки він відповість або їхні черги отримають інший планувальник."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "{name} heated up by itself for a file started on its screen: {heaters}."
+msgstr "{name} сам нагрівся для файлу, запущеного з його екрана: {heaters}."
+
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
 msgstr "{name} — додому всі осі"
@@ -15080,6 +15084,11 @@ msgstr "нагрів за {preheat} хв до кінця"
 msgid "Pre-heat may start before it ends by, min"
 msgstr "Нагрів може початися до кінця за, хв"
 
+#: src/features/farm/states.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Prepared for a print"
+msgstr "Підготовлено до друку"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Presence"
 msgstr "Присутність"
@@ -20297,6 +20306,10 @@ msgstr "Принтер зараз використовує цей файл"
 #: src/app/api.ts
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "Принтер тримає цей файл завантаженим, тому він лишається як є."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "The printer heated up by itself for a file started on its screen."
+msgstr "Принтер сам нагрівся для файлу, запущеного з його екрана."
 
 #: src/features/control/ScrewsDialog.tsx
 msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."

@@ -32672,6 +32672,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -191969,6 +191981,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -195208,6 +195232,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -198168,6 +198204,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -201471,6 +201519,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -317371,6 +317431,18 @@
                           }
                         ]
                       },
+                      "preparedUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "manualBy": {
                         "anyOf": [
                           {
@@ -319645,6 +319717,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -322873,6 +322957,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -325508,6 +325604,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -333413,6 +333521,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -337322,6 +337442,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -339893,6 +340025,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -342447,6 +342591,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -345013,6 +345169,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -347556,6 +347724,18 @@
                               }
                             },
                             "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "preparedUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                           },
                           {
                             "type": "null"
@@ -350188,6 +350368,18 @@
                                   }
                                 },
                                 "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                               },
                               {
                                 "type": "null"
@@ -354795,6 +354987,18 @@
                             }
                           ]
                         },
+                        "preparedUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "manualBy": {
                           "anyOf": [
                             {
@@ -358470,6 +358674,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -362077,6 +362293,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -403133,6 +403361,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"

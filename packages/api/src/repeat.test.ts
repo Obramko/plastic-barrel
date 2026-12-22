@@ -349,6 +349,22 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     expect(await repeatNotifications(whiskers.id)).toHaveLength(told);
   });
 
+  it('says in the printer’s view until when the heat is its own preparation, with the quirk only', async () => {
+    const quirk = (value: 'on' | 'off') =>
+      send('PUT', `/api/printers/${whiskers.id}/settings`, admin, { quirkScreenPrepares: value });
+    const shown = async () =>
+      (await send('GET', `/api/printers/${whiskers.id}`, admin)).json().preparedUntil;
+    await preparedAtScreen(whiskers);
+    const preparedAt = farm.t.farm.preparedAt(whiskers.id) as Date;
+    expect(await shown()).toBe(new Date(preparedAt.getTime() + PREPARATION_HEAT_MS).toISOString());
+    try {
+      await quirk('off');
+      expect(await shown()).toBeNull();
+    } finally {
+      await quirk('on');
+    }
+  });
+
   it('a repeat over the preparation uses it: that print skips the homing and the wipe done', async () => {
     const runId = await printed(pounce);
     pounce.sim.prepareAtScreen();
