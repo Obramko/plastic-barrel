@@ -82,6 +82,20 @@ function world(
   const recorded: Array<Omit<BedMeasurement, 'id' | 'printerId'>> = [];
   const heat: Array<{ printer: string; writes: unknown; purpose: string; by: unknown }> = [];
   let current = view;
+  /** The printer takes the targets a step sets, as a real one reports them. */
+  const setTargets = (step: BedStep) => {
+    const target = (id: string) =>
+      step.kind === 'heat'
+        ? step.heaters.find((one) => one.id === id)?.targetC
+        : step.kind === 'off' && step.heaterIds.includes(id)
+          ? 0
+          : undefined;
+    const heaters = current.snapshot.heaters.map((heater) => ({
+      ...heater,
+      target: target(heater.id) ?? heater.target,
+    }));
+    current = { ...current, snapshot: { ...current.snapshot, heaters } };
+  };
   const claim = { release: () => {}, handOverToPreheat: () => {} } as PowerClaim;
   const service = new BedMeasureRuns({
     farm: {
@@ -89,6 +103,7 @@ function world(
       adapter: () => ({
         runBedStep: async (step: BedStep) => {
           steps.push(step);
+          setTargets(step);
           if (step.kind === options.refuseAt) throw new Error('Probe triggered prior to movement');
           if (step.kind === options.failAt) {
             current = { ...current, snapshot: { ...current.snapshot, connection: 'unreachable' } };

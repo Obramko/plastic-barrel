@@ -480,6 +480,11 @@ export interface PrinterAdapter {
   /** The heaters the printer listed with their `max_temp`, by the id of their readings. */
   heaterLimits?(): Array<{ id: string; maxTempC: number }>;
   /**
+   * How many seconds after a start of the printer's firmware the last of the G-code runs that its
+   * config schedules for then; 0 when it schedules none, null when the config is not known.
+   */
+  startupGcodeS?(): number | null;
+  /**
    * Starts the print of a path the manager recorded on this printer. Rejects with `StartRefused` when
    * the printer definitely did not start, `StartUnclear` when it may have. Optional, like
    * `gcodeDirectory`.

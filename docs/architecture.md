@@ -185,6 +185,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | spools and runouts | `spools.ts`, `spool-history.ts` | `spool-runout.ts`, `spoolman-*.ts` | `features/spools` |
 | bed level and screws | `bed*.ts`, `screws.ts` | `bed-measure.ts`, `routes/bed-measurements.ts` | `features/condition` |
 | printer control | `control.ts` | `printer-control.ts` | `features/control` |
+| stops in plain words | `stops/` | `stop-explanations.ts` | `features/stops` |
 | camera light | `light/` | `lights.ts` | `features/printer` |
 | `plastic-barrel.cfg` and quirks | `printer-config/` | `routes/settings.ts` | `features/printer`, `features/settings` |
 | notifications and routes | `notification-*.ts`, `recipients.ts`, `quiet-hours.ts` | `routes/notifications.ts` | `features/notifications` |

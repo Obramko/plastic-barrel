@@ -106,6 +106,7 @@ export function PrinterQueuesTab({ printer }: { printer: PrinterView }) {
         last={index === list.length - 1}
         onAddPrint={() => setEditing({ queue, row: null })}
         onEditRow={(row) => setEditing({ queue, row })}
+        onCopyRow={(copyOf) => setEditing({ queue, row: null, copyOf })}
         onChangeQueue={() => setChanging(queue)}
         onMoveQueue={(way) =>
           void moveQueue(api, own, queue, way).then(() =>
@@ -183,6 +184,7 @@ export function PrinterQueuesTab({ printer }: { printer: PrinterView }) {
           queue={editing.queue}
           queues={own}
           row={editing.row}
+          {...(editing.copyOf === undefined ? {} : { copyOf: editing.copyOf })}
           catalog={catalog}
         />
       )}

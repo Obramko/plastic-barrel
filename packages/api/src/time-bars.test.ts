@@ -60,6 +60,7 @@ function bars(
     input: { now: at('09:00'), locations: new Map(), queues: new Map() },
     auto: [],
     busy,
+    waiting: new Map(),
   } as unknown as PlayerSnapshot;
   return timeBars(
     {
@@ -108,6 +109,71 @@ describe('the time bars’ runs (scheduler rethink spec 14.2)', () => {
       ['run-1', null],
       ['run-2', at('09:20')],
     ]);
+  });
+});
+
+describe('the time bars’ runs no visit of the snapshot takes', () => {
+  it('a print that ends after the presence the snapshot knows is cleared by the visit the forecast plays', async () => {
+    const now = cats.at('17:00');
+    const whiskers = cats.printer('Whiskers', { queueIds: ['Day'] });
+    const day = cats.queue('Day', [cats.row('Day', ['Wand handles x6'], 6)], { ends: 'here' });
+    const snapshot: PlayerSnapshot = {
+      input: cats.input(now, [whiskers], [day]),
+      auto: [whiskers],
+      busy: new Map(),
+      waiting: new Map([['whiskers', cats.at('19:00', 1)]]),
+      visitValues: {
+        farmValues: {
+          toleranceS: 20 * 60,
+          intervalS: 0,
+          idleAllowance: 0,
+          clearMinS: 0,
+          clearMaxS: 0,
+          spoolChangeMaxS: 0,
+        },
+        people: {},
+        lastVisitAt: {},
+      },
+    };
+    const result = await timeBars(
+      {
+        clock: new FakeClock(now),
+        forecasts: new ForecastRunner(),
+        snapshot: async () => snapshot,
+        presenceAt: async () =>
+          [0, 1, 2].map((offset) => ({
+            locationId: cats.LOCATION,
+            userId: null,
+            from: cats.at('08:00', offset),
+            to: cats.at('18:00', offset),
+          })),
+        farmZone: async () => 'UTC',
+        locations: { get: async () => ({ id: cats.LOCATION, timeZone: null }) as never },
+        farm: {
+          views: () => [
+            {
+              id: 'whiskers',
+              name: 'Whiskers',
+              mode: 'auto',
+              location: { id: cats.LOCATION },
+              endsAt: cats.at('19:00', 1),
+              pauseCause: null,
+            } as unknown as PrinterView,
+          ],
+        },
+        runs: {
+          since: async () => [
+            run('run-1', 'whiskers', { reachedAt: { printing: cats.at('16:00') } }),
+          ],
+        },
+        printerLog: { pauses: async () => [] },
+        plates: { list: async () => [] },
+        queues: { list: async () => [] },
+      },
+      cats.LOCATION,
+    );
+    expect(result?.runs[0]?.clearedAt).toEqual(cats.at('08:00', 2));
+    expect(result?.starts[0]?.printAt).toEqual(cats.at('08:00', 2));
   });
 });
 

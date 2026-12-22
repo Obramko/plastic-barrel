@@ -6,6 +6,7 @@ import {
   detailsButtonData,
   detailsRunOf,
   EventsClient,
+  explainButtonData,
   type FarmEvent,
   Notifier,
   repairButtonData,
@@ -345,6 +346,7 @@ beforeAll(async () => {
       ...notifierOutbox(bot.api),
       waitingRuns: waitingRunsOf(client),
       detailsRun: detailsRunOf(client),
+      explains: true,
       ...(farmStartsNext === undefined ? {} : { farmStartsNext }),
       webUrl: WEB,
       onError: (error) => errors.push(error),
@@ -869,6 +871,102 @@ describe('Switch off and Back to auto (printer control spec 11)', () => {
     });
     expect(answer.text).toBe('You may not do that.');
     expect(t.farm.view(printerId)?.mode).toBe('manual');
+  });
+});
+
+describe('Explain (explain printer stops spec)', () => {
+  const LOST = "Lost communication with MCU 'mcu'";
+
+  /** A stored notification about a stop, as the event stream carries it. */
+  async function stopOf(name: string, detail: string, stopCause: string | null) {
+    const { printerId } = await waitingPlate(name);
+    const { id } = await t.notifications.add({
+      kind: 'needs_check',
+      printerId,
+      printerName: name,
+      reason: 'klipper_error',
+      detail,
+      createdAt: t.clock.now(),
+    });
+    return { ...event('needs_check', printerId, name, 'klipper_error'), id, detail, stopCause };
+  }
+
+  it('stands under a stop the farm knows, for a viewer too, and leaves the message as it was', async () => {
+    const name = cat();
+    const known = await stopOf(name, LOST, 'board_lost');
+    await announce({ ...known, stopCause: null });
+    const plain = shown(SOCKS);
+    expect(plain.rows).toEqual([]);
+    await announce(known);
+    const rows = [[{ text: 'Explain', data: explainButtonData(known.id) }]];
+    expect(shown(SOCKS)).toEqual({ text: plain.text, rows });
+    expect(shown(PUMPKIN).rows).toEqual(rows);
+    expect(shown(GROUP).rows).toEqual(rows);
+    expect(shown(LUNA).rows).toEqual([[{ text: 'Пояснити', data: explainButtonData(known.id) }]]);
+  });
+
+  it('names the printer on the button of a grouped message, once for a printer', async () => {
+    const [first, second] = [cat(), cat()];
+    const one = await stopOf(first, LOST, 'board_lost');
+    const two = await stopOf(second, LOST, 'board_lost');
+    const failed = { ...one, id: crypto.randomUUID(), kind: 'print_failed' };
+    // The farm raises the check first; its button stays until the printer is checked.
+    await announce(one, failed, two);
+    expect(shown(SOCKS).rows).toEqual([
+      [{ text: `${first}: Explain`, data: explainButtonData(one.id) }],
+      [{ text: `${second}: Explain`, data: explainButtonData(two.id) }],
+    ]);
+  });
+
+  it('answers in reply to the message, to everyone who presses, and keeps the button', async () => {
+    const name = cat();
+    const known = await stopOf(name, LOST, 'board_lost');
+    await announce(known);
+    const asked = lastSent(GROUP);
+    for (const fromId of [SOCKS, PUMPKIN]) {
+      const id = telegram.press(GROUP, asked?.messageId ?? 1, explainButtonData(known.id), {
+        chatType: 'group',
+        fromId,
+      });
+      await waitFor(() => telegram.handled(id), 'the explanation');
+      expect(lastSent(GROUP)).toMatchObject({ replyTo: asked?.messageId, rows: [] });
+      expect(lastSent(GROUP)?.text).toBe(
+        [
+          `${name}: The printer lost contact with its control board.`,
+          '',
+          'What to check:',
+          '1. Check the power to the printer: the switch, the plug, the extension lead.',
+          '2. Switch the printer off and check the cable to the control board, if it is a separate one.',
+          '3. Then switch it on and restart the firmware.',
+        ].join('\n'),
+      );
+    }
+    expect(sentTo(GROUP).filter((message) => message.replyTo === asked?.messageId)).toHaveLength(2);
+    expect(shown(GROUP, asked).rows).toHaveLength(1);
+  });
+
+  it('answers in the language of the chat', async () => {
+    const known = await stopOf(cat(), LOST, 'board_lost');
+    await announce(known);
+    await press(LUNA, explainButtonData(known.id));
+    expect(lastSent(LUNA)?.text).toContain('Принтер втратив зв’язок зі своєю платою керування.');
+    expect(lastSent(LUNA)?.text).toContain('Що перевірити:');
+  });
+
+  it('says when the message is gone, and refuses someone unlinked', async () => {
+    const known = await stopOf(cat(), LOST, 'board_lost');
+    await announce(known);
+    const count = sentTo(GROUP).length;
+    expect(await press(SOCKS, explainButtonData(crypto.randomUUID()))).toEqual({
+      text: 'This stop is no longer in the log.',
+      alert: false,
+    });
+    const refused = await press(GROUP, explainButtonData(known.id), {
+      chatType: 'group',
+      fromId: STRANGER,
+    });
+    expect(refused.alert).toBe(true);
+    expect(sentTo(GROUP)).toHaveLength(count);
   });
 });
 

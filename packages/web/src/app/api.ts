@@ -343,6 +343,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   version_in_use: msg`A print uses this version. Wait until it ends.`,
   not_paused: msg`The print is not paused any more. Reload the page.`,
   resume_failed: msg`The printer did not take it. Press Resume on the printer.`,
+  not_explained: msg`The farm has no explanation for this stop.`,
   not_at_change: msg`The print no longer waits for this filament change. Reload the page.`,
   not_ready: msg`Klipper on this printer is not ready.`,
   no_print: msg`The printer has no print to do this with.`,

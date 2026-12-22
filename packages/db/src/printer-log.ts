@@ -266,6 +266,36 @@ export class PrinterLogRepository {
     }));
   }
 
+  /** One entry of the printer; null when there is none or it is another printer's. */
+  async get(printerId: string, id: string): Promise<PrinterLogEntry | null> {
+    const row = await this.#db
+      .selectFrom('printer_log')
+      .selectAll()
+      .where('printer_id', '=', printerId)
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toEntry(row);
+  }
+
+  /**
+   * The Klipper stops raised from `from` to `to`, both included, oldest first: of every printer, or
+   * of `printerIds` only. A stop without words is left out, since it tells nothing.
+   */
+  async stops(from: Date, to: Date, printerIds?: string[]): Promise<PrinterLogEntry[]> {
+    if (printerIds?.length === 0) return [];
+    let query = this.#db
+      .selectFrom('printer_log')
+      .selectAll()
+      .where('condition', 'in', ['klipper_shutdown', 'klipper_error'])
+      .where('message', 'is not', null)
+      .where('raised_at', '>=', from)
+      .where('raised_at', '<=', to)
+      .orderBy('raised_at')
+      .orderBy('id');
+    if (printerIds !== undefined) query = query.where('printer_id', 'in', printerIds);
+    return (await query.execute()).map(toEntry);
+  }
+
   /** One printer's entries, newest first (ties by id). */
   async list(printerId: string, options: PrinterLogListOptions): Promise<PrinterLogEntry[]> {
     let query = this.#db

@@ -87,6 +87,7 @@ export function RowDialog({
   queue,
   queues,
   row,
+  copyOf,
   catalog,
   firstPlateId,
 }: {
@@ -97,6 +98,8 @@ export function RowDialog({
   queues: Queue[];
   /** The row to change; null adds one. */
   row: QueueRow | null;
+  /** A row the new one starts as a copy of; the row itself stays as it is. */
+  copyOf?: QueueRow;
   catalog: QueueCatalog;
   /** A plate a new row starts with. */
   firstPlateId?: string;
@@ -108,12 +111,17 @@ export function RowDialog({
   const duration = useDuration();
   const queueName = useQueueName();
   const priority = usePriorityOptions();
+  /** What the dialog starts from: the row it changes or copies. */
+  const base = row ?? copyOf ?? null;
+  /** A new row takes no archived plate, so a copy starts without them. */
+  const leftOut = (copyOf?.plateIds ?? []).filter((id) => catalog.plate(id)?.archived === true);
   const [plateIds, setPlateIds] = useState<string[]>(
-    row?.plateIds ?? (firstPlateId === undefined ? [] : [firstPlateId]),
+    base?.plateIds.filter((id) => !leftOut.includes(id)) ??
+      (firstPlateId === undefined ? [] : [firstPlateId]),
   );
-  const startParts = partsOf(catalog, row?.plateIds[0] ?? firstPlateId);
+  const startParts = partsOf(catalog, base?.plateIds[0] ?? firstPlateId);
   const [targets, setTargets] = useState<Record<string, number | null>>(
-    row?.targets ??
+    base?.targets ??
       Object.fromEntries(
         startParts.map((partId) => [
           partId,
@@ -121,9 +129,9 @@ export function RowDialog({
         ]),
       ),
   );
-  const [rules, setRules] = useState<RuleDrafts>(row?.rules ?? {});
+  const [rules, setRules] = useState<RuleDrafts>(base?.rules ?? {});
   /** The order the row is for, or null for a row outside orders (shared order counter 6.1). */
-  const [orderId, setOrderId] = useState<string | null>(row?.orderId ?? null);
+  const [orderId, setOrderId] = useState<string | null>(base?.orderId ?? null);
   const [queueId, setQueueId] = useState(queue.id);
   const target = queues.find((candidate) => candidate.id === queueId) ?? queue;
   const options = priority(target, catalog, row?.id);
@@ -135,7 +143,7 @@ export function RowDialog({
   const [triedSave, setTriedSave] = useState(false);
 
   const parts = partsOf(catalog, plateIds[0]);
-  const order = catalog.order(row?.orderId ?? null);
+  const order = catalog.order(base?.orderId ?? null);
   const chosen = catalog.order(orderId);
   const fromOrder = orderId !== null;
   /** A changed row whose kind changes starts its count afresh (spec 5.8, 6.1d). */
@@ -144,7 +152,7 @@ export function RowDialog({
     candidate?.needs.find((need) => need.partId === partId);
   /**
    * Active orders that still need a part the plate makes, oldest first (spec 6.1c), and the order
-   * a changed row is from, so Change can keep it or take the row out (spec 6.1d).
+   * a changed or copied row is from, so it can keep it or go outside orders (spec 6.1d).
    */
   const orderChoices =
     parts.length === 0
@@ -152,7 +160,7 @@ export function RowDialog({
       : catalog.orders
           .filter(
             (one) =>
-              one.id === row?.orderId ||
+              one.id === base?.orderId ||
               (one.state === 'active' &&
                 parts.some((partId) => (needOf(one, partId)?.left ?? 0) > 0)),
           )
@@ -161,9 +169,9 @@ export function RowDialog({
   function choose(next: string) {
     const id = next === 'outside' ? null : next;
     setOrderId(id);
-    if (row !== null && id === row.orderId) {
-      setTargets(row.targets);
-      setRules(row.rules);
+    if (base !== null && id === base.orderId) {
+      setTargets(base.targets);
+      setRules(base.rules);
       return;
     }
     if (id === null) {
@@ -172,7 +180,7 @@ export function RowDialog({
           parts.map((partId) => [partId, catalog.plate(plateIds[0] ?? '')?.yields[partId] ?? 1]),
         ),
       );
-      if (row === null) setRules({});
+      if (base === null) setRules({});
       return;
     }
     setTargets(Object.fromEntries(parts.map((partId) => [partId, null])));
@@ -182,7 +190,7 @@ export function RowDialog({
         parts.flatMap((partId) => {
           const own = picked?.parts.find((part) => part.partId === partId)?.rules ?? [];
           const kept = rules[partId] ?? [];
-          if (own.length === 0) return row === null || kept.length === 0 ? [] : [[partId, kept]];
+          if (own.length === 0) return base === null || kept.length === 0 ? [] : [[partId, kept]];
           return [[partId, own]];
         }),
       ) as RuleDrafts,
@@ -302,7 +310,7 @@ export function RowDialog({
 
   return (
     <Modal
-      title={t`Print in the queue`}
+      title={copyOf === undefined ? t`Print in the queue` : t`Copy «${rowTitle(copyOf, catalog)}»`}
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
       wide
@@ -315,6 +323,25 @@ export function RowDialog({
           </Link>
           {order.deadline !== null &&
             ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
+        </p>
+      )}
+      {copyOf !== undefined && (!fromOrder || orderId === copyOf.orderId) && (
+        <p className="m-0 text-muted">
+          {fromOrder ? (
+            <Trans>
+              Both rows draw on the order’s count, so the order gets no more than it needs.
+            </Trans>
+          ) : (
+            <Trans>The copy has its own count and prints on top of this row.</Trans>
+          )}
+        </p>
+      )}
+      {leftOut.length > 0 && (
+        <p className="m-0 text-muted">
+          <Trans>
+            Archived plates are left out of the copy:{' '}
+            {leftOut.map((id) => catalog.plate(id)?.name ?? '').join(', ')}.
+          </Trans>
         </p>
       )}
       <div className="flex flex-col gap-2">
@@ -507,7 +534,7 @@ export function RowDialog({
                 </Trans>
               )
             }
-            orderId={row?.orderId ?? undefined}
+            orderId={base?.orderId ?? undefined}
             showProblem={triedSave}
           />
         </div>
@@ -549,7 +576,7 @@ export function RowDialog({
           {row === null ? (
             <>
               <Add size={16} aria-hidden="true" />
-              <Trans>Add print</Trans>
+              {copyOf === undefined ? <Trans>Add print</Trans> : <Trans>Add the copy</Trans>}
             </>
           ) : (
             <Trans>Save</Trans>

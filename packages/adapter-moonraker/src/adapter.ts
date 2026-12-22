@@ -91,6 +91,7 @@ import {
   spoolFrom,
   spoolIdentityFrom,
   spoolsFrom,
+  startupGcodeSecondsFrom,
   systemFrom,
   throttleFlags,
   thumbnailOf,
@@ -438,6 +439,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   #components: string[] | null = null;
   /** The heaters with their `max_temp`, for the write guard. */
   #heaterLimits: GuardedPrinter['heaters'] = [];
+  #startupGcodeS: number | null = null;
   /** The printer's levelling command, found when Klipper was last ready. */
   #levelling: LevelCommand | null = null;
   /** The printer's bed screws, found when Klipper was last ready; null without them. */
@@ -903,6 +905,10 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   heaterLimits(): Array<{ id: string; maxTempC: number }> {
     return this.#heaterLimits;
+  }
+
+  startupGcodeS(): number | null {
+    return this.#startupGcodeS;
   }
 
   async heatersOff(): Promise<void> {
@@ -1820,6 +1826,7 @@ class MoonrakerAdapter implements PrinterAdapter {
           const maxTemp = record(settings[name.toLowerCase()]).max_temp;
           return typeof maxTemp === 'number' ? [{ id: name, maxTempC: maxTemp }] : [];
         });
+      this.#startupGcodeS = startupGcodeSecondsFrom(settings);
       this.#lightObjects = lightObjectsFrom(objects, settings);
       this.#levelling = objects.includes('quad_gantry_level')
         ? 'QUAD_GANTRY_LEVEL'

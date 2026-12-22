@@ -21,6 +21,7 @@ import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { oneOffFilesQuery } from '../files/queries.ts';
 import { FILES_TAB_KEYS } from './farmSettingsKeys.ts';
+import { OldVersionsFields } from './OldVersionsFields.tsx';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
 import { PrinterSpaceFields } from './PrinterSpaceFields.tsx';
 import { RepackPanel } from './RepackPanel.tsx';
@@ -40,6 +41,7 @@ type Section =
   | 'service'
   | 'names'
   | 'storage'
+  | 'versions'
   | 'compression'
   | 'backups';
 
@@ -125,7 +127,7 @@ function OneOffFields({
 
 /**
  * Farm settings, Files: paths, new files, sending, space on printers, service files, plate names,
- * storage, compression, config backups.
+ * storage, old versions, compression, config backups.
  */
 export function FilesSettings({ farm }: FilesSettingsProps) {
   const { t } = useLingui();
@@ -181,6 +183,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'service', label: t`Service files` },
         { id: 'names', label: t`Plate names` },
         { id: 'storage', label: t`Storage` },
+        { id: 'versions', label: t`Old versions` },
         { id: 'compression', label: t`Compression` },
         { id: 'backups', label: t`Configuration backups` },
       ]}
@@ -406,6 +409,15 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               description={texts.storageReserveHelp}
             />
           </FieldGroup>
+        )}
+        {section === 'versions' && (
+          <OldVersionsFields
+            values={draft}
+            onChange={(changes) => {
+              setDraft((previous) => ({ ...previous, ...changes }));
+              setState('idle');
+            }}
+          />
         )}
         {section === 'compression' && (
           <FieldGroup legend={t`Compression`}>

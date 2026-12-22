@@ -20,7 +20,8 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
+import { linkSuggestions } from '../link-suggestions.ts';
+import { DisplayName, ErrorBody, IdParams, LinkSuggestionSchema } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
 
@@ -37,7 +38,7 @@ const Hex = Type.Union(
   [Type.String({ pattern: '^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' }), Type.Null()],
   { description: 'A colour to show it with, as `#rrggbb` or `#rgb`; null for none.' },
 );
-const FilamentId = Type.String({
+export const FilamentId = Type.String({
   pattern: '^[1-9][0-9]{0,15}$',
   description: "A filament's id in the farm's Spoolman.",
 });
@@ -337,6 +338,31 @@ export function colourRoutes(
       });
       return profiles.map(profileOut);
     },
+  );
+
+  api.get(
+    '/api/filament-profiles/link-suggestions',
+    {
+      config: read,
+      schema: {
+        tags,
+        description:
+          'The links the farm proposes for filament profiles that have none: those of the profile with the closest name for the same printer profile and material. Nothing is linked until a person links it (`POST /api/filament-profiles/{id}/filaments`). A profile without a close one is left out.',
+        response: {
+          200: Type.Array(
+            Type.Object({
+              filamentProfileId: Type.String({ format: 'uuid' }),
+              ...LinkSuggestionSchema.properties,
+            }),
+          ),
+        },
+      },
+    },
+    async () =>
+      [...(await linkSuggestions(deps))].map(([filamentProfileId, suggestion]) => ({
+        filamentProfileId,
+        ...suggestion,
+      })),
   );
 
   api.post(
