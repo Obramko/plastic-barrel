@@ -41,6 +41,8 @@ export interface PrintersTable {
   restart_after_print_by_name: string | null;
   restart_after_print_since: Date | null;
   filament_out: Generated<boolean>;
+  filament_out_tool: number | null;
+  sensor_tools: Generated<unknown>;
   repair_since: Date | null;
   repair_by_user_id: string | null;
   repair_by_name: string | null;
@@ -76,6 +78,7 @@ export interface PrinterToolsTable {
   untracked_last: unknown;
   empty_since: Date | null;
   empty_by: string | null;
+  empty_sensor_seen: Generated<boolean>;
 }
 
 /** A job from a printer's own history, read once (migration 0110). */
@@ -227,6 +230,7 @@ export interface NamedColoursTable {
   hex: string | null;
   other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface ColourFilamentsTable {
@@ -240,6 +244,7 @@ export interface FilamentEffectsTable {
   name: string | null;
   other_names: ColumnType<string[], string[] | undefined, string[]>;
   created_at: Generated<Date>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface EffectFilamentsTable {

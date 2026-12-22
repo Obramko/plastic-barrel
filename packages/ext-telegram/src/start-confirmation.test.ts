@@ -227,6 +227,34 @@ describe('start confirmation in the bot', () => {
     expect(message.text).not.toContain('1a1a1a');
   });
 
+  it('says what each head of a plate for two holds', async () => {
+    farm.decisions = [
+      start(MITTENS, 'Two-colour mice x4', ['filament_unmapped'], {
+        unmappedSlots: [
+          { slot: 1, tool: 1, filamentProfileId: 'petg', filamentProfileName: 'Tabby PETG' },
+        ],
+        loadedTools: [
+          { tool: 0, spool: null, untracked: 'Cat PLA, рожевий' },
+          {
+            tool: 1,
+            spool: {
+              spoolId: '8',
+              filamentId: '12',
+              material: 'PETG',
+              colour: '808080',
+              colourName: 'сірий',
+              label: 'Tabby PETG Grey · №8',
+            },
+            untracked: null,
+          },
+        ],
+      }),
+    ];
+    expect((await say(WHISKERS, '/confirm')).text).toContain(
+      'на принтері T0: Cat PLA, рожевий; T1: Tabby PETG Grey · №8',
+    );
+  });
+
   it('shows only the buttons the chat user may press', async () => {
     expect(labels(await say(SOCKS, '/confirm'))).toEqual([
       'Luna: Підтвердити старт',

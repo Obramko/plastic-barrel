@@ -54,7 +54,7 @@ scheduler design (`2026-10-28-scheduler-design.md`), the kiosk design
 {1.5} There is no free G-code console. Every command is a typed step that the write guard checks
 (section 13). People who need a console still have the printer's own interface. **Changed on
 2026-12-22:** administrators have a console on the printer page, see
-`2026-12-22-printer-console-design.md` and ADR 0024.
+`2026-12-22-printer-console-design.md`, ADR 0024 and ADR 0025.
 
 ## 2. When an action is allowed
 
@@ -92,8 +92,8 @@ homes it, moves the head. **[owner]**
 {2.6} Babystep goes in steps of 0.01, 0.025 and 0.05 mm, and the total offset of one print is held
 within ±1 mm. **[default]** Axis moves go in steps of 0.1, 1, 10 and 50 mm for X and Y, and 0.1, 1 and
 10 mm for Z. Klipper itself refuses a move on an axis that is not homed or out of its range, and the app
-shows Klipper's answer. **[default]** Since 2026-12-22 an axis that is not homed moves by a small step
-after a question; see `2026-12-22-move-unhomed-axis-design.md`.
+shows Klipper's answer. **[default]** Since 2026-12-22 a switch
+sends moves past homing and limits; see `2026-12-22-move-unhomed-axis-design.md`.
 
 ## 3. The scheduler
 

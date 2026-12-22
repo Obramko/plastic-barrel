@@ -7793,6 +7793,37 @@ describe('unlinking the spool of one tool (untracked filament per head design)',
     expect(store.tools.get('a')?.map(({ spoolId }) => spoolId)).toEqual(['57', '61']);
   });
 
+  it("a head's own sensor ends its empty mark, and the choice of heads is read again", async () => {
+    const { farm, adapter, clock, store, tools } = await tiger();
+    const reads = (left: boolean, right: boolean) =>
+      adapter.push({
+        ...online(),
+        filamentSensors: [
+          { name: 'left', kind: 'switch', enabled: true, filamentDetected: left },
+          { name: 'right', kind: 'switch', enabled: true, filamentDetected: right },
+        ],
+      });
+    store.printers = store.printers.map((known) => ({
+      ...known,
+      sensorTools: { left: 0, right: 1 },
+    }));
+    await farm.refresh('a');
+    expect(farm.view('a')?.sensorTools).toEqual({ left: 0, right: 1 });
+    await farm.unlinkSpool('a', { kind: 'empty' }, 1);
+    const empty = { since: clock.now(), by: 'by_hand' };
+    reads(false, true);
+    reads(true, true);
+    await farm.whenIdle();
+    expect(tools()[1]?.empty).toEqual(empty);
+    reads(true, false);
+    await farm.whenIdle();
+    expect(tools()[1]?.empty).toEqual(empty);
+    expect(store.tools.get('a')?.[1]?.empty).toMatchObject({ sensorSeenEmpty: true });
+    reads(true, true);
+    await farm.whenIdle();
+    expect(tools()[1]?.empty).toBeNull();
+  });
+
   it('takes the spool off one tool with a list and leaves the other tracked', async () => {
     const { farm, adapter, clock, store, tools } = await tiger();
     const put = await farm.unlinkSpool('a', { kind: 'untracked', entries: white }, 0);

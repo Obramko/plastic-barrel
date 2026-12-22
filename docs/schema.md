@@ -248,6 +248,7 @@ erDiagram
     text name
     text_array other_names
     timestamptz created_at
+    timestamptz deleted_at
   }
   filament_profile_filaments {
     uuid profile_id PK,FK
@@ -362,6 +363,7 @@ erDiagram
     text hex
     timestamptz created_at
     text_array other_names
+    timestamptz deleted_at
   }
   notification_reads {
     uuid user_id PK,FK
@@ -813,6 +815,7 @@ erDiagram
     jsonb untracked_last
     timestamptz empty_since
     text empty_by
+    boolean empty_sensor_seen
   }
   printers {
     uuid id PK
@@ -872,6 +875,8 @@ erDiagram
     timestamptz empty_since
     text empty_by
     boolean empty_sensor_seen
+    jsonb sensor_tools
+    integer filament_out_tool
   }
   products {
     uuid id PK
@@ -1752,6 +1757,7 @@ What a filament has besides its colour, such as matte or glow. Colour rules name
 | `name` | `text` | yes |  | The name a person gave; null shows the built-in name in the reader’s language. |
 | `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean this effect. Suggestions look for them in filament names. A word belongs to one effect, as a name or here. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the effect was added. |
+| `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted it; null while the farm has it. A deleted one has no filaments and only gives its name to orders and queue rows that asked for it; adding one with its name brings it back. |
 
 - Primary key: `id`
 - Unique: `builtin`
@@ -2001,6 +2007,7 @@ A farm-wide colour name such as "black with glitter" (M2a spec 2.4). Colour rule
 | `hex` | `text` | yes |  | A colour to show it with, as #rrggbb in lower case; null for none. Colour suggestions measure filaments against it. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the colour was added. |
 | `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean exactly this colour, such as the same word in another language. Colour suggestions look for them in filament names. A word belongs to one named colour, as a name or here. |
+| `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted it; null while the farm has it. A deleted one has no filaments and only gives its name to orders and queue rows that asked for it; adding one with its name brings it back. |
 
 - Primary key: `id`
 - Check: `CHECK ((hex ~ '^#[0-9a-f]{6}$'::text))`
@@ -2906,6 +2913,7 @@ What each tool of a printer with tool macros (`T0`, `T1`) holds, as the printer 
 | `untracked_last` | `jsonb` | yes |  | The last list `untracked` held, as its `entries`, offered again the next time the spool is unlinked from the tool; null before the first. |
 | `empty_since` | `timestamp with time zone` | yes |  | When the tool became empty: a person said nothing is loaded, or its spool went elsewhere. No print that uses the tool starts while it is set. Null unless empty. |
 | `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
+| `empty_sensor_seen` | `boolean` | no | `false` | Whether the tool’s own filament sensor has read none since the tool became empty; only then does it end the mark by reading filament. |
 
 - Primary key: `printer_id`, `tool`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
@@ -2977,6 +2985,8 @@ A printer the farm manages, reached through one adapter.
 | `empty_since` | `timestamp with time zone` | yes |  | When the printer became empty: a person said nothing is loaded, or its spool went to another printer. No print starts while it is set. Null unless empty. |
 | `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
 | `empty_sensor_seen` | `boolean` | no | `false` | Whether a switched-on filament sensor of the printer has read no filament since it became empty; once it has, the sensor reading filament again ends the empty mark. False unless empty. |
+| `sensor_tools` | `jsonb` | no | `'{}'::jsonb` | The head (tool, from 0) each filament sensor watches, by the sensor’s name, as a person said; a sensor left out watches the whole printer. |
+| `filament_out_tool` | `integer` | yes |  | The head the filament ran out on while `filament_out` is set and a sensor watches that head alone; null for the whole printer. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

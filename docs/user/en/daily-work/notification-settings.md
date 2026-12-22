@@ -172,10 +172,12 @@ On a farm with several locations, **Location** in the same dialog ties the group
 group then gets the notifications, visits and reports of that location, and the news about the whole
 farm, such as a clearing hold. With **Every location** it gets everything. Danger, such as an overheated
 driver, and a print block you post in the group chats never go unheard: when no group of that messenger
-would hear about the location, every group gets them.
+would hear about the location, every group gets them. Danger from another location then starts with its
+name.
 
 For example, the "Workshop" group follows the Workshop, so a paused print in the Cattery does not appear
-there.
+there. If the Cattery has no group of its own, an overheated driver there does: "Cattery: Mittens: a
+stepper driver overheated".
 
 ![The Groups section with the Night shift group: its table, Single kinds and Day thread and replies](../../screenshots/en/notification-groups.png)
 

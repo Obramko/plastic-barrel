@@ -76,17 +76,12 @@ function control(overrides: Partial<ControlView> = {}): ControlView {
     autoFans: ['heater_fan hotend'],
     position: { X: 110, Y: 110, Z: 10 },
     homedAxes: 'xyz',
-    forceMove: { enabled: true, axes: { X: null, Y: null, Z: null } },
+    forceMove: { enabled: true },
     saveSections: [],
     coldPull: { hotC: 250, coldC: 90 },
     screwsTilt: null,
     steps: {
       moveMm: { X: [0.1, 1, 10, 50], Y: [0.1, 1, 10, 50], Z: [0.1, 1, 10] },
-      forceMoveMm: {
-        X: [-10, -1, -0.1, 0.1, 1, 10],
-        Y: [-10, -1, -0.1, 0.1, 1, 10],
-        Z: [-1, -0.1, 0.1, 1, 10],
-      },
       babystepMm: [0.01, 0.025, 0.05],
     },
     ...overrides,
@@ -176,35 +171,60 @@ describe('ControlTab', () => {
     expect(screen.getByText('Z moves 10 mm at most.')).toBeInTheDocument();
   });
 
-  it('asks before it moves an axis that is not homed, and moves a homed one at once', async () => {
-    const fetch = show(withHeaters(printer()), control({ position: null, homedAxes: 'x' }));
-    const user = userEvent.setup();
-    expect(await screen.findByText(/Not homed: Y and Z/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Move Z by 10 mm' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Move Z by +10 mm without homing?',
-    });
-    expect(dialog).toHaveTextContent('The nozzle and the bed move apart.');
-    expect(dialog).toHaveTextContent('nothing stops it at the end of its travel');
-    expect(sent(fetch, 'POST', `/api/printers/${ID}/force-move`)).toHaveLength(0);
-    await user.click(within(dialog).getByRole('button', { name: 'Move Z by +10 mm' }));
-    await waitFor(() =>
-      expect(sent(fetch, 'POST', `/api/printers/${ID}/force-move`)[0]?.body).toEqual({
-        axis: 'Z',
-        distanceMm: 10,
-      }),
-    );
+  /** Turns forced moves on through its warning. */
+  async function force(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('switch', { name: /FORCE_MOVE/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Turn on forced moves?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Turn on' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Move X by 10 mm' }));
-    await waitFor(() =>
-      expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)[0]?.body).toEqual({
-        axis: 'X',
-        distanceMm: 10,
-      }),
-    );
+  }
+
+  it('leaves an axis that is not homed to Klipper while forced moves are off', async () => {
+    const fetch = show(withHeaters(printer()), control({ position: null, homedAxes: '' }));
+    const user = userEvent.setup();
+    expect(await screen.findByRole('switch', { name: /FORCE_MOVE/ })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Move Z by 10 mm' }));
+    await waitFor(() => expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(1));
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/force-move`)).toHaveLength(0);
   });
 
-  it('on a kiosk leaves the answer to Klipper, as before', async () => {
+  it('warns once before forced moves turn on, and turns them off without a question', async () => {
+    show(withHeaters(printer()));
+    const user = userEvent.setup();
+    const toggle = await screen.findByRole('switch', { name: /FORCE_MOVE/ });
+    await user.click(toggle);
+    const dialog = await screen.findByRole('dialog', { name: 'Turn on forced moves?' });
+    expect(dialog).toHaveTextContent('nothing stops it at the end of its travel or at the bed');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toggle).not.toBeChecked();
+    await force(user);
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('forces every arrow at once while they are on, homed or not, the bed way too', async () => {
+    const fetch = show(withHeaters(printer()), control({ position: null, homedAxes: 'x' }));
+    const user = userEvent.setup();
+    await force(user);
+    await user.click(screen.getByRole('button', { name: 'Force Z by -10 mm' }));
+    await user.click(screen.getByRole('radio', { name: '50' }));
+    await user.click(screen.getByRole('button', { name: 'Force X by 50 mm' }));
+    await waitFor(() =>
+      expect(
+        sent(fetch, 'POST', `/api/printers/${ID}/force-move`).map((call) => call.body),
+      ).toEqual([
+        { axis: 'Z', distanceMm: -10 },
+        { axis: 'X', distanceMm: 50 },
+      ]),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(0);
+  });
+
+  it('has no forced moves on a kiosk, nor on a printer without them', async () => {
     const fetch = fakeFetch((method, path) => {
       if (path === '/api/auth/me') return { status: 200, body: ADMIN };
       if (path === `/api/printers/${ID}/control`) {
@@ -212,50 +232,22 @@ describe('ControlTab', () => {
       }
       return { status: method === 'POST' ? 204 : 404 };
     });
-    renderInApp(<ControlTab printer={withHeaters(printer())} kiosk />, { clock, fetch });
-    const arrow = await screen.findByRole('button', { name: 'Move Z by 10 mm' });
-    await userEvent.setup().click(arrow);
-    await waitFor(() => expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(1));
-    expect(screen.queryByText(/Not homed/)).not.toBeInTheDocument();
-  });
-
-  it('moves an axis that is not homed 1 mm at most towards the bed', async () => {
-    show(withHeaters(printer()), control({ position: null, homedAxes: '' }));
-    expect(await screen.findByRole('button', { name: 'Move Z by -10 mm' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
-    expect(
-      screen.getByText('Without homing an axis moves 10 mm at most, and Z− 1 mm.'),
-    ).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('radio', { name: '1' }));
-    expect(screen.getByRole('button', { name: 'Move Z by -1 mm' })).toBeEnabled();
+    const { unmount } = renderInApp(<ControlTab printer={withHeaters(printer())} kiosk />, {
+      clock,
+      fetch,
+    });
+    expect(await screen.findByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
+    expect(screen.queryByRole('switch', { name: /FORCE_MOVE/ })).not.toBeInTheDocument();
+    unmount();
+    show(withHeaters(printer()), control({ forceMove: null }));
+    expect(await screen.findByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
+    expect(screen.queryByRole('switch', { name: /FORCE_MOVE/ })).not.toBeInTheDocument();
   });
 
   it('says what to add to the config when Klipper has forced moves switched off', async () => {
-    show(
-      withHeaters(printer()),
-      control({
-        position: null,
-        homedAxes: '',
-        forceMove: { enabled: false, axes: { X: null, Y: null, Z: null } },
-      }),
-    );
+    show(withHeaters(printer()), control({ forceMove: { enabled: false } }));
     expect(await screen.findByText(/enable_force_move: True/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeDisabled();
-  });
-
-  it('says why an axis does not move without homing', async () => {
-    show(
-      withHeaters(printer()),
-      control({
-        position: null,
-        homedAxes: '',
-        forceMove: { enabled: true, axes: { X: 'two_heads', Y: 'several_motors', Z: null } },
-      }),
-    );
-    expect(
-      await screen.findByText('X does not move without homing: two heads share it.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move X by 10 mm' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: /FORCE_MOVE/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
   });
 

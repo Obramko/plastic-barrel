@@ -51,6 +51,7 @@ import {
   PrinterLogEntry,
   PrinterView,
   RepeatResult,
+  SensorTools,
   Tags,
   TemperatureHistory,
   TemperatureSeriesId,
@@ -367,6 +368,7 @@ export function printerRoutes(
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
           filesFromPrinterId: Type.Optional(FilesFromPrinterId),
+          sensorTools: Type.Optional(SensorTools),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -374,7 +376,14 @@ export function printerRoutes(
     async (request, reply) => {
       const existing = await deps.printers.get(request.params.id);
       if (existing === null) return reply.code(404).send(NotFound);
-      const { filesFromPrinterId } = request.body;
+      const { filesFromPrinterId, sensorTools = {} } = request.body;
+      // A choice kept for a sensor or a tool the printer no longer lists is not asked about again.
+      const changed = Object.entries(sensorTools).filter(
+        ([sensor, tool]) => existing.sensorTools[sensor] !== tool,
+      );
+      if (changed.some(([, tool]) => existing.tools.every((on) => on.tool !== tool))) {
+        return reply.code(409).send(fail('no_such_tool', 'The printer has no such tool'));
+      }
       // A run keeps the folder its file lies in: the busy check and its last check look there.
       if (
         filesFromPrinterId !== undefined &&
@@ -636,7 +645,7 @@ export function printerRoutes(
           '(a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, ' +
           '`spool_unknown` when no spool is known on the printer, `not_on_list` when the printer ' +
           'has filament without tracking and the plate’s profile is not on its list, ' +
-          '`several_tools` for a plate that ' +
+          '`several_tools` for a plate for several tools on a printer that keeps one spool, which ' +
           'needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, ' +
           '`may_run_short`, which stops a repeat only when the runout advice is to change the spool ' +
           'first); a repeat never overrides a block or a warning, and with no free power ' +

@@ -19,14 +19,19 @@ const LINES: ConsoleState['lines'] = [
   { time: 3, kind: 'response', text: '// Mesh saved\n// for this session' },
 ];
 const COMMANDS = [
-  { name: 'PID_CALIBRATE', help: 'Run PID calibration test', duringPrint: false },
-  { name: 'STATUS', help: 'Report the printer status', duringPrint: true },
+  { name: 'PID_CALIBRATE', help: 'Run PID calibration test' },
+  { name: 'STATUS', help: 'Report the printer status' },
 ];
+
+interface Answer {
+  status: number;
+  body?: unknown;
+}
 
 function open(
   view: PrinterView = printer({ mode: 'manual' }),
   answer: Partial<ConsoleState> = {},
-  post: () => { status: number; body?: unknown } = () => ({ status: 204 }),
+  post: () => Answer | 'never' = () => ({ status: 204 }),
 ) {
   const sent: string[] = [];
   const fetch = fakeFetch((method, path, body) => {
@@ -34,13 +39,19 @@ function open(
     if (path === `/api/printers/${ID}/console/commands`) return { status: 200, body: COMMANDS };
     if (path !== `/api/printers/${ID}/console`) return { status: 404 };
     if (method === 'POST') {
-      sent.push((body as { line: string }).line);
-      return post();
+      sent.push((body as { script: string }).script);
+      const answer = post();
+      if (answer !== 'never') return answer;
+      return { status: 200, body: 'never' };
     }
-    const state = { online: true, running: null, refusal: null };
+    const state = { online: true, refusal: null };
     return { status: 200, body: { lines: LINES, reset: true, ...state, ...answer } };
   });
-  renderInApp(<ConsoleTab printer={view} />, { clock: new FakeClock(TEST_NOW), fetch });
+  const held: typeof globalThis.fetch = async (...request) => {
+    const answer = await fetch(...request);
+    return (await answer.clone().text()) === '"never"' ? new Promise(() => {}) : answer;
+  };
+  renderInApp(<ConsoleTab printer={view} />, { clock: new FakeClock(TEST_NOW), fetch: held });
   return { sent };
 }
 const field = () => screen.findByRole('textbox', { name: 'G-code command' });
@@ -48,7 +59,7 @@ const field = () => screen.findByRole('textbox', { name: 'G-code command' });
 beforeEach(() => localStorage.clear());
 
 describe('the lines a page keeps', () => {
-  const state = { online: true, running: null, refusal: null };
+  const state = { online: true, refusal: null };
 
   it('adds the new ones, starts over after a reset and keeps the array when nothing is new', () => {
     const first = withAnswer(undefined, { ...state, lines: LINES, reset: true });
@@ -75,27 +86,34 @@ describe('ConsoleTab', () => {
     expect(lines[2]).toContain('Mesh saved\nfor this session');
   });
 
-  it('sends one line, clears the field and brings it back with the arrow', async () => {
+  it('sends the line on Enter and brings it back with the arrow', async () => {
     const { sent } = open();
     const input = await field();
     await userEvent.type(input, 'M105{Enter}');
     await waitFor(() => expect(sent).toEqual(['M105']));
-    await waitFor(() => expect(input).toHaveValue(''));
+    expect(input).toHaveValue('');
     await userEvent.type(input, 'G28{ArrowUp}');
     expect(input).toHaveValue('M105');
     await userEvent.type(input, '{ArrowDown}');
     expect(input).toHaveValue('G28');
   });
 
-  it('keeps a refused line and says why', async () => {
-    open(undefined, {}, () => ({
-      status: 409,
-      body: { code: 'print_from_farm', error: 'print_from_farm' },
-    }));
+  it('starts a line with Shift and Enter and sends them all at once', async () => {
+    const { sent } = open();
     const input = await field();
-    await userEvent.type(input, 'M24{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/starts no prints/);
-    expect(input).toHaveValue('M24');
+    await userEvent.type(input, 'G91{Shift>}{Enter}{/Shift}G1 Z1{Enter}');
+    await waitFor(() => expect(sent).toEqual(['G91\nG1 Z1']));
+  });
+
+  it('walks the history only from the first and the last line of the text', async () => {
+    open();
+    const input = await field();
+    await userEvent.type(input, 'M105{Enter}');
+    await userEvent.type(input, 'G91{Shift>}{Enter}{/Shift}G90{ArrowUp}');
+    expect(input).toHaveValue('G91\nG90');
+    (input as HTMLTextAreaElement).setSelectionRange(1, 1);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('M105');
   });
 
   it('gives the printer’s own answer when Klipper refused the command', async () => {
@@ -103,8 +121,11 @@ describe('ConsoleTab', () => {
       status: 502,
       body: { code: 'command_failed', error: 'Move out of range: 400.000 [X]' },
     }));
-    await userEvent.type(await field(), 'G1 X400{Enter}');
+    const input = await field();
+    await userEvent.type(input, 'G1 X400{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Move out of range: 400.000 [X]');
+    await userEvent.type(input, '{ArrowUp}');
+    expect(input).toHaveValue('G1 X400');
   });
 
   it('puts a command of the list into the field', async () => {
@@ -116,25 +137,24 @@ describe('ConsoleTab', () => {
     expect(await field()).toHaveFocus();
   });
 
-  it('during a print lists only what goes and says so', async () => {
-    open(printing());
-    expect(await screen.findByRole('button', { name: /STATUS/ })).toBeVisible();
-    expect(screen.queryByRole('button', { name: /PID_CALIBRATE/ })).toBeNull();
-    expect(screen.getByText(/only commands that neither move/)).toBeVisible();
+  it('takes everything during a print', async () => {
+    const { sent } = open(printing());
+    expect(await screen.findByRole('button', { name: /PID_CALIBRATE/ })).toBeVisible();
+    await userEvent.type(await field(), 'M104 S205{Enter}');
+    await waitFor(() => expect(sent).toEqual(['M104 S205']));
   });
 
-  it('waits for the command under way, but lets M112 go', async () => {
-    const { sent } = open(undefined, {
-      refusal: 'action_in_progress',
-      running: { line: 'PID_CALIBRATE', by: 'ada', since: TEST_NOW.toISOString() },
-    });
+  it('sends the next command while the one before has no answer', async () => {
+    const { sent } = open(undefined, {}, () => 'never');
     const input = await field();
-    expect(screen.getByText(/sent by ada/)).toBeVisible();
+    await userEvent.type(input, 'PID_CALIBRATE HEATER=extruder TARGET=220{Enter}');
     await userEvent.type(input, 'M105{Enter}');
+    await waitFor(() => expect(sent).toEqual(['PID_CALIBRATE HEATER=extruder TARGET=220', 'M105']));
+  });
+
+  it('takes nothing while the printer is offline', async () => {
+    open(undefined, { online: false, refusal: 'offline' });
+    expect(await field()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
-    expect(sent).toEqual([]);
-    await userEvent.clear(input);
-    await userEvent.type(input, 'm112{Enter}');
-    await waitFor(() => expect(sent).toEqual(['m112']));
   });
 });

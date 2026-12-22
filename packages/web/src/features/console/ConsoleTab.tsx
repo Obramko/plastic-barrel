@@ -1,25 +1,26 @@
 import { ArrowDown } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { CONSOLE_LINE_MAX, consoleCommand, EMERGENCY_COMMAND } from '@plastic-barrel/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type KeyboardEvent, memo, useLayoutEffect, useRef, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { TextAreaField } from '../../ui/TextAreaField.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useControlRequest } from '../control/queries.ts';
 import { usePrinterRefusalText } from '../control/refusals.ts';
-import { InterruptingRestart } from '../printer/KlipperRestart.tsx';
 import {
   type ConsoleLine,
   type ConsoleState,
   consoleCommandsQuery,
-  consoleKey,
   consoleQuery,
 } from './queries.ts';
 import { rememberCommand, sentCommands } from './sentCommands.ts';
+
+/** The most lines the field grows to; more of them scroll. */
+const MAX_ROWS = 8;
 
 /** What Klipper puts before an error and before a remark, on every line of the message. */
 const ERROR_MARK = /^!! ?/;
@@ -113,19 +114,18 @@ function Output({ lines }: { lines: ConsoleLine[] }) {
 
 interface CommandsProps {
   printerId: string;
-  /** Whether a print runs or is paused, when only some commands go. */
-  busy: boolean;
   onPick: (name: string) => void;
 }
 
 /** The commands the printer describes, with a search; a press puts one into the field. */
-function Commands({ printerId, busy, onPick }: CommandsProps) {
+function Commands({ printerId, onPick }: CommandsProps) {
   const { t } = useLingui();
   const commands = useQuery(consoleCommandsQuery(useApi(), printerId));
   const [wanted, setWanted] = useState('');
   const words = wanted.trim().toLowerCase();
-  const offered = (commands.data ?? []).filter((command) => !busy || command.duringPrint);
-  const found = offered.filter(({ name, help }) => `${name} ${help}`.toLowerCase().includes(words));
+  const found = (commands.data ?? []).filter(({ name, help }) =>
+    `${name} ${help}`.toLowerCase().includes(words),
+  );
   return (
     <Section title={<Trans>Commands of this printer</Trans>} divider={false}>
       {commands.isPending ? (
@@ -144,11 +144,6 @@ function Commands({ printerId, busy, onPick }: CommandsProps) {
             value={wanted}
             onChange={setWanted}
           />
-          {busy && (
-            <p className="m-0 text-meta text-muted">
-              <Trans>Only the commands that go during a print.</Trans>
-            </p>
-          )}
           {found.length === 0 ? (
             <p className="m-0 text-muted">
               <Trans>No command fits.</Trans>
@@ -175,40 +170,12 @@ function Commands({ printerId, busy, onPick }: CommandsProps) {
   );
 }
 
-/** Why the console takes no command now, or what to know before the next one. */
+/** Why the console takes no command now, or what the next one changes. */
 function Notice({ printer, state }: { printer: PrinterView; state: ConsoleState }) {
-  const { format } = useDates();
   const refusalText = usePrinterRefusalText();
-  const { running, refusal } = state;
   const job = printer.snapshot.job.state;
   const name = printer.name;
-  if (running !== null) {
-    const { line, by } = running;
-    const since = format(new Date(running.since), {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    });
-    return (
-      <div className="flex flex-wrap items-center gap-4">
-        <Alert tone="info" className="grow">
-          {by === null ? (
-            <Trans>
-              Klipper has been running <span className="mono">{line}</span> since {since}. The next
-              command goes when it ends.
-            </Trans>
-          ) : (
-            <Trans>
-              Klipper has been running <span className="mono">{line}</span> since {since}, sent by{' '}
-              {by}. The next command goes when it ends.
-            </Trans>
-          )}
-        </Alert>
-        <InterruptingRestart printer={printer} />
-      </div>
-    );
-  }
-  const refused = refusalText(refusal);
+  const refused = refusalText(state.refusal);
   if (refused !== null) return <Alert tone="warning">{refused}</Alert>;
   if (!state.online) {
     return (
@@ -217,17 +184,7 @@ function Notice({ printer, state }: { printer: PrinterView; state: ConsoleState 
       </Alert>
     );
   }
-  if (job === 'printing' || job === 'paused') {
-    return (
-      <Alert tone="info">
-        <Trans>
-          There is a print on {name}. Until it ends the console sends only commands that neither
-          move nor heat, such as M105 or M220. Heat, pause and cancel have their own buttons.
-        </Trans>
-      </Alert>
-    );
-  }
-  if (printer.mode === 'auto') {
+  if (printer.mode === 'auto' && job !== 'printing' && job !== 'paused') {
     return (
       <Alert tone="info">
         <Trans>
@@ -241,17 +198,17 @@ function Notice({ printer, state }: { printer: PrinterView; state: ConsoleState 
 }
 
 /**
- * The Console tab of a printer (console design): what the printer says, a field for one line of
- * G-code and the printer's commands. A chunk of its own, loaded when the tab opens.
+ * The Console tab of a printer (console design): what the printer says, a field for G-code and the
+ * printer's commands. It sends whatever is typed, as the printer's own web interface does. A chunk of
+ * its own, loaded when the tab opens.
  */
 export function ConsoleTab({ printer }: { printer: PrinterView }) {
   const { t } = useLingui();
-  const queryClient = useQueryClient();
   const state = useQuery(consoleQuery(useApi(), printer.id));
-  const { send, pending, errors } = useControlRequest(printer.id);
-  const [line, setLine] = useState('');
+  const { send, errors } = useControlRequest(printer.id);
+  const [script, setScript] = useState('');
   const [sent, setSent] = useState(sentCommands);
-  /** How far back the arrows went: 0 is the line being typed, 1 the last command sent. */
+  /** How far back the arrows went: 0 is the text being typed, 1 the last command sent. */
   const [back, setBack] = useState(0);
   const typed = useRef('');
   const form = useRef<HTMLFormElement>(null);
@@ -267,38 +224,43 @@ export function ConsoleTab({ printer }: { printer: PrinterView }) {
       </p>
     );
   }
-  const job = printer.snapshot.job.state;
   const change = (next: string) => {
-    setLine(next);
+    setScript(next);
     setBack(0);
   };
   const walk = (event: KeyboardEvent, step: 1 | -1) => {
     const next = back + step;
     if (next < 0 || next > sent.length) return;
     event.preventDefault();
-    if (back === 0) typed.current = line;
+    if (back === 0) typed.current = script;
     setBack(next);
-    setLine(next === 0 ? typed.current : (sent.at(-next) ?? ''));
+    setScript(next === 0 ? typed.current : (sent.at(-next) ?? ''));
   };
-  // The emergency stop goes at any time; for the rest the notice says why it waits.
-  const ready = state.data.refusal === null || consoleCommand(line) === EMERGENCY_COMMAND;
-  const submit = async (event: FormEvent) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const { value, selectionStart, selectionEnd } = event.currentTarget;
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      form.current?.requestSubmit();
+    }
+    // Between the lines of a longer text the arrows move the caret, as in any text field.
+    if (selectionStart !== selectionEnd) return;
+    if (event.key === 'ArrowUp' && !value.slice(0, selectionStart).includes('\n')) walk(event, 1);
+    if (event.key === 'ArrowDown' && !value.slice(selectionEnd).includes('\n')) walk(event, -1);
+  };
+  const offline = state.data.refusal !== null;
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const command = line.trim();
-    if (command === '' || !ready || pending !== null) return;
-    setSent(rememberCommand(sent, command));
-    const taken = await send('console', (api) =>
+    const text = script.trim();
+    if (text === '' || offline) return;
+    setSent(rememberCommand(sent, text));
+    change('');
+    void send('console', (api) =>
       api.POST('/api/printers/{id}/console', {
         params: { path: { id: printer.id } },
-        body: { line: command },
+        body: { script: text },
       }),
     );
-    // A refused line stays to be corrected, unless the person typed on meanwhile.
-    if (taken) {
-      setLine((current) => (current.trim() === command ? '' : current));
-      setBack(0);
-    }
-    void queryClient.invalidateQueries({ queryKey: consoleKey(printer.id), exact: true });
   };
 
   return (
@@ -309,33 +271,25 @@ export function ConsoleTab({ printer }: { printer: PrinterView }) {
         <form ref={form} onSubmit={submit} className="flex flex-col gap-2">
           <div className="flex items-end gap-2">
             <div className="min-w-0 grow">
-              <TextField
+              <TextAreaField
                 label={t`G-code command`}
                 labelSize="small"
-                value={line}
+                value={script}
                 onChange={change}
-                maxLength={CONSOLE_LINE_MAX}
-                technical
+                rows={Math.min(script.split('\n').length, MAX_ROWS)}
+                isDisabled={offline}
                 enterKeyHint="send"
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowUp') walk(event, 1);
-                  if (event.key === 'ArrowDown') walk(event, -1);
-                }}
+                onKeyDown={onKeyDown}
               />
             </div>
-            <Button
-              type="submit"
-              variant="brass"
-              isPending={pending !== null}
-              isDisabled={!ready || line.trim() === ''}
-            >
+            <Button type="submit" variant="brass" isDisabled={offline || script.trim() === ''}>
               <Trans>Send</Trans>
             </Button>
           </div>
           <p className="m-0 text-meta text-muted">
             <Trans>
-              The up and down arrows bring back commands sent from this browser. The printer's log
-              keeps who sent each one.
+              Shift+Enter starts a new line. The up and down arrows bring back commands sent from
+              this browser. The printer's log keeps who sent each one.
             </Trans>
           </p>
         </form>
@@ -343,10 +297,9 @@ export function ConsoleTab({ printer }: { printer: PrinterView }) {
       </div>
       <Commands
         printerId={printer.id}
-        busy={job === 'printing' || job === 'paused'}
         onPick={(name) => {
           change(`${name} `);
-          form.current?.querySelector('input')?.focus();
+          form.current?.querySelector('textarea')?.focus();
         }}
       />
     </div>

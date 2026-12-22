@@ -1,11 +1,9 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   BABYSTEP_STEPS_MM,
-  CONSOLE_LINE_MAX,
   CONTROL_ACTIONS,
   type ControlActor,
   type FarmRuntime,
-  FORCE_MOVE_STEPS_MM,
   MOVE_STEPS_MM,
 } from '@plastic-barrel/core';
 import type { PrintRunRepository } from '@plastic-barrel/db';
@@ -150,13 +148,6 @@ const ScrewsTilt = Type.Object({
   ),
 });
 
-const ForceMoveBlock = Type.Union([
-  Type.Null(),
-  Type.Literal('two_heads'),
-  Type.Literal('several_motors'),
-  Type.Literal('unknown_kinematics'),
-]);
-
 const ControlBody = Type.Object({
   actions: Type.Record(Type.String(), Type.Union([Type.String(), Type.Null()]), {
     description: `For every action (${CONTROL_ACTIONS.map((a) => `\`${a}\``).join(', ')}) null when the printer takes it now, else the refusal code it would answer. \`save_config\` answers \`nothing_to_save\` while Klipper holds no change and no Z offset waits.`,
@@ -222,13 +213,12 @@ const ControlBody = Type.Object({
           description:
             'Whether Klipper has the command: `enable_force_move: True` in `[force_move]` of the printer’s config.',
         }),
-        axes: Type.Object({ X: ForceMoveBlock, Y: ForceMoveBlock, Z: ForceMoveBlock }),
       }),
       Type.Null(),
     ],
     {
       description:
-        'Whether an axis that is not homed can move (`POST …/force-move`): for each axis null, or why not: `two_heads` share it, `several_motors` pull its belt together, or `unknown_kinematics`. Null while the printer cannot be asked.',
+        'Whether the axes move by `FORCE_MOVE`, past homing and limits (`POST …/force-move`). Null while the printer cannot be asked, and on one with a round bed (`delta`, `polar`, `rotary_delta`, `winch`), whose motors are no axes.',
     },
   ),
   saveSections: Type.Array(Type.String(), {
@@ -246,14 +236,6 @@ const ControlBody = Type.Object({
       Y: Type.Array(Type.Number()),
       Z: Type.Array(Type.Number()),
     }),
-    forceMoveMm: Type.Object(
-      {
-        X: Type.Array(Type.Number()),
-        Y: Type.Array(Type.Number()),
-        Z: Type.Array(Type.Number()),
-      },
-      { description: 'The distances of `POST …/force-move`, with their direction.' },
-    ),
     babystepMm: Type.Array(Type.Number()),
   }),
 });
@@ -340,11 +322,6 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
           ),
           steps: {
             moveMm: { X: [...MOVE_STEPS_MM.X], Y: [...MOVE_STEPS_MM.Y], Z: [...MOVE_STEPS_MM.Z] },
-            forceMoveMm: {
-              X: [...FORCE_MOVE_STEPS_MM.X],
-              Y: [...FORCE_MOVE_STEPS_MM.Y],
-              Z: [...FORCE_MOVE_STEPS_MM.Z],
-            },
             babystepMm: [...BABYSTEP_STEPS_MM],
           },
         };
@@ -602,7 +579,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.control', kiosk: true },
       schema: {
         tags,
-        description: `Homes every axis, unless the printer reports them all homed; answers once it is homed. Only with no job. ${RefusalText}`,
+        description: `Homes every axis, unless the printer reports them all homed and no forced move went since; answers once it is homed. Only with no job. ${RefusalText}`,
         params: IdParams,
         response: NoContent,
       },
@@ -651,11 +628,11 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
   api.post(
     '/api/printers/:id/force-move',
     {
-      // Not for a kiosk: the person must see the printer and answer for the way it goes.
+      // Not for a kiosk: the person must see the printer and answer for where it goes.
       config: { permission: 'printers.control' },
       schema: {
         tags,
-        description: `Moves an axis that is not homed (Klipper’s \`FORCE_MOVE\`), for a nozzle that sits against the bed or the frame after a power cut. Klipper checks no limit and the axis is still not homed afterwards; a client asks the person first. 0.1, 1 or 10 mm either way, towards the bed (Z below 0) 1 mm at most (409 \`not_a_step\` otherwise). Only with no job. 409 \`axis_homed\` when the axis is homed, \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`force_move_unavailable\` when \`forceMove\` of \`GET …/control\` gives a reason for the axis. Moves by one person within a minute make one log entry. ${RefusalText}`,
+        description: `Moves an axis by Klipper’s \`FORCE_MOVE\`, homed or not, such as a nozzle that sits against the bed or the frame after a power cut. Nothing stops it at the end of its travel or at the bed, and Klipper does not notice that it moved: an axis that was not homed still is not, and a homed one is no longer where Klipper believes. A client warns the person before it sends such moves. The steps of \`POST …/move\`, either way (409 \`not_a_step\` otherwise), every motor of the axis in turns. Not while a print runs. 409 \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`not_supported\` when \`forceMove\` of \`GET …/control\` is null. Moves by one person within a minute make one log entry. ${RefusalText}`,
         params: IdParams,
         body: Type.Object({
           axis: Type.Union([Type.Literal('X'), Type.Literal('Y'), Type.Literal('Z')]),
@@ -833,7 +810,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       schema: {
         tags,
         description:
-          'What the printer’s console says: the commands every program sent it through Moonraker and what Klipper answered, oldest first. Without `since` the last 500 lines; with the `time` of the last line a client has, the lines after it, about once a second. `reset` says that `lines` replace what the client has, because Moonraker no longer holds the line asked from. The printer is asked each time and nothing is kept; while it does not answer, `online` is false and the lines a client has stay true. `running` is the command of the console under way, and `refusal` why the printer takes no line at all now (the codes of `GET …/control`).',
+          'What the printer’s console says: the commands every program sent it through Moonraker and what Klipper answered, oldest first. Without `since` the last 500 lines; with the `time` of the last line a client has, the lines after it, about once a second. `reset` says that `lines` replace what the client has, because Moonraker no longer holds the line asked from. The printer is asked each time and nothing is kept; while it does not answer, `online` is false and the lines a client has stay true. `refusal` is `offline` while there is no Klipper to send a command to, else null.',
         params: IdParams,
         querystring: Type.Object({
           since: Type.Optional(
@@ -857,14 +834,6 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
             ),
             reset: Type.Boolean(),
             online: Type.Boolean(),
-            running: Type.Union([
-              Type.Object({
-                line: Type.String(),
-                by: Type.Union([Type.String(), Type.Null()]),
-                since: Type.String({ format: 'date-time' }),
-              }),
-              Type.Null(),
-            ]),
             refusal: Type.Union([Type.String(), Type.Null()]),
           }),
           404: ErrorBody,
@@ -873,14 +842,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
     },
     async (request, reply) => {
       try {
-        const { running, ...rest } = await control.console(
-          request.params.id,
-          request.query.since ?? null,
-        );
-        return {
-          ...rest,
-          running: running === null ? null : { ...running, since: running.since.toISOString() },
-        };
+        return await control.console(request.params.id, request.query.since ?? null);
       } catch (error) {
         return answerFailure(request, reply, error);
       }
@@ -893,9 +855,9 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.console' },
       schema: {
         tags,
-        description: `Sends one line of G-code as it is (ADR 0024). Answers 204 once Klipper ran it, or 202 \`still_running\` after five seconds: the command goes on, \`running\` of \`GET …/console\` shows it, and other actions answer 409 \`action_in_progress\` until it ends, the emergency stop and a restart aside. An unknown command answers 204 as Klipper does and says so on the console. \`M112\` goes as the emergency stop at any time. 409 \`not_a_command\` for no command, several lines or a control character; \`print_from_farm\` for a command that starts a print (\`SDCARD_PRINT_FILE\`, \`M23\`, \`M24\`); \`not_during_print\` while a print runs or is paused, for every command but those known neither to move nor to heat (\`duringPrint\` of \`GET …/console/commands\`). The printer log records the line with the person. A question such as \`M105\` leaves an auto printer in auto. ${RefusalText}`,
+        description: `Sends G-code as it is, one line or several, as the printer’s own web interface would (ADR 0025): the server checks none of it, whatever the printer does, and Klipper’s refusal is the answer (502 \`command_failed\`). Answers 204 once Klipper ran it, or 202 \`still_running\` after five seconds: the command goes on, and what comes of it is on the console. It holds up no other action. An unknown command answers 204 as Klipper does and says so on the console. \`M112\` on any line goes as the emergency stop at once, without the other lines. 409 \`offline\` when there is no Klipper to send to. The printer log records the text with the person. With no print an auto printer turns manual first, unless the text only asks something, such as \`M105\`.`,
         params: IdParams,
-        body: Type.Object({ line: Type.String({ minLength: 1, maxLength: CONSOLE_LINE_MAX }) }),
+        body: Type.Object({ script: Type.String({ minLength: 1 }) }),
         response: {
           ...NoContent,
           202: Type.Object({ code: Type.Literal('still_running'), message: Type.String() }),
@@ -906,7 +868,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       try {
         const answer = await control.sendConsole(
           request.params.id,
-          request.body.line,
+          request.body.script,
           actorOf(request),
         );
         if (answer === 'running') {
@@ -929,14 +891,13 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       schema: {
         tags,
         description:
-          'The commands the printer describes, macros included, by name, each with Klipper’s own description. `G1`, `M104` and the like have none, so they are not listed. `duringPrint` says whether the console sends the command while a print runs.',
+          'The commands the printer describes, macros included, by name, each with Klipper’s own description. `G1`, `M104` and the like have none, so they are not listed.',
         params: IdParams,
         response: {
           200: Type.Array(
             Type.Object({
               name: Type.String(),
               help: Type.String(),
-              duringPrint: Type.Boolean(),
             }),
           ),
           404: ErrorBody,

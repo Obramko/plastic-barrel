@@ -1104,8 +1104,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   if (deps.farmConfig !== false) farmConfig.start();
   // A spool change says the printer has filament again (F213 design 4.5).
-  deps.hooks.spoolReplaced.tapPromise('filament-out', ({ printerId }) =>
-    deps.farm.filamentLoaded(printerId),
+  deps.hooks.spoolReplaced.tapPromise('filament-out', ({ printerId, tool }) =>
+    deps.farm.filamentLoaded(printerId, tool),
   );
   app.addHook('onClose', async () => farmConfig.whenIdle());
   const printerStorage = new PrinterStorage({

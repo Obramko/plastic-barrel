@@ -24,10 +24,14 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
 
 - On the **Farm** page and on the kiosk, under **Needs you**, in the **Confirm start** group. **Confirm
   start** opens **Confirm the start on** and the printer's name, with the plate, its queue, why the
-  scheduler took it and the loaded spool, shown the way the farm shows a spool. The bed heats as soon as you confirm, if the scheduler still
-  picks this plate.
+  scheduler took it and the loaded spool, shown the way the farm shows a spool. A plate that prints
+  with several tools has a line per tool, **T0** and **T1**, with what is on it. The bed heats as soon
+  as you confirm, if the scheduler still picks this plate.
 - In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
-  to confirm, the bot offers **This time only** and **Save this compatibility**.
+  to confirm, the bot offers **This time only** and **Save this compatibility**, which links the profile
+  the plate begins with to the filament loaded now. On a plate for several tools it links the profile of
+  each tool to the filament on that tool. An untracked tool, or a filament that comes later at a pause,
+  stays without a link.
 
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason.

@@ -66,7 +66,7 @@ export interface ConditionContext {
   endsAt: Date;
   readyAt: Date;
   location: DecideLocation | undefined;
-  printer: Pick<DecidePrinter, 'runout'>;
+  printer: Pick<DecidePrinter, 'runouts'>;
 }
 
 /** The limits of a tree (spec "Data and API"). */
@@ -134,11 +134,14 @@ function leafHolds(leaf: ConditionLeaf, ctx: ConditionContext): { held: boolean;
     case 'away':
       return { held: presenceEnd === null || ctx.readyAt > presenceEnd };
     case 'spoolLasts': {
-      const runout = ctx.printer.runout(ctx.plateId, ctx.printAt, ctx.endsAt);
-      const held =
-        runout === null ||
-        (location?.presence ?? []).some(
-          (w) => w.from.getTime() <= runout.from.getTime() && runout.to.getTime() <= w.to.getTime(),
+      const presence = location?.presence ?? [];
+      const held = ctx.printer
+        .runouts(ctx.plateId, ctx.printAt, ctx.endsAt)
+        .every((runout) =>
+          presence.some(
+            (w) =>
+              w.from.getTime() <= runout.from.getTime() && runout.to.getTime() <= w.to.getTime(),
+          ),
         );
       return { held };
     }

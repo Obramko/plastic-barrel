@@ -244,6 +244,32 @@ describe('load filament', () => {
     );
   });
 
+  it('lists a printer with an empty head only when it stands because of it (per head 10.3)', () => {
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const mark = { since: ago(30), by: 'by_hand' as const };
+    const twins = {
+      name: 'Twins',
+      mode: 'auto' as const,
+      tools: [
+        { ...tool, tool: 0 },
+        { ...tool, tool: 1, empty: mark },
+      ],
+    };
+    const list = (over: Partial<PrinterView>, lacking: Array<[string, number[]]>) =>
+      attentionList([printer({ ...twins, ...over })], TEST_NOW, new Set(), new Map(lacking));
+    const id = printer(twins).id;
+    expect(list({}, [])).toEqual([]);
+    expect(list({}, [[id, [1]]])).toMatchObject([
+      { reason: 'empty', emptyTools: [1], since: new Date(mark.since) },
+    ]);
+    expect(list({ mode: 'manual' }, [[id, [1]]])).toEqual([]);
+    expect(list({ state: 'printing' }, [[id, [1]]])).toEqual([]);
+    // T1 ran out in a print that went on: the same, and T0's plates go on.
+    const out = { filamentOut: true, filamentOutTool: 1 };
+    expect(list(out, [])).toEqual([]);
+    expect(list(out, [[id, [1]]])).toMatchObject([{ reason: 'empty', emptyTools: [1] }]);
+  });
+
   it('keeps any other pause a plain pause', () => {
     const list = attentionList(
       [
@@ -325,6 +351,39 @@ describe('pausedFilamentStuck', () => {
     expect(pausedFilamentStuck(pausedWith({}, stopped))).toBe(true);
     expect(pausedWithoutFilament(pausedWith({}, stopped))).toBe(false);
     expect(pausedFilamentStuck(pausedWith({}, EMPTY))).toBe(false);
+  });
+});
+
+describe('a pause of a printer with a sensor on each head', () => {
+  /** Paused on T0, with the filament gone from `out`. */
+  const paused = (out: 'left' | 'right', sensorTools: Record<string, number>) => {
+    const base = pausedWith({ sensorTools }, EMPTY);
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const sensor = (name: string) => ({
+      name,
+      kind: 'switch' as const,
+      enabled: true,
+      filamentDetected: name !== out,
+    });
+    return {
+      ...base,
+      tools: [
+        { ...tool, tool: 0 },
+        { ...tool, tool: 1 },
+      ],
+      snapshot: {
+        ...base.snapshot,
+        activeTool: 0,
+        filamentSensors: [sensor('left'), sensor('right')],
+      },
+    };
+  };
+  const heads = { left: 0, right: 1 };
+
+  it('goes by the head that prints and by the sensors of the whole printer', () => {
+    expect(pausedWithoutFilament(paused('right', heads))).toBe(false);
+    expect(pausedWithoutFilament(paused('left', heads))).toBe(true);
+    expect(pausedWithoutFilament(paused('right', {}))).toBe(true);
   });
 });
 

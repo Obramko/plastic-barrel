@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FarmRuntime, SchedulerMode } from '@plastic-barrel/core';
+import { type FarmRuntime, type SchedulerMode, toolsOfSlots } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ChannelRepository,
@@ -14,6 +14,7 @@ import type { PlayerRuntime } from '../player-runtime.ts';
 import { DecisionSchema, decisionOut, storedDecisionOut } from '../scheduler-decisions.ts';
 import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
+import { headStarts } from '../start-checks.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { FilamentId } from './colours.ts';
 
@@ -33,9 +34,10 @@ const ConfirmBody = Type.Object({
     Type.Boolean({
       description:
         'For a start that waits because a slot’s filament profile is linked to no filament ' +
-        '(`filament_unmapped`): also link each such profile to the filament loaded for its slot, ' +
-        'so later starts need no confirmation. Needs `filaments.map`. Without it the confirmation ' +
-        'holds for this start only.',
+        '(`filament_unmapped`): also link the profile the print begins with to the filament loaded, ' +
+        'on a printer that keeps a spool per tool each tool’s own, so later starts need no ' +
+        'confirmation. A profile the print changes to at a pause is not linked. Needs ' +
+        '`filaments.map`. Without it the confirmation holds for this start only.',
     }),
   ),
   links: Type.Optional(
@@ -141,9 +143,9 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
   const tags = ['scheduler'];
 
   /**
-   * Confirms the start that waits on the printer (spec 10.4). With `save`, each slot's filament
-   * profile that is linked to no filament is linked to the filament loaded now; `links` are linked
-   * as given.
+   * Confirms the start that waits on the printer (spec 10.4). With `save`, the filament profile of
+   * the slot each head begins with is linked to the filament on that head, when it is linked to none
+   * (untracked filament per head design 10.7); `links` are linked as given.
    */
   async function confirm(
     printerId: string,
@@ -167,13 +169,13 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         .send(fail('nothing_to_confirm', 'Nothing on this printer awaits a start confirmation'));
     }
     const linked: Array<{ slot: number; filamentProfileId: string; filamentId: string }> = [];
-    const filamentId = view.spool?.filamentId ?? null;
     if (save || links.length > 0) {
       const version = waiting.awaitsConfirmation.includes('filament_unmapped')
         ? await deps.plates.version(waiting.versionId)
         : null;
       const unmapped: Array<{ slot: number; filamentProfileId: string }> = [];
-      for (const slot of version?.slots ?? []) {
+      const begins = headStarts(view, version?.slots ?? []);
+      for (const { slot } of toolsOfSlots(version?.slots ?? [])) {
         const profile = await deps.colours.getProfile(slot.filamentProfileId);
         if (profile?.filamentIds.length === 0) unmapped.push(slot);
       }
@@ -185,7 +187,9 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           .send(fail('invalid_request', 'A profile in `links` waits for no links on this start'));
       }
       for (const { slot, filamentProfileId } of unmapped) {
-        const loaded = save && filamentId !== null ? [filamentId] : [];
+        const head = save ? begins.find((one) => one.slot.slot === slot) : undefined;
+        const filamentId = head?.holds.spool?.filamentId ?? null;
+        const loaded = filamentId === null ? [] : [filamentId];
         const filamentIds = [...new Set([...(asked.get(filamentProfileId) ?? []), ...loaded])];
         if (filamentIds.length === 0) continue;
         await deps.colours.linkProfile(filamentProfileId, filamentIds);

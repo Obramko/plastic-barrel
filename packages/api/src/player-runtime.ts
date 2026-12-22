@@ -37,19 +37,30 @@ export const PLAYER_TICK_MS = 60_000;
 export const LOG_KEEP_MS = 30 * 86_400_000;
 const DAY_MS = 86_400_000;
 
+/** A loaded spool as a confirmation shows it. */
+export type ConfirmSpool = {
+  spoolId: string | null;
+  filamentId: string | null;
+  material: string;
+  colour: string;
+  colourName: string | null;
+  /** The spool's label on one line, as the farm's settings say (spool label design). */
+  label: string;
+};
+
 /** What a person needs to confirm a start that waits (spec 10.4): the spool and the unlinked slots. */
 export interface ConfirmDetails {
-  loadedSpool: {
-    spoolId: string | null;
-    filamentId: string | null;
-    material: string;
-    colour: string;
-    colourName: string | null;
-    /** The spool's label on one line, as the farm's settings say (spool label design). */
-    label: string;
-  } | null;
+  /** The spool of the head that prints the plate; null for a plate that several heads print. */
+  loadedSpool: ConfirmSpool | null;
+  /**
+   * What each head of a plate that several heads print holds (untracked filament per head design
+   * 10.7): its spool, or the list of a head without tracking in words. Empty for any other plate.
+   */
+  loadedTools: Array<{ tool: number; spool: ConfirmSpool | null; untracked: string | null }>;
   unmappedSlots: Array<{
     slot: number;
+    /** The head that prints the slot; null on a printer of one filament. */
+    tool: number | null;
     filamentProfileId: string;
     filamentProfileName: string;
     /** The links of the closest earlier profile, for a person to confirm; null without one. */

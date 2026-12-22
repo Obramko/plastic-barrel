@@ -1,5 +1,6 @@
 import { CheckmarkOutline, CircleDash, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import { sensorHead } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { Panel } from './panels.tsx';
@@ -33,10 +34,14 @@ export function FilamentSensorsPanel({ printer }: { printer: PrinterView }) {
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {sensors.map((sensor) => {
           const { label, icon, tone } = look(sensor);
+          const head = sensorHead(printer, sensor.name);
           return (
             // Klipper allows one sensor per name across both kinds, so the name is a key.
             <li key={sensor.name} className="flex items-baseline justify-between gap-4">
-              <span className="min-w-0 break-all">{sensor.name}</span>
+              <span className="flex min-w-0 items-baseline gap-2">
+                <span className="min-w-0 break-all">{sensor.name}</span>
+                {head !== null && <span className="text-muted">{`T${head}`}</span>}
+              </span>
               <StatusMark icon={icon} tone={tone} label={label} truncate={false} />
             </li>
           );

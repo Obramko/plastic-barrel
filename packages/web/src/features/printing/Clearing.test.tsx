@@ -154,7 +154,14 @@ function serve(options: Served = {}) {
 }
 
 function item(view: PrinterView): AttentionItem {
-  return { printer: view, reason: 'finished', since: TEST_NOW, overrunS: null, coolingUntil: null };
+  return {
+    printer: view,
+    reason: 'finished',
+    since: TEST_NOW,
+    overrunS: null,
+    coolingUntil: null,
+    emptyTools: [],
+  };
 }
 
 function renderRows(fetch: ReturnType<typeof serve>, views: PrinterView[] = [mittens]) {
@@ -419,6 +426,34 @@ describe('clearing a plate with an outcome', () => {
     expect(cleared(fetch)).toEqual([
       { printers: [{ id: MITTENS, runId: `run-of-${MITTENS}`, outcome: 'repeat' }] },
     ]);
+  });
+
+  it('a repeat that one head stopped names the head', async () => {
+    const fetch = serve({
+      clear: () => ({
+        status: 200,
+        body: {
+          printers: [{ ...mittens, state: 'idle', waitingSince: null }],
+          repeats: [
+            {
+              started: false,
+              printerId: MITTENS,
+              reasons: ['print_blocked', 'not_on_list', 'no_filament'],
+              tools: [
+                { tool: 0, reasons: ['no_filament'] },
+                { tool: 1, reasons: ['not_on_list'] },
+              ],
+              versionId: null,
+            },
+          ],
+        },
+      }),
+    });
+    renderRows(fetch);
+    await chooseWay(userEvent.setup(), 'Cleared, repeat');
+    expect(await screen.findByRole('dialog', { name: 'Repeat did not start' })).toHaveTextContent(
+      'did not start again: a print block is in force, T0: no filament, T1: the plate’s filament profile is not on the printer’s list.',
+    );
   });
 
   it('a repeat with no plate version says why and offers no start', async () => {

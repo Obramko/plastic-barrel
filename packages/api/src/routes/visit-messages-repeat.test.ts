@@ -29,11 +29,22 @@ describe('where a repeat will not work, in a visit message (notifications design
   it('names a printer with no known spool and one whose order refuses the colour', () => {
     const outlooks = new Map<string, RepeatOutlook | null>([
       ['mittens', { obstacles: [], runouts: [] }],
-      ['tiger', { obstacles: ['spool_unknown'], runouts: [] }],
+      [
+        'tiger',
+        {
+          obstacles: ['spool_unknown'],
+          tools: [{ tool: 1, reasons: ['spool_unknown'] }],
+          runouts: [],
+        },
+      ],
       ['luna', { obstacles: ['colour_refused', 'no_version'], runouts: [] }],
     ]);
     expect(repeatLinesOf(printers, outlooks).repeatObstacles).toEqual([
-      { printer: { id: 'tiger', name: 'Tiger' }, reasons: ['spool_unknown'] },
+      {
+        printer: { id: 'tiger', name: 'Tiger' },
+        reasons: ['spool_unknown'],
+        tools: [{ tool: 1, reasons: ['spool_unknown'] }],
+      },
       { printer: { id: 'luna', name: 'Luna' }, reasons: ['colour_refused', 'no_version'] },
     ]);
   });

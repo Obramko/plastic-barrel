@@ -1,10 +1,11 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { fakeFetch, me, printer, schedulerStart, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import type { StartDecision } from './queries.ts';
 import { StartConfirmation } from './StartConfirmation.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -97,6 +98,7 @@ describe('a start that waits for a new filament profile’s links', () => {
     loaded: string | null;
     permissions?: string[];
     filaments?: Array<ReturnType<typeof plain>>;
+    start?: Partial<StartDecision>;
   }) {
     const whiskers = printer();
     const fetch = fakeFetch((method, path) => {
@@ -141,6 +143,7 @@ describe('a start that waits for a new filament profile’s links', () => {
           suggestion,
         },
       ],
+      ...options.start,
     });
     renderInApp(
       <StartConfirmation
@@ -208,6 +211,79 @@ describe('a start that waits for a new filament profile’s links', () => {
     expect(await screen.findByRole('button', { name: 'Confirm start' })).toBeEnabled();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  describe('of a plate that two heads print', () => {
+    const label = (material: string) => ({
+      spoolId: material,
+      filamentId: material === 'PETG' ? '9' : '4',
+      material,
+      colour: '101010',
+      colourName: null,
+      label: `Black ${material} · Tabby`,
+    });
+
+    it('shows what is on each head', async () => {
+      wait({
+        loaded: null,
+        start: {
+          loadedSpool: null,
+          loadedTools: [
+            { tool: 0, spool: label('PLA'), untracked: null },
+            { tool: 1, spool: null, untracked: 'Tabby PETG, orange' },
+            { tool: 2, spool: null, untracked: null },
+          ],
+          unmappedSlots: [],
+        },
+      });
+      expect(await screen.findByText('T0')).toBeInTheDocument();
+      expect(screen.getByText('Black PLA · Tabby')).toBeInTheDocument();
+      expect(screen.getByText('T1')).toBeInTheDocument();
+      expect(screen.getByText('Tabby PETG, orange')).toBeInTheDocument();
+      expect(screen.getByText('No known spool')).toBeInTheDocument();
+    });
+
+    it('holds a slot against the filament on its own head', async () => {
+      const slot = {
+        slot: 1,
+        tool: 1,
+        filamentProfileId: PROFILE,
+        filamentProfileName: 'Tabby PETG 15 December',
+        suggestion,
+      };
+      const heads = (t1: 'PLA' | 'PETG') => ({
+        loadedSpool: null,
+        loadedTools: [
+          { tool: 0, spool: label(t1 === 'PLA' ? 'PETG' : 'PLA'), untracked: null },
+          { tool: 1, spool: label(t1), untracked: null },
+        ],
+        unmappedSlots: [slot],
+      });
+      wait({ loaded: null, start: heads('PLA') });
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The spool on T1 is not one of them.',
+      );
+      cleanup();
+      wait({ loaded: null, start: heads('PETG') });
+      expect(await screen.findByRole('radio', { name: /^Link as Tabby PETG/ })).toBeChecked();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('holds a plate that only T1 prints against the spool on T1', async () => {
+      const unmappedSlots = [
+        {
+          slot: 1,
+          tool: 1,
+          filamentProfileId: PROFILE,
+          filamentProfileName: 'Tabby PETG 15 December',
+          suggestion,
+        },
+      ];
+      wait({ loaded: '4', start: { unmappedSlots } });
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The loaded spool is not one of them.',
+      );
+    });
   });
 
   it('offers no links to a person who may not link filaments', async () => {

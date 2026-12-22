@@ -155,6 +155,19 @@ export function useSchedulerNext() {
   });
 }
 
+/**
+ * The empty heads that keep each printer in auto from starting anything (untracked filament per
+ * head design 10.3), for the "Needs you" list.
+ */
+export function useLackingHeads(): ReadonlyMap<string, readonly number[]> {
+  const decisions = useSchedulerNext().data ?? [];
+  return new Map(
+    decisions.flatMap(({ printerId, nothing }) =>
+      nothing?.emptyTools === undefined ? [] : [[printerId, nothing.emptyTools] as const],
+    ),
+  );
+}
+
 export type DecisionLogEntry =
   paths['/api/scheduler/decision-log']['get']['responses'][200]['content']['application/json']['entries'][number];
 

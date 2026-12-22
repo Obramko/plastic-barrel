@@ -8,6 +8,7 @@ import {
   Misuse,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { sensorHead } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
@@ -35,8 +36,10 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
@@ -272,8 +275,58 @@ function FilesFolderField({
   );
 }
 
+const WHOLE_PRINTER = 'printer';
+
 /**
- * Name, tags, profile, files folder, Moonraker address and API key, in one form over two sections
+ * Which head each filament sensor of a printer with several watches (untracked filament per head
+ * design 11.1). Klipper does not say, so a person does.
+ */
+function SensorHeadFields({
+  printer,
+  value,
+  onChange,
+}: {
+  printer: PrinterView;
+  value: Record<string, number>;
+  onChange: (value: Record<string, number>) => void;
+}) {
+  const { t } = useLingui();
+  const heads = printer.tools ?? [];
+  const sensors = printer.snapshot.filamentSensors;
+  if (heads.length < 2 || sensors.length === 0) return null;
+  const options = [
+    { id: WHOLE_PRINTER, label: t`Whole printer` },
+    ...heads.map(({ tool }) => ({ id: String(tool), label: `T${tool}` })),
+  ];
+  return (
+    <FieldGroup
+      legend={t`Filament sensors`}
+      description={t`Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate.`}
+    >
+      {sensors.map(({ name }) => (
+        <SegmentedControl
+          key={name}
+          label={name}
+          options={options}
+          value={String(sensorHead({ tools: heads, sensorTools: value }, name) ?? WHOLE_PRINTER)}
+          onChange={(head) => {
+            const { [name]: _, ...others } = value;
+            onChange(head === WHOLE_PRINTER ? others : { ...others, [name]: Number(head) });
+          }}
+        />
+      ))}
+    </FieldGroup>
+  );
+}
+
+/** Whether two choices of heads for the sensors are the same. */
+function sameHeads(a: Record<string, number>, b: Record<string, number>): boolean {
+  const names = Object.keys(a);
+  return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name]);
+}
+
+/**
+ * Name, tags, profile, files folder, sensors, Moonraker address and API key, in one form over two sections
  * with one save. Only what changed about the profile, the folder and the connection is sent.
  */
 function DetailsForm({
@@ -309,6 +362,9 @@ function DetailsForm({
   // A choice lasts while the stored folder stays: archiving the owner elsewhere changes it.
   const [folderChoice, setFolderChoice] = useState({ from: storedFolder, to: storedFolder });
   const filesFrom = folderChoice.from === storedFolder ? folderChoice.to : storedFolder;
+  const storedHeads = printer.sensorTools ?? {};
+  const [sensorTools, setSensorTools] = useState(storedHeads);
+  const headsChanged = !sameHeads(sensorTools, storedHeads);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -321,6 +377,7 @@ function DetailsForm({
       tagsChanged ||
       profileId !== (printer.profileId ?? NO_PROFILE) ||
       filesFrom !== storedFolder ||
+      headsChanged ||
       (connection !== null && baseUrl.trim() !== connection.baseUrl) ||
       apiKey !== '' ||
       removeKey,
@@ -345,6 +402,7 @@ function DetailsForm({
           ...(filesFrom !== storedFolder
             ? { filesFromPrinterId: filesFrom === OWN_FOLDER ? null : filesFrom }
             : {}),
+          ...(headsChanged ? { sensorTools } : {}),
           ...(connection !== null && baseUrl.trim() !== connection.baseUrl
             ? { baseUrl: baseUrl.trim() }
             : {}),
@@ -419,6 +477,7 @@ function DetailsForm({
             value={filesFrom}
             onChange={(to) => setFolderChoice({ from: storedFolder, to })}
           />
+          <SensorHeadFields printer={printer} value={sensorTools} onChange={setSensorTools} />
         </div>
         {connection !== null && (
           <div

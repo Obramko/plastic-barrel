@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CONSOLE_LINE_MAX,
-  consoleCommand,
-  consoleRefusal,
-  isConsoleQuestion,
-  worksDuringPrint,
-} from './console.ts';
-
-const idle = { job: 'standby', macros: [] } as const;
-const printing = { job: 'printing', macros: [] } as const;
+import { consoleCommand, isConsoleQuestion, isEmergencyStop } from './console.ts';
 
 describe('consoleCommand', () => {
   it.each([
@@ -36,60 +27,25 @@ describe('consoleCommand', () => {
   });
 });
 
-describe('consoleRefusal', () => {
-  it('takes one line with a command, of a limited length', () => {
-    expect(consoleRefusal('G28', idle)).toBeNull();
-    expect(consoleRefusal('; meow', idle)).toBe('not_a_command');
-    expect(consoleRefusal('M117 cats\nG28', idle)).toBe('not_a_command');
-    expect(consoleRefusal('M117 cats\rG28', idle)).toBe('not_a_command');
-    expect(consoleRefusal('M117 \u0000', idle)).toBe('not_a_command');
-    expect(consoleRefusal(`M117 ${'m'.repeat(CONSOLE_LINE_MAX)}`, idle)).toBe('not_a_command');
-    expect(consoleRefusal('M117 Мурчик', idle)).toBeNull();
-  });
-
-  it('never starts a print', () => {
-    for (const line of ['SDCARD_PRINT_FILE FILENAME=wand.gcode', 'M23 wand.gcode', 'M24', 'N1 M24'])
-      expect(consoleRefusal(line, idle)).toBe('print_from_farm');
-  });
-
-  it.each(['printing', 'paused', null] as const)(
-    'passes only what neither moves nor heats while the job is %s',
-    (job) => {
-      const view = { job, macros: ['PURGE'] };
-      for (const line of ['M105', 'M117 cats', 'M106 S128', 'SET_VELOCITY_LIMIT ACCEL=2000'])
-        expect(consoleRefusal(line, view)).toBeNull();
-      for (const line of [
-        'G28',
-        'M104 S0',
-        'M104S200',
-        'PURGE',
-        'MEOW',
-        'SAVE_CONFIG',
-        'RESTART',
-        'PAUSE',
-        'QUERY_ENDSTOPS',
-        'SET_PIN PIN=caselight VALUE=1',
-        'SET_GCODE_OFFSET Z=1',
-      ])
-        expect(consoleRefusal(line, view)).toBe('not_during_print');
+describe('isEmergencyStop', () => {
+  it.each(['M112', ' m112 ', 'M112 ; stop', 'N5 M112', 'G28\nM112', 'M112\nG28'])(
+    'finds M112 in %j',
+    (text) => {
+      expect(isEmergencyStop(text)).toBe(true);
     },
   );
 
-  it('refuses a safe command that a macro of the printer replaces during a print', () => {
-    expect(consoleRefusal('M117 cats', { job: 'printing', macros: ['m117'] })).toBe(
-      'not_during_print',
-    );
-    expect(consoleRefusal('M117 cats', { job: 'standby', macros: ['m117'] })).toBeNull();
-    expect(worksDuringPrint('M117', ['M117'])).toBe(false);
-    expect(worksDuringPrint('M117', [])).toBe(true);
+  it.each(['M117 M112', '; M112', 'M1120', 'G28\nM105'])('finds none in %j', (text) => {
+    expect(isEmergencyStop(text)).toBe(false);
   });
+});
 
-  it('knows the questions, which change nothing on the printer', () => {
-    expect(isConsoleQuestion('M105', [])).toBe(true);
-    expect(isConsoleQuestion('m114', [])).toBe(true);
-    expect(isConsoleQuestion('M106 S0', [])).toBe(false);
-    expect(isConsoleQuestion('G28', [])).toBe(false);
-    expect(isConsoleQuestion('M105', ['M105'])).toBe(false);
-    expect(consoleRefusal('M105', printing)).toBeNull();
+describe('isConsoleQuestion', () => {
+  it('knows what changes nothing on the printer, line by line', () => {
+    expect(isConsoleQuestion('M105')).toBe(true);
+    expect(isConsoleQuestion('m114')).toBe(true);
+    expect(isConsoleQuestion('M105\n\n; how warm is the cat\nSTATUS')).toBe(true);
+    expect(isConsoleQuestion('M106 S0')).toBe(false);
+    expect(isConsoleQuestion('M105\nG28')).toBe(false);
   });
 });

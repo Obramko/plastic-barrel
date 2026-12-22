@@ -5,7 +5,6 @@ import {
   fileStartRefusals,
   loadedSlots,
   type SpoolmanDirectory,
-  spoolWarnings,
   startHurdles,
   viewForSlots,
 } from '@plastic-barrel/core';
@@ -19,7 +18,15 @@ import type {
 } from '@plastic-barrel/db';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
-import { oneOffReading, onList, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+import {
+  filamentReasons,
+  oneOffReading,
+  startChecks,
+  startsPerTool,
+  type ToolReasons,
+  toolReasons,
+  withShort,
+} from './start-checks.ts';
 
 export interface OneOffStartsDeps {
   farm: FarmRuntime;
@@ -45,8 +52,8 @@ export interface OneOffStartRequest {
   via: ActionVia | 'slicer';
   /**
    * Whether what the farm knows of the spools stops the start, as it stops a repeat (M2c spec 6): a
-   * file for several tools (`several_tools`), no known spool (`spool_unknown`), a filament not linked
-   * (`not_linked`) and a spool that may run short (`may_run_short`, unless the printer's
+   * file for several tools on a printer that keeps one spool (`several_tools`), no known spool
+   * (`spool_unknown`), a filament not linked (`not_linked`) and a spool that may run short (`may_run_short`, unless the printer's
    * `repeatStopsOnShortSpool` is off). Left out, the spools are a person's to watch, as in the slicer
    * window (plain printing 3.2).
    */
@@ -62,11 +69,12 @@ export interface OneOffStartRequest {
  * What became of the start: the new run, or why nothing started, as codes: `printer_not_found`,
  * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`, `restart_waiting`), a start
  * refusal (`other_profile`, `one_off_pause_change`, `printing`, `heating`, ...), `print_blocked`, a
- * spool reason of `spoolChecks` or a start conflict such as `start_in_progress`.
+ * spool reason of `spoolChecks` or a start conflict such as `start_in_progress`. `tools` says which
+ * head each spool reason is about, on a printer that keeps a spool per tool.
  */
 export type OneOffStartResult =
   | { started: true; runId: string }
-  | { started: false; reasons: string[] };
+  | ({ started: false; reasons: string[] } & ToolReasons);
 
 /**
  * Starts a one-off file the farm keeps on a printer with no person at the start dialog (plain
@@ -97,31 +105,16 @@ export class OneOffStarts {
     const preparing = request.overPreparationHeat === true;
     reasons.push(...(await this.#checks.uploadRefusals(view, upload, preparing)).refusals);
     if (this.#blocked(printerId)) reasons.push('print_blocked');
-    const tools = severalTools(version);
+    let about: ToolReasons = {};
     if (request.spoolChecks === true) {
-      // Which spool feeds which tool is a person's word (M2b spec 6.2).
-      if (tools) reasons.push('several_tools');
-      else if ((view.untracked ?? null) !== null) {
-        if (!onList(view.untracked?.entries ?? [], version.slots)) reasons.push('not_on_list');
-      } else if (view.spool === null) {
-        // An empty printer is known to hold nothing: `no_filament` says it (design 6.1).
-        if ((view.empty ?? null) === null) reasons.push('spool_unknown');
-      } else {
-        const profiles = await colours.listProfiles();
-        const warnings = spoolWarnings({
-          slots: version.slots,
-          spools: spoolsBySlot(view, version, []),
-          profiles,
-        });
-        const stopsOnShort =
-          farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
-        for (const { kind } of warnings) {
-          if (kind !== 'may_run_short' || stopsOnShort) reasons.push(kind);
-        }
-      }
+      const { heads, short } = filamentReasons(printer, version, await colours.listProfiles());
+      const stopsOnShort = farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
+      const stopped = stopsOnShort ? withShort(heads, short) : heads;
+      reasons.push(...stopped.flatMap((head) => head.reasons));
+      about = toolReasons(stopped);
     }
-    if (reasons.length > 0) return { started: false, reasons: [...new Set(reasons)] };
-    const slots = tools
+    if (reasons.length > 0) return { started: false, reasons: [...new Set(reasons)], ...about };
+    const slots = startsPerTool(printer, version)
       ? (await this.#checks.toolSlots(view, version)).slots
       : loadedSlots(view.spool, version.slots.length);
     try {

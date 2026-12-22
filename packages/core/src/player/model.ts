@@ -78,6 +78,15 @@ export interface DecideBlock {
   measurementsAllowed: boolean;
 }
 
+/** One tool of a printer that keeps a spool per tool. */
+export interface DecideHead {
+  tool: number;
+  /** Whether it is known to hold nothing. */
+  empty: boolean;
+  /** What is on it, as `DecidePrinter.spool` says it; null when it is empty or not known. */
+  spool: DecidePrinter['spool'];
+}
+
 /** A printer a scheduler decides for: in auto, idle, cleared, with no latch (spec 6.5). */
 export interface DecidePrinter {
   id: string;
@@ -102,10 +111,15 @@ export interface DecidePrinter {
    */
   takes(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): boolean;
   /**
-   * When one of its spools may run out in a print of the plate from `printAt` to `endsAt`: the
-   * period of the estimate; null when they last or their weight is unknown.
+   * The tools whose filament does not suit the row's plate, on a printer that keeps a spool per
+   * tool; `takes` is false when there are any. Left out on a printer with one.
    */
-  runout(plateId: string, printAt: Date, endsAt: Date): Span | null;
+  misfits?(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): number[];
+  /**
+   * When its spools may run out in a print of the plate from `printAt` to `endsAt`: the period of
+   * each one's estimate, the first to begin first; none when they last or their weight is unknown.
+   */
+  runouts(plateId: string, printAt: Date, endsAt: Date): Span[];
   /** Whether a print from `from` to `to` respects its print blocks (blocks 5.5). */
   fits(from: Date, to: Date): boolean;
   /** The print block it is under now; null when none. */
@@ -114,6 +128,8 @@ export interface DecidePrinter {
   measurement: MeasurementNeed | null;
   /** The spool on it, for "nothing fits its white PLA"; null when none is known. */
   spool: { material: string; colour: string | null } | null;
+  /** What each tool holds, on a printer that keeps a spool per tool; left out on another. */
+  heads?: DecideHead[];
   /**
    * Printers with the same `kind` have the same candidates at the same moment (spec 7.6a): the same
    * profile, tags, loaded filament and spool weight, queues, location, cooling, start time and
@@ -177,6 +193,11 @@ export interface PassedQueue {
    * outside scheduler walked.
    */
   tried?: TriedConditions;
+  /**
+   * The tools whose filament kept the printer from a plate of the queue that fits it (untracked
+   * filament per head design 10.4), whatever `why` says; left out when there are none.
+   */
+  misfits?: number[];
 }
 
 /** The plate a walk tried first in a queue whose conditions held none (queue condition groups spec). */

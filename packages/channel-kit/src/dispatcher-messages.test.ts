@@ -50,21 +50,24 @@ describe('the text of a message about free printers (notifications design 8)', (
               spool: { material: 'PLA', colour: 'white' },
             }),
             free('Luna', { kind: 'nothing', why: 'conditions', spool: null }),
+            free('Twins', { kind: 'nothing', why: 'colour', spool: null, emptyTools: [0, 1] }),
           ],
         }),
       );
     expect(text('en')).toBe(
-      'Free and waiting for a print: Mittens, Tiger, Luna. Cleared by bob at 20:00\n' +
+      'Free and waiting for a print: Mittens, Tiger, Luna, Twins. Cleared by bob at 20:00\n' +
         'Mittens: in Manual\n' +
         'Tiger: nothing in its queues takes its white PLA\n' +
         'Luna: nothing in its queues passes their conditions now\n' +
+        'Twins: T0, T1 are empty\n' +
         'Started since: Socks',
     );
     expect(text('uk')).toBe(
-      'Вільні й чекають на друк: Mittens, Tiger, Luna. Знято о 20:00 (bob)\n' +
+      'Вільні й чекають на друк: Mittens, Tiger, Luna, Twins. Знято о 20:00 (bob)\n' +
         'Mittens: режим «Вручну»\n' +
         'Tiger: у його чергах немає нічого під PLA, white\n' +
         'Luna: жодна плита в його чергах зараз не проходить умов\n' +
+        'Twins: T0, T1 порожні\n' +
         'Почали друк відтоді: Socks',
     );
   });

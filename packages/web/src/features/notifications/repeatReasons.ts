@@ -1,8 +1,23 @@
 import { useLingui } from '@lingui/react/macro';
 
 /**
+ * A repeat's reasons as the notification writes them: one about a head carries its number,
+ * `not_on_list@1`.
+ */
+export function repeatCodes(repeat: {
+  reasons: readonly string[];
+  tools?: ReadonlyArray<{ tool: number; reasons: readonly string[] }>;
+}): string[] {
+  const { reasons, tools = [] } = repeat;
+  return [
+    ...reasons.filter((reason) => tools.every((head) => !head.reasons.includes(reason))),
+    ...tools.flatMap((head) => head.reasons.map((reason) => `${reason}@${head.tool}`)),
+  ];
+}
+
+/**
  * The reasons a repeat of the last print did not start, as a short list ("the spool may run short,
- * a print block is in force"). A code from a newer server is left out; with none known the text is
+ * a print block is in force"), each about one head after its name ("T1: no filament"). A code from a newer server is left out; with none known the text is
  * empty.
  */
 export function useRepeatReasons(): (codes: readonly string[]) => string {
@@ -39,5 +54,18 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     file_gone: t`the one-off file of the last print was deleted`,
     start_failed: t`the start failed unexpectedly`,
   };
-  return (codes) => codes.flatMap((code) => reasons[code] ?? []).join(', ');
+  // The reasons that name the printer, said of one of its heads.
+  const ofHead: Record<string, string> = {
+    no_filament: t`no filament`,
+    spool_unknown: t`the loaded filament is not known`,
+  };
+  return (codes) =>
+    codes
+      .flatMap((said) => {
+        const [code = '', tool] = said.split('@');
+        const words = reasons[code];
+        if (words === undefined) return [];
+        return tool === undefined ? [words] : [`T${tool}: ${ofHead[code] ?? words}`];
+      })
+      .join(', ');
 }

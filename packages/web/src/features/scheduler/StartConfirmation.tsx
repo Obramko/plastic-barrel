@@ -44,15 +44,20 @@ export function StartConfirmation({
   const queueName = useQueueName();
   const why = useStartWhy()(start, now);
   const lines = useConfirmationLines()(start);
-  const spool = start.loadedSpool;
+  // Each head's, on a plate that several print; any other has the one `loadedSpool`.
+  const heads = start.loadedTools ?? [];
   // The printer's own spool draws the label; the decision's words stand in until the list loads.
   const printer = useQuery(printersQuery(api)).data?.find((p) => p.id === printerId);
-  const live =
-    spool === null
-      ? null
-      : ([printer?.spool, ...(printer?.tools ?? []).map((tool) => tool.spool)].find(
-          (loaded) => loaded != null && loaded.id === spool.spoolId,
-        ) ?? null);
+  const spoolLabel = (spool: NonNullable<StartDecision['loadedSpool']>) => {
+    const live = [printer?.spool, ...(printer?.tools ?? []).map((tool) => tool.spool)].find(
+      (one) => one != null && one.id === spool.spoolId,
+    );
+    return live == null ? (
+      <span>{spool.label}</span>
+    ) : (
+      <SpoolLabel spool={live} left={live.remainingG} />
+    );
+  };
 
   const effectName = useEffectName();
   const { offered, mismatched } = startLinks(start);
@@ -116,14 +121,16 @@ export function StartConfirmation({
           <span className="font-semibold">{plateName(start.plateName)}</span>
           <span className="text-muted">{t`From ${queueName(start.queue)}: it ${why}.`}</span>
         </div>
-        {spool !== null && (
+        {(start.loadedSpool !== null || heads.length > 0) && (
           <div className="flex flex-col gap-0.5">
             <span className="font-medium text-meta text-muted">{t`Loaded`}</span>
-            {live === null ? (
-              <span>{spool.label}</span>
-            ) : (
-              <SpoolLabel spool={live} left={live.remainingG} />
-            )}
+            {start.loadedSpool !== null && spoolLabel(start.loadedSpool)}
+            {heads.map(({ tool, spool, untracked }) => (
+              <div key={tool} className="flex min-w-0 items-baseline gap-2">
+                <span className="text-muted">{`T${tool}`}</span>
+                {spool === null ? <span>{untracked ?? t`No known spool`}</span> : spoolLabel(spool)}
+              </div>
+            ))}
           </div>
         )}
         {lines.map((line) => (
@@ -132,12 +139,15 @@ export function StartConfirmation({
           </p>
         ))}
         {!naming &&
-          mismatched.map(({ from, filamentIds }) => {
+          mismatched.map(({ from, filamentIds, tool }) => {
             const closest = from.name;
             const suited = filamentNames(filamentIds);
+            const head = `T${tool}`;
             return (
-              <Alert key={from.id} tone="warning">
-                {t`${closest}, the closest earlier profile, prints with ${suited}. The loaded spool is not one of them.`}
+              <Alert key={`${from.id} ${tool}`} tone="warning">
+                {tool === null
+                  ? t`${closest}, the closest earlier profile, prints with ${suited}. The loaded spool is not one of them.`
+                  : t`${closest}, the closest earlier profile, prints with ${suited}. The spool on ${head} is not one of them.`}
               </Alert>
             );
           })}

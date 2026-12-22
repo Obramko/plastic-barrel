@@ -141,31 +141,42 @@ of 0.1, 1, 10 or 50 mm and press an arrow; Z moves 10 mm at most. Moves wait whi
 homing and motors off wait during a pause, since the nozzle would come down on the print or the head would
 lose its place.
 
-#### Move an axis that is not homed
+#### Forced moves
 
 After a power cut the nozzle may sit on the part or against the bed, and homing would drag it across.
-Klipper no longer knows where the axes are, so a normal move is refused too. Lift the nozzle first: pick a
-step and press **Z+**.
+Klipper no longer knows where the axes are, so it refuses a normal move too. **Forced moves (FORCE_MOVE)**
+under the arrows moves the head anyway, as the same switch does in Fluidd.
 
-An arrow of an axis that is not homed asks before it moves: "Move Z by +10 mm without homing?" Look at the
-printer before you confirm. Klipper doesn't know where the axis is, so nothing stops it at the end of its
-travel. The step is 10 mm at most, and 1 mm towards the bed (**Z−**). The axis moves slowly and still isn't
-homed afterwards: once the way is clear, press **Home all axes**.
+Turning it on asks once: "Turn on forced moves?" Nothing stops the axis at the end of its travel or at the
+bed, so look at the printer before you press **Turn on**.
 
-![The question before Ginger's Z axis moves by 10 mm without homing: the nozzle and the bed move apart, and nothing stops the axis at the end of its travel](../../screenshots/en/force-move-dialog.png)
+![The question before forced moves turn on: this can damage the printer, and nothing stops the axis at the end of its travel or at the bed](../../screenshots/en/force-move-dialog.png)
 
-It works only while the printer has no print, running or paused, and never from a kiosk. Klipper must
-allow it: when the arrows are grey, the tab shows what to add to the printer's config. Add it to
-`printer.cfg` yourself and restart Klipper; the manager doesn't edit that file.
+While it is on, the arrows are red. Each press moves the axis at once by the step you picked, in any
+direction, homed or not. To lift a nozzle off a part, pick 1 or 10 mm and press **Z+**. Turning the switch
+off asks nothing, and it is off again whenever you open the tab.
+
+![Ginger's Movement block with forced moves on: the switch is brass and the arrows are red](../../screenshots/en/force-move-on.png)
+
+Klipper doesn't notice a forced move. An axis that wasn't homed still isn't, and one that was homed is no
+longer where Klipper believes it is. Once the way is clear, press **Home all axes**.
+
+Forced moves wait while a print runs and work during a pause. If you force the head aside in a pause, the
+print goes on shifted by as much. A kiosk doesn't have the switch, and neither do printers with a round bed,
+such as a delta.
+
+Klipper must allow the command. When the switch is grey, the tab shows what to add to the printer's config.
+Add it to `printer.cfg` yourself and restart Klipper; the manager doesn't edit that file.
 
 ```
 [force_move]
 enable_force_move: True
 ```
 
-Some axes don't move this way on some printers, and the tab says why: two heads share the axis, or several
-motors pull its belt together. Z works on cartesian and CoreXY printers, with any number of Z motors. The
-motors take turns of half a millimetre, so the bed stays nearly level.
+An axis with several motors turns them one after another, half a millimetre at a time, so the bed stays
+nearly level. On a CoreXY printer both belt motors turn, so the head moves straight. On other belt
+arrangements, such as a hybrid CoreXY or a printer with two heads, only the motors named after the axis
+turn: the head may move at an angle, and **X** moves the first head.
 
 #### Z offset
 

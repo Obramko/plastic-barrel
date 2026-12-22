@@ -185,12 +185,13 @@ function serve(
       if (options.patchStatus !== undefined) {
         return { status: options.patchStatus, body: { error: 'Refused' } };
       }
-      const { name, tags, filesFromPrinterId } = body as Partial<PrinterView>;
+      const { name, tags, filesFromPrinterId, sensorTools } = body as Partial<PrinterView>;
       current = {
         ...current,
         ...(name === undefined ? {} : { name }),
         ...(tags ? { tags } : {}),
         ...(filesFromPrinterId === undefined ? {} : { filesFromPrinterId }),
+        ...(sensorTools === undefined ? {} : { sensorTools }),
       };
       return { status: 200, body: current };
     }
@@ -844,6 +845,46 @@ describe('printer settings', () => {
       await screen.findByText(/This printer’s folder is shared: the same files are on Socks\./),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Files folder/ })).not.toBeInTheDocument();
+  });
+
+  describe('which head a filament sensor watches', () => {
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const sensor = (name: string) => ({
+      name,
+      kind: 'switch' as const,
+      enabled: true,
+      filamentDetected: true,
+    });
+    const twins = (heads: number): PrinterView => ({
+      ...luna,
+      tools: Array.from({ length: heads }, (_, number) => ({ ...tool, tool: number })),
+      sensorTools: { attic: 0 },
+      snapshot: { ...luna.snapshot, filamentSensors: [sensor('left'), sensor('right')] },
+    });
+
+    it('is chosen for each sensor of a printer with several heads', async () => {
+      const fetch = serve(manager, twins(2));
+      renderSettings(fetch);
+      const user = userEvent.setup();
+      const right = await screen.findByRole('radiogroup', { name: 'right' });
+      expect(within(right).getByRole('radio', { name: 'Whole printer' })).toBeChecked();
+      await user.click(within(right).getByRole('radio', { name: 'T1' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      // The choice for a sensor the printer does not list now stays.
+      await waitFor(() =>
+        expect(lastPatch(fetch)).toMatchObject({ sensorTools: { attic: 0, right: 1 } }),
+      );
+      expect(await screen.findByText('Saved.')).toBeInTheDocument();
+      await user.click(within(right).getByRole('radio', { name: 'Whole printer' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(lastPatch(fetch)).toHaveProperty('sensorTools', { attic: 0 }));
+    });
+
+    it('is not asked about on a printer with one head', async () => {
+      renderSettings(serve(manager, twins(1)));
+      expect(await screen.findByLabelText('Name')).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: 'right' })).toBeNull();
+    });
   });
 
   it('shows the refusal of the server', async () => {
