@@ -107,6 +107,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   photos_not_supported: msg`The farm’s AI connection does not take photos.`,
   stale_clear: msg`The plate changed since you saw it. Look again before you clear it.`,
   nothing_to_confirm: msg`Nothing on this printer waits for a start confirmation.`,
+  start_changed: msg`The spool or the plate changed since you saw it, so nothing started. Look again before you confirm.`,
   reject_reason_not_found: msg`That reason is no longer on the list. Pick another one.`,
   run_has_no_rejects: msg`This print has no rejects now, so it needs no reason.`,
   reject_above_yield: msg`More parts are rejected than the plate made.`,

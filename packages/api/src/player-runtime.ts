@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   answerOf,
   type Clock,
@@ -87,6 +88,8 @@ export type ActedDecision = Decision & {
   outcomeReason: string | null;
   /** For a start that waits for a person: who confirmed it and when; null while nobody has. */
   confirmation: { at: Date; by: string | null } | null;
+  /** For a start that waits for a person: names it with its plate and spool (`PlayerRuntime.confirm`). */
+  waitId?: string;
 };
 
 /** The last run of the player. */
@@ -171,6 +174,17 @@ interface Wait {
    * nothing for it, and the confirmation given holds for the start that follows.
    */
   held?: boolean;
+}
+
+/**
+ * Names what a person confirms: the plate, and what the printer holds. The same after a restart, so
+ * a button in a chat keeps working, and short enough for one.
+ */
+function waitIdOf(wait: Pick<Wait, 'plateId' | 'filament'>): string {
+  return createHash('sha256')
+    .update(JSON.stringify([wait.plateId, wait.filament ?? null]))
+    .digest('hex')
+    .slice(0, 8);
 }
 
 /**
@@ -259,15 +273,37 @@ export class PlayerRuntime {
   }
 
   /**
-   * A person confirms the start that waits on a printer (spec 10.4); false when nothing waits
-   * there. The next run starts it if it still picks the same plate.
+   * A person confirms the start that waits on a printer (spec 10.4). The next run starts it if it
+   * still picks the same plate. `changed` when the start that waits is not the one they saw, by its
+   * `waitId`, or when the run finds another spool or plate and waits again.
    */
-  async confirm(printerId: string, by: string | null): Promise<boolean> {
+  async confirm(
+    printerId: string,
+    by: string | null,
+    waitId?: string,
+  ): Promise<'confirmed' | 'changed' | 'nothing'> {
     const wait = this.#waits.get(printerId);
-    if (wait === undefined) return false;
+    if (wait === undefined) return 'nothing';
+    if (waitId !== undefined && waitId !== waitIdOf(wait)) return 'changed';
     wait.confirmation = { at: this.#deps.clock.now(), by };
     await this.run();
-    return true;
+    const after = this.#waits.get(printerId);
+    return after !== undefined && after !== wait && after.confirmation === null
+      ? 'changed'
+      : 'confirmed';
+  }
+
+  /**
+   * Whether the start that waits on a printer is another one than `waitId` names, or its spool was
+   * changed since the last run. Read it before saving links a person confirms with the start.
+   */
+  async changedSince(printerId: string, waitId?: string): Promise<boolean> {
+    const wait = this.#waits.get(printerId);
+    if (wait === undefined) return false;
+    if (waitId !== undefined && waitId !== waitIdOf(wait)) return true;
+    const { input } = await this.#deps.inputs.snapshot();
+    const printer = input.printers.find((one) => one.id === printerId);
+    return printer !== undefined && printer.filament !== wait.filament;
   }
 
   /** What waits for a confirmation on a printer, or null. */
@@ -680,6 +716,7 @@ export class PlayerRuntime {
           outcomeReason: null,
           confirmation: null,
           details: this.#waits.get(decision.printerId)?.details ?? null,
+          waitId: waitIdOf({ plateId: decision.plateId, filament }),
         };
         if (!same) await this.#write(acted, input, at, schedulerId);
         return acted;

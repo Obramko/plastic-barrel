@@ -46,7 +46,8 @@ export function StartConfirmation({
   const plateName = usePlateName();
   const queueName = useQueueName();
   const why = useStartWhy()(start, now);
-  const lines = useConfirmationLines()(start);
+  // Two heads with the same filament say the same.
+  const lines = [...new Set(useConfirmationLines()(start))];
   // Each head's, on a plate that several print; any other has the one `loadedSpool`.
   const heads = start.loadedTools ?? [];
   // The printer's own spool draws the label; the decision's words stand in until the list loads.
@@ -82,7 +83,7 @@ export function StartConfirmation({
     namesOf,
   } = useFilamentNames(links.length > 0 || mismatched.length > 0);
   const earlier = list(links.map((link) => link.from.name));
-  const addedNames = added.map((link) => link.filamentName);
+  const addedNames = [...new Set(added.map((link) => link.filamentName))];
   const linkedNames = list([
     ...links.flatMap((link) => link.filamentIds.map(nameOf)),
     ...addedNames,
@@ -92,18 +93,21 @@ export function StartConfirmation({
   async function confirm(): Promise<string | null> {
     const { data, error } = await api.POST('/api/printers/{id}/start-confirmation', {
       params: { path: { id: printerId } },
-      body: saves
-        ? {
-            links: saved.map(({ filamentProfileId, filamentIds }) => ({
-              filamentProfileId,
-              filamentIds,
-            })),
-          }
-        : {},
+      body: {
+        ...(start.waitId === undefined ? {} : { waitId: start.waitId }),
+        ...(saves
+          ? {
+              links: saved.map(({ filamentProfileId, filamentIds }) => ({
+                filamentProfileId,
+                filamentIds,
+              })),
+            }
+          : {}),
+      },
     });
+    void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
     if (data === undefined)
       return errorMessage(error) ?? t`The server did not take the confirmation.`;
-    void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
     if (saves) void queryClient.invalidateQueries({ queryKey: FILAMENT_PROFILES_KEY });
     return null;
   }

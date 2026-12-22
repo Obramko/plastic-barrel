@@ -22689,6 +22689,10 @@ msgstr "The spool may run out between {from} and {to}."
 msgid "the spool may run short"
 msgstr "the spool may run short"
 
+#: src/app/api.ts
+msgid "The spool or the plate changed since you saw it, so nothing started. Look again before you confirm."
+msgstr "The spool or the plate changed since you saw it, so nothing started. Look again before you confirm."
+
 #: src/features/farm/spoolRunout.tsx
 msgid "The spool ran out. The printer pauses in about {mm} mm."
 msgstr "The spool ran out. The printer pauses in about {mm} mm."

@@ -266,6 +266,7 @@ const TEXT = {
     confirmedNamed: (printer: string) => `${printer}: start confirmed.`,
     nothingToConfirm: (printer: string) => `${printer}: nothing waits for a start confirmation.`,
     nothingToConfirmAnswer: 'Nothing on this printer waits for a confirmation.',
+    startChangedAnswer: 'The spool or the plate has changed, nothing started. Send /confirm again.',
     cannotConfirm: 'Your account cannot confirm starts.',
     cannotMap: 'Your account cannot link filaments.',
     unknownPrinter: (name: string, names: string[]) =>
@@ -444,6 +445,8 @@ const TEXT = {
     confirmedNamed: (printer: string) => `${printer}: старт підтверджено.`,
     nothingToConfirm: (printer: string) => `${printer}: ніщо не чекає підтвердження старту.`,
     nothingToConfirmAnswer: 'На цьому принтері ніщо не чекає підтвердження.',
+    startChangedAnswer:
+      'Котушка або плита вже інша, нічого не запущено. Надішліть /confirm ще раз.',
     cannotConfirm: 'Ваш акаунт не має права підтверджувати старт.',
     cannotMap: 'Ваш акаунт не має права пов’язувати філаменти.',
     unknownPrinter: (name: string, names: string[]) =>

@@ -324,17 +324,24 @@ describe('a start that waits because the loaded filament is not linked to the pr
     filamentName: 'Tabby White',
   };
 
-  function wait(slots: Slot[] | undefined, permissions = ['printers.operate', 'filaments.map']) {
+  function wait(
+    slots: Slot[] | undefined,
+    permissions = ['printers.operate', 'filaments.map'],
+    changed = false,
+  ) {
     const whiskers = printer();
     const fetch = fakeFetch((method, path) => {
       if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
       if (path === '/api/printers') return { status: 200, body: [whiskers] };
       if (method === 'POST' && path.endsWith('/start-confirmation')) {
-        return { status: 200, body: { decision: null, linked: [] } };
+        return changed
+          ? { status: 409, body: { error: 'Changed', code: 'start_changed' } }
+          : { status: 200, body: { decision: null, linked: [] } };
       }
       return { status: 404, body: { error: 'Not found' } };
     });
     const start = schedulerStart({
+      waitId: '0a1b2c3d',
       awaitsConfirmation: ['filament_not_linked'],
       ...(slots === undefined ? {} : { notLinkedSlots: slots }),
     });
@@ -361,7 +368,9 @@ describe('a start that waits because the loaded filament is not linked to the pr
     expect(await screen.findByRole('radio', { name: /^Link Tabby White/ })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Link and start' }));
     await waitFor(() =>
-      expect(sent()).toEqual([{ links: [{ filamentProfileId: PROFILE, filamentIds: ['4'] }] }]),
+      expect(sent()).toEqual([
+        { waitId: '0a1b2c3d', links: [{ filamentProfileId: PROFILE, filamentIds: ['4'] }] },
+      ]),
     );
   });
 
@@ -370,7 +379,27 @@ describe('a start that waits because the loaded filament is not linked to the pr
     const sent = wait([slot]);
     await user.click(await screen.findByRole('radio', { name: /^This time only/ }));
     await user.click(screen.getByRole('button', { name: 'Confirm start' }));
-    await waitFor(() => expect(sent()).toEqual([{}]));
+    await waitFor(() => expect(sent()).toEqual([{ waitId: '0a1b2c3d' }]));
+  });
+
+  it('says that the spool or the plate changed since', async () => {
+    const user = userEvent.setup();
+    wait([slot], undefined, true);
+    await user.click(await screen.findByRole('button', { name: 'Link and start' }));
+    expect(
+      await screen.findByText(
+        'The spool or the plate changed since you saw it, so nothing started. Look again before you confirm.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('names one filament once when two heads of a plate hold it', async () => {
+    wait([
+      { ...slot, tool: 0 },
+      { ...slot, slot: 1, tool: 1 },
+    ]);
+    expect(await screen.findByRole('radio', { name: /^Link Tabby White(?! and)/ })).toBeChecked();
+    expect(screen.getAllByText(/^Tabby White is not linked/)).toHaveLength(1);
   });
 
   it('offers no link to a person who may not link filaments', async () => {

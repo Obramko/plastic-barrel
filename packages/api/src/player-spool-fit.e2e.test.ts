@@ -8,9 +8,11 @@ import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 /** The spools of the simulator's shelf used here. */
 const PINK_PLA = 1;
 const GREY_PETG = 2;
+const PLAIN_PLA = 3;
 const BLACK = '1';
 const PINK = '2';
 const GREY = '3';
+const PLAIN = '4';
 
 /**
  * The scheduler on simulator printers whose spool is compared with the filament profile a plate was
@@ -227,6 +229,54 @@ describe('automatic starts look at the filament profile', () => {
     expect(saved.json().linked).toMatchObject([{ slot: 0, filamentId: PINK }]);
     expect((await farm.t.colours.getProfile(profileId))?.filamentIds.sort()).toEqual([BLACK, PINK]);
     await until('the start', async () => (await openRun(luna.id)) !== null);
+  });
+
+  it('a press on what the start was before another spool went on links and starts nothing', async () => {
+    const oscar = await printer('Oscar', PINK_PLA);
+    const { plateId, profileId } = await plateFor('Wand handles for Oscar', 'PLA', [BLACK]);
+    await addRow(oscar.id, plateId, 4);
+    await farm.t.farm.setMode(oscar.id, 'auto');
+    await until('the wait', async () => (await decisionOf(oscar.id))?.outcome === 'waiting');
+    const pink = (await decisionOf(oscar.id)).start;
+    expect(pink.notLinkedSlots[0].filamentId).toBe(PINK);
+
+    oscar.sim.setActiveSpool(PLAIN_PLA);
+    await until('the other spool', () => farm.t.farm.view(oscar.id)?.spool?.filamentId === PLAIN);
+    // The first press comes before the scheduler has seen the spool, the second after.
+    for (const body of [{}, { waitId: pink.waitId }]) {
+      const stale = await confirm(oscar.id, { saveCompatibility: true, ...body });
+      expect(stale.statusCode, stale.body).toBe(409);
+      expect(stale.json().code).toBe('start_changed');
+      expect((await decisionOf(oscar.id)).start.notLinkedSlots[0].filamentId).toBe(PLAIN);
+    }
+    expect((await farm.t.colours.getProfile(profileId))?.filamentIds).toEqual([BLACK]);
+    expect(await openRun(oscar.id)).toBeNull();
+
+    const { waitId } = (await decisionOf(oscar.id)).start;
+    const fresh = await confirm(oscar.id, { saveCompatibility: true, waitId });
+    expect(fresh.statusCode, fresh.body).toBe(200);
+    expect(fresh.json().linked).toMatchObject([{ filamentId: PLAIN }]);
+    await until('the start', async () => (await openRun(oscar.id)) !== null);
+  });
+
+  it('links every filament named for one profile, as two heads with that profile ask', async () => {
+    const felix = await printer('Felix', PINK_PLA);
+    const { plateId, profileId } = await plateFor('Wand handles for Felix', 'PLA', [BLACK]);
+    await addRow(felix.id, plateId, 4);
+    await farm.t.farm.setMode(felix.id, 'auto');
+    await until('the wait', async () => (await decisionOf(felix.id))?.outcome === 'waiting');
+    const links = [PINK, PLAIN].map((id) => ({ filamentProfileId: profileId, filamentIds: [id] }));
+    const saved = await confirm(felix.id, { links });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().linked.map((one: { filamentId: string }) => one.filamentId)).toEqual([
+      PINK,
+      PLAIN,
+    ]);
+    expect((await farm.t.colours.getProfile(profileId))?.filamentIds.sort()).toEqual([
+      BLACK,
+      PINK,
+      PLAIN,
+    ]);
   });
 
   it('a start confirmed for this time only links nothing, and the next plate waits again', async () => {

@@ -247,6 +247,13 @@ const StartSchema = Type.Object({
       },
     ),
   ),
+  waitId: Type.Optional(
+    Type.String({
+      description:
+        'While the start waits: names it with its plate and the spool on the printer. Send it back ' +
+        'with the confirmation, so it counts for nothing else.',
+    }),
+  ),
   confirmation: Type.Union(
     [
       Type.Object({
@@ -447,6 +454,7 @@ export function decisionOut(
             ...(acted?.details == null || acted.details.notLinkedSlots.length === 0
               ? {}
               : { notLinkedSlots: acted.details.notLinkedSlots }),
+            ...(acted?.waitId === undefined ? {} : { waitId: acted.waitId }),
             confirmation:
               acted?.confirmation == null
                 ? null

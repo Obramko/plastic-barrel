@@ -56,6 +56,7 @@ export const ERROR_CODES = [
   'photos_not_supported',
   // The scheduler
   'nothing_to_confirm',
+  'start_changed',
   'reject_above_yield',
   'reject_reason_not_found',
   'run_has_no_rejects',

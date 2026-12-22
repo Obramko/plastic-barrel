@@ -391,7 +391,9 @@ goes, since the player never plans a swap. **[my call]** A spool to confirm is o
 filament profile is linked to no filament, or it is linked to others than the loaded one ({6.5a}). In the
 second the confirmation offers to link the loaded filament and start, or to start this time only. Another
 spool put on while the start waits begins a new wait, so nobody's confirmation counts for a spool they did
-not see; a spool that is linked starts the plate at once.
+not see; a spool that is linked starts the plate at once. A decision that waits carries `waitId`, which
+names its plate and spool. The app and the bot's buttons send it back, and a confirmation for another plate
+or spool answers 409 `start_changed` and links nothing.
 
 {10.5} Heating, homing while heating, the start mesh and the power budget work as today. A start the
 power source cannot take yet waits for a slot and says so.

@@ -81,7 +81,8 @@ names the filament and the profile. People with `filaments.map` get two choices:
 
 The printer keeps the plate while it waits, also at night, and does not look for another. Put on a linked
 filament and the plate starts without a question. Any other spool you put on begins the wait again, so a
-confirmation given for the spool before it does not count.
+confirmation given for the spool before it does not count. A button in an old chat message then links and
+starts nothing: the bot says that the spool or the plate has changed. Send `/confirm` again.
 
 A printer whose spool is not tracked goes by [its list](spools.md#unlinking-a-spool). When the plate's
 profile is not on the list, but one of the same material is, the start waits and the dialog has only

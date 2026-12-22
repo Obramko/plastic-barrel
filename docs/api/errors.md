@@ -70,6 +70,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `stale_clear` | 409 | A clear named a run that no longer waits on that printer's plate: another print ended there, or the plate was cleared already. Nothing was cleared; the message names the printers. |
 | `subject_not_found` | 404 | A question names a printer or a print that does not exist, or that the person, or the group they ask in, may not see. |
 | `nothing_to_confirm` | 409 | A start confirmation for a printer with no reserved start that waits for one. No scheduler reserves starts now, so every confirmation gets it. Nothing changed. |
+| `start_changed` | 409 | A start confirmation for a start that is no longer the one the person saw: another spool is on the printer, or the scheduler picked another plate. Nothing was linked or started; read the decision again. |
 | `reject_above_yield` | 400 | A clear named more rejects of a part than the run on the plate made. Nothing was cleared; the message names the printers. |
 | `reject_below_skipped` | 400 | `PUT /api/print-runs/{id}/rejects` gave a part fewer rejects than the objects the printer skipped: skipped objects count as rejects and the count cannot go below them. Nothing was changed; the message names the part. |
 | `reject_reason_not_found` | 400 | A reason for rejects that is not on the farm's list (`GET /api/reject-reasons`): unknown, or taken off it. Nothing was cleared or changed. A run may keep the reason it has. |

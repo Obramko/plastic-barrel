@@ -12,11 +12,12 @@ const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * A press of a confirmation button: `pb:cs:<printer id>:o` confirms this time only,
- * `pb:cs:<printer id>:s` also saves the filament compatibility. 46 bytes, within Telegram's 64.
+ * `pb:cs:<printer id>:s` also saves the filament compatibility. The start's `waitId` follows, so an
+ * old message confirms nothing but what it showed. 55 bytes, within Telegram's 64.
  */
-export const CONFIRM_DATA = new RegExp(`^pb:cs:(${ID}):([os])$`);
-export const confirmButtonData = (printerId: string, save: boolean): string =>
-  `pb:cs:${printerId}:${save ? 's' : 'o'}`;
+export const CONFIRM_DATA = new RegExp(`^pb:cs:(${ID}):([os])(?::([0-9a-f]{8}))?$`);
+export const confirmButtonData = (printerId: string, save: boolean, waitId?: string): string =>
+  `pb:cs:${printerId}:${save ? 's' : 'o'}${waitId === undefined ? '' : `:${waitId}`}`;
 
 export interface StartConfirmationOptions {
   client: Client;
@@ -130,13 +131,14 @@ export class StartConfirmation {
     sender: ChannelLink,
     printerId: string,
     save: boolean,
+    waitId?: string,
   ): Promise<Answer & { linked: string[] }> {
     try {
       const { data, response, error } = await this.#options.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/start-confirmation',
         {
           params: pressParams(this.#options.channel, chat, sender, { printerId }),
-          body: { saveCompatibility: save },
+          body: { saveCompatibility: save, ...(waitId === undefined ? {} : { waitId }) },
         },
       );
       return {
@@ -165,6 +167,7 @@ export class StartConfirmation {
     if (answer.code === 'link_not_found') return texts.notLinked;
     if (answer.code === 'printer_not_found') return texts.printerGone;
     if (answer.code === 'nothing_to_confirm') return texts.nothingToConfirmAnswer;
+    if (answer.code === 'start_changed') return texts.startChangedAnswer;
     return texts.apiDown;
   }
 
@@ -202,20 +205,23 @@ export class StartConfirmation {
         rows.push([
           {
             text: label(texts.confirmOnceButton),
-            data: confirmButtonData(decision.printerId, false),
+            data: confirmButtonData(decision.printerId, false, start.waitId),
           },
           ...(mayMap
             ? [
                 {
                   text: label(texts.confirmSaveButton),
-                  data: confirmButtonData(decision.printerId, true),
+                  data: confirmButtonData(decision.printerId, true, start.waitId),
                 },
               ]
             : []),
         ]);
       } else {
         rows.push([
-          { text: label(texts.confirmButton), data: confirmButtonData(decision.printerId, false) },
+          {
+            text: label(texts.confirmButton),
+            data: confirmButtonData(decision.printerId, false, start.waitId),
+          },
         ]);
       }
     }
@@ -269,6 +275,7 @@ export class StartConfirmation {
     sender: ChannelLink,
     printerId: string,
     save: boolean,
+    waitId?: string,
   ): Promise<{ ok: boolean; notice: string }> {
     const texts = text(sender.language);
     if (!sender.permissions.includes('printers.operate')) {
@@ -277,7 +284,7 @@ export class StartConfirmation {
     if (save && !sender.permissions.includes('filaments.map')) {
       return { ok: false, notice: texts.cannotMap };
     }
-    const answer = await this.#confirm(chat, sender, printerId, save);
+    const answer = await this.#confirm(chat, sender, printerId, save, waitId);
     if (!answer.ok) {
       return { ok: false, notice: this.#refusal(sender.language, answer, save, sender) };
     }
