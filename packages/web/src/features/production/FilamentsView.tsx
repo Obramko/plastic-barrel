@@ -32,6 +32,8 @@ import {
   FILAMENT_PROFILES_KEY,
   type FilamentProfile,
   filamentProfilesQuery,
+  LINK_SUGGESTIONS_KEY,
+  linkSuggestionsQuery,
   NAMED_COLOURS_KEY,
   type NamedColour,
   namedColoursQuery,
@@ -39,6 +41,7 @@ import {
   type SpoolmanFilament,
   spoolmanFilamentsQuery,
 } from './queries.ts';
+import { SuggestedLinks } from './SuggestedLinks.tsx';
 
 const ALL = 'all';
 
@@ -618,6 +621,7 @@ function FilamentProfiles({
   const profiles = useQuery(filamentProfilesQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
   const filaments = useQuery(spoolmanFilamentsQuery(api));
+  const suggestions = useQuery({ ...linkSuggestionsQuery(api), enabled: map });
   const [search, setSearch] = useState('');
   const [printerProfile, setPrinterProfile] = useState(ALL);
   const [material, setMaterial] = useState(ALL);
@@ -638,6 +642,18 @@ function FilamentProfiles({
           ? list.map((entry) => (entry.id === next.id ? next : entry))
           : [...list, next],
     );
+    void queryClient.invalidateQueries({ queryKey: LINK_SUGGESTIONS_KEY });
+  }
+
+  /** Links filaments to a profile; null when done, else why not. */
+  async function link(profile: FilamentProfile, filamentIds: string[]): Promise<string | null> {
+    const { data, error: refused } = await api.POST('/api/filament-profiles/{id}/filaments', {
+      params: { path: { id: profile.id } },
+      body: { filamentIds },
+    });
+    if (data === undefined) return errorMessage(refused) ?? t`Could not link the filaments.`;
+    replace(data);
+    return null;
   }
 
   /** Deletes the profile; a refusal says how many plate versions use it and on which plates. */
@@ -732,6 +748,18 @@ function FilamentProfiles({
         <div className="flex flex-col gap-4">
           {listed.map((profile) => {
             const unlinked = profile.filamentIds.length === 0;
+            const suggestion = unlinked
+              ? suggestions.data?.find((entry) => entry.filamentProfileId === profile.id)
+              : undefined;
+            const linkButton = map && (
+              <Button
+                variant={unlinked && suggestion === undefined ? 'plain' : 'quiet'}
+                onPress={() => setLinking(profile)}
+              >
+                <LinkIcon size={16} aria-hidden="true" />
+                <Trans>Link filaments</Trans>
+              </Button>
+            );
             return (
               <Card key={profile.id}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -768,7 +796,16 @@ function FilamentProfiles({
                     </Trans>
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                {map && suggestion !== undefined && (
+                  <SuggestedLinks
+                    suggestion={suggestion}
+                    filamentOf={filamentOf}
+                    onLink={async (filamentIds) => setError(await link(profile, filamentIds))}
+                  >
+                    {linkButton}
+                  </SuggestedLinks>
+                )}
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
                   {profile.filamentIds.map((id) => (
                     <FilamentChip
                       key={id}
@@ -791,15 +828,7 @@ function FilamentProfiles({
                       }
                     />
                   ))}
-                  {map && (
-                    <Button
-                      variant={unlinked ? 'plain' : 'quiet'}
-                      onPress={() => setLinking(profile)}
-                    >
-                      <LinkIcon size={16} aria-hidden="true" />
-                      <Trans>Link filaments</Trans>
-                    </Button>
-                  )}
+                  {suggestion === undefined && linkButton}
                 </div>
               </Card>
             );
@@ -824,16 +853,9 @@ function FilamentProfiles({
         material={linking?.material ?? ''}
         {...(linking === null ? {} : { notLinkedTo: linking.id })}
         hint={t`The material starts as the profile’s own. Filaments already linked to this profile are not listed.`}
-        onLink={async (filamentIds) => {
-          if (linking === null) return null;
-          const { data, error: refused } = await api.POST('/api/filament-profiles/{id}/filaments', {
-            params: { path: { id: linking.id } },
-            body: { filamentIds },
-          });
-          if (data === undefined) return errorMessage(refused);
-          replace(data);
-          return null;
-        }}
+        onLink={(filamentIds) =>
+          linking === null ? Promise.resolve(null) : link(linking, filamentIds)
+        }
       />
       <ConfirmDialog
         title={t`Delete ${deletingName}?`}

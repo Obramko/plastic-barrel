@@ -101,6 +101,8 @@ describe('scheduler routes', () => {
     const url = `/api/printers/${mittens.id}/start-confirmation`;
     expect((await send('nala', 'POST', url, {})).statusCode).toBe(403);
     expect((await send('socks', 'POST', url, { saveCompatibility: true })).statusCode).toBe(403);
+    const links = [{ filamentProfileId: mittens.id, filamentIds: ['7'] }];
+    expect((await send('socks', 'POST', url, { links })).statusCode).toBe(403);
   });
 
   it('a confirmation finds nothing waiting on the printer, and a printer that is not there', async () => {
