@@ -125,6 +125,14 @@ describe('answerPrompt', () => {
 });
 
 describe('readAnswer', () => {
+  it('takes the word null in quotes for no answer, as small models write it', () => {
+    expect(readAnswer('{"answer":"null","used":["F1"],"advice":" Null "}')).toEqual({
+      answer: null,
+      used: ['F1'],
+      advice: null,
+    });
+  });
+
   it('reads an answer, and nothing from fields of another kind', () => {
     expect(readAnswer('{"answer":" Yes. ","used":["F1",2]}')).toEqual(read('Yes.'));
     expect(readAnswer('{"answer":null,"used":"F1","advice":""}')).toEqual(read(null, []));

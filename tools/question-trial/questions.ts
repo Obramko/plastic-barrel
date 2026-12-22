@@ -53,7 +53,7 @@ export const QUESTIONS: readonly TrialQuestion[] = [
   howTo('як підключити спулмен?', /spoolman/),
   howTo('how do I add a printer?', /printer/),
   howTo('як додати телеграм бота в групу?', /telegram|chat-bot/),
-  howTo('як зробити бекап?', /backup|docker-compose/),
+  howTo('як зробити бекап?', /backup|docker-compose|file-storage/),
   howTo('how do I give a new worker an account?', /people|user|access|role|account/),
   howTo('як сказати що завтра мене не буде?', /presence|schedule|visit|chat-bot|day/),
   howTo('how do I upload gcode from the slicer?', /slicer|upload|plate|orca|file/),

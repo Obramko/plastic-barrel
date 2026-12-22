@@ -380,3 +380,14 @@ Claude Haiku on 22 December 2026, at the first wording of the prompts:
 - Three of the four misses were right answers from a page the set did not expect, which it now accepts. The
   fourth, "what is on Tiger's bed?", came back as unknown. The facts now say that a finished plate waits on
   the bed, and the question was answered when asked again.
+
+Solar Mini, Kilo's free model, on the same day after the review's fixes. The provider
+refused six questions for too many requests, all four off-topic ones among them:
+
+- 33 of the 40 it answered counted as right, all 14 about the farm among them.
+- It refused "and Felix?" after a question about Luna, "how do I say that I am away tomorrow?" (in Ukrainian)
+  and "when was Luna bought?" as off topic.
+- It said it did not know how to add a printer, and explained Google Chat when asked about a Telegram group.
+- Its advice on printing in Ukrainian was poor in two answers of three: a worn filter as the cause of stringing.
+
+It serves for trying the feature out. For people who ask in Ukrainian a stronger model is worth its price.

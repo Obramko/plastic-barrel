@@ -74,7 +74,9 @@ export interface ReadAnswer {
 }
 
 function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+  const text = typeof value === 'string' ? value.trim() : '';
+  // The prompt shows the shape as "<text or null>", and small models keep the quotes.
+  return text === '' || text.toLowerCase() === 'null' ? null : text;
 }
 
 /** Reads the answer to `answerPrompt`; throws `bad_answer` without a JSON object. */
