@@ -36,6 +36,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'homed',
   'moved',
   'force_moved',
+  'console',
   'motors_off',
   'babystep',
   'filament_loaded',

@@ -1112,6 +1112,27 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'printer-console',
+    route: '/printers/{Ginger}?tab=console',
+    viewport: 'desktop',
+    height: 960,
+    prepare: async (farm, page) => {
+      const { Ginger } = farm.sims;
+      Ginger?.clearGcodeStore();
+      Ginger?.noteCommand('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60');
+      Ginger?.noteCommand('STATUS');
+      Ginger?.emitConsole('// Klipper state: Ready');
+      Ginger?.noteCommand('G1 X400');
+      Ginger?.emitConsole('!! Must home axis first: 400.000 0.000 0.000 [0.000]');
+      Ginger?.noteCommand('PID_CALIBRATE HEATER=extruder TARGET=220');
+      Ginger?.emitConsole(
+        '// PID parameters: pid_Kp=22.140 pid_Ki=1.143 pid_Kd=107.241\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.',
+      );
+      await page.getByText('pid_Kp').waitFor();
+      await page.getByRole('button', { name: /^STATUS/ }).waitFor();
+    },
+  },
+  {
     name: 'cold-pull-dialog',
     route: '/printers/{Ginger}?tab=control',
     viewport: 'phone',

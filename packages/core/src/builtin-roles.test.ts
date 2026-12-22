@@ -151,6 +151,7 @@ describe('built-in roles', () => {
       'channels.link',
       'channels.credentials',
       'scheduler.decide',
+      'printers.console',
     ];
     for (const role of BUILTIN_ROLES) {
       for (const name of adminOnly)

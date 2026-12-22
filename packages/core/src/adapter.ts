@@ -1,6 +1,7 @@
 import type { BedPoint } from './bed.ts';
 import type { BedMeshReading } from './bed-level.ts';
 import type { Camera, FarmWebcam, FarmWebcamWrite } from './camera.ts';
+import type { ConsoleCommandHelp, ConsoleLine } from './console.ts';
 import type { ForceMoveOffer, MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
@@ -401,6 +402,20 @@ export interface PrinterAdapter {
    * and the axis is still not homed afterwards; whether it is homed now is the caller's to check.
    */
   forceMove?(axis: MoveAxis, distanceMm: number): Promise<void>;
+  /**
+   * The last lines of the printer's console, oldest first, at most `count`: the commands every
+   * program sent and what the printer said. Works while Klipper is not ready.
+   */
+  consoleLines?(count: number): Promise<ConsoleLine[]>;
+  /** The commands the printer has a description of, macros included, by name. */
+  consoleCommands?(): Promise<ConsoleCommandHelp[]>;
+  /**
+   * Sends one line of G-code a person typed, through the write guard's check of the console (ADR
+   * 0024). Resolves once Klipper ran it. Klipper reports an unknown command on its console alone.
+   */
+  sendConsole?(line: string): Promise<void>;
+  /** The target of every heater, asked of the printer now, by heater id. */
+  heaterTargets?(): Promise<Record<string, number>>;
   /** Shifts the Z offset of the G-code by one babystep and moves the nozzle with it. */
   babystep?(adjustMm: number): Promise<void>;
   /** The Z offset the G-code runs with now, in millimetres; babysteps add up here. */

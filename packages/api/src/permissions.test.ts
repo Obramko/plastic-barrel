@@ -78,6 +78,7 @@ describe('permission registry', () => {
       'prints.reject',
     ]);
     expect(PERMISSION_KIOSK['printers.macros']).toBe(false);
+    expect(PERMISSION_KIOSK['printers.console']).toBe(false);
     expect(PERMISSION_KIOSK['printers.klipper_config']).toBe(false);
     expect([...BOARD_PERMISSIONS]).toEqual(['printers.view']);
   });

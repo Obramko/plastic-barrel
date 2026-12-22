@@ -2145,6 +2145,45 @@ describe('printer control', () => {
     expect(sim.sentScripts).toEqual([]);
   });
 
+  it('sends a line of the console and reads what every program sent and Klipper said', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.noteCommand('G28');
+    await adapter?.sendConsole?.(' M118 meow ');
+    await expect(adapter?.sendConsole?.('G1 X10')).rejects.toThrow('Must home axis first');
+    const lines = (await adapter?.consoleLines?.(500)) ?? [];
+    expect(lines.map(({ kind, text }) => [kind, text])).toEqual([
+      ['command', 'G28'],
+      ['command', 'M118 meow'],
+      ['response', 'echo: meow'],
+      ['command', 'G1 X10'],
+      ['response', expect.stringMatching(/^!! Must home axis first/)],
+    ]);
+    expect((await adapter?.consoleLines?.(1))?.map((line) => line.kind)).toEqual(['response']);
+    expect((await adapter?.consoleCommands?.())?.find(({ name }) => name === 'STATUS')).toEqual({
+      name: 'STATUS',
+      help: 'Report the printer status',
+    });
+  });
+
+  it('reads the heater targets a console command changed', async () => {
+    const { waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.sendConsole?.('M140 S60');
+    expect(await adapter?.heaterTargets?.()).toMatchObject({ heater_bed: 60, extruder: 0 });
+  });
+
+  it('refuses a console line during a print by the guard', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.files.put('wand.gcode', new Uint8Array(1));
+    sim.startPrint('wand.gcode');
+    await waitFor((s) => s.job.state === 'printing', 'printing');
+    await expect(adapter?.sendConsole?.('G28')).rejects.toThrow(WriteRefusedError);
+    await adapter?.sendConsole?.('M105');
+    expect(sim.sentScripts).toEqual(['M105']);
+  });
+
   it('babysteps the Z offset and reads it back', async () => {
     const { waitFor } = await connect();
     await waitFor(ready, 'ready');

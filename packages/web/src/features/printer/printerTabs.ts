@@ -6,6 +6,7 @@ export type PrinterTab =
   | 'print'
   | 'queues'
   | 'control'
+  | 'console'
   | 'history'
   | 'files'
   | 'system';
@@ -24,6 +25,7 @@ export function printerSearch(search: Record<string, unknown>): PrinterSearch {
     ...(search.tab === 'print' ||
     search.tab === 'queues' ||
     search.tab === 'control' ||
+    search.tab === 'console' ||
     search.tab === 'history' ||
     search.tab === 'files' ||
     search.tab === 'system'

@@ -1240,6 +1240,10 @@ msgstr "{name} is going."
 msgid "{name} is here until {until}"
 msgstr "{name} is here until {until}"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "{name} is in auto. A command that does more than ask switches it to manual: the scheduler gives it no print until you return it to Auto."
+msgstr "{name} is in auto. A command that does more than ask switches it to manual: the scheduler gives it no print until you return it to Auto."
+
 #: src/features/control/ControlTab.tsx
 msgid "{name} is in auto. The first action here switches it to manual: the scheduler gives it no print until you return it to Auto."
 msgstr "{name} is in auto. The first action here switches it to manual: the scheduler gives it no print until you return it to Auto."
@@ -1368,6 +1372,10 @@ msgstr "{name} saved the config"
 #: src/features/printer/PrinterSays.tsx
 msgid "{name} says:"
 msgstr "{name} says:"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} sent a command from the console"
+msgstr "{name} sent a command from the console"
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} set a fan"
@@ -5534,6 +5542,15 @@ msgstr "Coming {from} – {to}"
 msgid "Coming up"
 msgstr "Coming up"
 
+#: src/features/console/ConsoleTab.tsx
+msgctxt "before a command on the console"
+msgid "Command:"
+msgstr "Command:"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Commands of this printer"
+msgstr "Commands of this printer"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Compare with"
 msgstr "Compare with"
@@ -5681,6 +5698,15 @@ msgstr "Connecting…"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Connection"
 msgstr "Connection"
+
+#: src/features/printer/PrinterDetail.tsx
+msgctxt "a printer page tab"
+msgid "Console"
+msgstr "Console"
+
+#: src/features/printer/warningText.ts
+msgid "Console command by {subject}"
+msgstr "Console command by {subject}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Console messages"
@@ -5928,9 +5954,17 @@ msgstr "Could not load the chat channels."
 msgid "Could not load the chat to connect."
 msgstr "Could not load the chat to connect."
 
+#: src/features/console/ConsoleTab.tsx
+msgid "Could not load the commands. The printer lists them while Klipper runs."
+msgstr "Could not load the commands. The printer lists them while Klipper runs."
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
 msgstr "Could not load the configuration files."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Could not load the console."
+msgstr "Could not load the console."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Could not load the debug logs."
@@ -7506,6 +7540,11 @@ msgstr "Entering the numbers needs the “{permission}” permission."
 msgid "error"
 msgstr "error"
 
+#: src/features/console/ConsoleTab.tsx
+msgctxt "before an error on the console"
+msgid "Error:"
+msgstr "Error:"
+
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "Evening report"
 msgstr "Evening report"
@@ -8625,6 +8664,10 @@ msgstr "Full spool weighs"
 #: src/features/control/ControlTab.tsx
 msgid "Further from the bed"
 msgstr "Further from the bed"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "G-code command"
+msgstr "G-code command"
 
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -9903,6 +9946,14 @@ msgstr "Klipper does not know where this axis is, so nothing stops it at the end
 msgid "Klipper error"
 msgstr "Klipper error"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "Klipper has been running <0>{line}</0> since {since}, sent by {by}. The next command goes when it ends."
+msgstr "Klipper has been running <0>{line}</0> since {since}, sent by {by}. The next command goes when it ends."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Klipper has been running <0>{line}</0> since {since}. The next command goes when it ends."
+msgstr "Klipper has been running <0>{line}</0> since {since}. The next command goes when it ends."
+
 #: src/features/farm/states.tsx
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper is not connected to Moonraker"
@@ -10647,9 +10698,17 @@ msgstr "Loading the chat to connect…"
 msgid "Loading the colours…"
 msgstr "Loading the colours…"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "Loading the commands…"
+msgstr "Loading the commands…"
+
 #: src/features/printer/ConfigFiles.tsx
 msgid "Loading the configuration files…"
 msgstr "Loading the configuration files…"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Loading the console…"
+msgstr "Loading the console…"
 
 #: src/features/production/CustomersPanel.tsx
 msgid "Loading the customers…"
@@ -12304,6 +12363,10 @@ msgstr "no colour name"
 msgid "No colour rules: every colour accepts any filament."
 msgstr "No colour rules: every colour accepts any filament."
 
+#: src/features/console/ConsoleTab.tsx
+msgid "No command fits."
+msgstr "No command fits."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 #: src/features/queues/QueueSection.tsx
 msgid "No conditions"
@@ -13092,6 +13155,10 @@ msgstr "Not connected"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Not copied this time: {unread}. The last copies stay."
 msgstr "Not copied this time: {unread}. The last copies stay."
+
+#: src/app/api.ts
+msgid "Not during a print: this command may move, heat or change what is printed. Send it when the print ends."
+msgstr "Not during a print: this command may move, heat or change what is printed. Send it when the print ends."
 
 #: src/app/api.ts
 msgid "Not every part of the file has arrived yet."
@@ -14103,6 +14170,10 @@ msgstr "Only plates sliced for this material, and only spools of it, are used. R
 #: src/app/api.ts
 msgid "Only prints of the same file on the same printer can be bound together."
 msgstr "Only prints of the same file on the same printer can be bound together."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Only the commands that go during a print."
+msgstr "Only the commands that go during a print."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
@@ -16054,6 +16125,10 @@ msgstr "Read from the printer just now and shown as it is. Config files may hold
 msgid "read notifications"
 msgstr "read notifications"
 
+#: src/features/access/permissions.ts
+msgid "read the printer's console and send it any G-code command; a wrong one can damage the printer"
+msgstr "read the printer's console and send it any G-code command; a wrong one can damage the printer"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Reading the folder…"
 msgstr "Reading the folder…"
@@ -17202,6 +17277,10 @@ msgstr "Search Spoolman filaments"
 msgid "Search spools: number, name, colour"
 msgstr "Search spools: number, name, colour"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "Search the commands"
+msgstr "Search the commands"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Search vendors and models"
@@ -17262,6 +17341,10 @@ msgstr "seen {minutes, plural, one {# min} other {# min}} ago"
 #: src/features/printing/PrinterChooser.tsx
 msgid "Select all"
 msgstr "Select all"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Send"
+msgstr "Send"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
@@ -19197,6 +19280,10 @@ msgid "the connection was removed"
 msgstr "the connection was removed"
 
 #: src/app/api.ts
+msgid "The console starts no prints: the farm checks the plate and the spool first. Start it on the Print tab."
+msgstr "The console starts no prints: the farm checks the plate and the spool first. Start it on the Print tab."
+
+#: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
 msgstr "The counted parts do not fit what the ticked prints made. Check the counts."
 
@@ -20309,6 +20396,10 @@ msgstr "The printer did not take the file. Try again in a moment."
 msgid "The printer did not take the restart after the print"
 msgstr "The printer did not take the restart after the print"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "The printer does not answer, so these are the last lines it gave."
+msgstr "The printer does not answer, so these are the last lines it gave."
+
 #: src/app/api.ts
 msgid "The printer does not have this macro."
 msgstr "The printer does not have this macro."
@@ -20360,6 +20451,10 @@ msgstr "The printer has no such heater."
 #: src/app/api.ts
 msgid "The printer has no such tool."
 msgstr "The printer has no such tool."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "The printer has said nothing since its Moonraker started."
+msgstr "The printer has said nothing since its Moonraker started."
 
 #: src/app/api.ts
 msgid "The printer has stopped already."
@@ -21401,6 +21496,10 @@ msgstr "The two versions are the same."
 msgid "The two versions differ too much to compare here."
 msgstr "The two versions differ too much to compare here."
 
+#: src/features/console/ConsoleTab.tsx
+msgid "The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
+msgstr "The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
+
 #: src/app/api.ts
 msgid "The used-up spools no longer offer a correction. Reload the page."
 msgstr "The used-up spools no longer offer a correction. Reload the page."
@@ -21495,6 +21594,10 @@ msgstr "Then a measurement over each screw."
 #: src/features/control/ScrewsDialog.tsx
 msgid "Then homing and a measurement over each screw."
 msgstr "Then homing and a measurement over each screw."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "There is a print on {name}. Until it ends the console sends only commands that neither move nor heat, such as M105 or M220. Heat, pause and cancel have their own buttons."
+msgstr "There is a print on {name}. Until it ends the console sends only commands that neither move nor heat, such as M105 or M220. Heat, pause and cancel have their own buttons."
 
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
@@ -21750,6 +21853,10 @@ msgstr "This is not a 3MF project."
 #: src/features/printing/PauseChange.tsx
 msgid "This is not a change"
 msgstr "This is not a change"
+
+#: src/app/api.ts
+msgid "This is not a command. Send one line of G-code, such as M105."
+msgstr "This is not a command. Send one line of G-code, such as M105."
 
 #: src/app/api.ts
 msgid "This is not a gcode file."
@@ -22188,6 +22295,10 @@ msgstr "To repair"
 #: src/features/control/PrintActions.tsx
 msgid "To stop the printer now, use the emergency stop or restart its firmware."
 msgstr "To stop the printer now, use the emergency stop or restart its firmware."
+
+#: src/features/console/ConsoleTab.tsx
+msgid "To the newest"
+msgstr "To the newest"
 
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "To the printer"
@@ -22782,6 +22893,10 @@ msgstr "Use the model’s list again"
 msgid "Use the model’s value"
 msgstr "Use the model’s value"
 
+#: src/features/access/permissions.ts
+msgid "Use the printer console"
+msgstr "Use the printer console"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Use the profile’s list again"
 msgstr "Use the profile’s list again"
@@ -23282,6 +23397,10 @@ msgstr "What the modes mean"
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "What the printer has: {own}"
 msgstr "What the printer has: {own}"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "What the printer says"
+msgstr "What the printer says"
 
 #: src/features/production/ArchivePlateDialog.tsx
 msgid "What the rows do"

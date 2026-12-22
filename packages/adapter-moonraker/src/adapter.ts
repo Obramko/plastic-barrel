@@ -8,6 +8,8 @@ import {
   type CheckedDeletePath,
   type CheckedUploadPath,
   type ConnectionState,
+  type ConsoleCommandHelp,
+  type ConsoleLine,
   type ControlReadings,
   FARM_CONFIG_FILE,
   type FarmConfigFacts,
@@ -170,6 +172,8 @@ export const READ_ONLY_METHODS = [
   'printer.objects.subscribe',
   'server.files.metadata',
   'server.temperature_store',
+  'server.gcode_store',
+  'printer.gcode.help',
   'machine.proc_stats',
   'printer.info',
   'machine.system_info',
@@ -949,6 +953,43 @@ class MoonrakerAdapter implements PrinterAdapter {
     const steps =
       this.#forceMotion === null ? [] : forceMoveSteps(this.#forceMotion, axis, distanceMm);
     await this.#runSteps(steps);
+  }
+
+  async consoleLines(count: number): Promise<ConsoleLine[]> {
+    const { gcode_store: store } = record(await this.#call('server.gcode_store', { count }));
+    return (Array.isArray(store) ? store : []).flatMap((entry) => {
+      const { message, time, type } = record(entry);
+      if (typeof message !== 'string' || typeof time !== 'number') return [];
+      return [{ time, kind: type === 'command' ? 'command' : 'response', text: message }];
+    });
+  }
+
+  async consoleCommands(): Promise<ConsoleCommandHelp[]> {
+    const help = record(await this.#call('printer.gcode.help'));
+    return Object.entries(help)
+      .map(([name, text]) => ({ name, help: typeof text === 'string' ? text : '' }))
+      .sort((a, b) => (a.name < b.name ? -1 : 1));
+  }
+
+  async sendConsole(line: string): Promise<void> {
+    this.#guard.console(line, this.#guarded());
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call(
+      'printer.gcode.script',
+      { script: line.trim() },
+      { timeoutMs: this.#gcodeTimeoutMs },
+    );
+  }
+
+  async heaterTargets(): Promise<Record<string, number>> {
+    const objects = Object.fromEntries(this.#heaterLimits.map(({ id }) => [id, ['target']]));
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    return Object.fromEntries(
+      Object.entries(status).flatMap(([id, value]) => {
+        const { target } = record(value);
+        return typeof target === 'number' ? [[id, target]] : [];
+      }),
+    );
   }
 
   async babystep(adjustMm: number): Promise<void> {
