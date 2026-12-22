@@ -50,7 +50,8 @@ start. A spool that may run short stops a repeat only when nobody comes to chang
 out. Say Tiger's spool holds 40 g for a plate of 55 g: while someone is on shift and the next visit
 comes soon after the runout, Tiger repeats and pauses at the runout until the spool is changed. With
 nobody coming until morning, the repeat does not start. **Stop a repeat when the spool may run short**
-under **Farm settings → Files** turns this check off.
+under **Farm settings → Files** turns this check off. On a printer with several tools the reason names
+the tool: "T1: the plate’s filament profile is not on the printer’s list".
 
 Heaters left on with no print behind them stop a repeat too, with one exception: the heat of the
 printer's own preparation, on a printer with the quirk **Starting from the printer's screen prepares the

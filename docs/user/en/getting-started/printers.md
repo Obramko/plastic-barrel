@@ -58,6 +58,12 @@ Then open Luna's page, press **Printer settings**, pick the **Profile** in the *
 press **Save**. The same section sets the **Files folder** when several printers on one computer share
 one gcodes folder.
 
+On a printer whose `T0` and `T1` macros keep a spool each, the section also lists its **Filament
+sensors**. Say for each one whether it watches **T0**, **T1** or the **Whole printer**. When the sensor of
+T1 sees no filament, only the plates that print with T1 wait, and T0 prints on. A sensor of the whole
+printer stops every plate, and that is what each sensor does until you choose. Klipper does not report
+where a sensor sits, so the farm cannot fill this in for you.
+
 ## 3. Put it in its place
 
 If you skipped the place in step 1, open **Printers and places** and drag Luna into a free cell, or use
