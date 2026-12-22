@@ -96,7 +96,7 @@ export function PlateCombo({
           {description}
         </Text>
       )}
-      <Popover className="surface max-h-80 min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
+      <Popover className="popup max-h-80 min-w-(--trigger-width) overflow-auto p-1">
         <ListBox<PlateSection> className="outline-none">
           {(section) => (
             <ListBoxSection id={section.id}>
@@ -114,7 +114,7 @@ export function PlateCombo({
                     <ListBoxItem
                       id={plate.id}
                       textValue={plate.name}
-                      className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-control px-3 py-1.5 text-text outline-none data-[focused]:bg-surface-hover data-[selected]:bg-brass-tint data-[selected]:text-brass-hi"
+                      className="popup-item flex-wrap justify-between gap-x-3 py-1.5"
                     >
                       <span className="min-w-0 break-words font-medium">{plate.name}</span>
                       {aside !== '' && (

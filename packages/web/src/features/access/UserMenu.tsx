@@ -23,7 +23,7 @@ export function UserMenu({ user, onResetLink, onBlock, onUnblock, onDelete }: Us
       <Button variant="quiet" size="icon" aria-label={t`Actions for ${name}`}>
         <OverflowMenuVertical size={16} aria-hidden="true" />
       </Button>
-      <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+      <Popover placement="bottom end" className="popup min-w-48 p-1">
         <Menu
           className="outline-none"
           onAction={(key) => {

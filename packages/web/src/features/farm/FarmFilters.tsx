@@ -255,7 +255,7 @@ export function FiltersButton(props: FarmFiltersProps) {
       </Button>
       <Popover
         placement="bottom end"
-        className="surface max-h-[80dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto shadow-surface"
+        className="popup max-h-[80dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
       >
         <Dialog aria-label={t`Filters`} className="flex flex-col gap-4 p-4 outline-none">
           {fields}

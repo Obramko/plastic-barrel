@@ -61,10 +61,7 @@ export function PrintTimeSource({
           {text}
         </Tooltip>
       </TooltipTrigger>
-      <Popover
-        placement="top"
-        className="surface w-72 max-w-[calc(100vw-2rem)] p-3 text-meta shadow-surface"
-      >
+      <Popover placement="top" className="popup w-72 max-w-[calc(100vw-2rem)] p-3 text-meta">
         <Dialog aria-label={label} className="outline-none">
           {text}
         </Dialog>

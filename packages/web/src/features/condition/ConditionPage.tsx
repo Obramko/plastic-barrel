@@ -119,7 +119,7 @@ function ColumnMenu({
       </Button>
       <Popover
         placement="bottom end"
-        className="surface max-h-[min(44rem,85dvh)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto p-4 shadow-surface"
+        className="popup max-h-[min(44rem,85dvh)] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto p-4"
       >
         <Dialog aria-label={t`Table columns`} className="flex flex-col gap-4 outline-none">
           <div className="flex flex-wrap items-center justify-between gap-2">

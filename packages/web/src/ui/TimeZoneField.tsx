@@ -147,14 +147,14 @@ export function TimeZoneField({
       <FieldError className="max-w-prose text-meta text-err">
         {unknown !== null && t`This browser does not know the time zone ${unknown}.`}
       </FieldError>
-      <Popover className="surface max-h-80 min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
+      <Popover className="popup max-h-80 min-w-(--trigger-width) overflow-auto p-1">
         {/* The typed text decides which former name an entry shows, so it re-renders the items. */}
         <ListBox items={zones} dependencies={[text]} className="outline-none">
           {(zone) => (
             <ListBoxItem
               id={zone.id}
               textValue={zone.name}
-              className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] desk:min-h-9"
+              className="popup-item justify-between gap-3 desk:pointer-fine:min-h-9"
             >
               {({ isSelected }) => {
                 const former = matchedFormerName(zone, text);
@@ -171,7 +171,7 @@ export function TimeZoneField({
                         <span className="mono text-meta text-muted">{zone.offset}</span>
                       )}
                       {isSelected && (
-                        <Checkmark size={16} aria-hidden="true" className="text-muted" />
+                        <Checkmark size={16} aria-hidden="true" className="shrink-0" />
                       )}
                     </span>
                   </>

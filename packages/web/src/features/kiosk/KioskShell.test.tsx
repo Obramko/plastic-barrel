@@ -92,6 +92,8 @@ describe('the kiosk frame', () => {
     expect(bar).toHaveTextContent('Notifications');
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
     await waitFor(() => expect(document.documentElement.style.fontSize).toBe('150%'));
+    // The mark the `kiosk:` styles look for, on the root so lists and dialogs outside the frame get it.
+    expect(document.documentElement).toHaveAttribute('data-kiosk');
     expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
   });
 

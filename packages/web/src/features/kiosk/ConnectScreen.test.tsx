@@ -96,6 +96,7 @@ describe('kiosk mode on the sign-in page', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in with a password' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible();
     expect(isKioskDevice()).toBe(false);
+    expect(document.documentElement).not.toHaveAttribute('data-kiosk');
   });
 
   it('a signed-out kiosk screen shows the connect screen, never the password sign-in', async () => {

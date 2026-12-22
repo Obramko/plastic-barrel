@@ -35,8 +35,7 @@ const FilamentDialog = lazy(() =>
 );
 
 const TOOLTIP = 'surface px-3 py-2 text-meta text-text shadow-surface';
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[disabled]:cursor-default data-[disabled]:text-muted';
+const MENU_ITEM = 'popup-item gap-2';
 
 /** A button with only an icon, named for screen readers and in a tooltip. */
 function IconAction({
@@ -100,7 +99,7 @@ function FilamentMenu({ printer, size }: { printer: PrinterView; size: 'icon' | 
             {label}
           </Tooltip>
         </TooltipTrigger>
-        <Popover placement="bottom start" className="surface min-w-56 p-1 shadow-surface">
+        <Popover placement="bottom start" className="popup min-w-56 p-1">
           <Menu
             className="outline-none"
             disabledKeys={refusal === null ? [] : ['load_filament', 'unload_filament']}

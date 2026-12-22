@@ -48,7 +48,7 @@ function Option({ option }: { option: SelectOption }) {
       id={option.id}
       textValue={option.fieldText ?? option.label}
       isDisabled={option.isDisabled === true}
-      className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 py-1 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[disabled]:cursor-default data-[disabled]:text-muted desk:min-h-9"
+      className="popup-item justify-between gap-3 py-1 desk:pointer-fine:min-h-9"
     >
       {({ isSelected }) => (
         <>
@@ -62,7 +62,7 @@ function Option({ option }: { option: SelectOption }) {
               </Text>
             </span>
           )}
-          {isSelected && <Checkmark size={16} aria-hidden="true" className="shrink-0 text-muted" />}
+          {isSelected && <Checkmark size={16} aria-hidden="true" className="shrink-0" />}
         </>
       )}
     </ListBoxItem>
@@ -128,7 +128,7 @@ export function Select({
       className={`flex ${layout === 'inline' ? 'items-center gap-2' : 'flex-col items-stretch gap-1.5'} ${className}`}
     >
       {labelHidden ? <span className="sr-only">{fieldLabel}</span> : fieldLabel}
-      <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:min-h-10">
+      <Button className="field inline-flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-3 px-3 text-text outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 desk:pointer-fine:min-h-10 kiosk:min-h-13 kiosk:text-label">
         <SelectValue className={wraps ? 'min-w-0 break-words py-1.5 text-left' : 'truncate'}>
           {({ selectedText, isPlaceholder, defaultChildren }) =>
             isPlaceholder ? defaultChildren : selectedText
@@ -141,7 +141,7 @@ export function Select({
           {description}
         </Text>
       )}
-      <Popover className="surface min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
+      <Popover className="popup min-w-(--trigger-width) overflow-auto p-1">
         <ListBox className="outline-none">
           {options.some((option) => option.section !== undefined)
             ? // Two sections can have no name, so the first option tells them apart.

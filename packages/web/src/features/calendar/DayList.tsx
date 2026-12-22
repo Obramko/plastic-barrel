@@ -60,8 +60,7 @@ export function Swatch({ colour }: { colour: string }) {
   );
 }
 
-const ITEM =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 outline-none data-[focused]:bg-surface-hover';
+const ITEM = 'popup-item gap-2';
 
 type Opened =
   | { kind: 'hours'; location: LocationDay; person: DayPerson | null }
@@ -168,7 +167,7 @@ function ChangeDayMenu({
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
-      <Popover placement="bottom end" className="surface min-w-64 max-w-80 p-1 shadow-surface">
+      <Popover placement="bottom end" className="popup min-w-64 max-w-80 p-1">
         <Menu
           className="outline-none"
           onAction={(key) => items.find((item) => item.id === key)?.act()}
@@ -254,7 +253,7 @@ function HoursMenu({
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
-      <Popover placement="bottom end" className="surface min-w-64 p-1 shadow-surface">
+      <Popover placement="bottom end" className="popup min-w-64 p-1">
         <Menu
           className="outline-none"
           onAction={(key) => items.find((item) => item.id === key)?.act()}

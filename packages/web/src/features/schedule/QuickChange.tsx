@@ -200,26 +200,18 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
             <Trans>Presence</Trans>
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
-          <Popover placement="bottom start" className="surface min-w-56 p-1 shadow-surface">
+          <Popover placement="bottom start" className="popup min-w-56 p-1">
             <Menu
               className="outline-none"
               onAction={(key) => items.find((item) => item.id === key)?.act()}
             >
               {items.map((item) => (
-                <MenuItem
-                  key={item.id}
-                  id={item.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 outline-none data-[focused]:bg-surface-hover"
-                >
+                <MenuItem key={item.id} id={item.id} className="popup-item gap-2">
                   <item.icon size={16} aria-hidden="true" />
                   {item.label}
                 </MenuItem>
               ))}
-              <MenuItem
-                id="schedule"
-                href="/account?tab=schedule"
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 outline-none data-[focused]:bg-surface-hover"
-              >
+              <MenuItem id="schedule" href="/account?tab=schedule" className="popup-item gap-2">
                 <Roadmap size={16} aria-hidden="true" />
                 <Trans>My schedule…</Trans>
               </MenuItem>

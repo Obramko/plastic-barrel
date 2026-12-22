@@ -33,6 +33,82 @@
   border-radius: var(--radius-surface);
 }
 
+/*
+ * What opens over the page or a dialog: a list, a menu, a small panel. Its fill is the dialog's, so
+ * its edge is a control's, at least 3:1 against both.
+ */
+@utility popup {
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-surface);
+
+  /* The small lines step up too: nobody reads 12 px from a standing position. */
+  @variant kiosk {
+    &.text-meta,
+    & .text-meta {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+    }
+  }
+}
+
+/*
+ * One choice in a popup's list or menu. The chosen one is brass; the one pressed looks chosen until
+ * the finger lifts. A finger reaches for a kiosk from a standing position and the choices touch each
+ * other, so there each is 4rem high with a gap, and its text is a step larger.
+ */
+@utility popup-item {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  cursor: pointer;
+  outline: none;
+
+  &[data-focused] {
+    background: var(--color-surface-hover);
+    box-shadow: inset 0 0 0 1px var(--color-control-edge);
+  }
+
+  &[data-selected],
+  &[data-pressed] {
+    background: var(--color-brass-tint);
+    box-shadow: inset 0 0 0 1px var(--color-brass);
+  }
+
+  &[data-selected] {
+    color: var(--color-brass-hi);
+  }
+
+  &[data-selected][data-focused] {
+    box-shadow: inset 0 0 0 2px var(--color-brass-hi);
+  }
+
+  &[data-disabled] {
+    color: var(--color-muted);
+    cursor: default;
+  }
+
+  @variant kiosk {
+    min-height: 4rem;
+    padding-inline: 1rem;
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+
+    &:not(:first-child) {
+      margin-top: 0.25rem;
+    }
+
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+}
+
 /* The inside of a control that takes input: text fields, checkboxes, segmented controls. */
 @utility field {
   background: var(--color-field);
@@ -64,6 +140,10 @@
     }
   }
 }
+
+/* On a kiosk screen (kioskSize.ts marks the root). It wins over `desk:`: a kiosk is as wide as a
+   computer and is used with a finger. */
+@custom-variant kiosk (:root[data-kiosk] &);
 
 /* The logo (Brand.tsx): the top layer prints and the nozzle rides its end, in a 4 s loop. Only a
    running logo (`is-running`) animates; the still frame is the logo as drawn. */

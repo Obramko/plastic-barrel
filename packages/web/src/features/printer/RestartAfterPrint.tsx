@@ -18,8 +18,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 
 const TOOLTIP = 'surface px-3 py-2 text-meta text-text shadow-surface';
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover';
+const MENU_ITEM = 'popup-item gap-2';
 
 /** Whether this person may restart printers from here: never on a kiosk. */
 export function useMayRestart(): boolean {
@@ -75,7 +74,7 @@ export function RestartMenu({ printer, size }: { printer: PrinterView; size: 'ic
             {label}
           </Tooltip>
         </TooltipTrigger>
-        <Popover placement="bottom start" className="surface min-w-56 p-1 shadow-surface">
+        <Popover placement="bottom start" className="popup min-w-56 p-1">
           <Menu
             className="outline-none"
             onAction={(key) => setAsking(key === 'klipper' ? 'klipper' : 'firmware')}

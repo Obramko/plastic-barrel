@@ -39,8 +39,7 @@ type Level = NonNullable<LightView['level']>;
 
 const DEFAULT_BRIGHTNESS_PCT = 100;
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)]';
+const MENU_ITEM = 'popup-item gap-3';
 
 function colourId(level: Level | null): ColourId | null {
   return level === null ? null : colourOfHex(level.colour);
@@ -276,7 +275,7 @@ function LightSection({
                     {option.line}
                   </Text>
                 </span>
-                {isSelected && <Checkmark size={16} aria-hidden="true" className="text-muted" />}
+                {isSelected && <Checkmark size={16} aria-hidden="true" className="shrink-0" />}
               </>
             )}
           </MenuItem>
@@ -390,10 +389,7 @@ export function LightControl({ printerId, camera }: LightControlProps) {
         <Trans>Light</Trans>
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
-      <Popover
-        placement="bottom end"
-        className="surface w-80 max-w-[calc(100vw-2rem)] p-1 shadow-surface"
-      >
+      <Popover placement="bottom end" className="popup w-80 max-w-[calc(100vw-2rem)] p-1">
         <Dialog aria-label={t`Light of ${camera}`} className="outline-none">
           {own.map((light, index) => (
             <LightSection

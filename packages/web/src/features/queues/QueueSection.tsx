@@ -26,8 +26,7 @@ import { useConditionsLine, useEndLine, useQueueName } from './queueText.ts';
 import { type RowAction, RowLine, rowTitle, usePauseText } from './RowLine.tsx';
 import { SplitDialog } from './SplitDialog.tsx';
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[disabled]:opacity-60 desk:min-h-9';
+const MENU_ITEM = 'popup-item desk:pointer-fine:min-h-9';
 
 export type QueueAction = 'change' | 'up' | 'down' | 'delete';
 
@@ -247,7 +246,7 @@ export function QueueSection({
               <Button variant="quiet" size="icon" aria-label={t`Queue actions`}>
                 <OverflowMenuVertical size={16} aria-hidden="true" />
               </Button>
-              <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+              <Popover placement="bottom end" className="popup min-w-48 p-1">
                 <Menu
                   className="outline-none"
                   disabledKeys={[...(first ? ['up'] : []), ...(last ? ['down'] : [])]}

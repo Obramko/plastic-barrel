@@ -52,8 +52,7 @@ export interface ConditionPerson {
 const MAX_NODES = 50;
 const MAX_DEPTH = 8;
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center rounded-control px-3 outline-none data-[focused]:bg-surface-hover desk:min-h-9';
+const MENU_ITEM = 'popup-item desk:pointer-fine:min-h-9';
 
 const NODE_TYPE = 'application/x-plastic-barrel-condition';
 
@@ -220,7 +219,7 @@ function LineMenu({ node, label }: { node: EditNode; label: string }) {
       <Button variant="quiet" size="icon" aria-label={t`Actions for ${label}`}>
         <OverflowMenuVertical size={16} aria-hidden="true" />
       </Button>
-      <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+      <Popover placement="bottom end" className="popup min-w-48 p-1">
         <Menu
           className="outline-none"
           onAction={(key) => act(key as LineAction)}
@@ -237,7 +236,7 @@ function LineMenu({ node, label }: { node: EditNode; label: string }) {
           <MenuItem id="down" className={MENU_ITEM}>
             <Trans>Move down</Trans>
           </MenuItem>
-          <MenuItem id="duplicate" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
+          <MenuItem id="duplicate" className={MENU_ITEM}>
             <Trans>Duplicate</Trans>
           </MenuItem>
           {phone && (
@@ -351,7 +350,7 @@ function GroupFooter({ group, depth }: { group: EditGroup; depth: number }) {
           <Add size={16} aria-hidden="true" />
           {t({ message: 'Condition', context: 'adds a condition to a group' })}
         </Button>
-        <Popover placement="bottom start" className="surface min-w-56 p-1 shadow-surface">
+        <Popover placement="bottom start" className="popup min-w-56 p-1">
           <Menu
             aria-label={t`Add a condition`}
             className="outline-none"
