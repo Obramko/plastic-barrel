@@ -13,7 +13,7 @@ export interface VersionFileCleanupDeps {
   clock: Clock;
 }
 
-/** Lets the sliced files of old plate versions go as the farm settings say (12.4ba). */
+/** Lets the sliced files and slicer projects of old plate versions go as the farm settings say (12.4ba). */
 export class VersionFileCleanup {
   readonly #deps: VersionFileCleanupDeps;
 

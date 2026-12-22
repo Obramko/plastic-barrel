@@ -7196,6 +7196,10 @@ msgstr "Видалити роль {label}?"
 msgid "Delete the file"
 msgstr "Видалити файл"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the files of old plate versions"
+msgstr "Видаляти файли старих версій плит"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Delete the kiosk"
 msgstr "Видалити кіоск"
@@ -7213,10 +7217,6 @@ msgstr "Видалити чергу"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Видалити чергу «{0}»?"
-
-#: src/features/settings/OldVersionsFields.tsx
-msgid "Delete the sliced files of old plate versions"
-msgstr "Видаляти нарізані файли старих версій плит"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -20409,8 +20409,8 @@ msgid "The farm cannot tell which printer profile this file is for."
 msgstr "Ферма не може визначити, для якого профілю принтера цей файл."
 
 #: src/features/settings/OldVersionsFields.tsx
-msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
-msgstr "Ферма перевіряє щогодини й видаляє файл, лише коли він виходить за обидві межі нижче. Версія лишається з кількостями, картинкою, проєктом слайсера й історією друків, але друкувати її вже не можна. Поточна версія завжди зберігає файл. Видалений файл не повернути."
+msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
+msgstr "Ферма перевіряє щогодини. Коли версія виходить за обидві межі нижче, її нарізаний файл і проєкт слайсера видаляються. Кількості, картинка й історія друків лишаються, але друкувати її вже не можна, а без проєкту ферма не зможе зробити цю версію знову. Поточна версія завжди зберігає файли. Видалені файли не повернути."
 
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
