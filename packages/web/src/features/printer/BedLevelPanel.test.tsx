@@ -294,6 +294,21 @@ describe('bed level panel', () => {
     expect(document.querySelectorAll('[data-series] circle')).toHaveLength(9);
   });
 
+  it('says under a finished measurement what went wrong after it', async () => {
+    const error =
+      'The mesh could not be put back, the measured mesh stays active: the printer is out of reach';
+    const { fetch } = serve([
+      run({ startedAt: '2026-10-20T10:00:00.000Z', deviationMm: 0.21, error }),
+      run({ startedAt: '2026-10-10T10:00:00.000Z', deviationMm: 0.19 }),
+    ]);
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText(error)).toBeInTheDocument();
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(2);
+    expect(screen.queryByText('Runs that did not finish')).toBeNull();
+  });
+
   it('shows an empty state, with the range still to change, when nothing was measured', async () => {
     const { fetch } = serve([]);
     renderInApp(

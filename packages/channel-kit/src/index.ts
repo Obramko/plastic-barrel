@@ -10,6 +10,7 @@ export * from './day-head.ts';
 export * from './day-replies.ts';
 export * from './day-thread.ts';
 export * from './dispatcher-messages.ts';
+export * from './errors.ts';
 export * from './events-client.ts';
 export * from './farewells.ts';
 export * from './health.ts';
