@@ -27,6 +27,7 @@ import {
 import type { AiConnectionRepository } from '@plastic-barrel/db';
 import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 import type { Principal, RouteEntry } from '../auth/plugin.ts';
+import { holdsToken } from '../auth/tokens.ts';
 import {
   type CollectedText,
   collectFacts,
@@ -59,7 +60,7 @@ export interface AnswerPage {
 export type QuestionResult =
   | { outcome: 'answered'; answer: string | null; advice: string | null; pages: AnswerPage[] }
   | { outcome: 'docs_off'; pages: AnswerPage[] }
-  | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' }
+  | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' | 'secret' }
   | { outcome: 'limit'; retryAt: Date }
   | { outcome: 'failed'; reason: TextModelFailure };
 
@@ -149,6 +150,9 @@ export class QuestionDesk {
     const { farm, docs } = await this.serving();
     const sorter = farm ?? docs;
     if (sorter === null) return { outcome: 'not_used' };
+    // People paste the bot's own message with a password link in it; no provider may read that. A
+    // photo's caption is the question; what is in the picture itself cannot be checked.
+    if (holdsToken(asked.question)) return { outcome: 'secret' };
     // What a subject brings, and a photo, may go to the connection for the farm's data only.
     if ((asked.subject !== null || asked.photo !== null) && farm === null)
       return { outcome: 'farm_off' };

@@ -1,7 +1,7 @@
 import { Screen } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Alert } from '../ui/Alert.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -10,6 +10,8 @@ import { tooManyAttemptsText } from './api.ts';
 import { Brand } from './Brand.tsx';
 import { GoogleLink } from './GoogleButton.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
+import { PasskeyButton } from './PasskeyButton.tsx';
+import { browserHasPasskeys } from './passkeySupport.ts';
 import { rememberReturnPath } from './returnPath.ts';
 import {
   TooManyAttemptsError,
@@ -69,6 +71,40 @@ function useGoogleReturn(): ReactNode {
   return null;
 }
 
+/**
+ * What to do about a forgotten password. The same for everyone and asks for no name, so it cannot
+ * tell which accounts exist (accounts spec 4.2).
+ */
+function ForgotPassword() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="quiet"
+        className="-ml-4 self-start"
+        aria-expanded={open}
+        aria-controls={id}
+        onPress={() => setOpen(!open)}
+      >
+        <Trans>Forgot your password?</Trans>
+      </Button>
+      <div id={id} hidden={!open} className="flex flex-col gap-2 text-meta text-muted">
+        <p className="m-0">
+          <Trans>
+            If you use the farm’s Telegram bot, send it{' '}
+            <span className="mono text-text">/password</span> in your own chat with it. It answers
+            with a link for a new password.
+          </Trans>
+        </p>
+        <p className="m-0">
+          <Trans>Otherwise ask whoever looks after the farm to make you a link.</Trans>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** The sign-in page (`POST /api/auth/login`). On success the session query switches to the app. */
 export function SignIn({ onKioskMode }: SignInProps) {
   const { t } = useLingui();
@@ -77,7 +113,10 @@ export function SignIn({ onKioskMode }: SignInProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const google = useSignInProviders().data?.google === true;
+  const providers = useSignInProviders().data;
+  const google = providers?.google === true;
+  // Browsers allow a passkey at the farm's public address only (accounts spec 5.1).
+  const passkeys = providers?.passkeys === window.location.origin && browserHasPasskeys();
   const returned = useGoogleReturn();
   const location = useRouterState({ select: (state) => state.location });
 
@@ -141,18 +180,18 @@ export function SignIn({ onKioskMode }: SignInProps) {
             <Button type="submit" variant="brass" isPending={pending} className="w-full">
               {pending ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
             </Button>
+            <ForgotPassword />
           </Form>
+          {(google || passkeys) && <OrRule />}
+          {passkeys && <PasskeyButton />}
           {google && (
-            <>
-              <OrRule />
-              <GoogleLink
-                href="/api/auth/google/start?purpose=sign-in"
-                // Google brings the browser back to `/`; the page opened before comes after that.
-                onClick={() => rememberReturnPath(location.href)}
-              >
-                <Trans>Sign in with Google</Trans>
-              </GoogleLink>
-            </>
+            <GoogleLink
+              href="/api/auth/google/start?purpose=sign-in"
+              // Google brings the browser back to `/`; the page opened before comes after that.
+              onClick={() => rememberReturnPath(location.href)}
+            >
+              <Trans>Sign in with Google</Trans>
+            </GoogleLink>
           )}
           {onKioskMode !== undefined && (
             <>

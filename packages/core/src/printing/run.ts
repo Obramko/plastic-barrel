@@ -84,6 +84,8 @@ export interface PrintRun {
   overrides: RunOverrides;
   /** How many of each part (by part id) a person said failed; a part with no entry has none. */
   rejects: Record<string, number>;
+  /** Why its parts were rejected, one of the farm's reasons (reject reasons spec 2); absent for none. */
+  rejectReasonId?: string;
   /** Names of the objects the printer skipped; null until it reports any. */
   excludedObjects: string[] | null;
   /** Why the run still waits for a person's numbers, or null. */

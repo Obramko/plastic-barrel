@@ -153,7 +153,6 @@ const dayThreads = new DayThreads({
 });
 // What a group's day thread hears, by its settings (Google spec 8.4).
 const replies = new DayReplies({
-  client,
   links,
   api: bot.api,
   threads: dayThreads,

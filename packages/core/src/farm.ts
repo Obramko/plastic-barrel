@@ -902,6 +902,8 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 export interface ClearSaid {
   outcome: ClearOutcome;
   runId?: string;
+  /** Why the parts were rejected, one of the farm's reasons; for an outcome that rejects parts. */
+  rejectReasonId?: string;
   /** `via` tells a kiosk apart from the web, which the clear itself does not; left out, the actor's. */
   repair?: Pick<RepairRecord, 'name' | 'reasons' | 'note'> & Partial<Pick<RepairRecord, 'via'>>;
 }
@@ -1837,8 +1839,13 @@ export class FarmRuntime {
         this.#deps.hooks.plateCleared,
         {
           printers: waiting.map((id) => {
-            const { outcome = 'good', runId } = said.get(id) ?? {};
-            return runId === undefined ? { id, outcome } : { id, outcome, runId };
+            const { outcome = 'good', runId, rejectReasonId } = said.get(id) ?? {};
+            return {
+              id,
+              outcome,
+              ...(runId === undefined ? {} : { runId }),
+              ...(rejectReasonId === undefined ? {} : { rejectReasonId }),
+            };
           }),
           by: actor.userId,
           via: actor.via,
@@ -3028,6 +3035,7 @@ export class FarmRuntime {
       toGroupChats: groupChatsGet(route.shelf),
       toPrivateChats: true,
       privateChatIds: chats.privateChatIds,
+      locationIds: [location.id],
       createdAt: now,
       closedAt: null,
       closedReason: null,
@@ -3108,6 +3116,7 @@ export class FarmRuntime {
       toGroupChats: false,
       toPrivateChats: route.shelf !== 'log' && about.toPrivateChats,
       privateChatIds: about.privateChatIds ?? null,
+      locationIds: about.locationIds ?? null,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -4220,6 +4229,7 @@ export class FarmRuntime {
       toGroupChats: groupChatsGet(route.shelf),
       toPrivateChats: route.shelf !== 'log',
       privateChatIds: chats.privateChatIds,
+      locationIds: [entry.printer.location.id],
       createdAt: now,
       closedAt: null,
       closedReason: null,
@@ -4394,6 +4404,8 @@ export class FarmRuntime {
       hold?: HoldNotice;
       /** The print block, for the `print_block_*` kinds; its set and changed ones close when it ends. */
       blockId?: string;
+      /** The locations it is about when it names no printer, such as those a print block covers. */
+      locationIds?: string[] | null;
       /** The run, for `run_needs_details`. */
       runId?: string;
       /** What the line adds, such as the note of a repair. */
@@ -4448,6 +4460,7 @@ export class FarmRuntime {
       toGroupChats,
       toPrivateChats,
       privateChatIds: chats.privateChatIds,
+      locationIds: locationId !== undefined ? [locationId] : (about.locationIds ?? null),
       createdAt: now,
       closedAt: null,
       closedReason: null,

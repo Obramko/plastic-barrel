@@ -53,6 +53,8 @@ describe('questionAnswerText', () => {
     expect(said({ outcome: 'unknown' }, 'uk')).toMatch(/^Цього я не знаю/);
     expect(said({ outcome: 'farm_off' })).toMatch(/^Questions about the farm are switched off/);
     expect(said({ outcome: 'farm_off' }, 'uk')).toMatch(/^Запитання про ферму тут вимкнено/);
+    expect(said({ outcome: 'secret' })).toMatch(/^Your message holds a password link or a token/);
+    expect(said({ outcome: 'secret' }, 'uk')).toMatch(/^У вашому повідомленні є посилання/);
     expect(said({ outcome: 'failed', reason: 'rate_limited' })).toBe(
       'The AI did not answer (too many requests). Try again later.',
     );

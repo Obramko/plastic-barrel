@@ -93,7 +93,7 @@ export const Me = Type.Object({
   awaitingRoleSince: Type.Optional(
     Type.Union([DateTime, Type.Null()], {
       description:
-        'When signing in with Google created this person, who has no role yet; null for everyone else. Only `GET /api/auth/me` says it.',
+        'When signing in with Google created this person, who has no role yet; null for everyone else. Only `GET /api/auth/me` and signing in with a passkey say it.',
     }),
   ),
 });
@@ -1335,6 +1335,16 @@ export const Notification = Type.Object({
           'The people whose private chats get it, out of those it is for: the people on shift ' +
           'at the printer’s location when it was created (spec 4.8.9). Missing or null means all ' +
           'of them. The centre and its badge do not follow it.',
+      }),
+    ),
+  ),
+  locationIds: Type.Optional(
+    Nullable(
+      Type.Array(Type.String(), {
+        description:
+          'The locations it is about when it was raised: the printer’s, the one whose printers ' +
+          'cannot be reached, or the one a print block covers. A group chat that follows a ' +
+          'location gets those of its own; null, for the whole farm, goes to every group chat.',
       }),
     ),
   ),

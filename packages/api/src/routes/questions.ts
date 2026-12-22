@@ -57,12 +57,13 @@ const Answer = Type.Object({
       Type.Literal('farm_off'),
       Type.Literal('docs_off'),
       Type.Literal('not_used'),
+      Type.Literal('secret'),
       Type.Literal('limit'),
       Type.Literal('failed'),
     ],
     {
       description:
-        '`answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`.',
+        '`answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`.',
     },
   ),
   answer: Type.Union([Type.String(), Type.Null()], {

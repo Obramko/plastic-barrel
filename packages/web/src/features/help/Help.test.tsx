@@ -147,6 +147,7 @@ describe('AskPanel', () => {
     [{ outcome: 'docs_off' }, 'How to do that is in the documentation.'],
     [{ outcome: 'unknown' }, 'I don’t know that.'],
     [{ outcome: 'not_used' }, 'Questions are switched off on this farm.'],
+    [{ outcome: 'secret' }, /^Your question holds a password link or a token/],
     [
       { outcome: 'limit', retryAt: new Date(TEST_NOW.getTime() + 60_000).toISOString() },
       /^Enough questions for now\. Ask again after \d\d:\d\d\.$/,

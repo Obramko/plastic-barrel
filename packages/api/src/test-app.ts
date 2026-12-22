@@ -44,6 +44,8 @@ import {
   OrderRepository,
   OutsideSchedulerRepository,
   PartRepository,
+  PasskeyRepository,
+  PasswordResetRepository,
   PauseRepository,
   PlaceRepository,
   PlateFileRepository,
@@ -65,6 +67,7 @@ import {
   ProductRepository,
   QueueRepository,
   QuietHoursRepository,
+  RejectReasonRepository,
   ScheduleRepository,
   SchedulerModeChangeRepository,
   SettingsRepository,
@@ -210,6 +213,9 @@ export interface TestApp {
   secrets: FarmSecretRepository;
   /** Outside accounts linked to users. */
   identities: IdentityRepository;
+  /** One-time links that set a new password. */
+  passwordResets: PasswordResetRepository;
+  passkeys: PasskeyRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
   heaterActions: HeaterActionRepository;
@@ -308,6 +314,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const printers = new PrinterRepository(database.db, secretKey, storage.files);
   const secrets = new FarmSecretRepository(database.db, secretKey);
   const identities = new IdentityRepository(database.db);
+  const passwordResets = new PasswordResetRepository(database.db);
+  const passkeys = new PasskeyRepository(database.db);
   const places = new PlaceRepository(database.db);
   const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
@@ -502,6 +510,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       }),
     ...(options.aiLimitMs === undefined ? {} : { aiLimitMs: options.aiLimitMs }),
     identities,
+    passwordResets,
+    passkeys,
     ...(options.googleIssuer === undefined ? {} : { googleIssuer: options.googleIssuer }),
     ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
     // No test reaches Google: without a fake, minting a token fails at once.
@@ -516,6 +526,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     heaterActions,
     bedMeasurements,
     printerStats: new PrinterStatsRepository(database.db),
+    rejectReasons: new RejectReasonRepository(database.db),
     printerHistory: new PrinterHistoryRepository(database.db),
     printerDowntime: new PrinterDowntimeRepository(database.db),
     configBackups,
@@ -635,6 +646,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secretKey,
     secrets,
     identities,
+    passwordResets,
+    passkeys,
     notifications,
     printerLog,
     heaterActions,

@@ -722,6 +722,8 @@ const QUESTIONS = {
     offTopic: 'I only answer questions about the farm, 3D printing and how to use the manager.',
     unknown: 'I don’t know that. /status shows the printers.',
     farmOff: 'Questions about the farm are switched off here. I can say how to use the manager.',
+    secret:
+      'Your message holds a password link or a token, so I did not send it to the AI. Do not share it with anyone.',
     docsOff: 'How to do that is in the documentation:',
     documentation: 'Documentation',
     limit: (time: string) => `Enough questions for now. Ask again after ${time}.`,
@@ -758,6 +760,8 @@ const QUESTIONS = {
     offTopic: 'Я відповідаю лише на запитання про ферму, 3D-друк і як користуватися менеджером.',
     unknown: 'Цього я не знаю. /status покаже принтери.',
     farmOff: 'Запитання про ферму тут вимкнено. Можу підказати, як користуватися менеджером.',
+    secret:
+      'У вашому повідомленні є посилання для пароля або токен, тож я не передав його ШІ. Нікому його не надсилайте.',
     docsOff: 'Як це зробити, написано в документації:',
     documentation: 'Документація',
     limit: (time: string) => `Поки що досить запитань. Спитайте знову після ${time}.`,

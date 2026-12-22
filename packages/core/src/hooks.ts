@@ -534,6 +534,13 @@ export interface FarmNotification {
    * notification about the farm or one that names its people.
    */
   privateChatIds?: string[] | null;
+  /**
+   * The locations it is about when it was raised: the printer's, the one whose printers cannot be
+   * reached, or the one a print block covers. A group chat that follows a location gets those of its
+   * own. Missing or null means the whole farm, which every group chat hears of (group chat location
+   * spec 2).
+   */
+  locationIds?: string[] | null;
   createdAt: Date;
   /**
    * When the state it describes ended and it closed by itself (notification cleanup spec 1.2); null
@@ -669,7 +676,12 @@ export interface FarmHooks {
   plateCleared: AsyncParallelHook<
     [
       {
-        printers: Array<{ id: string; outcome: ClearOutcome; runId?: string }>;
+        printers: Array<{
+          id: string;
+          outcome: ClearOutcome;
+          runId?: string;
+          rejectReasonId?: string;
+        }>;
         by: string | null;
         via: ActionVia;
       },

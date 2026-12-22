@@ -73,7 +73,8 @@ describe('production view permissions in the app', () => {
     ['/queues', 'Queues', 'View queues'],
     ['/print-schedule', 'Print schedule', 'View queues'],
     ['/parts', 'Parts', 'View the catalog'],
-    ['/needs-details', 'Needs details', 'View prints that need details'],
+    ['/needs-details', 'Needs details', 'View rejects and prints that need details'],
+    ['/rejects', 'Rejects', 'View rejects and prints that need details'],
     ['/calendar', 'Calendar', 'View everyone’s schedules'],
   ])('%s says which permission it needs', async (path, title, permission) => {
     const fetch = renderAt(path, ['printers.view']);

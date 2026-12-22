@@ -1249,6 +1249,63 @@ async function catFilesOnLuna(farm: DocsFarm): Promise<void> {
 }
 
 /** Opens "Repair, all rejected…" and ticks a clogged nozzle and "Other" with a note. */
+/** Forty cleared prints of wand handles over a month, six of them with rejects, for Rejects. */
+async function monthOfRejects(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const DAY = 24 * 3600_000;
+  const now = farm.now().getTime();
+  const version = await t.database.db
+    .selectFrom('plate_versions')
+    .select('id')
+    .where('plate_id', '=', catalog.plates.handles)
+    .executeTakeFirstOrThrow();
+  const reasons = (await farm.send('admin', 'GET', '/api/reject-reasons')) as Array<{
+    id: string;
+    key: string | null;
+  }>;
+  const reason = (key: string) => reasons.find((one) => one.key === key)?.id ?? null;
+  // Which of the forty had rejects, how many of the four handles, and why.
+  const rejected = new Map<number, readonly [number, string | null]>([
+    [2, [4, 'off_bed']],
+    [6, [4, 'off_bed']],
+    [11, [1, 'stringing']],
+    [17, [2, 'layer_shift']],
+    [26, [1, null]],
+    [35, [2, 'stringing']],
+  ]);
+  for (let index = 0; index < 40; index += 1) {
+    const name = PRINTER_NAMES[index % PRINTER_NAMES.length] ?? 'Luna';
+    const at = new Date(now - DAY - index * 0.7 * DAY);
+    const [count, key] = rejected.get(index) ?? [0, null];
+    const run = await t.database.db
+      .insertInto('print_runs')
+      .values({
+        printer_id: farm.printerIds[name],
+        printer_name: name,
+        version_id: version.id,
+        source: 'manager',
+        state: 'ended',
+        outcome: 'complete',
+        yields: JSON.stringify({ [catalog.parts.handle]: 4 }),
+        rejects: JSON.stringify(count === 0 ? {} : { [catalog.parts.handle]: count }),
+        reject_reason_id: key === null ? null : reason(key),
+        reached_at: JSON.stringify({ ended: at.toISOString() }),
+        created_at: new Date(at.getTime() - 3 * 3600_000),
+        settled_at: at,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await t.database.db
+      .insertInto('print_run_slots')
+      .values({ run_id: run.id, slot: 0, filament_id: index % 3 === 2 ? '2' : '1' })
+      .execute();
+    await t.database.db
+      .insertInto('print_run_allocations')
+      .values({ run_id: run.id, position: 0, part_id: catalog.parts.handle, count: 4 })
+      .execute();
+  }
+}
+
 /**
  * A month of work on every printer, for the time and bed columns of Printer condition: each prints
  * in a rhythm of its own, waits to be cleared and stands idle; Ginger was out of reach for two days
@@ -1927,6 +1984,23 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'reject-reason',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: handlesOnGinger,
+    prepare: async (farm, page) => {
+      // Both languages share the farm, so the plate stays on it: only the page hears it was cleared.
+      await page.route('**/api/printers/plate-cleared', (route) =>
+        route.fulfill({ json: { printers: [], repeats: [] } }),
+      );
+      await openMenu(/^(More ways to clear|Інші способи зняти плиту)/)(farm, page);
+      await page.getByRole('menuitem', { name: /^(All rejected|Усе в брак)/ }).click();
+      await page.getByRole('button', { name: /^(Stringing|Павутиння)$/ }).waitFor();
+    },
+  },
+  {
     name: 'repair-dialog',
     route: '/printers/{Ginger}',
     viewport: 'phone',
@@ -2153,6 +2227,13 @@ export const shots: readonly Shot[] = [
     route: '/condition?printer={Smudge}',
     viewport: 'desktop',
     setUp: monthOfWork,
+  },
+  {
+    name: 'rejects-page',
+    route: '/rejects',
+    viewport: 'desktop',
+    height: 1300,
+    setUp: monthOfRejects,
   },
 
   // Queues and the scheduler.

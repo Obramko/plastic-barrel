@@ -1,5 +1,6 @@
 import type { DocSection } from '@plastic-barrel/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import type { SubjectFacts } from '../questions/facts.ts';
 
@@ -47,8 +48,10 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
   });
   const next = answers.shift();
   if (next === 'never') {
+    // Not `request.signal`: once the request is garbage collected, that one never aborts.
+    const signal = init?.signal;
     return new Promise((_, reject) => {
-      request.signal.addEventListener('abort', () => reject(request.signal.reason));
+      signal?.addEventListener('abort', () => reject(signal.reason));
     });
   }
   if (next instanceof Response) return next;
@@ -324,6 +327,29 @@ describe('a question about the manager', () => {
   });
 });
 
+describe('a question that holds a secret', () => {
+  it('never reaches the AI, from the app or a chat, and does not count', async () => {
+    const { value } = newToken();
+    const pasted = `Open this link: https://farm.example/reset-password#${value} what is it for?`;
+    for (const reply of [
+      await ask(pasted),
+      await ask(pasted, 'socks', { type: 'printer', id: cats.luna }),
+      await askFrom('7001', null, pasted),
+      await askFrom('-100', '7001', pasted),
+    ]) {
+      expect(reply.statusCode, reply.body).toBe(200);
+      expect(reply.json()).toMatchObject({ outcome: 'secret', answer: null, advice: null });
+      expect(reply.body).not.toContain(value);
+    }
+    expect(asked).toEqual([]);
+    // Nor does a later question bring it along as part of the conversation.
+    answers = [sort('off_topic')];
+    await ask('and what is it for?');
+    expect(asked).toHaveLength(1);
+    expect(JSON.stringify(asked)).not.toContain(value);
+  });
+});
+
 describe('what is switched off', () => {
   it('sends nothing while both kinds are off', async () => {
     await use('farm_questions', null);
@@ -537,6 +563,21 @@ describe('a photo with a question', () => {
     expect(asked[1]?.images).toEqual([clean]);
     await ask('sure?');
     expect(asked.slice(2).flatMap(({ images }) => images)).toEqual([]);
+  });
+
+  it('stays here when its caption holds a secret, from the app and a chat', async () => {
+    const { value } = newToken();
+    const question = `what is https://farm.example/reset-password#${value} for?`;
+    const fromChat = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/telegram/7001/questions',
+      headers: { authorization: `Bearer ${extension}` },
+      payload: { question, photo },
+    });
+    for (const reply of [await withPhoto(photo, { question }), fromChat]) {
+      expect(reply.json(), reply.body).toMatchObject({ outcome: 'secret' });
+    }
+    expect(asked).toEqual([]);
   });
 
   it('goes only to the connection for the farm’s data, also with a how-to', async () => {

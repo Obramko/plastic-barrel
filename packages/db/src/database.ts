@@ -366,6 +366,15 @@ export interface PrintRunsTable {
   runout_check: NullableJson;
   row_id: Generated<string | null>;
   credits_orders: Generated<boolean>;
+  reject_reason_id: Generated<string | null>;
+}
+
+export interface RejectReasonsTable {
+  id: Generated<string>;
+  key: Generated<string | null>;
+  name: string | null;
+  position: number;
+  archived_at: Generated<Date | null>;
 }
 
 export interface HeaterActionsTable {
@@ -588,6 +597,27 @@ export interface UserIdentitiesTable {
   created_at: Date;
 }
 
+export interface PasswordResetsTable {
+  user_id: string;
+  token_hash: string;
+  created_at: Date;
+  expires_at: Date;
+}
+
+export interface PasskeysTable {
+  id: Generated<string>;
+  user_id: string;
+  credential_id: string;
+  public_key: Buffer;
+  /** bigint, which the driver reads as a string. */
+  counter: ColumnType<string, number, number>;
+  transports: string[];
+  host: string;
+  name: string;
+  created_at: Date;
+  last_used_at: Date | null;
+}
+
 export interface RolesTable {
   name: string;
   permissions: string[];
@@ -668,6 +698,7 @@ export interface NotificationsTable {
   to_group_chats: Generated<boolean>;
   to_private_chats: Generated<boolean>;
   private_chat_ids: string[] | null;
+  location_ids: string[] | null;
   created_at: Date;
   closed_at: Date | null;
   closed_reason: string | null;
@@ -1192,6 +1223,7 @@ export interface Database {
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;
   print_runs: PrintRunsTable;
+  reject_reasons: RejectReasonsTable;
   heater_actions: HeaterActionsTable;
   print_run_allocations: PrintRunAllocationsTable;
   print_run_slots: PrintRunSlotsTable;
@@ -1207,6 +1239,8 @@ export interface Database {
   order_colour_rules: OrderColourRulesTable;
   users: UsersTable;
   user_identities: UserIdentitiesTable;
+  password_resets: PasswordResetsTable;
+  passkeys: PasskeysTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;

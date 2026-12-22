@@ -10,12 +10,10 @@ import {
   wantsReply,
 } from '@plastic-barrel/channel-kit';
 import type { Clock } from '@plastic-barrel/core';
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Api } from 'grammy';
 import type { DayThreads } from './day-thread.ts';
 import { Marked } from './head.ts';
 
-type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Visits = Pick<VisitMessagesOptions, 'send' | 'edit' | 'remove' | 'cannotEdit'>;
 
 /**
@@ -30,7 +28,6 @@ export class LeftOut extends Error {
 }
 
 export interface DayRepliesDeps {
-  client: Client;
   links: LinkCache;
   api: Pick<Api, 'sendMessage' | 'editMessageText'>;
   threads: Pick<DayThreads, 'headOf' | 'peopleToday' | 'nextVisitAt'>;

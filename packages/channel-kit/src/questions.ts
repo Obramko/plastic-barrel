@@ -82,6 +82,8 @@ export function questionAnswerText(
       return t.offTopic;
     case 'farm_off':
       return t.farmOff;
+    case 'secret':
+      return t.secret;
     case 'docs_off': {
       const docs = chat.language === 'uk' ? '/docs/uk/' : '/docs/';
       const whole = webUrl === undefined ? t.documentation : `${t.documentation}: ${webUrl}${docs}`;

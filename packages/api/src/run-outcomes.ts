@@ -20,6 +20,7 @@ import type {
   PlateRepository,
   PrinterFileRepository,
   PrintRunRepository,
+  RejectReasonRepository,
 } from '@plastic-barrel/db';
 import { nameSimilarity } from './plate-names.ts';
 
@@ -29,6 +30,8 @@ export type RunOutcomeProblem =
   | 'run_delivered_nothing'
   | 'reject_above_yield'
   | 'reject_below_skipped'
+  | 'reject_reason_not_found'
+  | 'run_has_no_rejects'
   | 'no_details_mark'
   | 'run_has_no_details'
   | 'recount_row_invalid'
@@ -58,6 +61,7 @@ export interface RunOutcomesDeps {
   runs: PrintRunRepository;
   plates: PlateRepository;
   parts: PartRepository;
+  rejectReasons: Pick<RejectReasonRepository, 'offers'>;
   printerFiles: PrinterFileRepository;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
@@ -168,14 +172,47 @@ export class RunOutcomes {
    * among them), and clears its mark. Refuses a run not settled yet (`run_not_settled`), a cancelled or failed one
    * (`run_delivered_nothing`) and more rejects of a part than it made (`reject_above_yield`).
    * With `marked`, only a run that still carries a mark takes them (`no_details_mark` otherwise),
-   * so numbers given elsewhere meanwhile are not overwritten.
+   * so numbers given elsewhere meanwhile are not overwritten. `reasonId` is why they were rejected:
+   * null for no reason, left out for the one the run has; a run with no rejects has none.
    */
   async changeRejects(
     runId: string,
     rejects: Record<string, number>,
-    { marked = false }: { marked?: boolean } = {},
+    { marked = false, reasonId }: { marked?: boolean; reasonId?: string | null } = {},
   ): Promise<PrintRun> {
-    return this.#change(runId, this.#giveRejects(rejects), marked);
+    return this.#change(runId, this.#giveRejects(rejects), marked, reasonId);
+  }
+
+  /**
+   * Says why the run's parts were rejected; null takes the reason off. Refuses an unknown run (404), a
+   * reason not on the list (`reject_reason_not_found`) and a run with no rejects that waits for no
+   * numbers either (`run_has_no_rejects`).
+   */
+  async setReason(runId: string, reasonId: string | null): Promise<PrintRun> {
+    const { runs, hooks, onHookError } = this.#deps;
+    const changed = await runs.locked(runId, async (run, trx) => {
+      if (Object.keys(run.rejects).length === 0 && run.details !== 'needs_details') {
+        throw new RunOutcomeError('run_has_no_rejects', 409, 'No part of the run was rejected');
+      }
+      await this.#checkReason(run, reasonId);
+      await runs.setRejectReason(run.id, reasonId, trx);
+      return run;
+    });
+    const after = changed === null ? null : await runs.get(runId);
+    if (after === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+    await callSafely(hooks.runChanged, { runId, printerId: after.printerId }, onHookError);
+    return after;
+  }
+
+  /** A run takes a reason on the list, and may keep the one it has after that left the list. */
+  async #checkReason(run: PrintRun, reasonId: string | null): Promise<void> {
+    if (reasonId === null || reasonId === run.rejectReasonId) return;
+    if (await this.#deps.rejectReasons.offers(reasonId)) return;
+    throw new RunOutcomeError(
+      'reject_reason_not_found',
+      400,
+      'That reason is not on the list of reasons; nothing was changed.',
+    );
   }
 
   /**
@@ -586,11 +623,16 @@ export class RunOutcomes {
     }
   }
 
-  async #change(runId: string, decide: Decide, needsMark = false): Promise<PrintRun> {
+  async #change(
+    runId: string,
+    decide: Decide,
+    needsMark = false,
+    reasonId?: string | null,
+  ): Promise<PrintRun> {
     const { runs } = this.#deps;
     const changed = await runs.locked(runId, async (run, trx) => {
       this.#check(run, needsMark);
-      await this.#apply(run, trx, decide);
+      await this.#apply(run, trx, decide, reasonId);
       return run;
     });
     if (changed === null) throw new RunOutcomeError('not_found', 404, 'No such run');
@@ -601,12 +643,15 @@ export class RunOutcomes {
   }
 
   /** Writes one locked run's rejects inside the caller's transaction and clears its mark. */
-  async #apply(run: PrintRun, trx: Trx, decide: Decide): Promise<void> {
+  async #apply(run: PrintRun, trx: Trx, decide: Decide, reasonId?: string | null): Promise<void> {
     const { runs } = this.#deps;
     const skipped = (await runs.excludedParts([run], trx)).get(run.id) ?? {};
     await decide(run, madeLines(run), skipped, async (rejects) => {
+      const reason = Object.keys(rejects).length === 0 ? null : reasonId;
+      if (reason !== undefined) await this.#checkReason(run, reason);
       await runs.setRejects(run.id, rejects, trx);
       await runs.setDetails(run.id, null, trx);
+      if (reason !== undefined) await runs.setRejectReason(run.id, reason, trx);
     });
   }
 
