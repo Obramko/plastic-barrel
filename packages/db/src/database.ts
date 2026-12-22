@@ -597,6 +597,13 @@ export interface UserIdentitiesTable {
   created_at: Date;
 }
 
+export interface PasswordResetsTable {
+  user_id: string;
+  token_hash: string;
+  created_at: Date;
+  expires_at: Date;
+}
+
 export interface RolesTable {
   name: string;
   permissions: string[];
@@ -1217,6 +1224,7 @@ export interface Database {
   order_colour_rules: OrderColourRulesTable;
   users: UsersTable;
   user_identities: UserIdentitiesTable;
+  password_resets: PasswordResetsTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;

@@ -95,6 +95,7 @@ describe('channel links', () => {
           'notifications.view',
           'orders.view',
           'printers.view',
+          'questions.ask',
           'queues.view',
           'rejects.view',
         ],

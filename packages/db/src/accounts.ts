@@ -221,12 +221,16 @@ export class AccountRepository {
     }
   }
 
+  /** Sets the password; a reset link made for the old one stops working. */
   async setPassword(userId: string, passwordHash: string): Promise<void> {
-    await this.#db
-      .updateTable('users')
-      .set({ password_hash: passwordHash })
-      .where('id', '=', userId)
-      .execute();
+    await this.#db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable('users')
+        .set({ password_hash: passwordHash })
+        .where('id', '=', userId)
+        .execute();
+      await trx.deleteFrom('password_resets').where('user_id', '=', userId).execute();
+    });
   }
 
   async deleteUser(id: string): Promise<void> {
@@ -237,8 +241,8 @@ export class AccountRepository {
   }
 
   /**
-   * Blocks the user: ends their sessions and the codes they made to link a chat. Everything else of
-   * theirs stays for `unblockUser`. A user blocked already keeps the time and the person of the
+   * Blocks the user: ends their sessions, the codes they made to link a chat and their password
+   * reset link. Everything else of theirs stays for `unblockUser`. A user blocked already keeps the time and the person of the
    * first block. Throws `last_admin` for the only admin who is not blocked.
    */
   async blockUser(id: string, byId: string, now: Date): Promise<void> {
@@ -252,6 +256,7 @@ export class AccountRepository {
         .execute();
       await trx.deleteFrom('sessions').where('user_id', '=', id).execute();
       await trx.deleteFrom('channel_link_codes').where('user_id', '=', id).execute();
+      await trx.deleteFrom('password_resets').where('user_id', '=', id).execute();
     });
   }
 

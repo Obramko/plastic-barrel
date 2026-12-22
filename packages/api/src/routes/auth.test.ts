@@ -84,7 +84,7 @@ describe('access control', () => {
       cookies: { pb_session: cookie },
     });
     expect(response.statusCode).toBe(200);
-    expect(response.body).not.toMatch(/argon2|password/i);
+    expect(response.body).not.toMatch(/argon2|password(?!s\.reset)/i);
   });
 });
 

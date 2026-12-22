@@ -1,4 +1,4 @@
-import { Locked, OverflowMenuVertical, TrashCan, Unlocked } from '@carbon/icons-react';
+import { Link, Locked, OverflowMenuVertical, TrashCan, Unlocked } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { Button } from '../../ui/Button.tsx';
@@ -7,13 +7,14 @@ import { MENU_ITEM } from './RoleMenu.tsx';
 
 export interface UserMenuProps {
   user: User;
+  onResetLink: () => void;
   onBlock: () => void;
   onUnblock: () => void;
   onDelete: () => void;
 }
 
 /** What to do about another person's account, in their row. */
-export function UserMenu({ user, onBlock, onUnblock, onDelete }: UserMenuProps) {
+export function UserMenu({ user, onResetLink, onBlock, onUnblock, onDelete }: UserMenuProps) {
   const { t } = useLingui();
   const name = user.username;
   const blocked = user.blockedAt != null;
@@ -26,11 +27,18 @@ export function UserMenu({ user, onBlock, onUnblock, onDelete }: UserMenuProps) 
         <Menu
           className="outline-none"
           onAction={(key) => {
-            if (key === 'block') onBlock();
+            if (key === 'reset') onResetLink();
+            else if (key === 'block') onBlock();
             else if (key === 'unblock') onUnblock();
             else if (key === 'delete') onDelete();
           }}
         >
+          {!blocked && (
+            <MenuItem id="reset" textValue={t`Password link`} className={MENU_ITEM}>
+              <Link size={16} aria-hidden="true" className="text-muted" />
+              <Trans>Password link</Trans>
+            </MenuItem>
+          )}
           {blocked ? (
             <MenuItem id="unblock" textValue={t`Unblock`} className={MENU_ITEM}>
               <Unlocked size={16} aria-hidden="true" className="text-muted" />

@@ -105,6 +105,12 @@ They stay signed in, and their history, shifts and linked chats stay theirs. Nex
 the new name. Records that say who did something at that moment, such as who set a print block, keep the old
 one.
 
+When someone forgets their password, open the menu beside them, press **Password link** and then **Make a
+link**. Copy the link and send it to them alone. It works once, for an hour, and you never see the password
+they choose. People with a linked Telegram chat can get such a link themselves, if you let the bot make them
+([Let the bot reset passwords](telegram-bot.md#let-the-bot-reset-passwords)). If no admin can sign in, make a
+link [on the server](../running-the-server/docker-compose.md#when-nobody-can-sign-in).
+
 When someone leaves or loses a phone, block them instead of deleting them: open the menu beside them and
 press **Block**. They are signed out everywhere at once and cannot sign in with a password or Google. Their
 access tokens and their own chat with the bot stop working, and the farm no longer calls them for visits.

@@ -131,6 +131,17 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
       }
       return { status: 200, body: users[0] };
     }
+    if (method === 'POST' && path.endsWith('/password-reset')) {
+      const link = '/reset-password#pb_once';
+      return {
+        status: 201,
+        body: {
+          path: link,
+          url: `https://farm.catfarm.example${link}`,
+          expiresAt: clock.now().toISOString(),
+        },
+      };
+    }
     const block = path.match(/^\/api\/users\/([^/]+)\/(block|unblock|access)$/);
     if (block !== null) {
       const target = users.find((item) => item.id === block[1]);
@@ -285,6 +296,23 @@ describe('access', () => {
     await user.click(within(row).getByRole('button', { name: 'Actions for tiger' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unblock' }));
     await waitFor(() => expect(within(row).queryByText('Blocked')).toBeNull());
+  });
+
+  it('makes a password link for a user and shows it once', async () => {
+    const fetch = serve(admin);
+    renderAccess(fetch);
+    const user = userEvent.setup();
+    const users = await screen.findByRole('region', { name: 'Users' });
+    await user.click(await within(users).findByRole('button', { name: 'Actions for tiger' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Password link' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Password link for tiger' });
+    expect(fetch.calls.some((call) => call.path.endsWith('/password-reset'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Make a link' }));
+    expect(
+      await within(dialog).findByText('https://farm.catfarm.example/reset-password#pb_once'),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByText(/pb_once/)).toBeNull());
   });
 
   it('offers nobody to block or delete themselves', async () => {
