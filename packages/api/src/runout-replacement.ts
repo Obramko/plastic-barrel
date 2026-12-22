@@ -7,7 +7,7 @@ import type {
   SpoolmanDirectory,
   SpoolStretch,
 } from '@plastic-barrel/core';
-import { runoutErrorG } from '@plastic-barrel/core';
+import { runoutErrorG, viewOnActiveTool, viewOnTool } from '@plastic-barrel/core';
 
 const TAP = 'runout-replacement';
 
@@ -46,6 +46,9 @@ export class RunoutReplacements {
     });
     hooks.spoolReplaced.tapPromise(TAP, async ({ printerId }) => {
       void this.#enqueue(printerId, async () => {
+        // A spool on another tool says nothing of the one asked about.
+        const now = farm.view(printerId);
+        if (now?.spoolQuestion?.tool != null && !otherSpool(now)) return;
         await farm.settleSpoolQuestion(printerId, 'spool_replaced');
       });
     });
@@ -74,20 +77,23 @@ export class RunoutReplacements {
 
   async #resumed(printerId: string, pausedSince: Date): Promise<void> {
     const { farm } = this.#deps;
-    const view = farm.view(printerId);
-    if (view === null) return;
+    const printer = farm.view(printerId);
+    if (printer === null) return;
+    // The runout is the printing tool's (untracked filament per head design 6.4).
+    const view = viewOnActiveTool(printer);
+    const tool = (view.tools ?? []).length === 0 ? null : (view.snapshot.activeTool ?? 0);
     // Without tracking nobody knows the weight: ask whether the same filament is loaded, unless
     // the list or a spool changed since the pause began (untracked filament design 8.5).
     const untracked = view.untracked ?? null;
     if (untracked !== null) {
       if (untracked.changedAt.getTime() >= pausedSince.getTime()) return;
-      if (await this.#changedSince(view, pausedSince)) return;
-      await farm.askSpoolReplaced(printerId, null, { untracked: true });
+      if (await this.#changedSince(view, pausedSince, tool)) return;
+      await farm.askSpoolReplaced(printerId, null, { untracked: true, tool });
       return;
     }
     const spool = view.spool;
     if (spool === null) return;
-    if (await this.#changedSince(view, pausedSince)) return;
+    if (await this.#changedSince(view, pausedSince, tool)) return;
     const fullSpoolG = await this.#deps.fullSpoolG();
     const { leftG, wholeG } = await this.#weights(spool);
     const checks = await this.#deps.curves.runoutChecks();
@@ -99,13 +105,18 @@ export class RunoutReplacements {
       });
       if (replaced?.ok === true) return;
     }
-    await farm.askSpoolReplaced(printerId, spool.id);
+    await farm.askSpoolReplaced(printerId, spool.id, { tool });
   }
 
-  /** Whether the farm heard of a spool change on the printer since the pause began. */
-  async #changedSince(view: PrinterView, from: Date): Promise<boolean> {
+  /** Whether the farm heard of a spool change on the printer, or its tool, since the pause began. */
+  async #changedSince(view: PrinterView, from: Date, tool: number | null): Promise<boolean> {
     const stretches = await this.#deps.spoolHistory.list({ printerId: view.id, from });
-    if (stretches.some((stretch) => stretch.loadedAt.getTime() >= from.getTime())) return true;
+    const changed = stretches.some(
+      (stretch) =>
+        stretch.loadedAt.getTime() >= from.getTime() &&
+        (tool === null || stretch.tool === null || stretch.tool === tool),
+    );
+    if (changed) return true;
     const actions = await this.#deps.farmActions.since(view.location.id, from);
     return actions.some(
       (action) => action.kind === 'spool_replaced' && action.printerId === view.id,
@@ -137,7 +148,9 @@ export class RunoutReplacements {
  * Whether the printer shows another spool than the one "Spool replaced?" asks about, or tracking
  * came back after "Same filament loaded?" was asked.
  */
-function otherSpool(view: PrinterView): boolean {
+function otherSpool(printer: PrinterView): boolean {
+  const tool = printer.spoolQuestion?.tool;
+  const view = tool == null ? printer : viewOnTool(printer, tool);
   if (view.spoolQuestion?.untracked === true) return (view.untracked ?? null) === null;
   const asked = view.spoolQuestion?.spoolId ?? null;
   const now = view.spool?.id ?? null;

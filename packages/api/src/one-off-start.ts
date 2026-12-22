@@ -7,6 +7,7 @@ import {
   type SpoolmanDirectory,
   spoolWarnings,
   startHurdles,
+  viewForSlots,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
@@ -86,15 +87,16 @@ export class OneOffStarts {
   async start(request: OneOffStartRequest): Promise<OneOffStartResult> {
     const { farm, uploads, colours, printStarts } = this.#deps;
     const { printerId, uploadId, by, via } = request;
-    const view = farm.view(printerId);
-    if (view === null) return { started: false, reasons: ['printer_not_found'] };
+    const printer = farm.view(printerId);
+    if (printer === null) return { started: false, reasons: ['printer_not_found'] };
     const upload = await uploads.get(uploadId);
     if (upload?.state !== 'one_off') return { started: false, reasons: ['upload_not_one_off'] };
+    const version = await oneOffReading(this.#deps, upload);
+    const view = viewForSlots(printer, version.slots);
     const reasons: string[] = [...startHurdles(view)];
     const preparing = request.overPreparationHeat === true;
     reasons.push(...(await this.#checks.uploadRefusals(view, upload, preparing)).refusals);
     if (this.#blocked(printerId)) reasons.push('print_blocked');
-    const version = await oneOffReading(this.#deps, upload);
     const tools = severalTools(version);
     if (request.spoolChecks === true) {
       // Which spool feeds which tool is a person's word (M2b spec 6.2).

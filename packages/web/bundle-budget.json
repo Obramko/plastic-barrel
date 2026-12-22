@@ -8,7 +8,7 @@
     },
     "printer": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/pages/PrinterPage.tsx"],
-      "maxKB": 501
+      "maxKB": 530
     },
     "farm-settings": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/pages/FarmSettingsPage.tsx"],

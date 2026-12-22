@@ -40,12 +40,13 @@ const TEXTS = {
   },
 } satisfies Record<Language, Record<string, string>>;
 
-/** Kinds whose detail names printers or a temperature; any other may be Klipper's own words. */
+/** Kinds whose detail names printers, a tool or a temperature; any other may be Klipper's own words. */
 function safeDetail(notification: FarmNotification): string | null {
   const { kind, reason, detail } = notification;
   const plain =
     kind === 'printers_unreachable' ||
     kind === 'printers_reachable' ||
+    kind === 'spool_replaced_question' ||
     (kind === 'printer_warning' && reason === 'paused_hot_nozzle');
   return plain ? (detail ?? null) : null;
 }
@@ -57,7 +58,7 @@ function safeReason({ kind, reason }: FarmNotification): string | null {
 
 /**
  * What a push says of a notification (Web Push spec 4): the line chats get, without names of people,
- * notes, file names and Klipper's words. The printer is the title.
+ * notes, file names and Klipper's words. The printer is the title, with the tool a question is about.
  */
 export function wordsOf(
   language: Language,
@@ -74,9 +75,11 @@ export function wordsOf(
     null,
     safeDetail(notification),
   );
-  const start = `${printerName}: `;
+  const tool = kind === 'spool_replaced_question' ? (notification.detail ?? '') : '';
+  const title = tool === '' ? printerName : `${printerName} ${tool}`;
+  const start = `${title}: `;
   if (printerName === '' || !line.startsWith(start)) return { title: APP_NAME, body: line };
-  return { title: printerName, body: capital(language, line.slice(start.length)) };
+  return { title, body: capital(language, line.slice(start.length)) };
 }
 
 function capital(language: Language, text: string): string {

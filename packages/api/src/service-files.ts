@@ -18,6 +18,7 @@ import {
   serviceFileCommands,
   serviceFileName,
   serviceThumbnailLabel,
+  viewOnActiveTool,
 } from '@plastic-barrel/core';
 import type {
   PrinterFileRepository,
@@ -69,7 +70,8 @@ const OUTCOMES: Record<
 };
 
 /** What a printer holds, as far as the farm was told; null when nobody said. */
-function loadedOn(view: PrinterView): string | null {
+function loadedOn(printer: PrinterView): string | null {
+  const view = viewOnActiveTool(printer);
   if (view.untracked != null) return 'untracked';
   if (view.empty?.by === 'by_hand') return 'empty';
   if (view.spool === null) return null;
@@ -141,7 +143,7 @@ export class ServiceActions {
     const { farm, onRefused } = this.#deps;
     onRefused(printerId, reason);
     const view = farm.view(printerId);
-    if (view === null || (view.untracked ?? null) !== null) return;
+    if (view === null || (viewOnActiveTool(view).untracked ?? null) !== null) return;
     this.#refusedOver.set(printerId, loadedOn(view));
     await farm.closeAbout(
       'spool_replaced_refused',

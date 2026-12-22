@@ -608,6 +608,14 @@ function defaultObjects(): ObjectState {
   };
 }
 
+/** A macro variable's value: a number or Python's `None`, the only literals the sim takes. */
+function literal(text: string | undefined): number | null {
+  if (text === 'None') return null;
+  const value = Number(text);
+  if (!Number.isFinite(value)) throw new RpcError(400, `Unable to parse '${text}' as a literal`);
+  return value;
+}
+
 function pick(state: ObjectState, request: Subscription): ObjectState {
   const result: ObjectState = {};
   for (const [name, fields] of Object.entries(request)) {
@@ -1405,6 +1413,39 @@ export class MoonrakerSim {
       };
       if (this.#objectNames !== null) this.#objectNames.push(`gcode_macro ${name}`);
     }
+  }
+
+  /**
+   * Gives the printer `T<n>` macros that keep a spool each, as Fluidd and Mainsail expect them:
+   * `spoolId` is the macro's `spool_id` (left out, the macro has no such variable) and `savedId` the
+   * value `[save_variables]` holds for the tool. Without any `savedId` it has no `[save_variables]`.
+   */
+  giveTools(tools: Array<{ spoolId?: number | null; savedId?: number | null }>): void {
+    this.addMacros(Object.fromEntries(tools.map((_, tool) => [`T${tool}`, {}])));
+    const patch: ObjectState = {};
+    for (const [tool, { spoolId }] of tools.entries()) {
+      if (spoolId !== undefined) patch[`gcode_macro T${tool}`] = { spool_id: spoolId };
+    }
+    if (tools.some(({ savedId }) => savedId !== undefined)) {
+      this.#objectNames?.push('save_variables');
+      patch.save_variables = {
+        variables: Object.fromEntries(
+          tools.flatMap(({ savedId }, tool) =>
+            savedId === undefined ? [] : [[`t${tool}__spool_id`, savedId]],
+          ),
+        ),
+      };
+    }
+    this.#applyStatus(patch);
+  }
+
+  /** The spool a `T<n>` macro keeps and the one saved for the tool; null for none. */
+  toolSpool(tool: number): { macro: number | null; saved: number | null } {
+    const macro = this.#objects[`gcode_macro T${tool}`] as { spool_id?: number | null } | undefined;
+    const saved = (
+      this.#objects.save_variables as { variables?: Record<string, number | null> } | undefined
+    )?.variables;
+    return { macro: macro?.spool_id ?? null, saved: saved?.[`t${tool}__spool_id`] ?? null };
   }
 
   /**
@@ -2685,10 +2726,18 @@ export class MoonrakerSim {
       const name = `gcode_macro ${args.MACRO ?? ''}`;
       if (this.#objects[name] === undefined)
         throw new RpcError(400, `Unknown macro '${args.MACRO}'`);
-      const value = Number(args.VALUE);
-      if (!Number.isFinite(value))
-        throw new RpcError(400, `Unable to parse '${args.VALUE}' as a literal`);
-      this.#applyStatus({ [name]: { [(args.VARIABLE ?? '').toLowerCase()]: value } });
+      const variable = (args.VARIABLE ?? '').toLowerCase();
+      if (!(variable in this.#objects[name]))
+        throw new RpcError(400, `Unknown gcode_macro variable '${variable}'`);
+      this.#applyStatus({ [name]: { [variable]: literal(args.VALUE) } });
+      return;
+    }
+    if (command === 'SAVE_VARIABLE' && this.#objects.save_variables !== undefined) {
+      const { variables } = this.#objects.save_variables as { variables?: ObjectState[string] };
+      const name = (args.VARIABLE ?? '').toLowerCase();
+      this.#applyStatus({
+        save_variables: { variables: { ...variables, [name]: literal(args.VALUE) } },
+      });
       return;
     }
     if (command === 'EXCLUDE_OBJECT') {

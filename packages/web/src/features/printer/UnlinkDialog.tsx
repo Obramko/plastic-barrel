@@ -23,7 +23,10 @@ import { coloursOf, firstList, profilesFor, type UntrackedEntry } from './untrac
 export type UnlinkCard = 'empty' | 'untracked';
 
 export interface UnlinkDialogProps {
+  /** The printer, or what `printerOnTool` makes of it for `tool`. */
   printer: PrinterView;
+  /** The tool the spool comes off, on a printer that keeps a spool per tool. */
+  tool?: number | null;
   isOpen: boolean;
   onClose: () => void;
   /** The card chosen when the dialog opens. */
@@ -35,7 +38,13 @@ export interface UnlinkDialogProps {
  * filament design 5, 7): "Printer is empty" or "Spool not tracked" with the list of filament
  * profiles and colours that may be loaded.
  */
-export function UnlinkDialog({ printer, isOpen, onClose, card = 'empty' }: UnlinkDialogProps) {
+export function UnlinkDialog({
+  printer,
+  tool = null,
+  isOpen,
+  onClose,
+  card = 'empty',
+}: UnlinkDialogProps) {
   const { t } = useLingui();
   const title =
     printer.spool === null
@@ -43,17 +52,19 @@ export function UnlinkDialog({ printer, isOpen, onClose, card = 'empty' }: Unlin
       : t`Unlink the spool from ${printer.name}`;
   return (
     <Modal title={title} isOpen={isOpen} onOpenChange={(open) => !open && onClose()} wide>
-      {isOpen && <UnlinkForm printer={printer} card={card} onDone={onClose} />}
+      {isOpen && <UnlinkForm printer={printer} tool={tool} card={card} onDone={onClose} />}
     </Modal>
   );
 }
 
 function UnlinkForm({
   printer,
+  tool,
   card,
   onDone,
 }: {
   printer: PrinterView;
+  tool: number | null;
   card: UnlinkCard;
   onDone: () => void;
 }) {
@@ -90,11 +101,13 @@ function UnlinkForm({
     setError(null);
     if (chosen === 'untracked' && incomplete) return;
     setPending(true);
+    const on = tool === null ? {} : { tool };
     const body =
       chosen === 'empty'
-        ? { kind: 'empty' as const }
+        ? { kind: 'empty' as const, ...on }
         : {
             kind: 'untracked' as const,
+            ...on,
             entries: list.map(({ filamentProfileId, namedColourIds }) => ({
               filamentProfileId,
               namedColourIds,
@@ -139,8 +152,11 @@ function UnlinkForm({
         options={[
           {
             id: 'empty',
-            label: t`Printer is empty`,
-            description: t`Nothing starts on it until a spool is chosen or filament is loaded.`,
+            label: tool === null ? t`Printer is empty` : t`T${tool} is empty`,
+            description:
+              tool === null
+                ? t`Nothing starts on it until a spool is chosen or filament is loaded.`
+                : t`No plate that prints with it starts until you choose a spool or a list for it.`,
           },
           {
             id: 'untracked',
@@ -157,6 +173,7 @@ function UnlinkForm({
             named={named.data}
             onChange={change}
             showError={tried}
+            emptyLabel={tool === null ? t`Printer is empty` : t`T${tool} is empty`}
           />
         ) : (
           <p role="status" className="m-0 text-muted">
@@ -196,12 +213,15 @@ function ListEditor({
   named,
   onChange,
   showError,
+  emptyLabel,
 }: {
   entries: Entry[];
   offered: FilamentProfile[];
   named: NamedColour[];
   onChange: (entries: Entry[]) => void;
   showError: boolean;
+  /** The other card's name, for a printer the farm knows no profiles of. */
+  emptyLabel: string;
 }) {
   const { t } = useLingui();
   const materials = [...new Set(offered.map((profile) => profile.material))].sort();
@@ -216,7 +236,7 @@ function ListEditor({
       <Alert tone="info">
         <Trans>
           The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or
-          choose “Printer is empty”.
+          choose “{emptyLabel}”.
         </Trans>
       </Alert>
     );

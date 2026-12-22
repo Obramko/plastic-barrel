@@ -53,9 +53,16 @@ export type GcodeStep =
   | { kind: 'run_macro'; macro: string }
   /**
    * Sets a number on a variable of a macro of the farm's own config file (`_PB_`, F213 design 3.5),
-   * which the printer listed; nothing else of a macro is ever set.
+   * which the printer listed; of other macros only a tool's spool is ever set.
    */
   | { kind: 'set_farm_variable'; macro: string; variable: string; value: number }
+  /**
+   * Sets the spool a tool's `T<n>` macro keeps, or null for none, the way Fluidd and Mainsail do
+   * (untracked filament per head design 8.4).
+   */
+  | { kind: 'set_tool_spool'; tool: number; spoolId: number | null }
+  /** Saves the spool of a tool among the printer's `[save_variables]`, or null for none. */
+  | { kind: 'save_tool_spool'; tool: number; spoolId: number | null }
   /**
    * Moves the toolhead along one axis by a distance of the step list, relative to where it is, and
    * leaves the printer's G-code state (absolute or relative, the feed rate) as it found it.
@@ -155,6 +162,10 @@ export function stepLine(step: GcodeStep): string {
       return step.macro;
     case 'set_farm_variable':
       return `SET_GCODE_VARIABLE MACRO=${step.macro} VARIABLE=${step.variable} VALUE=${lightNumber(step.value)}`;
+    case 'set_tool_spool':
+      return `SET_GCODE_VARIABLE MACRO=T${step.tool} VARIABLE=spool_id VALUE=${step.spoolId ?? 'None'}`;
+    case 'save_tool_spool':
+      return `SAVE_VARIABLE VARIABLE=t${step.tool}__spool_id VALUE=${step.spoolId ?? 'None'}`;
     case 'move':
       return [
         `SAVE_GCODE_STATE NAME=${MOVE_STATE}`,
@@ -392,6 +403,8 @@ const MACRO_LINE = new RegExp(`^${NAME}$`);
 const FARM_VARIABLE_LINE = new RegExp(
   `^SET_GCODE_VARIABLE MACRO=(${FARM_MACRO_PREFIX}[A-Za-z0-9_]+) VARIABLE=([a-z0-9_]+) VALUE=-?\\d+(?:\\.\\d+)?$`,
 );
+const TOOL_SPOOL_LINE =
+  /^(?:SET_GCODE_VARIABLE MACRO=T(\d+) VARIABLE=spool_id|SAVE_VARIABLE VARIABLE=t(\d+)__spool_id) VALUE=(?:[1-9]\d*|None)$/;
 const SIGNED = '(-?\\d+(?:\\.\\d+)?)';
 const MOVE_BLOCK = new RegExp(
   `^SAVE_GCODE_STATE NAME=${MOVE_STATE}\\nG91\\nG1 ([XYZ])${SIGNED} F(\\d+)\\nRESTORE_GCODE_STATE NAME=${MOVE_STATE}$`,
@@ -605,6 +618,15 @@ function checkMeasureLine(line: string, printer: GuardedPrinter): boolean {
   return true;
 }
 
+/** Checks a line that sets the spool of a tool; false when it is no such line. */
+function checkToolSpoolLine(line: string, printer: GuardedPrinter): boolean {
+  const match = TOOL_SPOOL_LINE.exec(line);
+  if (match === null) return false;
+  const macro = `T${match[1] ?? match[2]}`;
+  if (!macroListed(printer, macro)) refuse(`The printer has no macro ${macro}`);
+  return true;
+}
+
 /** Checks a line that sets a variable of the farm's own macro; false when it is no such line. */
 function checkFarmVariableLine(line: string, printer: GuardedPrinter): boolean {
   if (!line.startsWith('SET_GCODE_VARIABLE ')) return false;
@@ -767,6 +789,7 @@ export function createWriteGuard(): WriteGuard {
         if (checkControlLine(line, printer)) continue;
         if (checkLightLine(line, printer)) continue;
         if (checkMacroLine(line, printer)) continue;
+        if (checkToolSpoolLine(line, printer)) continue;
         if (checkFarmVariableLine(line, printer)) continue;
         refuse(`Not a typed step: ${line}`);
       }

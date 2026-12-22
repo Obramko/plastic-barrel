@@ -664,6 +664,28 @@ async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** Luna with a spool per tool: T0 prints from spool 11, T1 holds any Cat PETG without tracking. */
+export async function lunaWithTwoTools(farm: DocsFarm): Promise<void> {
+  const ids = await catPlaColours(farm);
+  const id = farm.printerIds.Luna;
+  farm.sims.Luna.giveTools([
+    { spoolId: 11, savedId: 11 },
+    { spoolId: 12, savedId: 12 },
+  ]);
+  farm.sims.Luna.setActiveSpool(11);
+  await farm.t.farm.reload(id);
+  await until('Luna to have a spool on each tool', () => {
+    const spools = farm.t.farm.view(id)?.tools?.map((tool) => tool.spool?.id);
+    return spools?.join() === '11,12';
+  });
+  const unlinked = await farm.t.farm.unlinkSpool(
+    id,
+    { kind: 'untracked', entries: [{ filamentProfileId: ids.petg, namedColourIds: [] }] },
+    1,
+  );
+  if (unlinked?.ok !== true) throw new Error('The spool stayed on T1 of Luna');
+}
+
 /**
  * Laser mice with black bodies and pink ears for an order, paused on Ginger while it prints the bodies,
  * with more spools in Spoolman: two black, two pink and a plain PLA no profile links.
@@ -2189,6 +2211,18 @@ export const shots: readonly Shot[] = [
         ],
       });
     },
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(Cat PETG)$/).waitFor();
+    },
+  },
+  {
+    // Luna as a printer with two tools: T0 with spool 11, T1 without tracking (per head design 2.1).
+    name: 'spool-per-tool',
+    route: '/printers/{Luna}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: 'section:has(h2:text-matches("^(Filament|Філамент)$"))',
+    setUp: lunaWithTwoTools,
     prepare: async (_farm, page) => {
       await page.getByText(/^(Cat PETG)$/).waitFor();
     },

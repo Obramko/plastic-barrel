@@ -60,6 +60,30 @@ const lineOf = (text: string, name: string) =>
   text.split('\n').find((line) => line.startsWith(`- ${name}`)) ?? '';
 
 describe('printersText', () => {
+  it('names what each tool holds on a printer that keeps a spool per tool', () => {
+    const none = { spool: null, untracked: null, empty: null };
+    const { spool } = printer('Tiger');
+    const text = printersText(
+      {
+        ...farm,
+        printers: [
+          printer('Tiger', {
+            spool: null,
+            tools: [
+              { ...none, tool: 0, untracked: { entries: [] } },
+              { ...none, tool: 1, spool },
+              { ...none, tool: 2, empty: { since: '2026-12-22T08:00:00Z' } },
+            ],
+          }),
+        ],
+      },
+      ctx,
+    );
+    expect(lineOf(text, 'Tiger')).toContain(
+      'T0: loaded filament is not tracked, T1: loaded PETG, black, 640 g left, T2: empty',
+    );
+  });
+
   it('says what every printer does, until when and with what filament', () => {
     const text = printersText(
       {

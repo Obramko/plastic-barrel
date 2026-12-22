@@ -7,6 +7,31 @@ import type { FilamentProfile, NamedColour } from '../production/queries.ts';
 export type UntrackedEntry = NonNullable<PrinterView['untrackedLast']>[number];
 
 /**
+ * A printer as one of its tools sees it (untracked filament per head design 2.1), for the panel and
+ * the dialogs that speak of a printer's filament: named "Tiger T0", with the tool's own spool, list
+ * and empty mark, and "Spool replaced?" only when it asks about this tool. A printer that keeps no
+ * spool per tool stays as it is.
+ */
+export function printerOnTool(printer: PrinterView, tool: number | null): PrinterView {
+  const held = tool === null ? undefined : printer.tools?.find((one) => one.tool === tool);
+  if (held === undefined) return printer;
+  const { spool, untracked, untrackedLast, empty } = held;
+  const question = printer.spoolQuestion ?? null;
+  return {
+    ...printer,
+    name: `${printer.name} T${held.tool}`,
+    spool,
+    untracked,
+    untrackedLast,
+    empty,
+    // What it answers speaks of one tool, so asking again changes nothing.
+    tools: [],
+    spoolQuestion:
+      question !== null && (question.tool ?? held.tool) === held.tool ? question : null,
+  };
+}
+
+/**
  * The filament profiles a printer's list offers (untracked filament design 7.4): those of the
  * printer's own printer profile, or every one for a printer without a profile.
  */

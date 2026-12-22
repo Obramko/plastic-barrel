@@ -2,6 +2,7 @@ import {
   type BedOverrun,
   bedOverrun,
   type FarmRuntime,
+  loadedOn,
   objectOutlines,
   oneOffVersion,
   type PlateVersion,
@@ -12,6 +13,7 @@ import {
   type SpoolmanDirectory,
   type StartRefusal,
   startRefusals,
+  type UntrackedEntry,
   uploadStartRefusals,
 } from '@plastic-barrel/core';
 import type {
@@ -91,10 +93,23 @@ export function severalTools(version: Pick<PlateVersion, 'slots'>): boolean {
   return version.slots.filter((slot) => slot.feed === 'tool').length > 1;
 }
 
+/**
+ * Whether a start names a spool per tool: for a version several tools print, and for one of a
+ * single slot on a printer that keeps a spool per tool (untracked filament per head design 5).
+ */
+export function startsPerTool(view: PrinterView, version: Pick<PlateVersion, 'slots'>): boolean {
+  if (severalTools(version)) return true;
+  return (view.tools ?? []).length > 0 && version.slots.length === 1;
+}
+
 export type ToolSpool = {
   slot: number;
   spool: PrinterView['spool'];
   from: 'macro' | 'active' | null;
+  /** What may be on a tool without tracking; null while it is tracked. */
+  untracked: UntrackedEntry[] | null;
+  /** Whether a person said nothing is on the tool. */
+  empty: boolean;
 };
 
 /**
@@ -114,6 +129,8 @@ export function spoolsBySlot(
         : [[version.slots[0]?.slot ?? 0, view.spool] as const],
   );
 }
+
+const NO_MARK = { untracked: null, empty: null };
 
 /** The reading of spools and versions that starts and repeats share (M2b spec 5, M2c spec 6). */
 export function startChecks(deps: StartCheckDeps) {
@@ -154,12 +171,20 @@ export function startChecks(deps: StartCheckDeps) {
     const activeTool = view.snapshot.activeTool ?? 0;
     return Promise.all(
       version.slots.map(async ({ slot }): Promise<ToolSpool> => {
-        const macro = macros?.[slot] ?? null;
-        if (macro !== null) return { slot, spool: await stockSpool(macro), from: 'macro' };
-        if (slot === activeTool && view.spool !== null) {
-          return { slot, spool: view.spool, from: 'active' };
+        const { untracked, empty } = (view.tools ?? []).length > 0 ? loadedOn(view, slot) : NO_MARK;
+        if (untracked !== null || empty !== null) {
+          const entries = untracked?.entries ?? null;
+          return { slot, spool: null, from: null, untracked: entries, empty: empty !== null };
         }
-        return { slot, spool: null, from: null };
+        const tracked = { slot, untracked: null, empty: false };
+        const macro = macros?.[slot] ?? null;
+        if (macro !== null) return { ...tracked, spool: await stockSpool(macro), from: 'macro' };
+        // The active spool may be another tool's, left active by the last tool change.
+        const others = Object.values(macros ?? {}).some((id) => id === view.spool?.id);
+        if (slot === activeTool && view.spool !== null && !others) {
+          return { ...tracked, spool: view.spool, from: 'active' };
+        }
+        return { ...tracked, spool: null, from: null };
       }),
     );
   }

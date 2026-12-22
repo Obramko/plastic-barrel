@@ -629,6 +629,48 @@ export const RepairReasonSchema = Type.Unsafe<RepairReason>(
   }),
 );
 
+/** A spool or filament loaded on a printer or one of its tools. */
+const LoadedSpoolFields = {
+  id: Nullable(
+    Type.String({
+      description: 'The Spoolman spool id; null for a filament entered by hand.',
+    }),
+  ),
+  filamentId: Nullable(
+    Type.String({
+      description:
+        'The Spoolman id of the spool’s filament; null for a filament entered by hand, when Spoolman does not say, and while the printer uses another Spoolman than the farm’s (warning `spoolman_mismatch`).',
+    }),
+  ),
+  material: Type.String(),
+  colour: Type.String({
+    description: 'As Spoolman or the person gave it, such as `FF8800` or `orange`.',
+  }),
+  remainingG: Nullable(
+    Type.Number({
+      description: 'Grams left, the low end of the estimate; null when unknown.',
+    }),
+  ),
+  initialG: Nullable(
+    Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
+  ),
+  source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
+  ...SpoolLabelFields,
+};
+
+const EmptyFields = {
+  since: DateTime,
+  by: Type.Union([Type.Literal('by_hand'), Type.Literal('taken')], {
+    description: '`by_hand` when a person said so, `taken` when its spool went to another printer.',
+  }),
+};
+
+const UntrackedFields = {
+  since: DateTime,
+  changedAt: DateTime,
+  entries: Type.Array(UntrackedEntrySchema),
+};
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -855,38 +897,24 @@ export const PrinterView = Type.Object({
   ),
   empty: Type.Optional(
     Nullable(
-      Type.Object(
-        {
-          since: DateTime,
-          by: Type.Union([Type.Literal('by_hand'), Type.Literal('taken')], {
-            description:
-              '`by_hand` when a person said so, `taken` when its spool went to another printer.',
-          }),
-        },
-        {
-          description:
-            'Nothing is loaded on the printer (untracked filament design 6): every start answers ' +
-            '`no_filament` until a spool is chosen, a list of filament without tracking is set or ' +
-            'a switched-on sensor reads filament after it read none. Null or missing otherwise.',
-        },
-      ),
+      Type.Object(EmptyFields, {
+        description:
+          'Nothing is loaded on the printer (untracked filament design 6): every start answers ' +
+          '`no_filament` until a spool is chosen, a list of filament without tracking is set or ' +
+          'a switched-on sensor reads filament after it read none. A printer with tool macros is ' +
+          'empty when each of its `tools` is. Null or missing otherwise.',
+      }),
     ),
   ),
   untracked: Type.Optional(
     Nullable(
-      Type.Object(
-        {
-          since: DateTime,
-          changedAt: DateTime,
-          entries: Type.Array(UntrackedEntrySchema),
-        },
-        {
-          description:
-            'Filament the farm does not track (untracked filament design 7): what a person said ' +
-            'may be loaded, any entry passing; `since` when tracking went off, `changedAt` when ' +
-            'the list was last saved. `spool` is null meanwhile. Null or missing otherwise.',
-        },
-      ),
+      Type.Object(UntrackedFields, {
+        description:
+          'Filament the farm does not track (untracked filament design 7): what a person said ' +
+          'may be loaded, any entry passing; `since` when tracking went off, `changedAt` when ' +
+          'the list was last saved. `spool` is null meanwhile. Null or missing otherwise, and on ' +
+          'a printer with tool macros, whose `tools` say it for each tool.',
+      }),
     ),
   ),
   untrackedLast: Type.Optional(
@@ -1036,6 +1064,15 @@ export const PrinterView = Type.Object({
                 'as false.',
             }),
           ),
+          tool: Type.Optional(
+            Nullable(
+              Type.Integer({
+                description:
+                  'The tool it asks about, on a printer that keeps a spool per tool; send it as ' +
+                  '`tool` with the answer. Null or missing for any other printer.',
+              }),
+            ),
+          ),
         },
         {
           description:
@@ -1156,37 +1193,38 @@ export const PrinterView = Type.Object({
   }),
   bedLevel: BedLevel,
   spool: Nullable(
-    Type.Object(
-      {
-        id: Nullable(
-          Type.String({
-            description: 'The Spoolman spool id; null for a filament entered by hand.',
+    Type.Object(LoadedSpoolFields, {
+      description:
+        'The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament entered by hand, which wins; null when neither is known.',
+    }),
+  ),
+  tools: Type.Optional(
+    Type.Array(
+      Type.Object({
+        tool: Type.Integer({ description: 'The tool, from 0.' }),
+        spool: Nullable(
+          Type.Object(LoadedSpoolFields, {
+            description: 'The spool its tool macro names; null when it names none.',
           }),
         ),
-        filamentId: Nullable(
-          Type.String({
-            description:
-              'The Spoolman id of the spool’s filament; null for a filament entered by hand, when Spoolman does not say, and while the printer uses another Spoolman than the farm’s (warning `spoolman_mismatch`).',
+        untracked: Nullable(
+          Type.Object(UntrackedFields, {
+            description: 'Filament without tracking on this tool, as `untracked` of the printer.',
           }),
         ),
-        material: Type.String(),
-        colour: Type.String({
-          description: 'As Spoolman or the person gave it, such as `FF8800` or `orange`.',
-        }),
-        remainingG: Nullable(
-          Type.Number({
-            description: 'Grams left, the low end of the estimate; null when unknown.',
+        untrackedLast: Nullable(
+          Type.Array(UntrackedEntrySchema, {
+            description: 'The list of filament without tracking the tool held last.',
           }),
         ),
-        initialG: Nullable(
-          Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
+        empty: Nullable(
+          Type.Object(EmptyFields, { description: 'Nothing is loaded on this tool.' }),
         ),
-        source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
-        ...SpoolLabelFields,
-      },
+      }),
       {
         description:
-          'The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament entered by hand, which wins; null when neither is known.',
+          'What each tool holds, on a printer that keeps a spool per tool in its tool macros ' +
+          '(untracked filament per head design); empty or missing for any other printer.',
       },
     ),
   ),
@@ -1385,7 +1423,8 @@ export const Notification = Type.Object({
           '`other`, for `sent_to_repair`; for `ai_key_expiring` the key’s last valid day and for ' +
           '`ai_key_rejected` the day a check first found it rejected, "YYYY-MM-DD", then a space ' +
           'and the uses that pick the connection joined by commas, when any do, as ' +
-          '`2027-03-21 colour_suggestions`; null otherwise.',
+          '`2027-03-21 colour_suggestions`; for `spool_replaced_question` the tool it asks about, ' +
+          'as `T1`, on a printer that keeps a spool per tool; null otherwise.',
       }),
     ),
   ),

@@ -181,9 +181,11 @@ export function spoolListRoutes(
       const markOf = markReader(await deps.effects.list(), await deps.effects.marks());
       const onPrinter = new Map<string, { id: string; name: string; printing: boolean }>();
       for (const view of deps.farm.views()) {
-        if (view.spool?.source !== 'spoolman' || view.spool.id === null) continue;
         const printing = ['heating', 'printing', 'paused'].includes(view.state);
-        onPrinter.set(view.spool.id, { id: view.id, name: view.name, printing });
+        for (const spool of [view.spool, ...(view.tools ?? []).map((tool) => tool.spool)]) {
+          if (spool?.source !== 'spoolman' || spool.id === null) continue;
+          onPrinter.set(spool.id, { id: view.id, name: view.name, printing });
+        }
       }
       for (const view of deps.farm.views()) {
         const printing = ['heating', 'printing', 'paused'].includes(view.state);

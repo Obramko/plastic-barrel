@@ -37,6 +37,10 @@ export interface SpoolPickerProps {
   onClose: () => void;
   /** The printer the spool goes on. */
   printer: { id: string; name: string };
+  /** The tool it goes on, on a printer that keeps a spool per tool. */
+  tool?: number;
+  /** The spool on that tool now, where `change` starts; null for none. */
+  spoolId?: string | null;
   /**
    * The filament profile the spool is for, such as the one the next plate's slot uses; null when
    * nothing names one, and then every spool is listed alike.
@@ -100,6 +104,8 @@ function PickerBody({
   loadedFilamentId,
   runId,
   pausedRunId,
+  tool,
+  spoolId,
   onChoose,
   onDone,
 }: SpoolPickerProps) {
@@ -156,7 +162,8 @@ function PickerBody({
   if (run !== null && run.profileId !== lastRun?.profileId) setLastRun(run);
   const many = data !== undefined && data.total > PAGE;
   const everyRow = data === undefined ? [] : [...data.linked.spools, ...data.other.spools];
-  const selected = picked ?? (data === undefined ? null : firstPick(data, mode, printer.id));
+  const selected =
+    picked ?? (data === undefined ? null : firstPick(data, mode, printer.id, spoolId));
   const takeFrom =
     selected?.printer != null && selected.printer.id !== printer.id ? selected.printer : null;
   // Only someone who may save the link is asked about it; anyone else uses the spool this time.
@@ -201,6 +208,7 @@ function PickerBody({
     const path = { params: { path: { id: printer.id } } };
     const chosen =
       takeFrom === null ? { spoolId: row.id } : { spoolId: row.id, takeFromPrinterId: takeFrom.id };
+    const on = tool === undefined ? {} : { tool };
     const { error: refused } =
       runId !== undefined
         ? await api.POST('/api/print-runs/{id}/next-spool', {
@@ -210,9 +218,9 @@ function PickerBody({
         : mode === 'replaced' && takeFrom === null
           ? await api.POST('/api/printers/{id}/spool-replaced', {
               ...path,
-              body: { spoolId: row.id },
+              body: { spoolId: row.id, ...on },
             })
-          : await api.PUT('/api/printers/{id}/filament', { ...path, body: chosen });
+          : await api.PUT('/api/printers/{id}/filament', { ...path, body: { ...chosen, ...on } });
     return refused === undefined ? null : (errorMessage(refused) ?? t`The spool was not taken.`);
   }
 
@@ -456,14 +464,20 @@ function useSpoolmanRefresh() {
 
 /**
  * The spool the picker starts on: for "Spool replaced" the first unused spool of the loaded filament,
- * else the spool on the printer now.
+ * else the spool on the printer now, or on its tool (`onTool`).
  */
-function firstPick(data: SpoolList, mode: SpoolPickerProps['mode'], printerId: string) {
+function firstPick(
+  data: SpoolList,
+  mode: SpoolPickerProps['mode'],
+  printerId: string,
+  onTool: string | null | undefined,
+) {
   const rows = [...data.linked.spools, ...data.other.spools];
   if (mode === 'replaced') {
     const first = rows[0];
     return first !== undefined && first.state === 'new' && first.printer === null ? first : null;
   }
+  if (onTool !== undefined) return rows.find((row) => row.id === onTool) ?? null;
   return rows.find((row) => row.printer?.id === printerId) ?? null;
 }
 

@@ -222,16 +222,10 @@ export function PrinterTable({
   tall = false,
   fit = false,
 }: PrinterTableProps) {
-  const { t } = useLingui();
-  const grams = (g: number) => {
-    const left = Math.round(g);
-    return t`${left} g`;
-  };
   const search = useContext(ListSearchContext);
   const columns = useColumnTexts();
   const status = usePrinterStatus();
   const warningsOf = useWarningSummary();
-  const spoolTitle = useSpoolTitle();
   const headers: TableSortColumn[] = ['name', 'place', 'state', 'progress', 'ends', 'file'];
   const headerText = (column: TableSortColumn) =>
     column === 'place' && whereColumn === 'cell' ? columns.cell : columns[column];
@@ -368,25 +362,15 @@ export function PrinterTable({
                 </td>
                 {tall && (
                   <td {...drop('spool').data} className={`pr-3 ${drop('spool').className}`}>
-                    {/* Untracked filament design 10.2: the panel says what is on it. */}
-                    {printer.untracked != null ? (
-                      <span className="text-muted">
-                        <Trans>not tracked</Trans>
-                      </span>
-                    ) : printer.empty != null ? (
-                      <span className="text-muted">
-                        <Trans>empty</Trans>
-                      </span>
-                    ) : null}
-                    {printer.spool !== null && (
-                      <span className="flex min-w-0 items-baseline gap-2">
-                        <span className="truncate">{spoolTitle(printer.spool)}</span>
-                        {printer.spool.remainingG !== null && (
-                          <span className="mono shrink-0 text-muted">
-                            {grams(printer.spool.remainingG)}
-                          </span>
-                        )}
-                      </span>
+                    {(printer.tools ?? []).length === 0 ? (
+                      <Holds held={printer} />
+                    ) : (
+                      printer.tools?.map((held) => (
+                        <span key={held.tool} className="flex min-w-0 items-baseline gap-2">
+                          <span className="mono shrink-0 text-muted">T{held.tool}</span>
+                          <Holds held={held} />
+                        </span>
+                      ))
                     )}
                   </td>
                 )}
@@ -396,6 +380,34 @@ export function PrinterTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** What a printer, or one of its tools, holds (untracked filament design 10.2), for a table cell. */
+function Holds({ held }: { held: Pick<PrinterView, 'spool' | 'untracked' | 'empty'> }) {
+  const { t } = useLingui();
+  const spoolTitle = useSpoolTitle();
+  if (held.untracked != null) {
+    return (
+      <span className="text-muted">
+        <Trans>not tracked</Trans>
+      </span>
+    );
+  }
+  if (held.empty != null) {
+    return (
+      <span className="text-muted">
+        <Trans>empty</Trans>
+      </span>
+    );
+  }
+  if (held.spool === null) return null;
+  const left = held.spool.remainingG === null ? null : Math.round(held.spool.remainingG);
+  return (
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="truncate">{spoolTitle(held.spool)}</span>
+      {left !== null && <span className="mono shrink-0 text-muted">{t`${left} g`}</span>}
+    </span>
   );
 }
 

@@ -94,11 +94,10 @@ function judge(
       .sort((a, b) => a.position - b.position);
     const candidates: Candidate[] = [];
     rows.forEach((row, rowIndex) => {
-      const takes = printer.takes(row);
       row.plateIds.forEach((plateId, variantIndex) => {
         const plate = input.plates.get(plateId);
         if (!fitsPrinter(plate, printer)) return;
-        if (!takes) {
+        if (!printer.takes(row, plateId)) {
           colour = true;
           return;
         }
@@ -230,7 +229,7 @@ export function plateRefusal(
   if (queuePaused(queue, input) || rowPaused(row, input)) return 'paused';
   const plate = input.plates.get(plateId);
   if (!fitsPrinter(plate, printer)) return 'no_fit';
-  if (!printer.takes(row)) return 'colour';
+  if (!printer.takes(row, plateId)) return 'colour';
   const printAt = printStart(printer, input.now);
   const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
   if (!printer.fits(printAt, endsAt)) return 'print_blocked';

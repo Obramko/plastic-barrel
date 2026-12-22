@@ -270,6 +270,16 @@ export interface SchedulerPrinter {
    * Null or missing when the printer is tracked.
    */
   untracked?: UntrackedEntry[] | null;
+  /**
+   * What each tool holds, on a printer that keeps a spool per tool (untracked filament per head
+   * design 6); left out for any other. `spool` is the active one's then, `untracked` null.
+   */
+  tools?: Array<{
+    tool: number;
+    spool: Spool | null;
+    untracked: UntrackedEntry[] | null;
+    empty: boolean;
+  }>;
   state: SchedulerPrinterState;
   settings: {
     /**

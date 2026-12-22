@@ -33,6 +33,8 @@ function setup(options: {
   actions?: Partial<FarmAction>[];
   replaced?: SpoolReplaced;
   untracked?: PrinterView['untracked'];
+  tools?: PrinterView['tools'];
+  activeTool?: number;
 }) {
   const hooks = createFarmHooks();
   const calls: string[] = [];
@@ -43,6 +45,8 @@ function setup(options: {
     spool: options.spool,
     untracked: options.untracked ?? null,
     spoolQuestion: null,
+    tools: options.tools ?? [],
+    snapshot: { activeTool: options.activeTool ?? null },
   } as unknown as PrinterView;
   const farm = {
     view: (id: string) => (id === 'whiskers' ? view : null),
@@ -57,9 +61,10 @@ function setup(options: {
     askSpoolReplaced: async (
       id: string,
       spoolId: string | null,
-      options: { untracked?: boolean } = {},
+      options: { untracked?: boolean; tool?: number | null } = {},
     ) => {
-      calls.push(`ask ${id} ${spoolId}${options.untracked === true ? ' untracked' : ''}`);
+      const on = options.tool == null ? '' : ` T${options.tool}`;
+      calls.push(`ask ${id} ${spoolId}${options.untracked === true ? ' untracked' : ''}${on}`);
       return true;
     },
     settleSpoolQuestion: async (id: string, reason: string) => {
@@ -268,5 +273,67 @@ describe('RunoutReplacements', () => {
       await farm.service.whenIdle();
       expect(farm.decisions()).toEqual(['settle whiskers spool_replaced']);
     });
+  });
+});
+
+describe('a runout on a printer that keeps a spool per tool (untracked filament per head design 6.4)', () => {
+  const since = new Date('2026-11-14T08:00:00Z');
+  const untracked = { since, changedAt: since, entries: [] };
+  const held = (tool: number, change: object = {}) => ({
+    tool,
+    spool: null,
+    untracked: null,
+    untrackedLast: null,
+    empty: null,
+    ...change,
+  });
+  const tools = [held(0, { spool: spoolmanSpool() }), held(1, { untracked })];
+
+  it('asks about the filament of the tool that printed, when it is without tracking', async () => {
+    const farm = setup({ spool: null, tools, activeTool: 1 });
+    await farm.resume();
+    expect(farm.decisions()).toEqual(['ask whiskers null untracked T1']);
+  });
+
+  it('asks about the spool of the tool that printed, whatever the other tool holds', async () => {
+    const spool = spoolmanSpool();
+    const farm = setup({ spool, stock: [stock(500, 500)], tools, activeTool: 0 });
+    await farm.resume();
+    expect(farm.decisions()).toEqual(['ask whiskers 57 T0']);
+  });
+
+  it('a change on the other tool during the pause answers nothing', async () => {
+    const loadedAt = new Date('2026-11-14T20:05:00Z');
+    const other = setup({
+      spool: null,
+      tools,
+      activeTool: 1,
+      stretches: [{ printerId: 'whiskers', tool: 0, loadedAt }],
+    });
+    await other.resume();
+    expect(other.decisions()).toEqual(['ask whiskers null untracked T1']);
+    const same = setup({
+      spool: null,
+      tools,
+      activeTool: 1,
+      stretches: [{ printerId: 'whiskers', tool: 1, loadedAt }],
+    });
+    await same.resume();
+    expect(same.decisions()).toEqual([]);
+  });
+
+  it('a spool on the tool asked about answers the question, one on the other tool does not', async () => {
+    const farm = setup({ spool: null, tools, activeTool: 1 });
+    farm.setView({
+      spoolQuestion: { since, spoolId: null, untracked: true, tool: 1 },
+      tools: [held(0, { spool: spoolmanSpool({ id: '61' }) }), held(1, { untracked })],
+    } as Partial<PrinterView>);
+    await farm.hooks.printerUpdated.promise(farm.view());
+    await farm.service.whenIdle();
+    expect(farm.decisions()).toEqual([]);
+    farm.setView({ tools: [held(0), held(1, { spool: spoolmanSpool({ id: '61' }) })] });
+    await farm.hooks.printerUpdated.promise(farm.view());
+    await farm.service.whenIdle();
+    expect(farm.decisions()).toEqual(['settle whiskers spool_replaced']);
   });
 });

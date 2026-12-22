@@ -901,6 +901,43 @@ describe('the farm’s config file and its macro variables', () => {
   });
 });
 
+describe('the spool of a tool', () => {
+  const idex: GuardedPrinter = {
+    heaters: [{ id: 'extruder', maxTempC: 300 }],
+    macros: ['T0', 'T1', 'PURR_CLEAN_NOZZLE'],
+    job: 'printing',
+  };
+
+  it('sets and clears the spool of a listed tool macro, even while it prints', () => {
+    const lines = [
+      stepLine({ kind: 'save_tool_spool', tool: 0, spoolId: null }),
+      stepLine({ kind: 'set_tool_spool', tool: 0, spoolId: null }),
+      stepLine({ kind: 'save_tool_spool', tool: 1, spoolId: 57 }),
+      stepLine({ kind: 'set_tool_spool', tool: 1, spoolId: 57 }),
+    ];
+    expect(lines).toEqual([
+      'SAVE_VARIABLE VARIABLE=t0__spool_id VALUE=None',
+      'SET_GCODE_VARIABLE MACRO=T0 VARIABLE=spool_id VALUE=None',
+      'SAVE_VARIABLE VARIABLE=t1__spool_id VALUE=57',
+      'SET_GCODE_VARIABLE MACRO=T1 VARIABLE=spool_id VALUE=57',
+    ]);
+    expect(() => guard.gcode(lines, idex)).not.toThrow();
+  });
+
+  it.each([
+    ['a tool without a macro', 'SET_GCODE_VARIABLE MACRO=T2 VARIABLE=spool_id VALUE=57'],
+    ['a saved tool without a macro', 'SAVE_VARIABLE VARIABLE=t2__spool_id VALUE=57'],
+    ['another variable of the tool', 'SET_GCODE_VARIABLE MACRO=T0 VARIABLE=colour VALUE=57'],
+    ['another saved variable', 'SAVE_VARIABLE VARIABLE=z_offset VALUE=57'],
+    ['another macro', 'SET_GCODE_VARIABLE MACRO=PURR_CLEAN_NOZZLE VARIABLE=spool_id VALUE=57'],
+    ['zero', 'SET_GCODE_VARIABLE MACRO=T0 VARIABLE=spool_id VALUE=0'],
+    ['another literal', 'SAVE_VARIABLE VARIABLE=t0__spool_id VALUE=True'],
+    ['something after the value', 'SAVE_VARIABLE VARIABLE=t0__spool_id VALUE=57 X=1'],
+  ])('refuses %s', (_, line) => {
+    expect(() => guard.gcode([line], idex)).toThrow(WriteRefusedError);
+  });
+});
+
 describe('the bed measurement steps', () => {
   const mittens: GuardedPrinter = {
     ...tiger,

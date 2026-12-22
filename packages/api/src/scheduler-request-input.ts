@@ -12,7 +12,7 @@ import {
   queueCandidates,
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
-import type { PlayerSnapshot } from './player-input.ts';
+import { type PlayerSnapshot, takesRow } from './player-input.ts';
 import { PassedOverSchema } from './scheduler-decisions.ts';
 import { ConditionsJson } from './schemas.ts';
 
@@ -282,7 +282,7 @@ export async function requestInputOut(
         to: iso(one.to),
       })),
       spool: facts?.spool ?? null,
-      takesRowIds: rows.filter((row) => printer.takes(row)).map((row) => row.id),
+      takesRowIds: rows.filter((row) => takesRow(printer, row)).map((row) => row.id),
       candidates: await candidatesOf(printer, input, checks),
     });
   }

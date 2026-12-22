@@ -532,8 +532,11 @@ export function notificationLine(
   if (kind === 'printers_unreachable' || kind === 'printers_reachable') {
     return OUTAGE[language][kind](printer, detail ?? '');
   }
-  if (kind === 'spool_replaced_question' && reason === 'untracked') {
-    return SAME_FILAMENT[language](printer);
+  if (kind === 'spool_replaced_question') {
+    // On a printer that keeps a spool per tool the detail names the tool: "Tiger T1".
+    const on = detail === null || detail === '' ? printer : `${printer} ${detail}`;
+    if (reason === 'untracked') return SAME_FILAMENT[language](on);
+    return NOTIFICATIONS[language][kind]?.(on) ?? on;
   }
   if (kind === 'spool_replaced_refused') {
     const why = reason === null ? undefined : SPOOL_REFUSALS[language][reason];

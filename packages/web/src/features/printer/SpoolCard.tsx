@@ -26,6 +26,7 @@ import { Panel } from './panels.tsx';
 import { SpoolQuestionButtons } from './SpoolQuestion.tsx';
 import { type UnlinkCard, UnlinkDialog } from './UnlinkDialog.tsx';
 import { UnlinkedPanel } from './UnlinkedPanel.tsx';
+import { printerOnTool } from './untracked.ts';
 
 /** The colour chooser loads with the form that enters a filament by hand, the one place it shows. */
 const FarmColourChooser = lazy(() =>
@@ -58,21 +59,63 @@ export interface SpoolCardProps {
 }
 
 /**
- * The filament on a printer (scheduler spec 8, M3 frames `spool-*`): its colour, material, where it
- * comes from, the grams left and the runout advice, with "Spool replaced" and "Change filament".
- * With Spoolman both open the spool picker; a farm without one enters the filament by hand (I18).
+ * The filament on a printer (scheduler spec 8, M3 frames `spool-*`), or on each of its tools when it
+ * keeps a spool per tool (untracked filament per head design 2.1).
  */
 export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
+  const { t } = useLingui();
+  const services = useQuery(externalServicesQuery(useApi()));
+  // A farm without Spoolman keeps one filament per printer, entered by hand.
+  const byHand = services.data?.spoolman.status === 'unconfigured';
+  const tools = byHand ? [] : (printer.tools ?? []);
+  return (
+    <Panel title={t`Filament`}>
+      {tools.length === 0 ? (
+        <Loaded printer={printer} tool={null} canOperate={canOperate} />
+      ) : (
+        tools.map(({ tool }) => (
+          <section
+            key={tool}
+            aria-label={`T${tool}`}
+            className="flex flex-col gap-3 border-rule border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0"
+          >
+            <h3 className="m-0 text-base">T{tool}</h3>
+            <Loaded printer={printerOnTool(printer, tool)} tool={tool} canOperate={canOperate} />
+          </section>
+        ))
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * One loaded filament: its colour, material, where it comes from, the grams left and the runout
+ * advice, with "Spool replaced" and "Change filament". With Spoolman both open the spool picker; a
+ * farm without one enters the filament by hand (I18). `printer` is what `printerOnTool` makes of it
+ * for `tool`.
+ */
+function Loaded({
+  printer,
+  tool,
+  canOperate,
+}: {
+  printer: PrinterView;
+  tool: number | null;
+  canOperate: boolean;
+}) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const spool = printer.spool;
   const services = useQuery(externalServicesQuery(api));
   const named = useQuery(namedColoursQuery(api)).data ?? [];
-  const advice = useQuery(visitForecastQuery(api)).data?.advice[printer.id];
+  // The advice and a paused print's next spool are the printing tool's.
+  const prints = tool === null || tool === (printer.snapshot.activeTool ?? 0);
+  const forecast = useQuery(visitForecastQuery(api)).data;
+  const advice = prints ? forecast?.advice[printer.id] : undefined;
   // A spool changed while the print is paused goes into that print.
   const open = useOpenRuns().get(printer.id);
-  const pausedRunId = open?.state === 'paused' ? open.id : undefined;
+  const pausedRunId = prints && open?.state === 'paused' ? open.id : undefined;
 
   // Only a farm that has no Spoolman at all enters filament by hand; while Spoolman is down or
   // refuses the login, the picker says so and nothing offers to type the filament instead.
@@ -113,7 +156,10 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
     const params = { path: { id: printer.id } };
     const answer = await (kept
       ? api.POST('/api/printers/{id}/spool-kept', { params })
-      : api.POST('/api/printers/{id}/spool-replaced', { params, body: {} })
+      : api.POST('/api/printers/{id}/spool-replaced', {
+          params,
+          body: tool === null ? {} : { tool },
+        })
     ).catch(() => null);
     setReplacing(false);
     if (answer?.data !== undefined) {
@@ -133,11 +179,12 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   }
 
   return (
-    <Panel title={t`Filament`}>
+    <>
       {untracked !== null || empty !== null ? (
         <>
           <UnlinkedPanel
             printer={printer}
+            tool={tool}
             canOperate={canOperate}
             onChoose={change}
             onList={() => setUnlinking('untracked')}
@@ -216,6 +263,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
             isOpen={picker !== null}
             onClose={() => setPicker(null)}
             printer={{ id: printer.id, name: printer.name }}
+            {...(tool === null ? {} : { tool, spoolId: spool?.id ?? null })}
             profileId={null}
             mode={picker ?? 'change'}
             {...(spool?.filamentId != null ? { loadedFilamentId: spool.filamentId } : {})}
@@ -224,6 +272,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
           />
           <UnlinkDialog
             printer={printer}
+            tool={tool}
             isOpen={unlinking !== null}
             onClose={() => setUnlinking(null)}
             card={unlinking ?? 'empty'}
@@ -237,7 +286,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
           </Modal>
         </>
       )}
-    </Panel>
+    </>
   );
 }
 

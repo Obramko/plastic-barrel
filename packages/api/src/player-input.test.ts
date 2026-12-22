@@ -2,8 +2,10 @@ import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import {
   decideSpool,
+  filamentFor,
   type PlayerSnapshot,
   rowsRefusingSpool,
+  spoolsOnTools,
   takesRules,
   untrackedLots,
   untrackedSpool,
@@ -142,5 +144,63 @@ describe('a printer without tracking and the rows it takes (untracked filament d
         names,
       ),
     ).toEqual({ material: 'Cat PLA Basic (white), Tabby PETG', colour: null });
+  });
+});
+
+describe('a printer that keeps a spool per tool (untracked filament per head design 6)', () => {
+  const orange = { id: '57', filamentId: 'f-orange', material: 'PLA', colour: 'orange' } as never;
+  const list = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
+  const head = (tool: number, change: object = {}) => ({
+    tool,
+    spool: null,
+    untracked: null,
+    empty: false,
+    ...change,
+  });
+  const slot = (number: number, grams: number) => ({
+    slot: number,
+    grams,
+    feed: 'tool' as const,
+  });
+  const printer = {
+    spool: orange,
+    tools: [head(0, { untracked: list }), head(1, { spool: orange })],
+  };
+
+  it('a plate goes by the tool that prints it, whichever is active', () => {
+    expect(filamentFor(printer, [slot(0, 12)])).toMatchObject({ spool: null, untracked: list });
+    expect(filamentFor(printer, [slot(0, 0), slot(1, 12)])).toMatchObject({ spool: orange });
+  });
+
+  it('an empty tool prints nothing and leaves the other alone', () => {
+    const half = { spool: orange, tools: [head(0, { empty: true }), head(1, { spool: orange })] };
+    expect(filamentFor(half, [slot(0, 12)])).toBeNull();
+    expect(filamentFor(half, [slot(0, 0), slot(1, 12)])).toMatchObject({ spool: orange });
+  });
+
+  it('a plate for both tools waits until both are tracked', () => {
+    const both = [slot(0, 5), slot(1, 12)];
+    expect(filamentFor(printer, both)).toBeNull();
+    const tracked = { spool: orange, tools: [head(0), head(1, { spool: orange })] };
+    expect(filamentFor(tracked, both)).toBe(tracked);
+  });
+
+  it('a printer without tools goes by its own filament', () => {
+    const plain = { spool: orange, untracked: null };
+    expect(filamentFor(plain, [slot(0, 12)])).toBe(plain);
+  });
+
+  it('a decision names each tool with known filament', () => {
+    const known = ({ spool, untracked }: { spool: unknown; untracked?: unknown }) =>
+      untracked != null
+        ? { material: 'Tabby PLA (white)', colour: null }
+        : spool === null
+          ? null
+          : { material: 'PLA', colour: 'orange' };
+    expect(spoolsOnTools(printer.tools, known)).toEqual({
+      material: 'T0 Tabby PLA (white); T1 orange PLA',
+      colour: null,
+    });
+    expect(spoolsOnTools([head(0), head(1)], known)).toBeNull();
   });
 });

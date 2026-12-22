@@ -7646,6 +7646,7 @@ msgid "empty"
 msgstr "empty"
 
 #: src/features/printing/StartDialog.tsx
+#: src/features/printing/ToolSpools.tsx
 msgid "Empty"
 msgstr "Empty"
 
@@ -8360,6 +8361,7 @@ msgstr "Fewer seconds"
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/printing/ToolSpools.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/rejects/RejectsView.tsx
@@ -13378,6 +13380,14 @@ msgstr "No plate of this queue starts; its printers walk on to their next queue.
 msgid "no plate passes its conditions now"
 msgstr "no plate passes its conditions now"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "No plate that prints with it starts until you choose a spool or a list for it."
+msgstr "No plate that prints with it starts until you choose a spool or a list for it."
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "No plate that prints with T{tool} starts until you choose a spool or a list."
+msgstr "No plate that prints with T{tool} starts until you choose a spool or a list."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
@@ -14031,7 +14041,7 @@ msgstr "not tracked"
 msgid "Not tracked"
 msgstr "Not tracked"
 
-#: src/features/printing/StartDialog.tsx
+#: src/features/printing/UntrackedLine.tsx
 msgid "Not tracked:"
 msgstr "Not tracked:"
 
@@ -19710,6 +19720,10 @@ msgstr "Switching off"
 msgid "System"
 msgstr "System"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "T{tool} is empty"
+msgstr "T{tool} is empty"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "T{tool} spool"
@@ -20480,8 +20494,8 @@ msgid "The farm keeps working with the last list it got at {at}: {filamentCount}
 msgstr "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
 
 #: src/features/printer/UnlinkDialog.tsx
-msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
-msgstr "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
+msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
+msgstr "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -20956,6 +20970,10 @@ msgstr "The longest you take to swap a spool. A visit plans a spool change for t
 #: src/app/api.ts
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 msgstr "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
+
+#: src/app/api.ts
+msgid "The macro of this tool has no spool_id variable, so it cannot keep a spool. Add the variable to the macro on the printer."
+msgstr "The macro of this tool has no spool_id variable, so it cannot keep a spool. Add the variable to the macro on the printer."
 
 #: src/features/settings/quirkTexts.ts
 msgid "The mainboard fan stops with the nozzle fan"
@@ -21586,6 +21604,10 @@ msgstr "The printer has no such heater."
 msgid "The printer has no such tool."
 msgstr "The printer has no such tool."
 
+#: src/app/api.ts
+msgid "The printer has no such tool. Nothing changed."
+msgstr "The printer has no such tool. Nothing changed."
+
 #: src/features/console/ConsoleTab.tsx
 msgid "The printer has said nothing since its Moonraker started."
 msgstr "The printer has said nothing since its Moonraker started."
@@ -21822,6 +21844,10 @@ msgstr "The printer’s config has no {0}, which the quirk changes."
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
+
+#: src/app/api.ts
+msgid "The printer’s macro still names the old spool. Clear it on the printer, for example in Fluidd."
+msgstr "The printer’s macro still names the old spool. Clear it on the printer, for example in Fluidd."
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "The printer's macros"
@@ -23296,8 +23322,8 @@ msgid "This printer is not on this screen."
 msgstr "This printer is not on this screen."
 
 #: src/app/api.ts
-msgid "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
-msgstr "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
+msgid "This printer keeps a spool per tool. Choose the tool on the printer’s page. Nothing changed."
+msgstr "This printer keeps a spool per tool. Choose the tool on the printer’s page. Nothing changed."
 
 #: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."

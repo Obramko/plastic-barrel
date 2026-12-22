@@ -27,6 +27,15 @@ describe('the words of a push', () => {
     expect(wordsOf('uk', base).body).toMatch(/^Друк на паузі, /);
   });
 
+  it('names the tool a runout question is about on a printer that keeps a spool per tool', () => {
+    const asked = { ...base, kind: 'spool_replaced_question' as const, reason: '57', detail: 'T1' };
+    expect(wordsOf('en', asked)).toEqual({
+      title: 'Mittens T1',
+      body: 'The print went on after a runout. Spool replaced?',
+    });
+    expect(wordsOf('en', { ...asked, detail: null }).title).toBe('Mittens');
+  });
+
   it('leaves out Klipper’s words, names of people, notes and files', () => {
     const said = [
       { ...base, kind: 'print_failed' as const, reason: null, detail: "Lost MCU 'whisker'" },

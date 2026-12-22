@@ -1,7 +1,20 @@
 import { cutLines, FACTS_MAX, type FactContext, line, moment, weight, when } from './common.ts';
 
+/** What a printer, or one of its tools, has loaded. */
+interface LoadedFacts {
+  empty?: { since: string } | null;
+  untracked?: unknown;
+  spool: {
+    material: string;
+    colour: string;
+    remainingG: number | null;
+    filamentName: string | null;
+    vendor: string | null;
+  } | null;
+}
+
 /** What the text needs of a printer from `GET /api/printers`. */
-export interface PrinterFacts {
+export interface PrinterFacts extends LoadedFacts {
   id: string;
   name: string;
   location: { id: string; name: string };
@@ -17,19 +30,12 @@ export interface PrinterFacts {
   endsAt: string | null;
   waitingSince: string | null;
   coolingUntil: string | null;
-  empty?: { since: string } | null;
-  untracked?: unknown;
+  /** What each tool holds, on a printer that keeps a spool per tool. */
+  tools?: readonly (LoadedFacts & { tool: number })[];
   filamentOut?: boolean;
   manualBy?: { name: string | null; since: string } | null;
   repair?: { since: string; name: string | null; reasons: string[]; note: string | null } | null;
   warnings: { condition: string; severity: string; subject: string | null }[];
-  spool: {
-    material: string;
-    colour: string;
-    remainingG: number | null;
-    filamentName: string | null;
-    vendor: string | null;
-  } | null;
 }
 
 /** An open run from `GET /api/print-runs?open=true`. */
@@ -94,9 +100,16 @@ export function printed(run: { plate: { name: string } | null; path: string | nu
 
 function loaded(printer: PrinterFacts): string {
   if (printer.filamentOut === true) return 'no filament in it, it ran out';
-  if (printer.untracked != null) return 'loaded filament is not tracked';
-  if (printer.spool === null) return 'loaded filament unknown';
-  const { material, colour, remainingG, filamentName, vendor } = printer.spool;
+  const tools = printer.tools ?? [];
+  if (tools.length === 0) return holds(printer);
+  return tools.map((tool) => `T${tool.tool}: ${holds(tool)}`).join(', ');
+}
+
+function holds({ spool, untracked, empty }: LoadedFacts): string {
+  if (untracked != null) return 'loaded filament is not tracked';
+  if (empty != null) return 'empty';
+  if (spool === null) return 'loaded filament unknown';
+  const { material, colour, remainingG, filamentName, vendor } = spool;
   const name = [vendor, filamentName].filter((part) => part !== null).join(' ');
   const left = remainingG === null ? 'weight left unknown' : `${weight(remainingG)} left`;
   return `loaded ${material}, ${colour}${name === '' ? '' : ` (${line(name, 80)})`}, ${left}`;

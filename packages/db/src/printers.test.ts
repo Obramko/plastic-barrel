@@ -301,6 +301,31 @@ describe('PrinterRepository', () => {
     });
   });
 
+  it('keeps what each tool of a printer holds', async () => {
+    const created = await printers.create({
+      name: 'Tiger With Two Heads',
+      adapter: 'moonraker',
+      baseUrl: 'http://tiger-with-two-heads.local',
+      apiKey: null,
+    });
+    expect(created.tools).toEqual([]);
+    const entries = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
+    const since = new Date('2026-12-22T10:20:30.456Z');
+    const untracked = { since, changedAt: since, entries };
+    const spool = { tool: 1, spoolId: '57', untracked: null, untrackedLast: null, empty: null };
+    const tools = [
+      { tool: 0, spoolId: null, untracked, untrackedLast: entries, empty: null },
+      spool,
+    ];
+    await printers.setTools(created.id, tools);
+    expect((await printers.get(created.id))?.tools).toEqual(tools);
+    const empty = [{ ...spool, spoolId: null, empty: { since, by: 'taken' as const } }];
+    await printers.setTools(created.id, empty);
+    expect((await printers.get(created.id))?.tools).toEqual(empty);
+    await printers.setTools(created.id, []);
+    expect((await printers.get(created.id))?.tools).toEqual([]);
+  });
+
   it('keeps that the printer is empty, and how', async () => {
     const created = await printers.create({
       name: 'Hollow Whiskers',

@@ -214,6 +214,8 @@ export function channelClearRoutes(
         request.params.printerId,
         { userId: user.userId, via: 'bot' },
         reply,
+        // The answer is about the tool the farm asked about, whichever prints by now.
+        deps.farm.view(request.params.printerId)?.spoolQuestion?.tool ?? undefined,
       );
     },
   );
