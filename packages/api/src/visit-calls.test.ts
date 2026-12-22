@@ -495,6 +495,15 @@ describe('refreshing the calls when someone’s "on my way" changes', () => {
     expect(c.current(FARM)?.doneAt).toEqual(at('10:45'));
   });
 
+  it('says when it looked at every location, for whoever tells people of the calls', async () => {
+    const w = world();
+    const seen: Array<string[] | undefined> = [];
+    const c = calls(w, { afterPass: () => seen.push(c.current(FARM)?.printerIds) });
+    await c.refresh();
+    await advanceTo(w, c, '10:40');
+    expect(seen).toEqual([undefined, ['Mittens', 'Socks', 'Tiger']]);
+  });
+
   it('lets “On my way” go through while a pass waits for a slow read', async () => {
     const w = world();
     const hooks = createFarmHooks();

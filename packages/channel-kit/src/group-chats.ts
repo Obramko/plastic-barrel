@@ -1,19 +1,7 @@
-import { type Delivery as ChatDelivery, chatDelivery, routeOf } from '@plastic-barrel/core';
+import { notificationDelivery } from '@plastic-barrel/core';
 import { isDanger, keepsDayThread, wantsReply } from './day-thread.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { ChannelLink } from './links.ts';
-
-/**
- * How the chat takes a notification by its routing (release spec 5.2): off, silent or with a sound.
- * One whose raiser picked the people goes as raised. A shelf with sound keeps a quiet route quiet,
- * as the dispatcher's message about a printer offline while idle.
- */
-export function deliveryFor(link: ChannelLink, event: FarmEvent): ChatDelivery {
-  const route = routeOf(event.kind, event.reason ?? null, { printing: event.shelf === 'now' });
-  if (route.ownAudience) return 'ring';
-  const rings = !(event.shelf === 'dispatcher' && !route.ring);
-  return chatDelivery(link.routing, { kind: event.kind, shelf: event.shelf ?? null }, rings);
-}
 
 /**
  * Whether the group's location covers the notification (group chat location spec 2): the group
@@ -28,7 +16,7 @@ export function followsLocationOf(link: ChannelLink, event: FarmEvent): boolean 
 /** Whether the group's switch, routing and day thread let it hear of the notification at all. */
 function hears(link: ChannelLink, event: FarmEvent): boolean {
   if (!link.notify || !link.permissions.includes('notifications.view')) return false;
-  if (deliveryFor(link, event) === 'off') return false;
+  if (notificationDelivery(link.routing, event) === 'off') return false;
   if (!keepsDayThread(link)) return true;
   return (
     (isDanger(event) && wantsReply(link, 'danger')) || wantsReply(link, 'printer_notifications')

@@ -29,6 +29,9 @@ const FARM = {
   notifyNowGoogleChat: 'ring',
   notifyVisitGoogleChat: 'off',
   notifyDispatcherGoogleChat: 'ring',
+  notifyNowPush: 'ring',
+  notifyVisitPush: 'off',
+  notifyDispatcherPush: 'ring',
   notifyKinds: '',
   wakeOnFailure: 'off',
 } as const;
@@ -58,8 +61,11 @@ const NIGHT_SHIFT = {
   },
 };
 
-function serve(who = worker, mine: Record<string, unknown> = {}) {
+function serve(who = worker, mine: Record<string, unknown> = {}, devices: object[] = []) {
   return fakeFetch((method, path, body) => {
+    if (path === '/api/push') {
+      return { status: 200, body: { publicKey: 'BPv_vg', httpsUrl: null, devices } };
+    }
     if (path === '/api/auth/me') return { status: 200, body: who };
     if (path === '/api/settings' && method === 'GET') {
       return { status: 200, body: { farm: FARM, mine, effective: { ...FARM, ...mine } } };
@@ -118,6 +124,40 @@ describe('the notification settings page (release spec 5.1, 5.2)', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('has push for me once it is on in a device, and always in the farm’s defaults', async () => {
+    const device = {
+      id: 'd-phone',
+      name: 'Chrome on Android',
+      createdAt: '2026-12-01T09:00:00Z',
+      lastSentAt: null,
+      current: false,
+    };
+    const fetch = serve(owner, {}, [device]);
+    open(fetch, '/notification-settings?section=what-and-when');
+    const user = userEvent.setup();
+    const now = await screen.findByRole('radiogroup', { name: 'Now in Push' });
+    await user.click(within(now).getByRole('radio', { name: 'Silent' }));
+    await user.click(screen.getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { notifyNowPush: 'silent' },
+      }),
+    );
+  });
+
+  it('leaves push out of my table while no device has it', async () => {
+    open(serve(owner), '/notification-settings?section=what-and-when');
+    await screen.findByRole('radiogroup', { name: 'Now in Telegram' });
+    expect(screen.queryByRole('radiogroup', { name: 'Now in Push' })).toBeNull();
+  });
+
+  it('offers push in the farm’s defaults and not in a group chat', async () => {
+    open(serve(owner), '/notification-settings?section=defaults');
+    expect(await screen.findByRole('radiogroup', { name: 'Now in Push' })).toBeVisible();
   });
 
   it('sets a shelf in my Telegram with one press and saves it', async () => {

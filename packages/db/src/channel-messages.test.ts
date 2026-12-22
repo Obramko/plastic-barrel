@@ -164,6 +164,20 @@ describe('ChannelMessageRepository', () => {
     ]);
   });
 
+  it('finds what still shows a notification, until it is marked gone', async () => {
+    const other = '00000000-0000-4000-8000-0000000000bb';
+    const phone = message({ channel: 'push', address: 'phone', ref: NOTICE });
+    const kept = await record.add(phone);
+    await record.add({ ...phone, address: 'laptop' });
+    await record.add({ ...phone, notificationIds: [other], ref: other });
+
+    await record.markRemoved('push', 'laptop', [NOTICE], at('10:05:00'));
+    await record.markRemoved('push', 'phone', [], at('10:05:00'));
+
+    expect((await record.about('push', NOTICE)).map((sent) => sent.id)).toEqual([kept.id]);
+    expect(await record.about('push', other)).toHaveLength(1);
+  });
+
   it('pruning removes messages and presses before a time and leaves notifications', async () => {
     const notifications = new NotificationRepository(test.db);
     const notice = await notifications.add({

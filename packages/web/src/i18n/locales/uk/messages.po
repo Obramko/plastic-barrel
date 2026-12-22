@@ -4861,6 +4861,14 @@ msgstr "Обірвалося, ще раз о {at}"
 msgid "brown"
 msgstr "коричневий"
 
+#: src/features/push/PushPanel.tsx
+msgid "Browsers allow push only over HTTPS, and this page is open without it. Ask whoever runs the farm’s server for an HTTPS address."
+msgstr "Браузери дозволяють push лише через HTTPS, а цю сторінку відкрито без нього. Попросіть адресу з HTTPS у того, хто веде сервер ферми."
+
+#: src/features/push/PushPanel.tsx
+msgid "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> and turn push on there."
+msgstr "Браузери дозволяють push лише через HTTPS. Відкрийте ферму за адресою <0>{httpsUrl}</0> і ввімкніть push там."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "до {day}"
@@ -6311,8 +6319,8 @@ msgid "Could not load the changes of the mode."
 msgstr "Не вдалося завантажити зміни режиму."
 
 #: src/features/notification-settings/Routing.tsx
-msgid "Could not load the chat channels."
-msgstr "Не вдалося завантажити канали чатів."
+msgid "Could not load the channels."
+msgstr "Не вдалося завантажити канали."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Could not load the chat to connect."
@@ -6578,6 +6586,10 @@ msgstr "Не вдалося дізнатися, чи прив’язано Googl
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
 
+#: src/features/push/PushPanel.tsx
+msgid "Could not load your devices."
+msgstr "Не вдалося завантажити ваші пристрої."
+
 #: src/features/account/PasskeysPanel.tsx
 msgid "Could not load your passkeys."
 msgstr "Не вдалося завантажити ваші ключі доступу."
@@ -6693,6 +6705,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/push/PushPanel.tsx
 #: src/features/rejects/EditReasonsDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
@@ -11303,8 +11316,8 @@ msgid "Loading the changes of the mode…"
 msgstr "Завантажуємо зміни режиму…"
 
 #: src/features/notification-settings/Routing.tsx
-msgid "Loading the chat channels…"
-msgstr "Завантажуємо канали чатів…"
+msgid "Loading the channels…"
+msgstr "Завантаження каналів…"
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Loading the chat to connect…"
@@ -11614,6 +11627,10 @@ msgstr "Завантажуємо записи…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Loading whether the farm can take an archive…"
 msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
+
+#: src/features/push/PushPanel.tsx
+msgid "Loading your devices…"
+msgstr "Завантаження ваших пристроїв…"
 
 #: src/features/account/GooglePanel.tsx
 msgid "Loading your Google account…"
@@ -12191,6 +12208,10 @@ msgstr "Повідомлення про наступний обхід через
 #: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
+
+#: src/features/push/PushPanel.tsx
+msgid "Messages go through the push service of the browser’s maker (Google, Apple, Mozilla or Microsoft), encrypted. They name the printer and what happened, never people, notes or files. Signing out turns push off on that device."
+msgstr "Повідомлення йдуть зашифрованими через push-службу виробника браузера (Google, Apple, Mozilla або Microsoft). У них є принтер і що сталося, але ніколи немає людей, нотаток і файлів. Вихід з акаунта вимикає push на цьому пристрої."
 
 #: src/features/condition/columns.tsx
 msgid "Metres of filament the prints used, from the printer’s own history too"
@@ -14245,6 +14266,10 @@ msgstr "Сповіщення про {name} залишаться. Цю дію н�
 msgid "Notifications and bots"
 msgstr "Сповіщення й боти"
 
+#: src/features/push/PushPanel.tsx
+msgid "Notifications from this site are blocked in the browser. Allow them in the site’s settings next to the address, or for an installed app in the phone’s settings, then reload the page."
+msgstr "Сповіщення від цього сайту заблоковано в браузері. Дозвольте їх у налаштуваннях сайту біля адреси, а для встановленого застосунку в налаштуваннях телефона, і перезавантажте сторінку."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Notifications raised and closed; browsers, kiosks and bots connecting to the live stream."
 msgstr "Створені й закриті сповіщення; браузери, кіоски й боти, що підключаються до живого потоку."
@@ -14574,6 +14599,10 @@ msgstr "На кіоску діють лише ці дозволи: бачити 
 msgid "On a phone"
 msgstr "На телефоні"
 
+#: src/features/push/PushPanel.tsx
+msgid "On an iPhone or iPad push works only in the installed app. Press Share, then Add to Home Screen, open Plastic Barrel from there and come back to this page."
+msgstr "На iPhone та iPad push працює лише у встановленому застосунку. Натисніть «Поширити», потім «На початковий екран», відкрийте Plastic Barrel звідти й поверніться на цю сторінку."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "on another printer"
 msgstr "на іншому принтері"
@@ -14599,6 +14628,10 @@ msgstr "На принтерах:"
 #: src/features/farm/NextVisit.tsx
 msgid "On shift:"
 msgstr "На зміні:"
+
+#: src/features/push/PushPanel.tsx
+msgid "On since {date}"
+msgstr "Увімкнено з {date}"
 
 #. placeholder {0}: numbersText(group.numbers)
 #: src/features/files/LinkFileDialog.tsx
@@ -14895,6 +14928,10 @@ msgstr "Беруться лише плити, нарізані під цей м�
 #: src/app/api.ts
 msgid "Only prints of the same file on the same printer can be bound together."
 msgstr "Разом можна прив’язати лише друки того самого файлу на тому самому принтері."
+
+#: src/features/notification-settings/Routing.tsx
+msgid "Only the app shows you notifications. To get them while it is closed, turn on push under <0>My channels</0>."
+msgstr "Сповіщення показує вам лише застосунок. Щоб отримувати їх, коли він закритий, увімкніть push у розділі <0>Мої канали</0>."
 
 #: src/features/console/ConsoleTab.tsx
 msgid "Only the commands that go during a print."
@@ -16762,6 +16799,14 @@ msgstr "фіолетовий"
 msgid "Push"
 msgstr "Протягнути"
 
+#: src/features/push/PushPanel.tsx
+msgid "Push is not on anywhere yet."
+msgstr "Push ще ніде не ввімкнено."
+
+#: src/features/push/PushPanel.tsx
+msgid "Push notifications"
+msgstr "Push-сповіщення"
+
 #: src/features/settings/ColdPullFields.tsx
 msgid "Push through at, °C"
 msgstr "Проштовхувати при, °C"
@@ -17181,6 +17226,7 @@ msgstr "Нагадувати про принтер, залишений вруч�
 
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
+#: src/features/push/PushPanel.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
 #: src/features/settings/AiConnections.tsx
@@ -17228,6 +17274,10 @@ msgstr "Вилучити {label}"
 #: src/features/rejects/EditReasonsDialog.tsx
 msgid "Remove {name}"
 msgstr "Прибрати: {name}"
+
+#: src/features/push/PushPanel.tsx
+msgid "Remove {name} from your devices"
+msgstr "Вилучити {name} з ваших пристроїв"
 
 #: src/features/account/PasskeysPanel.tsx
 msgid "Remove {removeName}?"
@@ -19834,6 +19884,10 @@ msgid "That day"
 msgstr "У цей день"
 
 #: src/app/api.ts
+msgid "That device is no longer on your list. Reload the page."
+msgstr "Цього пристрою вже немає у вашому списку. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "That effect no longer exists. Reload the page."
 msgstr "Цього ефекту вже немає. Перезавантажте сторінку."
 
@@ -20076,13 +20130,17 @@ msgstr "Ключ ШІ скоро спливає"
 msgid "The answer was not taken. Try again."
 msgstr "Відповідь не прийнято. Спробуйте ще раз."
 
+#: src/features/push/PushPanel.tsx
+msgid "The app has not finished loading here. Reload the page and try again."
+msgstr "Застосунок тут іще не завантажився повністю. Перезавантажте сторінку й спробуйте ще раз."
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
 msgstr "Застосунок нагріє сопло, ви протягнете пруток, тоді сопло охолоне, і ви різко витягнете пруток разом із брудом."
 
 #: src/features/notification-settings/NotificationSettingsView.tsx
-msgid "The app shows every notification. Link a chat to get them on your phone too."
-msgstr "Застосунок показує всі сповіщення. Прив’яжіть чат, щоб отримувати їх і на телефон."
+msgid "The app shows every notification. Turn on push or link a chat to get them while it is closed."
+msgstr "Застосунок показує всі сповіщення. Увімкніть push або прив’яжіть чат, щоб отримувати їх, коли він закритий."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
@@ -20171,6 +20229,18 @@ msgstr "Що бот відповідає на нього"
 #: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
+
+#: src/features/push/PushPanel.tsx
+msgid "The browser could not turn push on. Check the connection and try again."
+msgstr "Браузер не зміг увімкнути push. Перевірте з’єднання й спробуйте ще раз."
+
+#: src/features/push/PushPanel.tsx
+msgid "The browser did not get your permission. Try again."
+msgstr "Браузер не отримав вашого дозволу. Спробуйте ще раз."
+
+#: src/app/api.ts
+msgid "The browser’s push service did not take the first message, so push stays off. Try again in a moment."
+msgstr "Push-служба браузера не прийняла першого повідомлення, тому push лишається вимкненим. Спробуйте ще раз за мить."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The built-in matcher only. Nothing leaves the farm."
@@ -22196,6 +22266,10 @@ msgstr "Сервер не створив посилання."
 msgid "The server did not move the printer."
 msgstr "Сервер не перемістив принтер."
 
+#: src/features/push/PushPanel.tsx
+msgid "The server did not remove the device."
+msgstr "Сервер не вилучив пристрій."
+
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "The server did not remove the key."
 msgstr "Сервер не видалив ключ."
@@ -22336,6 +22410,10 @@ msgstr "Сервер не прийняв вашу відповідь."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "Сервер не прийняв ваш тиждень."
+
+#: src/features/push/PushPanel.tsx
+msgid "The server did not turn push on."
+msgstr "Сервер не ввімкнув push."
 
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not unblock the user."
@@ -22798,6 +22876,10 @@ msgstr "Цього з’єднання з ШІ вже немає. Перезав
 msgid "This API token has registered no scheduler yet."
 msgstr "Цей API-токен ще не зареєстрував жодного планувальника."
 
+#: src/features/push/PushPanel.tsx
+msgid "This app shows notifications on the device while it is closed. A tap opens the page it is about."
+msgstr "Застосунок показує сповіщення на пристрої, навіть коли він закритий. Дотик відкриває сторінку, про яку йдеться."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "This archive comes from a newer version of the manager. Update this one first."
 msgstr "Архів зроблено новішою версією менеджера. Спершу оновіть цей."
@@ -22825,6 +22907,14 @@ msgstr "Цей браузер не підтримує ключів доступ�
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
 msgstr "Цей браузер не знає часового поясу {unknown}."
+
+#: src/features/push/PushPanel.tsx
+msgid "This browser has no push notifications. Use a current Chrome, Edge, Firefox or Safari."
+msgstr "Цей браузер не має push-сповіщень. Скористайтеся сучасним Chrome, Edge, Firefox або Safari."
+
+#: src/app/api.ts
+msgid "This browser’s push service is not one the farm sends to. Use Chrome, Edge, Firefox or Safari."
+msgstr "Ферма не надсилає через push-службу цього браузера. Скористайтеся Chrome, Edge, Firefox або Safari."
 
 #: src/app/api.ts
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
@@ -22869,6 +22959,10 @@ msgstr "Цей пристрій не може створити ключ дост
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
 msgstr "Цей пристрій заблоковано під час друку. Moonraker відмовляється вмикати його під час друку."
+
+#: src/features/push/PushPanel.tsx
+msgid "This device, on since {date}"
+msgstr "Цей пристрій, увімкнено з {date}"
 
 #: src/app/api.ts
 msgid "This distance is not one of the steps."
@@ -23665,6 +23759,10 @@ msgstr "Увімкнути {label}"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on for all"
 msgstr "Увімкнути для всіх"
+
+#: src/features/push/PushPanel.tsx
+msgid "Turn on push on this device"
+msgstr "Увімкнути push на цьому пристрої"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "Turn over with NOT"
@@ -24630,8 +24728,8 @@ msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
 
 #: src/features/notification-settings/FarmSections.tsx
-msgid "What reaches a person’s chats until they change it under What and when. Group chats have their own settings."
-msgstr "Що приходить у чати людини, доки вона не змінить це в розділі «Що і коли». Групові чати мають власні налаштування."
+msgid "What reaches a person’s chats and devices until they change it under What and when. Group chats have their own settings."
+msgstr "Що приходить у чати й на пристрої людини, доки вона не змінить це в розділі «Що і коли». Групові чати мають власні налаштування."
 
 #: src/features/help/QuestionPhoto.tsx
 msgid "What the camera sees now"
@@ -25334,6 +25432,10 @@ msgstr "Пристрій не створив ключ доступу. Спроб
 #: src/features/account/PasskeysPanel.tsx
 msgid "Your device then asks for your fingerprint, face or PIN."
 msgstr "Далі пристрій попросить відбиток пальця, обличчя або PIN-код."
+
+#: src/features/push/PushPanel.tsx
+msgid "Your devices"
+msgstr "Ваші пристрої"
 
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."

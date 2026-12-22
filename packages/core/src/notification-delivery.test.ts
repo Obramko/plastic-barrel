@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import type { NotificationKind } from './hooks.ts';
 import {
+  CHAT_CHANNELS,
   CHAT_KINDS,
   type ChatChannel,
   type ChatRouting,
   chatDelivery,
   formatKindOverrides,
   groupRouting,
+  isForPerson,
+  NOTIFY_CHANNELS,
+  notificationDelivery,
   parseKindOverrides,
   personRouting,
   type RoutingValues,
   SHELF_SETTING_KEYS,
   shelfSettingKey,
 } from './notification-delivery.ts';
-import { groupChatsGet, type Route, routeOf } from './notification-route.ts';
+import { groupChatsGet, type Route, routeOf, type Shelf } from './notification-route.ts';
 
 describe('kind overrides', () => {
   it('reads and writes kind:channel=delivery entries', () => {
@@ -59,7 +64,60 @@ describe('personRouting', () => {
 
   it('names one setting per shelf and channel', () => {
     expect(shelfSettingKey('dispatcher', 'google-chat')).toBe('notifyDispatcherGoogleChat');
-    expect(SHELF_SETTING_KEYS).toHaveLength(6);
+    expect(shelfSettingKey('now', 'push')).toBe('notifyNowPush');
+    expect(SHELF_SETTING_KEYS).toHaveLength(9);
+  });
+});
+
+describe('push as a channel of a person (Web Push spec 5)', () => {
+  it('has shelves and single kinds of its own', () => {
+    const routing = personRouting(
+      'push',
+      { notifyNowTelegram: 'off', notifyDispatcherPush: 'silent' },
+      { notifyKinds: 'print_failed:push=off,needs_check:telegram=off' },
+    );
+    expect(routing.shelves).toEqual({ now: 'ring', visit: 'off', dispatcher: 'silent' });
+    expect(routing.kinds).toEqual({ print_failed: 'off' });
+  });
+
+  it('is no messenger: group chats and reports do not know it', () => {
+    expect(CHAT_CHANNELS).not.toContain('push');
+    expect(NOTIFY_CHANNELS).toEqual(['telegram', 'google-chat', 'push']);
+  });
+});
+
+describe('isForPerson', () => {
+  const all = { recipientIds: null, toPrivateChats: true, privateChatIds: null };
+
+  it('goes to everyone unless it names people, a shift or no private channel at all', () => {
+    expect(isForPerson(all, 'whiskers')).toBe(true);
+    expect(isForPerson({ ...all, recipientIds: ['tabby'] }, 'whiskers')).toBe(false);
+    expect(isForPerson({ ...all, privateChatIds: ['tabby'] }, 'whiskers')).toBe(false);
+    expect(
+      isForPerson({ ...all, recipientIds: ['whiskers'], privateChatIds: [] }, 'whiskers'),
+    ).toBe(false);
+    expect(isForPerson({ ...all, toPrivateChats: false }, 'whiskers')).toBe(false);
+  });
+});
+
+describe('notificationDelivery', () => {
+  const routing = personRouting('push', {}, {});
+
+  it('follows the shelf, keeps a quiet route quiet and leaves the log in the app', () => {
+    const get = (kind: NotificationKind, shelf: Shelf, reason: string | null = null) =>
+      notificationDelivery(routing, { kind, shelf, reason });
+    expect(get('print_paused', 'now', 'runout')).toBe('ring');
+    expect(get('print_finished', 'visit')).toBe('off');
+    expect(get('printer_offline', 'dispatcher')).toBe('silent');
+    expect(get('print_start_failed', 'dispatcher')).toBe('ring');
+    expect(get('ai_key_rejected', 'log')).toBe('off');
+  });
+
+  it('sends one whose raiser picked the people whatever the shelf says', () => {
+    const off = personRouting('push', { notifyNowPush: 'off' }, {});
+    expect(
+      notificationDelivery(off, { kind: 'clearing_hold_set', shelf: 'now', reason: null }),
+    ).toBe('ring');
   });
 });
 

@@ -1134,6 +1134,31 @@ async function linkedTelegramChat(farm: DocsFarm): Promise<void> {
   });
 }
 
+/** Push turned on for the admin on the phone that takes the shot, and on a laptop. */
+async function pushDevices(farm: DocsFarm): Promise<void> {
+  const laptop = await farm.t.login(DOCS_ADMIN.username, DOCS_ADMIN.password);
+  const devices = [
+    { name: 'Chrome on Android', session: farm.sessions.admin },
+    { name: 'Firefox on Linux', session: laptop },
+  ];
+  for (const { name, session } of devices) {
+    const added = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/push/devices',
+      cookies: { pb_session: session },
+      payload: {
+        endpoint: `https://fcm.googleapis.com/fcm/send/${name.replaceAll(' ', '-')}`,
+        p256dh: 'docs',
+        auth: 'docs',
+        name,
+      },
+    });
+    if (added.statusCode !== 201) throw new Error(`Could not turn push on: ${added.body}`);
+    // The list is in the order they were added.
+    farm.t.clock.advance(60_000);
+  }
+}
+
 /** The "Night shift" Telegram group, linked by the admin, so the Groups section lists it. */
 async function nightShiftGroup(farm: DocsFarm): Promise<void> {
   const now = farm.t.clock.now();
@@ -1789,6 +1814,16 @@ export const shots: readonly Shot[] = [
       await page
         .getByRole('switch', { name: /^(Send notifications here|Надсилати сповіщення сюди)$/ })
         .waitFor();
+    },
+  },
+  {
+    name: 'push-devices',
+    route: '/notification-settings?section=channels',
+    viewport: 'phone',
+    crop: 'role=region[name=/^(Push notifications|Push-сповіщення)$/]',
+    setUp: pushDevices,
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(This device, on since|Цей пристрій, увімкнено з)/).waitFor();
     },
   },
   {

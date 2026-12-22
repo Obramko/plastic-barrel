@@ -155,6 +155,9 @@ const DEFAULTS = {
   notifyNowGoogleChat: 'ring',
   notifyVisitGoogleChat: 'off',
   notifyDispatcherGoogleChat: 'ring',
+  notifyNowPush: 'ring',
+  notifyVisitPush: 'off',
+  notifyDispatcherPush: 'ring',
   notifyKinds: '',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */

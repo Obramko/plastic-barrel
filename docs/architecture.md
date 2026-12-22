@@ -39,7 +39,8 @@ All product packages are in `packages/` and named `@plastic-barrel/<name>`.
 | `adapter-wled` | A light driver for WLED controllers, used by the camera light. |
 | `catalog-orca` | Imports printer models and profiles from OrcaSlicer's profile files, from GitHub or a local folder. |
 | `sdk` | The typed API client, generated from `openapi.json` (`pnpm api:generate`). The web app and every extension use it. |
-| `channel-kit` | What the chat bots share: message texts, `/status`, visit messages, the day thread, presence replies, shift-end questions, the event stream client. |
+| `notification-texts` | The line a notification reads as in a message, in English and Ukrainian, and the mark it gets when it closes. The server uses it for push, the bots through `channel-kit`. It depends on `core` only. |
+| `channel-kit` | What the chat bots share: their other texts, `/status`, visit messages, the day thread, presence replies, shift-end questions, the event stream client. |
 | `ext-telegram` | The Telegram bot, a separate process. |
 | `ext-google-chat` | The Google Chat bot, a separate process, and a fake Google Chat for local work. |
 | `web` | The React single-page app (React Aria, Tailwind v4, Lingui). `src/pages/` holds one component per route, `src/features/<area>/` the screens and dialogs of each area, `src/ui/` shared components, `src/app/` the shell, routing, session and the event stream. |
@@ -66,6 +67,10 @@ the development seed and simulator launcher, and two player simulations (`player
 4. The web app (`web/src/app/events.ts`) and the bots (`channel-kit/src/events-client.ts`) listen to that
    stream and call REST for the rest. Notifications land on shelves (`now`, `visit`, `dispatcher`, `log`),
    and each channel decides how to deliver a shelf.
+5. Push on people's own devices needs no process of its own: the server sends it (`api/src/push/`) from the
+   same hooks, through the push service of the browser's maker, and the service worker (`web/public/sw.js`)
+   shows it. `push-notifier.ts` decides who gets what; see
+   `docs/superpowers/specs/2026-12-22-web-push-design.md`.
 
 ## From a queue to a running print
 

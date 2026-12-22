@@ -5,6 +5,7 @@ import { SectionList } from '../../ui/SectionList.tsx';
 import { GoogleChatPanel } from '../account/GoogleChatPanel.tsx';
 import { QuietHoursPanel } from '../account/QuietHoursPanel.tsx';
 import { TelegramPanel } from '../account/TelegramPanel.tsx';
+import { PushPanel } from '../push/PushPanel.tsx';
 import { MyNotificationSettings, WithSettings } from '../settings/MySettings.tsx';
 import { FarmDefaults, FarmGeneral, FarmGroups } from './FarmSections.tsx';
 import { FARM_SECTIONS, type NotificationSection } from './sections.ts';
@@ -51,8 +52,9 @@ export function NotificationSettingsView({
         {current === 'channels' && (
           <>
             <p className="m-0 max-w-prose text-muted">
-              {t`The app shows every notification. Link a chat to get them on your phone too.`}
+              {t`The app shows every notification. Turn on push or link a chat to get them while it is closed.`}
             </p>
+            <PushPanel />
             <TelegramPanel />
             <GoogleChatPanel />
           </>

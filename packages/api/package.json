@@ -25,6 +25,7 @@
     "@plastic-barrel/catalog-orca": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
     "@plastic-barrel/db": "workspace:*",
+    "@plastic-barrel/notification-texts": "workspace:*",
     "@resvg/resvg-js": "2.6.2",
     "@simplewebauthn/server": "14.2.1",
     "diff": "9.0.0",
@@ -32,11 +33,13 @@
     "google-auth-library": "11.3.2",
     "jpeg-js": "0.4.4",
     "openid-client": "6.8.9",
-    "typebox": "1.4.3"
+    "typebox": "1.4.3",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@plastic-barrel/example-longest-plate-first": "workspace:*",
     "@plastic-barrel/moonraker-sim": "workspace:*",
+    "@types/web-push": "3.6.4",
     "@types/ws": "8.18.2",
     "kysely": "0.29.7",
     "ws": "8.22.0"
