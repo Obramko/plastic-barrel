@@ -1196,6 +1196,7 @@ export const shots: readonly Shot[] = [
     name: 'ai-connections',
     route: '/settings?tab=external-services&section=ai',
     viewport: 'desktop',
+    height: 1500,
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
