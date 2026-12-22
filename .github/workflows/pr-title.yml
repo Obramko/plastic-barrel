@@ -1,7 +1,9 @@
 name: PR title
 
+# GitHub does not start pull_request_target in a public repository by default, and this check needs
+# nothing from it: reading the title works with the read-only token of a fork, too.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
