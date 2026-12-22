@@ -4,7 +4,7 @@ import { migrateTo } from '../migrations.ts';
 import { createTestDatabase, type TestDatabase } from '../test-db.ts';
 
 const BEFORE = '0157-ai-key-expiry';
-const AFTER = '0168-notification-locations';
+const AFTER = '0165-notification-locations';
 
 let test: TestDatabase;
 
@@ -16,7 +16,7 @@ afterEach(async () => {
   await test.drop();
 });
 
-describe('migration 0168', () => {
+describe('migration 0165', () => {
   it('gives a stored notification its printer’s location, and none to one about the farm', async () => {
     await migrateTo(test.db, BEFORE);
     const { rows } = await sql<{ workshop: string; farm: string }>`
