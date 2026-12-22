@@ -1920,7 +1920,8 @@ with them. Moonraker tracks one active spool per printer; the research is in
 {12.4az} Deleting old versions' files from printers.
 
 {12.4ba} Automatic cleanup of plate version files in storage, for example keeping the last 3 versions
-or dropping files nobody printed for 90 days.
+or dropping files nobody printed for 90 days. Built on 22 December 2026:
+`2026-12-22-version-file-cleanup-design.md`.
 
 {12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
 start such plates without a person confirming each one.
