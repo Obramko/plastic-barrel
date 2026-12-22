@@ -2201,7 +2201,7 @@ describe('printer control', () => {
     expect(sim.sentScripts).toEqual([]);
   });
 
-  it('moves an axis that is not homed motor by motor, and leaves it not homed', async () => {
+  it('forces an axis motor by motor, and leaves it not homed', async () => {
     const { sim, waitFor } = await connect('cat-key', (printer) =>
       printer.addMotion({
         kinematics: 'corexy',
@@ -2210,30 +2210,54 @@ describe('printer control', () => {
       }),
     );
     await waitFor(ready, 'ready');
-    expect(adapter?.forceMoveOffer?.()).toEqual({
-      enabled: true,
-      axes: { X: null, Y: null, Z: null },
-    });
-    await adapter?.forceMove?.('Z', 10);
+    expect(adapter?.forceMoveOffer?.()).toEqual({ enabled: true });
+    await adapter?.forceMove?.('Z', -10);
     await adapter?.forceMove?.('Y', -1);
     expect(sim.forcedMm).toEqual({
-      stepper_z: 10,
-      stepper_z1: 10,
-      stepper_z2: 10,
+      stepper_z: -10,
+      stepper_z1: -10,
+      stepper_z2: -10,
       stepper_x: -1,
       stepper_y: 1,
     });
     expect(sim.toolhead.homedAxes).toBe('');
   });
 
-  it('sends no forced move to a Klipper that has it switched off, nor during a print', async () => {
+  it('homes a homed printer again after a forced move, once', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addMotion({ kinematics: 'cartesian', forceMove: true }),
+    );
+    await waitFor(ready, 'ready');
+    await adapter?.home?.();
+    await adapter?.forceMove?.('Z', 10);
+    await adapter?.home?.();
+    await adapter?.home?.();
+    expect(sim.sentScripts.filter((script) => script === 'G28')).toHaveLength(2);
+    await adapter?.forceMove?.('Z', 10);
+    await adapter?.runBedStep?.({ kind: 'home' });
+    expect(sim.sentScripts.filter((script) => script === 'G28')).toHaveLength(3);
+  });
+
+  it('sends no forced move to a Klipper that has it switched off', async () => {
     const { sim, waitFor } = await connect('cat-key', (printer) =>
       printer.addMotion({ kinematics: 'cartesian', forceMove: 'off' }),
     );
     await waitFor(ready, 'ready');
-    expect(adapter?.forceMoveOffer?.()?.enabled).toBe(false);
+    expect(adapter?.forceMoveOffer?.()).toEqual({ enabled: false });
     await expect(adapter?.forceMove?.('Z', 10)).rejects.toThrow(WriteRefusedError);
     expect(sim.sentScripts).toEqual([]);
+  });
+
+  it('has no forced moves on a printer with a round bed', async () => {
+    const { waitFor } = await connect('cat-key', (printer) =>
+      printer.addMotion({
+        kinematics: 'delta',
+        steppers: ['stepper_a', 'stepper_b', 'stepper_c'],
+        forceMove: true,
+      }),
+    );
+    await waitFor(ready, 'ready');
+    expect(adapter?.forceMoveOffer?.()).toBeNull();
   });
 
   it('sends a line of the console and reads what every program sent and Klipper said', async () => {

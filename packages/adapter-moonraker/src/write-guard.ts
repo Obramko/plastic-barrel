@@ -7,13 +7,13 @@ import {
   EMERGENCY_COMMAND,
   FARM_CONFIG_FILE,
   FARM_MACRO_PREFIX,
-  FORCE_MOVE_STEPS_MM,
   feedKeyOf,
   isBabystep,
   isMoveStep,
   type JobState,
   type KlippyState,
   MAX_MOVE_FEED_MM_MIN,
+  MOVE_STEPS_MM,
   type MoveAxis,
   mayDelete,
   parseMeasurementCommand,
@@ -69,7 +69,7 @@ export type GcodeStep =
    */
   | { kind: 'move'; axis: MoveAxis; distanceMm: number; feedMmMin: number }
   /**
-   * Turns one motor by a distance with no axis homed, no limit checked and Klipper's position left as
+   * Turns one motor by a distance, homed or not, with no limit checked and Klipper's position left as
    * it was; one of the turns `forceMoveSteps` plans, and nothing else.
    */
   | {
@@ -284,7 +284,7 @@ export interface GuardedPrinter {
    * the tool. Without it a macro takes no parameters.
    */
   binding?: { macro: string; tempParam: string | null; toolParam: string | null };
-  /** The motors `FORCE_MOVE` turns; without it, or while a job may run, no such line passes. */
+  /** The motors `FORCE_MOVE` turns; without it, or while a print may run, no such line passes. */
   forceMotion?: ForceMotion | null;
   /** The bed's axis limits in mm; without them a park is refused. */
   axisLimits?: { minX: number; minY: number; maxX: number; maxY: number } | null;
@@ -317,7 +317,7 @@ export interface WriteGuard {
    * clearing the mesh). A park over the bed, loading a listed mesh profile and the bed measurement
    * command of `printer.measureCommand` pass as `checkBedLine` and `checkMeasureLine` say. A move is one block that saves and
    * restores the G-code state around a relative `G1` of a listed step; a babystep is a listed step.
-   * `FORCE_MOVE` passes only while `printer.job` is idle and as the whole of a move `forceMoveSteps`
+   * `FORCE_MOVE` passes only while `printer.job` is known and not printing, and as the whole of a move `forceMoveSteps`
    * plans for one axis of `printer.forceMotion`: every motor, turn and speed of it, and no other line.
    * `SAVE_CONFIG` passes only as a line of its own while `printer.job` is idle. A macro takes
    * parameters only as `printer.binding` names them: a temperature within its tool's `max_temp` and
@@ -543,22 +543,25 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
 }
 
 /**
- * Checks the lines of a move of an axis that is not homed, all at once: half of one would leave a bed
- * tilted. False when none of them is a `FORCE_MOVE`.
+ * Checks the lines of a forced move, all at once: half of one would leave a bed tilted. False when
+ * none of them is a `FORCE_MOVE`.
  */
 function checkForceMove(lines: readonly string[], printer: GuardedPrinter): boolean {
   if (!lines.some((line) => /^FORCE_MOVE\b/i.test(line))) return false;
-  if (printer.job == null || !IDLE_JOBS.has(printer.job)) {
-    refuse('FORCE_MOVE is sent only while nothing prints');
+  if (printer.job == null || printer.job === 'printing') {
+    refuse('FORCE_MOVE is not sent while a print runs');
   }
   const motion = printer.forceMotion;
   const sent = lines.join('\n');
   const planned =
     motion != null &&
     (['X', 'Y', 'Z'] as const).some((axis) =>
-      FORCE_MOVE_STEPS_MM[axis].some(
-        (distanceMm) => forceMoveSteps(motion, axis, distanceMm).map(stepLine).join('\n') === sent,
-      ),
+      MOVE_STEPS_MM[axis]
+        .flatMap((stepMm) => [stepMm, -stepMm])
+        .some(
+          (distanceMm) =>
+            forceMoveSteps(motion, axis, distanceMm).map(stepLine).join('\n') === sent,
+        ),
     );
   if (!planned) refuse(`Not a move of one axis the printer offers: ${sent}`);
   return true;

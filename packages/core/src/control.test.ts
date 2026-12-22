@@ -6,9 +6,7 @@ import {
   type ControlView,
   controlRefusal,
   controlState,
-  FORCE_MOVE_STEPS_MM,
   isBuiltInCommand,
-  isForceMoveStep,
   isPrintAction,
   macroCandidates,
   offeredMacros,
@@ -37,7 +35,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   cool_down: [false, true, true],
   babystep: [true, true, false],
   move: [false, true, true],
-  force_move: [false, false, true],
+  force_move: [false, true, true],
   home: [false, false, true],
   motors_off: [false, false, true],
   load_filament: [false, true, true],
@@ -141,17 +139,7 @@ describe('babysteps', () => {
   });
 });
 
-describe('moving an axis that is not homed', () => {
-  it('goes 10 mm at most, and 1 mm towards the bed', () => {
-    expect(isForceMoveStep('X', -10)).toBe(true);
-    expect(isForceMoveStep('Z', 10)).toBe(true);
-    expect(isForceMoveStep('Z', -1)).toBe(true);
-    expect(isForceMoveStep('Z', -10)).toBe(false);
-    expect(isForceMoveStep('X', 50)).toBe(false);
-    expect(isForceMoveStep('Y', 0)).toBe(false);
-    expect(Math.max(...Object.values(FORCE_MOVE_STEPS_MM).flat().map(Math.abs))).toBe(10);
-  });
-
+describe('a forced move', () => {
   it('a printer that waits for a check takes it', () => {
     const checked = view('error', { needsCheck: { reason: 'power_loss' } });
     expect(controlRefusal(checked, 'force_move')).toBeNull();

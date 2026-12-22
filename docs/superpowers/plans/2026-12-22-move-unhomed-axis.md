@@ -21,3 +21,15 @@ Each task is test first.
 
 Checks: the tests of the files touched and the typecheck of the packages touched, `nice -n 19`, one worker;
 `pnpm i18n:check`, `pnpm docs:user --check`, `pnpm api:generate --check`.
+
+## Rework, 2026-12-22
+
+The owner took the limits back; the spec above is rewritten. Test first, in this order:
+
+1. **The domain and the adapter.** The steps and speeds of the forced move go from `control.ts`; it uses those of
+   `move` and is taken during a pause. `force-move.ts` names motors for every axis and is null on a round bed.
+   `home` homes again after a forced move.
+2. **The API.** `axis_homed`, `force_move_unavailable` and `steps.forceMoveMm` go; `forceMove` is `{ enabled }`.
+3. **The web app.** The switch with its warning and the red arrows take the place of the question per press.
+4. **Documentation.** The user page in both languages, error codes, the shots `force-move-dialog` and
+   `force-move-on`.

@@ -393,8 +393,8 @@ export interface PrinterAdapter {
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
   /**
-   * Homes every axis unless the printer reports them all homed, or always with `always`, through
-   * the write guard; resolves once it is homed. Rejects with the printer's message when the homing fails. Optional, like
+   * Homes every axis unless the printer reports them all homed and no forced move went since, or
+   * always with `always`, through the write guard; resolves once it is homed. Rejects with the printer's message when the homing fails. Optional, like
    * `gcodeDirectory`.
    */
   home?(options?: { always?: boolean }): Promise<void>;
@@ -413,13 +413,13 @@ export interface PrinterAdapter {
   /** Moves the toolhead by a step of `MOVE_STEPS_MM`, relative to where it is. */
   move?(axis: MoveAxis, distanceMm: number): Promise<void>;
   /**
-   * Which axes the printer moves while they are not homed, as Klipper's config said when it was last
-   * ready; null before that.
+   * Whether the printer has forced moves, as Klipper's config said when it was last ready; null before
+   * that and on a printer whose motors are no axes, such as a delta.
    */
   forceMoveOffer?(): ForceMoveOffer | null;
   /**
-   * Moves an axis that is not homed by a distance of `FORCE_MOVE_STEPS_MM`. Klipper checks no limit
-   * and the axis is still not homed afterwards; whether it is homed now is the caller's to check.
+   * Moves an axis by a step of `MOVE_STEPS_MM` with Klipper's `FORCE_MOVE`, homed or not. Klipper
+   * checks no limit, and neither the homed axes nor the position it holds change.
    */
   forceMove?(axis: MoveAxis, distanceMm: number): Promise<void>;
   /**
