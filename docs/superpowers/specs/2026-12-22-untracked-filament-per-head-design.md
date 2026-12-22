@@ -29,7 +29,8 @@ one-tool design.
 {2.1} The Filament panel of a printer with heads has a block per head, "T0" and "T1", each with its own
 state and buttons: "Change filament" and "Unlink the spool" with a spool on, "Choose a spool" and "Empty
 or not tracked…" without one. The dialog is the one-tool dialog, titled for the head: "Unlink the spool
-from T0 of Tiger". It offers "Head is empty" and "Spool not tracked" with the list.
+from Tiger T0". It offers "T0 is empty" and "Spool not tracked" with the list. A farm without Spoolman
+keeps one filament per printer, entered by hand, so its panel has no blocks per head.
 
 {2.2} The farm sends one script: the saved variable to `None`, then the macro's variable to `None`, as
 Fluidd does. It then reads the head back. When the head is the printer's active one, or its spool is the

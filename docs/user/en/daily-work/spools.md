@@ -73,8 +73,8 @@ Untick a box to see more spools, for the rare case when the print goes on with a
 
 Sometimes a spool should stop counting: you want to use up a leftover that Spoolman no longer tracks,
 or you took the spool off and put nothing on. Press **Unlink the spool** in the **Filament** panel. It
-works with Spoolman on printers with one tool, at any time, even during a print. Spoolman counts what
-the printer used up to that moment against the spool and nothing after it.
+works with Spoolman, at any time, even during a print. Spoolman counts what the printer used up to that
+moment against the spool and nothing after it.
 
 The dialog asks what is on the printer now:
 
@@ -102,6 +102,31 @@ the start dialog, or a spool set on the printer in Fluidd or Mainsail.
 
 A printer whose spool was cleared outside the manager has no spool chosen. Its panel offers **Empty or
 not tracked…** beside **Choose a spool**, which opens the same dialog.
+
+### A printer with several tools
+
+An IDEX printer, or another one whose `T0` and `T1` macros keep a spool each, has a part per tool in the
+**Filament** panel. Every button there is about that tool alone, so T1 can hold a leftover without
+tracking while T0 keeps its spool, grams and warnings. This needs Spoolman; without it the panel shows
+one filament for the whole printer.
+
+![The Filament panel on Luna: T0 with Cat PLA Black, 640 g of 1000 g, and its buttons; T1 with Tracking off since, Cat PETG any colour, Choose a spool and Change the list](../../screenshots/en/spool-per-tool.png)
+
+- **Unlink the spool** also clears the spool in the tool's macro on the printer, so Fluidd and Mainsail
+  show the tool without one. In the dialog, **T1 is empty** takes the place of **Printer is empty**.
+- An empty tool stops only the plates that print with it.
+- The start dialog shows each tool the plate prints with: its spool, **Not tracked** with the list, or
+  **Empty**. A spool you pick there goes on that tool when the print starts.
+- A plate that prints with several tools does not start by itself while one of them is empty or not
+  tracked. Start it by hand, and pick a spool for an empty tool.
+- A tool that was unlinked goes back to tracking when you choose a spool for it here or in Fluidd or
+  Mainsail. A filament sensor does not end **Empty** on a tool.
+
+Moonraker counts filament against one active spool per printer. If the printer's macros do not switch it
+at a tool change, what the untracked tool uses may be counted against the other tool's spool.
+
+If the dialog says **The printer’s macro still names the old spool**, the printer put the spool back by
+itself. Clear it there, for example in Fluidd, and unlink again.
 
 ## A spool runs out during a print
 
@@ -160,7 +185,8 @@ ran out was empty by the manager's count, it records the new spool by itself and
 On a printer whose spool is not tracked, the manager asks instead: **The filament ran out. Same
 filament loaded?** Answer **Yes** if the new filament fits the list, **Change the list** if it does
 not, or **Choose a spool** to track it again. The bot offers **Yes** only. The manager does not ask
-when someone changed the list or chose a spool after the pause began.
+when someone changed the list or chose a spool after the pause began. On a printer with several tools
+the question names the tool, and the answer is about that tool.
 
 ## Which spools a printer had
 
