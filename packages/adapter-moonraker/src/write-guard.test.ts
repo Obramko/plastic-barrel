@@ -1,6 +1,6 @@
 import type { CheckedDeletePath, CheckedUploadPath } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { forceMotionFrom, forceMoveSteps } from './force-move.ts';
+import { type ForceMotion, forceMotionFrom, forceMoveSteps } from './force-move.ts';
 import {
   createWriteGuard,
   type GuardedPrinter,
@@ -535,35 +535,39 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
   });
 
-  describe('a move of an axis that is not homed', () => {
+  describe('a forced move', () => {
     const motion = forceMotionFrom({
-      printer: { kinematics: 'cartesian' },
+      printer: { kinematics: 'cartesian', max_accel: 3000, max_z_accel: 200 },
       stepper_x: {},
       stepper_y: {},
       stepper_z: {},
       stepper_z1: {},
       force_move: { enable_force_move: true },
-    });
+    }) as ForceMotion;
     const free = { ...simba, forceMotion: motion };
     const lines = (axis: 'X' | 'Z', distanceMm: number) =>
       forceMoveSteps(motion, axis, distanceMm).map(stepLine);
 
-    it('passes whole, while nothing prints', () => {
+    it('passes whole in every direction, and during a pause, but not while a print runs', () => {
       expect(() => guard.gcode(lines('Z', 10), free)).not.toThrow();
-      expect(() => guard.gcode(lines('X', -1), free)).not.toThrow();
-      for (const job of ['printing', 'paused', null] as const) {
+      expect(() => guard.gcode(lines('Z', -10), free)).not.toThrow();
+      expect(() => guard.gcode(lines('X', -50), { ...free, job: 'paused' })).not.toThrow();
+      for (const job of ['printing', null] as const) {
         expect(() => guard.gcode(lines('X', -1), { ...free, job })).toThrow(WriteRefusedError);
       }
       expect(() => guard.gcode(lines('X', -1), simba)).toThrow(WriteRefusedError);
     });
 
     it.each([
-      ['one motor of two', ['FORCE_MOVE STEPPER=stepper_z DISTANCE=0.5 VELOCITY=5 ACCEL=100']],
-      ['too far', ['FORCE_MOVE STEPPER=stepper_x DISTANCE=50 VELOCITY=10 ACCEL=100']],
-      ['too fast', ['FORCE_MOVE STEPPER=stepper_x DISTANCE=1 VELOCITY=100 ACCEL=100']],
-      ['another motor', ['FORCE_MOVE STEPPER=extruder DISTANCE=1 VELOCITY=10 ACCEL=100']],
+      ['one motor of two', ['FORCE_MOVE STEPPER=stepper_z DISTANCE=0.5 VELOCITY=10 ACCEL=200']],
+      [
+        'a distance off the list',
+        ['FORCE_MOVE STEPPER=stepper_x DISTANCE=70 VELOCITY=100 ACCEL=3000'],
+      ],
+      ['another speed', ['FORCE_MOVE STEPPER=stepper_x DISTANCE=1 VELOCITY=900 ACCEL=3000']],
+      ['another motor', ['FORCE_MOVE STEPPER=extruder DISTANCE=1 VELOCITY=100 ACCEL=3000']],
       ['another line with it', [...lines('X', 1), 'G28']],
-      ['lower case', ['force_move STEPPER=stepper_x DISTANCE=1 VELOCITY=10 ACCEL=100']],
+      ['lower case', ['force_move STEPPER=stepper_x DISTANCE=1 VELOCITY=100 ACCEL=3000']],
     ])('is refused with %s', (_, sent) => {
       expect(() => guard.gcode(sent, free)).toThrow(WriteRefusedError);
     });

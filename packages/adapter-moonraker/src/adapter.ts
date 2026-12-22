@@ -523,6 +523,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #autoFans: string[] = [];
   /** The motors that move each axis while it is not homed; null until Klipper was ready once. */
   #forceMotion: ForceMotion | null = null;
+  /** A forced move went since the last homing, so an axis Klipper calls homed may be elsewhere. */
+  #forcedSinceHoming = false;
   /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
   #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -1011,12 +1013,13 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   async home(options?: { always?: boolean }): Promise<void> {
-    if (options?.always !== true) {
+    if (options?.always !== true && !this.#forcedSinceHoming) {
       const objects = { toolhead: ['homed_axes'] };
       const status = record(record(await this.#call('printer.objects.query', { objects })).status);
       if (record(status.toolhead).homed_axes === 'xyz') return;
     }
     await this.#runSteps([{ kind: 'home' }]);
+    this.#forcedSinceHoming = false;
   }
 
   async pausePrint(): Promise<void> {
@@ -1043,12 +1046,13 @@ class MoonrakerAdapter implements PrinterAdapter {
   }
 
   forceMoveOffer(): ForceMoveOffer | null {
-    return this.#forceMotion?.offer ?? null;
+    return this.#forceMotion === null ? null : { enabled: this.#forceMotion.enabled };
   }
 
   async forceMove(axis: MoveAxis, distanceMm: number): Promise<void> {
     const steps =
       this.#forceMotion === null ? [] : forceMoveSteps(this.#forceMotion, axis, distanceMm);
+    this.#forcedSinceHoming = true;
     await this.#runSteps(steps);
   }
 

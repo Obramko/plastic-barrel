@@ -5,7 +5,6 @@ import {
   CONTROL_ACTIONS,
   type ControlActor,
   type FarmRuntime,
-  FORCE_MOVE_STEPS_MM,
   MOVE_STEPS_MM,
 } from '@plastic-barrel/core';
 import type { PrintRunRepository } from '@plastic-barrel/db';
@@ -150,13 +149,6 @@ const ScrewsTilt = Type.Object({
   ),
 });
 
-const ForceMoveBlock = Type.Union([
-  Type.Null(),
-  Type.Literal('two_heads'),
-  Type.Literal('several_motors'),
-  Type.Literal('unknown_kinematics'),
-]);
-
 const ControlBody = Type.Object({
   actions: Type.Record(Type.String(), Type.Union([Type.String(), Type.Null()]), {
     description: `For every action (${CONTROL_ACTIONS.map((a) => `\`${a}\``).join(', ')}) null when the printer takes it now, else the refusal code it would answer. \`save_config\` answers \`nothing_to_save\` while Klipper holds no change and no Z offset waits.`,
@@ -222,13 +214,12 @@ const ControlBody = Type.Object({
           description:
             'Whether Klipper has the command: `enable_force_move: True` in `[force_move]` of the printer’s config.',
         }),
-        axes: Type.Object({ X: ForceMoveBlock, Y: ForceMoveBlock, Z: ForceMoveBlock }),
       }),
       Type.Null(),
     ],
     {
       description:
-        'Whether an axis that is not homed can move (`POST …/force-move`): for each axis null, or why not: `two_heads` share it, `several_motors` pull its belt together, or `unknown_kinematics`. Null while the printer cannot be asked.',
+        'Whether the axes move by `FORCE_MOVE`, past homing and limits (`POST …/force-move`). Null while the printer cannot be asked, and on one with a round bed (`delta`, `polar`, `rotary_delta`, `winch`), whose motors are no axes.',
     },
   ),
   saveSections: Type.Array(Type.String(), {
@@ -246,14 +237,6 @@ const ControlBody = Type.Object({
       Y: Type.Array(Type.Number()),
       Z: Type.Array(Type.Number()),
     }),
-    forceMoveMm: Type.Object(
-      {
-        X: Type.Array(Type.Number()),
-        Y: Type.Array(Type.Number()),
-        Z: Type.Array(Type.Number()),
-      },
-      { description: 'The distances of `POST …/force-move`, with their direction.' },
-    ),
     babystepMm: Type.Array(Type.Number()),
   }),
 });
@@ -340,11 +323,6 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
           ),
           steps: {
             moveMm: { X: [...MOVE_STEPS_MM.X], Y: [...MOVE_STEPS_MM.Y], Z: [...MOVE_STEPS_MM.Z] },
-            forceMoveMm: {
-              X: [...FORCE_MOVE_STEPS_MM.X],
-              Y: [...FORCE_MOVE_STEPS_MM.Y],
-              Z: [...FORCE_MOVE_STEPS_MM.Z],
-            },
             babystepMm: [...BABYSTEP_STEPS_MM],
           },
         };
@@ -602,7 +580,7 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
       config: { permission: 'printers.control', kiosk: true },
       schema: {
         tags,
-        description: `Homes every axis, unless the printer reports them all homed; answers once it is homed. Only with no job. ${RefusalText}`,
+        description: `Homes every axis, unless the printer reports them all homed and no forced move went since; answers once it is homed. Only with no job. ${RefusalText}`,
         params: IdParams,
         response: NoContent,
       },
@@ -651,11 +629,11 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
   api.post(
     '/api/printers/:id/force-move',
     {
-      // Not for a kiosk: the person must see the printer and answer for the way it goes.
+      // Not for a kiosk: the person must see the printer and answer for where it goes.
       config: { permission: 'printers.control' },
       schema: {
         tags,
-        description: `Moves an axis that is not homed (Klipper’s \`FORCE_MOVE\`), for a nozzle that sits against the bed or the frame after a power cut. Klipper checks no limit and the axis is still not homed afterwards; a client asks the person first. 0.1, 1 or 10 mm either way, towards the bed (Z below 0) 1 mm at most (409 \`not_a_step\` otherwise). Only with no job. 409 \`axis_homed\` when the axis is homed, \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`force_move_unavailable\` when \`forceMove\` of \`GET …/control\` gives a reason for the axis. Moves by one person within a minute make one log entry. ${RefusalText}`,
+        description: `Moves an axis by Klipper’s \`FORCE_MOVE\`, homed or not, such as a nozzle that sits against the bed or the frame after a power cut. Nothing stops it at the end of its travel or at the bed, and Klipper does not notice that it moved: an axis that was not homed still is not, and a homed one is no longer where Klipper believes. A client warns the person before it sends such moves. The steps of \`POST …/move\`, either way (409 \`not_a_step\` otherwise), every motor of the axis in turns. Not while a print runs. 409 \`force_move_off\` when the printer’s config lacks \`enable_force_move\`, \`not_supported\` when \`forceMove\` of \`GET …/control\` is null. Moves by one person within a minute make one log entry. ${RefusalText}`,
         params: IdParams,
         body: Type.Object({
           axis: Type.Union([Type.Literal('X'), Type.Literal('Y'), Type.Literal('Z')]),

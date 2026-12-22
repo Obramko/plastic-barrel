@@ -513,10 +513,6 @@ msgstr "{at} spool: {spool}"
 msgid "{at} spool: {spool} instead of {before}"
 msgstr "{at} spool: {spool} instead of {before}"
 
-#: src/features/control/ControlTab.tsx
-msgid "{axis} does not move without homing: {reason}."
-msgstr "{axis} does not move without homing: {reason}."
-
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -4427,10 +4423,6 @@ msgstr "Away until {to}"
 #: src/features/printer/warningText.ts
 msgid "Axes homed by {subject}"
 msgstr "Axes homed by {subject}"
-
-#: src/features/printer/warningText.ts
-msgid "Axis moved without homing by {subject}"
-msgstr "Axis moved without homing by {subject}"
 
 #: src/features/control/ControlTab.tsx
 msgid "Babystep, mm"
@@ -8884,6 +8876,10 @@ msgstr "For this printer only; an empty value follows its profile, its model or 
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "For this printer’s lights; an empty value follows its profile, its model or the farm."
 
+#: src/features/control/ControlTab.tsx
+msgid "Force {axis} by {distance} mm"
+msgstr "Force {axis} by {distance} mm"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Forced bed measurement, {span}"
 msgstr "Forced bed measurement, {span}"
@@ -8895,6 +8891,14 @@ msgstr "Forced every (days)"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced measurement"
 msgstr "Forced measurement"
+
+#: src/features/printer/warningText.ts
+msgid "Forced move by {subject}"
+msgstr "Forced move by {subject}"
+
+#: src/features/control/ControlTab.tsx
+msgid "Forced moves (FORCE_MOVE)"
+msgstr "Forced moves (FORCE_MOVE)"
 
 #: src/features/queues/bars/Legend.tsx
 msgid "forecast"
@@ -9727,6 +9731,10 @@ msgstr "Holds every permission"
 msgid "Home all axes"
 msgstr "Home all axes"
 
+#: src/features/control/ControlTab.tsx
+msgid "Home the axes afterwards, even if they were homed before."
+msgstr "Home the axes afterwards, even if they were homed before."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Home while the bed heats"
 msgstr "Home while the bed heats"
@@ -10539,8 +10547,8 @@ msgid "Klipper config from the farm"
 msgstr "Klipper config from the farm"
 
 #: src/features/control/ControlTab.tsx
-msgid "Klipper does not know where this axis is, so nothing stops it at the end of its travel. Look at the printer first."
-msgstr "Klipper does not know where this axis is, so nothing stops it at the end of its travel. Look at the printer first."
+msgid "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
+msgstr "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
@@ -12417,10 +12425,6 @@ msgstr "Move {0} up"
 msgid "Move {axis} by {distance} mm"
 msgstr "Move {axis} by {distance} mm"
 
-#: src/features/control/ControlTab.tsx
-msgid "Move {axis} by {distance} mm without homing?"
-msgstr "Move {axis} by {distance} mm without homing?"
-
 #: src/features/queues/ConditionTree.tsx
 msgid "Move {label}"
 msgstr "Move {label}"
@@ -12481,6 +12485,10 @@ msgstr "Move them to"
 #: src/features/queues/RowLine.tsx
 msgid "Move up"
 msgstr "Move up"
+
+#: src/features/control/ControlTab.tsx
+msgid "Move without homing and without limits."
+msgstr "Move without homing and without limits."
 
 #: src/features/control/ControlTab.tsx
 msgid "Movement"
@@ -13911,18 +13919,6 @@ msgstr "Not here"
 msgid "Not here yet"
 msgstr "Not here yet"
 
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. An arrow asks first, then moves without homing."
-msgstr "Not homed: {names}. An arrow asks first, then moves without homing."
-
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. Home the axes first."
-msgstr "Not homed: {names}. Home the axes first."
-
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. Home the axes first. To move one without homing, add this to the printer's config and restart Klipper:"
-msgstr "Not homed: {names}. Home the axes first. To move one without homing, add this to the printer's config and restart Klipper:"
-
 #: src/features/production/OrderDetail.tsx
 msgid "not in a queue"
 msgstr "not in a queue"
@@ -14502,6 +14498,10 @@ msgstr "Off by default. While it is off, no meshes are read, no history is kept 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Off grace, s"
 msgstr "Off grace, s"
+
+#: src/features/control/ControlTab.tsx
+msgid "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
+msgstr "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
@@ -18630,10 +18630,6 @@ msgstr "Setup"
 msgid "several colours"
 msgstr "several colours"
 
-#: src/features/control/ControlTab.tsx
-msgid "several motors pull it together"
-msgstr "several motors pull it together"
-
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Shade"
@@ -20176,10 +20172,6 @@ msgstr "The archive is damaged or incomplete. Download it again."
 msgid "The archive’s secrets need the encryption key of the farm it came from."
 msgstr "The archive’s secrets need the encryption key of the farm it came from."
 
-#: src/features/control/ControlTab.tsx
-msgid "The axis still has to be homed afterwards."
-msgstr "The axis still has to be homed afterwards."
-
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
@@ -20447,10 +20439,6 @@ msgstr "The farm does not know this provider. Reload the page."
 #: src/app/api.ts
 msgid "The farm does not know this use. Reload the page."
 msgstr "The farm does not know this use. Reload the page."
-
-#: src/features/control/ControlTab.tsx
-msgid "the farm does not know which motors move it"
-msgstr "the farm does not know which motors move it"
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -21134,14 +21122,6 @@ msgstr "The next print ends at <0>{clock}</0>."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The next send of this slicer plate goes to the plate you link the file to."
 msgstr "The next send of this slicer plate goes to the plate you link the file to."
-
-#: src/features/control/ControlTab.tsx
-msgid "The nozzle and the bed move apart."
-msgstr "The nozzle and the bed move apart."
-
-#: src/features/control/ControlTab.tsx
-msgid "The nozzle and the bed move closer together."
-msgstr "The nozzle and the bed move closer together."
 
 #: src/features/settings/ColdPullFields.tsx
 msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
@@ -21849,8 +21829,8 @@ msgid "The printer’s boards reset and Klipper starts again. This does not mark
 msgstr "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 
 #: src/app/api.ts
-msgid "The printer's config does not allow moving an axis that is not homed."
-msgstr "The printer's config does not allow moving an axis that is not homed."
+msgid "The printer's config does not allow forced moves."
+msgstr "The printer's config does not allow forced moves."
 
 #. placeholder {0}: sections(item.missing)
 #: src/features/printer/FarmConfigPanel.tsx
@@ -21988,6 +21968,10 @@ msgstr "The queues of {0} are empty."
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
+
+#: src/features/control/ControlTab.tsx
+msgid "The red arrows move with no homing and no limits."
+msgstr "The red arrows move with no homing and no limits."
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
@@ -22930,14 +22914,6 @@ msgstr "This archive comes from a newer version of the manager. Update this one 
 msgid "This archive is in a format this version does not know. Update the manager."
 msgstr "This archive is in a format this version does not know. Update the manager."
 
-#: src/app/api.ts
-msgid "This axis does not move without homing on this printer."
-msgstr "This axis does not move without homing on this printer."
-
-#: src/app/api.ts
-msgid "This axis is homed now, so it moves as usual."
-msgstr "This axis is homed now, so it moves as usual."
-
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "This browser cannot reach the camera at {host}. Check that this device can open that address."
@@ -22961,6 +22937,10 @@ msgstr "This browser’s push service is not one the farm sends to. Use Chrome, 
 #: src/app/api.ts
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
 msgstr "This camera does not stream MJPEG, so the farm cannot relay it."
+
+#: src/features/control/ControlTab.tsx
+msgid "This can damage the printer."
+msgstr "This can damage the printer."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This cannot be undone."
@@ -23788,6 +23768,7 @@ msgstr "Turn off the heaters of {name}?"
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 
+#: src/features/control/ControlTab.tsx
 #: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -23801,6 +23782,10 @@ msgstr "Turn on {label}"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on for all"
 msgstr "Turn on for all"
+
+#: src/features/control/ControlTab.tsx
+msgid "Turn on forced moves?"
+msgstr "Turn on forced moves?"
 
 #: src/features/push/PushPanel.tsx
 msgid "Turn on push on this device"
@@ -23826,10 +23811,6 @@ msgstr "Turn-on delay, s"
 #: src/features/settings/Personalisation.tsx
 msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 msgstr "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
-
-#: src/features/control/ControlTab.tsx
-msgid "two heads share it"
-msgstr "two heads share it"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
@@ -25171,14 +25152,6 @@ msgstr "Within the limit"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
 msgstr "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
-
-#: src/features/control/ControlTab.tsx
-msgid "Without homing an axis moves {most} mm at most, and Z− {down} mm."
-msgstr "Without homing an axis moves {most} mm at most, and Z− {down} mm."
-
-#: src/features/control/ControlTab.tsx
-msgid "Without homing an axis moves {most} mm at most."
-msgstr "Without homing an axis moves {most} mm at most."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Without it the scheduler cannot plan this plate."
