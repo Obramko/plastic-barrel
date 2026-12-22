@@ -31,6 +31,22 @@ function failure(error: unknown, signal: AbortSignal, key: string | null): TextM
   return requestFailure(error, signal, key);
 }
 
+/** The request as plain text, or its pictures and then the text, the order Claude reads best. */
+function userContent({ user, images = [] }: TextPrompt): Anthropic.MessageParam['content'] {
+  if (images.length === 0) return user;
+  return [
+    ...images.map(({ type, data }) => ({
+      type: 'image' as const,
+      source: {
+        type: 'base64' as const,
+        media_type: type,
+        data: Buffer.from(data).toString('base64'),
+      },
+    })),
+    { type: 'text', text: user },
+  ];
+}
+
 /**
  * A Claude model through the Messages API. JSON is asked for in the prompt: the farm sends no
  * schema, and the answer parser takes the JSON out of the text.
@@ -45,7 +61,7 @@ export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): 
             model: config.model,
             max_tokens: 16000,
             system: prompt.system,
-            messages: [{ role: 'user', content: prompt.user }],
+            messages: [{ role: 'user', content: userContent(prompt) }],
           },
           { signal },
         );
