@@ -501,6 +501,14 @@ msgstr "{amount} хв"
 msgid "{amount} mm"
 msgstr "{amount} мм"
 
+#: src/features/queues/bars/pastText.ts
+msgid "{at} spool: {spool}"
+msgstr "{at} котушка: {spool}"
+
+#: src/features/queues/bars/pastText.ts
+msgid "{at} spool: {spool} instead of {before}"
+msgstr "{at} котушка: {spool} замість {before}"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -2121,6 +2129,10 @@ msgstr "{versionCount, plural, one {# версії плити} few {# версі
 #: src/features/settings/OldVersionsFields.tsx
 msgid "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
 msgstr "{versions, plural, one {{freed}: файл # версії.} few {{freed}: файли # версій.} many {{freed}: файли # версій.} other {{freed}: файли # версії.}}"
+
+#: src/features/queues/bars/pastText.ts
+msgid "{waited}, checked by {by}"
+msgstr "{waited}, перевірено: {by}"
 
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
@@ -4460,7 +4472,7 @@ msgstr "Рівень столу {0}"
 msgid "Bed measured"
 msgstr "Стіл міряли"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "bed measurement"
 msgstr "вимірювання столу"
 
@@ -4855,6 +4867,10 @@ msgstr "Скасувати запуск"
 msgid "Cancel this order?"
 msgstr "Скасувати це замовлення?"
 
+#: src/features/queues/bars/Legend.tsx
+msgid "cancelled"
+msgstr "скасовано"
+
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
 msgid "Cancelled"
@@ -4866,9 +4882,17 @@ msgctxt "order state"
 msgid "Cancelled"
 msgstr "Скасоване"
 
+#: src/features/queues/bars/pastText.ts
+msgid "cancelled by {by}"
+msgstr "скасовано: {by}"
+
 #: src/features/printing/runText.ts
 msgid "cancelled by a person"
 msgstr "скасовано людиною"
+
+#: src/features/queues/bars/pastText.ts
+msgid "Cancelled: {label}"
+msgstr "Скасовано: {label}"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Cancelled. {done}"
@@ -6184,6 +6208,10 @@ msgstr "Не вдалося завантажити сповіщення."
 #: src/features/control/ExcludeObjectDialog.tsx
 msgid "Could not load the objects of the print."
 msgstr "Не вдалося завантажити об’єкти друку."
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Could not load the past."
+msgstr "Не вдалося завантажити минуле."
 
 #: src/features/printing/BindRun.tsx
 msgid "Could not load the plates."
@@ -7922,6 +7950,10 @@ msgstr "Додаткові години {from}–{to}"
 msgid "Extruder problem"
 msgstr "Проблема екструдера"
 
+#: src/features/queues/bars/Legend.tsx
+msgid "failed"
+msgstr "помилка"
+
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
 msgid "Failed"
@@ -7942,6 +7974,10 @@ msgstr "збоїв {0} з {1}"
 #: src/features/condition/columns.tsx
 msgid "Failed prints"
 msgstr "Збої друку"
+
+#: src/features/queues/bars/pastText.ts
+msgid "Failed: {label}"
+msgstr "Не вдався: {label}"
 
 #: src/features/scheduler/PassedOverLine.tsx
 msgid "fails"
@@ -8072,7 +8108,7 @@ msgstr "філамент {0}"
 msgid "Filament {id}"
 msgstr "Філамент {id}"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/pastText.ts
 msgid "filament change"
 msgstr "заміна філаменту"
 
@@ -8135,7 +8171,7 @@ msgstr "Профіль філаменту"
 msgid "Filament profiles"
 msgstr "Профілі філаменту"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/pastText.ts
 msgid "filament ran out"
 msgstr "закінчився філамент"
 
@@ -8154,7 +8190,7 @@ msgstr "Датчики філаменту"
 msgid "Filament slots"
 msgstr "Слоти філаменту"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/pastText.ts
 msgid "filament stuck"
 msgstr "філамент застряг"
 
@@ -8559,7 +8595,7 @@ msgstr "Інтервал примусового вимірювання (днів
 msgid "Forced measurement"
 msgstr "Примусове вимірювання"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "forecast"
 msgstr "прогноз"
 
@@ -9714,7 +9750,7 @@ msgstr "Діють зараз"
 msgid "In line"
 msgstr "У черзі"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "in list order: its scheduler gave no forecast"
 msgstr "у порядку списку: її планувальник не дав прогнозу"
 
@@ -10239,6 +10275,10 @@ msgstr "Пін Klipper"
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper перечитає конфігурацію, а плати керування залишаться як є. Це не позначає принтер перевіреним."
 
+#: src/features/queues/bars/Legend.tsx
+msgid "Klipper restart"
+msgstr "перезапуск Klipper"
+
 #: src/features/printer/warningText.ts
 msgid "Klipper restart after the print asked by {subject}"
 msgstr "Запит на перезапуск Klipper після друку: {subject}"
@@ -10250,6 +10290,14 @@ msgstr "Klipper перезапущено"
 #: src/features/printer/warningText.ts
 msgid "Klipper restarted after the print, as {subject} asked"
 msgstr "Klipper перезапущено після друку на запит: {subject}"
+
+#: src/features/queues/bars/pastText.ts
+msgid "Klipper restarted at {when}"
+msgstr "Klipper перезапущено о {when}"
+
+#: src/features/queues/bars/pastText.ts
+msgid "Klipper restarted at {when} by {by}"
+msgstr "Klipper перезапущено о {when}: {by}"
 
 #: src/features/printer/warningText.ts
 msgid "Klipper restarted by {subject}"
@@ -11085,6 +11133,10 @@ msgstr "Завантажуємо деталь…"
 #: src/features/production/PartsView.tsx
 msgid "Loading the parts…"
 msgstr "Завантажуємо деталі…"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "Loading the past…"
+msgstr "Завантажуємо минуле…"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Loading the plate…"
@@ -14053,6 +14105,10 @@ msgstr "офлайн"
 msgid "Offline"
 msgstr "Не на зв’язку"
 
+#: src/features/queues/bars/pastText.ts
+msgid "offline {when}"
+msgstr "не на зв’язку {when}"
+
 #: src/features/settings/CameraFeeds.tsx
 msgid "Old farm entry, does not work"
 msgstr "Старий запис ферми, не працює"
@@ -15012,7 +15068,7 @@ msgstr "Поставити рядок на паузу…"
 msgid "Pause the slideshow"
 msgstr "Призупинити автопоказ"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 #: src/features/queues/NextRowPanel.tsx
 msgid "paused"
 msgstr "на паузі"
@@ -15032,7 +15088,7 @@ msgstr "На паузі"
 
 #. placeholder {0}: time(pause.from)
 #. placeholder {1}: time(to)
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/pastText.ts
 msgid "paused {0}–{1}"
 msgstr "пауза {0}–{1}"
 
@@ -15334,7 +15390,7 @@ msgstr "Місця заголовками, велика картинка з ка
 msgid "Planned power cut"
 msgstr "Планове відключення світла"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "planned visit"
 msgstr "обхід"
 
@@ -15774,7 +15830,7 @@ msgstr "Час друку, спершу найкоротші"
 msgid "Print: {label}"
 msgstr "Друкувати: {label}"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "printed"
 msgstr "надруковано"
 
@@ -15794,6 +15850,7 @@ msgstr "надруковано {printed}, для {where}"
 msgid "Printed without a plate or parts. The farm keeps them until you delete them."
 msgstr "Друкуються без плити й деталей. Ферма тримає їх, доки ви їх не видалите."
 
+#: src/features/queues/bars/pastText.ts
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Printed: {label}"
 msgstr "Надруковано: {label}"
@@ -16013,7 +16070,7 @@ msgctxt "printer time"
 msgid "Printing"
 msgstr "Друк"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "printing now"
 msgstr "друкується зараз"
 
@@ -16588,6 +16645,10 @@ msgstr "брак {value}"
 #: src/features/printing/Recount.tsx
 msgid "Rejects are spread in proportion to what each print gives, rounded down; the rest goes to the prints with the largest fraction, the oldest first. You can change a print’s numbers later in its history."
 msgstr "Брак розподіляється пропорційно до того, скільки дає кожен друк, з округленням униз; залишок отримують друки з найбільшою дробовою частиною, спершу найстаріші. Числа друку можна змінити потім у його історії."
+
+#: src/features/queues/bars/Legend.tsx
+msgid "rejects at clearing"
+msgstr "брак при знятті"
 
 #: src/features/printing/RunHistory.tsx
 msgid "Rejects of {printerName}, {when}"
@@ -18364,7 +18425,7 @@ msgstr "Людина з указаного домену Google Workspace, що �
 msgid "Someone is always there"
 msgstr "Точно хтось є"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "someone is here"
 msgstr "хтось є"
 
@@ -18484,6 +18545,10 @@ msgstr "Котушка"
 #: src/features/control/ControlTab.tsx
 msgid "Spool {quickText} °C"
 msgstr "Котушка {quickText} °C"
+
+#: src/features/queues/bars/Legend.tsx
+msgid "spool change"
+msgstr "заміна котушки"
 
 #: src/features/settings/SpoolDisplay.tsx
 msgid "Spool comment from Spoolman"
@@ -22908,6 +22973,10 @@ msgstr "невідомо"
 msgid "unknown slicer"
 msgstr "невідомий слайсер"
 
+#: src/features/queues/bars/pastText.ts
+msgid "unknown spool"
+msgstr "невідома котушка"
+
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/LinkedChats.tsx
 msgid "Unlink"
@@ -23525,6 +23594,18 @@ msgstr "Обходи"
 msgid "Wait for the rest of the visit (minutes)"
 msgstr "Чекати на решту обходу (хвилини)"
 
+#: src/features/queues/bars/Legend.tsx
+msgid "waited for a check"
+msgstr "чекав перевірки"
+
+#: src/features/queues/bars/pastText.ts
+msgid "waited for a check {when}"
+msgstr "чекав перевірки {when}"
+
+#: src/features/queues/bars/pastText.ts
+msgid "waited for a check {when}: {why}"
+msgstr "чекав перевірки {when}: {why}"
+
 #: src/features/farm/time.ts
 msgid "waiting {hours} h {padded} min"
 msgstr "чекає {hours} год {padded} хв"
@@ -23609,7 +23690,7 @@ msgstr "Чекає людину: {why}"
 msgid "Waits for a start confirmation"
 msgstr "Чекає підтвердження старту"
 
-#: src/features/queues/bars/TimeBars.tsx
+#: src/features/queues/bars/Legend.tsx
 msgid "waits for clearing"
 msgstr "чекає на зняття"
 
@@ -23669,6 +23750,10 @@ msgstr "Попередження"
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"
 msgstr "Стояв: {place}, {location}"
+
+#: src/features/queues/bars/Legend.tsx
+msgid "was offline"
+msgstr "не на зв’язку"
 
 #: src/features/printing/RunStatus.tsx
 msgid "We do not know whether {printerName} started"
