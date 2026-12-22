@@ -10555,14 +10555,6 @@ msgstr "Klipper не знає, де вісь, тож ніщо не зупини�
 msgid "Klipper error"
 msgstr "Помилка Klipper"
 
-#: src/features/console/ConsoleTab.tsx
-msgid "Klipper has been running <0>{line}</0> since {since}, sent by {by}. The next command goes when it ends."
-msgstr "Klipper виконує <0>{line}</0> з {since}, команда від {by}. Наступна команда піде, коли ця закінчиться."
-
-#: src/features/console/ConsoleTab.tsx
-msgid "Klipper has been running <0>{line}</0> since {since}. The next command goes when it ends."
-msgstr "Klipper виконує <0>{line}</0> з {since}. Наступна команда піде, коли ця закінчиться."
-
 #: src/features/farm/states.tsx
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper не під’єднаний до Moonraker"
@@ -13886,10 +13878,6 @@ msgid "Not copied this time: {unread}. The last copies stay."
 msgstr "Цього разу не скопійовано: {unread}. Останні копії лишаються."
 
 #: src/app/api.ts
-msgid "Not during a print: this command may move, heat or change what is printed. Send it when the print ends."
-msgstr "Не під час друку: ця команда може рухати, гріти або змінити сам друк. Надішліть її, коли друк закінчиться."
-
-#: src/app/api.ts
 msgid "Not every part of the file has arrived yet."
 msgstr "Ще не всі частини файлу надійшли."
 
@@ -14954,10 +14942,6 @@ msgstr "Разом можна прив’язати лише друки того
 #: src/features/notification-settings/Routing.tsx
 msgid "Only the app shows you notifications. To get them while it is closed, turn on push under <0>My channels</0>."
 msgstr "Сповіщення показує вам лише застосунок. Щоб отримувати їх, коли він закритий, увімкніть push у розділі <0>Мої канали</0>."
-
-#: src/features/console/ConsoleTab.tsx
-msgid "Only the commands that go during a print."
-msgstr "Лише команди, доступні під час друку."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
@@ -18670,6 +18654,10 @@ msgstr "Спільне з іншими принтерами"
 msgid "Shelf"
 msgstr "Полиця"
 
+#: src/features/console/ConsoleTab.tsx
+msgid "Shift+Enter starts a new line. The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
+msgstr "Shift+Enter починає новий рядок. Стрілки вгору й вниз повертають команди, надіслані з цього браузера. Хто надіслав кожну, записано в журналі принтера."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
 msgstr "бракує: {missing}"
@@ -20365,10 +20353,6 @@ msgstr "З’єднання збереже модель і все, що його
 #: src/features/notifications/kinds.tsx
 msgid "the connection was removed"
 msgstr "з’єднання вилучено"
-
-#: src/app/api.ts
-msgid "The console starts no prints: the farm checks the plate and the spool first. Start it on the Print tab."
-msgstr "Консоль не запускає друк: ферма спершу перевіряє плиту й котушку. Запустіть його на вкладці «Друк»."
 
 #: src/features/queues/RowDialog.tsx
 msgid "The copy has its own count and prints on top of this row."
@@ -22721,10 +22705,6 @@ msgstr "Ці дві версії однакові."
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
 
-#: src/features/console/ConsoleTab.tsx
-msgid "The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
-msgstr "Стрілки вгору й вниз повертають команди, надіслані з цього браузера. Хто надіслав кожну, записано в журналі принтера."
-
 #: src/app/api.ts
 msgid "The used-up spools no longer offer a correction. Reload the page."
 msgstr "Відпрацьовані котушки вже не пропонують виправлення. Перезавантажте сторінку."
@@ -22823,10 +22803,6 @@ msgstr "Далі вимір над кожним гвинтом."
 #: src/features/control/ScrewsDialog.tsx
 msgid "Then homing and a measurement over each screw."
 msgstr "Далі хомінг і вимір над кожним гвинтом."
-
-#: src/features/console/ConsoleTab.tsx
-msgid "There is a print on {name}. Until it ends the console sends only commands that neither move nor heat, such as M105 or M220. Heat, pause and cancel have their own buttons."
-msgstr "{name} друкує. До кінця друку консоль надсилає лише команди, що не рухають і не гріють, як-от M105 чи M220. Для нагріву, паузи й скасування є окремі кнопки."
 
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
@@ -23127,10 +23103,6 @@ msgstr "Це не проєкт 3MF."
 #: src/features/printing/PauseChange.tsx
 msgid "This is not a change"
 msgstr "Це не зміна"
-
-#: src/app/api.ts
-msgid "This is not a command. Send one line of G-code, such as M105."
-msgstr "Це не команда. Надішліть один рядок G-code, наприклад M105."
 
 #: src/app/api.ts
 msgid "This is not a gcode file."

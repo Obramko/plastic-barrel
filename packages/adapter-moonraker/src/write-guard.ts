@@ -2,9 +2,6 @@ import {
   BED_PROFILE,
   type CheckedDeletePath,
   type CheckedUploadPath,
-  consoleCommand,
-  consoleRefusal,
-  EMERGENCY_COMMAND,
   FARM_CONFIG_FILE,
   FARM_MACRO_PREFIX,
   feedKeyOf,
@@ -22,8 +19,9 @@ import { READ_ONLY_METHODS } from './adapter.ts';
 import { type ForceMotion, forceMoveSteps } from './force-move.ts';
 
 /**
- * The only G-code the manager sends, as typed steps (H19). `printer.gcode.script` takes nothing
- * else, so a typo or an injected line can never reach a printer as `SAVE_CONFIG` or `M112`.
+ * The only G-code the manager sends of its own, as typed steps (H19). `printer.gcode.script` takes
+ * nothing else but what a person typed at the console (ADR 0025), so a typo or an injected line can
+ * never reach a printer as `SAVE_CONFIG` or `M112`.
  */
 export type GcodeStep =
   /** Heats one heater the printer listed to a target within its `max_temp`, without waiting. */
@@ -325,13 +323,6 @@ export interface WriteGuard {
    * when the printer lists a macro of the same name, as firmware that overrides a built-in does.
    */
   gcode(lines: string[], printer: GuardedPrinter): void;
-  /**
-   * One line a person typed at the console, the one exception to the typed steps (ADR 0024). It
-   * passes as `consoleRefusal` says: a single line, never the start of a print, and while
-   * `printer.job` is not known to be idle only a command that neither moves nor heats. `M112` is
-   * refused here too, since it would wait behind the G-code before it: `printer.emergency_stop`.
-   */
-  console(line: string, printer: GuardedPrinter): void;
   /**
    * A read-only method with any parameters; `server.spoolman.post_spool_id` with a numeric
    * `spool_id` and nothing else, or with no parameters at all to clear the active spool; `server.spoolman.proxy` with `request_method` GET, a path under `/v1/spool`, an
@@ -796,15 +787,6 @@ export function createWriteGuard(): WriteGuard {
         if (checkFarmVariableLine(line, printer)) continue;
         refuse(`Not a typed step: ${line}`);
       }
-    },
-
-    console(line, printer) {
-      if (consoleCommand(line) === EMERGENCY_COMMAND) refuse('M112 goes as an emergency stop');
-      const refusal = consoleRefusal(line, {
-        job: printer.job ?? null,
-        macros: printer.macros ?? [],
-      });
-      if (refusal !== null) refuse(`Refusing ${line} at the console: ${refusal}`);
     },
 
     rpc(method, params, printer) {

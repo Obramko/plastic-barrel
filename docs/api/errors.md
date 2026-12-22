@@ -277,9 +277,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_tool` | 409 | A tool number the printer does not have. |
 | `nothing_to_save` | 409 | Saving to the config when Klipper holds no change and no Z offset waits. |
 | `command_failed` | 502 | The printer refused a control or maintenance command, or did not answer; `error` holds its answer, and the printer log has the entry. |
-| `not_a_command` | 409 | The line sent to the console is empty, a comment, longer than 500 characters or has a line break or another control character. Nothing was sent. |
-| `print_from_farm` | 409 | The console starts no prints (`SDCARD_PRINT_FILE`, `M23`, `M24`): the farm checks the plate and the spool before a print. Nothing was sent. |
-| `not_during_print` | 409 | A print runs or is paused, and the console command is not on the list of those that neither move nor heat, or the printer's config replaces it with a macro. Nothing was sent. |
 | `too_late` | 409 | The start reached `starting`; the print is the printer's now. |
 | `not_unclear` | 409 | The run is not an unclear start. |
 | `printer_has_run` | 409 | The printer has a run that has not reached `ended` or `unclear`, so it cannot be archived. |

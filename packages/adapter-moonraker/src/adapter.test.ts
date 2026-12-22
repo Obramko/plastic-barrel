@@ -2236,6 +2236,10 @@ describe('printer control', () => {
     await adapter?.forceMove?.('Z', 10);
     await adapter?.runBedStep?.({ kind: 'home' });
     expect(sim.sentScripts.filter((script) => script === 'G28')).toHaveLength(3);
+    // Typed at the console it leaves the axes as wrong.
+    await adapter?.sendConsole?.('force_move STEPPER=stepper_z DISTANCE=1 VELOCITY=5');
+    await adapter?.home?.();
+    expect(sim.sentScripts.filter((script) => script === 'G28')).toHaveLength(4);
   });
 
   it('sends no forced move to a Klipper that has it switched off', async () => {
@@ -2264,7 +2268,7 @@ describe('printer control', () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');
     sim.noteCommand('G28');
-    await adapter?.sendConsole?.(' M118 meow ');
+    await adapter?.sendConsole?.('M118 meow');
     await expect(adapter?.sendConsole?.('G1 X10')).rejects.toThrow('Must home axis first');
     const lines = (await adapter?.consoleLines?.(500)) ?? [];
     expect(lines.map(({ kind, text }) => [kind, text])).toEqual([
@@ -2288,15 +2292,18 @@ describe('printer control', () => {
     expect(await adapter?.heaterTargets?.()).toMatchObject({ heater_bed: 60, extruder: 0 });
   });
 
-  it('refuses a console line during a print by the guard', async () => {
+  it('sends anything a person typed as one script, while a print runs too', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');
     sim.files.put('wand.gcode', new Uint8Array(1));
     sim.startPrint('wand.gcode');
     await waitFor((s) => s.job.state === 'printing', 'printing');
-    await expect(adapter?.sendConsole?.('G28')).rejects.toThrow(WriteRefusedError);
-    await adapter?.sendConsole?.('M105');
-    expect(sim.sentScripts).toEqual(['M105']);
+    await adapter?.sendConsole?.('M117 cats\nPURR\nSDCARD_PRINT_FILE FILENAME=wand.gcode');
+    expect(sim.sentScripts).toEqual(['M117 cats', 'PURR', 'SDCARD_PRINT_FILE FILENAME=wand.gcode']);
+    expect((await adapter?.consoleLines?.(500))?.[0]).toMatchObject({
+      kind: 'command',
+      text: 'M117 cats\nPURR\nSDCARD_PRINT_FILE FILENAME=wand.gcode',
+    });
   });
 
   it('babysteps the Z offset and reads it back', async () => {

@@ -703,40 +703,6 @@ describe('the steps of printer control', () => {
   });
 });
 
-describe('a line of the console', () => {
-  const guard = createWriteGuard();
-  const at =
-    (line: string, job: 'standby' | 'printing' | 'paused' | null, macros: string[] = []) =>
-    () =>
-      guard.console(line, { heaters: [], job, macros });
-
-  it('is any single command while nothing prints, but the start of a print', () => {
-    expect(at('PID_CALIBRATE HEATER=extruder TARGET=200', 'standby')).not.toThrow();
-    expect(at('SAVE_CONFIG', 'standby')).not.toThrow();
-    expect(at('G28\nM24', 'standby')).toThrow(WriteRefusedError);
-    expect(at('SDCARD_PRINT_FILE FILENAME=wand.gcode', 'standby')).toThrow(WriteRefusedError);
-  });
-
-  it('neither moves nor heats while a print may run, a macro in disguise included', () => {
-    for (const job of ['printing', 'paused', null] as const) {
-      expect(at('M117 cats', job)).not.toThrow();
-      expect(at('M117 cats', job, ['M117'])).toThrow(WriteRefusedError);
-      expect(at('G28', job)).toThrow(WriteRefusedError);
-    }
-  });
-
-  it('is never M112, which would wait behind the queue', () => {
-    expect(at('m112 ; stop', 'printing')).toThrow(/emergency stop/);
-  });
-
-  it('opens nothing for the typed steps', () => {
-    const printer = { heaters: [], job: 'standby' as const, macros: [] };
-    expect(() => guard.gcode(['PID_CALIBRATE HEATER=extruder TARGET=200'], printer)).toThrow(
-      WriteRefusedError,
-    );
-  });
-});
-
 describe('fan speeds', () => {
   const tabby: GuardedPrinter = {
     heaters: [{ id: 'extruder', maxTempC: 300 }],
