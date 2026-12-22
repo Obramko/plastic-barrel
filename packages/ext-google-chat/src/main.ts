@@ -136,7 +136,6 @@ const outbox = new ChatOutbox({
 });
 // What a space's day thread hears, by its settings (Google spec 8.4).
 const replies = new DayReplies({
-  client,
   links,
   outbox,
   threads: dayThreads,

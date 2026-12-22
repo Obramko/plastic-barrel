@@ -1,5 +1,4 @@
 import { type Clock, chatDelivery, GROUP_RETURN_HOLD_S, NOW_JOIN_S } from '@plastic-barrel/core';
-import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import {
   type DayPerson,
   isDanger,
@@ -9,12 +8,11 @@ import {
   wantsReply,
 } from './day-thread.ts';
 import type { FarmEvent } from './events-client.ts';
+import { followsLocationOf, groupsFor } from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import { dayText, endTime, notificationLine, text } from './messages.ts';
 import { type ParsedPresence, type PresenceChange, presenceTrace } from './presence.ts';
 import type { ChannelRecord, MessageRef } from './record.ts';
-
-type Client = ReturnType<typeof createPlasticBarrelClient>;
 
 /** A reply in a group's day thread, before the channel writes it. */
 export interface DayReply {
@@ -38,7 +36,6 @@ export interface GroupNoted {
 }
 
 export interface DayRepliesOptions<Ref extends MessageRef> {
-  client: Client;
   links: Pick<LinkCache, 'all'>;
   /** The group's day thread: who works today, and the visit its head shows as next. */
   threads: {
@@ -112,17 +109,16 @@ export class DayReplies<Ref extends MessageRef> {
    * and came back, is held back (load test of 30.11, fix 8).
    */
   async notification(event: FarmEvent): Promise<void> {
-    if (!isDanger(event) || event.toGroupChats === false) return;
-    const spaces = (await this.#options.links.all()).filter(
+    if (!isDanger(event)) return;
+    const { groups } = groupsFor(event, await this.#options.links.all());
+    const spaces = groups.filter(
       (link) => wantsReply(link, 'danger') && link.permissions.includes('notifications.view'),
     );
-    if (spaces.length === 0) return;
-    const { data: printers } = await this.#options.client.GET('/api/printers');
-    const locationId =
-      printers?.find((printer) => printer.id === event.printerId)?.location.id ?? null;
     for (const space of spaces) {
-      const own = space.settings?.locationId ?? null;
-      if (own !== null && locationId !== null && own !== locationId) continue;
+      // Danger at a location no group follows is for the people there, not for the group's own.
+      const own = followsLocationOf(space, event)
+        ? (space.settings?.locationId ?? null)
+        : (event.locationIds?.[0] ?? null);
       const delivery = chatDelivery(space.routing, { kind: event.kind, shelf: 'now' }, true);
       if (delivery === 'off') continue;
       const now = this.#options.clock.now().getTime();

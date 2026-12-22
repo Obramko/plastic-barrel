@@ -13,6 +13,7 @@ export * from './dispatcher-messages.ts';
 export * from './errors.ts';
 export * from './events-client.ts';
 export * from './farewells.ts';
+export * from './group-chats.ts';
 export * from './health.ts';
 export * from './links.ts';
 export * from './messages.ts';
