@@ -33,6 +33,7 @@ import {
   labelSpoolOfChange,
   printerWorks,
 } from './queries.ts';
+import { SensorLine } from './SensorLine.tsx';
 
 type Press = 'pulled' | 'unload' | 'load' | 'clean' | 'feed' | 'retry';
 
@@ -189,6 +190,7 @@ function StartStep({ printer }: { printer: PrinterView }) {
             <Trans>The farm does not know what is loaded.</Trans>
           </span>
         )}
+        <SensorLine printer={printer} tool={tool} />
       </Spool>
       {byHand ? (
         <p className="m-0 max-w-prose border-rule border-t pt-4 text-muted">
@@ -441,6 +443,7 @@ function Working({ printer, change }: { printer: PrinterView; change: FilamentCh
                 : t`Feeding more filament`
         }
       />
+      <SensorLine printer={printer} tool={change.tool} />
       {heating && <ProgressBar value={nowC / tempC} label={t`Heating`} size="medium" />}
       <p className="m-0 max-w-prose text-muted">
         {change.stopping === true ? (
@@ -554,6 +557,7 @@ function Acting({
   return (
     <>
       <Headline who="person" title={content.title} />
+      <SensorLine printer={printer} tool={change.tool} />
       {failure !== null && <Alert tone="error">{failureText(failure)}</Alert>}
       {content.spool !== null && <Spool spool={content.spool} />}
       <p className="m-0 max-w-prose">{content.text}</p>

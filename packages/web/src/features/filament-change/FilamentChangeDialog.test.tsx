@@ -197,6 +197,18 @@ describe('FilamentChangeDialog, under way', () => {
     );
   });
 
+  it('shows what the filament sensor sees while the person acts', async () => {
+    const view = changing({ step: 'insert' });
+    const sensor = {
+      name: 'runout',
+      kind: 'switch',
+      enabled: true,
+      filamentDetected: true,
+    } as const;
+    show({ ...view, snapshot: { ...view.snapshot, filamentSensors: [sensor] } });
+    expect(await screen.findByText('Filament present')).toBeInTheDocument();
+  });
+
   it('offers to unload first once the filament was put in before', async () => {
     show(changing({ step: 'insert', attempt: 2 }));
     expect(await screen.findByText('Put the filament in again')).toBeInTheDocument();

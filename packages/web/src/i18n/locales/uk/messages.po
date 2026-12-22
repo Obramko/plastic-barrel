@@ -8589,6 +8589,7 @@ msgstr "Філамент не рухається"
 msgid "Filament on {0}"
 msgstr "Філамент на {0}"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament present"
 msgstr "Філамент є"
@@ -8607,6 +8608,7 @@ msgid "filament ran out"
 msgstr "закінчився філамент"
 
 #: src/features/condition/columns.tsx
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
@@ -13309,6 +13311,10 @@ msgstr "Без умов. Сюди дивляться першою."
 msgid "No configuration files were backed up."
 msgstr "Резервних копій конфігурації не створювали."
 
+#: src/features/filament-change/SensorLine.tsx
+msgid "No connection"
+msgstr "Немає зв’язку"
+
 #: src/app/ConnectionBanner.tsx
 msgid "No connection to the farm."
 msgstr "Немає зв’язку з фермою."
@@ -13355,6 +13361,7 @@ msgstr "Попереду винятків немає."
 msgid "no filament"
 msgstr "немає філаменту"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
@@ -18698,6 +18705,7 @@ msgstr "Надсилання на принтери"
 msgid "Sensor"
 msgstr "Датчик"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Датчик вимкнено"

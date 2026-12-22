@@ -58,7 +58,12 @@ an idle printer and during a pause, on the printer's page and on a kiosk.
 The steps that wait for you say **Your move** in yellow. While the printer works, the dialog says so and
 asks for nothing.
 
-![The step Your move: Pull the old filament out, with It is out, Unload again and Stop the change](../../screenshots/en/filament-change-pull.png)
+On a printer with a filament sensor, **Filament sensor** in the dialog shows live what it sees: **Filament
+present** or **No filament**. Watch it to know that the old filament has left the sensor and that the new
+one has reached it. A sensor that only sees filament move is not shown, since it says nothing while nothing
+prints.
+
+![The step Your move: Pull the old filament out, with Filament sensor: Filament present, It is out, Unload again and Stop the change](../../screenshots/en/filament-change-pull.png)
 
 ![The step Your move: Does it run clean? with Yes, clean, Feed more and It did not load, try again](../../screenshots/en/filament-change-check.png)
 

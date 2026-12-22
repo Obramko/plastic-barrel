@@ -8589,6 +8589,7 @@ msgstr "Filament not moving"
 msgid "Filament on {0}"
 msgstr "Filament on {0}"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Filament present"
 msgstr "Filament present"
@@ -8607,6 +8608,7 @@ msgid "filament ran out"
 msgstr "filament ran out"
 
 #: src/features/condition/columns.tsx
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
@@ -13309,6 +13311,10 @@ msgstr "No conditions. Looked at first."
 msgid "No configuration files were backed up."
 msgstr "No configuration files were backed up."
 
+#: src/features/filament-change/SensorLine.tsx
+msgid "No connection"
+msgstr "No connection"
+
 #: src/app/ConnectionBanner.tsx
 msgid "No connection to the farm."
 msgstr "No connection to the farm."
@@ -13355,6 +13361,7 @@ msgstr "No exceptions ahead."
 msgid "no filament"
 msgstr "no filament"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
@@ -18698,6 +18705,7 @@ msgstr "Sending to printers"
 msgid "Sensor"
 msgstr "Sensor"
 
+#: src/features/filament-change/SensorLine.tsx
 #: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Sensor off"

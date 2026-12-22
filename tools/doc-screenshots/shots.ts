@@ -606,12 +606,17 @@ async function changingFilament(farm: DocsFarm, step: 'start' | 'pull' | 'look')
       void farm.t.lightSchedule.advance(1000);
       return false;
     });
-  const press = (name: string, at: string) =>
-    farm.send('operator', 'POST', `/api/printers/${ginger}/filament-change/press`, {
-      press: name,
-      step: at,
-    });
+  /** Filament in the sensor or none, as a person pulls it out and pushes it in. */
+  const filament = async (present: boolean) => {
+    farm.sims.Ginger.setFilament(present);
+    await until('Ginger’s filament sensor', () =>
+      (farm.t.farm.view(ginger)?.snapshot.filamentSensors ?? []).some(
+        (sensor) => sensor.filamentDetected === present,
+      ),
+    );
+  };
   await farm.send('admin', 'PUT', `/api/printers/${ginger}/filament`, { spoolId: '11' });
+  await filament(true);
   if (step === 'start') return;
   await farm.send('operator', 'POST', `/api/printers/${ginger}/filament-change`, {
     tool: 0,
@@ -620,8 +625,14 @@ async function changingFilament(farm: DocsFarm, step: 'start' | 'pull' | 'look')
   });
   await reach('pull');
   if (step === 'pull') return;
-  await press('pulled', 'pull');
-  await press('load', 'insert');
+  // The sensor moves the pull step on.
+  await filament(false);
+  await until('the change at insert', () => change()?.step === 'insert');
+  await filament(true);
+  await farm.send('operator', 'POST', `/api/printers/${ginger}/filament-change/press`, {
+    press: 'load',
+    step: 'insert',
+  });
   await reach('look');
 }
 

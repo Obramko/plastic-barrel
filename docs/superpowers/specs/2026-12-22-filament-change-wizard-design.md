@@ -63,6 +63,10 @@ working** in blue and asks for nothing.
    step asks for the spool and the flow ends only once the farm has it. On a farm without Spoolman the
    filament is typed in here, as in the Filament panel.
 
+Every step up to **Does it run clean?** shows what the filament sensors of the head see, live (owner,
+2026-12-22). No filament is no alarm there. A sensor that only sees movement is left out **[default]**: it
+says nothing while nothing prints.
+
 The last buttons depend on where the flow began:
 
 - idle, and the flow took the printer from auto: **Done, back to auto** and **Leave in manual**;
