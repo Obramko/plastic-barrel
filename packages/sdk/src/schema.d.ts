@@ -13441,7 +13441,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
+        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`, left out when the slicer gave its project no name: the file then finds and makes no link. For an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
         post: {
             parameters: {
                 query?: never;
@@ -13459,7 +13459,7 @@ export interface paths {
                         plainSizeBytes: number;
                         encoding: "identity" | "gzip";
                         print: boolean;
-                        /** @description The plate of the slicer project the file was sliced from. */
+                        /** @description The plate of the slicer project the file was sliced from. Leave it out when the project has no name of its own: a stand-in name would share one link between projects. */
                         slicerPlate?: {
                             projectName: string;
                             plateKey: string;
@@ -13473,7 +13473,7 @@ export interface paths {
                         };
                         /** @description With a target: make the version at once when the file fits the plate’s newest version, or make the new plate when every object finds its part. */
                         autoVersion?: boolean;
-                        /** @description With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate. */
+                        /** @description With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate. Ignored without `slicerPlate`. */
                         remember?: boolean;
                         /** @description With a new plate’s name: make it a service plate, which yields no parts. It is made at once when the file was sliced for the address’s profile; otherwise the file waits with the name and the choice filled in. */
                         servicePlate?: boolean;

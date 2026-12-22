@@ -47,14 +47,16 @@ const KEY = { projectName: 'Cat wand', plateKey: '#1' };
 
 function fromSlicer(
   name: string,
-  slicerPlate: Partial<NonNullable<ReceiveMeta['slicerPlate']>> = {},
+  sent: Partial<NonNullable<ReceiveMeta['slicerPlate']> & NonNullable<ReceiveMeta['choice']>> = {},
 ): ReceiveMeta {
+  const { target = null, autoVersion = false, service, ...slicerPlate } = sent;
   return {
     name,
     source: 'slicer',
     by: whiskers,
     endpoint: { id: null, profileId: catTower },
-    slicerPlate: { ...KEY, target: null, autoVersion: false, remember: false, ...slicerPlate },
+    slicerPlate: { ...KEY, remember: false, ...slicerPlate },
+    choice: { target, autoVersion, ...(service === undefined ? {} : { service }) },
   };
 }
 
