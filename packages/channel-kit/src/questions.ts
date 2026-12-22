@@ -8,6 +8,13 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
 /** The longest question the farm takes. */
 const QUESTION_MAX = 1000;
 
+/** The printer or the print a question is about. */
+export type QuestionSubject = NonNullable<
+  NonNullable<
+    paths['/api/questions']['post']['requestBody']
+  >['content']['application/json']['subject']
+>;
+
 /** What the farm says to a question (`POST /api/questions`). */
 export type QuestionAnswer =
   paths['/api/questions']['post']['responses'][200]['content']['application/json'];
@@ -20,6 +27,15 @@ export function looksLikeQuestion(text: string): boolean {
   const words = text.trim().split(/\s+/);
   if (text.trim().startsWith('/')) return false;
   return words.length > 1 || (text.includes('?') && /\p{L}/u.test(text));
+}
+
+/** Whether the farm answers questions about its printers now. */
+export function asksAiOf(client: Client): () => Promise<boolean> {
+  return async () => {
+    const { data, response } = await client.GET('/api/questions');
+    if (data === undefined) throw new Error(`GET /api/questions answered ${response.status}`);
+    return data.farm !== null;
+  };
 }
 
 /** The time in the chat's zone, with the date when it is not today. */
@@ -38,7 +54,7 @@ function retryTime(at: Date, now: Date, chat: { language: Language; timeZone: st
 export function questionAnswerText(
   answer: QuestionAnswer,
   chat: { language: Language; timeZone: string },
-  options: { webUrl?: string; now: Date },
+  options: { webUrl?: string; now: Date; onSubject?: boolean },
 ): string | null {
   const t = questionText(chat.language);
   const { webUrl } = options;
@@ -47,7 +63,8 @@ export function questionAnswerText(
   );
   switch (answer.outcome) {
     case 'answered': {
-      const advice = answer.advice === null ? [] : [`${t.advice}\n${answer.advice}`];
+      const label = options.onSubject === true ? t.adviceOnSubject : t.advice;
+      const advice = answer.advice === null ? [] : [`${label}\n${answer.advice}`];
       const said = [answer.answer, lines.join('\n')].filter((part) => part !== null && part !== '');
       return [said.join('\n'), ...advice].filter((part) => part !== '').join('\n\n');
     }
@@ -82,19 +99,50 @@ export async function questionReply(
     chat: ChannelLink;
     sender: ChannelLink;
     question: string;
+    /** What the message the person answered or pressed is about. */
+    subject?: QuestionSubject | null;
+    /** A JPEG that goes with the question. */
+    photo?: Uint8Array;
     webUrl?: string;
     now: Date;
   },
 ): Promise<string | null> {
-  const { channel, chat, sender, question, now, webUrl } = input;
+  const { channel, chat, sender, question, now, webUrl, photo } = input;
+  const subject = input.subject ?? null;
   const t = questionText(chat.language);
   if (question.length > QUESTION_MAX) return t.tooLong;
-  const { data, response } = await client.POST('/api/channel-links/{channel}/{address}/questions', {
-    params: pressParams(channel, chat, sender, {}),
-    body: { question },
-  });
+  const { data, error, response } = await client.POST(
+    '/api/channel-links/{channel}/{address}/questions',
+    {
+      params: pressParams(channel, chat, sender, {}),
+      body: {
+        question,
+        ...(subject === null ? {} : { subject }),
+        ...(photo === undefined ? {} : { photo: Buffer.from(photo).toString('base64') }),
+      },
+    },
+  );
+  if (data?.outcome === 'farm_off' && subject !== null && photo === undefined) {
+    // Only the farm's data has a subject; how to use the manager is answered without one.
+    return questionReply(client, { ...input, subject: null });
+  }
   if (data !== undefined) {
-    return questionAnswerText(data, chat, { now, ...(webUrl === undefined ? {} : { webUrl }) });
+    return questionAnswerText(data, chat, {
+      now,
+      onSubject: subject !== null,
+      ...(webUrl === undefined ? {} : { webUrl }),
+    });
+  }
+  if (response.status === 413) return t.photoUnreadable;
+  switch (error?.code) {
+    case 'photos_not_allowed':
+      return t.photosOff;
+    case 'photos_not_supported':
+      return t.photosNotTaken;
+    case 'photo_not_jpeg':
+      return t.photoUnreadable;
+    case 'subject_not_found':
+      return t.subjectGone;
   }
   if (response.status === 403) return t.mayNotAsk;
   if (response.status === 404) return t.linkToAsk;

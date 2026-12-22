@@ -737,6 +737,16 @@ const QUESTIONS = {
         }[reason]
       }). Try again later.`,
     advice: 'General advice from the AI, not from your farm’s data:',
+    adviceOnSubject: 'General advice from the AI. It may be wrong:',
+    whyStopped: 'Why did this printer stop, and what should I check?',
+    stopAsked: 'The farm has no explanation of its own for this stop, so the AI answers.',
+    photoNeedsQuestion: 'To ask about a photo, send it with your question as the caption.',
+    photosOff:
+      'Photos in questions are switched off on this farm. Send the question without the photo.',
+    photosNotTaken:
+      'The farm’s AI connection does not take photos. Send the question without the photo.',
+    photoUnreadable: 'The photo could not be read. Send another one.',
+    subjectGone: 'That printer is not there any more, or your account may not see it.',
     mayNotAsk: 'Your account cannot ask questions.',
     tooLong: 'That question is too long. Keep it under 1000 characters.',
     linkToAsk: 'Link your own chat with this bot first, then ask again.',
@@ -763,6 +773,14 @@ const QUESTIONS = {
         }[reason]
       }). Спробуйте пізніше.`,
     advice: 'Загальна порада від ШІ, не з даних вашої ферми:',
+    adviceOnSubject: 'Загальна порада від ШІ, вона може бути хибною:',
+    whyStopped: 'Чому цей принтер зупинився і що мені перевірити?',
+    stopAsked: 'Ферма не має власного пояснення цієї зупинки, тому відповідає ШІ.',
+    photoNeedsQuestion: 'Щоб спитати про фото, надішліть його із запитанням у підписі.',
+    photosOff: 'На цій фермі фото в запитаннях вимкнено. Надішліть запитання без фото.',
+    photosNotTaken: 'З’єднання ферми з ШІ не приймає фото. Надішліть запитання без фото.',
+    photoUnreadable: 'Не вдалося прочитати фото. Надішліть інше.',
+    subjectGone: 'Цього принтера вже немає, або ваш акаунт його не бачить.',
     mayNotAsk: 'Ваш акаунт не може ставити запитання.',
     tooLong: 'Запитання задовге. Вкладіться в 1000 символів.',
     linkToAsk: 'Спершу прив’яжіть до цього бота свій особистий чат, потім спитайте ще раз.',
