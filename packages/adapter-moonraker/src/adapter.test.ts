@@ -1073,7 +1073,11 @@ describe('Moonraker adapter host details and config files', () => {
     expect(await read('../moonraker.conf', 1024)).toBe('not_found');
     expect(await read('printer.cfg', 5)).toBe('too_large');
     expect(sim.httpRequests).toEqual([]);
-    expect(READ_ONLY_HTTP_PATHS).toEqual(['/server/files/config/', '/server/files/gcodes/']);
+    expect(READ_ONLY_HTTP_PATHS).toEqual([
+      '/server/files/config/',
+      '/server/files/gcodes/',
+      '/server/files/logs/klippy.log',
+    ]);
   });
 
   it('says a file is unavailable when its body stops arriving after the headers', async () => {
@@ -1092,6 +1096,40 @@ describe('Moonraker adapter host details and config files', () => {
     expect(await problemOf(adapter?.readConfigFile('printer.cfg', 1024) ?? Promise.resolve())).toBe(
       'too_large',
     );
+  });
+
+  describe('the end of the log', () => {
+    const LOG = 'the first line\nthe second line\nmew\n';
+    const logEnd = (max: number, signal = new AbortController().signal) =>
+      adapter?.logEnd?.(max, signal) ?? Promise.reject(new Error('no log'));
+
+    it('asks for the last bytes and drops the line they cut', async () => {
+      const { sim, waitFor } = await connect('cat-key', (s) => s.setLog(LOG));
+      await waitFor(online, 'online');
+      expect(await logEnd(15)).toBe('mew\n');
+      expect(sim.httpRequests).toEqual(['GET /server/files/logs/klippy.log']);
+      expect(sim.logRanges).toEqual(['bytes=-15']);
+    });
+
+    it('takes a log that is shorter whole', async () => {
+      const { waitFor } = await connect('cat-key', (s) => s.setLog(LOG));
+      await waitFor(online, 'online');
+      expect(await logEnd(1024)).toBe(LOG);
+    });
+
+    it('takes the whole log of a printer that knows no ranges, unless it is too long', async () => {
+      const { waitFor } = await connect('cat-key', (s) => s.setLog(LOG, { ranges: false }));
+      await waitFor(online, 'online');
+      expect(await logEnd(1024)).toBe(LOG);
+      expect(await problemOf(logEnd(15))).toBe('too_large');
+    });
+
+    it('says when there is no log and when nobody waits any more', async () => {
+      const { waitFor } = await connect();
+      await waitFor(online, 'online');
+      expect(await problemOf(logEnd(15))).toBe('not_found');
+      expect(await problemOf(logEnd(15, AbortSignal.abort()))).toBe('unavailable');
+    });
   });
 
   it('says the files are unavailable while the printer cannot be asked', async () => {

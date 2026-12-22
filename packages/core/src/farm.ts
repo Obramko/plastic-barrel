@@ -1308,6 +1308,14 @@ export class FarmRuntime {
   }
 
   /**
+   * The end of the printer's log as text, at most `maxBytes`, read from it now; null for an unknown
+   * printer or one whose adapter reads no log. Rejects with a `PrinterFileError`.
+   */
+  async logEnd(id: string, maxBytes: number, signal: AbortSignal): Promise<string | null> {
+    return (await this.#entries.get(id)?.adapter.logEnd?.(maxBytes, signal)) ?? null;
+  }
+
+  /**
    * What the printer offers as a light, asked of it now; null for an unknown printer or one whose
    * adapter has no lights. Rejects when the printer cannot be asked.
    */

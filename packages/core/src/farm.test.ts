@@ -89,6 +89,9 @@ class FakeAdapter implements PrinterAdapter {
     if (content.length > maxBytes) throw new PrinterFileError('too_large', path);
     return content;
   }
+  async logEnd(maxBytes: number): Promise<string> {
+    return 'mew\n'.slice(-maxBytes);
+  }
   async bedMesh(): Promise<BedMeshReading | null> {
     return null;
   }
@@ -3187,6 +3190,9 @@ describe('FarmRuntime', () => {
       await expect(farm.readConfigFile('a', 'printer.cfg', 3)).rejects.toMatchObject({
         problem: 'too_large',
       });
+      const { signal } = new AbortController();
+      expect(await farm.logEnd('a', 1024, signal)).toBe('mew\n');
+      expect(await farm.logEnd('unknown', 1024, signal)).toBeNull();
       expect(farm.hostInfo('unknown')).toBeNull();
       expect(await farm.configFiles('unknown')).toBeNull();
       expect(await farm.readConfigFile('unknown', 'printer.cfg', 1024)).toBeNull();
