@@ -272,6 +272,9 @@ async function stackFiles(): Promise<void> {
 }
 
 async function baselineStarts(): Promise<void> {
+  // The other starts never pull, so that a missing image of this check is an error; PostgreSQL's
+  // comes from the registry, and a fresh machine does not have it.
+  composeOk(['pull', '--policy', 'missing', 'db']);
   composeOk(['up', '-d', '--pull', 'never', ...WAIT, 'app']);
 }
 
