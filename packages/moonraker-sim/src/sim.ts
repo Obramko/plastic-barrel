@@ -51,6 +51,7 @@ const QUIET_COMMANDS: ReadonlySet<string> = new Set([
   'M204',
   'M220',
   'M221',
+  'M400',
   'SET_PRESSURE_ADVANCE',
   'SET_VELOCITY_LIMIT',
 ]);

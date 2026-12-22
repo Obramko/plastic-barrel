@@ -1224,6 +1224,18 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('answers M400 and changes nothing by it', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    const before = structuredClone(sim.toolhead);
+    const reply = await client.call('printer.gcode.script', { script: 'M400' });
+    expect(reply.error).toBeUndefined();
+    expect(sim.toolhead).toEqual(before);
+    const { gcode_store: store } = (await client.call('server.gcode_store', { count: 10 }))
+      .result as { gcode_store: Array<{ type: string }> };
+    expect(store.filter(({ type }) => type === 'response')).toEqual([]);
+  });
+
   describe('FORCE_MOVE', () => {
     async function moving(motion: Parameters<MoonrakerSim['addMotion']>[0]) {
       const { sim, client } = await setup();

@@ -521,6 +521,17 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode([down], simba)).not.toThrow();
   });
 
+  it('waits for the end of a move, and nowhere else', () => {
+    const move = stepLine({ kind: 'move', axis: 'X', distanceMm: 10, feedMmMin: 6000 });
+    expect(stepLine({ kind: 'wait_moves' })).toBe('M400');
+    expect(() => guard.gcode([move, 'M400'], simba)).not.toThrow();
+    for (const sent of [['M400'], ['M400', move], ['G28', 'M400'], [move, 'M400', 'M400']]) {
+      expect(() => guard.gcode(sent, simba)).toThrow(WriteRefusedError);
+    }
+    const tooFar = stepLine({ kind: 'move', axis: 'X', distanceMm: 7, feedMmMin: 6000 });
+    expect(() => guard.gcode([tooFar, 'M400'], simba)).toThrow(WriteRefusedError);
+  });
+
   it.each([
     ['a distance off the step list', { axis: 'X', distanceMm: 7, feedMmMin: 6000 }],
     ['50 mm on Z', { axis: 'Z', distanceMm: 50, feedMmMin: 600 }],
@@ -556,6 +567,14 @@ describe('the steps of printer control', () => {
         expect(() => guard.gcode(lines('X', -1), { ...free, job })).toThrow(WriteRefusedError);
       }
       expect(() => guard.gcode(lines('X', -1), simba)).toThrow(WriteRefusedError);
+    });
+
+    it('waits for its end, and only there', () => {
+      expect(() => guard.gcode([...lines('Z', 10), 'M400'], free)).not.toThrow();
+      expect(() => guard.gcode(['M400', ...lines('X', 1)], free)).toThrow(WriteRefusedError);
+      expect(() => guard.gcode([...lines('X', 1), 'M400'], { ...free, job: 'printing' })).toThrow(
+        WriteRefusedError,
+      );
     });
 
     it.each([
