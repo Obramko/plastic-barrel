@@ -1,6 +1,6 @@
 # 0024. A console sends free G-code through a check of its own
 
-Status: Accepted · Date: 2026-12-22 · Spec: printer console design
+Status: Accepted · Date: 2026-12-22 · The check of the lines superseded by [0025](0025-console-checks-nothing.md) · Spec: printer console design
 
 ## Context
 

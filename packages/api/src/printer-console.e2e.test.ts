@@ -19,7 +19,7 @@ const call = (
     cookies: { pb_session: session },
     ...(payload === undefined ? {} : { payload }),
   });
-const send = (line: string) => call('POST', 'console', { line });
+const send = (script: string) => call('POST', 'console', { script });
 const view = () => farm.t.farm.view(tiger.id);
 const consoleLog = async () =>
   ((await call('GET', 'log')).json() as Array<{ condition: string }>).filter(
@@ -44,7 +44,7 @@ afterAll(async () => {
 describe('the console of a printer', () => {
   it('is an administrator’s alone', async () => {
     expect((await call('GET', 'console', undefined, manager)).statusCode).toBe(403);
-    expect((await call('POST', 'console', { line: 'M105' }, manager)).statusCode).toBe(403);
+    expect((await call('POST', 'console', { script: 'M105' }, manager)).statusCode).toBe(403);
     expect((await call('GET', 'console/commands', undefined, manager)).statusCode).toBe(403);
     expect(tiger.sim.sentScripts).toEqual([]);
   });
@@ -53,7 +53,7 @@ describe('the console of a printer', () => {
     tiger.sim.noteCommand('BED_MESH_CLEAR');
     expect((await send('STATUS')).statusCode).toBe(204);
     const first = (await call('GET', 'console')).json();
-    expect(first).toMatchObject({ reset: true, online: true, running: null, refusal: null });
+    expect(first).toMatchObject({ reset: true, online: true, refusal: null });
     expect(
       first.lines.map((line: { kind: string; text: string }) => [line.kind, line.text]),
     ).toEqual([
@@ -78,12 +78,7 @@ describe('the console of a printer', () => {
 
   it('leaves an auto printer in auto after a question and takes it for anything else', async () => {
     await farm.t.farm.setMode(tiger.id, 'auto');
-    await send('M105');
-    expect((await send('SDCARD_PRINT_FILE FILENAME=wand.gcode')).json().code).toBe(
-      'print_from_farm',
-    );
-    const comment = await send('; meow');
-    expect([comment.statusCode, comment.json().code]).toEqual([409, 'not_a_command']);
+    await send('M105\n; how warm is it');
     expect(view()?.mode).toBe('auto');
     await send('G28');
     expect(view()).toMatchObject({
@@ -91,6 +86,17 @@ describe('the console of a printer', () => {
       manualBy: { name: 'ada', action: 'console' },
     });
     expect((await call('GET', 'control')).json().homedAxes).toBe('xyz');
+  });
+
+  it('sends several lines at once, however long, and the start of a print', async () => {
+    tiger.sim.sentScripts.length = 0;
+    const long = `M117 ${'meow '.repeat(400)}cat`;
+    const text = `M220 S95\n; tail up\n${long}\nSDCARD_PRINT_FILE FILENAME=wand.gcode`;
+    expect((await send(text)).statusCode).toBe(204);
+    expect(tiger.sim.sentScripts).toEqual(text.split('\n'));
+    expect(await consoleLog()).toContainEqual(
+      expect.objectContaining({ message: text, subject: 'ada', failed: false }),
+    );
   });
 
   it('logs every command with the person, and a refused one with the answer', async () => {
@@ -129,64 +135,88 @@ describe('the console of a printer', () => {
     await until('the row ended', async () => (await farm.t.heaterActions.open()).length === 0);
   });
 
-  it('lists the commands and which of them go during a print', async () => {
-    const commands = (await call('GET', 'console/commands')).json() as Array<{
-      name: string;
-      duringPrint: boolean;
-    }>;
-    const find = (name: string) => commands.find((command) => command.name === name);
-    expect(find('STATUS')?.duringPrint).toBe(true);
-    expect(find('PURGE')?.duringPrint).toBe(false);
-    // The printer's config replaces it with a macro.
-    expect(find('M117')?.duringPrint).toBe(false);
+  it('lists the commands the printer describes', async () => {
+    const commands = (await call('GET', 'console/commands')).json();
+    expect(commands).toContainEqual({ name: 'STATUS', help: 'Report the printer status' });
+    expect(commands).toContainEqual({ name: 'PURGE', help: 'G-Code macro' });
   });
 
-  it('sends nothing that moves or heats while a print runs or is paused', async () => {
+  it('sends anything during a print and a pause, and leaves the printer in auto', async () => {
+    await farm.t.farm.setMode(tiger.id, 'auto');
     tiger.sim.files.put('wand.gcode', new Uint8Array(1));
     tiger.sim.startPrint('wand.gcode');
     const job = () => view()?.snapshot.job.state;
     await until('printing', () => job() === 'printing');
     tiger.sim.sentScripts.length = 0;
-    for (const line of ['G28', 'M104 S0', 'PURGE', 'M117 cats', 'PURR', 'RESTART'])
-      expect((await send(line)).json().code, line).toBe('not_during_print');
-    expect((await send('M220 S90')).statusCode).toBe(204);
+    for (const line of ['M104 S205', 'PURGE', 'M117 cats', 'PURR'])
+      expect((await send(line)).statusCode, line).toBe(204);
     tiger.sim.pausePrint();
     await until('paused', () => job() === 'paused');
-    expect((await send('G28')).json().code).toBe('not_during_print');
-    expect((await send('M105')).statusCode).toBe(204);
-    expect(tiger.sim.sentScripts).toEqual(['M220 S90', 'M105']);
+    expect((await send('G28')).statusCode).toBe(204);
+    expect(tiger.sim.sentScripts).toEqual(['M104 S205', 'PURGE', 'M117 cats', 'PURR', 'G28']);
+    expect(view()?.mode).toBe('auto');
+    // Whose the heat of a running print is, the farm cannot tell: the file sets it too.
+    expect((await farm.t.heaterActions.open()).map((row) => row.setC)).not.toContain(205);
     tiger.sim.finishPrint('cancelled');
     await until('idle', () => job() === 'cancelled');
   });
 
-  it('answers that a long command still runs, shows it, and M112 stops the printer', async () => {
+  it('goes past a start or an action that holds the printer, and leaves its mode', async () => {
+    await farm.t.farm.setMode(tiger.id, 'auto');
+    let release = () => {};
+    const held = farm.t.printStarts.withLock(
+      tiger.id,
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    expect((await call('GET', 'console')).json().refusal).toBeNull();
+    expect((await send('M106 S0')).statusCode).toBe(204);
+    expect(view()?.mode).toBe('auto');
+    release();
+    await held;
+  });
+
+  it('a long command holds neither the next one nor the farm’s own buttons', async () => {
     await farm.t.farm.setMode(tiger.id, 'manual');
+    tiger.sim.sentScripts.length = 0;
+    const before = (await consoleLog()).length;
     tiger.sim.beginLongCommand('PID_CALIBRATE');
-    const sending = send('STATUS');
-    await until(
-      'the console busy',
-      async () => (await call('GET', 'console')).json().running !== null,
-    );
+    const first = send('STATUS');
+    const second = send('M105');
+    await until('both sent', async () => {
+      const { lines } = (await call('GET', 'console')).json();
+      return ['STATUS', 'M105'].every((text) =>
+        lines.slice(-2).some((line: { text: string }) => line.text === text),
+      );
+    });
     await farm.t.lightSchedule.advance(5000);
-    const answer = await sending;
-    expect([answer.statusCode, answer.json().code]).toEqual([202, 'still_running']);
-    const during = (await call('GET', 'console')).json();
-    expect(during).toMatchObject({
-      running: { line: 'STATUS', by: 'ada' },
-      refusal: 'action_in_progress',
+    for (const answer of [await first, await second])
+      expect([answer.statusCode, answer.json().code]).toEqual([202, 'still_running']);
+    // Who sent them is in the log before they end.
+    const logged = await consoleLog();
+    expect(logged).toHaveLength(before + 2);
+    expect((await call('GET', 'control')).json().actions).toMatchObject({
+      home: null,
+      console: null,
     });
-    expect((await send('M105')).json().code).toBe('action_in_progress');
-    expect((await send('m112')).statusCode).toBe(204);
-    await until(
-      'the console free',
-      async () => (await call('GET', 'console')).json().running === null,
-    );
+    const homing = call('POST', 'home', {});
+    tiger.sim.finishLongCommand();
+    expect((await homing).statusCode).toBe(204);
+    expect(tiger.sim.sentScripts.slice(0, 2).sort()).toEqual(['M105', 'STATUS']);
+    // Neither is logged a second time when it ends.
+    expect(await consoleLog()).toHaveLength(logged.length);
+  });
+
+  it('M112 stops the printer at once; then Klipper itself answers what is sent', async () => {
+    tiger.sim.beginLongCommand('PID_CALIBRATE');
+    const waiting = send('STATUS');
+    expect((await send('G28\nm112')).statusCode).toBe(204);
     await until('shut down', () => view()?.snapshot.klippy === 'shutdown');
-    expect((await call('GET', 'console')).json()).toMatchObject({
-      online: true,
-      refusal: 'not_ready',
-    });
-    expect((await send('STATUS')).json().code).toBe('not_ready');
+    // A stop ends the command under way, and Klipper answers those behind it.
+    tiger.sim.finishLongCommand();
+    expect((await waiting).json().code).toBe('command_failed');
+    expect((await call('GET', 'console')).json()).toMatchObject({ online: true, refusal: null });
+    const answer = await send('STATUS');
+    expect([answer.statusCode, answer.json().code]).toEqual([502, 'command_failed']);
     expect((await send('M112')).json().code).toBe('already_shut_down');
   }, 20_000);
 });

@@ -7,7 +7,6 @@ import {
   filterFilaments,
   markReader,
   materialAccepted,
-  type NamedColour,
   parseHex,
   resolveRule,
   type SpoolmanDirectory,
@@ -17,7 +16,9 @@ import {
   type ColourRepository,
   type EffectRepository,
   FilamentProfileInUseError,
+  NamedByRuleError,
   type SettingsRepository,
+  type StoredColour,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
@@ -25,7 +26,13 @@ import { fail } from '../errors.ts';
 import { linkSuggestions } from '../link-suggestions.ts';
 import { DisplayName, ErrorBody, IdParams, LinkSuggestionSchema, RuleEffects } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
-import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
+import {
+  type CatalogSubject,
+  Deleted,
+  IncludeDeleted,
+  namedByRuleBody,
+  sendCatalogRuleError,
+} from './catalog-rules.ts';
 import { FilamentMarkSchema } from './filament-effects.ts';
 
 const namedSubject: CatalogSubject = {
@@ -74,6 +81,7 @@ export const NamedColourSchema = Type.Object({
       'Other words that mean exactly this colour, such as translations. Colour suggestions look for them in filament names.',
   }),
   filamentIds: Type.Array(Type.String(), { description: 'Its Spoolman filaments.' }),
+  deleted: Deleted,
 });
 
 export const FilamentProfileSchema = Type.Object({
@@ -108,13 +116,14 @@ export const SpoolmanFilamentSchema = Type.Object({
   ...FilamentMarkSchema.properties,
 });
 
-export function namedOut(colour: NamedColour) {
+export function namedOut(colour: StoredColour) {
   return {
     id: colour.id,
     name: colour.name,
     hex: colour.hex,
     otherNames: colour.otherNames,
     filamentIds: colour.filamentIds,
+    deleted: colour.deleted,
   };
 }
 
@@ -189,10 +198,14 @@ export function colourRoutes(
       schema: {
         tags,
         description: 'Every named colour by name, with its Spoolman filaments.',
+        querystring: IncludeDeleted,
         response: { 200: Type.Array(NamedColourSchema) },
       },
     },
-    async () => (await deps.colours.listNamed()).map(namedOut),
+    async (request) =>
+      (await deps.colours.listNamed({ deleted: request.query.includeDeleted === true })).map(
+        namedOut,
+      ),
   );
 
   api.post(
@@ -202,7 +215,7 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          'Adds a named colour. Names are unique without regard to case (409 `name_taken`).',
+          'Adds a named colour. Names are unique without regard to case (409 `name_taken`). The name of a deleted colour brings that colour back under its id, without its filaments.',
         body: Type.Object({ name: DisplayName, hex: Hex, otherNames: Type.Optional(OtherNames) }),
         response: { 201: NamedColourSchema, 409: ErrorBody },
       },
@@ -256,14 +269,25 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          'Deletes a named colour and its filament links. One that an order rule or a lot names answers 409 `named_colour_in_use`.',
+          'Deletes a named colour and its filament links. Finished and cancelled orders that name it keep its name. One that a colour rule of an active or paused order or of a queue row with parts to make names answers 409 `named_colour_in_use` with `usage`: the order, or the queue.',
         params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
+        response: {
+          204: Type.Null(),
+          404: ErrorBody,
+          409: namedByRuleBody('named_colour_in_use'),
+        },
       },
     },
     async (request, reply) =>
       handle(reply, namedSubject, async () => {
-        await deps.colours.deleteNamed(request.params.id);
+        try {
+          await deps.colours.deleteNamed(request.params.id);
+        } catch (error) {
+          if (!(error instanceof NamedByRuleError)) throw error;
+          return reply
+            .code(409)
+            .send({ error: error.message, code: 'named_colour_in_use', usage: error.usage });
+        }
         return reply.code(204).send(null);
       }),
   );

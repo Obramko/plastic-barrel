@@ -22,7 +22,14 @@ describe('colourNamesOf', () => {
   it('puts a filament’s effect after its colour, in the language asked', async () => {
     const colours = {
       listNamed: async () => [
-        { id: 'c1', name: 'Orange', hex: null, otherNames: [], filamentIds: ['7', '8'] },
+        {
+          id: 'c1',
+          name: 'Orange',
+          hex: null,
+          otherNames: [],
+          filamentIds: ['7', '8'],
+          deleted: false,
+        },
       ],
       namedFilaments: async () => new Map([['c1', ['7', '8']]]),
     };
@@ -34,6 +41,7 @@ describe('colourNamesOf', () => {
           name: null,
           otherNames: [],
           filamentIds: ['7', '9'],
+          deleted: false,
         },
       ],
     };
@@ -56,8 +64,9 @@ describe('colourNamesOf', () => {
           hex: '#000000',
           otherNames: [],
           filamentIds: ['7', '8'],
+          deleted: false,
         },
-        { id: 'c2', name: '', hex: '#ffffff', otherNames: [], filamentIds: ['9'] },
+        { id: 'c2', name: '', hex: '#ffffff', otherNames: [], filamentIds: ['9'], deleted: false },
       ],
       namedFilaments: async () =>
         new Map([

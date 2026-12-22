@@ -381,7 +381,12 @@ function ColourSuggestionsDialog({
       setLoadError(errorMessage(error) ?? '');
       return;
     }
-    queryClient.setQueryData<NamedColour[]>(NAMED_COLOURS_KEY, data.colours);
+    // The answer has no deleted colours, whose names old orders still show.
+    const now = new Set(data.colours.map((colour) => colour.id));
+    queryClient.setQueryData<NamedColour[]>(NAMED_COLOURS_KEY, (list) => [
+      ...data.colours,
+      ...(list ?? []).filter((colour) => colour.deleted && !now.has(colour.id)),
+    ]);
     void queryClient.invalidateQueries({ queryKey: FILAMENT_EFFECTS_KEY });
     void queryClient.invalidateQueries({ queryKey: SPOOLMAN_FILAMENTS_KEY });
     const failed = new Map(

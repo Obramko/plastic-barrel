@@ -56,6 +56,7 @@ export function coloursOf(
 /**
  * The list the dialog opens with (7.6): the printer's last one, else one entry built from the spool
  * being unlinked, the first profile linked to its filament ticked with its named colour, else none.
+ * A colour deleted since the last list is left out, for the server takes no list that names one.
  */
 export function firstList(
   printer: Pick<PrinterView, 'profileId' | 'spool' | 'untrackedLast' | 'untracked'>,
@@ -63,7 +64,13 @@ export function firstList(
   named: readonly NamedColour[],
 ): UntrackedEntry[] {
   const current = printer.untracked?.entries ?? printer.untrackedLast ?? null;
-  if (current !== null && current.length > 0) return current.map((entry) => ({ ...entry }));
+  if (current !== null && current.length > 0) {
+    const known = new Set(named.map((colour) => colour.id));
+    return current.map((entry) => ({
+      ...entry,
+      namedColourIds: entry.namedColourIds.filter((id) => known.has(id)),
+    }));
+  }
   const filamentId = printer.spool?.filamentId ?? null;
   if (filamentId === null) return [];
   const profile = profilesFor(printer, profiles).find((candidate) =>

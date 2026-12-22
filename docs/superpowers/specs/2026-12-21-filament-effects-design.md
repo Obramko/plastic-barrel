@@ -97,9 +97,18 @@ here. **[default]**
   both. **[default]**
 - *Ordinary* is not in the list and cannot be renamed or deleted. An effect cannot be called "Ordinary"
   or «Звичайний». **[default]**
-- Deleting an effect takes it off its filaments, which become not marked. An effect that the rule of an
-  order or a queue row names cannot be deleted; the refusal names the order, or the queue for a row
-  outside orders. **[default]**
+- Deleting an effect takes it off its filaments, which become not marked. Only work keeps an effect: one
+  that the rule of an active or paused order names, or of a queue row with parts to make, cannot be
+  deleted, and the refusal names the order, or the queue for a row outside orders. Finished and cancelled
+  orders do not count. **[owner, 22 December]** Named colours follow the same rule.
+- A deleted effect leaves the lists, the pickers, matching and the suggestions. Orders and rows that
+  named it still show its name, as "Glow (deleted)". **[owner, 22 December]**
+- No new rule can name a deleted effect, so a copy of a queue row that names one asks for another. An
+  order or a row that names it already can be saved as it is. When such an order goes back to work, for
+  example after a reject, the effect matches no filament until a person changes the rule or adds the
+  effect again. **[default]**
+- Adding an effect under the name of a deleted one brings that one back, with the other names given now
+  and without its filaments. Old orders then name it as before. **[default]**
 - Permissions are those of colours: `catalog.manage` for the list, `filaments.map` for giving a filament
   its effect. **[default]**
 
@@ -274,6 +283,7 @@ Named by capability. **[default]**
 
 - `GET`, `POST /api/filament-effects`, `PATCH`, `DELETE /api/filament-effects/:id`: the list, each effect
   with its filaments. Reading it is open to signed-in people and to a kiosk, as named colours are.
+  `?includeDeleted=true` adds the deleted ones, marked `deleted`, for the names in old rules.
 - `PUT /api/filaments/:filamentId/effect` with `{ effectId }`, where null means ordinary.
 - `effects` in the colour rules of orders, queue rows and the rule preview: null for any effect, or a
   list of effect ids and `ordinary`. An empty list is refused. A request may leave it out: a new rule then
@@ -286,7 +296,8 @@ Named by capability. **[default]**
 ## Data
 
 - A table of effects: name (null while it shows the built-in name), which of the twelve it is (null for
-  one a person added), other names.
+  one a person added), other names, and when it was deleted. The row of a deleted effect stays for its
+  name; a name is unique among the others only.
 - A table of marks: the filament id, and its effect or null for ordinary.
 - A column for effects in both rule tables, null for any effect. Existing rows get null.
 - The backup and the upgrade need nothing special: these are ordinary tables and one nullable column.

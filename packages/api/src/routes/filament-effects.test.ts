@@ -63,6 +63,7 @@ interface EffectOut {
   name: string | null;
   otherNames: string[];
   filamentIds: string[];
+  deleted: boolean;
 }
 
 async function builtin(name: string): Promise<EffectOut> {
@@ -121,6 +122,20 @@ describe('the farm’s effects', () => {
       code: 'filament_effect_in_use',
       usage: { order: { id: order.json().id, name: 'Oak posts' }, queue: null },
     });
+
+    // A cancelled order keeps nothing; the list that includes deleted ones still has the name.
+    await send('POST', `/api/orders/${order.json().id}/cancel`, admin);
+    expect((await send('DELETE', `/api/filament-effects/${id}`, admin)).statusCode).toBe(204);
+    const list = async (query: string) =>
+      (await send('GET', `/api/filament-effects${query}`, viewer)).json() as EffectOut[];
+    expect((await list('')).some((effect) => effect.id === id)).toBe(false);
+    expect((await list('?includeDeleted=true')).find((effect) => effect.id === id)).toMatchObject({
+      builtin: 'wood',
+      filamentIds: [],
+      deleted: true,
+    });
+    const added = await send('POST', '/api/filament-effects', admin, { name: 'Wood' });
+    expect(added.json()).toMatchObject({ id, builtin: 'wood', name: null, deleted: false });
   });
 
   it('gives a built-in effect its own name back with null', async () => {

@@ -6,9 +6,7 @@ import {
   type ControlView,
   controlRefusal,
   controlState,
-  FORCE_MOVE_STEPS_MM,
   isBuiltInCommand,
-  isForceMoveStep,
   isPrintAction,
   macroCandidates,
   offeredMacros,
@@ -37,7 +35,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   cool_down: [false, true, true],
   babystep: [true, true, false],
   move: [false, true, true],
-  force_move: [false, false, true],
+  force_move: [false, true, true],
   home: [false, false, true],
   motors_off: [false, false, true],
   load_filament: [false, true, true],
@@ -76,8 +74,9 @@ describe('the actions a printer takes now', () => {
     expect(controlRefusal(view('printing'), 'resume')).toBe('printing');
   });
 
-  it('refuses everything while the printer is offline, not ready or held by a start', () => {
+  it('refuses everything but the console while not ready or held by a start', () => {
     for (const action of CONTROL_ACTIONS) {
+      const typed = action === 'console';
       const offline = view('standby', {
         snapshot: { connection: 'unreachable', klippy: null, job: { state: 'standby' } },
       });
@@ -85,9 +84,9 @@ describe('the actions a printer takes now', () => {
       const shutdown = view('standby', {
         snapshot: { connection: 'online', klippy: 'shutdown', job: { state: 'standby' } },
       });
-      expect(controlRefusal(shutdown, action)).toBe('not_ready');
+      expect(controlRefusal(shutdown, action)).toBe(typed ? null : 'not_ready');
       expect(controlRefusal(view('standby', { startInProgress: true }), action)).toBe(
-        'start_in_progress',
+        typed ? null : 'start_in_progress',
       );
     }
   });
@@ -141,17 +140,7 @@ describe('babysteps', () => {
   });
 });
 
-describe('moving an axis that is not homed', () => {
-  it('goes 10 mm at most, and 1 mm towards the bed', () => {
-    expect(isForceMoveStep('X', -10)).toBe(true);
-    expect(isForceMoveStep('Z', 10)).toBe(true);
-    expect(isForceMoveStep('Z', -1)).toBe(true);
-    expect(isForceMoveStep('Z', -10)).toBe(false);
-    expect(isForceMoveStep('X', 50)).toBe(false);
-    expect(isForceMoveStep('Y', 0)).toBe(false);
-    expect(Math.max(...Object.values(FORCE_MOVE_STEPS_MM).flat().map(Math.abs))).toBe(10);
-  });
-
+describe('a forced move', () => {
   it('a printer that waits for a check takes it', () => {
     const checked = view('error', { needsCheck: { reason: 'power_loss' } });
     expect(controlRefusal(checked, 'force_move')).toBeNull();

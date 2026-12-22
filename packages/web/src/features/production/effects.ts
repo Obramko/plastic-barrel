@@ -2,10 +2,11 @@ import { useLingui } from '@lingui/react/macro';
 import { effectName, ORDINARY } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useDeletedText } from './deleted.ts';
 import {
+  allFilamentEffectsQuery,
   FILAMENT_EFFECTS_KEY,
   type FilamentEffect,
-  filamentEffectsQuery,
   SPOOLMAN_FILAMENTS_KEY,
 } from './queries.ts';
 
@@ -22,15 +23,16 @@ export function useEffectName(): (effect: Pick<FilamentEffect, 'builtin' | 'name
 export function useEffectsText(): (effects: readonly string[] | null) => string {
   const { t } = useLingui();
   const api = useApi();
-  const known = useQuery(filamentEffectsQuery(api));
+  const known = useQuery(allFilamentEffectsQuery(api));
   const nameOf = useEffectName();
+  const deletedText = useDeletedText();
   return (effects) =>
     (effects ?? [])
       .map((id) => {
         if (id === ORDINARY) return t`ordinary`;
         const effect = known.data?.find((candidate) => candidate.id === id);
         if (effect === undefined) return '?';
-        return effect.name ?? nameOf(effect).toLowerCase();
+        return deletedText(effect.name ?? nameOf(effect).toLowerCase(), effect.deleted);
       })
       .join(', ');
 }

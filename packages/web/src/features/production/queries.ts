@@ -140,19 +140,42 @@ export function platesQuery(api: Api) {
   });
 }
 
-export function namedColoursQuery(api: Api) {
+/** The named colours with the deleted ones, which only give old rules and lists their names. */
+export function allNamedColoursQuery(api: Api) {
   return queryOptions({
     queryKey: NAMED_COLOURS_KEY,
-    queryFn: () => read('GET /api/named-colours', api.GET('/api/named-colours')),
+    queryFn: () =>
+      read(
+        'GET /api/named-colours',
+        api.GET('/api/named-colours', { params: { query: { includeDeleted: true } } }),
+      ),
+  });
+}
+
+/** The named colours a person can choose and a filament can have. */
+export function namedColoursQuery(api: Api) {
+  return { ...allNamedColoursQuery(api), select: withoutDeleted<NamedColour> };
+}
+
+function withoutDeleted<Entry extends { deleted: boolean }>(list: Entry[]): Entry[] {
+  return list.filter((entry) => !entry.deleted);
+}
+
+/** The effects with the deleted ones, which only give old rules their names. */
+export function allFilamentEffectsQuery(api: Api) {
+  return queryOptions({
+    queryKey: FILAMENT_EFFECTS_KEY,
+    queryFn: () =>
+      read(
+        'GET /api/filament-effects',
+        api.GET('/api/filament-effects', { params: { query: { includeDeleted: true } } }),
+      ),
   });
 }
 
 /** The farm's effects of filaments, such as matte, with the filaments that have them. */
 export function filamentEffectsQuery(api: Api) {
-  return queryOptions({
-    queryKey: FILAMENT_EFFECTS_KEY,
-    queryFn: () => read('GET /api/filament-effects', api.GET('/api/filament-effects')),
-  });
+  return { ...allFilamentEffectsQuery(api), select: withoutDeleted<FilamentEffect> };
 }
 
 export function filamentProfilesQuery(api: Api) {

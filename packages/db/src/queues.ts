@@ -20,7 +20,8 @@ import {
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import {
-  effectsExist,
+  MISSING_NAMES,
+  missingName,
   type RuleInput,
   ruleColumns,
   ruleOf,
@@ -158,7 +159,10 @@ function ownTargets(targets: Record<string, number | null>): Record<string, numb
   return Object.fromEntries(Object.entries(targets).map(([partId, count]) => [partId, count ?? 0]));
 }
 
-async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Promise<QueueRow[]> {
+export async function readRows(
+  db: Db,
+  rows: Selectable<Database['queue_rows']>[],
+): Promise<QueueRow[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
   const orderIds = [
@@ -369,14 +373,12 @@ async function writeRowParts(
     const settled = Object.entries(input.rules).flatMap(([partId, rules]) =>
       settledRules(rules, storedRules[partId] ?? []).map((rule) => ({ partId, rule })),
     );
-    if (
-      !(await effectsExist(
-        trx,
-        settled.map(({ rule }) => rule),
-      ))
-    ) {
-      throw new QueueRuleError('unknown_effect', 'A rule names an effect the farm does not have');
-    }
+    const missing = await missingName(
+      trx,
+      settled.map(({ rule }) => rule),
+      Object.values(storedRules).flat(),
+    );
+    if (missing !== null) throw new QueueRuleError(missing, MISSING_NAMES[missing]);
     const lines = settled.map(({ partId, rule }) => ({
       row_id: rowId,
       part_id: partId,
@@ -592,8 +594,16 @@ export class QueueRepository {
     });
   }
 
-  /** Adds a row to a queue in the group chosen (spec 5.4). */
-  async addRow(queueId: string, input: RowInput, group: GroupChoice): Promise<QueueRow> {
+  /**
+   * Adds a row to a queue in the group chosen (spec 5.4). `from` are the rules of the row it splits
+   * from, which may name an effect or a colour deleted since.
+   */
+  async addRow(
+    queueId: string,
+    input: RowInput,
+    group: GroupChoice,
+    from: Record<string, ColourRule[]> = {},
+  ): Promise<QueueRow> {
     await checkRow(this.#db, input);
     const rowId = await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
@@ -609,7 +619,7 @@ export class QueueRepository {
           })
           .returning('id')
           .executeTakeFirstOrThrow();
-        await writeRowParts(trx, row.id, input);
+        await writeRowParts(trx, row.id, input, from);
         await renumberRows(trx, queueId);
         return row.id;
       }),
@@ -712,6 +722,7 @@ export class QueueRepository {
         rules: current.rules,
       },
       { newAt: Math.max(0, ...groups) + 1 },
+      current.rules,
     );
     try {
       return { row: await this.updateRow(id, { targets: kept }), split };
