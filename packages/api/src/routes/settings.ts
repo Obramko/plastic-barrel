@@ -363,6 +363,17 @@ const FARM_FIELDS = {
     description:
       'How many days the record of what channels sent and what people pressed in them is kept (`GET /api/channel-record`); a daily job removes what is older. Notifications are not removed.',
   },
+  questionsPerPersonHour: {
+    type: 'integer',
+    ...bounds('questionsPerPersonHour'),
+    description:
+      'How many questions one person may ask in an hour (`POST /api/questions` and the same from a chat, counted together).',
+  },
+  questionsPerFarmDay: {
+    type: 'integer',
+    ...bounds('questionsPerFarmDay'),
+    description: 'How many questions the whole farm may ask in 24 hours.',
+  },
   configBackupIntervalH: {
     type: 'integer',
     ...bounds('configBackupIntervalH'),
@@ -1087,6 +1098,8 @@ const AllSettings = Type.Object({
   mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
   deliveryLogDays: field('deliveryLogDays'),
+  questionsPerPersonHour: field('questionsPerPersonHour'),
+  questionsPerFarmDay: field('questionsPerFarmDay'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
   visitCallGatherMin: field('visitCallGatherMin'),
   visitNextNearMin: field('visitNextNearMin'),
@@ -1243,6 +1256,8 @@ const FARM_ONLY = [
   'visitCallTurnMin',
   'freePrintersNoticeMin',
   'deliveryLogDays',
+  'questionsPerPersonHour',
+  'questionsPerFarmDay',
   'configBackupIntervalH',
   'configBackupKeepVersions',
   'fileBackendImage',
@@ -1394,6 +1409,8 @@ const AllChanges = Type.Object({
   mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
   deliveryLogDays: nullable('deliveryLogDays'),
+  questionsPerPersonHour: nullable('questionsPerPersonHour'),
+  questionsPerFarmDay: nullable('questionsPerFarmDay'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
   visitCallGatherMin: nullable('visitCallGatherMin'),
   visitNextNearMin: nullable('visitNextNearMin'),
