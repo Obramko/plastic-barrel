@@ -189,8 +189,8 @@ msgstr "{0, plural, one {за # ніч} few {за # ночі} many {за # но�
 
 #. placeholder {0}: bare.length
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "{0, plural, one {No suggestion for # filament} other {No suggestion for # filaments}}"
-msgstr "{0, plural, one {Немає пропозиції для # філаменту} few {Немає пропозиції для # філаментів} many {Немає пропозиції для # філаментів} other {Немає пропозиції для # філаменту}}"
+msgid "{0, plural, one {No colour suggestion for # filament} other {No colour suggestion for # filaments}}"
+msgstr "{0, plural, one {Немає підказки кольору для # філаменту} few {Немає підказки кольору для # філаментів} many {Немає підказки кольору для # філаментів} other {Немає підказки кольору для # філаменту}}"
 
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
@@ -201,6 +201,11 @@ msgstr "{0, plural, =1 {Надруковано один раз, на {printerNam
 #: src/features/settings/RepackPanel.tsx
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 msgstr "{0, plural, one {Перепаковано # файл.} few {Перепаковано # файли.} many {Перепаковано # файлів.} other {Перепаковано # файлу.}}"
+
+#. placeholder {0}: coloured.length
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
+msgstr "{0, plural, one {Колір уже є, можливий ефект: # філамент} few {Колір уже є, можливий ефект: # філаменти} many {Колір уже є, можливий ефект: # філаментів} other {Колір уже є, можливий ефект: # філаменту}}"
 
 #. placeholder {0}: last.out
 #: src/features/control/ScrewsDialog.tsx
@@ -2040,6 +2045,10 @@ msgstr "{total, plural, one {Деталь придатна.} few {Усі # де�
 msgid "{turns} and {minutes} min"
 msgstr "{turns} і {minutes} хв"
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "{unchecked, plural, one {The AI did not check # filament for effects.} other {The AI did not check # filaments for effects.}}"
+msgstr "{unchecked, plural, one {ШІ не перевірив # філамент на ефекти.} few {ШІ не перевірив # філаменти на ефекти.} many {ШІ не перевірив # філаментів на ефекти.} other {ШІ не перевірив # філаменту на ефекти.}}"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
 msgstr "{userCount, plural, one {# користувач має цю роль.} few {# користувачі мають цю роль.} many {# користувачів мають цю роль.} other {# користувача мають цю роль.}}"
@@ -2347,6 +2356,10 @@ msgstr "Колір деталі вказує на слот, якого у вер
 #: src/app/api.ts
 msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
+
+#: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this effect."
+msgstr "Цей ефект ще названо в правилі кольору замовлення або черги."
 
 #: src/app/api.ts
 #: src/features/queues/QueueDialog.tsx
@@ -2962,6 +2975,10 @@ msgstr "Перезапуск чекає, поки принтер звільни�
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
 
+#: src/features/production/EffectsSection.tsx
+msgid "A row of the queue “{queueLabel}” still asks for this effect."
+msgstr "Рядок черги «{queueLabel}» ще вимагає цього ефекту."
+
 #: src/features/queues/AddToQueueDialog.tsx
 msgid "A row of the same order, plates and colours goes last into the queue you choose. Both rows make the order’s parts together; this one keeps what it has."
 msgstr "Рядок того самого замовлення з тими самими плитами й кольорами стане останнім у вибраній черзі. Обидва рядки друкують деталі замовлення разом; цей рядок зберігає все, що має."
@@ -3283,6 +3300,11 @@ msgstr "Додати варіант"
 #: src/features/settings/AiConnections.tsx
 msgid "Add an AI connection"
 msgstr "Додати з’єднання з ШІ"
+
+#: src/features/production/EffectsSection.tsx
+#: src/features/production/FilamentsView.tsx
+msgid "Add an effect"
+msgstr "Додати ефект"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Add and check"
@@ -3740,6 +3762,10 @@ msgstr "Архівна плита не друкується. Виберіть і
 msgid "An archived product or part cannot go in a new order."
 msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
 
+#: src/features/production/EffectsSection.tsx
+msgid "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
+msgstr "Ефект — це те, що філамент має, крім кольору: наприклад, матовий чи світний. Правила кольору можуть його вимагати. У філаменту один ефект, а філамент без ефекту вважається звичайним."
+
 #: src/app/api.ts
 msgid "An emergency stop or a restart is finishing on this printer. Try again in a moment."
 msgstr "На цьому принтері ще завершується аварійна зупинка чи перезапуск. Спробуйте за мить."
@@ -3896,6 +3922,10 @@ msgstr "Будь-який колір"
 #: src/features/queues/RowLine.tsx
 msgid "any colour of the plate’s material"
 msgstr "будь-який колір матеріалу плити"
+
+#: src/features/production/EffectChips.tsx
+msgid "Any effect"
+msgstr "Будь-який ефект"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any filament"
@@ -4743,6 +4773,7 @@ msgstr "Можна йти"
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/production/MadeDialog.tsx
@@ -4886,6 +4917,7 @@ msgstr "Змінити {editedName}"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/PrinterModelsView.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Change {name}"
 msgstr "Змінити {name}"
@@ -4979,6 +5011,10 @@ msgstr "Змінити колір"
 #: src/features/calendar/DayList.tsx
 msgid "Change the day: {name}"
 msgstr "Змінити день: {name}"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Change the effect"
+msgstr "Змінити ефект"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Change the exception on {day}"
@@ -5572,6 +5608,10 @@ msgstr "колір невідомий"
 #: src/features/production/PlateBrowser.tsx
 msgid "colour without a slot"
 msgstr "колір без слота"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "colour: {colourFound}"
+msgstr "колір: {colourFound}"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "coloured ground"
@@ -6803,6 +6843,10 @@ msgstr "Видаляти архівні принтери назавжди"
 msgid "Delete colour"
 msgstr "Видалити колір"
 
+#: src/features/production/EffectsSection.tsx
+msgid "Delete effect"
+msgstr "Видалити ефект"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Delete for good"
@@ -7180,8 +7224,8 @@ msgid "each time someone presses “Ask AI” while linking a file"
 msgstr "щоразу, коли хтось натискає «Спитати ШІ», прив’язуючи файл"
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone presses “Suggest colours”"
-msgstr "щоразу, коли хтось натискає «Запропонувати кольори»"
+msgid "each time someone presses “Suggest colours and effects”"
+msgstr "щоразу, коли хтось натискає «Запропонувати кольори й ефекти»"
 
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
@@ -7230,6 +7274,24 @@ msgstr "Змінити локацію"
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Edit power source"
 msgstr "Змінити джерело живлення"
+
+#: src/features/production/EffectChips.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
+msgid "Effect"
+msgstr "Ефект"
+
+#: src/features/production/SuggestionEffect.tsx
+msgid "Effect for {filamentName}"
+msgstr "Ефект для {filamentName}"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "effect: {effectFound}"
+msgstr "ефект: {effectFound}"
+
+#: src/features/production/FilamentsView.tsx
+msgid "Effects"
+msgstr "Ефекти"
 
 #: src/features/printing/runText.ts
 msgid "emergency stop"
@@ -7952,6 +8014,7 @@ msgstr "Філамент"
 msgid "filament {0}"
 msgstr "філамент {0}"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/SuggestedLinks.tsx
 #: src/features/scheduler/StartConfirmation.tsx
@@ -10522,6 +10585,7 @@ msgstr "Стилі ліній"
 msgid "Link"
 msgstr "Прив’язати"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link a filament"
 msgstr "Привʼязати філамент"
@@ -10552,6 +10616,7 @@ msgstr "Прив’язувати чати"
 msgid "Link filaments"
 msgstr "Прив’язувати філаменти"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link filaments to {linkingName}"
 msgstr "Привʼязати філаменти до {linkingName}"
@@ -10806,6 +10871,10 @@ msgstr "Завантаження журналів налагодження…"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Loading the decisions…"
 msgstr "Завантажуємо рішення…"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Loading the effects…"
+msgstr "Завантажуємо ефекти…"
 
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
@@ -11148,8 +11217,8 @@ msgid "looking at a camera switches its light"
 msgstr "світло камери вмикається, поки на неї дивляться"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "Looking for colours…"
-msgstr "Шукаємо кольори…"
+msgid "Looking for colours and effects…"
+msgstr "Шукаємо кольори й ефекти…"
 
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
@@ -11927,6 +11996,7 @@ msgstr "назва"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/CreatePartDialog.tsx
 #: src/features/production/CustomersPanel.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
@@ -11960,6 +12030,10 @@ msgstr "Назвати: {name}"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Name of the new colour"
 msgstr "Назва нового кольору"
+
+#: src/features/production/SuggestionEffect.tsx
+msgid "Name of the new effect"
+msgstr "Назва нового ефекту"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name of the new part"
@@ -12268,6 +12342,7 @@ msgid "New token"
 msgstr "Новий токен"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/production/SuggestionEffect.tsx
 msgid "New: {name}"
 msgstr "Новий: {name}"
 
@@ -12973,10 +13048,6 @@ msgstr "Жоден філамент зі Spoolman поки не підходит
 msgid "No spools recorded on this printer yet."
 msgstr "На цьому принтері ще не записано жодної котушки."
 
-#: src/features/production/ColourSuggestionsDialog.tsx
-msgid "No suggestions. Name the filaments in the table one by one."
-msgstr "Пропозицій немає. Назвіть філаменти в таблиці по одному."
-
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "Температур ще немає. Вони з’являться, щойно принтер підключиться."
@@ -13300,6 +13371,11 @@ msgstr "Немає в списку чи принтер не в мережі? В�
 msgid "Not live, may be out of date"
 msgstr "Не наживо, дані можуть бути застарілими"
 
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
+msgid "Not marked"
+msgstr "Не позначено"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Not measured yet"
 msgstr "Ще не виміряно"
@@ -13571,6 +13647,10 @@ msgstr "Нічого зберігати"
 #: src/features/control/refusals.ts
 msgid "Nothing to save: the Z offset is unchanged"
 msgstr "Нічого зберігати: зміщення Z не змінювали"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Nothing to suggest. Every filament has a colour name, and no more effects were found."
+msgstr "Пропонувати нічого. Кожен філамент має назву кольору, а нових ефектів не знайдено."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "Nothing was connected. You can close this page."
@@ -14221,6 +14301,10 @@ msgstr "Видалити можна лише архівований принте
 msgid "Only during a print"
 msgstr "Лише під час друку"
 
+#: src/features/production/EffectChips.tsx
+msgid "Only filaments with these effects are taken. Listed are the effects your filaments have."
+msgstr "Підходять лише філаменти з цими ефектами. У списку — ефекти, які мають ваші філаменти."
+
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Only its own queues"
 msgstr "Лише власні черги"
@@ -14240,6 +14324,10 @@ msgstr "Створювати й змінювати замовлення можу
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Only people who manage the catalog can add colours"
 msgstr "Додавати кольори можуть лише ті, хто керує каталогом"
+
+#: src/features/production/SuggestionEffect.tsx
+msgid "Only people who manage the catalog can add effects"
+msgstr "Додавати ефекти можуть лише ті, хто керує каталогом"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
@@ -14441,6 +14529,17 @@ msgstr "Цей колір ще вказано в замовленнях."
 msgid "Orders still use this product. Archive it instead."
 msgstr "Цей виріб ще використовують замовлення. Натомість заархівуйте його."
 
+#: src/features/production/effects.ts
+msgid "ordinary"
+msgstr "звичайний"
+
+#: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/production/EffectChips.tsx
+#: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestionEffect.tsx
+msgid "Ordinary"
+msgstr "Звичайний"
+
 #: src/features/files/VersionFiles.tsx
 msgid "Original"
 msgstr "Оригінал"
@@ -14466,9 +14565,14 @@ msgstr "Інші години цього дня…"
 msgid "other material"
 msgstr "інший матеріал"
 
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Other names"
 msgstr "Інші назви"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Other names: {others}"
+msgstr "Інші назви: {others}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Other plates of {profileName}"
@@ -17053,6 +17157,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/UnlinkDialog.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
+#: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/MadeDialog.tsx
 #: src/features/production/RenamePlateDialog.tsx
@@ -18688,17 +18793,17 @@ msgstr "Проміжок {number}, до"
 msgid "Style"
 msgstr "Вигляд"
 
-#: src/features/production/FilamentsView.tsx
-msgid "Suggest colours"
-msgstr "Запропонувати кольори"
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "Suggest colours and effects"
+msgstr "Запропонувати кольори й ефекти"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Suggested"
 msgstr "Запропоновані"
 
 #: src/features/production/ColourSuggestionsDialog.tsx
-msgid "Suggested colours"
-msgstr "Запропоновані кольори"
+msgid "Suggested colours and effects"
+msgstr "Запропоновані кольори й ефекти"
 
 #: src/features/files/PartHints.tsx
 msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
@@ -18933,6 +19038,10 @@ msgstr "Цього замовника вже немає. Перезаванта�
 #: src/features/schedule/ExceptionsList.tsx
 msgid "That day"
 msgstr "У цей день"
+
+#: src/app/api.ts
+msgid "That effect no longer exists. Reload the page."
+msgstr "Цього ефекту вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "That filament profile no longer exists. Reload the page."
@@ -19323,6 +19432,10 @@ msgstr "Код невідомий, уже використаний або про
 msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 msgstr "Колір світла, яке його має, наприклад світлодіодної стрічки. Інше світло його ігнорує."
 
+#: src/features/production/ColourSuggestionsDialog.tsx
+msgid "The colour will not change. The farm remembers “Ordinary” and will not ask again."
+msgstr "Колір не зміниться. «Звичайний» ферма запам’ятає й більше не питатиме."
+
 #: src/app/api.ts
 msgid "The colours of the part changed meanwhile. Reload the page."
 msgstr "Кольори деталі тим часом змінилися. Перезавантажте сторінку."
@@ -19466,6 +19579,10 @@ msgstr "Ферма ще не знає профілів філаменту для
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
 
+#: src/app/api.ts
+msgid "The farm no longer has an effect this colour rule names. Reload the page."
+msgstr "На фермі вже немає ефекту, названого в цьому правилі кольору. Перезавантажте сторінку."
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"
 msgstr "На фермі більше немає цього файлу"
@@ -19509,6 +19626,10 @@ msgstr "назви кольорів ферми, їхні інші назви т�
 #: src/features/production/ColourRuleEditor.tsx
 msgid "The farm’s colour words. The default."
 msgstr "Колірні слова ферми. Типовий вибір."
+
+#: src/features/settings/AiConnections.tsx
+msgid "the farm’s effects and their other names;"
+msgstr "ефекти ферми та інші їхні назви;"
 
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
@@ -19929,8 +20050,8 @@ msgid "The mainboard fan stops with the nozzle fan"
 msgstr "Вентилятор материнської плати зупиняється разом із вентилятором сопла"
 
 #: src/features/settings/AiConnections.tsx
-msgid "the maker, name, material and colours of each filament without a colour name."
-msgstr "виробник, назва, матеріал і кольори кожного філаменту без назви кольору."
+msgid "the maker, name, material and colours of each filament without a colour name or an effect mark."
+msgstr "виробника, назву, матеріал і кольори кожного філаменту без назви кольору або без позначки ефекту."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager also checks every 30 seconds and corrects the light."
@@ -20143,6 +20264,10 @@ msgstr "Разовий файл останнього друку видалено
 #: src/features/files/LinkFileDialog.tsx
 msgid "The only profile whose model and nozzle match the file."
 msgstr "Єдиний профіль, чия модель і сопло збігаються з файлом."
+
+#: src/features/production/EffectsSection.tsx
+msgid "The order “{orderName}” still asks for this effect."
+msgstr "Замовлення «{orderName}» ще вимагає цього ефекту."
 
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
@@ -22607,7 +22732,7 @@ msgid "Unlink"
 msgstr "Відв’язати"
 
 #: src/features/account/LinkedChats.tsx
-#: src/features/production/FilamentsView.tsx
+#: src/features/production/filamentCards.tsx
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
 
@@ -23865,6 +23990,10 @@ msgstr "слово «{0}»"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "word says: {name}"
 msgstr "слово каже: {name}"
+
+#: src/features/production/EffectsSection.tsx
+msgid "Words that mean this effect in filament names, separated by commas. Suggestions look for them."
+msgstr "Слова, які в назвах філаментів означають цей ефект, через кому. Їх шукають підказки."
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx

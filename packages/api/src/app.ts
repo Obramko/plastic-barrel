@@ -42,6 +42,7 @@ import {
   type ConfigBackupRepository,
   type CustomerRepository,
   type DistributionRepository,
+  type EffectRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
   type FilamentCurveRepository,
@@ -183,6 +184,7 @@ import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
+import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { googleSettingsRoutes } from './routes/google-settings.ts';
@@ -330,6 +332,8 @@ export interface AppDeps {
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
+  /** The effects of filaments, such as matte (filament effects spec). */
+  effects: EffectRepository;
   /** The filament densities the farm wrote to Spoolman (spec 12.3). */
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
@@ -1226,8 +1230,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     secrets: deps.secrets,
     clock: deps.clock,
   });
+  filamentEffectRoutes(app, { effects: deps.effects, spoolman });
   colourRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     settings,
     settingsRepository: deps.settings,
@@ -1259,6 +1265,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   aiConnectionRoutes(app, ai);
   colourSuggestionRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
+    settings,
     spoolman,
     askAi: colourAi(ai),
     servingAi: servingAi(deps.aiConnections, 'colour_suggestions'),
@@ -1308,6 +1316,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   spoolListRoutes(app, {
     farm: deps.farm,
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     runs: deps.runs,
     plates: deps.plates,

@@ -17,6 +17,36 @@ const feathers: Spool = {
 const names = new Map([['7', 'Midnight whisker']]);
 
 describe('colourNamesOf', () => {
+  const noEffects = { list: async () => [] };
+
+  it('puts a filament’s effect after its colour, in the language asked', async () => {
+    const colours = {
+      listNamed: async () => [
+        { id: 'c1', name: 'Orange', hex: null, otherNames: [], filamentIds: ['7', '8'] },
+      ],
+      namedFilaments: async () => new Map([['c1', ['7', '8']]]),
+    };
+    const effects = {
+      list: async () => [
+        {
+          id: 'e1',
+          builtin: 'glow' as const,
+          name: null,
+          otherNames: [],
+          filamentIds: ['7', '9'],
+        },
+      ],
+    };
+    // Filament 8 has no effect; filament 9 glows and has no colour name, so it has no words.
+    expect(await colourNamesOf(colours, effects, 'en')).toEqual(
+      new Map([
+        ['7', 'Orange · Glow'],
+        ['8', 'Orange'],
+      ]),
+    );
+    expect((await colourNamesOf(colours, effects, 'uk')).get('7')).toBe('Orange · Світний');
+  });
+
   it('gives each linked filament its named colour', async () => {
     const colours = {
       listNamed: async () => [
@@ -35,7 +65,7 @@ describe('colourNamesOf', () => {
           ['c2', ['9']],
         ]),
     };
-    expect(await colourNamesOf(colours)).toEqual(
+    expect(await colourNamesOf(colours, noEffects, 'en')).toEqual(
       new Map([
         ['7', 'Midnight whisker'],
         ['8', 'Midnight whisker'],
