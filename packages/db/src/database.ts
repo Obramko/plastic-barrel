@@ -698,6 +698,7 @@ export interface NotificationsTable {
   to_group_chats: Generated<boolean>;
   to_private_chats: Generated<boolean>;
   private_chat_ids: string[] | null;
+  location_ids: string[] | null;
   created_at: Date;
   closed_at: Date | null;
   closed_reason: string | null;

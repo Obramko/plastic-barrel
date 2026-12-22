@@ -1338,6 +1338,16 @@ export const Notification = Type.Object({
       }),
     ),
   ),
+  locationIds: Type.Optional(
+    Nullable(
+      Type.Array(Type.String(), {
+        description:
+          'The locations it is about when it was raised: the printer’s, the one whose printers ' +
+          'cannot be reached, or the one a print block covers. A group chat that follows a ' +
+          'location gets those of its own; null, for the whole farm, goes to every group chat.',
+      }),
+    ),
+  ),
   shelf: Type.Optional(
     Type.Unsafe<string>({
       type: 'string',
