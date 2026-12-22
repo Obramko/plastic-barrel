@@ -46,9 +46,12 @@ function reasonsOf(language: Language, decision: Decision): string[] {
     if (reason === 'block') return texts.confirmBlock;
     if (reason === 'pause_change') return texts.confirmPauseChange;
     const spool = start.loadedSpool;
+    const heads = (start.loadedTools ?? []).map(
+      (head) => `T${head.tool}: ${head.spool?.label ?? head.untracked ?? texts.confirmNoSpool}`,
+    );
     return texts.confirmUnmapped(
       start.unmappedSlots.map((slot) => slot.filamentProfileName),
-      spool === null ? texts.confirmNoSpool : spool.label,
+      heads.length > 0 ? heads.join('; ') : spool === null ? texts.confirmNoSpool : spool.label,
     );
   });
 }

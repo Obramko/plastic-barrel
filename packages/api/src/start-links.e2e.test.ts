@@ -55,6 +55,7 @@ describe('a start that waits for a new filament profile’s links', () => {
     expect((await decision()).start.unmappedSlots).toEqual([
       {
         slot: 0,
+        tool: null,
         filamentProfileId: farm.pla,
         filamentProfileName: 'Cat PLA Black',
         suggestion: {

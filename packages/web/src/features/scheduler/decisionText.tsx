@@ -88,10 +88,20 @@ export function useStartWhy(): (start: StartDecision, now: Date) => string {
   };
 }
 
+/** Heads by name, "T0 and T1". */
+function useHeadList(): (tools: readonly number[]) => string {
+  const { i18n } = useLingui();
+  return (tools) =>
+    new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
+      tools.map((tool) => `T${tool}`),
+    );
+}
+
 /** Why a printer starts nothing (rethink spec 7.5): "Nothing in its queues fits its white PLA". */
 export function useNothingWhy(): (decision: Decision) => string {
   const { t } = useLingui();
   const together = useTogether();
+  const headList = useHeadList();
   return (decision) => {
     const spool = decision.nothing?.spool ?? null;
     const waits = together(decision);
@@ -108,9 +118,18 @@ export function useNothingWhy(): (decision: Decision) => string {
       case 'conditions':
         return t`Nothing in its queues passes their conditions now.`;
       case 'colour': {
-        if (spool === null) return t`Nothing in its queues fits the loaded spool.`;
+        const emptyTools = decision.nothing.emptyTools ?? [];
+        const heads = headList(emptyTools);
+        const empty =
+          emptyTools.length === 0
+            ? null
+            : emptyTools.length === 1
+              ? t`${heads} is empty: choose a spool or say what is loaded.`
+              : t`${heads} are empty: choose their spools or say what is loaded.`;
+        if (spool === null) return empty ?? t`Nothing in its queues fits the loaded spool.`;
         const loaded = spool.colour === null ? spool.material : `${spool.colour} ${spool.material}`;
-        return t`Nothing in its queues fits its ${loaded}.`;
+        const unfit = t`Nothing in its queues fits its ${loaded}.`;
+        return empty === null ? unfit : `${unfit} ${empty}`;
       }
       default:
         return t`Its queues hold nothing to print.`;
@@ -364,6 +383,7 @@ export function useNextLine(): (decision: Decision | undefined) => string | null
   const plateName = usePlateName();
   const queueName = useQueueName();
   const together = useTogether();
+  const headList = useHeadList();
   return (decision) => {
     if (decision === undefined) return null;
     const waits = together(decision);
@@ -377,6 +397,12 @@ export function useNextLine(): (decision: Decision | undefined) => string | null
     const spool = decision.nothing?.spool ?? null;
     switch (decision.nothing?.why) {
       case 'colour': {
+        const emptyTools = decision.nothing.emptyTools ?? [];
+        const heads = headList(emptyTools);
+        if (emptyTools.length === 1)
+          return t({ context: 'printer tile', message: `${heads} is empty` });
+        if (emptyTools.length > 1)
+          return t({ context: 'printer tile', message: `${heads} are empty` });
         if (spool === null)
           return t({ context: 'printer tile', message: 'Nothing fits its spool' });
         const loaded = spool.colour === null ? spool.material : `${spool.colour} ${spool.material}`;

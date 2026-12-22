@@ -815,6 +815,7 @@ erDiagram
     jsonb untracked_last
     timestamptz empty_since
     text empty_by
+    boolean empty_sensor_seen
   }
   printers {
     uuid id PK
@@ -874,6 +875,8 @@ erDiagram
     timestamptz empty_since
     text empty_by
     boolean empty_sensor_seen
+    jsonb sensor_tools
+    integer filament_out_tool
   }
   products {
     uuid id PK
@@ -2910,6 +2913,7 @@ What each tool of a printer with tool macros (`T0`, `T1`) holds, as the printer 
 | `untracked_last` | `jsonb` | yes |  | The last list `untracked` held, as its `entries`, offered again the next time the spool is unlinked from the tool; null before the first. |
 | `empty_since` | `timestamp with time zone` | yes |  | When the tool became empty: a person said nothing is loaded, or its spool went elsewhere. No print that uses the tool starts while it is set. Null unless empty. |
 | `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
+| `empty_sensor_seen` | `boolean` | no | `false` | Whether the tool’s own filament sensor has read none since the tool became empty; only then does it end the mark by reading filament. |
 
 - Primary key: `printer_id`, `tool`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
@@ -2981,6 +2985,8 @@ A printer the farm manages, reached through one adapter.
 | `empty_since` | `timestamp with time zone` | yes |  | When the printer became empty: a person said nothing is loaded, or its spool went to another printer. No print starts while it is set. Null unless empty. |
 | `empty_by` | `text` | yes |  | How it became empty: `by_hand` or `taken`; null unless empty. |
 | `empty_sensor_seen` | `boolean` | no | `false` | Whether a switched-on filament sensor of the printer has read no filament since it became empty; once it has, the sensor reading filament again ends the empty mark. False unless empty. |
+| `sensor_tools` | `jsonb` | no | `'{}'::jsonb` | The head (tool, from 0) each filament sensor watches, by the sensor’s name, as a person said; a sensor left out watches the whole printer. |
+| `filament_out_tool` | `integer` | yes |  | The head the filament ran out on while `filament_out` is set and a sensor watches that head alone; null for the whole printer. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

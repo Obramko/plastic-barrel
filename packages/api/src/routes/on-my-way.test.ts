@@ -133,6 +133,7 @@ beforeAll(async () => {
     lastControlAt: null,
     restartAfterPrint: null,
     filamentOut: false,
+    filamentOutTool: null,
     emptied: null,
     repair: null,
   });

@@ -43,7 +43,7 @@ function deps(overrides: Partial<DispatcherMessagesDeps> = {}): DispatcherMessag
     } as never,
     decisions: [
       { kind: 'start', printerId: 'Socks', outcome: 'started' },
-      { kind: 'nothing', printerId: 'Tiger', why: 'colour', outcome: 'none' },
+      { kind: 'nothing', printerId: 'Tiger', why: 'colour', passedOver: [], outcome: 'none' },
     ] as never,
   };
   return {
@@ -118,6 +118,34 @@ describe('the dispatcher feed of free printers (notifications design 8, plan 4.2
           reason: { kind: 'nothing', why: 'colour', spool: { material: 'PLA', colour: 'white' } },
         },
       ],
+    });
+  });
+
+  it('a printer with several tools says which one did not suit and which is empty', async () => {
+    const tiger = {
+      id: 'Tiger',
+      spool: { material: 'T0 white PLA; T1 orange PLA', colour: null },
+      heads: [
+        { tool: 0, empty: false, spool: { material: 'PLA', colour: 'white' } },
+        { tool: 1, empty: true, spool: null },
+      ],
+    };
+    const passedOver = [{ queueId: 'day', why: 'colour', misfits: [0, 1] }];
+    const run = {
+      at: at('21:42'),
+      mode: 'on',
+      snapshot: null,
+      input: { printers: [tiger] },
+      decisions: [
+        { kind: 'nothing', printerId: 'Tiger', why: 'colour', passedOver, outcome: 'none' },
+      ],
+    };
+    const items = await dispatcherMessages(deps({ player: () => run as never }), 'telegram');
+    expect(items[0]?.printers.find(({ id }) => id === 'Tiger')?.reason).toEqual({
+      kind: 'nothing',
+      why: 'colour',
+      spool: { material: 'T0 white PLA', colour: null },
+      emptyTools: [1],
     });
   });
 

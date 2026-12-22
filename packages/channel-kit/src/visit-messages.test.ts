@@ -372,6 +372,14 @@ describe('VisitMessages (notifications design 5.1)', () => {
           repeatObstacles: [
             { printer: { id: 'Tiger', name: 'Tiger' }, reasons: ['spool_unknown'] },
             {
+              printer: { id: 'Twins', name: 'Twins' },
+              reasons: ['not_on_list', 'spool_unknown', 'no_version'],
+              tools: [
+                { tool: 0, reasons: ['not_on_list'] },
+                { tool: 1, reasons: ['spool_unknown'] },
+              ],
+            },
+            {
               printer: { id: 'Socks', name: 'Socks' },
               reasons: ['colour_refused', 'no_version'],
             },
@@ -397,14 +405,14 @@ describe('VisitMessages (notifications design 5.1)', () => {
       );
     expect(repeat('en')).toBe(
       'Time to go: Mittens, Socks, Tiger, Luna (4 printers)\n' +
-        '“Cleared, repeat” will not work: Tiger (no spool known), Socks (the order refuses the colour, no plate version)\n' +
+        '“Cleared, repeat” will not work: Tiger (no spool known), Twins (no plate version, T0: the plate’s profile is not on its list, T1: no spool known), Socks (the order refuses the colour, no plate version)\n' +
         'Luna: change the spool before the repeat, or it stops at 20:50 and waits until 08:00\n' +
         'Mittens: the repeat uses the spool up; it runs out between 15:10 and 15:40\n' +
         'Take: PLA black, 2 spools',
     );
     expect(repeat('uk')).toBe(
       'Пора йти: Mittens, Socks, Tiger, Luna (4 принтери)\n' +
-        '«Знято, повторити» не спрацює: Tiger (котушка невідома), Socks (замовлення не бере цей колір, немає версії плити)\n' +
+        '«Знято, повторити» не спрацює: Tiger (котушка невідома), Twins (немає версії плити, T0: профілю плити немає в його списку, T1: котушка невідома), Socks (замовлення не бере цей колір, немає версії плити)\n' +
         'Luna: замініть котушку перед повтором, інакше друк зупиниться о 20:50 і чекатиме до 08:00\n' +
         'Mittens: повтор використає котушку до кінця; вона закінчиться між 15:10 і 15:40\n' +
         'Взяти: PLA black, котушок: 2',

@@ -5,6 +5,7 @@ import {
   consumptionOf,
   type FarmHooks,
   type FarmRuntime,
+  headsForSlots,
   medianConsumption,
   nextCurvePoint,
   type PlateVersion,
@@ -82,7 +83,7 @@ interface Followed {
   curves: CurvePoint[][];
   check: StoredRunoutCheck | null;
   checks: RunoutCheck[];
-  /** What the last estimate saw: the job state, spool, tool and the point count. */
+  /** What the last estimate saw: the job state, spools, tool and the point count. */
   seen: string | null;
   noted: boolean;
 }
@@ -181,6 +182,7 @@ export class SpoolRunouts {
     const seen = JSON.stringify([
       job.state,
       view.spool?.id,
+      (view.tools ?? []).map((head) => head.spool?.id),
       view.snapshot.activeTool,
       followed.points.length,
     ]);
@@ -275,28 +277,72 @@ export class SpoolRunouts {
     await this.#deps.curves.setCheck(runId, check);
   }
 
-  /** When the spool of the print runs out, as a note for the farm; null when it lasts or is unknown. */
+  /**
+   * When the spool of the print runs out, as a note for the farm; null when it lasts or is unknown.
+   * Of the heads a plate prints with, the one whose spool runs out first, whichever prints now
+   * (untracked filament per head design 10.5).
+   */
   async #estimate(followed: Followed, view: PrinterView): Promise<SpoolRunoutNote | null> {
-    const { version, runId } = followed;
+    const { version } = followed;
+    if (version === null || followed.runId === null) return null;
+    const active = runoutTool(version, view.snapshot.activeTool);
+    if (active === undefined) return null;
+    const heads =
+      (view.tools ?? []).length > 0
+        ? headsForSlots(view, version.slots).map(({ tool, holds, slots }) => ({
+            tool: active === null ? null : tool,
+            spool: holds.spool,
+            slot: slots[0],
+          }))
+        : [
+            {
+              tool: active,
+              spool: view.spool,
+              slot:
+                active === null ? version.slots[0] : version.slots.find((s) => s.slot === active),
+            },
+          ];
+    const notes: SpoolRunoutNote[] = [];
+    for (const { tool, spool, slot } of heads) {
+      if (spool === null || slot === undefined) continue;
+      const note = await this.#estimateHead(followed, view, version, {
+        tool,
+        spool,
+        grams: slot.grams,
+        measured: tool === active,
+      });
+      if (note !== null) notes.push(note);
+    }
+    return notes.sort((a, b) => a.fromS - b.fromS)[0] ?? null;
+  }
+
+  /**
+   * When the spool of one head runs out. The head that prints now is `measured`: the run keeps its
+   * first estimate, to compare with the runout when it comes.
+   */
+  async #estimateHead(
+    followed: Followed,
+    view: PrinterView,
+    version: PlateVersion,
+    head: { tool: number | null; spool: RunoutSpool; grams: number; measured: boolean },
+  ): Promise<SpoolRunoutNote | null> {
+    const { runId } = followed;
     const { job } = view.snapshot;
-    if (version === null || runId === null || view.spool === null) return null;
-    const tool = runoutTool(version, view.snapshot.activeTool);
-    if (tool === undefined) return null;
-    const slot = tool === null ? version.slots[0] : version.slots.find((s) => s.slot === tool);
-    const spool = await this.#spoolLength(view.id, view.spool);
-    if (spool === null || slot === undefined) return null;
-    const consumption = consumptionFor(followed.curves, tool, version, slot.grams, spool);
+    const { tool } = head;
+    const spool = await this.#spoolLength(view.id, head.spool);
+    if (spool === null || runId === null) return null;
+    const consumption = consumptionFor(followed.curves, tool, version, head.grams, spool);
     if (consumption === null) return null;
     const usedMm = usedByTool(followed.points, tool, job.filamentUsedMm ?? 0);
     const first = followed.points[0];
     const elapsedS =
       first === undefined ? 0 : Math.max(0, (job.printDurationS ?? first.s) - first.s);
     const factor = job.extrudeFactor ?? 1;
-    if (followed.check === null && first !== undefined && view.spool.id !== null) {
+    if (head.measured && followed.check === null && first !== undefined && head.spool.id !== null) {
       followed.check = {
-        spoolId: view.spool.id,
-        filamentId: view.spool.filamentId,
-        material: view.spool.material,
+        spoolId: head.spool.id,
+        filamentId: head.spool.filamentId,
+        material: head.spool.material,
         tool,
         fromMm: round1(usedMm),
         leftMm: round1(spool.mm / (factor > 0 ? factor : 1)),
@@ -311,7 +357,7 @@ export class SpoolRunouts {
       elapsedS,
       spoolMm: spool.mm,
       width: {
-        share: runoutWidth(followed.checks, view.spool).share,
+        share: runoutWidth(followed.checks, head.spool).share,
         minMm: spool.minWidthMm,
         fullMm: spool.fullMm,
       },

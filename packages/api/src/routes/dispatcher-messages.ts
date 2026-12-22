@@ -31,6 +31,13 @@ const Reason = Type.Union([
       Type.Object({ material: Type.String(), colour: Type.Union([Type.String(), Type.Null()]) }),
       Type.Null(),
     ]),
+    emptyTools: Type.Optional(
+      Type.Array(Type.Integer({ minimum: 0 }), {
+        description:
+          'The empty tools of a printer with several that a fitting plate of its queues needs; ' +
+          'absent when there are none.',
+      }),
+    ),
   }),
   Type.Null(),
 ]);

@@ -59,8 +59,8 @@ function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): pl
 
 type QueueVerdict =
   | { kind: 'found'; group: number; candidates: Candidate[] }
-  | { kind: Exclude<PassedQueue['why'], 'declined' | 'conditions'> }
-  | { kind: 'conditions'; tried: TriedConditions };
+  | { kind: Exclude<PassedQueue['why'], 'declined' | 'conditions'>; misfits?: number[] }
+  | { kind: 'conditions'; tried: TriedConditions; misfits?: number[] };
 
 /**
  * What a queue holds for a printer now: the candidates of its first group with any, or why it has
@@ -86,6 +86,7 @@ function judge(
   const printAt = printStart(printer, input.now);
   let colour = false;
   let tried: TriedConditions | undefined;
+  const tools = new Set<number>();
   const all: Candidate[] = [];
   const groups = [...new Set(needing.map((row) => row.group))].sort((a, b) => a - b);
   for (const group of groups) {
@@ -99,6 +100,7 @@ function judge(
         if (!fitsPrinter(plate, printer)) return;
         if (!printer.takes(row, plateId)) {
           colour = true;
+          for (const tool of printer.misfits?.(row, plateId) ?? []) tools.add(tool);
           return;
         }
         const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
@@ -129,8 +131,9 @@ function judge(
   }
   const first = all[0];
   if (first !== undefined) return { kind: 'found', group: first.group, candidates: all };
-  if (tried !== undefined) return { kind: 'conditions', tried };
-  if (colour) return { kind: 'colour' };
+  const misfits = tools.size === 0 ? {} : { misfits: [...tools].sort((a, b) => a - b) };
+  if (tried !== undefined) return { kind: 'conditions', tried, ...misfits };
+  if (colour) return { kind: 'colour', ...misfits };
   return { kind: 'no_fit' };
 }
 
@@ -177,11 +180,8 @@ export function walkFrom(
     if (verdict.kind === 'found') {
       return { queueId, group: verdict.group, candidates: verdict.candidates, passedOver };
     }
-    if (verdict.kind === 'conditions') {
-      passedOver.push({ queueId, why: 'conditions', tried: verdict.tried });
-    } else {
-      passedOver.push({ queueId, why: verdict.kind });
-    }
+    const { kind, ...reasons } = verdict;
+    passedOver.push({ queueId, why: kind, ...reasons });
   }
   return { queueId: null, passedOver, why: nothingWhy(passedOver) };
 }

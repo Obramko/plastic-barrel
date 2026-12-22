@@ -561,6 +561,10 @@ msgstr "Ваш тиждень востаннє змінено ({changerName}, {c
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Зарядженої котушки серед них немає."
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
+msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Котушки на {head} серед них немає."
+
 #. placeholder {0}: Math.round(mesh.bedTemperatureC)
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{columns} × {rows}, bed {0} °C"
@@ -986,6 +990,28 @@ msgstr "{h} год"
 #: src/features/scheduler/decisionText.tsx
 msgid "{head} and {last}"
 msgstr "{head} і {last}"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "{heads} are empty"
+msgstr "{heads} порожні"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{heads} are empty: choose their spools or say what is loaded."
+msgstr "{heads} порожні: оберіть для них котушки або вкажіть, що заправлено."
+
+#: src/features/farm/NeedsYou.tsx
+msgid "{heads} empty: choose a spool or say what is loaded"
+msgstr "Порожньо на {heads}: оберіть котушку або вкажіть, що заправлено"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "{heads} is empty"
+msgstr "{heads} порожній"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "{heads} is empty: choose a spool or say what is loaded."
+msgstr "{heads} порожній: оберіть котушку або вкажіть, що заправлено."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "{heating} of {capacity}"
@@ -8462,6 +8488,7 @@ msgid "Filament sensor"
 msgstr "Датчик філаменту"
 
 #: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensors"
 msgstr "Датчики філаменту"
 
@@ -13123,6 +13150,10 @@ msgstr "Жодної події за останні 15 хвилин"
 msgid "No exceptions ahead."
 msgstr "Попереду винятків немає."
 
+#: src/features/notifications/repeatReasons.ts
+msgid "no filament"
+msgstr "немає філаменту"
+
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
@@ -13202,6 +13233,10 @@ msgstr "Кіосків ще немає. Кіоск — це спільний е�
 #: src/features/kiosk/PairView.tsx
 msgid "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
 msgstr "Кіосків ще немає. Додайте кіоск на сторінці {kiosksLink} і відскануйте код ще раз."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "No known spool"
+msgstr "Котушка невідома"
 
 #: src/features/models/LightsBlock.tsx
 msgid "No lights described here yet."
@@ -18156,6 +18191,10 @@ msgstr "Вкажіть, який це пін."
 msgid "Say which power device it is."
 msgstr "Вкажіть, який це пристрій живлення."
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
+msgstr "Вкажіть, за яким інструментом стежить кожен датчик. Коли датчик T1 не бачить філаменту, чекають лише плити, які друкує T1. Датчик усього принтера зупиняє всі плити."
+
 #: src/features/settings/LightFields.tsx
 msgid "Say which WLED strip it is."
 msgstr "Вкажіть, яка це стрічка WLED."
@@ -20918,6 +20957,10 @@ msgstr "Список задано для {ownerName}."
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament does not suit an order"
 msgstr "завантажений філамент не підходить для замовлення"
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the loaded filament is not known"
+msgstr "невідомо, який філамент завантажено"
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
@@ -25016,6 +25059,10 @@ msgstr "Хто буде, з кнопками, щоб сказати про се�
 #: src/features/blocks/scope.ts
 msgid "Whole farm"
 msgstr "Уся ферма"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Whole printer"
+msgstr "Увесь принтер"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"

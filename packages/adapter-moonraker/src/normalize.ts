@@ -401,6 +401,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       printDurationS: num(printStats.print_duration),
       estimatedTotalS: meta.estimatedTotalS,
       pauseCause: rawState === 'paused' ? pauseCauseOf(status, meta.ranOut) : null,
+      ...(rawState === 'paused' && meta.ranOut.size > 0 ? { ranOut: [...meta.ranOut] } : {}),
       message: said(printStats.message),
       excludedObjects: namesIn(status.exclude_object?.excluded_objects),
       filamentUsedMm: num(printStats.filament_used),

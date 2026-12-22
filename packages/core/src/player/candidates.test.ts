@@ -111,7 +111,7 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     const runningOut = (from: string, to: string, day = 0) =>
       printer('Whiskers', {
         queueIds: ['Day'],
-        runout: () => ({ from: at(from, day), to: at(to, day) }),
+        runouts: () => [{ from: at(from, day), to: at(to, day) }],
       });
     const decide = (whiskers: DecidePrinter, now: Date) =>
       candidatesOf(whiskers, input(now, [whiskers], queues), none);
@@ -124,8 +124,19 @@ describe('the candidates of a ready printer (rethink spec 7.2, 6.5)', () => {
     expect(late.passedOver).toMatchObject([{ queueId: 'Day', why: 'conditions' }]);
     // Started at night, it runs out after people come in the morning.
     expect(decide(runningOut('09:00', '09:30', 1), at('05:00', 1)).queueId).toBe('Day');
+    // With several heads every one of them must run out while people are here.
+    const twoHeads = (second: [string, string]) =>
+      printer('Luna', {
+        queueIds: ['Day'],
+        runouts: () => [
+          { from: at('15:00'), to: at('15:30') },
+          { from: at(second[0]), to: at(second[1]) },
+        ],
+      });
+    expect(decide(twoHeads(['16:00', '16:30']), at('10:00')).queueId).toBe('Day');
+    expect(decide(twoHeads(['22:00', '22:30']), at('10:00')).queueId).toBeNull();
     // A spool that lasts passes whoever is there.
-    const lasting = printer('Whiskers', { queueIds: ['Day'], runout: () => null });
+    const lasting = printer('Whiskers', { queueIds: ['Day'], runouts: () => [] });
     expect(decide(lasting, at('17:00')).queueId).toBe('Day');
   });
 

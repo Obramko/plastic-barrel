@@ -35,6 +35,50 @@ function Lines({ decision }: { decision: Decision }) {
   );
 }
 
+describe('the words for a printer whose head stops its queues (per head design 10.4)', () => {
+  it('names the heads that did not fit and the empty ones', async () => {
+    const colour = (spool: string | null, emptyTools?: number[]) =>
+      schedulerDecision({
+        kind: 'nothing',
+        start: null,
+        nothing: {
+          why: 'colour',
+          spool: spool === null ? null : { material: spool, colour: null },
+          ...(emptyTools === undefined ? {} : { emptyTools }),
+        },
+      });
+    renderInApp(
+      [
+        colour('T1 orange PLA'),
+        colour(null, [1]),
+        colour(null, [0, 1]),
+        colour('T0 grey PETG', [1]),
+      ].map((decision, at) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list
+        <Lines key={at} decision={decision} />
+      )),
+      {
+        clock: new FakeClock(TEST_NOW),
+        fetch: fakeFetch(() => ({ status: 200, body: me() })),
+      },
+    );
+    const said = async (id: string) =>
+      (await screen.findAllByTestId(id)).map((line) => line.textContent);
+    expect(await said('why')).toEqual([
+      'Nothing in its queues fits its T1 orange PLA.',
+      'T1 is empty: choose a spool or say what is loaded.',
+      'T0 and T1 are empty: choose their spools or say what is loaded.',
+      'Nothing in its queues fits its T0 grey PETG. T1 is empty: choose a spool or say what is loaded.',
+    ]);
+    expect(await said('tile')).toEqual([
+      'Nothing for its T1 orange PLA',
+      'T1 is empty',
+      'T0 and T1 are empty',
+      'T1 is empty',
+    ]);
+  });
+});
+
 describe('the words for a printer that waits for its visit (rethink spec 7.3a)', () => {
   it('says whom it chooses its plate with, and by when', async () => {
     renderInApp(<Lines decision={together} />, {

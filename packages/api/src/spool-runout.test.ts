@@ -61,6 +61,8 @@ function setup(
     /** The open run prints the one-off upload `u1` instead of the version `v1`. */
     oneOffRun?: boolean;
     uploadCurves?: CurvePoint[][];
+    /** What the run prints, in place of `version`. */
+    prints?: PlateVersion;
   } = {},
 ) {
   const hooks = createFarmHooks();
@@ -84,7 +86,7 @@ function setup(
           ReturnType<SpoolRunoutDepsRuns['open']>
         >,
     },
-    plates: { version: async () => version as never },
+    plates: { version: async () => (options.prints ?? version) as never },
     oneOffVersion: async (id) => (id === 'u1' ? oneOff : null),
     curves: {
       curve: async (id) => points.get(id) ?? [],
@@ -115,6 +117,8 @@ function setup(
       ],
       spools: async () => [
         { id: '57', filamentId: '7', remainingG: 20, usedG: 980, registeredAt: null },
+        { id: '58', filamentId: '7', remainingG: 70, usedG: 930, registeredAt: null },
+        { id: '59', filamentId: '7', remainingG: 900, usedG: 100, registeredAt: null },
       ],
     },
     ...(options.printerDensity === undefined ? {} : { printerDensity: options.printerDensity }),
@@ -190,6 +194,71 @@ describe('SpoolRunouts', () => {
         untilEnd: false,
       },
     ]);
+  });
+});
+
+describe('SpoolRunouts of a plate that two heads print (untracked filament per head 10.5)', () => {
+  const both: PlateVersion = {
+    ...version,
+    slots: [0, 1].map((slot) => ({
+      slot,
+      filamentProfileId: 'pla',
+      grams: 100,
+      feed: 'tool',
+      nozzleC: null,
+    })),
+  };
+  const on = (tool: number, id: string | null, untracked: object | null = null) => ({
+    tool,
+    spool: id === null ? null : { ...spool, id },
+    untracked,
+    untrackedLast: null,
+    empty: null,
+  });
+  /** T0 prints, with these spools on the heads. */
+  const printing = (tools: ReturnType<typeof on>[], filamentUsedMm = 1000) => {
+    const shown = view(
+      { state: 'printing', printDurationS: 600, filamentUsedMm },
+      { tools: tools as never, spool: (tools[0]?.spool ?? null) as PrinterView['spool'] },
+    );
+    return { ...shown, snapshot: { ...shown.snapshot, activeTool: 0 } };
+  };
+
+  it('names the head whose spool is short while the other prints', async () => {
+    const { runouts, notes, checks, show } = setup({ prints: both });
+    await show(printing([on(0, '59'), on(1, '57')]));
+    expect(notes.at(-1)).toMatchObject({ tool: 1 });
+    // The check that measures the estimate stays with the head that prints.
+    expect(checks.get('run-1')).toMatchObject({ spoolId: '59', tool: 0 });
+    // Someone changes the spool on T1 while T0 still prints: nothing is short any more.
+    await show(printing([on(0, '59'), on(1, '59')]));
+    expect(notes.at(-1)).toBeNull();
+    await runouts.stop();
+  });
+
+  it('gives the earlier of two', async () => {
+    const { runouts, notes, show } = setup({ prints: both });
+    await show(printing([on(0, '58'), on(1, '57')]));
+    expect(notes.at(-1)).toMatchObject({ tool: 1, fromS: 0 });
+    await show(printing([on(0, '57'), on(1, '58')]));
+    expect(notes.at(-1)).toMatchObject({ tool: 0, fromS: 0 });
+    await runouts.stop();
+  });
+
+  it('warns about one head while the other prints without tracking', async () => {
+    const { runouts, notes, checks, show } = setup({ prints: both });
+    await show(printing([on(0, null, { since: new Date(0), entries: [] }), on(1, '57')]));
+    expect(notes.at(-1)).toMatchObject({ tool: 1 });
+    expect(checks.get('run-1')).toBeUndefined();
+    await runouts.stop();
+  });
+
+  it('leaves out a head the file uses no filament of', async () => {
+    const slots = both.slots.map((slot) => (slot.slot === 1 ? { ...slot, grams: 0 } : slot));
+    const { runouts, notes, show } = setup({ prints: { ...both, slots } });
+    await show(printing([on(0, '59'), on(1, '57')]));
+    expect(notes).toEqual([]);
+    await runouts.stop();
   });
 });
 

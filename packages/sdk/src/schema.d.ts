@@ -5633,6 +5633,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -19555,7 +19560,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -19567,9 +19572,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -19613,6 +19637,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             } | null;
                             /** @description When today’s presence at the printer’s location ends; null for none. */
@@ -26177,6 +26203,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -26625,6 +26656,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -27068,6 +27104,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -27536,6 +27577,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -46732,13 +46778,18 @@ export interface paths {
                                 filament: string;
                                 spools: number;
                             }[];
-                            /** @description Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a person can act on before going (notifications design 5.6): `spool_unknown` (no spool known on the printer), `not_on_list` (the plate’s filament profile is not on the list of a printer without tracking), `colour_refused` (the order refuses the colour), `no_version` (the print has no plate version) and `several_tools` (a person picks the spools). Passing reasons such as heating, a print block or power are left out. */
+                            /** @description Printers whose plate waits and where “Cleared, repeat” would not start, for reasons a person can act on before going (notifications design 5.6): `spool_unknown` (no spool known on the printer), `not_on_list` (the plate’s filament profile is not on the list of a printer without tracking), `colour_refused` (the order refuses the colour), `no_version` (the print has no plate version) and `several_tools` (a plate for several tools on a printer that keeps one spool, so a person picks the spools). Passing reasons such as heating, a print block or power are left out. */
                             repeatObstacles: {
                                 printer: {
                                     id: string;
                                     name: string;
                                 };
                                 reasons: ("spool_unknown" | "not_on_list" | "colour_refused" | "no_version" | "several_tools")[];
+                                /** @description The heads the reasons are about, on a printer that keeps a spool per tool; absent when they are about none. `reasons` holds each of them once. */
+                                tools?: {
+                                    tool: number;
+                                    reasons: ("spool_unknown" | "not_on_list" | "colour_refused" | "no_version" | "several_tools")[];
+                                }[];
                             }[];
                             /** @description Printers whose plate waits and whose spool may run short in a repeat, with the runout advice (main design 4.5.14, notifications design 5.6): `change_now` says to change the spool before the repeat, or the print stops in the period from `from` to `to` and waits until `waitsUntil`; `leave_it` says the repeat uses the spool up and it runs out in that period. The spool’s filament is in `take` either way. */
                             runoutAdvice: {
@@ -47887,7 +47938,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -47899,9 +47950,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -47945,6 +48015,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             }[];
                         };
@@ -48224,6 +48296,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -48618,6 +48695,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -49058,6 +49140,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -49362,6 +49449,10 @@ export interface paths {
                         powerSourceId?: null | string;
                         /** @description The printer that owns the `gcodes` folder this one shares (M2b spec 3.2); null for a folder of its own. The printers then use one set of file records, and the owner’s path prefix and file names. 409 `printer_folder_self`, `printer_folder_gone`, `printer_folder_not_own` for a printer that takes its files from another, `printer_folder_in_use` for a printer others take their files from, or `printer_has_run` while the printer has a run that has not ended. */
                         filesFromPrinterId?: null | string;
+                        /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                        sensorTools?: {
+                            [key: string]: number;
+                        };
                     };
                 };
             };
@@ -49531,6 +49622,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -50454,6 +50550,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -50917,6 +51018,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -51329,6 +51435,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -51744,6 +51855,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -52159,6 +52275,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -52572,6 +52693,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -52804,7 +52930,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `repair_all_rejected` lands none, as `all_rejected` does, and sends the printer to repair (out of service) in the same step, recording who, when and the optional `reasons` and `note` (clear-to-repair spec 5); a refused clear leaves the mode as it was. `all_rejected`, `repair_all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `not_on_list` when the printer has filament without tracking and the plate’s profile is not on its list, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `repair_all_rejected` lands none, as `all_rejected` does, and sends the printer to repair (out of service) in the same step, recording who, when and the optional `reasons` and `note` (clear-to-repair spec 5); a refused clear leaves the mode as it was. `all_rejected`, `repair_all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `not_on_list` when the printer has filament without tracking and the plate’s profile is not on its list, `several_tools` for a plate for several tools on a printer that keeps one spool, which needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`, which stops a repeat only when the runout advice is to change the spool first); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
         post: {
             parameters: {
                 query?: never;
@@ -53006,6 +53132,11 @@ export interface paths {
                                 }[] | null;
                                 /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                                 filamentOut?: boolean;
+                                filamentOutTool?: number | null;
+                                /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                                sensorTools?: {
+                                    [key: string]: number;
+                                };
                                 farmConfig?: {
                                     /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                     state: "not_included" | "restart_needed" | "up_to_date";
@@ -53212,7 +53343,7 @@ export interface paths {
                                 started: false;
                                 /** Format: uuid */
                                 printerId: string;
-                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
+                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
                                 reasons: string[];
                                 versionId: string | null;
                                 /**
@@ -53220,6 +53351,11 @@ export interface paths {
                                  * @description The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it.
                                  */
                                 uploadId?: string;
+                                /** @description Which tool each reason about filament is about, on a printer that keeps a spool per tool. */
+                                tools?: {
+                                    tool: number;
+                                    reasons: string[];
+                                }[];
                             })[];
                             /** @description What the scheduler decided next for the cleared printers, once they were cleared: empty while the switch is off. */
                             decisions: {
@@ -53321,7 +53457,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -53333,9 +53469,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -53379,6 +53534,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             }[];
                         };
@@ -53667,6 +53824,11 @@ export interface paths {
                                 }[] | null;
                                 /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                                 filamentOut?: boolean;
+                                filamentOutTool?: number | null;
+                                /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                                sensorTools?: {
+                                    [key: string]: number;
+                                };
                                 farmConfig?: {
                                     /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                     state: "not_included" | "restart_needed" | "up_to_date";
@@ -53873,7 +54035,7 @@ export interface paths {
                                 started: false;
                                 /** Format: uuid */
                                 printerId: string;
-                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
+                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
                                 reasons: string[];
                                 versionId: string | null;
                                 /**
@@ -53881,6 +54043,11 @@ export interface paths {
                                  * @description The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it.
                                  */
                                 uploadId?: string;
+                                /** @description Which tool each reason about filament is about, on a printer that keeps a spool per tool. */
+                                tools?: {
+                                    tool: number;
+                                    reasons: string[];
+                                }[];
                             }) | null;
                         };
                     };
@@ -54152,6 +54319,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -54622,6 +54794,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -55614,6 +55791,8 @@ export interface paths {
                                         material: string;
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             }[];
                             /** @description No printer of the group waits any more: a chat that told of it says so. */
@@ -56492,7 +56671,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`. */
+        /** @description Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools repeats when the spool of each is right; on a printer that keeps one spool it never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`. */
         post: {
             parameters: {
                 query?: never;
@@ -56520,7 +56699,7 @@ export interface paths {
                             started: false;
                             /** Format: uuid */
                             printerId: string;
-                            /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
+                            /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come. */
                             reasons: string[];
                             versionId: string | null;
                             /**
@@ -56528,6 +56707,11 @@ export interface paths {
                              * @description The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it.
                              */
                             uploadId?: string;
+                            /** @description Which tool each reason about filament is about, on a printer that keeps a spool per tool. */
+                            tools?: {
+                                tool: number;
+                                reasons: string[];
+                            }[];
                         };
                     };
                 };
@@ -59601,6 +59785,11 @@ export interface paths {
                             }[] | null;
                             /** @description The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false. */
                             filamentOut?: boolean;
+                            filamentOutTool?: number | null;
+                            /** @description The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have. */
+                            sensorTools?: {
+                                [key: string]: number;
+                            };
                             farmConfig?: {
                                 /** @description `not_included`: printer.cfg lacks `[include plastic-barrel.cfg]`; `restart_needed`: Klipper has not loaded this version of the file yet; `up_to_date`: Klipper runs it. */
                                 state: "not_included" | "restart_needed" | "up_to_date";
@@ -63247,7 +63436,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -63259,9 +63448,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -63305,6 +63513,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                                 /** @description For a printer that prints or waits to be cleared: when the forecast’s visit clears it; the decision is then its first planned start in that forecast, or why the forecast starts nothing on it. Null for a free printer, decided as if it alone were ready now. */
                                 clearedAt: string | null;
@@ -63467,7 +63677,7 @@ export interface paths {
                                         } | null;
                                         /** @description Why the start waits for a person; empty when it starts by itself. */
                                         awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                        /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                        /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                         loadedSpool: {
                                             spoolId: string | null;
                                             filamentId: string | null;
@@ -63479,9 +63689,28 @@ export interface paths {
                                             /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                             label: string;
                                         } | null;
+                                        /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                        loadedTools?: {
+                                            tool: number;
+                                            spool: {
+                                                spoolId: string | null;
+                                                filamentId: string | null;
+                                                material: string;
+                                                /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                                colour: string;
+                                                /** @description The farm’s name for the colour; null when the farm has none. */
+                                                colourName: string | null;
+                                                /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                                label: string;
+                                            } | null;
+                                            /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                            untracked: string | null;
+                                        }[];
                                         /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                         unmappedSlots: {
                                             slot: number;
+                                            /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                            tool?: number | null;
                                             /** @description An id; uuids on a running farm. */
                                             filamentProfileId: string;
                                             filamentProfileName: string;
@@ -63525,6 +63754,8 @@ export interface paths {
                                             /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                             colour: string | null;
                                         } | null;
+                                        /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                        emptyTools?: number[];
                                     } | null;
                                 } | null;
                                 /** @description What mattered of the snapshot: the printer, and its location’s visits and presence end. */
@@ -63565,7 +63796,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link each such profile to the filament loaded for its slot, so later starts need no confirmation. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
                         /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
@@ -63684,7 +63915,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -63696,9 +63927,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -63742,6 +63992,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             } | null;
                             /** @description The links `saveCompatibility` and `links` made; empty without them. */
@@ -63856,7 +64108,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link each such profile to the filament loaded for its slot, so later starts need no confirmation. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
                         /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
@@ -63975,7 +64227,7 @@ export interface paths {
                                     } | null;
                                     /** @description Why the start waits for a person; empty when it starts by itself. */
                                     awaitsConfirmation: ("block" | "pause_change" | "filament_unmapped")[];
-                                    /** @description For a start that waits for a person: the spool on the printer; null otherwise. */
+                                    /** @description For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print. */
                                     loadedSpool: {
                                         spoolId: string | null;
                                         filamentId: string | null;
@@ -63987,9 +64239,28 @@ export interface paths {
                                         /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
                                         label: string;
                                     } | null;
+                                    /** @description For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other. */
+                                    loadedTools?: {
+                                        tool: number;
+                                        spool: {
+                                            spoolId: string | null;
+                                            filamentId: string | null;
+                                            material: string;
+                                            /** @description For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown. */
+                                            colour: string;
+                                            /** @description The farm’s name for the colour; null when the farm has none. */
+                                            colourName: string | null;
+                                            /** @description The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `. */
+                                            label: string;
+                                        } | null;
+                                        /** @description The filaments of a tool without tracking in words; null otherwise. */
+                                        untracked: string | null;
+                                    }[];
                                     /** @description For `filament_unmapped`: the slots whose filament profile is linked to no filament. */
                                     unmappedSlots: {
                                         slot: number;
+                                        /** @description The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool. */
+                                        tool?: number | null;
                                         /** @description An id; uuids on a running farm. */
                                         filamentProfileId: string;
                                         filamentProfileName: string;
@@ -64033,6 +64304,8 @@ export interface paths {
                                         /** @description The farm’s name for the colour of the spool’s filament, or the words typed for a hand-entered filament; null when it has none. */
                                         colour: string | null;
                                     } | null;
+                                    /** @description The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none. */
+                                    emptyTools?: number[];
                                 } | null;
                             } | null;
                             /** @description The links `saveCompatibility` and `links` made; empty without them. */

@@ -9,6 +9,7 @@ import {
   type DecideInput,
   type Decision,
   emptyConditions,
+  misfitSpool,
   type Queue,
   spoolDetailText,
   spoolLabelParts,
@@ -95,6 +96,23 @@ export const PassedOverSchema = Type.Object(
   { description: 'A queue the printer passed over, and why (spec 12.1).' },
 );
 
+const LoadedSpoolSchema = Type.Object({
+  spoolId: Type.Union([Type.String(), Type.Null()]),
+  filamentId: Type.Union([Type.String(), Type.Null()]),
+  material: Type.String(),
+  colour: Type.String({
+    description:
+      'For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown.',
+  }),
+  colourName: Type.Union([Type.String(), Type.Null()], {
+    description: 'The farm’s name for the colour; null when the farm has none.',
+  }),
+  label: Type.String({
+    description:
+      'The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `.',
+  }),
+});
+
 const StartSchema = Type.Object({
   queue: QueueRefSchema,
   rowId: Id,
@@ -159,33 +177,34 @@ const StartSchema = Type.Object({
   awaitsConfirmation: Type.Array(ConfirmReasonSchema, {
     description: 'Why the start waits for a person; empty when it starts by itself.',
   }),
-  loadedSpool: Type.Union(
-    [
+  loadedSpool: Type.Union([LoadedSpoolSchema, Type.Null()], {
+    description:
+      'For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print.',
+  }),
+  loadedTools: Type.Optional(
+    Type.Array(
       Type.Object({
-        spoolId: Type.Union([Type.String(), Type.Null()]),
-        filamentId: Type.Union([Type.String(), Type.Null()]),
-        material: Type.String(),
-        colour: Type.String({
-          description:
-            'For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown.',
-        }),
-        colourName: Type.Union([Type.String(), Type.Null()], {
-          description: 'The farm’s name for the colour; null when the farm has none.',
-        }),
-        label: Type.String({
-          description:
-            'The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `.',
+        tool: Type.Integer({ minimum: 0 }),
+        spool: Type.Union([LoadedSpoolSchema, Type.Null()]),
+        untracked: Type.Union([Type.String(), Type.Null()], {
+          description: 'The filaments of a tool without tracking in words; null otherwise.',
         }),
       }),
-      Type.Null(),
-    ],
-    {
-      description: 'For a start that waits for a person: the spool on the printer; null otherwise.',
-    },
+      {
+        description:
+          'For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other.',
+      },
+    ),
   ),
   unmappedSlots: Type.Array(
     Type.Object({
       slot: Type.Integer({ minimum: 0 }),
+      tool: Type.Optional(
+        Type.Union([Type.Integer({ minimum: 0 }), Type.Null()], {
+          description:
+            'The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool.',
+        }),
+      ),
       filamentProfileId: Id,
       filamentProfileName: Type.String(),
       suggestion: Type.Optional(
@@ -286,6 +305,13 @@ export const DecisionSchema = Type.Object({
           }),
           Type.Null(),
         ]),
+        emptyTools: Type.Optional(
+          Type.Array(Type.Integer({ minimum: 0 }), {
+            description:
+              'The empty tools of a printer with several that a fitting plate of its queues needs; ' +
+              'absent when there are none.',
+          }),
+        ),
       }),
       Type.Null(),
     ],
@@ -343,6 +369,11 @@ export function decisionOut(
   const acted = 'outcome' in decision ? decision : null;
   const name = (id: string) => input.printerNames.get(id) ?? id;
   const plateName = (id: string) => input.plates.get(id)?.name ?? null;
+  const printer = input.printers.find((one) => one.id === decision.printerId);
+  const { spool, emptyTools } =
+    printer === undefined
+      ? { spool: null, emptyTools: [] }
+      : misfitSpool(printer, decision.passedOver);
   return {
     printerId: decision.printerId,
     printerName: name(decision.printerId),
@@ -382,6 +413,9 @@ export function decisionOut(
             measurementFirst: decision.measurementFirst,
             awaitsConfirmation: decision.awaitsConfirmation,
             loadedSpool: acted?.details?.loadedSpool ?? null,
+            ...(acted?.details == null || acted.details.loadedTools.length === 0
+              ? {}
+              : { loadedTools: acted.details.loadedTools }),
             unmappedSlots: acted?.details?.unmappedSlots ?? [],
             confirmation:
               acted?.confirmation == null
@@ -405,8 +439,8 @@ export function decisionOut(
                     bedTempC: decision.together.bedTempC,
                   },
                 }),
-            spool:
-              input.printers.find((printer) => printer.id === decision.printerId)?.spool ?? null,
+            spool,
+            ...(emptyTools.length === 0 ? {} : { emptyTools }),
           },
   };
 }

@@ -5,7 +5,6 @@ import {
   type PlateVersion,
   type PrinterView,
   type SpoolmanDirectory,
-  spoolWarnings,
   startHurdles,
   viewForSlots,
 } from '@plastic-barrel/core';
@@ -22,7 +21,16 @@ import { screenPreparationHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
 import type { RunoutSpool, StartRunout } from './spool-runout.ts';
-import { onList, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+import {
+  filamentReasons,
+  type HeadReasons,
+  notifiedReasons,
+  startChecks,
+  startsPerTool,
+  type ToolReasons,
+  toolReasons,
+  withShort,
+} from './start-checks.ts';
 
 /** Who asked for a repeat: the web opens the start dialog when it cannot start, the others are told. */
 export type RepeatSource = 'web' | 'printer' | 'bot';
@@ -31,9 +39,11 @@ export type RepeatSource = 'web' | 'printer' | 'bot';
  * What a repeat did: it started, or something stood in the way and nothing started. `reasons` are
  * codes: a start refusal (`bed_too_small`, `printing`, ...), `needs_check`, `not_cleared`,
  * `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer),
- * `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning
- * (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the run has no plate version),
- * `file_gone` (the run's one-off file was deleted) or `start_failed` (an unexpected error).
+ * `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick
+ * the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the
+ * run has no plate version), `file_gone` (the run's one-off file was deleted) or `start_failed` (an
+ * unexpected error). `tools` says which head each reason about filament is about, on a printer that
+ * keeps a spool per tool (untracked filament per head design 10.6).
  * `versionId` is null when no version could be named; `uploadId` names the one-off file of a run
  * that printed one.
  */
@@ -45,6 +55,7 @@ export type RepeatResult =
       reasons: string[];
       versionId: string | null;
       uploadId?: string;
+      tools?: NonNullable<ToolReasons['tools']>;
     };
 
 export type RepeatProblem = 'printer_not_found' | 'repeat_no_version' | 'repeat_file_gone';
@@ -88,7 +99,7 @@ export interface RepeatsDeps {
 /**
  * The reasons a repeat stops for that a person can act on before going to the farm (notifications
  * plan R20): no spool known on the printer, a colour the order refuses, a run with no plate
- * version, a plate for several tools. Passing reasons such as heating or a print block are not
+ * version, a plate for several tools on a printer that keeps one spool. Passing reasons such as heating or a print block are not
  * among them.
  */
 export const REPEAT_OBSTACLES = [
@@ -103,6 +114,8 @@ export type RepeatObstacle = (typeof REPEAT_OBSTACLES)[number];
 /** What a repeat of a printer's last print would meet now, without starting anything. */
 export interface RepeatOutlook {
   obstacles: RepeatObstacle[];
+  /** The heads the obstacles are about, on a printer that keeps a spool per tool. */
+  tools?: Array<{ tool: number; reasons: RepeatObstacle[] }>;
   /**
    * The runouts of a spool that may run short, each with its advice; empty when every spool
    * lasts. Such a spool stops a repeat only when the advice is to change it first.
@@ -181,13 +194,23 @@ export class Repeats {
     const found = version === null ? null : await this.#plan(view, version, { preparing });
     if (version === null || found === null || found.reasons.length > 0) {
       const reasons = found?.reasons ?? ['no_file'];
-      return this.notStarted(printerId, versionId, reasons, by, source);
+      return this.notStarted(
+        printerId,
+        versionId,
+        reasons,
+        by,
+        source,
+        toolReasons(found?.heads ?? []),
+      );
     }
     try {
+      const slots = startsPerTool(view, version)
+        ? (await this.#checks.toolSlots(view, version)).slots
+        : loadedSlots(viewForSlots(view, version.slots).spool, version.slots.length);
       const runId = await this.#deps.printStarts.start({
         printerId,
         target: { kind: 'version', versionId },
-        slots: loadedSlots(viewForSlots(view, version.slots).spool, version.slots.length),
+        slots,
         by,
         via: source,
         overrideBlock: false,
@@ -222,7 +245,7 @@ export class Repeats {
           'The one-off file of the last print is gone',
         );
       }
-      return this.notStarted(printerId, null, ['file_gone'], by, source, uploadId);
+      return this.notStarted(printerId, null, ['file_gone'], by, source, { uploadId });
     }
     const started = await this.#deps.oneOffStarts.start({
       printerId,
@@ -236,7 +259,11 @@ export class Repeats {
     const reasons = started.reasons.map((reason) =>
       reason === 'upload_not_one_off' ? 'file_gone' : reason,
     );
-    return this.notStarted(printerId, null, reasons, by, source, uploadId);
+    const { tools } = started;
+    return this.notStarted(printerId, null, reasons, by, source, {
+      uploadId,
+      ...(tools === undefined ? {} : { tools }),
+    });
   }
 
   /**
@@ -272,7 +299,15 @@ export class Repeats {
     const version = await this.#deps.plates.version(last.versionId);
     if (version === null) return none;
     const planned = await this.#plan(view, version, { runoutsAlways: true });
-    return { obstacles: planned.reasons.filter(isObstacle), runouts: planned.runouts };
+    const tools = (toolReasons(planned.heads).tools ?? []).flatMap(({ tool, reasons }) => {
+      const obstacles = reasons.filter(isObstacle);
+      return obstacles.length === 0 ? [] : [{ tool, reasons: obstacles }];
+    });
+    return {
+      obstacles: planned.reasons.filter(isObstacle),
+      ...(tools.length === 0 ? {} : { tools }),
+      runouts: planned.runouts,
+    };
   }
 
   /**
@@ -285,7 +320,7 @@ export class Repeats {
     printer: PrinterView,
     version: PlateVersion,
     options: { runoutsAlways?: boolean; preparing?: boolean } = {},
-  ): Promise<{ reasons: string[]; runouts: StartRunout[] }> {
+  ): Promise<{ reasons: string[]; heads: HeadReasons[]; runouts: StartRunout[] }> {
     const { colours, blocks, clock } = this.#deps;
     const view = viewForSlots(printer, version.slots);
     const printerId = view.id;
@@ -295,43 +330,29 @@ export class Repeats {
     const now = clock.now();
     if (blocks.schedule.at(printerId, now).blocking.length > 0) reasons.push('print_blocked');
 
-    // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
-    // never repeats in one tap; and a spool the manager does not know cannot be checked.
-    if (severalTools(version)) {
-      return { reasons: [...new Set([...reasons, 'several_tools'])], runouts: [] };
-    }
-    // Filament without tracking passes when the plate's profile is on the printer's list; its
-    // colour and weight are nobody's to check (untracked filament design 9.1).
-    const untracked = view.untracked ?? null;
-    if (untracked !== null) {
-      if (!onList(untracked.entries, version.slots)) reasons.push('not_on_list');
-      return { reasons: [...new Set(reasons)], runouts: [] };
-    }
-    // An empty printer is known to hold nothing: `no_filament` says it (design 6.1).
-    if (view.spool === null && (view.empty ?? null) === null) reasons.push('spool_unknown');
-    const spools = spoolsBySlot(view, version, []);
     const profiles = await Promise.all(
       version.slots.map((slot) => colours.getProfile(slot.filamentProfileId)),
     );
-    const warnings = spoolWarnings({
-      slots: version.slots,
-      spools,
-      profiles: profiles.filter((profile) => profile !== null),
-    });
-    for (const { kind } of warnings) if (kind !== 'may_run_short') reasons.push(kind);
+    const { heads, short, spools } = filamentReasons(
+      printer,
+      version,
+      profiles.filter((profile) => profile !== null),
+    );
     // A person who watches the spools may let a repeat go ahead on a spool that may run short.
     const stopsOnShort =
       this.#deps.farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
-    const short = warnings.some(({ kind }) => kind === 'may_run_short');
     let runouts: StartRunout[] = [];
-    if (short && (stopsOnShort || options.runoutsAlways === true)) {
+    if (short.length > 0 && (stopsOnShort || options.runoutsAlways === true)) {
       runouts = await this.#deps.startRunouts({ view, version, spools, orderId: null });
     }
-    // The spool is used up when the advice says so for every runout; a runout the farm cannot
-    // place keeps the old rule and stops the repeat (notifications design 5.7).
-    const usedUp = runouts.length > 0 && runouts.every(({ advice }) => advice === 'leave_it');
-    if (short && stopsOnShort && !usedUp) reasons.push('may_run_short');
-    return { reasons: [...new Set(reasons)], runouts };
+    // A spool is used up when the advice says so for its slot; a runout the farm cannot place keeps
+    // the old rule and stops the repeat (notifications design 5.7).
+    const stopping = short.filter(
+      ({ slot }) => !runouts.some((runout) => runout.slot === slot && runout.advice === 'leave_it'),
+    );
+    const stopped = stopsOnShort ? withShort(heads, stopping) : heads;
+    reasons.push(...stopped.flatMap((head) => head.reasons));
+    return { reasons: [...new Set(reasons)], heads: stopped, runouts };
   }
 
   /** The answer of a repeat that did not start; raises `repeat_not_started` unless the web asked. */
@@ -341,14 +362,14 @@ export class Repeats {
     reasons: string[],
     by: string | null,
     source: RepeatSource,
-    uploadId?: string,
+    about: { uploadId?: string } & ToolReasons = {},
   ): Promise<RepeatResult> {
     if (source !== 'web') {
       const { farm } = this.#deps;
       const name = farm.view(printerId)?.name ?? '';
       await farm.announce(
         'repeat_not_started',
-        reasons.join(','),
+        notifiedReasons(reasons, about.tools).join(','),
         by === null
           ? { recipientIds: null, toGroupChats: true }
           : { recipientIds: [by], toGroupChats: false },
@@ -360,7 +381,7 @@ export class Repeats {
       printerId,
       reasons,
       versionId,
-      ...(uploadId === undefined ? {} : { uploadId }),
+      ...about,
     };
   }
 }

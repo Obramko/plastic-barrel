@@ -81,6 +81,10 @@ export interface PrinterRecord {
   restartAfterPrint: ArmedRestart | null;
   /** The filament ran out while the printer printed on (F213 design 4.5); no print starts. */
   filamentOut: boolean;
+  /** The head it ran out on; null for the whole printer. */
+  filamentOutTool: number | null;
+  /** The head each filament sensor watches, by the sensor's name. */
+  sensorTools: Record<string, number>;
   /** The printer is empty (untracked filament design 6); null when not. */
   emptied: EmptyMark | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
@@ -115,6 +119,8 @@ export interface PrinterChanges {
   powerSourceId?: string | null;
   /** The printer whose `gcodes` folder this one shares, or null for a folder of its own. */
   filesFromPrinterId?: string | null;
+  /** The head each filament sensor watches, by the sensor's name, in place of what was kept. */
+  sensorTools?: Record<string, number>;
 }
 
 /** Everything the printer reducer needs to resume after a restart. */
@@ -140,6 +146,7 @@ interface ToolRow {
   untracked_last: unknown;
   empty_since: string | null;
   empty_by: string | null;
+  empty_sensor_seen: boolean;
 }
 
 /** Filament without tracking as the column keeps it, with its times as dates. */
@@ -172,7 +179,11 @@ function toolOf(row: ToolRow): StoredTool {
     empty:
       row.empty_since === null || row.empty_by === null
         ? null
-        : { since: new Date(row.empty_since), by: row.empty_by as EmptyBy },
+        : {
+            since: new Date(row.empty_since),
+            by: row.empty_by as EmptyBy,
+            ...(row.empty_sensor_seen ? { sensorSeenEmpty: true } : {}),
+          },
   };
 }
 
@@ -254,6 +265,8 @@ function toRecord(row: PrinterRow): PrinterRecord {
             since: row.restart_after_print_since,
           },
     filamentOut: row.filament_out,
+    filamentOutTool: row.filament_out_tool,
+    sensorTools: row.sensor_tools as Record<string, number>,
     emptied:
       row.empty_since === null || row.empty_by === null
         ? null
@@ -812,6 +825,7 @@ export class PrinterRepository {
         restart_after_print_by_name: runtime.restartAfterPrint?.name ?? null,
         restart_after_print_since: runtime.restartAfterPrint?.since ?? null,
         filament_out: runtime.filamentOut,
+        filament_out_tool: runtime.filamentOutTool,
         empty_since: runtime.emptied?.since ?? null,
         empty_by: runtime.emptied?.by ?? null,
         empty_sensor_seen: runtime.emptied?.sensorSeenEmpty ?? false,
@@ -853,6 +867,9 @@ export class PrinterRepository {
     if (changes.powerSourceId !== undefined) values.power_source_id = changes.powerSourceId;
     if (changes.filesFromPrinterId !== undefined) {
       values.files_from_printer_id = changes.filesFromPrinterId;
+    }
+    if (changes.sensorTools !== undefined) {
+      values.sensor_tools = JSON.stringify(changes.sensorTools);
     }
     if (Object.keys(values).length === 0) return;
     await this.#db.transaction().execute(async (trx) => {
@@ -933,6 +950,7 @@ export class PrinterRepository {
             untracked_last: tool.untrackedLast === null ? null : JSON.stringify(tool.untrackedLast),
             empty_since: tool.empty?.since ?? null,
             empty_by: tool.empty?.by ?? null,
+            empty_sensor_seen: tool.empty?.sensorSeenEmpty ?? false,
           })),
         )
         .execute();

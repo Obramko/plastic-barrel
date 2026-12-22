@@ -8,6 +8,7 @@ import {
   followJob,
   HeldTargets,
   HISTORY_GIVE_UP_MS,
+  headsForSlots,
   heldSpools,
   type JobSnapshot,
   loadedSlots,
@@ -29,10 +30,12 @@ import {
   OpenRunError,
   type PartRepository,
   type PlateRepository,
+  type PlateUploadRepository,
   type PrinterFileRepository,
   type PrintRunRepository,
 } from '@plastic-barrel/db';
 import { loadText, pauseChangeDetails } from './pause-change.ts';
+import { oneOffReading, slotsAsLoaded } from './start-checks.ts';
 
 const TAP = 'run-tracker';
 
@@ -60,6 +63,7 @@ export interface RunTrackerDeps {
   colours: ColourRepository;
   parts: PartRepository;
   printerFiles: PrinterFileRepository;
+  uploads: Pick<PlateUploadRepository, 'get'>;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
   /** Says how reading a returning printer's history went when it failed; the app's logger fits. */
@@ -478,6 +482,15 @@ export class RunTracker {
     const version = versionId === null ? null : await plates.version(versionId);
     // A file of a one-off upload holds no version; a version that is known wins.
     const uploadId = version === null ? (recorded?.uploadId ?? null) : null;
+    const upload = uploadId === null ? null : await this.#deps.uploads.get(uploadId);
+    const read = upload === null ? version : await oneOffReading(this.#deps, upload);
+    // The spool loaded now is not the one a past job used. A file unknown says nothing of its heads.
+    const slots =
+      job.ended !== undefined
+        ? loadedSlots(null, read?.slots.length ?? 1)
+        : read === null
+          ? loadedSlots(view.spool, 1)
+          : slotsAsLoaded(view, read);
     try {
       const run = await runs.create({
         printerId: view.id,
@@ -491,8 +504,7 @@ export class RunTracker {
         state: job.state,
         yields: version?.yields ?? {},
         allocation: [],
-        // The spool loaded now is not the one a past job used.
-        slots: loadedSlots(job.ended === undefined ? view.spool : null, version?.slots.length ?? 1),
+        slots,
         overrides: { block: null, overBudget: false },
         at: job.at,
         ...(job.jobId === undefined ? {} : { jobId: job.jobId }),
@@ -639,7 +651,7 @@ export class RunTracker {
 
   /** A print said which version it is: a renamed copy is known by this alone (spec 4.4). */
   async #announced(printerId: string, versionId: string): Promise<void> {
-    const { runs, plates } = this.#deps;
+    const { runs, plates, farm } = this.#deps;
     const run = await runs.open(printerId);
     if (run === null) {
       this.#heard.set(printerId, versionId);
@@ -648,7 +660,9 @@ export class RunTracker {
     if (run.source !== 'external' || run.versionId !== null) return;
     const version = await plates.version(versionId);
     if (version === null) return;
-    await runs.identify(run.id, version);
+    const view = farm.view(printerId);
+    const perTool = view !== null && (view.tools ?? []).length > 0;
+    await runs.identify(run.id, version, perTool ? slotsAsLoaded(view, version) : undefined);
     await this.#raise(run.id, printerId);
   }
 
@@ -700,16 +714,25 @@ export class RunTracker {
    * The active spool changing during the print is a change of the slot printing (spec 4.2). A spool
    * some slot has already is a tool change, which a macro may follow with the active spool. On
    * several tools the spools a person confirmed need not include the active one, so only a change
-   * from the spool first seen counts.
+   * from the spool first seen counts. The spool of a head the print does not use is none either.
    */
   async #recordSpool(run: PrintRun, view: PrinterView): Promise<void> {
     const { spool } = view;
     if (spool === null || spool.source !== 'spoolman' || run.slots.length === 0) return;
     if (spool.id === null) return;
-    const version =
-      run.slots.length < 2 || run.versionId === null
+    const holder = view.tools?.find((head) => head.spool?.id === spool.id)?.tool;
+    const stored =
+      run.versionId === null || (run.slots.length < 2 && holder === undefined)
         ? null
         : await this.#deps.plates.version(run.versionId);
+    const upload =
+      holder === undefined || run.versionId !== null || run.uploadId == null
+        ? null
+        : await this.#deps.uploads.get(run.uploadId);
+    const read = upload === null ? stored : await oneOffReading(this.#deps, upload);
+    const heads = holder === undefined || read === null ? [] : headsForSlots(view, read.slots);
+    if (heads.length > 0 && !heads.some(({ tool }) => tool === holder)) return;
+    const version = run.slots.length < 2 ? null : stored;
     const printerId = view.id;
     const last = this.#activeSpools.get(printerId);
     const seen = last?.runId === run.id ? last.spoolId : undefined;

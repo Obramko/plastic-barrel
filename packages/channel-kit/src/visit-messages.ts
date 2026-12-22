@@ -282,8 +282,16 @@ export function visitMessageText(item: VisitMessageItem): string {
   }
   // Where "Cleared, repeat" will not work, and the advice for a spool that may run short (5.6).
   const obstacles = item.repeatObstacles.map(
-    ({ printer, reasons }) =>
-      `${printer.name} (${reasons.map((reason) => texts.obstacle[reason]).join(', ')})`,
+    ({ printer, reasons, tools = [] }) =>
+      `${printer.name} (${[
+        ...reasons
+          .filter((reason) => tools.every((head) => !head.reasons.includes(reason)))
+          .map((reason) => texts.obstacle[reason]),
+        ...tools.map(
+          (head) =>
+            `T${head.tool}: ${head.reasons.map((reason) => texts.obstacle[reason]).join(', ')}`,
+        ),
+      ].join(', ')})`,
   );
   if (obstacles.length > 0) lines.push(texts.noRepeat(obstacles.join(', ')));
   for (const line of item.runoutAdvice) {

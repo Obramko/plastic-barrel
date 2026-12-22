@@ -264,7 +264,8 @@ Tiger (nozzle heating to 220 °C)". A printer the farm does not heat gets no wor
 
 The message also says where **Cleared, repeat** will not work, for reasons you can fix before you go:
 no spool known on the printer, an order that refuses the colour, a print with no plate version, or a
-plate whose spools are picked by hand. A spool that may run short gets a line of its own, and its
+plate for several tools on a printer that keeps one spool. On a printer with a spool per tool the reason
+names the tool, as in "Luna (T1: no spool known)". A spool that may run short gets a line of its own, and its
 filament is in the Take line:
 
 ```

@@ -1,13 +1,12 @@
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
+import { takesRules, untrackedLots } from './head-fit.ts';
 import {
+  decidePlate,
   decideSpool,
-  filamentFor,
   type PlayerSnapshot,
   rowsRefusingSpool,
   spoolsOnTools,
-  takesRules,
-  untrackedLots,
   untrackedSpool,
 } from './player-input.ts';
 
@@ -37,6 +36,22 @@ describe('the spool a decision names (rethink spec 7.5)', () => {
       ),
     ).toEqual({ material: 'PLA', colour: null });
     expect(decideSpool(null, names)).toBeNull();
+  });
+});
+
+describe('what a plate asks a person to confirm', () => {
+  it('a filament linked to nothing, but not for a slot the file uses none of', () => {
+    const slot = (number: number, filamentG: number, linked: string[] | null) => ({
+      slot: number,
+      compatibleFilamentIds: linked,
+      material: 'PLA',
+      filamentG,
+      feed: 'tool' as const,
+    });
+    const confirm = (slots: ReturnType<typeof slot>[]) =>
+      decidePlate({ slots, durationS: 600, historyS: null } as never).confirm;
+    expect(confirm([slot(0, 0, null), slot(1, 12, ['7'])])).toEqual([]);
+    expect(confirm([slot(0, 30, ['7']), slot(1, 12, null)])).toEqual(['filament_unmapped']);
   });
 });
 
@@ -157,38 +172,10 @@ describe('a printer that keeps a spool per tool (untracked filament per head des
     empty: false,
     ...change,
   });
-  const slot = (number: number, grams: number) => ({
-    slot: number,
-    grams,
-    feed: 'tool' as const,
-  });
   const printer = {
     spool: orange,
     tools: [head(0, { untracked: list }), head(1, { spool: orange })],
   };
-
-  it('a plate goes by the tool that prints it, whichever is active', () => {
-    expect(filamentFor(printer, [slot(0, 12)])).toMatchObject({ spool: null, untracked: list });
-    expect(filamentFor(printer, [slot(0, 0), slot(1, 12)])).toMatchObject({ spool: orange });
-  });
-
-  it('an empty tool prints nothing and leaves the other alone', () => {
-    const half = { spool: orange, tools: [head(0, { empty: true }), head(1, { spool: orange })] };
-    expect(filamentFor(half, [slot(0, 12)])).toBeNull();
-    expect(filamentFor(half, [slot(0, 0), slot(1, 12)])).toMatchObject({ spool: orange });
-  });
-
-  it('a plate for both tools waits until both are tracked', () => {
-    const both = [slot(0, 5), slot(1, 12)];
-    expect(filamentFor(printer, both)).toBeNull();
-    const tracked = { spool: orange, tools: [head(0), head(1, { spool: orange })] };
-    expect(filamentFor(tracked, both)).toBe(tracked);
-  });
-
-  it('a printer without tools goes by its own filament', () => {
-    const plain = { spool: orange, untracked: null };
-    expect(filamentFor(plain, [slot(0, 12)])).toBe(plain);
-  });
 
   it('a decision names each tool with known filament', () => {
     const known = ({ spool, untracked }: { spool: unknown; untracked?: unknown }) =>

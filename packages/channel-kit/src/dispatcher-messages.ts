@@ -33,6 +33,7 @@ const TEXTS = {
     colour: (spool: string) => `nothing in its queues takes its ${spool}`,
     spool: (material: string, colour: string | null) =>
       colour === null ? material : `${colour} ${material}`,
+    empty: (tools: string, count: number) => `${tools} ${count === 1 ? 'is' : 'are'} empty`,
     started: (list: string) => `Started since: ${list}`,
   },
   uk: {
@@ -55,6 +56,7 @@ const TEXTS = {
     colour: (spool: string) => `у його чергах немає нічого під ${spool}`,
     spool: (material: string, colour: string | null) =>
       colour === null ? material : `${material}, ${colour}`,
+    empty: (tools: string, count: number) => `${tools} ${count === 1 ? 'порожній' : 'порожні'}`,
     started: (list: string) => `Почали друк відтоді: ${list}`,
   },
 } as const;
@@ -62,6 +64,10 @@ const TEXTS = {
 function reasonText(language: Language, reason: NonNullable<Reason>): string {
   const texts = TEXTS[language];
   if (reason.kind === 'manual') return texts.manual;
+  const { emptyTools = [] } = reason;
+  if (reason.why === 'colour' && emptyTools.length > 0) {
+    return texts.empty(emptyTools.map((tool) => `T${tool}`).join(', '), emptyTools.length);
+  }
   if (reason.why === 'colour' && reason.spool !== null) {
     return texts.colour(texts.spool(reason.spool.material, reason.spool.colour));
   }

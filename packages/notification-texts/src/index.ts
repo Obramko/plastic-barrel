@@ -429,6 +429,15 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
   },
 };
 
+/** The reasons that name the printer, said of one of its heads. */
+const HEAD_REASONS: Record<Language, Record<string, string>> = {
+  en: { no_filament: 'no filament', spool_unknown: 'the loaded filament is not known' },
+  uk: {
+    no_filament: 'немає філаменту',
+    spool_unknown: 'невідомо, який філамент завантажено',
+  },
+};
+
 /** Why a printer went to repair, by the key the server keeps. */
 export const REPAIR_REASONS = {
   en: {
@@ -481,7 +490,13 @@ function repeatLine(language: Language, printer: string, reason: string | null):
   const plain = NOTIFICATIONS[language].repeat_not_started?.(printer) ?? printer;
   const why = (reason ?? '')
     .split(',')
-    .flatMap((code) => REPEAT_REASONS[language][code] ?? [])
+    .flatMap((said) => {
+      // `not_on_list@1`: the code is about head T1.
+      const [code = '', tool] = said.split('@');
+      const words = REPEAT_REASONS[language][code];
+      if (words === undefined) return [];
+      return tool === undefined ? [words] : [`T${tool}: ${HEAD_REASONS[language][code] ?? words}`];
+    })
     .join(', ');
   return why === '' ? plain : `${plain}: ${why}`;
 }

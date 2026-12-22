@@ -118,10 +118,18 @@ one filament for the whole printer.
 - An empty tool stops only the plates that print with it.
 - The start dialog shows each tool the plate prints with: its spool, **Not tracked** with the list, or
   **Empty**. A spool you pick there goes on that tool when the print starts.
-- A plate that prints with several tools does not start by itself while one of them is empty or not
-  tracked. Start it by hand, and pick a spool for an empty tool.
+- A plate that prints with several tools starts by itself, and repeats, when every tool it uses suits
+  it: the spool's colour, or for an untracked tool the plate's profile on its list. The print records
+  the spool of each tool. The farm does the same for a print of a plate it knows that you start at the
+  printer.
+- When a tool stops the plates of the queues, the farm names it: "Nothing in its queues fits its T1
+  orange PLA." or "T1 is empty: choose a spool or say what is loaded." A printer that starts nothing
+  because of an empty tool stands under **Needs you**, in **Load filament**. While its other tool has
+  plates to print, nobody is asked to fill the empty one.
+- The warning that the spool runs out is about the tool that runs out first, and names it.
 - A tool that was unlinked goes back to tracking when you choose a spool for it here or in Fluidd or
-  Mainsail. A filament sensor does not end **Empty** on a tool.
+  Mainsail. A filament sensor ends **Empty** on a tool only when the printer's settings say that it
+  watches that tool (see [Add your printers](../getting-started/printers.md#2-give-it-a-profile)).
 
 Moonraker counts filament against one active spool per printer. If the printer's macros do not switch it
 at a tool change, what the untracked tool uses may be counted against the other tool's spool.

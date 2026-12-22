@@ -40,7 +40,8 @@ When a printer in **Auto** is free and cleared:
    and takes the first queue with a plate that passes its conditions.
 2. In that queue it takes the highest group with a row that still needs parts and a plate that fits the
    printer. A plate fits when it is for the printer's profile, has the tags the plate asks for, and the
-   loaded spool meets the row's colour rule. The player never plans a spool change.
+   loaded spool meets the row's colour rule. A plate that prints with several tools is checked tool by
+   tool, each against its own filament. The player never plans a spool change.
 3. Among the plates of that group it prefers the one that ends in a visit already planned, so one trip
    clears several printers. When several plates end in planned visits, it takes the one the printer
    waits least for: a plate that ends before the visit waits for it, and one that ends after the

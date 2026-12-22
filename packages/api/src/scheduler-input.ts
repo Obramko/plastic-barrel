@@ -4,6 +4,7 @@ import {
   FARM_TARGET,
   type FarmHooks,
   type FarmRuntime,
+  headNeedsFilament,
   type Presence,
   type PrinterView,
   type PrintRun,
@@ -254,11 +255,11 @@ export function printerOf(
     ...((view.tools ?? []).length === 0
       ? {}
       : {
-          tools: (view.tools ?? []).map(({ tool, spool, untracked, empty }) => ({
+          tools: (view.tools ?? []).map(({ tool, spool, untracked }) => ({
             tool,
             spool,
             untracked: untracked?.entries ?? null,
-            empty: empty !== null,
+            empty: headNeedsFilament(view, tool),
           })),
         }),
     state: stateOf(view, now, run, facts.preparing ?? false),

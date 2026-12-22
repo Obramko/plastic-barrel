@@ -759,6 +759,8 @@ tool's use unknown.
 
 The M3 scheduler never picks a version fed by several tools in M2b; they start by hand. Spools per
 tool or per multi-material lane, and the scheduler's use of them, are backlog item {12.4ay}.
+Section 10 of `2026-12-22-untracked-filament-per-head-design.md` changes this for a printer that keeps
+a spool per tool: the player starts such a plate when every head it uses suits it.
 
 ## 7. Settings
 

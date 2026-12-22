@@ -17,6 +17,7 @@ import {
   markEmpty,
   type NeedsCheckReason,
   otherHeat,
+  ownPauseCause,
   PREPARATION_HEAT_MS,
   type PrinterRuntime,
   type PrinterSnapshot,
@@ -1121,6 +1122,93 @@ describe('filament out after printing on (F213 design 4.5)', () => {
 
   it('a filament loaded by hand clears it', () => {
     expect(filamentLoaded(apply(connected, counting)).filamentOut).toBe(false);
+  });
+});
+
+describe('filament out on one head (untracked filament per head design 11.2)', () => {
+  const reads = (left: boolean, right: boolean, rest: Partial<PrinterSnapshot> = {}) =>
+    snapshot({
+      filamentSensors: [
+        { name: 'left', kind: 'switch', enabled: true, filamentDetected: left },
+        { name: 'right', kind: 'switch', enabled: true, filamentDetected: right },
+      ],
+      ...rest,
+    });
+  const heads = {
+    tools: [{ tool: 0 }, { tool: 1 }],
+    sensorTools: { left: 0, right: 1 } as Record<string, number>,
+  };
+  const counting = { job: { ...job('printing'), runoutLeftMm: 300 }, activeTool: 0 };
+  const fold = (known: typeof heads, ...snapshots: PrinterSnapshot[]) =>
+    snapshots.reduce((state, next) => applySnapshot(state, next, null, known), connected);
+
+  it('is the head that printed, and its own sensor ends it', () => {
+    const out = fold(heads, reads(false, false, counting));
+    expect(out).toMatchObject({ filamentOut: true, filamentOutTool: 0 });
+    const ended = applySnapshot(out, reads(false, true), null, heads);
+    expect(ended).toMatchObject({ filamentOut: true, filamentOutTool: 0 });
+    expect(applySnapshot(ended, reads(true, false), null, heads)).toMatchObject({
+      filamentOut: false,
+      filamentOutTool: null,
+    });
+  });
+
+  it('is the whole printer while its sensors watch no head', () => {
+    const none = { ...heads, sensorTools: {} };
+    const out = fold(none, reads(false, true, counting));
+    expect(out).toMatchObject({ filamentOut: true, filamentOutTool: null });
+    expect(applySnapshot(out, reads(true, true), null, none).filamentOut).toBe(false);
+  });
+
+  it('is the head whose sensor reads none when the one that prints has no sensor', () => {
+    const right = { ...heads, sensorTools: { left: 1, right: 1 } };
+    expect(fold(right, reads(true, false, counting)).filamentOutTool).toBe(1);
+  });
+
+  it('ends by all sensors when none watches the whole printer or its head any more', () => {
+    const whole = fold({ ...heads, sensorTools: {} }, reads(false, true, counting));
+    expect(applySnapshot(whole, reads(true, false), null, heads).filamentOut).toBe(true);
+    expect(applySnapshot(whole, reads(true, true), null, heads).filamentOut).toBe(false);
+    const left = fold(heads, reads(false, true, counting));
+    const moved = { ...heads, sensorTools: { left: 1, right: 1 } };
+    expect(left.filamentOutTool).toBe(0);
+    expect(applySnapshot(left, reads(true, true), null, moved).filamentOut).toBe(false);
+  });
+
+  it('a spool put on another head leaves it', () => {
+    const out = fold(heads, reads(false, true, counting));
+    expect(filamentLoaded(out, 1).filamentOut).toBe(true);
+    expect(filamentLoaded(out, 0)).toMatchObject({ filamentOut: false, filamentOutTool: null });
+    expect(filamentLoaded(out).filamentOut).toBe(false);
+  });
+});
+
+describe('why a print on one head paused (untracked filament per head design 11.2)', () => {
+  const sensors: PrinterSnapshot['filamentSensors'] = [
+    { name: 'left', kind: 'motion', enabled: true, filamentDetected: false },
+    { name: 'right', kind: 'switch', enabled: true, filamentDetected: false },
+  ];
+  const cause = (ranOut: string[], activeTool: number, sensorTools: Record<string, number>) =>
+    ownPauseCause(
+      snapshot({
+        filamentSensors: sensors,
+        activeTool,
+        job: { ...job('paused'), pauseCause: 'runout', ranOut },
+      }),
+      { tools: [{ tool: 0 }, { tool: 1 }], sensorTools },
+    ).job.pauseCause;
+
+  it('goes by the sensors of the head that prints and of the whole printer', () => {
+    const heads = { left: 0, right: 1 };
+    expect(cause(['right'], 0, heads)).toBeNull();
+    expect(cause(['right'], 1, heads)).toBe('runout');
+    expect(cause(['left', 'right'], 0, heads)).toBe('jam');
+    expect(cause(['right'], 0, { left: 0 })).toBe('runout');
+  });
+
+  it('keeps what a printer says that names no sensors', () => {
+    const paused = snapshot({ job: { ...job('paused'), pauseCause: 'runout' } });
+    expect(ownPauseCause(paused, {}).job.pauseCause).toBe('runout');
   });
 });
 

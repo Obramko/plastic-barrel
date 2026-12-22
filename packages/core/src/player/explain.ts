@@ -122,6 +122,33 @@ function branchOf(
   return passedBranch(queue.conditions, result, zone, input.personNames ?? new Map());
 }
 
+/** "white PLA"; "spool" when none is known. */
+function loadedWords(spool: DecidePrinter['spool']): string {
+  if (spool === null) return 'spool';
+  return [spool.colour, spool.material].filter((word) => word !== null).join(' ');
+}
+
+/**
+ * What kept a printer from the plates of the queues it passed over (untracked filament per head
+ * design 10.4): on a printer that keeps a spool per tool only the tools that did not suit, "T1
+ * orange PLA", with the empty ones apart; on another its one spool.
+ */
+export function misfitSpool(
+  printer: Pick<DecidePrinter, 'spool' | 'heads'>,
+  passedOver: readonly PassedQueue[],
+): { spool: DecidePrinter['spool']; emptyTools: number[] } {
+  const tools = new Set(passedOver.flatMap((passed) => passed.misfits ?? []));
+  const heads = (printer.heads ?? []).filter((head) => tools.has(head.tool));
+  if (heads.length === 0) return { spool: printer.spool, emptyTools: [] };
+  const named = heads.flatMap((head) =>
+    head.spool === null ? [] : [`T${head.tool} ${loadedWords(head.spool)}`],
+  );
+  return {
+    spool: named.length === 0 ? null : { material: named.join('; '), colour: null },
+    emptyTools: heads.filter((head) => head.empty).map((head) => head.tool),
+  };
+}
+
 /** "Nothing in Whiskers's queues fits its white PLA." */
 export function nothingSentence(decision: NothingDecision, printer: DecidePrinter): string {
   const name = printer.name;
@@ -141,12 +168,15 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
     case 'together':
       return `${name} chooses its plate together with the rest of its visit.`;
     case 'colour': {
-      const spool = printer.spool;
-      const loaded =
-        spool === null
-          ? 'spool'
-          : [spool.colour, spool.material].filter((word) => word !== null).join(' ');
-      return `Nothing in ${name}'s queues fits its ${loaded}.`;
+      const { spool, emptyTools } = misfitSpool(printer, decision.passedOver);
+      const empty =
+        emptyTools.length === 0
+          ? null
+          : `${names(emptyTools.map((tool) => `T${tool}`))} ${emptyTools.length === 1 ? 'is' : 'are'} empty`;
+      if (empty !== null && spool === null)
+        return `Nothing in ${name}'s queues can print: ${empty}.`;
+      const rest = empty === null ? '' : `, and ${empty}`;
+      return `Nothing in ${name}'s queues fits its ${loadedWords(spool)}${rest}.`;
     }
   }
 }

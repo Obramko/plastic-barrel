@@ -1,6 +1,12 @@
 import type { UntrackedFilament } from './farm.ts';
 import type { PrinterView } from './hooks.ts';
-import type { EmptyBy } from './printer.ts';
+import {
+  type EmptyBy,
+  type PrinterSnapshot,
+  sensorHead,
+  sensorReading,
+  sensorsOf,
+} from './printer.ts';
 import type { SlotFeed } from './printing/gcode-read.ts';
 import type { UntrackedEntry } from './spool-history.ts';
 
@@ -18,8 +24,11 @@ export interface StoredTool {
   untracked: UntrackedFilament | null;
   /** The list `untracked` held last, offered again next time; null before the first. */
   untrackedLast: UntrackedEntry[] | null;
-  /** Since when the tool is empty and how it became so; null when it is not. */
-  empty: { since: Date; by: EmptyBy } | null;
+  /**
+   * Since when the tool is empty and how it became so; null when it is not. `sensorSeenEmpty` as in
+   * `PrinterRuntime.emptied`, of the tool's own sensor; missing reads as false.
+   */
+  empty: { since: Date; by: EmptyBy; sensorSeenEmpty?: boolean } | null;
 }
 
 /** Whether a person said what the tool holds, so no spool counts for it. */
@@ -54,6 +63,75 @@ export function withTool(
   return tools.map((known) => (known.tool === tool ? { ...known, ...change } : known));
 }
 
+/**
+ * The tools after a snapshot: a tool's empty mark ends once its own sensor read none and then
+ * filament (untracked filament per head design 11.2). The same tools when nothing changed.
+ */
+export function foldToolMarks(
+  tools: StoredTool[],
+  snapshot: Pick<PrinterSnapshot, 'filamentSensors'>,
+  sensorTools: Record<string, number>,
+): StoredTool[] {
+  let changed = tools;
+  for (const { tool, empty } of tools) {
+    if (empty === null) continue;
+    const reading = ownReading({ snapshot, tools, sensorTools }, tool);
+    if (reading === 'none' && empty.sensorSeenEmpty !== true) {
+      changed = withTool(changed, tool, { empty: { ...empty, sensorSeenEmpty: true } });
+    } else if (reading === 'loaded' && empty.sensorSeenEmpty === true) {
+      changed = withTool(changed, tool, { empty: null });
+    }
+  }
+  return changed;
+}
+
+/** What the sensors that watch one head alone read. */
+function ownReading(printer: Parameters<typeof sensorsOf>[0], tool: number) {
+  const own = printer.snapshot.filamentSensors.filter(
+    ({ name }) => sensorHead(printer, name) === tool,
+  );
+  return sensorReading(own);
+}
+
+/**
+ * Whether one head needs filament before it prints: a person said it is empty or its spool went
+ * elsewhere, its own sensor reads none, or its filament ran out (untracked filament per head design
+ * 11.2). What stops the whole printer is left out: see `startHurdles`.
+ */
+export function headNeedsFilament(view: PrinterView, tool: number): boolean {
+  if (loadedOn(view, tool).empty !== null) return true;
+  if (view.filamentOut === true && view.filamentOutTool === tool) return true;
+  return speaksPerHead(view) && ownReading(view, tool) === 'none';
+}
+
+/** Whether a sensor or a runout is about one head of the printer. */
+function speaksPerHead(view: PrinterView): boolean {
+  if ((view.tools ?? []).length === 0) return false;
+  return Object.keys(view.sensorTools ?? {}).length > 0 || (view.filamentOutTool ?? null) !== null;
+}
+
+/** The printer with only the sensors and the runout that are about these heads or about all of it. */
+function sensedBy(view: PrinterView, tools: readonly number[]): PrinterView {
+  if (!speaksPerHead(view)) return view;
+  const out = view.filamentOutTool ?? null;
+  return {
+    ...view,
+    snapshot: { ...view.snapshot, filamentSensors: sensorsOf(view, tools) },
+    sensorTools: {},
+    filamentOut: view.filamentOut === true && (out === null || tools.includes(out)),
+    filamentOutTool: null,
+  };
+}
+
+/**
+ * The printer as each of its heads sees it, while a sensor or a runout is about one of them; null
+ * when all it says is about the whole printer (untracked filament per head design 11.2).
+ */
+export function viewsPerHead(view: PrinterView): PrinterView[] | null {
+  if (!speaksPerHead(view)) return null;
+  return (view.tools ?? []).map(({ tool }) => viewOnTool(view, tool));
+}
+
 /** What a printer holds for one tool, or, on a printer without tool macros, for every tool. */
 export type LoadedOnTool = Required<Pick<PrinterView, 'spool' | 'untracked' | 'empty'>>;
 
@@ -67,9 +145,13 @@ export function loadedOn(
   return { spool: from.spool, untracked: from.untracked ?? null, empty: from.empty ?? null };
 }
 
-/** The printer as one of its tools sees it: `spool`, `untracked` and `empty` are the tool's. */
+/**
+ * The printer as one of its tools sees it: `spool`, `untracked` and `empty` are the tool's, and the
+ * filament sensors and a runout of the other tools are left out.
+ */
 export function viewOnTool(view: PrinterView, tool: number): PrinterView {
-  return (view.tools ?? []).length === 0 ? view : { ...view, ...loadedOn(view, tool) };
+  if ((view.tools ?? []).length === 0) return view;
+  return { ...sensedBy(view, [tool]), ...loadedOn(view, tool) };
 }
 
 /** The printer as the tool printing now sees it, tool 0 when none is known. */
@@ -99,7 +181,7 @@ export function viewForSlots(
     .filter((tool) => !filled.includes(tool))
     .map((tool) => loadedOn(view, tool).empty)
     .find((mark) => mark !== null);
-  return { ...view, untracked: null, empty: empty ?? null };
+  return { ...sensedBy(view, tools), untracked: null, empty: empty ?? null };
 }
 
 /**
@@ -117,4 +199,34 @@ export function toolsOfSlots<S extends { slot: number; grams: number; feed?: Slo
   if (mode !== null)
     return printed.slice(0, 1).flatMap((slot) => [0, 1].map((tool) => ({ tool, slot })));
   return printed.map((slot) => ({ tool: slot.feed === 'tool' ? slot.slot : 0, slot }));
+}
+
+/**
+ * One head of a printer in a print and the slots it prints. `tool` is null on a printer without
+ * tool macros, whose one filament feeds every slot.
+ */
+export interface HeadUse<H, S> {
+  tool: number | null;
+  /** The head's own filament, or the printer's when it has no heads or does not list this one. */
+  holds: H;
+  slots: S[];
+}
+
+/** The heads that print a file with these slots, by tool (untracked filament per head design 10.1). */
+export function headsForSlots<
+  P extends { tools?: ReadonlyArray<{ tool: number }> },
+  S extends { slot: number; grams: number; feed?: SlotFeed },
+>(printer: P, slots: readonly S[]): Array<HeadUse<P | NonNullable<P['tools']>[number], S>> {
+  const heads: ReadonlyArray<NonNullable<P['tools']>[number]> = printer.tools ?? [];
+  if (heads.length === 0 || slots.length === 0) {
+    return [{ tool: null, holds: printer, slots: [...slots] }];
+  }
+  const used = toolsOfSlots(slots);
+  return [...new Set(used.map(({ tool }) => tool))]
+    .sort((a, b) => a - b)
+    .map((tool) => ({
+      tool,
+      holds: heads.find((head) => head.tool === tool) ?? printer,
+      slots: used.filter((one) => one.tool === tool).map(({ slot }) => slot),
+    }));
 }
