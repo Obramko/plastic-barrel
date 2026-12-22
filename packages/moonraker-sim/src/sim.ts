@@ -652,6 +652,7 @@ export class MoonrakerSim {
   #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
   #failingConfigFiles = new Set<string>();
   #stallingConfigFiles = new Set<string>();
+  #log: { content: Buffer; ranges: boolean } | null = null;
   #grownConfigFiles = new Map<string, string>();
   /** Klipper's raw config from printer.cfg: the sections before and after the farm's include. */
   #klipperSections: { before: RawConfig; after: RawConfig } = {
@@ -667,6 +668,8 @@ export class MoonrakerSim {
   readonly files: SimFiles;
   /** Every HTTP request, as `METHOD /path`. */
   readonly httpRequests: string[] = [];
+  /** The `Range` of each download of the log, in order. */
+  readonly logRanges: string[] = [];
   #warnings: string[] = [];
   #webcams: Record<string, unknown>[] = [];
   /** Moonraker's database, `namespace` then `key`, as clients such as Fluidd write it. */
@@ -1742,6 +1745,11 @@ export class MoonrakerSim {
   /** Keeps listing the file as it was but sends `content`, as a file that grew after the listing. */
   setConfigFileGrown(path: string, content: string): void {
     this.#grownConfigFiles.set(path, content);
+  }
+
+  /** Klipper's log, which Moonraker serves whole or, with `ranges`, by its last bytes. */
+  setLog(content: string, { ranges = true }: { ranges?: boolean } = {}): void {
+    this.#log = { content: Buffer.from(content), ranges };
   }
 
   /** Answers a download of the file with its headers and first byte, and never sends the rest. */
@@ -3089,6 +3097,14 @@ export class MoonrakerSim {
       void this.files.serveDownload(decodeURIComponent(url.pathname.slice(gcodes.length)), res);
       return;
     }
+    if (req.method === 'GET' && url.pathname === '/server/files/logs/klippy.log') {
+      if (this.#apiKey !== null && req.headers['x-api-key'] !== this.#apiKey) {
+        res.writeHead(401).end();
+        return;
+      }
+      this.#serveLog(req.headers.range, res);
+      return;
+    }
     const prefix = '/server/files/config/';
     if (req.method !== 'GET' || !url.pathname.startsWith(prefix)) {
       res.writeHead(404).end();
@@ -3111,6 +3127,19 @@ export class MoonrakerSim {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     if (this.#stallingConfigFiles.has(path)) res.write(content.slice(0, 1));
     else res.end(content);
+  }
+
+  #serveLog(range: string | undefined, res: ServerResponse): void {
+    if (range !== undefined) this.logRanges.push(range);
+    if (this.#log === null) {
+      res.writeHead(404).end();
+      return;
+    }
+    const { content, ranges } = this.#log;
+    const last = Number(range?.match(/^bytes=-(\d+)$/)?.[1] ?? content.length);
+    const isPart = ranges && last < content.length;
+    res.writeHead(isPart ? 206 : 200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(isPart ? content.subarray(-last) : content);
   }
 
   /** A snapshot is one frame; the stream sends the frames in a loop until the client leaves. */

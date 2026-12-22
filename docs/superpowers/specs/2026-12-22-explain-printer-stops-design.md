@@ -162,7 +162,8 @@ places to ask from.
 - **Ask AI** on the printer page and in a row of the print history. Shown when farm questions are on and
   the person may ask.
 - Under a built-in explanation, a field for a follow-up question.
-- At a stop the table does not know, **Explain** appears too, when the person may ask. Pressing it asks the
+- At a stop the table does not know, **Explain** appears too, in the app and in Telegram, when farm questions
+  are on and the person may ask. Pressing it asks the
   AI a fixed question, "Why did this printer stop, and what should I check?". **[default]**, the owner was
   told.
 
@@ -179,6 +180,9 @@ For a print: the plate, material and filament, the profile, how long it printed 
 each nozzle temperature was held, pauses, rejects, and the settings the slicer wrote into the file that
 matter for quality (layer height, speeds, temperatures, fan), where the farm keeps them.
 
+What a printer said is cleaned wherever it stands in these blocks: addresses, paths, file names, keys, the
+printer's host and the logins of the farm's people are replaced by a placeholder.
+
 All blocks together stay within 12 000 characters.
 
 ### The end of `klippy.log`
@@ -189,7 +193,8 @@ already use farm questions too. **[owner]**
 - Read only when someone asks about a printer or a print that stopped. The farm reads the last 2 MB with a
   `Range` request and waits at most 5 seconds. A printer that is offline or does not answer gives a line
   that says the log could not be read, and the question is still answered. **[default]**
-- The farm takes up to 80 lines before the last stop, at most 7 000 characters.
+- The farm takes up to 80 lines before the last stop, at most 7 000 characters. When the stop is over and
+  the part it read holds no stop, it sends no lines and says that the log no longer reaches back.
 - Left out whole: the configuration Klipper logs when it starts, the dumps of API requests and serial
   messages at a stop, `webhooks` lines, and statistics lines except the last three.
 - Replaced by a placeholder in what is left: web addresses, IP and MAC addresses, email addresses, device
@@ -209,8 +214,8 @@ A question can carry one photo, from the first version. **[owner]**
   seen it. **[owner]** The farm takes the picture, shows it, and the person presses **Attach this picture**
   or **Discard**. Each picture is agreed to on its own.
 - In Telegram: a photo with the question as its caption, in a private chat. As a reply to the bot's message
-  about a printer it is about that printer; otherwise it is a question without a subject. In a group the
-  caption must start with `/ask`. The bot does not offer pictures from the printer's camera. **[default]**
+  about one printer it is about that printer, and so is a question in words; otherwise it is a question
+  without a subject. In a group the caption must start with `/ask`. The bot does not offer pictures from the printer's camera. **[default]**
 - Photos need the farm setting **Allow photos in questions**, off by default, because the text people agreed
   to when they turned farm questions on said pictures are not sent. They also need a connection that accepts
   images. Without either, the photo buttons are not there. **[default]**
@@ -230,14 +235,18 @@ Under **Farm questions**, two checkboxes, each with its text:
 - **Allow photos in questions.** "A photo a person attaches, or a picture from the printer's camera that a
   person has looked at and attached. People or the room may be in it."
 
-The dialog that turns farm questions on gains: "for a question asked at a printer or a print: Klipper's
-message, the printer's recent log entries in the farm, the print's plate, material, profile, temperatures
-and how it ended." Its line about camera pictures becomes "camera pictures, unless photos are allowed below".
+The dialog that turns farm questions on gains two lines: "for a question asked at a printer or a print:
+Klipper's message, the farm's explanation of the stop with the printers that stopped at the same time, and
+the printer's recent log entries in the farm;" and "for a question asked at a print also: its plate, how it
+went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the
+profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction,
+infill, fan, supports and brim." Its line about what is not sent says that pictures and the end of the printer's own log are sent only if
+allowed below.
 
 ## User documentation
 
 - Part 1: `daily-work/checks` (**Explain**, with a shot of the dialog) and `daily-work/chat-bot` (the button).
-- Part 2: `daily-work/printer-condition` (asking about a printer or a print, photos),
+- Part 2: `daily-work/checks` (asking about a printer or a print, photos),
   `getting-started/ai-connections` (the two checkboxes and what they send), `daily-work/chat-bot` (photos).
 
 ## What is left to the builder

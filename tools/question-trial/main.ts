@@ -69,6 +69,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     facts,
     subjectFacts: subjectFacts(facts),
     limits: async () => ({ perPersonHour: 1000, perFarmDay: 1000 }),
+    allowsPhotos: async () => false,
     onError: (error, what) => console.error(what, error),
   });
   for (const question of talk) {
@@ -83,6 +84,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
       place: 'trial',
       question: question.ask,
       subject: question.about === undefined ? null : { type: 'printer', id: question.about },
+      photo: null,
       signal: new AbortController().signal,
     });
     if (result === null) throw new Error(`No subject ${question.about}`);

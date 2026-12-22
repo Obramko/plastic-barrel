@@ -8,6 +8,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { AskAi } from '../help/AskAi.tsx';
 import { ExplainStop } from '../stops/ExplainStop.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
@@ -18,7 +19,7 @@ import { type PrintRun, printerRunsQuery, printRunQuery, runsQuery } from './que
 import { useReasonName } from './rejectReasons.tsx';
 import { usePartNames } from './runParts.ts';
 import { runFileName, runFileTitle, runOneOff, runPlate, runThumbnail } from './runPlate.ts';
-import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
+import { printerWords, useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
 
 const SHOWN = 10;
 
@@ -143,13 +144,20 @@ function RunRow({
         {run.reason !== null && run.outcome !== 'complete' && (
           <span className="text-muted text-sm">{reasonText(run.reason)}</span>
         )}
-        {run.stopCause !== null && (
-          <ExplainStop
-            subject={{ type: 'run', id: run.id }}
-            printerName={printerName}
-            className="mt-1 self-start"
-          />
-        )}
+        <span className="flex flex-wrap gap-2 pt-1 empty:hidden">
+          {run.stopCause !== null && (
+            <ExplainStop subject={{ type: 'run', id: run.id }} printerName={printerName} />
+          )}
+          {onPrinter && (
+            <AskAi
+              subject={{ type: 'print_run', id: run.id }}
+              title={t`About the print ${name}`}
+              message={printerWords(run)}
+              quiet
+              className="-ml-4"
+            />
+          )}
+        </span>
         <DetailsMark run={run} />
       </span>
       <span className={`flex min-w-0 flex-col text-muted text-sm ${places.lines}`}>

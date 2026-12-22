@@ -52,18 +52,33 @@ You decide about three more things, each with its own tick box:
 The file itself, its picture, orders, printers and people are not sent. Names go as they are, so a file
 named after a customer carries that name; untick **The name of the file** if yours do.
 
-For **farm questions**, each time someone asks the bot or Help a question:
+For **farm questions**, each time someone asks a question in the app or the bot:
 
 - the question and up to three earlier ones with their answers;
 - what the question needs of: printers and what they print, queues, orders, spools, the catalog and the
   prints of the last 7 days, with their names and file names;
 - logins of the people in it, such as who started a print or set a clearing hold; for questions about
   people also when they are at the farm;
-- notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.
+- notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;
+- for a question asked at a printer or a print: Klipper's message, the farm's explanation of the stop with
+  the printers that stopped at the same time, and the printer's recent log entries in the farm. The farm
+  takes addresses, file names, keys and people's logins out of what the printer said;
+- for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected
+  parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle,
+  layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim.
 
 The farm picks only the parts a question is about, and only what the person who asks may see in the app.
-Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names
-of orders are sent as you wrote them.
+Customers, email addresses, passwords and keys, and comments of spools are not sent. Names of orders are sent
+as you wrote them. Pictures and the end of the printer's own log are sent only if you allow them:
+
+- **Also send the printer's log** adds up to 80 lines from the end of Klipper's log when someone asks about a
+  printer that stopped, as long as the log still reaches back to that stop. The farm removes the printer's configuration, commands, addresses, file names and
+  keys. Text that a macro wrote into the log may remain.
+- **Allow photos in questions** lets people attach a photo, or a picture from the printer's camera that they
+  have looked at first. People or the room may be in it. The farm removes the place and time from the file
+  and keeps no copy.
+
+Both are off until you tick them.
 
 For **documentation questions**, each time someone asks how to use the manager: the question and pages of
 the documentation. While farm questions are off, up to three earlier questions with their answers go too.
@@ -87,7 +102,7 @@ You need the `settings.manage` permission; admins have it.
    key that does not expire.
 5. Press **Load the model list** and pick a model in **Model**, or type one that is not listed. The
    field names the models already checked on colour suggestions.
-6. Tick **Accepts images** if the model reads pictures. No use needs pictures yet.
+6. Tick **Accepts images** if the model reads pictures. Photos in questions need it.
 7. **Name** is filled in from the model and the provider; change it if you like.
 8. Press **Add and check**. The farm asks the model a short question, and the connection's card says
    **Works, 1.2 s** or why it did not answer.
@@ -110,11 +125,14 @@ Under **What they are used for**, choose the connection for each use you want: *
 and to whom, with the training warning when it applies. For part suggestions, untick what you do not want to
 send. Press **Turn on**.
 
-![The AI section: a connection that works and is used for colour and part suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
+![The AI section: two connections, one with a key that expires soon, and under them the uses, with the two checkboxes of Farm questions](../../screenshots/en/ai-connections.png)
 
 ![What the farm asks before it uses a connection for colour suggestions](../../screenshots/en/ai-turn-on.png)
 
 ![What the farm asks before it uses a connection for part suggestions, with a tick box for each thing you may leave out](../../screenshots/en/ai-turn-on-parts.png)
+
+Under **Farm questions**, once it is on, tick **Also send the printer's log** or **Allow photos in questions**
+if you want them. Each works as soon as you tick it. Photos also need a connection with **Accepts images**.
 
 **What is sent** under **Part suggestions** opens the same tick boxes later. To stop, choose **Not used**:
 colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**. With
@@ -134,7 +152,8 @@ Change them and press **Save the limits**. At a limit people read when they can 
 model refused as off topic counts too. The counts start over when the server restarts.
 
 The `questions.ask` permission says who may ask. The built-in roles have it, apart from the kiosk's; to take
-it from a role, open **Access**. How to ask is in [Ask the farm](../daily-work/chat-bot.md#ask-the-farm).
+it from a role, open **Access**. How to ask is in [Ask the farm](../daily-work/chat-bot.md#ask-the-farm)
+and [Ask the AI about a printer](../daily-work/checks.md#ask-the-ai-about-a-printer).
 
 ## When a key expires
 

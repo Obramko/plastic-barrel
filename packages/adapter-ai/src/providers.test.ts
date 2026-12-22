@@ -48,6 +48,7 @@ function json(status: number, body: unknown): Response {
 }
 
 const prompt = { system: 'Sort cat toys.', user: 'Feather clip: red' };
+const image = { type: 'image/jpeg' as const, data: Uint8Array.of(0xff, 0xd8, 0xff) };
 const signal = () => new AbortController().signal;
 
 const openai = {
@@ -103,6 +104,26 @@ describe('OpenAI-compatible connection', () => {
         { role: 'user', content: 'Feather clip: red' },
       ],
       response_format: { type: 'json_object' },
+    });
+  });
+
+  it('sends pictures after the text', async () => {
+    const { fetchFn, seen } = fakeFetch(() => chatAnswer('ok'));
+    await textModelFor(openai, fetchFn).complete(
+      { ...prompt, images: [image] },
+      { json: false, signal: signal() },
+    );
+    expect(seen[0]?.body).toMatchObject({
+      messages: [
+        { role: 'system', content: 'Sort cat toys.' },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Feather clip: red' },
+            { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,/9j/' } },
+          ],
+        },
+      ],
     });
   });
 
@@ -194,6 +215,28 @@ describe('OpenAI-compatible connection', () => {
 });
 
 describe('Anthropic connection', () => {
+  it('sends pictures before the text', async () => {
+    const { fetchFn, seen } = fakeFetch(() => messageAnswer('ok'));
+    await textModelFor(anthropic, fetchFn).complete(
+      { ...prompt, images: [image] },
+      { json: false, signal: signal() },
+    );
+    expect(seen[0]?.body).toMatchObject({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/jpeg', data: '/9j/' },
+            },
+            { type: 'text', text: 'Feather clip: red' },
+          ],
+        },
+      ],
+    });
+  });
+
   it('posts a message with the key, the API version and no retries', async () => {
     const { fetchFn, seen } = fakeFetch(() => messageAnswer('{"links":[]}'));
     const answer = await textModelFor(anthropic, fetchFn).complete(prompt, {

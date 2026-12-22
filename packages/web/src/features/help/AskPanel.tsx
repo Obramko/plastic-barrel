@@ -2,14 +2,15 @@ import { Launch } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { useApi } from '../../app/api.ts';
+import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { helpHref } from '../../app/HelpLink.tsx';
-import { questionUsesQuery } from '../../app/questions.ts';
+import { type QuestionUses, questionUsesQuery } from '../../app/questions.ts';
 import { Button } from '../../ui/Button.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useAiFailureText } from '../settings/aiFailureText.ts';
+import { QuestionPhoto } from './QuestionPhoto.tsx';
 import { type Asked, type QuestionAnswer, type QuestionSubject, useQuestions } from './queries.ts';
 
 /** The longest question the server takes. */
@@ -35,14 +36,30 @@ export function DocsLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
+export interface AskPanelProps {
+  /** The printer or the print the questions are about; the farm at large without it. */
+  subject?: QuestionSubject;
+  /** The label of the field. */
+  label?: string;
+  /** Whose camera may give a picture for a question. */
+  printer?: PrinterView | undefined;
+  /** A question asked as the panel opens, because the button that opened it stands for it. */
+  opening?: { question: string; about: string };
+  /** Whether the field takes the focus; not under a text to read first. */
+  autoFocus?: boolean;
+}
+
 /**
  * Asks the farm in plain words and shows what it answered (ask-the-farm spec): about the farm at
  * large, or about one printer or print with a `subject`.
  */
-export function AskPanel({ subject }: { subject?: QuestionSubject }) {
+export function AskPanel({ subject, label, printer, opening, autoFocus = true }: AskPanelProps) {
   const { t } = useLingui();
-  const { asked, ask, askAgain } = useQuestions(subject);
+  const { data: uses } = useQuery(questionUsesQuery(useApi()));
+  const { asked, ask, askOnce, askAgain } = useQuestions(subject);
   const [draft, setDraft] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [isPhotoComing, setPhotoComing] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const last = asked.at(-1);
   const isAsking = last?.state === 'asking';
@@ -52,12 +69,19 @@ export function AskPanel({ subject }: { subject?: QuestionSubject }) {
     if (last !== undefined) form.current?.scrollIntoView?.({ block: 'end' });
   }, [last]);
 
+  const start = useRef(() => {});
+  start.current = () => {
+    if (opening !== undefined) askOnce(opening.question, opening.about);
+  };
+  useEffect(() => start.current(), []);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const question = draft.trim();
-    if (question === '' || isAsking) return;
+    if (question === '' || isAsking || isPhotoComing) return;
     setDraft('');
-    void ask(question);
+    setPhoto(null);
+    void ask(question, photo);
   }
 
   return (
@@ -66,42 +90,70 @@ export function AskPanel({ subject }: { subject?: QuestionSubject }) {
       <div role="log" aria-label={t`Questions and answers`} className="flex flex-col gap-4">
         {asked.map((one) => (
           <div key={one.id} className="flex flex-col gap-1.5">
-            <p className="m-0 break-words text-muted">{one.question}</p>
-            <Outcome state={one.state} onAgain={() => void askAgain(one)} canAsk={!isAsking} />
+            <p className="m-0 break-words text-muted">
+              {one.question}
+              {one.withPhoto && (
+                <>
+                  {' '}
+                  <Trans>(with a photo)</Trans>
+                </>
+              )}
+            </p>
+            <Outcome
+              state={one.state}
+              onSubject={subject !== undefined}
+              onAgain={() => void askAgain(one)}
+              canAsk={!isAsking}
+            />
           </div>
         ))}
       </div>
-      <form ref={form} onSubmit={submit} className="flex flex-col gap-1.5">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-2">
         <div className="flex items-end gap-2">
           <div className="min-w-0 grow">
             <TextField
-              label={t`Ask about the farm or how to do something`}
+              label={label ?? t`Ask about the farm or how to do something`}
               labelSize="small"
               value={draft}
               onChange={setDraft}
               maxLength={QUESTION_MAX}
               autoComplete="off"
-              autoFocus
+              autoFocus={autoFocus}
             />
           </div>
-          <Button type="submit" variant="brass" isPending={isAsking}>
+          <Button type="submit" variant="brass" isPending={isAsking || isPhotoComing}>
             <Trans>Ask</Trans>
           </Button>
         </div>
-        <Destination />
+        {uses?.photos === true && uses.farm !== null && (
+          <QuestionPhoto
+            photo={photo}
+            onChange={setPhoto}
+            onComing={setPhotoComing}
+            printer={printer}
+            goesTo={uses.farm}
+          />
+        )}
+        <Destination uses={uses} onSubject={subject !== undefined} />
       </form>
     </div>
   );
 }
 
 /** Says to which AI connections the questions go. */
-function Destination() {
-  const { data } = useQuery(questionUsesQuery(useApi()));
-  if (data === undefined || (data.farm === null && data.docs === null)) return null;
-  const { farm, docs } = data;
+function Destination({
+  uses,
+  onSubject,
+}: {
+  uses: QuestionUses | undefined;
+  /** A question about a printer or a print goes to the farm's connection only. */
+  onSubject: boolean;
+}) {
+  if (uses === undefined || (uses.farm === null && uses.docs === null)) return null;
+  const { farm, docs } = uses;
   return (
     <p className="m-0 text-meta text-muted">
-      {farm === docs ? (
+      {farm === docs || (onSubject && farm !== null) ? (
         <Trans>Questions go to {farm}.</Trans>
       ) : docs === null ? (
         <Trans>Questions about the farm go to {farm}.</Trans>
@@ -118,10 +170,12 @@ function Destination() {
 
 function Outcome({
   state,
+  onSubject,
   canAsk,
   onAgain,
 }: {
   state: Asked['state'];
+  onSubject: boolean;
   canAsk: boolean;
   onAgain: () => void;
 }) {
@@ -135,7 +189,7 @@ function Outcome({
     );
   }
   if ('answer' in state && state.answer.outcome !== 'failed') {
-    return <Answer answer={state.answer} />;
+    return <Answer answer={state.answer} onSubject={onSubject} />;
   }
   const reason = 'answer' in state ? failureText(state.answer.reason ?? 'unreachable') : null;
   return (
@@ -155,7 +209,7 @@ function Outcome({
   );
 }
 
-function Answer({ answer }: { answer: QuestionAnswer }) {
+function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: boolean }) {
   const { t, i18n } = useLingui();
   const dates = useDates();
   const now = useNow(60_000);
@@ -175,7 +229,11 @@ function Answer({ answer }: { answer: QuestionAnswer }) {
           {answer.advice !== null && (
             <div className="flex flex-col gap-0.5">
               <p className="m-0 text-meta text-muted">
-                <Trans>General advice from the AI, not from your farm’s data</Trans>
+                {onSubject ? (
+                  <Trans>General advice from the AI. It may be wrong.</Trans>
+                ) : (
+                  <Trans>General advice from the AI, not from your farm’s data</Trans>
+                )}
               </p>
               {said(answer.advice)}
             </div>

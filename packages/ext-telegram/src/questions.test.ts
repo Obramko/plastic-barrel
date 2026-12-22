@@ -1,5 +1,9 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import type { QuestionAnswer } from '@plastic-barrel/channel-kit';
+import {
+  askStopButtonData,
+  type QuestionAnswer,
+  type QuestionSubject,
+} from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,9 +20,19 @@ let telegram: FakeTelegram;
 let bot: Bot;
 const sessions: Record<string, string> = {};
 const errors: unknown[] = [];
+/** What the messages of the notifier are about, by chat and message. */
+const subjects = new Map<string, QuestionSubject>();
 
-/** What the farm was asked: the address, whose question, and the question. */
-let asked: { address: string; actor: string | null; question: string }[] = [];
+/** What the farm was asked: the address, whose question, the question, and what went with it. */
+let asked: {
+  address: string;
+  actor: string | null;
+  question: string;
+  subject?: unknown;
+  photo?: string;
+}[] = [];
+/** Which questions the farm answers. */
+let serving: { farm: string | null; docs: string | null; photos: boolean };
 let respond: () => Promise<Response> | Response;
 
 const saying = (over: Partial<QuestionAnswer>) =>
@@ -42,11 +56,12 @@ const page = {
 const farmFetch: typeof fetch = async (input, init) => {
   const request = new Request(input, init);
   const { pathname, searchParams } = new URL(request.url);
+  if (pathname === '/api/questions') return Response.json(serving);
   if (!pathname.endsWith('/questions')) return fetch(request);
   asked.push({
     address: decodeURIComponent(pathname.split('/').at(-2) ?? ''),
     actor: searchParams.get('actor'),
-    question: ((await request.json()) as { question: string }).question,
+    ...((await request.json()) as { question: string }),
   });
   return respond();
 };
@@ -111,6 +126,7 @@ beforeAll(async () => {
     client,
     links: new LinkCache(client, 60_000),
     webUrl: 'https://farm.example',
+    subjectAt: (address, messageId) => subjects.get(`${address}/${messageId}`) ?? null,
     onError: (error) => errors.push(error),
   });
   void bot.start();
@@ -128,6 +144,7 @@ afterAll(async () => {
 beforeEach(() => {
   asked = [];
   errors.length = 0;
+  serving = { farm: 'Cat AI', docs: 'Cat AI', photos: true };
   respond = () => saying({ answer: 'Mia is free.' });
 });
 
@@ -257,5 +274,184 @@ describe('questions in a group', () => {
       /^Link your own chat/,
     );
     expect(asked).toEqual([]);
+  });
+});
+
+describe('a photo with a question', () => {
+  const PIXELS = Buffer.from('a cat wand, up close');
+  const photo = (chatId: number, options: Parameters<FakeTelegram['sendMedia']>[2] = {}) =>
+    telegram.sendMedia(chatId, 'photo', {
+      ...(chatId < 0 ? { chatType: 'group' as const } : {}),
+      ...options,
+    });
+  /** Sends the photo and gives the bot's next message in the chat. */
+  async function answerTo(chatId: number, options: Parameters<FakeTelegram['sendMedia']>[2]) {
+    const before = telegram.sent.length;
+    photo(chatId, options);
+    await vi.waitFor(() => expect(sentTo(chatId, before)).not.toHaveLength(0), 3_000);
+    return sentTo(chatId, before)[0]?.text;
+  }
+
+  beforeAll(() => {
+    telegram.files.set('photo-1280.jpg', PIXELS);
+  });
+
+  it('asks the caption, with the largest size an AI reads', async () => {
+    expect(await answerTo(SOCKS, { caption: 'why are there gaps?' })).toBe('Mia is free.');
+    expect(asked).toEqual([
+      {
+        address: String(SOCKS),
+        actor: null,
+        question: 'why are there gaps?',
+        photo: PIXELS.toString('base64'),
+      },
+    ]);
+    expect(await answerTo(SOCKS, { caption: '/ask and here?' })).toBe('Mia is free.');
+    expect(asked[1]?.question).toBe('and here?');
+  });
+
+  it('asks for a question when the photo has none, once for an album', async () => {
+    const NEEDS = 'To ask about a photo, send it with your question as the caption.';
+    expect(await answerTo(SOCKS, {})).toBe(NEEDS);
+    expect(await answerTo(SOCKS, { caption: '/ask' })).toBe(NEEDS);
+    expect(await answersTo(SOCKS, () => photo(SOCKS, { album: 'cats' }))).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it('counts in a group only with /ask', async () => {
+    expect(await answerTo(GROUP, { caption: '/ask why the gaps?', fromId: SOCKS })).toBe(
+      'Mia is free.',
+    );
+    expect(asked).toMatchObject([{ actor: String(SOCKS), question: 'why the gaps?' }]);
+    for (const caption of [undefined, 'why the gaps?', '/ask@tom_bot why?', '/asking']) {
+      const send = () => photo(GROUP, caption === undefined ? {} : { caption });
+      expect(await answersTo(GROUP, send), caption).toEqual([]);
+    }
+    expect(asked).toHaveLength(1);
+  });
+
+  it('takes no other command from a caption', async () => {
+    expect(await answersTo(SOCKS, () => photo(SOCKS, { caption: '/status' }))).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it('says why a photo cannot go', async () => {
+    const refusals = {
+      photos_not_allowed: /^Photos in questions are switched off on this farm/,
+      photos_not_supported: /AI connection does not take photos/,
+      photo_not_jpeg: /^The photo could not be read/,
+    };
+    for (const [code, said] of Object.entries(refusals)) {
+      respond = () => Response.json({ code, error: code }, { status: 409 });
+      expect(await answerTo(SOCKS, { caption: 'why?' }), code).toMatch(said);
+    }
+  });
+
+  it('says so when the photo does not come from Telegram, and asks nothing', async () => {
+    telegram.files.clear();
+    try {
+      expect(await answerTo(SOCKS, { caption: 'why?' })).toMatch(/^The photo could not be read/);
+      expect(asked).toEqual([]);
+      expect(errors).toHaveLength(1);
+    } finally {
+      telegram.files.set('photo-1280.jpg', PIXELS);
+    }
+  });
+
+  it('is left alone while questions are off, and an asked one hears so', async () => {
+    serving = { farm: null, docs: null, photos: false };
+    expect(await answersTo(SOCKS, () => photo(SOCKS))).toEqual([]);
+    expect(await answerTo(SOCKS, { caption: 'why the gaps?' })).toBe(
+      'Questions are switched off on this farm.',
+    );
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('a question in reply to a message about a printer', () => {
+  const LUNA: QuestionSubject = { type: 'printer', id: crypto.randomUUID() };
+  const say = async (replyTo: number, text: string) => {
+    const before = telegram.sent.length;
+    telegram.say(SOCKS, text, 'en', 'private', { replyTo });
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).not.toHaveLength(0), 3_000);
+    return sentTo(SOCKS, before)[0] as (typeof telegram.sent)[number];
+  };
+
+  it('is about that printer, and so is a question in reply to the answer', async () => {
+    subjects.set(`${SOCKS}/9001`, LUNA);
+    respond = () => saying({ advice: 'Check the belt.' });
+    const answer = await say(9001, 'why did it stop?');
+    expect(answer.text).toBe('General advice from the AI. It may be wrong:\nCheck the belt.');
+    await say(answer.messageId, 'and then what?');
+    await say(9002, 'what is free now?');
+    expect(asked.map(({ subject }) => subject)).toEqual([LUNA, LUNA, undefined]);
+  });
+
+  it('is asked without the printer while only how-to questions are answered', async () => {
+    subjects.set(`${SOCKS}/9001`, LUNA);
+    respond = () =>
+      asked.at(-1)?.subject === undefined
+        ? saying({ answer: 'Press Pause.' })
+        : saying({ outcome: 'farm_off' });
+    expect((await say(9001, 'how do I pause?')).text).toBe('Press Pause.');
+    expect(asked).toHaveLength(2);
+  });
+
+  it('says so when the printer is gone', async () => {
+    subjects.set(`${SOCKS}/9001`, LUNA);
+    respond = () => Response.json({ code: 'subject_not_found', error: '' }, { status: 404 });
+    expect((await say(9001, 'why did it stop?')).text).toMatch(/^That printer is not there/);
+  });
+});
+
+describe('Explain under a stop the farm has no text for', () => {
+  const PRINTER = crypto.randomUUID();
+  const DATA = askStopButtonData(PRINTER);
+
+  it('asks the AI why it stopped, and says that the AI answers', async () => {
+    respond = () => saying({ advice: 'Check the fan.' });
+    const before = telegram.sent.length;
+    telegram.press(SOCKS, 9003, DATA);
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(1), 3_000);
+    expect(asked).toEqual([
+      {
+        address: String(SOCKS),
+        actor: null,
+        question: 'Why did this printer stop, and what should I check?',
+        subject: { type: 'printer', id: PRINTER },
+      },
+    ]);
+    expect(sentTo(SOCKS, before)[0]).toMatchObject({
+      replyTo: 9003,
+      text: 'The farm has no explanation of its own for this stop, so the AI answers.\n\nGeneral advice from the AI. It may be wrong:\nCheck the fan.',
+    });
+  });
+
+  it('does not say that the AI answers when it does not', async () => {
+    respond = () => saying({ outcome: 'failed', answer: null, reason: 'unreachable' });
+    const before = telegram.sent.length;
+    telegram.press(SOCKS, 9005, DATA);
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(1), 3_000);
+    expect(sentTo(SOCKS, before)[0]?.text).toMatch(/^The AI did not answer/);
+  });
+
+  it('asks once while the answer is on its way', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    respond = () => promise;
+    const before = telegram.sent.length;
+    const presses = [1, 2].map(() => telegram.press(SOCKS, 9004, DATA));
+    await vi.waitFor(() => expect(presses.every((id) => telegram.handled(id))).toBe(true), 3_000);
+    resolve(saying({ advice: 'Check the fan.' }));
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(1), 3_000);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('asks as the person who pressed in a group, and refuses someone unlinked', async () => {
+    const before = telegram.sent.length;
+    const refused = telegram.press(GROUP, 9005, DATA, { chatType: 'group', fromId: STRANGER });
+    telegram.press(GROUP, 9005, DATA, { chatType: 'group', fromId: SOCKS });
+    await vi.waitFor(() => expect(sentTo(GROUP, before)).toHaveLength(1), 3_000);
+    expect(asked).toMatchObject([{ address: String(GROUP), actor: String(SOCKS) }]);
+    expect(telegram.answers.find(({ id }) => id === refused)?.alert).toBe(true);
   });
 });

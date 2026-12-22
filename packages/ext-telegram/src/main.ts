@@ -1,6 +1,7 @@
 import {
   Apologies,
   announceBot,
+  asksAiOf,
   beatOnFarmAnswers,
   DispatcherMessages,
   describeError,
@@ -133,6 +134,7 @@ const bot = createBot({
     // A number typed as a reply to "say how many parts were rejected" answers its run.
     detailsRunAt: (address, messageId) => notifier.detailsRunAt(address, messageId),
   },
+  subjectAt: (address, messageId) => notifier.subjectAt(address, messageId),
   ...(webUrl === null ? {} : { webUrl }),
   record,
   quiet,
@@ -186,6 +188,7 @@ const notifier = new Notifier({
   farmStartsNext: farmStartsNextOf(client),
   detailsRun: detailsRunOf(client),
   explains: true,
+  asksAi: asksAiOf(client),
   ...(webUrl === null ? {} : { webUrl }),
   record,
   skips: (link, event) => replies.skipsNotification(link, event),
