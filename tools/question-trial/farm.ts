@@ -21,6 +21,8 @@ function printer(name: string, over: Record<string, unknown> = {}) {
     coolingUntil: null,
     warnings: [],
     spool: null,
+    cameras: [{ name: 'Whisker cam', enabled: true, snapshotUrl: 'http://camera/' }],
+    hiddenCameras: [],
     ...over,
   };
 }

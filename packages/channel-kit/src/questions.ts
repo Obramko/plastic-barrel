@@ -38,15 +38,21 @@ export function asksAiOf(client: Client): () => Promise<boolean> {
   };
 }
 
+type InChat = { language: Language; timeZone: string };
+
 /** The time in the chat's zone, with the date when it is not today. */
-function retryTime(at: Date, now: Date, chat: { language: Language; timeZone: string }): string {
+function retryTime(at: Date, now: Date, chat: InChat): string {
   const { timeZone } = chat;
-  const today = localDate(at, timeZone) === localDate(now, timeZone);
+  return timeInChat(at, chat, localDate(at, timeZone) !== localDate(now, timeZone));
+}
+
+function timeInChat(at: Date, chat: InChat, withDate: boolean): string {
+  const { timeZone } = chat;
   return new Intl.DateTimeFormat(chat.language === 'uk' ? 'uk-UA' : 'en-GB', {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
-    ...(today ? {} : { day: '2-digit', month: '2-digit' }),
+    ...(withDate ? { day: '2-digit', month: '2-digit' } : {}),
   }).format(at);
 }
 
@@ -62,15 +68,27 @@ export interface ChatAnswer {
   marks: ChatMark[];
   /** Screenshots of the documentation, by their path on the farm's server. */
   pictures: AnswerPicture[];
+  /** What cameras saw. The text is empty when the answer is only these. */
+  cameras: ChatPhoto[];
 }
 
-const plain = (text: string): ChatAnswer => ({ text, marks: [], pictures: [] });
+/** A photo the farm sent with its answer. */
+export interface ChatPhoto {
+  photo: Uint8Array;
+  /** Whose camera it is from and when it was taken; people read an old message as well. */
+  caption: string;
+  /** Said when the chat does not take the photo. */
+  failed: string;
+}
+
+const plain = (text: string): ChatAnswer => ({ text, marks: [], pictures: [], cameras: [] });
 
 /** A message built piece by piece with its marks. */
 class Message implements ChatAnswer {
   text = '';
   readonly marks: ChatMark[] = [];
   readonly pictures: AnswerPicture[] = [];
+  readonly cameras: ChatPhoto[] = [];
   readonly #webUrl: string | null;
   /** A chat makes no link of an address without a dot in its host, such as `http://farm`. */
   readonly #links: boolean;
@@ -106,6 +124,24 @@ class Message implements ChatAnswer {
     return this;
   }
 
+  /** What the cameras saw, and in words why one shows nothing. */
+  cameraViews(cameras: QuestionAnswer['cameras'], chat: InChat): this {
+    const t = questionText(chat.language);
+    const silent: string[] = [];
+    for (const { printer, image, takenAt, failure } of cameras) {
+      if (image === null || takenAt === null) {
+        silent.push(failure === 'no_camera' ? t.noCamera(printer) : t.cameraSilent(printer));
+        continue;
+      }
+      this.cameras.push({
+        photo: new Uint8Array(Buffer.from(image.slice(image.indexOf(',') + 1), 'base64')),
+        caption: t.cameraSaw(printer, timeInChat(new Date(takenAt), chat, true)),
+        failed: t.cameraNotSent(printer),
+      });
+    }
+    return silent.length === 0 ? this : this.line(true).add(silent.join('\n'));
+  }
+
   /** A page by its title, with the address beside it where a chat makes no link of it. */
   page(title: string, path: string): this {
     this.line().add(title, { path });
@@ -116,7 +152,7 @@ class Message implements ChatAnswer {
 /** An answer as a chat shows it, or null when questions are switched off. */
 export function answerInChat(
   answer: QuestionAnswer,
-  chat: { language: Language; timeZone: string },
+  chat: InChat,
   options: {
     webUrl?: string;
     now: Date;
@@ -132,6 +168,7 @@ export function answerInChat(
       const label = options.onSubject === true ? t.adviceOnSubject : t.advice;
       message.add(options.opening ?? '');
       if (answer.answer !== null) message.line(true).answer(answer.answerParts);
+      message.cameraViews(answer.cameras, chat);
       for (const { title, path } of answer.pages) message.page(title, path);
       if (answer.advice !== null) {
         message.line(true).add(label).line().answer(answer.adviceParts);

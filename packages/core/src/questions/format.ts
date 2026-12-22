@@ -130,7 +130,14 @@ function linesOf(text: string): string[] {
     .filter((line) => line !== '');
 }
 
-const PICTURE = /!?\[[^\]\n]*\]\((P\d+)\)|!?\[(P\d+)\]|^(P\d+)$/g;
+const PICTURE = /!?\[[^\]\n]*\]\((P\d+)\)|!?\[\s*(P\d+)\s*\]|^(P\d+)$/g;
+
+/** The ids of the pictures a text asks for, in order. */
+export function picturesNamed(text: string): string[] {
+  return linesOf(text).flatMap((line) =>
+    [...line.matchAll(PICTURE)].map((ids) => ids.slice(1).find((id) => id !== undefined) ?? ''),
+  );
+}
 
 /**
  * Reads the few marks an answer may have: `## ` a heading, `1. ` a step, `- ` a bullet, `**` bold,

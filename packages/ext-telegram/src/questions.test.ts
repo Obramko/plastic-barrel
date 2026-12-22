@@ -47,6 +47,7 @@ const saying = (over: Partial<QuestionAnswer>) =>
     answerParts: plain(over.answer),
     advice: null,
     adviceParts: plain(over.advice),
+    cameras: [],
     pages: [],
     retryAt: null,
     reason: null,
@@ -224,7 +225,8 @@ describe('questions in a private chat', () => {
       width: null,
       height: null,
     };
-    respond = () => saying({ answer: 'A handle.', answerParts: [{ kind: 'picture', picture }] });
+    const answerParts = [...plain('A handle.'), { kind: 'picture' as const, picture }];
+    respond = () => saying({ answer: 'A handle.', answerParts });
     const before = telegram.sent.length;
     await reply(SOCKS, 'what is a wand handle?');
     await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(2), 3_000);
@@ -232,6 +234,47 @@ describe('questions in a private chat', () => {
     expect(photo?.text).toBe('Wand handle');
     expect(Buffer.from(photo?.photo ?? [])).toEqual(png);
     expect(errors).toEqual([]);
+  });
+
+  const seen = {
+    printer: 'Luna',
+    image: `data:image/jpeg;base64,${Buffer.from('a cat').toString('base64')}`,
+    width: 4,
+    height: 3,
+    takenAt: '2026-12-22T12:39:50Z',
+    failure: null,
+  };
+
+  it('sends what a camera saw after the answer, with the time it was taken', async () => {
+    respond = () => saying({ answer: 'Luna is free.', cameras: [seen] });
+    const before = telegram.sent.length;
+    expect((await reply(SOCKS, 'show me Luna')).text).toBe('Luna is free.');
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(2), 3_000);
+    const photo = sentTo(SOCKS, before)[1];
+    expect(photo?.text).toMatch(/^Luna’s camera, 22\/12, \d\d:39$/);
+    expect(photo?.silent).toBe(true);
+    expect(Buffer.from(photo?.photo ?? []).toString()).toBe('a cat');
+  });
+
+  it('sends a camera’s picture under the question when there are no words with it', async () => {
+    respond = () => saying({ cameras: [seen] });
+    const before = telegram.sent.length;
+    const photo = await reply(SOCKS, 'show me Luna');
+    expect(photo.text).toMatch(/^Luna’s camera/);
+    expect(photo.photo).toBeDefined();
+    expect(photo.replyTo).not.toBeNull();
+    expect(photo.silent).toBe(false);
+    expect(sentTo(SOCKS, before)).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  it('says so when Telegram does not take the picture', async () => {
+    respond = () => saying({ cameras: [seen] });
+    telegram.refusePhotos = 1;
+    expect((await reply(SOCKS, 'show me Luna')).text).toBe(
+      'The picture from Luna’s camera could not be sent.',
+    );
+    expect(errors).toHaveLength(1);
   });
 
   it('takes /ask with the question after it, and explains itself without one', async () => {

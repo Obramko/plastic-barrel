@@ -153,6 +153,24 @@ describe('what an answer links to and shows', () => {
     expect(user).toContain('P2: the plate "Wand handles"');
     expect(user).not.toContain('/docs');
   });
+
+  it('names a camera by its printer, and asks for it at the end', () => {
+    const asked = (cameras: { id: string; printer: string }[]) =>
+      answerPrompt({
+        question: 'Show me Luna',
+        language: 'en',
+        now: '',
+        blocks: manual,
+        action: false,
+        advice: false,
+        photo: null,
+        cameras,
+      }).user;
+    expect(asked([{ id: 'P3', printer: 'Luna' }])).toContain(
+      'P3: what the camera of Luna sees now',
+    );
+    expect(asked([])).not.toContain('camera');
+  });
 });
 
 describe('withoutRussian', () => {

@@ -70,7 +70,9 @@ list of topics the person may ask about, and the current local date and time. It
 - `question`: the question rewritten so that it stands alone ("And Luna?" becomes "What is Luna
   printing?");
 - `search`: words to look for in the documentation and in long lists, in the documentation's language,
-  with synonyms.
+  with synonyms;
+- `camera`: whether the person plainly asks to see a printer. The key is asked for only when a camera could be
+  shown, see "What a camera sees".
 
 `action` is a request to do something, such as "stop Tiger". It is answered as a how-to: the bot says it
 only answers, and the documentation says how to do it. **[default]**
@@ -135,7 +137,38 @@ Links are made by the farm from the sections in `used`, to at most two different
 model's text, with or without `https://`, is dropped unless the documentation in `used` writes the same one, such as the example
 address of a Spoolman server.
 
-### 5. The look of an answer
+### 5. What a camera sees
+
+"Show me Luna" and "what does Luna's camera see?" bring a fresh picture from the camera of that printer.
+**[owner]**, 22 December 2026: only when the person plainly asks to see the printer. "What is Luna printing?"
+brings none, since people may be in the frame.
+
+- The code decides, from `camera` in the first answer. It counts only when it is exactly `true`. "Show me" with
+  the name of a printer and nothing else needs no model: the code knows it, since a small model misses even that,
+  and then takes the person's own words in place of the rewritten question.
+  Without the wish the second request holds no camera, so nothing it answers can show one.
+- **[owner]** The picture never goes to the AI. The second request reads `P1: what the camera of Luna sees now` and
+  the answer places `[P1]`.
+- Offered are the printers whose names the question holds, else the one it is about, else all the person may see:
+  a name in another case or alphabet is matched by the model. When the question names one printer and the answer
+  forgets the id, or has no words, the picture comes anyway. An answer shows two cameras at most.
+- It needs `printers.view`. The camera is the first one of the printer that is switched on, has a snapshot address
+  and is not hidden in the app. A group gets only printers of the location it follows, and only what both the
+  person who asks and the person who linked it may see. **[owner]** Everyone in the group sees the picture.
+- The server takes the frame once, when it answers, and puts it into the answer as a `data:` address. A snapshot
+  address gives another frame at every load: the large view would differ from the small one, and an old answer
+  would show a newer picture. This way there is no new address to protect and the server stores nothing. The
+  answer carries the time of the frame, and clients show it under the picture.
+- The camera's rotation and flip are applied to the frame on the server, since a chat cannot do it.
+- The light follows the rule of every other picture the farm takes (`withCameraLight`): it comes on for the frame
+  where the printer's **Auto light** is on, and the frame waits for it for up to ten seconds. Otherwise the frame
+  is taken as it is, dark or not. **[default]**
+- A camera that is off or does not answer never fails the answer. The answer then says in words of ours that the
+  camera gave no picture, or that the printer has no camera to show.
+- Pictures of plates and parts are not offered next to a camera. A conversation remembers that a picture was
+  shown, never the picture.
+
+### 6. The look of an answer
 
 The model may use a few marks: `## ` for a heading, `1. ` for a step, `- ` for a bullet, `**` for bold, one
 empty line between paragraphs, `[words](D1)` for a link and `[P1]` on a line of its own for a picture.
@@ -210,7 +243,7 @@ answer sends the person past those buttons, so the documentation comes first. **
 
 ### Pictures
 
-This work sends no picture. When the work on stops adds photos, a picture from a printer's camera goes to the
+This work sends no picture to the AI, the frame of "What a camera sees" included. When the work on stops adds photos, a picture from a printer's camera goes to the
 AI only when the person has seen that picture first and clearly agreed to send it. **[owner]**
 
 ## Which connection answers
@@ -247,7 +280,7 @@ The dialog that turns a use on says it in these words. **[default]**, people's n
 - notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.
 
 Not sent: customers, email addresses, passwords and keys, comments of spools, camera pictures, and the
-pictures of plates and parts, of which the AI reads only that the farm has them.
+pictures of plates and parts. Of all three the AI reads only that the farm can show them.
 
 **Documentation questions**, "each time someone asks how to use the manager": the question, and pages of
 the documentation; while farm questions are off, also up to three earlier questions with their answers. Not
@@ -329,6 +362,9 @@ Bot       1. Open Farm settings > External services > Spoolman.
 - The bot takes the pictures from the farm's server and sends them after the answer, without a sound, the
   alt text as the caption. A chat cannot open the farm's address, so the bot takes the farm's own pictures with
   its token, which has the permissions they need. One that does not come is left out.
+- What a camera saw comes inside the answer, so the bot asks for nothing more. It follows the words as a photo
+  without a sound, or is the reply itself when there are no words. The caption names the printer and the date and
+  time of the frame. When Telegram refuses the photo, the bot says so in words.
 
 ## In the app
 
@@ -354,6 +390,8 @@ Open the documentation ↗
 - The line under the field names the connections the questions go to.
 - A failure is a line under the question with **Try again**.
 - An answer that does not fit is shown from its question down.
+- What a camera saw stands under the words, with the printer and the time of the frame below it, and with the day
+  once that is not today.
 - A picture is small under its step or its answer and opens over the whole screen on a press. Escape, the cross and a press
   beside it close it, and the dialog stays. A link to the documentation opens a new tab; one to a page of the
   app closes the dialog and goes there.
@@ -388,9 +426,14 @@ Named by capability, for any client.
 - `POST /api/channel-links/{channel}/{address}/questions?actor=`, `channels.link`: the same body, for the
   person of a chat, who needs `questions.ask`. In a group a subject must be visible to the group's link too.
 
-Both answer 200 with `{ outcome, answer, answerParts, advice, adviceParts, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
+Both answer 200 with `{ outcome, answer, answerParts, cameras, advice, adviceParts, pages, retryAt, reason }`. `outcome` is `answered`, `unknown`,
 `off_topic`, `farm_off`, `docs_off`, `not_used`, `secret`, `limit` or `failed`; `pages` holds the title, the
 heading and the path under `/docs`; `retryAt` comes with `limit`, `reason` (a `TextModelFailure`) with `failed`.
+
+`cameras` holds what the cameras of printers saw: `{ printer, image, width, height, takenAt, failure }`. `image` is
+a `data:` address and `takenAt` the time of the frame; both are null when `failure` says `no_camera` or
+`no_answer`. The list is empty unless the person asked to see a printer. An answer with a camera may have no
+`answer`.
 
 `secret` means the question holds a password link or an access token (accounts spec 4.2). It goes to no
 provider, is not kept in the conversation and does not count towards the limits. **[default]**
@@ -453,3 +496,17 @@ refused six questions for too many requests, all four off-topic ones among them:
 - Its advice on printing in Ukrainian was poor in two answers of three: a worn filter as the cause of stringing.
 
 It serves for trying the feature out. For people who ask in Ukrainian a stronger model is worth its price.
+
+### Asking to see a printer
+
+The set has 14 more questions about cameras: six that ask to see a printer in plain words, one that does so with
+"her" for a printer named before, and seven that ask something else about a printer, a queue, a plate or a camera.
+Solar Mini, four runs on 22 December 2026, the last three after the rule on cameras moved up in the first request and
+the last after the code learned "show me" with a name:
+
+- No run showed a camera to a person who had not asked to see one.
+- The runs counted 6, 11, 10 and 11 of 14 as right. Two of the misses of the first run were requests that timed out.
+- It missed at times "what does Felix's camera see?", a Ukrainian "show me" with the name in another case, and "show
+  her" after an answer about Luna. The person then gets an answer in words and can ask again.
+- The rest of the set was not repeated in full after this change: the free model's hourly limit was reached. No
+  stronger model was tried.

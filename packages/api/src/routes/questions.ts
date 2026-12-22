@@ -86,6 +86,23 @@ const Part = Type.Union([
   }),
 ]);
 
+const CameraSeen = Type.Object({
+  printer: Type.String({ description: 'The name of the printer.' }),
+  image: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'The picture itself as a `data:` address, the way up the app shows the camera. It never changes: no address gives it again. Null without a picture, see `failure`.',
+  }),
+  width: Type.Union([Type.Integer(), Type.Null()], {
+    description: 'Null, as the height, when the picture does not say.',
+  }),
+  height: Type.Union([Type.Integer(), Type.Null()]),
+  takenAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+  failure: Type.Union([Type.Literal('no_camera'), Type.Literal('no_answer'), Type.Null()], {
+    description:
+      '`no_camera`: the printer has no camera that is on, gives pictures and is not hidden in its settings; `no_answer`: the camera gave no picture.',
+  }),
+});
+
 const Answer = Type.Object({
   outcome: Type.Union(
     [
@@ -119,6 +136,10 @@ const Answer = Type.Object({
   adviceParts: Type.Array(Part, {
     description: '`advice` again, in lines and with its look. It has no links and no pictures.',
   }),
+  cameras: Type.Array(CameraSeen, {
+    description:
+      'What the cameras of printers saw as the question was answered, at most two, only when the person asked to see a printer. Say when each was taken, and in words why one shows nothing. It may come with `answer` null. The AI gets none of these pictures.',
+  }),
   pages: Type.Array(Page, {
     description:
       'Where in the documentation the answer is, at most two; with `docs_off`, where to look.',
@@ -147,6 +168,10 @@ function answerOut(result: QuestionResult): Static<typeof Answer> {
     answerParts: 'answerParts' in result ? result.answerParts : [],
     advice: 'advice' in result ? result.advice : null,
     adviceParts: 'adviceParts' in result ? result.adviceParts : [],
+    cameras:
+      'cameras' in result
+        ? result.cameras.map((one) => ({ ...one, takenAt: one.takenAt?.toISOString() ?? null }))
+        : [],
     pages: 'pages' in result ? result.pages : [],
     retryAt: 'retryAt' in result ? result.retryAt.toISOString() : null,
     reason: 'reason' in result ? result.reason : null,

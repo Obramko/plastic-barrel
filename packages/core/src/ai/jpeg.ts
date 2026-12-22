@@ -20,6 +20,31 @@ function isNote(marker: number, length: number): boolean {
   return (marker > APP0 && marker <= APP15) || marker === COMMENT;
 }
 
+/** Segments that say how large the picture is: every frame, not the tables among their numbers. */
+const isFrame = (marker: number) =>
+  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+
+/** The size of a JPEG as it is stored, or null when it does not say or is no JPEG. */
+export function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes[0] !== MARKER || bytes[1] !== START) return null;
+  const number = (at: number) => ((bytes[at] ?? 0) << 8) | (bytes[at + 1] ?? 0);
+  let at = 2;
+  while (at + 9 <= bytes.length && bytes[at] === MARKER) {
+    const marker = bytes[at + 1] as number;
+    if (marker === MARKER) {
+      at += 1;
+      continue;
+    }
+    if (marker === SCAN || marker === END) return null;
+    if (isFrame(marker)) {
+      const [height, width] = [number(at + 5), number(at + 7)];
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    at += 2 + number(at + 2);
+  }
+  return null;
+}
+
 /**
  * The JPEG without what describes it: where and when it was taken, comments, thumbnails and whatever
  * follows the picture. The picture's own data stays byte for byte. Null when it is no JPEG.

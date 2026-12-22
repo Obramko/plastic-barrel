@@ -56017,6 +56017,19 @@ export interface paths {
                                     height: number | null;
                                 };
                             })[];
+                            /** @description What the cameras of printers saw as the question was answered, at most two, only when the person asked to see a printer. Say when each was taken, and in words why one shows nothing. It may come with `answer` null. The AI gets none of these pictures. */
+                            cameras: {
+                                /** @description The name of the printer. */
+                                printer: string;
+                                /** @description The picture itself as a `data:` address, the way up the app shows the camera. It never changes: no address gives it again. Null without a picture, see `failure`. */
+                                image: string | null;
+                                /** @description Null, as the height, when the picture does not say. */
+                                width: number | null;
+                                height: number | null;
+                                takenAt: string | null;
+                                /** @description `no_camera`: the printer has no camera that is on, gives pictures and is not hidden in its settings; `no_answer`: the camera gave no picture. */
+                                failure: "no_camera" | "no_answer" | null;
+                            }[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */
                             pages: {
                                 /** @description The title of a page of the documentation. */
@@ -56229,6 +56242,19 @@ export interface paths {
                                     height: number | null;
                                 };
                             })[];
+                            /** @description What the cameras of printers saw as the question was answered, at most two, only when the person asked to see a printer. Say when each was taken, and in words why one shows nothing. It may come with `answer` null. The AI gets none of these pictures. */
+                            cameras: {
+                                /** @description The name of the printer. */
+                                printer: string;
+                                /** @description The picture itself as a `data:` address, the way up the app shows the camera. It never changes: no address gives it again. Null without a picture, see `failure`. */
+                                image: string | null;
+                                /** @description Null, as the height, when the picture does not say. */
+                                width: number | null;
+                                height: number | null;
+                                takenAt: string | null;
+                                /** @description `no_camera`: the printer has no camera that is on, gives pictures and is not hidden in its settings; `no_answer`: the camera gave no picture. */
+                                failure: "no_camera" | "no_answer" | null;
+                            }[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */
                             pages: {
                                 /** @description The title of a page of the documentation. */

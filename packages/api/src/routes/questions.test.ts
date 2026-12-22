@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import type { SubjectFacts } from '../questions/facts.ts';
+import { until } from '../test-until.ts';
 
 let farm: PrintFarm;
 let extension: string;
@@ -247,6 +248,7 @@ describe('a question about the farm', () => {
       ],
       adviceParts: [],
       advice: null,
+      cameras: [],
       pages: [],
       retryAt: null,
       reason: null,
@@ -577,6 +579,202 @@ describe('the pictures of what an answer is about', () => {
     expect(asked[1]?.user).toContain('Tiger');
     expect(asked[1]?.user).not.toContain('Wand handles');
     expect(await shown(Promise.resolve(reply))).toEqual([]);
+  });
+});
+
+describe('what the camera of a printer sees', () => {
+  const show = (question = 'Show me Luna', topics: string[] = []) => ({
+    ...sort('farm', topics, question),
+    camera: true,
+  });
+  const luna = () => farm.sims[0] as (typeof farm.sims)[number];
+  const tiger = () => farm.sims[1] as (typeof farm.sims)[number];
+  const camerasOf = async (reply: Promise<{ json: () => { cameras: object[] } }>) =>
+    (await reply).json().cameras;
+  const setCamera = async (
+    id: string,
+    sim: (typeof farm.sims)[number],
+    cameras: Record<string, unknown>[],
+  ) => {
+    sim.setWebcams(cameras);
+    await until('the cameras', () => {
+      const seen = farm.t.farm.view(id)?.cameras ?? [];
+      return (
+        JSON.stringify(seen.map(({ name }) => name)) === JSON.stringify(cameras.map((c) => c.name))
+      );
+    });
+  };
+  const working = (name: string) => ({
+    name,
+    stream_url: '/webcam/?action=stream',
+    snapshot_url: '/webcam/?action=snapshot',
+  });
+  const picture = expect.stringMatching(/^data:image\/jpeg;base64,\/9j\//);
+
+  beforeAll(async () => {
+    await setCamera(cats.luna as string, luna(), [working('Whisker cam')]);
+    await setCamera(cats.tiger as string, tiger(), [working('Attic cam')]);
+  });
+  afterAll(async () => {
+    await setCamera(cats.luna as string, luna(), []);
+    await setCamera(cats.tiger as string, tiger(), []);
+  });
+
+  it('comes with the answer to a person who asks to see it, and never goes to the AI', async () => {
+    answers = [show(), { answer: 'Luna is free.\n[P1]', used: ['F1'] }];
+    const reply = (await ask('show me Luna')).json();
+    expect(reply).toMatchObject({ outcome: 'answered', answer: 'Luna is free.' });
+    expect(reply.cameras).toEqual([
+      {
+        printer: 'Luna',
+        image: picture,
+        width: 320,
+        height: 240,
+        takenAt: farm.t.clock.now().toISOString(),
+        failure: null,
+      },
+    ]);
+    // The state of the printers is there although the first request named no topic.
+    expect(asked[1]?.user).toContain('- Luna (Farm)');
+    expect(asked[1]?.user).toContain('P1: what the camera of Luna sees now');
+    expect(asked[1]?.user).not.toContain('the camera of Tiger');
+    expect(asked[1]?.user).not.toMatch(/\/api\/|webcam|base64/);
+    expect(asked[1]?.images).toEqual([]);
+  });
+
+  it('is not shown to a person who did not ask to see it, whatever the answer says', async () => {
+    const before = luna().httpRequests.length;
+    for (const camera of [false, undefined, 'yes']) {
+      answers = [
+        { ...sort('farm', ['printers']), camera },
+        { answer: 'Luna is free.\n[P1]\n[P2]', used: ['F1'] },
+      ];
+      expect(await camerasOf(ask('what is Luna printing?'))).toEqual([]);
+      expect(asked.at(-1)?.user).not.toContain('the camera of');
+    }
+    expect(luna().httpRequests.slice(before)).not.toContain('GET /webcam/');
+  });
+
+  it('comes to "show me" with a name also when the AI does not see the wish in it', async () => {
+    answers = [
+      { ...sort('off_topic'), camera: false },
+      { answer: 'Luna is free.', used: ['F1'] },
+    ];
+    expect(await camerasOf(ask('Show me Luna!'))).toMatchObject([{ printer: 'Luna' }]);
+    answers = [sort('farm', ['printers']), { answer: 'It is empty.\n[P1]', used: ['F1'] }];
+    expect(await camerasOf(ask('show me Luna’s queue'))).toEqual([]);
+  });
+
+  it('is of the printer the person named, also when the AI rewrites the question to another', async () => {
+    answers = [show('Show me Tiger'), { answer: 'Tiger is free.\n[P2]', used: ['F1'] }];
+    expect(await camerasOf(ask('show me Luna'))).toMatchObject([{ printer: 'Luna' }]);
+    expect(asked[1]?.user).not.toContain('Show me Tiger');
+  });
+
+  it('comes also when the answer forgets it, or is none', async () => {
+    answers = [show(), { answer: 'Luna is free.', used: ['F1'] }];
+    expect(await camerasOf(ask('show me Luna'))).toMatchObject([{ printer: 'Luna' }]);
+    answers = [show(), { answer: null, used: [] }];
+    const reply = (await ask('show me Luna')).json();
+    expect(reply).toMatchObject({
+      outcome: 'answered',
+      answer: null,
+      answerParts: [],
+      cameras: [{ printer: 'Luna', failure: null }],
+    });
+  });
+
+  it('is of the printer the answer picks when the question does not write its name', async () => {
+    answers = [show('Покажи Тигра'), { answer: 'It is free.\n[P2]', used: ['F1'] }];
+    expect(await camerasOf(ask('покажи Тигра'))).toMatchObject([{ printer: 'Tiger' }]);
+    answers = [show('Show me Simba'), { answer: null, used: [] }];
+    expect((await ask('show me Simba')).json()).toMatchObject({ outcome: 'unknown', cameras: [] });
+  });
+
+  it('is of the printer the question is asked about', async () => {
+    ownFacts = async () => ({
+      summary: 'printer Tiger',
+      blocks: [{ title: 'Tiger', text: 'Idle.' }],
+    });
+    answers = [show('Show me the camera'), { answer: 'It is free.', used: ['F1'] }];
+    const reply = ask('show it to me', 'socks', { type: 'printer', id: cats.tiger });
+    expect(await camerasOf(reply)).toMatchObject([{ printer: 'Tiger' }]);
+  });
+
+  it('needs the permission to see printers', async () => {
+    answers = [show(), { answer: 'Luna is free.\n[P1]', used: ['F1'] }];
+    expect(await camerasOf(ask('show me Luna', 'felix'))).toEqual([]);
+    expect(asked[0]?.user).not.toContain('"camera"');
+  });
+
+  it('in a group is only of the location it follows', async () => {
+    const url = '/api/channel-links/telegram/-100/settings';
+    const now = await send('GET', url, 'whiskers');
+    await send('PUT', url, 'whiskers', { ...now.json(), locationId: attic });
+    answers = [show(), { answer: 'No.\n[P2]', used: ['F1'] }, show('Show me Tiger'), {}];
+    const other = await camerasOf(askFrom('-100', '7001', 'show me Luna'));
+    const own = await camerasOf(askFrom('-100', '7001', 'show me Tiger'));
+    await send('PUT', url, 'whiskers', now.json());
+    expect(other).toEqual([]);
+    expect(asked[1]?.user).not.toContain('the camera of Luna');
+    expect(own).toMatchObject([{ printer: 'Tiger', image: picture }]);
+  });
+
+  it('in a group needs what the person who linked it may see', async () => {
+    answers = [show(), { answer: 'Luna.\n[P1]', used: ['F1'] }];
+    const reply = await askFrom('-200', '7001', 'show me Luna');
+    expect(reply.statusCode).toBe(200);
+    expect(reply.json().cameras).toEqual([]);
+  });
+
+  it('that does not answer, is off or is not there leaves the answer and says why', async () => {
+    const says = [show(), { answer: 'Luna is free.\n[P1]', used: ['F1'] }];
+    const failed = (failure: string) => [
+      { printer: 'Luna', image: null, width: null, height: null, takenAt: null, failure },
+    ];
+    const cases: [Record<string, unknown>[], string][] = [
+      [[{ name: 'Dead cam', snapshot_url: 'http://127.0.0.1:1/x.jpg' }], 'no_answer'],
+      [[{ ...working('Nap cam'), enabled: false }], 'no_camera'],
+      [[], 'no_camera'],
+    ];
+    for (const [cameras, failure] of cases) {
+      await setCamera(cats.luna as string, luna(), cameras);
+      answers = [...says];
+      const reply = (await ask('show me Luna')).json();
+      expect(reply).toMatchObject({ outcome: 'answered', answer: 'Luna is free.' });
+      expect(reply.cameras).toEqual(failed(failure));
+    }
+    await setCamera(cats.luna as string, luna(), [working('Whisker cam')]);
+  });
+
+  it('is hidden with the camera in the printer’s settings', async () => {
+    const hide = (cameras: string[]) =>
+      send('PUT', `/api/printers/${cats.luna}/hidden-cameras`, 'whiskers', { cameras });
+    expect((await hide(['Whisker cam'])).statusCode).toBeLessThan(300);
+    answers = [show(), { answer: 'Luna is free.\n[P1]', used: ['F1'] }];
+    const shown = await camerasOf(ask('show me Luna'));
+    await hide([]);
+    expect(shown).toMatchObject([{ image: null, failure: 'no_camera' }]);
+  });
+
+  it('is offered neither with a how-to nor by the documentation’s connection', async () => {
+    answers = [
+      { ...sort('how_to'), camera: true },
+      { answer: 'Press Add Spoolman.', used: ['D1'] },
+    ];
+    expect(await camerasOf(ask('how do I add Luna’s camera?'))).toEqual([]);
+    await use('farm_questions', null);
+    answers = [show()];
+    expect((await ask('show me Luna')).json().outcome).toBe('farm_off');
+    expect(asked.at(-1)?.user).not.toContain('"camera"');
+  });
+
+  it('is remembered as shown, so that a question can go on from it', async () => {
+    answers = [show(), { answer: null, used: [] }];
+    await ask('show me Luna');
+    answers = [sort('off_topic')];
+    await ask('and Tiger?');
+    expect(asked.at(-1)?.user).toContain('the picture from the camera of Luna');
   });
 });
 

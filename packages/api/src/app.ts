@@ -160,6 +160,7 @@ import { ProjectService } from './projects.ts';
 import { PushKeys } from './push/keys.ts';
 import { PushNotifier } from './push/push-notifier.ts';
 import { type PushSend, sendPush } from './push/send.ts';
+import { answerLight, cameraShots } from './questions/cameras.ts';
 import { QuestionDesk, type QuestionDeskDeps } from './questions/desk.ts';
 import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { detailedSubject } from './questions/subject.ts';
@@ -1824,6 +1825,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
             effectiveSettings(await settings.farm(), {}).questionsSendLog === 'on',
           onError: notRead,
         }),
+      takeShot: cameraShots({ proxy: cameraProxy, light: answerLight(lights) }),
       limits: async () => {
         const farm = effectiveSettings(await settings.farm(), {});
         return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };

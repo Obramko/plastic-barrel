@@ -92,6 +92,8 @@ export class FakeTelegram {
   /** Edits refused because the message was in `uneditable`. */
   readonly failedEdits: Array<{ chatId: number; messageId: number }> = [];
   readonly blocked = new Set<number>();
+  /** How many of the next `sendPhoto` calls are refused, as Telegram refuses a file it cannot read. */
+  refusePhotos = 0;
   /** `pinChatMessage` and `unpinChatMessage` calls, in order. */
   readonly pins: Array<{ method: string; chatId: number; messageId: number; silent: boolean }> = [];
   /** The message each chat has pinned last, by chat id. */
@@ -413,6 +415,9 @@ export class FakeTelegram {
     const attached = String(form.get('photo')).replace(/^attach:\/\//, '');
     const chatId = Number(form.get('chat_id'));
     const messageId = this.sent.length + 1;
+    const under = JSON.parse(String(form.get('reply_parameters') ?? 'null')) as {
+      message_id: number;
+    } | null;
     this.sent.push({
       chatId,
       messageId,
@@ -421,7 +426,7 @@ export class FakeTelegram {
       rows: [],
       silent: form.get('disable_notification') === 'true',
       entities: [],
-      replyTo: null,
+      replyTo: under?.message_id ?? null,
       forceReply: null,
       date: Math.floor(this.now() / 1000),
       photo: new Uint8Array(await (form.get(attached) as File).arrayBuffer()),
@@ -436,6 +441,10 @@ export class FakeTelegram {
     const body = Buffer.concat(chunks);
     const type = request.headers['content-type'] ?? '';
     if (method === 'sendPhoto') {
+      if (this.refusePhotos > 0) {
+        this.refusePhotos -= 1;
+        return { ok: false, error_code: 400, description: 'Bad Request: IMAGE_PROCESS_FAILED' };
+      }
       const form = await new Response(body, { headers: { 'content-type': type } }).formData();
       return this.#photo(form);
     }

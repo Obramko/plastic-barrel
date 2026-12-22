@@ -11,6 +11,7 @@ const answer = (over: Partial<QuestionAnswer>): QuestionAnswer => ({
   answerParts: plain(over.answer),
   advice: null,
   adviceParts: plain(over.advice),
+  cameras: [],
   pages: [],
   retryAt: null,
   reason: null,
@@ -82,6 +83,44 @@ describe('answerInChat', () => {
     );
     expect(said({ advice: 'Висушіть котушку.' }, 'uk')).toBe(
       'Загальна порада від ШІ, не з даних вашої ферми:\nВисушіть котушку.',
+    );
+  });
+
+  const seen = {
+    printer: 'Luna',
+    image: `data:image/jpeg;base64,${Buffer.from('a cat').toString('base64')}`,
+    width: 4,
+    height: 3,
+    takenAt: '2026-12-22T12:39:50Z',
+    failure: null,
+  };
+  const unseen = { ...seen, image: null, width: null, height: null, takenAt: null };
+
+  it('brings what a camera saw, and says whose it is and when it was taken', () => {
+    const made = inChat({ answer: 'Luna is free.', cameras: [seen] });
+    expect(made?.text).toBe('Luna is free.');
+    expect(made?.cameras).toEqual([
+      {
+        photo: new Uint8Array(Buffer.from('a cat')),
+        caption: 'Luna’s camera, 22/12, 12:39',
+        failed: 'The picture from Luna’s camera could not be sent.',
+      },
+    ]);
+    const alone = inChat({ cameras: [seen] }, 'uk');
+    expect(alone?.text).toBe('');
+    expect(alone?.cameras[0]?.caption).toBe('Камера принтера Luna, 22.12, 12:39');
+  });
+
+  it('says in words why a camera shows nothing', () => {
+    const silent = { ...unseen, failure: 'no_answer' as const };
+    const none = { ...unseen, printer: 'Tiger', failure: 'no_camera' as const };
+    const made = inChat({ answer: 'Both are free.', cameras: [silent, none] });
+    expect(made?.text).toBe(
+      'Both are free.\n\nLuna’s camera gave no picture.\nTiger has no camera to show.',
+    );
+    expect(made?.cameras).toEqual([]);
+    expect(said({ cameras: [silent, none] }, 'uk')).toBe(
+      'Камера принтера Luna не дала кадру.\nПринтер Tiger не має камери, яку можна показати.',
     );
   });
 
