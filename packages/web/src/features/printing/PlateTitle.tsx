@@ -49,10 +49,7 @@ export function PlateTitle({
           >
             <Information size={16} aria-hidden="true" />
           </Button>
-          <Popover
-            placement="bottom start"
-            className="surface w-72 max-w-[calc(100vw-2rem)] p-4 shadow-surface"
-          >
+          <Popover placement="bottom start" className="popup w-72 max-w-[calc(100vw-2rem)] p-4">
             <Dialog aria-label={t`File of ${name}`} className="flex flex-col gap-3 outline-none">
               <span className="flex flex-col gap-0.5">
                 <span className="font-medium text-meta text-muted">

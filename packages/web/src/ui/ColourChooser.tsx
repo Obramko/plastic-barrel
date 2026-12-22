@@ -146,7 +146,7 @@ export function ColourChooser({
         {labelHidden ? (
           <AriaButton
             aria-label={label}
-            className="field inline-flex size-11 shrink-0 cursor-pointer items-center justify-center outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
+            className="field inline-flex size-11 kiosk:size-13 shrink-0 cursor-pointer items-center justify-center outline-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
           >
             {swatch}
           </AriaButton>
@@ -172,7 +172,7 @@ export function ColourChooser({
         )}
         <Popover
           placement="bottom start"
-          className="surface max-h-[min(36rem,80dvh)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3 shadow-surface"
+          className="popup max-h-[min(36rem,80dvh)] w-80 kiosk:w-96 max-w-[calc(100vw-2rem)] overflow-y-auto p-3"
         >
           <Dialog aria-label={label} className="flex flex-col gap-4 outline-none">
             {({ close }) => (
@@ -259,7 +259,7 @@ export function AnyColour({
           className="flex flex-col gap-1"
         >
           <Label className="text-meta text-muted">{t`Hue`}</Label>
-          <SliderTrack className="relative h-11 w-full rounded-control desk:h-8">
+          <SliderTrack className="relative h-11 w-full rounded-control desk:pointer-fine:h-8 kiosk:h-11">
             <ColorThumb className={`top-1/2 ${THUMB}`} />
           </SliderTrack>
         </ColorSlider>
@@ -313,11 +313,11 @@ function SwatchGroup({
           <ColorSwatchPickerItem
             key={swatch.hex}
             color={swatch.hex}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-full outline-brass-hi data-[selected]:shadow-[inset_0_0_0_2px_var(--color-brass-hi)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
+            className="flex size-11 kiosk:size-16 cursor-pointer items-center justify-center rounded-full outline-brass-hi data-[selected]:shadow-[inset_0_0_0_2px_var(--color-brass-hi)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
           >
             <ColorSwatch
               colorName={swatch.name}
-              className="size-8 rounded-full border border-control-edge"
+              className="size-8 kiosk:size-12 rounded-full border border-control-edge"
             />
           </ColorSwatchPickerItem>
         ))}

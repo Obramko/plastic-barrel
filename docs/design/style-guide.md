@@ -14,7 +14,7 @@ Where the rules live:
 | What | Where |
 |---|---|
 | Colours, type sizes, radii, shadows, the breakpoint | `packages/web/src/styles/tokens.css` |
-| Utilities (`surface`, `field`, `mono`), focus, motion | `packages/web/src/styles/app.css` |
+| Utilities (`surface`, `popup`, `popup-item`, `field`, `mono`), the `kiosk:` variant, focus, motion | `packages/web/src/styles/app.css` |
 | Components | `packages/web/src/ui` |
 | Printer states as a word, an icon and a colour | `packages/web/src/features/farm/states.tsx` |
 | Everything a screen must not do | this file, section "Review" |
@@ -40,6 +40,10 @@ web sources.
 | `caution` | Caution tape: a planned bed measurement on the time bars, in stripes with `chrome` (`caution-tape`) |
 
 Never put a raised surface on another one. A part of a page is a heading and a rule (`Section`), not a box.
+
+A list, a menu or a small panel that opens over the page is a `popup`. It often opens over a dialog of the same
+fill, so its edge is `control-edge`, 3.7:1 against the dialog and 4:1 against the page. `rule` gives 1.3:1 there
+and the list runs into what lies behind it.
 
 Brass marks the primary action, focus and the current navigation item, and a chosen option: the current tab, a
 switch that is on, a chosen card (`brass-tint`). It is the colour of "Time to go", the headline of the next visit.
@@ -128,6 +132,7 @@ layout only.
 | One of a few, each with a line of explanation | `ChoiceCards` |
 | One of many | `Select`; with search or free text `ComboBox`; a time zone `TimeZoneField` |
 | One value from usual ones, or typed | `PresetField` |
+| A menu, or another list that opens | React Aria's, with the class `popup` on the `Popover` and `popup-item` on each choice |
 | On or off | `Switch` for a setting, `Checkbox` to pick or confirm something |
 | Text, several lines, a number | `TextField`, `TextAreaField` (technical text), `NumberField` |
 | A colour | `ColourChooser` |
@@ -299,6 +304,19 @@ The phone is a first-class screen, since operators clear plates with one in hand
 Sizes are in rem, because a kiosk scales the root font size to 150 %. A size in px does not scale; px is for
 hairlines and icons only.
 
+Lists and menus on a kiosk:
+
+- A choice is at least 64 px high (`4rem`) with 4 px between two of them, and its text is `text-label`; a line under
+  it is `text-body`. People reach for a kiosk with an outstretched arm, and choices in a list touch each other, so
+  they are larger than a button that stands alone (52 px). The field that opens the list is 52 px.
+- The chosen one has `brass-tint`, a brass ring, `brass-hi` text and a check mark. A pressed one takes the tint and
+  the ring until the finger lifts.
+- A tap beside an open list closes it and presses nothing.
+- `popup-item`, `Select` and `ComboBox` do this by themselves. For anything else a kiosk needs larger, use the
+  `kiosk:` variant. `desk:` is true on a kiosk too, since the screen is as wide as a computer's.
+
+A denser size for a computer is `desk:pointer-fine:`, so a phone held sideways and a tablet keep 44 px.
+
 ## Motion
 
 Almost none. The logo's top layer prints in a 4 s loop while it runs, and spinners turn. The Animations setting and
@@ -320,7 +338,8 @@ string and a name of 40 characters, since that is what breaks a layout.
 
 ### Checklist
 
-1. Targets. Every control is at least 44 × 44 px at 390 and 375. The script below lists the ones that are not.
+1. Targets. Every control is at least 44 × 44 px at 390 and 375. The script below lists the ones that are not. A
+   screen a kiosk shows is also rendered as a kiosk at 1280 × 800, with its lists open.
 2. State. Each state shows an icon and a word. Cover the colour with your eyes: can you still tell?
 3. Critical data is not cut. Printer names, times, temperatures, errors and warnings wrap or stay whole; an
    ellipsis is for secondary text only, and the full value is reachable.

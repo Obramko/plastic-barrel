@@ -32,8 +32,7 @@ export type RowAction =
   | `pause-part:${string}`
   | `resume-part:${string}`;
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
+const MENU_ITEM = 'popup-item desk:pointer-fine:min-h-9';
 
 /**
  * The progress of one part. A row outside orders shows what is left of its target, what is made and
@@ -390,7 +389,7 @@ export function RowLine({
           <Button variant="quiet" size="icon" aria-label={t`Row actions`}>
             <OverflowMenuVertical size={16} aria-hidden="true" />
           </Button>
-          <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+          <Popover placement="bottom end" className="popup min-w-48 p-1">
             <Menu
               className="outline-none"
               onAction={(key) => onAction(key as RowAction)}
@@ -402,10 +401,10 @@ export function RowLine({
               <MenuItem id="copy" className={MENU_ITEM}>
                 <Trans>Copy…</Trans>
               </MenuItem>
-              <MenuItem id="up" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
+              <MenuItem id="up" className={MENU_ITEM}>
                 <Trans>Move up</Trans>
               </MenuItem>
-              <MenuItem id="down" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
+              <MenuItem id="down" className={MENU_ITEM}>
                 <Trans>Move down</Trans>
               </MenuItem>
               {row.orderId === null ? (

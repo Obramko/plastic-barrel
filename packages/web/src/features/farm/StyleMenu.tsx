@@ -35,10 +35,7 @@ export function StyleMenu({ style, device, onChange }: StyleMenuProps) {
         {texts[style].name}
         <ChevronDown size={16} aria-hidden="true" className="text-muted" />
       </Button>
-      <Popover
-        placement="bottom end"
-        className="surface w-80 max-w-[calc(100vw-2rem)] p-1 shadow-surface"
-      >
+      <Popover placement="bottom end" className="popup w-80 max-w-[calc(100vw-2rem)] p-1">
         <Menu
           className="outline-none"
           selectionMode="single"
@@ -59,7 +56,7 @@ export function StyleMenu({ style, device, onChange }: StyleMenuProps) {
                 key={id}
                 id={id}
                 textValue={texts[id].name}
-                className="flex min-h-11 cursor-pointer items-start gap-2 rounded-control px-3 py-2 text-text outline-none data-[focused]:bg-surface-hover"
+                className="popup-item items-start gap-2 py-2"
               >
                 {({ isSelected }) => (
                   <>

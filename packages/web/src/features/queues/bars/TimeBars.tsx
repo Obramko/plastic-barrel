@@ -1111,7 +1111,7 @@ export function TimeBars({
             isOpen
             onOpenChange={(open) => !open && setOpened(null)}
             placement="bottom"
-            className="surface w-96 p-4 shadow-surface"
+            className="popup w-96 p-4"
           >
             <Dialog aria-label={dialog.title} className="flex flex-col gap-3 outline-none">
               <span className="flex items-center gap-2 font-semibold text-heading">

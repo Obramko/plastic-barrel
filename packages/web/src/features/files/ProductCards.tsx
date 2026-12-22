@@ -35,18 +35,14 @@ function MoveMenu({
   onMove: (target: string | null) => void;
 }) {
   const { t } = useLingui();
-  const item =
-    'flex min-h-11 cursor-pointer items-center rounded-control px-3 py-2 text-text outline-none data-[focused]:bg-surface-hover';
+  const item = 'popup-item py-2';
   return (
     <MenuTrigger>
       <Button variant="quiet" aria-label={t`Move ${part}`}>
         {t`Move`}
         <ChevronDown size={14} aria-hidden="true" />
       </Button>
-      <Popover
-        placement="bottom end"
-        className="surface w-72 max-w-[calc(100vw-2rem)] p-1 shadow-surface"
-      >
+      <Popover placement="bottom end" className="popup w-72 max-w-[calc(100vw-2rem)] p-1">
         <Menu
           className="outline-none"
           onAction={(key) => onMove(key === NONE ? null : String(key))}

@@ -18,8 +18,7 @@ import { nextRowQuery, printerQueuesQuery, type Queue } from './queries.ts';
 import { useQueueName } from './queueText.ts';
 import { rowTitle } from './RowLine.tsx';
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer flex-col justify-center rounded-control px-3 py-1.5 text-text outline-none data-[focused]:bg-surface-hover';
+const MENU_ITEM = 'popup-item flex-col justify-center py-1.5 items-stretch';
 
 /**
  * "Next from the queues" on the Print tab (scheduler rethink spec 10.2, owner 24 November): the
@@ -170,7 +169,7 @@ export function NextRowPanel({
                 <Trans>Another row</Trans>
                 <ChevronDown size={16} aria-hidden="true" />
               </Button>
-              <Popover placement="bottom end" className="surface min-w-64 p-1 shadow-surface">
+              <Popover placement="bottom end" className="popup min-w-64 p-1">
                 <Menu
                   className="outline-none"
                   onAction={(key) => {

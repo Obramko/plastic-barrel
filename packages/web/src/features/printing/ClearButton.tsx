@@ -174,8 +174,7 @@ export function ClearButton({
 
   const pending = clearing.pending.has(printer.id);
   const split = ways.length > 0 || repair !== null;
-  const itemClass =
-    'flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-text outline-none data-[focused]:bg-surface-hover';
+  const itemClass = 'popup-item gap-2 py-2';
   // The two halves share one edge: the brass one by a thin rule, the plain one by overlapping borders.
   const edge = variant === 'brass' ? 'border-l border-on-brass/30' : '-ml-px';
   return (
@@ -206,10 +205,7 @@ export function ClearButton({
           >
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
-          <Popover
-            placement="bottom end"
-            className="surface w-72 max-w-[calc(100vw-2rem)] p-1 shadow-surface"
-          >
+          <Popover placement="bottom end" className="popup w-72 max-w-[calc(100vw-2rem)] p-1">
             <Menu className="outline-none" onAction={(key) => go(String(key) as Way)}>
               {[...ways, ...(repair === null ? [] : [repair])].map(
                 ({ way, icon: Icon, name: wayName, hint }) => [

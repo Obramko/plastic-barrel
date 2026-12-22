@@ -1,8 +1,9 @@
 import { Checkmark, ChevronDown } from '@carbon/icons-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import {
   ComboBox as AriaComboBox,
   Button,
+  ComboBoxStateContext,
   FieldError,
   Header,
   Input,
@@ -42,6 +43,28 @@ export interface ComboBoxProps {
 }
 
 /**
+ * Takes a tap beside the open list on a kiosk, so it closes the list and presses nothing. React Aria
+ * puts such a shield behind a menu or a `Select`, but not here: the field must stay usable, so it lies
+ * above the shield. With a mouse a click beside the list still reaches what it points at.
+ */
+function ListShield() {
+  const state = useContext(ComboBoxStateContext);
+  if (state?.isOpen !== true) return null;
+  return (
+    <div
+      data-testid="list-shield"
+      aria-hidden="true"
+      onTouchEnd={(event) => {
+        // Without this the browser's click comes after the shield is gone and finds the page.
+        event.preventDefault();
+        state.close();
+      }}
+      className="fixed inset-0 z-10 hidden kiosk:block"
+    />
+  );
+}
+
+/**
  * A text field with a list of usual values under it. A name that is not in the list can be typed
  * and is kept as it is: the list helps, it does not limit.
  */
@@ -77,14 +100,14 @@ export function ComboBox({
       className="flex flex-col gap-1.5"
     >
       <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
-      <div className="field flex w-full items-center outline-brass-hi has-[input[aria-invalid=true]]:border-err has-[input[data-focus-visible]]:outline-2 has-[input[data-focus-visible]]:outline-offset-2">
+      <div className="field relative flex w-full items-center kiosk:z-20 outline-brass-hi has-[input[aria-invalid=true]]:border-err has-[input[data-focus-visible]]:outline-2 has-[input[data-focus-visible]]:outline-offset-2">
         <Input
           {...(placeholder === undefined ? {} : { placeholder })}
           spellCheck={false}
           autoComplete="off"
-          className={`min-h-11 min-w-0 grow border-0 bg-transparent px-3 text-label text-text outline-none placeholder:text-faint desk:text-body ${mono ? 'mono' : ''}`}
+          className={`min-h-11 min-w-0 grow border-0 bg-transparent px-3 text-label text-text outline-none placeholder:text-faint desk:text-body kiosk:min-h-13 kiosk:text-label ${mono ? 'mono' : ''}`}
         />
-        <Button className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted outline-brass-hi hover:text-text data-[focus-visible]:outline-2">
+        <Button className="inline-flex size-11 kiosk:size-13 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted outline-brass-hi hover:text-text data-[focus-visible]:outline-2">
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
       </div>
@@ -96,7 +119,8 @@ export function ComboBox({
       <FieldError className="max-w-prose text-meta text-err">
         {refused ? errorMessage : undefined}
       </FieldError>
-      <Popover className="surface max-h-80 min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
+      <ListShield />
+      <Popover className="popup max-h-80 min-w-(--trigger-width) overflow-auto p-1">
         <ListBox className="outline-none">
           <ListBoxSection>
             {optionsLabel !== undefined && (
@@ -107,14 +131,12 @@ export function ComboBox({
                 key={option.id}
                 id={option.id}
                 textValue={option.label}
-                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover data-[focused]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] desk:min-h-9 ${mono ? 'mono' : ''}`}
+                className={`popup-item justify-between gap-3 desk:pointer-fine:min-h-9 ${mono ? 'mono' : ''}`}
               >
                 {({ isSelected }) => (
                   <>
                     {option.label}
-                    {isSelected && (
-                      <Checkmark size={16} aria-hidden="true" className="text-muted" />
-                    )}
+                    {isSelected && <Checkmark size={16} aria-hidden="true" className="shrink-0" />}
                   </>
                 )}
               </ListBoxItem>

@@ -62,10 +62,7 @@ export function DayModeField({ dayName, value, onChange }: DayModeFieldProps) {
         <Button variant="quiet" size="icon" aria-label={t`What the modes mean`}>
           <Information size={16} aria-hidden="true" />
         </Button>
-        <Popover
-          placement="bottom end"
-          className="surface w-80 max-w-[calc(100vw-2rem)] p-4 shadow-surface"
-        >
+        <Popover placement="bottom end" className="popup w-80 max-w-[calc(100vw-2rem)] p-4">
           <Dialog aria-label={t`What the modes mean`} className="outline-none">
             <ModesExplained />
           </Dialog>

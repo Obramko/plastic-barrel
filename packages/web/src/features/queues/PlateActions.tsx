@@ -16,8 +16,7 @@ import { printerQueuesQuery, QUEUES_KEY, type Queue } from './queries.ts';
 import { useQueueName } from './queueText.ts';
 import { usePriorityOptions } from './RowDialog.tsx';
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer flex-col justify-center rounded-control px-3 py-1.5 text-text outline-none data-[focused]:bg-surface-hover';
+const MENU_ITEM = 'popup-item flex-col justify-center py-1.5 items-stretch';
 
 /** A plate as the actions need it: what one print gives and how long it takes. */
 export interface PlateToQueue {
@@ -234,10 +233,7 @@ export function PlateActions({
             <Trans>Into a queue</Trans>
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
-          <Popover
-            placement="bottom end"
-            className="surface min-w-(--trigger-width) p-1 shadow-surface"
-          >
+          <Popover placement="bottom end" className="popup min-w-(--trigger-width) p-1">
             <Menu
               className="outline-none"
               onAction={(key) => {

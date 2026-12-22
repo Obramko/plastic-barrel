@@ -590,8 +590,7 @@ function Duration({ seconds }: { seconds: number | null }) {
   return <>{hours === 0 ? t`${rest} min` : t`${hours} h ${String(rest).padStart(2, '0')}`}</>;
 }
 
-const MENU_ITEM =
-  'flex min-h-11 cursor-pointer items-center rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover desk:min-h-9';
+const MENU_ITEM = 'popup-item desk:pointer-fine:min-h-9';
 
 /** Whether a version can print: it has its file, a print time and a bed temperature. */
 const canPrint = (version: Version) =>
@@ -646,7 +645,7 @@ function VersionActions({ plate, version }: { plate: Plate; version: Version }) 
         <Button variant="quiet" size="icon" aria-label={t`Actions for version ${number}`}>
           <OverflowMenuVertical size={16} aria-hidden="true" />
         </Button>
-        <Popover placement="bottom end" className="surface min-w-48 p-1 shadow-surface">
+        <Popover placement="bottom end" className="popup min-w-48 p-1">
           <Menu
             className="outline-none"
             onAction={(key) => setAsking(key === 'current' ? 'current' : 'delete')}

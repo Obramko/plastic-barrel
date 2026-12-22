@@ -342,7 +342,7 @@ function NamedValues({
             </Button>
             <Popover
               placement="bottom start"
-              className="surface max-h-80 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-1 shadow-surface"
+              className="popup max-h-80 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-1"
             >
               <Menu className="outline-none" onAction={(key) => onChange([...values, String(key)])}>
                 {left.map((colour) => {
@@ -352,7 +352,7 @@ function NamedValues({
                       key={colour.id}
                       id={colour.id}
                       textValue={colour.name}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-text outline-none data-[focused]:bg-surface-hover"
+                      className="popup-item gap-2"
                     >
                       <Swatch hexes={hex === null ? [] : [hex]} />
                       {colour.name}
@@ -408,10 +408,7 @@ function FilamentValues({
               <Add size={16} aria-hidden="true" />
               <Trans>Add a filament</Trans>
             </Button>
-            <Popover
-              placement="bottom start"
-              className="surface w-96 max-w-[calc(100vw-2rem)] p-2 shadow-surface"
-            >
+            <Popover placement="bottom start" className="popup w-96 max-w-[calc(100vw-2rem)] p-2">
               <Dialog aria-label={t`Add a filament`} className="flex flex-col gap-2 outline-none">
                 <SearchBox
                   label={t`Search Spoolman filaments`}

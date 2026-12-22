@@ -83,7 +83,7 @@ export function QueueColourField({
           </AriaButton>
           <Popover
             placement="bottom start"
-            className="surface max-h-[min(36rem,80dvh)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3 shadow-surface"
+            className="popup max-h-[min(36rem,80dvh)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3"
           >
             <Dialog aria-label={t`Other colour`} className="flex flex-col gap-4 outline-none">
               <I18nProvider locale={i18n.locale}>

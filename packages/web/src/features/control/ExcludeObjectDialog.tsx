@@ -172,14 +172,14 @@ function ExcludeObjectBody({ printer }: { printer: PrinterView }) {
             const [key] = keys === 'all' ? [] : [...keys];
             choose(key === undefined ? null : String(key));
           }}
-          className="m-0 flex min-w-0 flex-1 flex-col outline-none"
+          className="m-0 flex min-w-0 flex-1 flex-col outline-none kiosk:gap-1"
         >
           {marks.map((mark) => (
             <ListBoxItem
               key={mark.id}
               id={mark.id}
               textValue={`${mark.number} ${mark.id}`}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-transparent px-2 py-1.5 text-text outline-none data-[disabled]:cursor-default data-[focus-visible]:outline-2 data-[focus-visible]:outline-brass-hi data-[selected]:border-brass-hi data-[selected]:bg-brass-tint data-[hovered]:bg-surface-hover"
+              className="flex min-h-11 kiosk:min-h-16 cursor-pointer items-center gap-3 rounded-control border border-transparent px-2 py-1.5 text-text outline-none data-[disabled]:cursor-default data-[focus-visible]:outline-2 data-[focus-visible]:outline-brass-hi data-[selected]:border-brass-hi data-[selected]:bg-brass-tint data-[hovered]:bg-surface-hover"
             >
               <span
                 className={`mono flex size-7 shrink-0 items-center justify-center rounded-full border text-meta ${mark.look === 'excluded' ? 'border-rule text-faint' : 'border-control-edge'}`}
