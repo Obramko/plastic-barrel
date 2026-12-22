@@ -66,6 +66,10 @@ the development seed and simulator launcher, and two player simulations (`player
 4. The web app (`web/src/app/events.ts`) and the bots (`channel-kit/src/events-client.ts`) listen to that
    stream and call REST for the rest. Notifications land on shelves (`now`, `visit`, `dispatcher`, `log`),
    and each channel decides how to deliver a shelf.
+5. Push on people's own devices needs no process of its own: the server sends it (`api/src/push/`) from the
+   same hooks, through the push service of the browser's maker, and the service worker (`web/public/sw.js`)
+   shows it. `push-notifier.ts` decides who gets what; see
+   `docs/superpowers/specs/2026-12-22-web-push-design.md`.
 
 ## From a queue to a running print
 

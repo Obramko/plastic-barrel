@@ -299,3 +299,6 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `secret_key_mismatch` | 422 | The key sent is not the key the archive's secrets are encrypted with. |
 | `farm_not_empty` | 409 | A restore goes into an empty farm only, and this one holds data. `error` says what. |
 | `farm_in_use` | 409 | Something else is connected to the database, so the restore did not start. It appears as the reason of a restore that failed at a start. |
+| `push_device_not_found` | 404 | You have no push device with this id, or none at the address the browser says it had. A browser that hears this drops its subscription. |
+| `unknown_push_service` | 400 | The address is not at a push service the farm sends to: Google, Mozilla, Apple or Microsoft. |
+| `push_not_delivered` | 502 | The push service did not take the first message to the device, so push was not turned on there. |

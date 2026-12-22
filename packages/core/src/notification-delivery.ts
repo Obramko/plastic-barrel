@@ -1,4 +1,4 @@
-import type { NotificationKind } from './hooks.ts';
+import type { FarmNotification, NotificationKind } from './hooks.ts';
 import { routeOf, type Shelf } from './notification-route.ts';
 
 /**
@@ -18,6 +18,14 @@ export const CHAT_SHELVES: readonly ChatShelf[] = ['now', 'visit', 'dispatcher']
 export type ChatChannel = 'telegram' | 'google-chat';
 
 export const CHAT_CHANNELS: readonly ChatChannel[] = ['telegram', 'google-chat'];
+
+/**
+ * The channels a person's notifications go to: the messengers, and `push`, the installed web app on
+ * the person's own devices (Web Push spec). Group chats and reports know only the messengers.
+ */
+export type NotifyChannel = ChatChannel | 'push';
+
+export const NOTIFY_CHANNELS: readonly NotifyChannel[] = [...CHAT_CHANNELS, 'push'];
 
 /** What one chat gets: a delivery per shelf, and the kinds that override their shelf. */
 export interface ChatRouting {
@@ -49,31 +57,35 @@ export type ShelfSettingKey =
   | 'notifyDispatcherTelegram'
   | 'notifyNowGoogleChat'
   | 'notifyVisitGoogleChat'
-  | 'notifyDispatcherGoogleChat';
+  | 'notifyDispatcherGoogleChat'
+  | 'notifyNowPush'
+  | 'notifyVisitPush'
+  | 'notifyDispatcherPush';
 
 const SHELF_WORDS: Record<ChatShelf, string> = {
   now: 'Now',
   visit: 'Visit',
   dispatcher: 'Dispatcher',
 };
-const CHANNEL_WORDS: Record<ChatChannel, string> = {
+const CHANNEL_WORDS: Record<NotifyChannel, string> = {
   telegram: 'Telegram',
   'google-chat': 'GoogleChat',
+  push: 'Push',
 };
 
 /** The setting key of a shelf in a channel, such as `notifyNowTelegram`. */
-export function shelfSettingKey(shelf: ChatShelf, channel: ChatChannel): ShelfSettingKey {
+export function shelfSettingKey(shelf: ChatShelf, channel: NotifyChannel): ShelfSettingKey {
   return `notify${SHELF_WORDS[shelf]}${CHANNEL_WORDS[channel]}` as ShelfSettingKey;
 }
 
-export const SHELF_SETTING_KEYS: readonly ShelfSettingKey[] = CHAT_CHANNELS.flatMap((channel) =>
+export const SHELF_SETTING_KEYS: readonly ShelfSettingKey[] = NOTIFY_CHANNELS.flatMap((channel) =>
   CHAT_SHELVES.map((shelf) => shelfSettingKey(shelf, channel)),
 );
 
 /** One kind that a chat gets apart from its shelf, such as "Printer offline: silent in Telegram". */
 export interface KindOverride {
   kind: string;
-  channel: ChatChannel;
+  channel: NotifyChannel;
   delivery: Delivery;
 }
 
@@ -91,12 +103,12 @@ export function parseKindOverrides(text: string): KindOverride[] | null {
     const match = OVERRIDE.exec(entry);
     if (match === null) return null;
     const [, kind = '', channel = '', delivery = ''] = match;
-    if (!(CHAT_CHANNELS as readonly string[]).includes(channel)) return null;
+    if (!(NOTIFY_CHANNELS as readonly string[]).includes(channel)) return null;
     if (!(DELIVERIES as readonly string[]).includes(delivery)) return null;
     const key = `${kind}:${channel}`;
     if (seen.has(key)) return null;
     seen.add(key);
-    out.push({ kind, channel: channel as ChatChannel, delivery: delivery as Delivery });
+    out.push({ kind, channel: channel as NotifyChannel, delivery: delivery as Delivery });
   }
   return out;
 }
@@ -117,12 +129,12 @@ export function formatKindOverrides(overrides: readonly KindOverride[]): string 
 export type RoutingValues = Partial<Record<ShelfSettingKey, Delivery> & { notifyKinds: string }>;
 
 /**
- * What a person's chat in `channel` gets (release spec 5.3): each shelf from the person's own
+ * What a person gets in `channel` (release spec 5.3): each shelf from the person's own
  * value, else the farm's, else `PERSON_SHELVES`. Kind overrides of the farm and the person add
  * up, the person's winning for the same kind; an override wins over its shelf.
  */
 export function personRouting(
-  channel: ChatChannel,
+  channel: NotifyChannel,
   farm: RoutingValues,
   own: RoutingValues,
 ): ChatRouting {
@@ -171,6 +183,43 @@ export function chatDelivery(
   if (shelf === undefined) return notification.shelf === 'log' ? 'off' : rings ? 'ring' : 'silent';
   const delivery = routing.shelves[shelf];
   return delivery === 'ring' && !rings ? 'silent' : delivery;
+}
+
+/**
+ * Whether a notification is for this person in a channel of their own (H10): one of its recipients,
+ * or anyone when it names nobody, unless it stays out of private channels or the person was not on
+ * shift when it was created (spec 4.8.9).
+ */
+export function isForPerson(
+  notification: Pick<FarmNotification, 'recipientIds' | 'toPrivateChats' | 'privateChatIds'>,
+  userId: string,
+): boolean {
+  if (!notification.toPrivateChats) return false;
+  const { recipientIds } = notification;
+  const onShift = notification.privateChatIds ?? null;
+  return (
+    (recipientIds === null || recipientIds.includes(userId)) &&
+    (onShift === null || onShift.includes(userId))
+  );
+}
+
+/**
+ * How a chat or a person with `routing` gets a notification (release spec 5.2): off, silent or with a sound.
+ * One whose raiser picked the people goes as raised. A shelf with sound keeps a quiet route quiet,
+ * as the dispatcher's message about a printer offline while idle.
+ */
+export function notificationDelivery(
+  routing: ChatRouting,
+  notification: { kind: string; reason?: string | null; shelf?: string | null },
+): Delivery {
+  const { kind, reason = null, shelf } = notification;
+  const route = routeOf(kind, reason, { printing: shelf === 'now' });
+  if (route.ownAudience) return 'ring';
+  return chatDelivery(
+    routing,
+    { kind, shelf: shelf ?? null },
+    !(shelf === 'dispatcher' && !route.ring),
+  );
 }
 
 /**

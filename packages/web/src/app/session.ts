@@ -91,6 +91,10 @@ export function useSignOut() {
       await api.POST('/api/auth/logout');
     } finally {
       signedOut(queryClient);
+      // The next person on this device must not see the farm's notifications of this one.
+      if ('serviceWorker' in navigator) {
+        void import('../features/push/browser.ts').then((push) => push.leave()).catch(() => {});
+      }
     }
   };
 }

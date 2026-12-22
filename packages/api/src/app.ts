@@ -75,6 +75,7 @@ import {
   type PrinterStatsRepository,
   type PrintRunRepository,
   type ProductRepository,
+  type PushDeviceRepository,
   type QueueRepository,
   type QuietHoursRepository,
   type ScheduleRepository,
@@ -146,6 +147,9 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { PushKeys } from './push/keys.ts';
+import { PushNotifier } from './push/push-notifier.ts';
+import { type PushSend, sendPush } from './push/send.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
 import {
@@ -215,6 +219,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { pushRoutes } from './routes/push.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
@@ -370,6 +375,10 @@ export interface AppDeps {
   notifications: NotificationRepository;
   /** What channels sent and what people pressed in them (notifications plan R2). */
   channelRecord: ChannelMessageRepository;
+  /** The browsers people turned push notifications on in (Web Push spec). */
+  pushDevices: PushDeviceRepository;
+  /** Sends a push message; calls the browser's push service by default, a fake one in tests. */
+  pushSend?: PushSend;
   printerLog: PrinterLogRepository;
   /** Every command to a heater (notifications plan R24). */
   heaterActions: HeaterActionRepository;
@@ -586,6 +595,7 @@ async function startVisitCalls(
     heating: (printerId: string) => number | null;
     /** What a repeat of a printer's last print would meet, once the repeats exist. */
     repeatOutlook: (printerId: string) => Promise<RepeatOutlook | null>;
+    push: PushNotifier;
   },
 ): Promise<void> {
   const onSite = shiftResolver({ presenceInputs: deps.presenceInputs, settings: deps.settings });
@@ -644,6 +654,7 @@ async function startVisitCalls(
       );
     },
     onError: (error) => app.log.warn({ error }, 'Could not follow the call of a visit'),
+    afterPass: () => void deps.push.followCalls(calls),
   });
   await calls
     .restore()
@@ -726,6 +737,44 @@ async function startVisitPreparation(
     );
   app.addHook('onClose', () => preparation.stop());
   return preparation;
+}
+
+/**
+ * Push on people's own devices (Web Push spec): hears the notifications the event stream hears. A
+ * send is started and left to itself, so a slow push service never holds the farm up.
+ */
+async function startPush(
+  app: FastifyInstance,
+  deps: Omit<AppDeps, 'settings'> & { settings: SettingsService; quiet: QuietHoursService },
+  pushKeys: PushKeys,
+): Promise<PushNotifier> {
+  const { hooks } = deps;
+  const push = new PushNotifier({
+    ...deps,
+    schedule: deps.lightSchedule ?? timerScheduler,
+    devices: deps.pushDevices,
+    record: deps.channelRecord,
+    keys: pushKeys,
+    send: deps.pushSend ?? sendPush,
+    onError: (error) => app.log.warn({ err: error }, 'Could not send a push notification'),
+  });
+  hooks.notification.tapPromise('push', async (notification) => {
+    void push.tell(notification);
+  });
+  hooks.notificationClosed.tapPromise('push', async (notification) => {
+    void push.close(notification);
+  });
+  hooks.notificationRepeat.tapPromise('push', async (repeat) => {
+    void push.repeat(repeat);
+  });
+  app.addHook('onClose', () => push.stop());
+  await deps.notifications
+    .open(CLOSING_KINDS)
+    .then((open) => push.start(open.map(farmNotificationOf)))
+    .catch((error: unknown) =>
+      app.log.warn({ err: error }, 'Could not pick up the push notifications that waited'),
+    );
+  return push;
 }
 
 /** Sends a Now notification once more when it is still open after 15 minutes (plan R17). */
@@ -1343,8 +1392,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   catalogRoutes(app, { catalog, clock: deps.clock });
   githubTokenRoutes(app, deps);
   googleSettingsRoutes(app, { ...deps, settings });
-  notificationRoutes(app, { ...deps, notificationChanges });
   const quiet = new QuietHoursService({ repository: deps.quietHours, settings, clock: deps.clock });
+  const pushKeys = new PushKeys(deps);
+  const push = await startPush(app, { ...deps, settings, quiet }, pushKeys);
+  pushRoutes(app, { ...deps, settings, push, pushKeys });
+  notificationRoutes(app, {
+    ...deps,
+    notificationChanges,
+    onRead: (userId, ids, sessionId) => void push.read(userId, ids, sessionId),
+  });
   channelRoutes(app, { ...deps, settings, quiet });
   channelCredentialRoutes(app, {
     googleChat: new GoogleChatCredentials({
@@ -1391,6 +1447,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     quiet,
     heating: (printerId) => preparation?.heating(printerId) ?? null,
     repeatOutlook: async (printerId) => (await lateRepeats?.outlook(printerId)) ?? null,
+    push,
   });
   visitForecastRoutes(app, {
     schedulerInputs,

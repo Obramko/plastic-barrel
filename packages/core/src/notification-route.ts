@@ -210,3 +210,26 @@ export function forControllers(kind: NotificationKind | string, reason: string |
 export function groupChatsGet(shelf: Shelf): boolean {
   return shelf !== 'log';
 }
+
+/**
+ * Whether two Now notifications tell of the same trouble, so one sound is enough for both
+ * (notifications design 7.2): the same kind and reason, or a failure and the check it latched on the
+ * same printer.
+ */
+export function sameCause(a: Told, b: Told): boolean {
+  if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
+  const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
+  return (
+    a.printerId !== null &&
+    a.printerId === b.printerId &&
+    a.kind !== b.kind &&
+    stops.has(a.kind) &&
+    stops.has(b.kind)
+  );
+}
+
+interface Told {
+  kind: string;
+  reason?: string | null;
+  printerId: string | null;
+}

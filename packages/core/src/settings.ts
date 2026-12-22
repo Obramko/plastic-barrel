@@ -230,8 +230,8 @@ export interface Settings {
    */
   freePrintersNoticeMin: number;
   /**
-   * How a chat in Telegram or Google Chat gets each shelf of notifications (release spec 5.2): with
-   * a sound, silent or off. The farm's values are the defaults for people; a person may change each.
+   * How a chat in Telegram or Google Chat, or the installed app by push, gets each shelf of
+   * notifications (release spec 5.2, Web Push spec 5): with a sound, silent or off. The farm's values are the defaults for people; a person may change each.
    * "Print finished" on its own is the Visit shelf (notifications design 5.9).
    */
   notifyNowTelegram: Delivery;
@@ -240,6 +240,9 @@ export interface Settings {
   notifyNowGoogleChat: Delivery;
   notifyVisitGoogleChat: Delivery;
   notifyDispatcherGoogleChat: Delivery;
+  notifyNowPush: Delivery;
+  notifyVisitPush: Delivery;
+  notifyDispatcherPush: Delivery;
   /**
    * Single kinds a chat gets apart from their shelf (release spec 5.2), as
    * `kind:channel=delivery` entries separated by commas, such as `printer_offline:telegram=silent`.
@@ -927,6 +930,9 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   notifyNowGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.now, scopes: BOTH },
   notifyVisitGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.visit, scopes: BOTH },
   notifyDispatcherGoogleChat: { type: DELIVERY, default: PERSON_SHELVES.dispatcher, scopes: BOTH },
+  notifyNowPush: { type: DELIVERY, default: PERSON_SHELVES.now, scopes: BOTH },
+  notifyVisitPush: { type: DELIVERY, default: PERSON_SHELVES.visit, scopes: BOTH },
+  notifyDispatcherPush: { type: DELIVERY, default: PERSON_SHELVES.dispatcher, scopes: BOTH },
   notifyKinds: {
     type: { kind: 'text', maxLength: 2000, check: isKindOverrides },
     default: '',

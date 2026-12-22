@@ -83,6 +83,8 @@ that only mDNS resolves, such as `scratching-post.local`, do not resolve inside 
 nginx serves plain HTTP. For HTTPS, put a tunnel or a proxy with TLS in front of it, or add a TLS block to
 `deploy/nginx/plastic-barrel.conf`, [build the images yourself](#building-the-images-yourself) and publish
 that port. Either way, set `PB_COOKIE_SECURE=true` in `.env`.
+Browsers allow [push notifications](../daily-work/notification-settings.md#push-notifications) and an
+installed app only over HTTPS. For push the server itself must reach the internet too.
 
 A proxy in front must pass the `Host` header as the browser sent it and must let WebSocket connections
 through: the event stream refuses a browser whose `Origin` does not match `Host`. It must also take uploads

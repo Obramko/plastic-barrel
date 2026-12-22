@@ -1,4 +1,4 @@
-import type { Kysely, Selectable } from 'kysely';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { ChannelMessagesTable, ChannelPressesTable, Database } from './database.ts';
 
 /** The shelf a sent message was on (notifications design section 4), or `reply` to a command. */
@@ -146,6 +146,31 @@ export class ChannelMessageRepository {
       .orderBy('id')
       .execute();
     return rows.map(toMessage);
+  }
+
+  /** The channel's messages about a notification that are still in their chats. */
+  async about(channel: string, notificationId: string): Promise<ChannelMessage[]> {
+    const rows = await this.#db
+      .selectFrom('channel_messages')
+      .selectAll()
+      .where('channel', '=', channel)
+      .where(sql<boolean>`notification_ids @> array[${notificationId}]::uuid[]`)
+      .where('removed_at', 'is', null)
+      .execute();
+    return rows.map(toMessage);
+  }
+
+  /** Marks a chat's messages with these `refs` as gone from it, such as swiped away by a person. */
+  async markRemoved(channel: string, address: string, refs: string[], at: Date): Promise<void> {
+    if (refs.length === 0) return;
+    await this.#db
+      .updateTable('channel_messages')
+      .set({ removed_at: at })
+      .where('channel', '=', channel)
+      .where('address', '=', address)
+      .where('ref', 'in', refs)
+      .where('removed_at', 'is', null)
+      .execute();
   }
 
   /** Records a press; the latest message of the chat with that `ref` is the one it was on. */

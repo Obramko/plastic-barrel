@@ -197,46 +197,49 @@ function Grid({ rowHeading, parts, columns, withShelf, cell, onChange }: TablePr
   }
 
   return (
-    <table className="w-full border-collapse text-left">
-      <thead>
-        <tr>
-          <th className="border-rule border-b pr-3 pb-2 font-medium text-muted">{rowHeading}</th>
-          {columns.map((column) => (
-            <th key={column.id} className="border-rule border-b pr-3 pb-2 font-medium text-muted">
-              {column.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {parts.map((part, index) => (
-          <Fragment key={part.heading ?? index}>
-            {part.heading !== undefined && (
-              <tr>
-                <th
-                  colSpan={columns.length + 1}
-                  className="pt-4 pb-1 font-medium text-meta text-muted"
-                >
-                  {part.heading}
-                </th>
-              </tr>
-            )}
-            {part.rows.map((row) => (
-              <tr key={row.id} className="border-rule border-b align-top">
-                <th scope="row" className="w-1/3 py-3 pr-3 font-normal">
-                  <span className="flex flex-col gap-0.5">{rowName(row)}</span>
-                </th>
-                {columns.map((column) => (
-                  <td key={column.id} className="py-3 pr-3">
-                    {cellOf(row, column)}
-                  </td>
-                ))}
-              </tr>
+    // Three channels do not fit a narrow window beside the section list, so the table scrolls alone.
+    <div className="relative overflow-x-auto">
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr>
+            <th className="border-rule border-b pr-3 pb-2 font-medium text-muted">{rowHeading}</th>
+            {columns.map((column) => (
+              <th key={column.id} className="border-rule border-b pr-3 pb-2 font-medium text-muted">
+                {column.label}
+              </th>
             ))}
-          </Fragment>
-        ))}
-      </tbody>
-    </table>
+          </tr>
+        </thead>
+        <tbody>
+          {parts.map((part, index) => (
+            <Fragment key={part.heading ?? index}>
+              {part.heading !== undefined && (
+                <tr>
+                  <th
+                    colSpan={columns.length + 1}
+                    className="pt-4 pb-1 font-medium text-meta text-muted"
+                  >
+                    {part.heading}
+                  </th>
+                </tr>
+              )}
+              {part.rows.map((row) => (
+                <tr key={row.id} className="border-rule border-b align-top">
+                  <th scope="row" className="w-1/3 py-3 pr-3 font-normal">
+                    <span className="flex flex-col gap-0.5">{rowName(row)}</span>
+                  </th>
+                  {columns.map((column) => (
+                    <td key={column.id} className="py-3 pr-3">
+                      {cellOf(row, column)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

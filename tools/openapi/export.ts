@@ -87,6 +87,7 @@ const app = await buildApp({
   pauses: { list: async () => [], inForce: async () => [] } as never,
   // The daily prune of the record runs once at start; nothing is recorded here.
   channelRecord: { pruneBefore: async () => ({ messages: 0, presses: 0 }) } as never,
+  pushDevices: unused,
   schedules: unused,
   // The lights load while the app is built.
   models: { listProfiles: async () => [] } as never,
@@ -102,7 +103,8 @@ const app = await buildApp({
   backups: unused,
   secrets: unused,
   identities: unused,
-  notifications: unused,
+  // Those that wait for their time to be pushed are read while the app is built.
+  notifications: { open: async () => [] } as never,
   printerLog: unused,
   // The heater commands still followed are read while the app is built.
   heaterActions: { open: async () => [] } as never,

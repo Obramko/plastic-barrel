@@ -61,6 +61,7 @@ import {
   PrinterStatsRepository,
   PrintRunRepository,
   ProductRepository,
+  PushDeviceRepository,
   QueueRepository,
   QuietHoursRepository,
   ScheduleRepository,
@@ -96,6 +97,7 @@ import type { PlayerRuntime } from './player-runtime.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
+import type { PushSend } from './push/send.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { Repeats } from './repeat.ts';
 import type { ServiceFiles } from './service-files.ts';
@@ -256,6 +258,8 @@ export interface TestAppOptions {
   publicUrl?: string;
   /** What exchanges the Chat app's key for a token: a fake one, as no test reaches Google. */
   googleTokenMinter?: AccessTokenMinter;
+  /** What sends push messages: by default a fake that takes them all, as no test calls a service. */
+  pushSend?: PushSend;
   /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
   trustedProxies?: string[];
   /**
@@ -459,6 +463,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     outsideSchedulers,
     pauses,
     channelRecord,
+    pushDevices: new PushDeviceRepository(database.db),
+    pushSend: options.pushSend ?? (async () => 'sent'),
     schedules,
     models,
     files: storage.files,

@@ -3,8 +3,10 @@ import {
   type Clock,
   GROUP_RETURN_HOLD_S,
   NOW_JOIN_S,
+  notificationDelivery,
   quietSound,
   ringsInQuiet,
+  sameCause,
   systemClock,
 } from '@plastic-barrel/core';
 import {
@@ -16,7 +18,7 @@ import {
 } from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { Apologies } from './farewells.ts';
-import { deliveryFor, groupsFor } from './group-chats.ts';
+import { groupsFor } from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import {
   apologyText,
@@ -287,7 +289,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (!canReceive(link)) continue;
       if (!addressedTo(event, link) && !groups.includes(link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
-      const delivery = deliveryFor(link, event);
+      const delivery = notificationDelivery(link.routing, event);
       if (delivery === 'off') continue;
       // Its shelf waits for the morning report inside the chat's quiet hours (release spec 5.5). A
       // group's report leaves out another location, so danger there goes out now, without a sound.
@@ -644,7 +646,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         !isHoldKind(event.kind) &&
         !isModeKind(event.kind) &&
         addressedTo(event, link) &&
-        deliveryFor(link, event) !== 'off' &&
+        notificationDelivery(link.routing, event) !== 'off' &&
         // Held through quiet hours: what went out as by day, rang, or waits for the report is not.
         quietSound(
           { inStretch: true, modes: link.quiet.modes, dangerRings: link.quiet.dangerRings },
@@ -732,7 +734,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       if (link.chatKind !== 'private' || !privateChatIds.includes(link.userId)) continue;
       if (!canReceive(link) || !addressedTo({ ...event, privateChatIds: null }, link)) continue;
       if (this.#options.skips?.(link, event) === true) continue;
-      const delivery = deliveryFor(link, event);
+      const delivery = notificationDelivery(link.routing, event);
       if (delivery === 'off') continue;
       await this.#deliver(link.address, [event], {
         shelf: 'now',
@@ -1011,22 +1013,6 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       ...(more > 0 ? [text(language).more(more)] : []),
     ].join('\n');
   }
-}
-
-/**
- * Whether two Now notifications share one message (notifications design 7.2): the same kind and
- * reason, or a failure and the check it latched on the same printer.
- */
-function sameCause(a: FarmEvent, b: FarmEvent): boolean {
-  if (a.kind === b.kind && (a.reason ?? null) === (b.reason ?? null)) return true;
-  const stops = new Set(['print_failed', 'print_cancelled', 'needs_check']);
-  return (
-    a.printerId !== null &&
-    a.printerId === b.printerId &&
-    a.kind !== b.kind &&
-    stops.has(a.kind) &&
-    stops.has(b.kind)
-  );
 }
 
 /**

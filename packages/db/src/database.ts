@@ -862,6 +862,18 @@ export interface PrinterSpoolHistoryTable {
   unloaded_by: string | null;
 }
 
+export interface PushDevicesTable {
+  id: Generated<string>;
+  user_id: string;
+  session_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  name: string;
+  created_at: Date;
+  last_sent_at: Date | null;
+}
+
 export interface OnMyWayTable {
   id: Generated<string>;
   location_id: string;
@@ -1216,6 +1228,7 @@ export interface Database {
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
   quiet_hours: QuietHoursTable;
+  push_devices: PushDevicesTable;
   chat_reports: ChatReportsTable;
   farm_actions: FarmActionsTable;
   channel_messages: ChannelMessagesTable;

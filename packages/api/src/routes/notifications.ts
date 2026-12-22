@@ -1,6 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
-  CHAT_CHANNELS,
   CHAT_KINDS,
   CHAT_SHELVES,
   CLOSE_REASONS,
@@ -8,6 +7,7 @@ import {
   type CloseReason,
   DELIVERIES,
   GROUP_SHELVES,
+  NOTIFY_CHANNELS,
   PERSON_SHELVES,
 } from '@plastic-barrel/core';
 import type { NotificationRepository } from '@plastic-barrel/db';
@@ -32,6 +32,8 @@ export function notificationRoutes(
     notifications: NotificationRepository;
     notificationChanges: NotificationChanges;
     clock: Clock;
+    /** Hears what a person read, and in which session, so it can leave their other devices. */
+    onRead?: (userId: string, ids: string[], sessionId: string | null) => void;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -97,7 +99,7 @@ export function notificationRoutes(
       schema: {
         tags,
         description:
-          'What notification routing is made of (release spec 5.2): the channels a chat can be in, the shelves a chat can get, the deliveries of a cell, the kinds that may be set apart from their shelf with the shelf each lands on, and what a person and a group get when nobody set anything. The farm and person values live in the settings (`notifyNowTelegram` and the like, `notifyKinds`), a group chat’s in its settings (`shelves`, `kinds`).',
+          'What notification routing is made of (release spec 5.2): the channels a person can get notifications in, the messengers and `push`, the shelves a chat can get, the deliveries of a cell, the kinds that may be set apart from their shelf with the shelf each lands on, and what a person and a group get when nobody set anything. The farm and person values live in the settings (`notifyNowTelegram` and the like, `notifyKinds`), a group chat’s in its settings (`shelves`, `kinds`).',
         response: {
           200: Type.Object({
             channels: Type.Array(Type.String()),
@@ -111,7 +113,7 @@ export function notificationRoutes(
       },
     },
     async () => ({
-      channels: [...CHAT_CHANNELS],
+      channels: [...NOTIFY_CHANNELS],
       shelves: [...CHAT_SHELVES],
       deliveries: [...DELIVERIES],
       kinds: CHAT_KINDS.map(({ kind, shelf }) => ({ kind, shelf })),
@@ -159,6 +161,7 @@ export function notificationRoutes(
       const userId = request.principal.userId;
       await deps.notifications.markRead(userId, request.body.ids, deps.clock.now());
       deps.notificationChanges.emit({ userId });
+      deps.onRead?.(userId, request.body.ids, request.principal.sessionHash);
       return reply.code(204).send(null);
     },
   );

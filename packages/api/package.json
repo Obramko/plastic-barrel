@@ -23,6 +23,7 @@
     "@plastic-barrel/adapter-ai": "workspace:*",
     "@plastic-barrel/adapter-wled": "workspace:*",
     "@plastic-barrel/catalog-orca": "workspace:*",
+    "@plastic-barrel/channel-kit": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
     "@plastic-barrel/db": "workspace:*",
     "@resvg/resvg-js": "2.6.2",
@@ -31,11 +32,13 @@
     "google-auth-library": "11.3.2",
     "jpeg-js": "0.4.4",
     "openid-client": "6.8.9",
-    "typebox": "1.4.3"
+    "typebox": "1.4.3",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@plastic-barrel/example-longest-plate-first": "workspace:*",
     "@plastic-barrel/moonraker-sim": "workspace:*",
+    "@types/web-push": "3.6.4",
     "@types/ws": "8.18.2",
     "kysely": "0.29.7",
     "ws": "8.22.0"
