@@ -1,5 +1,10 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import { type ChannelLink, type FarmEvent, LinkCache } from '@plastic-barrel/channel-kit';
+import {
+  type ChannelLink,
+  type FarmEvent,
+  LinkCache,
+  locationNameOf,
+} from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ChatApi } from './chat-api.ts';
@@ -131,6 +136,7 @@ beforeEach(async () => {
     links,
     outbox,
     threads,
+    locationName: locationNameOf(client),
     clock: t.clock,
     onError: (error) => errors.push(error),
   });
@@ -256,6 +262,10 @@ describe('replies in the day thread', () => {
       expect(fake.messagesIn(SPACE)).toHaveLength(before + 1);
       // Ginger is on shift at the group's own location, not at the Workshop.
       expect(latest()?.text).not.toContain('<users/');
+      expect(latest()?.text).toMatch(/^Workshop: Socks: /);
+      // Danger at the space's own location that joins the reply is written as ever.
+      await replies.notification({ ...danger(), locationIds: [locationId] });
+      expect(latest()?.text).toMatch(/\nWorkshop: Socks: .*\nTiger: /);
     } finally {
       t.clock.set(new Date('2026-10-26T10:00:00Z'));
     }
