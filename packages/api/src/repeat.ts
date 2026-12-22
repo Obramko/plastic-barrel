@@ -7,6 +7,7 @@ import {
   type SpoolmanDirectory,
   spoolWarnings,
   startHurdles,
+  viewForSlots,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
@@ -186,7 +187,7 @@ export class Repeats {
       const runId = await this.#deps.printStarts.start({
         printerId,
         target: { kind: 'version', versionId },
-        slots: loadedSlots(view.spool, version.slots.length),
+        slots: loadedSlots(viewForSlots(view, version.slots).spool, version.slots.length),
         by,
         via: source,
         overrideBlock: false,
@@ -281,11 +282,12 @@ export class Repeats {
    * preparation stands in the way no more than an idle printer does.
    */
   async #plan(
-    view: PrinterView,
+    printer: PrinterView,
     version: PlateVersion,
     options: { runoutsAlways?: boolean; preparing?: boolean } = {},
   ): Promise<{ reasons: string[]; runouts: StartRunout[] }> {
     const { colours, blocks, clock } = this.#deps;
+    const view = viewForSlots(printer, version.slots);
     const printerId = view.id;
     const reasons: string[] = [...startHurdles(view)];
     const preparing = options.preparing === true;

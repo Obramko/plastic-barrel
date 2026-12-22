@@ -13,6 +13,7 @@ import {
   heatersOffRefusal,
   heldBefore,
   type LotFilament,
+  loadedOn,
   loadedSlots,
   orderAccepts,
   orderDemand,
@@ -32,7 +33,9 @@ import {
   spoolWarnings,
   startHurdles,
   strayHeat,
+  toolsOfSlots,
   versionPrintS,
+  viewForSlots,
   visitFit,
 } from '@plastic-barrel/core';
 import type {
@@ -59,18 +62,19 @@ import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
 import { RepeatError, type Repeats } from '../repeat.ts';
 import type { RestartAfterPrint } from '../restart-after-print.ts';
-import { RepeatResult, SpoolLabelFields } from '../schemas.ts';
+import { RepeatResult, SpoolLabelFields, UntrackedEntrySchema } from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   noVersion,
   oneOffReading,
   printedProfiles,
   profileOf,
-  severalTools,
   spoolsBySlot,
   startChecks,
+  startsPerTool,
   type ToolSpool,
 } from '../start-checks.ts';
+import { SpoolRefused, sendSpoolPut } from './spools.ts';
 import type { ForecastOut } from './visits-forecast.ts';
 
 interface PrintStartDeps {
@@ -262,10 +266,16 @@ const Preview = Type.Object({
             'Where the spool comes from: the tool’s macro variable, or the active spool for the active tool.',
         }),
       ),
+      untracked: Nullable(
+        Type.Array(UntrackedEntrySchema, {
+          description: 'What may be on a tool without tracking; null while it is tracked.',
+        }),
+      ),
+      empty: Type.Boolean({ description: 'Whether a person said nothing is on the tool.' }),
     }),
     {
       description:
-        'For a version fed by several tools, the spool of each (M2b spec 6.2): what `spools` of the query names, else what the printer keeps; empty for any other version. A person confirms them in `spools` of the start.',
+        'For a version fed by several tools, or of one slot on a printer that keeps a spool per tool, the spool of each tool it uses (M2b spec 6.2): what `spools` of the query names, else what the printer keeps; empty for any other version. A person confirms them in `spools` of the start; a spool named for an empty tool or one without tracking goes on that tool when the print starts.',
     },
   ),
   warnings: Type.Array(Warning),
@@ -483,13 +493,32 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     return { row: { rowId: found.id, orderId: found.orderId } };
   }
 
-  /** What each tool has for the preview: the spools of `picked`, as `1:57,2:61`, over the printer's. */
+  /**
+   * What each tool has for the preview: the spools a person picked, by tool, over the printer's. A
+   * printer that keeps a spool per tool shows the tools the plate uses, not every slot of its file.
+   */
   async function pickedTools(
     view: PrinterView,
     version: PlateVersion,
-    picked = '',
+    chosen: Map<number, string>,
   ): Promise<ToolSpool[]> {
-    const chosen = new Map(
+    const used = new Set(toolsOfSlots(version.slots).map(({ slot }) => slot.slot));
+    const kept = (await toolSpools(view, version)).filter(
+      ({ slot }) => (view.tools ?? []).length === 0 || used.has(slot),
+    );
+    return Promise.all(
+      kept.map(async (tool): Promise<ToolSpool> => {
+        const spoolId = chosen.get(tool.slot);
+        if (spoolId === undefined) return tool;
+        const spool = await stockSpool(spoolId);
+        return { slot: tool.slot, spool, from: null, untracked: null, empty: false };
+      }),
+    );
+  }
+
+  /** The spools a person picked for tools in the dialog, as the query says them: `1:57,2:61`. */
+  function pickedSpools(picked = ''): Map<number, string> {
+    return new Map(
       picked
         .split(',')
         .filter((entry) => entry !== '')
@@ -497,14 +526,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           const [slot = '', spoolId = ''] = entry.split(':');
           return [Number(slot), spoolId] as const;
         }),
-    );
-    const kept = await toolSpools(view, version);
-    return Promise.all(
-      kept.map(async (tool) => {
-        const spoolId = chosen.get(tool.slot);
-        if (spoolId === undefined) return tool;
-        return { slot: tool.slot, spool: await stockSpool(spoolId), from: null };
-      }),
     );
   }
 
@@ -666,7 +687,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       customerIds: [...customerIds],
       fileName: context.lastFiles.get(plateId) ?? null,
       spoolFits: spoolFits(
-        view.spool,
+        viewForSlots(view, version.slots).spool,
         first === undefined ? undefined : context.filaments.get(first.filamentProfileId),
       ),
       fit:
@@ -851,7 +872,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             id: view.id,
             name: view.name,
             ...own,
-            hurdles: startHurdles(view) as StartHurdle[],
+            hurdles: startHurdles(viewForSlots(view, version?.slots ?? [])) as StartHurdle[],
             onPrinter: held.some((file) => file.versionId === version?.id),
             ownProfile: prints.includes(plate.printerProfileId),
           };
@@ -898,7 +919,13 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       }
-      const { versionId, path, uploadId, spools: picked } = request.query;
+      const { versionId, path, uploadId } = request.query;
+      const picked = pickedSpools(request.query.spools);
+      /** What a version changes for a printer that keeps a spool per tool. */
+      const forVersion = (slots: PlateVersion['slots']) => {
+        const seen = viewForSlots(view, slots, [...picked.keys()]);
+        return { spool: seen.spool, hurdles: startHurdles(seen) as StartHurdle[] };
+      };
       const shared = {
         spool: view.spool,
         block: blockOf(view),
@@ -939,8 +966,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         if ('error' in found) return reply.code(found.status).send(found.error);
         const { upload } = found;
         const version = await oneOffReading(deps, upload);
-        const tools = severalTools(version) ? await pickedTools(view, version, picked) : [];
-        const spools = spoolsBySlot(view, version, tools);
+        const tools = startsPerTool(view, version) ? await pickedTools(view, version, picked) : [];
+        const spools = spoolsBySlot(viewForSlots(view, version.slots), version, tools);
         const profiles = (
           await Promise.all(
             version.slots.map((slot) =>
@@ -964,6 +991,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         });
         return {
           ...shared,
+          ...forVersion(version.slots),
           tools: tools.flatMap((tool) => {
             const slot = version.slots.find((candidate) => candidate.slot === tool.slot);
             if (slot === undefined) return [];
@@ -999,8 +1027,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if (version === null) {
         return reply.code(404).send(fail('version_not_found', 'No such plate version'));
       }
-      const tools = severalTools(version) ? await pickedTools(view, version, picked) : [];
-      const spools = spoolsBySlot(view, version, tools);
+      const tools = startsPerTool(view, version) ? await pickedTools(view, version, picked) : [];
+      const spools = spoolsBySlot(viewForSlots(view, version.slots), version, tools);
       const profiles = await Promise.all(
         version.slots.map((slot) => deps.colours.getProfile(slot.filamentProfileId)),
       );
@@ -1014,6 +1042,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         parts.find((part) => part.id === partId)?.roles.find((role) => role.id === roleId)?.name;
       return {
         ...shared,
+        ...forVersion(version.slots),
         tools: tools.flatMap((tool) => {
           const slot = version.slots.find((candidate) => candidate.slot === tool.slot);
           if (slot === undefined) return [];
@@ -1280,7 +1309,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -1288,7 +1317,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           400: ErrorBody,
           403: ErrorBody,
           404: ErrorBody,
-          409: ErrorBody,
+          409: SpoolRefused,
+          503: ErrorBody,
         },
       },
     },
@@ -1329,7 +1359,21 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       // What the start reads its slots from: the version, or the one-off file's reading.
       const read = upload === null ? version : await oneOffReading(deps, upload);
-      const hurdle = startHurdles(view)[0];
+      const asked = 'spools' in body ? body.spools : undefined;
+      // A spool picked for a tool without one goes on the tool before the print starts.
+      const filled = (asked ?? []).flatMap(({ slot: tool, spoolId }) => {
+        const { untracked, empty } =
+          (view.tools ?? []).length > 0 ? loadedOn(view, tool) : { untracked: null, empty: null };
+        return spoolId === null || (untracked === null && empty === null)
+          ? []
+          : [{ tool, spoolId }];
+      });
+      const onTools = viewForSlots(
+        view,
+        read?.slots ?? [],
+        filled.map(({ tool }) => tool),
+      );
+      const hurdle = startHurdles(read === null ? view : onTools)[0];
       if (hurdle !== undefined) {
         return reply.code(409).send(fail(hurdle, `The printer waits for a person: ${hurdle}`));
       }
@@ -1355,9 +1399,15 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         if (file === null) return reply.code(404).send(fail('not_found', 'No such file'));
         bedTempC = file.bedTempC;
       }
-      const asked = 'spools' in body ? body.spools : undefined;
-      const tools = read !== null && severalTools(read) ? await toolSlots(view, read, asked) : null;
-      const slots = tools?.slots ?? loadedSlots(view.spool, read?.slots.length ?? 1);
+      const tools =
+        read !== null && startsPerTool(view, read) ? await toolSlots(view, read, asked) : null;
+      const slots =
+        tools?.slots ??
+        loadedSlots(read === null ? view.spool : onTools.spool, read?.slots.length ?? 1);
+      for (const { tool, spoolId } of filled) {
+        const put = await deps.farm.setSpool(view.id, spoolId, undefined, tool);
+        if (put !== null && !put.ok) return sendSpoolPut(reply, put);
+      }
       if (spool?.save === true && read !== null) {
         const saved = spool.slots ?? [read.slots[0]?.slot ?? 0];
         for (const { slot, filamentProfileId } of read.slots) {

@@ -9,6 +9,7 @@ import {
   spoolDetailText,
   spoolLabelParts,
   startHurdles,
+  viewForSlots,
 } from '@plastic-barrel/core';
 import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
@@ -96,6 +97,9 @@ export function playerCheck(deps: PlayerCheckDeps) {
     if (version === null || version.plateId !== decision.plateId) {
       return { ok: false, reason: 'version_gone' };
     }
+    const onTool = viewForSlots(view, version.slots);
+    const toolHurdle = startHurdles(onTool)[0];
+    if (toolHurdle !== undefined) return { ok: false, reason: toolHurdle };
     const refusal = (await versionRefusals(view, version.id, ownHeat)).refusals[0];
     if (refusal !== undefined) return { ok: false, reason: refusal };
     if (deps.blocks.featureOn()) {
@@ -108,7 +112,7 @@ export function playerCheck(deps: PlayerCheckDeps) {
     }
     const slots = severalTools(version)
       ? (await toolSlots(view, version)).slots
-      : loadedSlots(view.spool, version.slots.length);
+      : loadedSlots(onTool.spool, version.slots.length);
     return { ok: true, slots, ...(preparing ? { overPreparationHeat: true } : {}) };
   };
 }
@@ -129,9 +133,10 @@ export function confirmDetails(deps: {
   settings: Pick<SettingsService, 'farm'>;
 }) {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
-    const spool = deps.farm.view(decision.printerId)?.spool ?? null;
-    const names = spool === null ? new Map<string, string>() : await colourNamesOf(deps.colours);
     const version = await deps.plates.version(decision.versionId);
+    const view = deps.farm.view(decision.printerId);
+    const spool = view === null ? null : viewForSlots(view, version?.slots ?? []).spool;
+    const names = spool === null ? new Map<string, string>() : await colourNamesOf(deps.colours);
     const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
     for (const slot of version?.slots ?? []) {
       const profile = await deps.colours.getProfile(slot.filamentProfileId);

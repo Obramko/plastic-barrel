@@ -67,6 +67,41 @@ export function loadedOn(
   return { spool: from.spool, untracked: from.untracked ?? null, empty: from.empty ?? null };
 }
 
+/** The printer as one of its tools sees it: `spool`, `untracked` and `empty` are the tool's. */
+export function viewOnTool(view: PrinterView, tool: number): PrinterView {
+  return (view.tools ?? []).length === 0 ? view : { ...view, ...loadedOn(view, tool) };
+}
+
+/** The printer as the tool printing now sees it, tool 0 when none is known. */
+export function viewOnActiveTool(view: PrinterView): PrinterView {
+  if ((view.tools ?? []).length === 0) return view;
+  return viewOnTool(view, view.snapshot.activeTool ?? 0);
+}
+
+/**
+ * The printer as a file with these slots sees it (untracked filament per head design 4): with the
+ * filament of the tool that prints it, or, for one several tools print, empty when one of them is.
+ * `filled` names the tools a person is about to put a spool on, which count as holding one.
+ */
+export function viewForSlots(
+  view: PrinterView,
+  slots: ReadonlyArray<{ slot: number; grams: number; feed?: SlotFeed }>,
+  filled: readonly number[] = [],
+): PrinterView {
+  if ((view.tools ?? []).length === 0 || slots.length === 0) return view;
+  const tools = [...new Set(toolsOfSlots(slots).map(({ tool }) => tool))];
+  const [only = 0] = tools;
+  if (tools.length <= 1) {
+    const seen = viewOnTool(view, only);
+    return filled.includes(only) ? { ...seen, untracked: null, empty: null } : seen;
+  }
+  const empty = tools
+    .filter((tool) => !filled.includes(tool))
+    .map((tool) => loadedOn(view, tool).empty)
+    .find((mark) => mark !== null);
+  return { ...view, untracked: null, empty: empty ?? null };
+}
+
 /**
  * The tools a file prints with and the slot each prints (untracked filament per head design 4): a
  * slot with a tool of its own prints with the tool of its number, any other with tool 0. In copy

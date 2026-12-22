@@ -832,9 +832,16 @@ function unknownSpool(id: string): SpoolReading {
 function toolViews(entry: Entry): ToolView[] {
   return toolsOf(entry).map((tool) => {
     const reading = readingOn(entry, tool);
+    // A filament entered by hand is what the active tool holds while it stands.
+    const byHand = entry.printer.manualFilament !== null && tool.tool === activeToolOf(entry);
     return {
       tool: tool.tool,
-      spool: reading === null ? null : spoolmanView(entry, reading),
+      spool:
+        byHand && !isMarked(tool)
+          ? spoolOf(entry)
+          : reading === null
+            ? null
+            : spoolmanView(entry, reading),
       untracked: tool.untracked,
       untrackedLast: tool.untrackedLast,
       empty: tool.empty,
@@ -2290,7 +2297,7 @@ export class FarmRuntime {
           await this.#publish(entry);
           return { ok: false, reason: refused };
         }
-        await this.#endUnlinked(entry);
+        if (target === null) await this.#endUnlinked(entry);
         // A spool picked from Spoolman replaces a filament entered by hand (spec 2.9).
         if (entry.printer.manualFilament !== null) {
           await this.#deps.store.saveManualFilament(printerId, null);
@@ -2527,9 +2534,12 @@ export class FarmRuntime {
 
   /**
    * Ends the empty mark and filament without tracking: a spool is on the printer now (untracked
-   * filament design 5.6, 6.4). The list stays as the printer's last one. Runs on the printer's queue.
+   * filament design 5.6, 6.4), on its active tool when it has tool macros. The list stays as the
+   * printer's last one. Runs on the printer's queue.
    */
   async #endUnlinked(entry: Entry): Promise<void> {
+    const marks = { untracked: null, empty: null };
+    await this.#saveTools(entry, withTool(toolsOf(entry), activeToolOf(entry), marks));
     if ((entry.printer.untracked ?? null) !== null) {
       await this.#deps.store.saveUntracked(entry.printer.id, null);
       entry.printer = { ...entry.printer, untracked: null };
@@ -3569,8 +3579,7 @@ export class FarmRuntime {
             reported !== undefined &&
             toolsOf(entry).every(({ spoolId }) => spoolId !== reported)
           ) {
-            const marks = { untracked: null, empty: null };
-            await this.#saveTools(entry, withTool(toolsOf(entry), activeToolOf(entry), marks));
+            await this.#endUnlinked(entry);
           }
           if (event.spool !== null || !unlinked)
             this.#recordSpools(

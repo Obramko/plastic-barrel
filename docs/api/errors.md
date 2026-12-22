@@ -59,7 +59,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `spool_on_other_printer` | 409 | The spool is active on another printer; the body's `printer` names it. Send `takeFromPrinterId` with that printer's id to take the spool off it. |
 | `spool_printing` | 409 | The printer named in the body's `printer` heats, prints or is paused with this spool, so it cannot be taken off. |
 | `spoolman_unconfigured` | 409 | Unlinking a spool (`PUT /api/printers/{id}/loaded`) needs the farm's Spoolman; the farm has none. Nothing changed. |
-| `several_tools` | 409 | Unlinking a spool works on printers with one tool; this printer keeps a spool per tool in its tool macros. Nothing changed. |
+| `several_tools` | 409 | The printer keeps a spool per tool in its tool macros, so unlinking a spool needs `tool`. Nothing changed. |
+| `no_such_tool` | 409 | `tool` names a tool the printer has no tool macro for, or the printer has no tool macros. Nothing changed. |
+| `tool_spool_kept` | 409 | The tool still names its old spool after the farm changed it, for example because a macro of the printer puts it back. Clear it on the printer. |
+| `tool_keeps_no_spool` | 409 | The tool's macro has no `spool_id` variable, so the farm can put a spool on it only while it is the active tool. |
 | `invalid_entries` | 400 | The list of what is loaded without tracking is empty, names a filament profile or a named colour the farm does not have, or names a profile twice. Nothing changed. |
 | `printer_not_started` | 500 | The printer was stored but the core could not start it. |
 | `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |

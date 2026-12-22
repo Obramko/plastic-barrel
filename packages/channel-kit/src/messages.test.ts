@@ -85,6 +85,13 @@ describe('notificationLine', () => {
     );
   });
 
+  it('names the tool a runout question is about on a printer that keeps a spool per tool', () => {
+    const line = (reason: string | null) =>
+      notificationLine('en', 'spool_replaced_question', 'Tiger', reason, null, null, null, 'T1');
+    expect(line('untracked')).toBe('Tiger T1: the filament ran out. Same filament loaded?');
+    expect(line('57')).toBe('Tiger T1: the print went on after a runout. Spool replaced?');
+  });
+
   it.each(['en', 'uk'] as const)('has a text for every kind in %s', (language) => {
     for (const kind of Object.keys(EVERY_KIND)) {
       expect(notificationLine(language, kind, 'Tiger'), kind).not.toContain(kind);

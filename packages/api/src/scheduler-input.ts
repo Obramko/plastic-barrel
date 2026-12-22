@@ -251,6 +251,16 @@ export function printerOf(
     coolingS: view.coolingS,
     spool: view.spool,
     untracked: view.untracked?.entries ?? null,
+    ...((view.tools ?? []).length === 0
+      ? {}
+      : {
+          tools: (view.tools ?? []).map(({ tool, spool, untracked, empty }) => ({
+            tool,
+            spool,
+            untracked: untracked?.entries ?? null,
+            empty: empty !== null,
+          })),
+        }),
     state: stateOf(view, now, run, facts.preparing ?? false),
     settings: values.settings,
     measurement: null,

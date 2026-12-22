@@ -27,6 +27,7 @@ import {
   pauseAction,
   presenceEndOf,
   type Queue,
+  type QueueRow,
   runoutPeriod,
   type SchedulerInput,
   type SchedulerPlate,
@@ -34,6 +35,7 @@ import {
   SETTINGS,
   type Spool,
   stretchAt,
+  toolsOfSlots,
   type UntrackedEntry,
   valuesInForce,
   visitForecast,
@@ -235,8 +237,16 @@ export async function rowsRefusingSpool(
   if (printer === undefined) return null;
   return printer.queueIds
     .flatMap((queueId) => input.queues.get(queueId)?.rows ?? [])
-    .filter((row) => !printer.takes(row))
+    .filter((row) => !takesRow(printer, row))
     .map((row) => row.id);
+}
+
+/** Whether a printer's filament takes at least one plate of a row. */
+export function takesRow(
+  printer: Pick<DecidePrinter, 'takes'>,
+  row: Pick<QueueRow, 'rules' | 'orderId' | 'plateIds'>,
+): boolean {
+  return row.plateIds.some((plateId) => printer.takes(row, plateId));
 }
 
 /** A plate as the player sees it, from the catalog's input. */
@@ -342,6 +352,45 @@ export function untrackedSpool(
   return { material, colour: null };
 }
 
+/** The filament of a printer or of one of its tools, tracked or not. */
+type Loaded = Pick<SchedulerPrinter, 'spool' | 'untracked'>;
+
+/** Which slots of a plate use filament and how each is fed. */
+type PlateUse = Parameters<typeof toolsOfSlots>[0];
+
+/**
+ * The filament a printer prints a plate with (untracked filament per head design 6.1, 6.2): its
+ * own, or on a printer that keeps a spool per tool the one of the tool that prints the plate; null
+ * when a tool the plate needs is empty. A plate several tools print goes by the active spool while
+ * every one of them is tracked, and is null otherwise.
+ */
+export function filamentFor(
+  printer: Loaded & Pick<SchedulerPrinter, 'tools'>,
+  slots: PlateUse,
+): Loaded | null {
+  const tools = new Set(toolsOfSlots(slots).map(({ tool }) => tool));
+  const used = (printer.tools ?? []).filter(({ tool }) => tools.has(tool));
+  const [only] = used;
+  if (only !== undefined && tools.size === 1) return only.empty ? null : only;
+  return used.some(({ empty, untracked }) => empty || untracked !== null) ? null : printer;
+}
+
+/**
+ * What the tools of a printer hold as a decision names them (untracked filament per head design
+ * 6.3): "T0 Tabby PLA (white); T1 orange PLA", the tools with known filament only.
+ */
+export function spoolsOnTools(
+  heads: NonNullable<SchedulerPrinter['tools']>,
+  known: (loaded: Loaded) => DecidePrinter['spool'],
+): DecidePrinter['spool'] {
+  const named = heads.flatMap((head) => {
+    const spool = known(head);
+    if (spool === null) return [];
+    return [`T${head.tool} ${[spool.colour, spool.material].filter(Boolean).join(' ')}`];
+  });
+  return named.length === 0 ? null : { material: named.join('; '), colour: null };
+}
+
 /**
  * The player's snapshot of the farm (scheduler rethink spec 11.1): the printers to decide for with
  * the queues they walk, the plates, the orders' states, and per location the presence, the end of
@@ -425,6 +474,12 @@ export class PlayerInputs {
     const world = (orderId: string | null) => ({ ...shelf.world(orderId ?? ''), filaments });
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
+    const slots = new Map(
+      whole.plates.map((plate) => [
+        plate.id,
+        plate.slots.map((slot) => ({ slot: slot.slot, feed: slot.feed, grams: slot.filamentG })),
+      ]),
+    );
     const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
     // The player measures only printers in auto, and those it is asked about as if ready now.
     const measuring = players.filter(
@@ -454,6 +509,7 @@ export class PlayerInputs {
           world,
           shelf,
           grams,
+          slots,
           colourNames,
           lists,
           facts,
@@ -603,6 +659,7 @@ export class PlayerInputs {
       world: (orderId: string | null) => Parameters<typeof orderAccepts>[3];
       shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
       grams: Map<string, number>;
+      slots: Map<string, PlateUse>;
       colourNames: ReadonlyMap<string, string>;
       /** The profiles and named colours that lists without tracking name. */
       lists: { profiles: ListProfile[]; named: ReadonlyMap<string, string> };
@@ -614,17 +671,23 @@ export class PlayerInputs {
   ): DecidePrinter {
     const { blocks } = this.#deps;
     const filamentId = printer.spool?.filamentId ?? null;
-    const remainingG = printer.spool?.remainingG ?? null;
-    const wholeG = printer.spool?.initialG ?? context.fullSpoolG;
-    const untracked = printer.untracked ?? null;
-    const lots: LotFilament[] | null =
-      untracked !== null
-        ? untrackedLots(untracked, context.lists.profiles, context.shelf.namedOf)
-        : filamentId === null
-          ? null
-          : [{ kind: 'filaments', filamentIds: [filamentId] }];
-    const takes = (rules: Record<string, ColourRule[]>, orderId: string | null) =>
-      takesRules(lots, rules, context.world(orderId), context.shelf.namedOf);
+    const heads = printer.tools ?? [];
+    const lotsOf = ({ spool, untracked = null }: Loaded): LotFilament[] | null => {
+      if (untracked !== null) {
+        return untrackedLots(untracked, context.lists.profiles, context.shelf.namedOf);
+      }
+      const id = spool?.filamentId ?? null;
+      return id === null ? null : [{ kind: 'filaments', filamentIds: [id] }];
+    };
+    const loadedFor = (plateId: string) => filamentFor(printer, context.slots.get(plateId) ?? []);
+    const known = ({ spool, untracked = null }: Loaded) =>
+      untracked === null
+        ? decideSpool(spool, context.colourNames)
+        : untrackedSpool(untracked, context.lists.profiles, context.lists.named);
+    const weights = ({ spool }: Loaded) => [
+      spool?.remainingG ?? null,
+      spool?.initialG ?? context.fullSpoolG,
+    ];
     const blocksOn = blocks.featureOn();
     const stretches = blocksOn
       ? blocks.schedule.stretches(printer.id, now, new Date(now.getTime() + BLOCK_LOOK_MS))
@@ -644,7 +707,7 @@ export class PlayerInputs {
               filamentId,
               material: printer.spool.material,
               colour: printer.spool.colour ?? null,
-              remainingG,
+              remainingG: printer.spool.remainingG,
             },
     });
     return {
@@ -656,29 +719,39 @@ export class PlayerInputs {
       coolingS: printer.coolingS,
       startS,
       queueIds,
-      takes: (row) => takes(row.rules, row.orderId),
-      runout: (plateId, printAt, endsAt) =>
-        runoutPeriod({
+      takes: (row, plateId) => {
+        const loaded = loadedFor(plateId);
+        if (loaded === null) return false;
+        const world = context.world(row.orderId);
+        return takesRules(lotsOf(loaded), row.rules, world, context.shelf.namedOf);
+      },
+      runout: (plateId, printAt, endsAt) => {
+        const spool = loadedFor(plateId)?.spool ?? null;
+        return runoutPeriod({
           printAt,
           endsAt,
           plateG: context.grams.get(plateId) ?? 0,
-          remainingG,
-          wholeG,
-        }),
+          remainingG: spool?.remainingG ?? null,
+          wholeG: spool?.initialG ?? context.fullSpoolG,
+        });
+      },
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
       measurement: context.measurement,
-      spool:
-        untracked === null
-          ? decideSpool(printer.spool, context.colourNames)
-          : untrackedSpool(untracked, context.lists.profiles, context.lists.named),
+      spool: heads.length === 0 ? known(printer) : spoolsOnTools(heads, known),
       kind: JSON.stringify([
         printer.profileId,
         [...printer.tags].sort(),
         filamentId,
-        untracked,
-        remainingG,
-        wholeG,
+        printer.untracked ?? null,
+        ...weights(printer),
+        heads.map((head) => [
+          head.tool,
+          head.spool?.filamentId ?? null,
+          head.untracked,
+          head.empty,
+          ...weights(head),
+        ]),
         queueIds,
         printer.locationId,
         printer.placeId,

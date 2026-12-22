@@ -96,8 +96,11 @@ export interface DecidePrinter {
    * scheduler of the queue it reached (spec 11.6b); none when left out.
    */
   walked?: PassedQueue[];
-  /** Whether its loaded spools take a row's colour rules; the player never swaps a spool. */
-  takes(row: Pick<QueueRow, 'rules' | 'orderId'>): boolean;
+  /**
+   * Whether its loaded spools take a row's colour rules for one of the row's plates: on a printer
+   * that keeps a spool per tool, the tool that prints the plate. The player never swaps a spool.
+   */
+  takes(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): boolean;
   /**
    * When one of its spools may run out in a print of the plate from `printAt` to `endsAt`: the
    * period of the estimate; null when they last or their weight is unknown.

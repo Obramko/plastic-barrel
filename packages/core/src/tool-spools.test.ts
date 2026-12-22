@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { loadedOn, type StoredTool, toolsAfterReport, toolsOfSlots } from './tool-spools.ts';
+import type { PrinterView } from './hooks.ts';
+import {
+  loadedOn,
+  type StoredTool,
+  toolsAfterReport,
+  toolsOfSlots,
+  viewForSlots,
+} from './tool-spools.ts';
 
 const since = new Date('2026-12-22T10:00:00Z');
 const entries = [{ filamentProfileId: 'pla', namedColourIds: [] }];
@@ -45,6 +52,39 @@ describe('loadedOn', () => {
     expect(loadedOn({ spool, tools }, 0)).toEqual({ spool, untracked, empty: null });
     expect(loadedOn({ spool, tools }, 1)).toEqual({ spool, untracked: null, empty: null });
     expect(loadedOn({ spool, untracked }, 1)).toEqual({ spool, untracked, empty: null });
+  });
+});
+
+describe('viewForSlots', () => {
+  const empty = { since, by: 'by_hand' as const };
+  const spool = { id: '57' };
+  const view = {
+    spool,
+    tools: [
+      { ...tool(0), spool },
+      { ...tool(1, { empty }), spool: null },
+    ],
+  } as unknown as PrinterView;
+  const slot = (number: number, grams: number) => ({
+    slot: number,
+    grams,
+    feed: 'tool' as const,
+  });
+
+  it('a plate of one tool sees what that tool holds', () => {
+    expect(viewForSlots(view, [slot(0, 12)])).toMatchObject({ spool, empty: null });
+    expect(viewForSlots(view, [slot(0, 0), slot(1, 12)])).toMatchObject({ spool: null, empty });
+  });
+
+  it('a plate of several tools is stopped by an empty one, unless a spool goes on it', () => {
+    const slots = [slot(0, 5), slot(1, 12)];
+    expect(viewForSlots(view, slots)).toMatchObject({ spool, empty });
+    expect(viewForSlots(view, slots, [1])).toMatchObject({ spool, empty: null });
+  });
+
+  it('a printer without tools stays as it is', () => {
+    const plain = { spool, tools: [] } as unknown as PrinterView;
+    expect(viewForSlots(plain, [slot(1, 12)])).toBe(plain);
   });
 });
 
