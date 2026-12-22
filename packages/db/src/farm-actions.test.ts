@@ -149,7 +149,7 @@ describe('FarmActionRepository', () => {
     });
     expect(checked.runId).toBe(named.id);
 
-    const luna = await printer('Luna');
+    const luna = await printer('Luna 2');
     const none = await actions.record({
       kind: 'check_confirmed',
       printerId: luna,
@@ -235,5 +235,32 @@ describe('FarmActionRepository', () => {
       .where('id', '=', kept.id)
       .executeTakeFirstOrThrow();
     expect(row).toMatchObject({ printer_id: null, printer_name: 'Smokey' });
+  });
+
+  it('says who cleared a run’s plate and who confirmed a check, by printer', async () => {
+    const luna = await printer('Luna');
+    const act = (kind: 'plate_cleared' | 'check_confirmed', time: string, userId: string | null) =>
+      actions.record({
+        kind,
+        printerId: luna,
+        printerName: 'Luna',
+        // The printer stood elsewhere then.
+        locationId: annex,
+        userId,
+        via: 'web',
+        at: at(time),
+      });
+    const first = await runs.create(run(luna, '05:00:00'));
+    await runs.setState(first.id, 'ended', at('06:00:00'), { outcome: 'complete' });
+    await act('plate_cleared', '06:30:00', bob);
+    await act('check_confirmed', '06:31:00', ann);
+    await act('check_confirmed', '12:00:00', null);
+    expect(await actions.clearsOf([first.id])).toEqual(
+      new Map([[first.id, { at: at('06:30:00'), by: 'bob' }]]),
+    );
+    expect(await actions.clearsOf([])).toEqual(new Map());
+    expect(await actions.checksConfirmed([luna], at('06:00:00'), at('07:00:00'))).toEqual([
+      { printerId: luna, at: at('06:31:00'), by: 'ann' },
+    ]);
   });
 });

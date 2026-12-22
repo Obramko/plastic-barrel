@@ -344,6 +344,73 @@ export class PrinterLogRepository {
     return (await query.execute()).map(toEntry);
   }
 
+  /**
+   * What lasted on the printers and reaches into the time from `from` to `to`, oldest first: their
+   * pauses, their waits for a check and their time off the network. `to` is null while it lasts; a
+   * pause is written when it ends, so the one going on is not among them.
+   */
+  async stretches(
+    printerIds: readonly string[],
+    from: Date,
+    to: Date,
+  ): Promise<
+    Array<{
+      printerId: string;
+      condition: 'paused' | PrinterLogStretch;
+      subject: string | null;
+      from: Date;
+      to: Date | null;
+    }>
+  > {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('printer_log')
+      .select(['printer_id', 'condition', 'subject', 'raised_at', 'cleared_at'])
+      .where('printer_id', 'in', [...printerIds])
+      .where('condition', 'in', ['paused', 'needs_check', 'offline'])
+      .where((eb) => eb.or([eb('cleared_at', 'is', null), eb('cleared_at', '>=', from)]))
+      .where('raised_at', '<', to)
+      .orderBy('raised_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      condition: row.condition as 'paused' | PrinterLogStretch,
+      subject: row.subject,
+      from: row.raised_at,
+      to: row.cleared_at,
+    }));
+  }
+
+  /** The events of these kinds on the printers between two moments that did not fail, oldest first. */
+  async events(
+    printerIds: readonly string[],
+    conditions: readonly PrinterLogEvent[],
+    from: Date,
+    to: Date,
+  ): Promise<
+    Array<{ printerId: string; condition: PrinterLogEvent; subject: string | null; at: Date }>
+  > {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('printer_log')
+      .select(['printer_id', 'condition', 'subject', 'raised_at'])
+      .where('printer_id', 'in', [...printerIds])
+      .where('condition', 'in', [...conditions])
+      .where('failed', '=', false)
+      .where('raised_at', '>=', from)
+      .where('raised_at', '<=', to)
+      .orderBy('raised_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      condition: row.condition as PrinterLogEvent,
+      subject: row.subject,
+      at: row.raised_at,
+    }));
+  }
+
   /** One printer's entries, newest first (ties by id). */
   async list(printerId: string, options: PrinterLogListOptions): Promise<PrinterLogEntry[]> {
     let query = this.#db
