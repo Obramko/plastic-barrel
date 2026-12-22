@@ -5,6 +5,7 @@ import type {
   PrinterLogCondition,
   PrinterLogEvent,
   PrinterLogSeverity,
+  PrinterLogStretch,
   PrinterWarning,
   WarningCondition,
   WarningRevision,
@@ -207,6 +208,53 @@ export class PrinterLogRepository {
   }
 
   /**
+   * Opens an entry for a condition that lasts, or with null closes the open one, at `at`. The open
+   * entry with the same subject stays as it is; one with another subject is closed first.
+   */
+  async setStretch(
+    printerId: string,
+    condition: PrinterLogStretch,
+    open: { subject: string | null } | null,
+    at: Date,
+  ): Promise<void> {
+    await this.#db.transaction().execute(async (trx) => {
+      const current = await trx
+        .selectFrom('printer_log')
+        .select(['id', 'subject'])
+        .where('printer_id', '=', printerId)
+        .where('condition', '=', condition)
+        .where('cleared_at', 'is', null)
+        .execute();
+      const kept = open !== null && current.some((row) => row.subject === open.subject);
+      const ended = current.filter((row) => !kept || row.subject !== open?.subject);
+      if (ended.length > 0) {
+        await trx
+          .updateTable('printer_log')
+          .set({ cleared_at: at })
+          .where(
+            'id',
+            'in',
+            ended.map((row) => row.id),
+          )
+          .execute();
+      }
+      if (open === null || kept) return;
+      await trx
+        .insertInto('printer_log')
+        .values({
+          printer_id: printerId,
+          condition,
+          subject: open.subject,
+          severity: 'info',
+          message: null,
+          value: null,
+          raised_at: at,
+        })
+        .execute();
+    });
+  }
+
+  /**
    * Changes the subject, words or value of an open entry, such as a bed warning that a better
    * measurement took over or a changed limit rewords; a closed entry is left alone.
    */
@@ -263,6 +311,103 @@ export class PrinterLogRepository {
       from: row.raised_at,
       to: row.cleared_at ?? row.raised_at,
       cause: row.subject === 'runout' || row.subject === 'jam' ? row.subject : null,
+    }));
+  }
+
+  /** One entry of the printer; null when there is none or it is another printer's. */
+  async get(printerId: string, id: string): Promise<PrinterLogEntry | null> {
+    const row = await this.#db
+      .selectFrom('printer_log')
+      .selectAll()
+      .where('printer_id', '=', printerId)
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toEntry(row);
+  }
+
+  /**
+   * The Klipper stops raised from `from` to `to`, both included, oldest first: of every printer, or
+   * of `printerIds` only. A stop without words is left out, since it tells nothing.
+   */
+  async stops(from: Date, to: Date, printerIds?: string[]): Promise<PrinterLogEntry[]> {
+    if (printerIds?.length === 0) return [];
+    let query = this.#db
+      .selectFrom('printer_log')
+      .selectAll()
+      .where('condition', 'in', ['klipper_shutdown', 'klipper_error'])
+      .where('message', 'is not', null)
+      .where('raised_at', '>=', from)
+      .where('raised_at', '<=', to)
+      .orderBy('raised_at')
+      .orderBy('id');
+    if (printerIds !== undefined) query = query.where('printer_id', 'in', printerIds);
+    return (await query.execute()).map(toEntry);
+  }
+
+  /**
+   * What lasted on the printers and reaches into the time from `from` to `to`, oldest first: their
+   * pauses, their waits for a check and their time off the network. `to` is null while it lasts; a
+   * pause is written when it ends, so the one going on is not among them.
+   */
+  async stretches(
+    printerIds: readonly string[],
+    from: Date,
+    to: Date,
+  ): Promise<
+    Array<{
+      printerId: string;
+      condition: 'paused' | PrinterLogStretch;
+      subject: string | null;
+      from: Date;
+      to: Date | null;
+    }>
+  > {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('printer_log')
+      .select(['printer_id', 'condition', 'subject', 'raised_at', 'cleared_at'])
+      .where('printer_id', 'in', [...printerIds])
+      .where('condition', 'in', ['paused', 'needs_check', 'offline'])
+      .where((eb) => eb.or([eb('cleared_at', 'is', null), eb('cleared_at', '>=', from)]))
+      .where('raised_at', '<', to)
+      .orderBy('raised_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      condition: row.condition as 'paused' | PrinterLogStretch,
+      subject: row.subject,
+      from: row.raised_at,
+      to: row.cleared_at,
+    }));
+  }
+
+  /** The events of these kinds on the printers between two moments that did not fail, oldest first. */
+  async events(
+    printerIds: readonly string[],
+    conditions: readonly PrinterLogEvent[],
+    from: Date,
+    to: Date,
+  ): Promise<
+    Array<{ printerId: string; condition: PrinterLogEvent; subject: string | null; at: Date }>
+  > {
+    if (printerIds.length === 0) return [];
+    const rows = await this.#db
+      .selectFrom('printer_log')
+      .select(['printer_id', 'condition', 'subject', 'raised_at'])
+      .where('printer_id', 'in', [...printerIds])
+      .where('condition', 'in', [...conditions])
+      .where('failed', '=', false)
+      .where('raised_at', '>=', from)
+      .where('raised_at', '<=', to)
+      .orderBy('raised_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      condition: row.condition as PrinterLogEvent,
+      subject: row.subject,
+      at: row.raised_at,
     }));
   }
 

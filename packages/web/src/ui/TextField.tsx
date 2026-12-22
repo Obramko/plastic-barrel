@@ -21,6 +21,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
    * a username nearby.
    */
   secret?: boolean;
+  /** Text a machine reads, such as G-code: set in the mono font, left alone by spelling checks. */
+  technical?: boolean;
   /** The label size: `small` sets it at the caption size instead of the heading size a lone label gets. */
   labelSize?: FieldLabelSize;
   /** Keeps the label for assistive technology only, where a row or a column header already names the field. */
@@ -39,6 +41,7 @@ export function TextField({
   labelAside,
   errorMessage,
   secret = false,
+  technical = false,
   ...props
 }: TextFieldProps) {
   const refused = errorMessage !== undefined && errorMessage !== null;
@@ -46,6 +49,7 @@ export function TextField({
     <AriaTextField
       {...props}
       {...(secret ? { type: 'text' as const, autoComplete: 'off' } : {})}
+      {...(technical ? { autoComplete: 'off', autoCorrect: 'off', spellCheck: 'false' } : {})}
       {...(isRequired === undefined ? {} : { isRequired })}
       {...(errorMessage === undefined ? {} : { validationBehavior: 'aria' as const })}
       {...(refused ? { isInvalid: true } : {})}
@@ -67,7 +71,7 @@ export function TextField({
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
         {...(secret ? { spellCheck: false, 'data-1p-ignore': '', 'data-lpignore': 'true' } : {})}
-        className={`field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60 data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2${secret ? ' [-webkit-text-security:disc]' : ''}`}
+        className={`field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60 data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2${secret ? ' [-webkit-text-security:disc]' : ''}${technical ? ' mono' : ''}`}
       />
       {description !== undefined && (
         <Text slot="description" className="text-meta text-muted">

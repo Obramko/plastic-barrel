@@ -128,7 +128,7 @@ async function resolvePrincipal(
     const token = await accounts.findToken(hashToken(header.slice('Bearer '.length).trim()));
     if (token === null) return null;
     const owner = await accounts.getUser(token.userId);
-    if (owner === null) return null;
+    if (owner === null || owner.blockedAt !== null) return null;
     if (token.lastUsedAt === null || now.getTime() - token.lastUsedAt.getTime() >= TOKEN_TOUCH_MS)
       await accounts.touchToken(token.id, now);
     const ownerPermissions = new Set(owner.permissions);
@@ -154,7 +154,7 @@ async function resolvePrincipal(
   const session = await accounts.findSession(sessionHash, now);
   if (session === null) return null;
   const user = await accounts.getUser(session.userId);
-  if (user === null) return null;
+  if (user === null || user.blockedAt !== null) return null;
   const screen = kiosks === null ? null : await kiosks.findScreen(sessionHash);
   // A kiosk signs in only as a screen. Any other session of a kiosk user, however it came about,
   // would carry the kiosk's roles uncut, so it gives nothing.
@@ -217,7 +217,12 @@ export function registerAuth(
   app: FastifyInstance,
   accounts: AccountRepository,
   clock: Clock,
-  options: { kiosks?: KioskAuth; cookieSecure?: boolean } = {},
+  options: {
+    kiosks?: KioskAuth;
+    cookieSecure?: boolean;
+    /** The person a read the server makes to itself runs as; null for every other request. */
+    readerOf?: (request: FastifyRequest) => Principal | null;
+  } = {},
 ): void {
   const kiosks = options.kiosks ?? null;
   app.decorateRequest('principal', null);
@@ -250,7 +255,7 @@ export function registerAuth(
   app.addHook('onRequest', async (request, reply) => {
     const permission = request.routeOptions.config?.permission;
     if (permission === undefined) return; // Not found: Fastify answers 404.
-    request.principal = await app.authenticate(request);
+    request.principal = options.readerOf?.(request) ?? (await app.authenticate(request));
     const until = request.principal?.kiosk?.renewedUntil;
     if (until != null) {
       reply.setCookie(

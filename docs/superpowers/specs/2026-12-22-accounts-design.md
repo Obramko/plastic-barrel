@@ -63,7 +63,7 @@ checks they already make. On top of that:
 |---|---|
 | Password | refused with the same answer as a wrong password |
 | Google | sent back to the sign-in page with "This account is blocked" |
-| Sessions | deleted at the moment of the block; open event streams close |
+| Sessions | deleted at the moment of the block; open event streams and camera streams close |
 | API tokens, slicer addresses | refused from the next request; they work again after unblocking |
 | Private chats with the bot | treated as not linked; linked again by themselves after unblocking |
 | Codes for linking a chat | deleted |
@@ -89,7 +89,8 @@ Blocking asks first, in the way deleting does. The dialog says what stops and na
 to miss: the person's API tokens by name, since the Telegram bot may run on one of them, and the group chats
 of 3.3. They come from `GET /api/users/{id}/access` (`users.manage`).
 
-A blocked user stays in the list with a "Blocked" mark, and the row's button turns into "Unblock".
+A blocked user stays in the list with a "Blocked" mark under the name. The row's delete button becomes a
+menu, like the one of a role, with Block or Unblock and Delete, so the row stays narrow on a phone.
 Unblocking does not ask.
 
 ### 3.5 Schedule

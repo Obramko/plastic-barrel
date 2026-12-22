@@ -80,7 +80,24 @@ describe('a start that waits for a new filament profile’s links', () => {
     filamentIds: ['7', '9'],
   };
 
-  function wait(options: { loaded: string | null; permissions?: string[] }) {
+  const plain = (id: string, name: string) => ({
+    id,
+    name,
+    vendor: 'Tabby',
+    material: 'PETG',
+    colourHex: '#101010',
+    multiColourHexes: null,
+    multiColourKind: null,
+    namedColour: null,
+    effect: null as null | { id: string; builtin: 'glow' | null; name: string | null },
+    ordinary: false,
+  });
+
+  function wait(options: {
+    loaded: string | null;
+    permissions?: string[];
+    filaments?: Array<ReturnType<typeof plain>>;
+  }) {
     const whiskers = printer();
     const fetch = fakeFetch((method, path) => {
       if (path === '/api/auth/me') {
@@ -92,22 +109,12 @@ describe('a start that waits for a new filament profile’s links', () => {
       if (path === '/api/printers') return { status: 200, body: [whiskers] };
       if (path === '/api/named-colours') return { status: 200, body: [] };
       if (path === '/api/spoolman/filaments') {
-        const of = (id: string, name: string) => ({
-          id,
-          name,
-          vendor: 'Tabby',
-          material: 'PETG',
-          colourHex: '#101010',
-          multiColourHexes: null,
-          multiColourKind: null,
-          namedColour: null,
-        });
         return {
           status: 200,
           body: {
             spoolman: 'available',
             total: 2,
-            filaments: [of('7', 'Black'), of('9', 'Orange')],
+            filaments: options.filaments ?? [plain('7', 'Black'), plain('9', 'Orange')],
           },
         };
       }
@@ -164,6 +171,19 @@ describe('a start that waits for a new filament profile’s links', () => {
         { links: [{ filamentProfileId: PROFILE, filamentIds: ['7', '9'] }] },
       ]),
     );
+  });
+
+  it('says the effect of a filament it would link, so two of one name stay apart', async () => {
+    const glow = { id: 'e-glow', builtin: 'glow' as const, name: null };
+    wait({
+      loaded: '9',
+      filaments: [plain('7', 'Black'), { ...plain('9', 'Black'), effect: glow }],
+    });
+    expect(
+      await screen.findByText(
+        'Links Tabby Black and Tabby Black (glow). Later starts need no confirmation.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('links nothing for this time only', async () => {

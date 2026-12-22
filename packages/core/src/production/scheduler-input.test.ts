@@ -56,7 +56,7 @@ function snapshot(plates: CatalogSnapshot['plates'], orders: Order[] = []): Cata
     profiles: new Map([['cat-pla', { material: 'PLA', filamentIds: [] }]]),
     orders,
     bom: {},
-    world: () => ({ namedFilaments: new Map(), deltaE: 5 }),
+    world: () => ({ namedFilaments: new Map(), deltaE: 5, effects: new Map() }),
   };
 }
 

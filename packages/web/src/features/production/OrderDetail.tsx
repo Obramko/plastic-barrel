@@ -18,6 +18,7 @@ import { useQueueCatalog } from '../queues/catalog.ts';
 import { PutIntoQueueDialog } from '../queues/PutIntoQueueDialog.tsx';
 import { useQueueName } from '../queues/queueText.ts';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
+import { useEffectsText } from './effects.ts';
 import { MadeDialog } from './MadeDialog.tsx';
 import { OrderLate } from './OrderLate.tsx';
 import { madeQuantity, orderQuantity } from './OrdersView.tsx';
@@ -52,6 +53,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
 function OrderView({ order }: { order: Order }) {
   const { t } = useLingui();
+  const effectsText = useEffectsText();
   const api = useApi();
   const dates = useDates();
   const queryClient = useQueryClient();
@@ -282,7 +284,7 @@ function OrderView({ order }: { order: Order }) {
     </>
   );
 
-  /** "Laser mouse, body: black, grey (PLA)". */
+  /** "Laser mouse, body: black, grey · matte (PLA)". */
   function ruleLine(
     part: Part | undefined,
     partId: string,
@@ -309,7 +311,8 @@ function OrderView({ order }: { order: Order }) {
                 }),
               });
     const materials = rule.materials === null ? '' : ` (${rule.materials.join(', ')})`;
-    return `${title}: ${values}${materials}`;
+    const effects = effectsText(rule.effects);
+    return `${title}: ${values}${effects === '' ? '' : ` · ${effects}`}${materials}`;
   }
 }
 

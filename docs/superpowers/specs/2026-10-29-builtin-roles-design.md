@@ -157,8 +157,8 @@ The roles page lists built-in roles that were deleted in a block "Deleted built-
 
 - `admin` cannot be deleted and keeps every permission, so nobody can lock the farm out of user and role
   management by editing it. Its permission list cannot be edited.
-- The last user with the `admin` role cannot lose the role, be deleted or be blocked. User blocking does
-  not exist yet (backlog, {12.4w}); the rule is written now so it holds when blocking arrives. Kiosks
+- The last user with the `admin` role who is not blocked cannot lose the role, be deleted or be blocked
+  (`2026-12-22-accounts-design.md`, section 3). Kiosks
   never hold `admin` (section 3), so the rule counts people only and needs no kiosk exclusion.
 - The two older codes go away: `admin_role_permissions` (nothing can remove permissions from `admin`) and
   `builtin_role` (built-in roles other than `admin` can be deleted). One new code, `admin_role_protected`

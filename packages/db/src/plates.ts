@@ -64,7 +64,7 @@ export interface StoredPlateVersion extends PlateVersion {
   historyS: number | null;
   unmapped: Array<{ partId: string; roleId: string }>;
   pauseChanges: Array<{ toSlot: number | null; share: number | null; position?: number | null }>;
-  /** When a person deleted its files (M2b spec 2.5); null while it has them. */
+  /** When a person or the cleanup of old versions deleted its files; null while it has them. */
   filesDeletedAt: Date | null;
   /**
    * When a person deleted the version (plate current version spec 5). A plate's `versions` never

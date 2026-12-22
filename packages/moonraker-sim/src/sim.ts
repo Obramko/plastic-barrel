@@ -27,6 +27,33 @@ class RpcError extends Error {
   }
 }
 
+/** How many console lines Moonraker keeps (`gcode_store_size`). */
+const GCODE_STORE_SIZE = 1000;
+
+/** What `printer.gcode.help` says of the commands the simulator runs, in Klipper's words. */
+const GCODE_HELP: Readonly<Record<string, string>> = {
+  BED_MESH_CALIBRATE: 'Perform Mesh Bed Leveling',
+  BED_MESH_CLEAR: 'Clear the Mesh so no z-adjustment is made',
+  FIRMWARE_RESTART: 'Restart firmware, host, and reload config',
+  HELP: 'Report the list of available extended G-Code commands',
+  RESTART: 'Reload config file and restart host software',
+  SAVE_CONFIG: 'Overwrite config file and restart',
+  SET_FAN_SPEED: 'Sets the speed of a fan',
+  SET_GCODE_OFFSET: 'Set a virtual offset to g-code positions',
+  SET_HEATER_TEMPERATURE: 'Sets a heater temperature',
+  SET_PRESSURE_ADVANCE: 'Set pressure advance parameters',
+  SET_VELOCITY_LIMIT: 'Set printer velocity limits',
+  STATUS: 'Report the printer status',
+  TURN_OFF_HEATERS: 'Turn off all heaters',
+};
+/** Commands that only set a number nothing in the simulator shows. */
+const QUIET_COMMANDS: ReadonlySet<string> = new Set([
+  'M204',
+  'M220',
+  'M221',
+  'SET_PRESSURE_ADVANCE',
+  'SET_VELOCITY_LIMIT',
+]);
 const RESTART_STARTUP_S = 3;
 const RESTART_READY_S = 7;
 const BOARDS_SHUT_DOWN = "Can not update MCU 'mcu' config as it is shutdown";
@@ -220,6 +247,8 @@ const METHODS = new Set([
   'server.database.get_item',
   'server.database.post_item',
   'server.temperature_store',
+  'server.gcode_store',
+  'printer.gcode.help',
   'machine.proc_stats',
   'machine.system_info',
   'server.files.list',
@@ -517,10 +546,12 @@ function bedMeshState(
   };
 }
 
+/** The motors a printer has unless `addMotion` gives it others. */
+const DEFAULT_STEPPERS = ['stepper_x', 'stepper_y', 'stepper_z'];
+
 /** The `stepper_enable` object with every stepper powered or none. */
-function steppersEnabled(enabled: boolean): ObjectState[string] {
-  const names = ['stepper_x', 'stepper_y', 'stepper_z', 'extruder'];
-  return { steppers: Object.fromEntries(names.map((name) => [name, enabled])) };
+function steppersEnabled(enabled: boolean, names = DEFAULT_STEPPERS): ObjectState[string] {
+  return { steppers: Object.fromEntries([...names, 'extruder'].map((name) => [name, enabled])) };
 }
 
 function defaultObjects(): ObjectState {
@@ -669,6 +700,8 @@ export class MoonrakerSim {
    */
   #long: { name: string; waiting: Array<{ run(): void; drop(error: RpcError): void }> } | null =
     null;
+  /** Moonraker's `gcode_store`: what every client sent and what Klipper said, the newest last. */
+  readonly #gcodeStore: Array<{ message: string; time: number; type: 'command' | 'response' }> = [];
   /** Every line sent through `printer.gcode.script`, in order. */
   readonly sentScripts: string[] = [];
   /** The bed's height over each screw of `[screws_tilt_adjust]`, in mm, as the probe finds it. */
@@ -690,6 +723,10 @@ export class MoonrakerSim {
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
   /** What `G28` answers with instead of homing; null homes. */
   #homingFailure: string | null = null;
+  /** The motors of the printer's axes, by their section names. */
+  #steppers: string[] = [...DEFAULT_STEPPERS];
+  /** How far `FORCE_MOVE` turned each motor, in millimetres; Klipper itself never knows. */
+  readonly forcedMm: Record<string, number> = {};
   /** Whether `G1` moves relative to where the toolhead is (`G91`) rather than to a position. */
   #relativeMoves = false;
   /** What the next `BED_MESH_CALIBRATE` probes; null probes the default bed. */
@@ -1436,6 +1473,28 @@ export class MoonrakerSim {
   }
 
   /**
+   * Gives the printer's settings its `[printer] kinematics` and a section per motor (`stepper_x`,
+   * `stepper_z1`), and with `forceMove` the `FORCE_MOVE` command. `dualCarriage` puts a second
+   * head on the X axis. `forceMove: 'off'` keeps the section with the command switched off.
+   */
+  addMotion(motion: {
+    kinematics: string;
+    steppers?: string[];
+    dualCarriage?: boolean;
+    forceMove?: boolean | 'off';
+  }): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    this.#steppers = [...(motion.steppers ?? DEFAULT_STEPPERS)];
+    settings.printer = { kinematics: motion.kinematics };
+    for (const name of this.#steppers) settings[name] = { rotation_distance: 40 };
+    if (motion.dualCarriage === true) settings.dual_carriage = { axis: 'x' };
+    if (motion.forceMove !== undefined && motion.forceMove !== false) {
+      settings.force_move = { enable_force_move: motion.forceMove === true };
+    }
+    this.#objects.stepper_enable = steppersEnabled(false, this.#steppers);
+  }
+
+  /**
    * Gives the printer `[screws_tilt_adjust]` on `CW-M3` threads. Without `screws` it has four near
    * the corners of its bed, named as people name them: front left (the base), front right, back
    * right, back left, with two of them off. `screws` places others, by the nozzle's X and Y, all
@@ -1542,7 +1601,26 @@ export class MoonrakerSim {
     }
   }
 
+  /** Moonraker keeps the last thousand lines of the console, stamped with its clock. */
+  #storeGcode(message: string, type: 'command' | 'response'): void {
+    const last = this.#gcodeStore.at(-1)?.time ?? 0;
+    // Moonraker's clock tells every line apart; this one stands still between two ticks.
+    this.#gcodeStore.push({ message, time: Math.max(this.#clockS, last + 1e-5), type });
+    if (this.#gcodeStore.length > GCODE_STORE_SIZE) this.#gcodeStore.shift();
+  }
+
+  /** A command another program sent through Moonraker, such as Fluidd; it only shows in the store. */
+  noteCommand(line: string): void {
+    this.#storeGcode(line, 'command');
+  }
+
+  /** Moonraker restarts and forgets the console. */
+  clearGcodeStore(): void {
+    this.#gcodeStore.length = 0;
+  }
+
   emitConsole(line: string): void {
+    this.#storeGcode(line, 'response');
     this.#broadcast('notify_gcode_response', [line]);
   }
 
@@ -1853,7 +1931,7 @@ export class MoonrakerSim {
 
   /** Powers every stepper or none, as homing does and `M84` undoes. */
   setSteppersEnabled(enabled: boolean): void {
-    this.setStatus({ stepper_enable: steppersEnabled(enabled) });
+    this.setStatus({ stepper_enable: steppersEnabled(enabled, this.#steppers) });
   }
 
   /** Switches the runout sensor on or off, as `SET_FILAMENT_SENSOR ENABLE=` does. */
@@ -2006,6 +2084,10 @@ export class MoonrakerSim {
           this.#nextPrintStartFails = null;
           return;
         }
+      }
+      if (method === 'printer.gcode.script') {
+        const { script } = (request.params ?? {}) as { script?: unknown };
+        if (typeof script === 'string' && script.trim() !== '') this.noteCommand(script);
       }
       const fail = (error: unknown) => {
         const { code, message } =
@@ -2268,6 +2350,20 @@ export class MoonrakerSim {
       }
       case 'server.temperature_store':
         return this.#temperatureStoreReply();
+      case 'server.gcode_store': {
+        const count = typeof params.count === 'number' ? params.count : GCODE_STORE_SIZE;
+        return { gcode_store: this.#gcodeStore.slice(-count) };
+      }
+      case 'printer.gcode.help':
+        if (this.#klippy === 'disconnected') throw new RpcError(503, 'Klippy Disconnected');
+        return {
+          ...GCODE_HELP,
+          ...Object.fromEntries(
+            Object.keys(this.#objects)
+              .filter((name) => name.startsWith('gcode_macro '))
+              .map((name) => [name.slice('gcode_macro '.length).toUpperCase(), 'G-Code macro']),
+          ),
+        };
       case 'machine.proc_stats':
         return {
           moonraker_stats: [this.#moonrakerStats()],
@@ -2369,7 +2465,10 @@ export class MoonrakerSim {
 
   #lightCall(method: string, params: Record<string, unknown>): unknown {
     const failure = this.#failures.get(method);
-    if (failure !== undefined) throw new RpcError(500, failure);
+    if (failure !== undefined) {
+      if (method === 'printer.gcode.script') this.emitConsole(`!! ${failure}`);
+      throw new RpcError(500, failure);
+    }
     const lights = this.#lights;
     if (method === 'printer.gcode.script') {
       if (this.#klippy !== 'ready') throw new RpcError(503, 'Klippy Disconnected');
@@ -2490,11 +2589,61 @@ export class MoonrakerSim {
       this.sentScripts.push(line);
       if (line.trim().toUpperCase() === 'SCREWS_TILT_CALCULATE') {
         const rest = lines.slice(index + 1);
-        return this.#screwsTilt().then(() => this.#runScript(rest));
+        return this.#screwsTilt()
+          .catch((error: unknown) => this.#answerError(error))
+          .then(() => this.#runScript(rest));
       }
-      this.#runLine(line);
+      try {
+        this.#runLine(line);
+      } catch (error) {
+        this.#answerError(error);
+      }
     }
     return 'ok';
+  }
+
+  /**
+   * What Klipper says of a line it did not run (`klippy/gcode.py`): an unknown command is a line on
+   * the console and the script goes on; any other error is on the console too and ends the script.
+   */
+  #answerError(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.startsWith('Unknown command:')) {
+      this.emitConsole(`// ${message}`);
+      return;
+    }
+    this.emitConsole(`!! ${message}`);
+    throw error;
+  }
+
+  /** The commands a person types at a console that only ask or say something; false for others. */
+  #runConsoleLine(command: string, line: string): boolean {
+    const heat = (name: string) => {
+      const heater = this.#objects[name] as { temperature?: number; target?: number } | undefined;
+      return `${(heater?.temperature ?? 0).toFixed(1)} /${(heater?.target ?? 0).toFixed(1)}`;
+    };
+    switch (command) {
+      case 'M105':
+        this.emitConsole(`B:${heat('heater_bed')} T0:${heat('extruder')}`);
+        return true;
+      case 'M114': {
+        const [x = 0, y = 0, z = 0, e = 0] = (this.#objects.toolhead as { position: number[] })
+          .position;
+        this.emitConsole(`X:${x.toFixed(3)} Y:${y.toFixed(3)} Z:${z.toFixed(3)} E:${e.toFixed(3)}`);
+        return true;
+      }
+      case 'STATUS':
+        this.emitConsole('// Klipper state: Ready');
+        return true;
+      case 'ECHO':
+        this.emitConsole(`// ${line}`);
+        return true;
+      case 'M118':
+        this.emitConsole(`echo: ${line.slice(command.length).trim()}`);
+        return true;
+      default:
+        return QUIET_COMMANDS.has(command);
+    }
   }
 
   /**
@@ -2602,8 +2751,20 @@ export class MoonrakerSim {
       const max = (this.#objects.toolhead as { axis_maximum: number[] }).axis_maximum;
       this.#applyStatus({
         toolhead: { homed_axes: 'xyz', position: [max[0] ?? 0, max[1] ?? 0, 0, 0] },
-        stepper_enable: steppersEnabled(true),
+        stepper_enable: steppersEnabled(true, this.#steppers),
       });
+      return;
+    }
+    if (command === 'M104' || command === 'M140') {
+      const target = words.slice(1).find((word) => word.toUpperCase().startsWith('S'));
+      this.#setHeater(
+        command === 'M104' ? 'extruder' : 'heater_bed',
+        Number(target?.slice(1) ?? 0),
+      );
+      return;
+    }
+    if (command === 'RESTART' || command === 'FIRMWARE_RESTART') {
+      this.#beginRestart(command === 'FIRMWARE_RESTART');
       return;
     }
     if (command === 'TURN_OFF_HEATERS') {
@@ -2614,6 +2775,7 @@ export class MoonrakerSim {
       }
       return;
     }
+    if (this.#runConsoleLine(command, line.trim())) return;
     if (this.#runControlLine(command, args, words.slice(1))) return;
     if (command === 'SET_PIN') {
       const pin = lights?.pins.get(args.PIN ?? '');
@@ -2678,8 +2840,54 @@ export class MoonrakerSim {
         this.#applyStatus({ [name]: { speed: Number(args.SPEED) } });
         return true;
       }
+      case 'FORCE_MOVE': {
+        const settings = (this.#objects.configfile as { settings: Record<string, unknown> })
+          .settings;
+        const section = settings.force_move as { enable_force_move?: boolean } | undefined;
+        // `klippy/extras/force_move.py` registers the command only when it is enabled, and
+        // `klippy/gcode.py` answers an unknown command on the console alone: the script succeeds.
+        if (section?.enable_force_move !== true) {
+          throw new RpcError(400, 'Unknown command:"FORCE_MOVE"');
+        }
+        const line = [command, ...params].join(' ');
+        const number = (key: string): number => {
+          const value = args[key];
+          if (value === undefined) throw new RpcError(400, `Error on '${line}': missing ${key}`);
+          if (value === '' || !Number.isFinite(Number(value))) {
+            throw new RpcError(400, `Error on '${line}': unable to parse ${value}`);
+          }
+          return Number(value);
+        };
+        const stepper = args.STEPPER;
+        if (stepper === undefined) {
+          throw new RpcError(400, `Error on '${line}': missing STEPPER`);
+        }
+        const steppers = [...this.#steppers, 'extruder'];
+        if (!steppers.includes(stepper)) {
+          const options = steppers
+            .sort()
+            .map((name) => `'${name}'`)
+            .join(', ');
+          throw new RpcError(
+            400,
+            `The value '${stepper}' is not valid for STEPPER. Options: ${options}`,
+          );
+        }
+        const distance = number('DISTANCE');
+        if (!(number('VELOCITY') > 0)) {
+          throw new RpcError(400, `Error on '${line}': VELOCITY must be above 0.0`);
+        }
+        this.forcedMm[stepper] =
+          Math.round(((this.forcedMm[stepper] ?? 0) + distance) * 1000) / 1000;
+        const enabled = (this.#objects.stepper_enable?.steppers ?? {}) as Record<string, boolean>;
+        this.#applyStatus({ stepper_enable: { steppers: { ...enabled, [stepper]: true } } });
+        return true;
+      }
       case 'M84':
-        this.#applyStatus({ toolhead: { homed_axes: '' }, stepper_enable: steppersEnabled(false) });
+        this.#applyStatus({
+          toolhead: { homed_axes: '' },
+          stepper_enable: steppersEnabled(false, this.#steppers),
+        });
         return true;
       case 'G90':
       case 'G91':

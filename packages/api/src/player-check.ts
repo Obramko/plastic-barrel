@@ -11,7 +11,12 @@ import {
   startHurdles,
   viewForSlots,
 } from '@plastic-barrel/core';
-import type { ColourRepository, OrderRepository, QueueRepository } from '@plastic-barrel/db';
+import type {
+  ColourRepository,
+  EffectRepository,
+  OrderRepository,
+  QueueRepository,
+} from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import { type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
 import type { ConfirmDetails } from './player-runtime.ts';
@@ -129,6 +134,7 @@ export function confirmDetails(deps: {
     ColourRepository,
     'getProfile' | 'linkSuggestions' | 'listNamed' | 'namedFilaments'
   >;
+  effects: Pick<EffectRepository, 'list'>;
   spoolman: LinkSuggestionDeps['spoolman'];
   settings: Pick<SettingsService, 'farm'>;
 }) {
@@ -136,7 +142,14 @@ export function confirmDetails(deps: {
     const version = await deps.plates.version(decision.versionId);
     const view = deps.farm.view(decision.printerId);
     const spool = view === null ? null : viewForSlots(view, version?.slots ?? []).spool;
-    const names = spool === null ? new Map<string, string>() : await colourNamesOf(deps.colours);
+    const names =
+      spool === null
+        ? new Map<string, string>()
+        : await colourNamesOf(
+            deps.colours,
+            deps.effects,
+            effectiveSettings(await deps.settings.farm(), {}).language,
+          );
     const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
     for (const slot of version?.slots ?? []) {
       const profile = await deps.colours.getProfile(slot.filamentProfileId);

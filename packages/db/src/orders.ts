@@ -13,14 +13,27 @@ import {
   runCounts,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
+import {
+  effectsExist,
+  type RuleInput,
+  ruleColumns,
+  ruleOf,
+  settledRules,
+} from './colour-rule-rows.ts';
 import type { Database, OrdersTable } from './database.ts';
+import { readEffectMarks } from './effects.ts';
 import { type KeyedRun, runPartCounts } from './run-counts.ts';
 import { writeOverrides } from './settings.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
 /** Why an order change was refused. */
-export type OrderRuleCode = 'not_found' | 'not_active' | 'archived' | 'invalid_rule';
+export type OrderRuleCode =
+  | 'not_found'
+  | 'not_active'
+  | 'archived'
+  | 'invalid_rule'
+  | 'unknown_effect';
 
 /** An order change the rules refuse (M2a spec 2.6). */
 export class OrderRuleError extends Error {
@@ -123,14 +136,7 @@ export async function readOrders(
           own === undefined || own.margin_kind === null || own.margin_value === null
             ? null
             : { kind: own.margin_kind, value: own.margin_value },
-        rules: rules
-          .filter((r) => r.order_id === row.id && r.part_id === partId)
-          .map((r) => ({
-            roleId: r.role_id,
-            materials: r.materials,
-            mode: r.mode,
-            values: r.values,
-          })),
+        rules: rules.filter((r) => r.order_id === row.id && r.part_id === partId).map(ruleOf),
       };
     });
     const order: Order = {
@@ -195,15 +201,30 @@ export async function loadOrders(db: Db): Promise<OrderShelf> {
     .where('level', '=', 'order')
     .where('key', '=', 'colourMatchDeltaE')
     .execute();
+  const effects = await readEffectMarks(db);
   const deltaE = new Map(orderDeltaE.map((row) => [row.target_id, Number(row.value)]));
   // jsonb arrives parsed.
   const farmDeltaE = typeof farm?.value === 'number' ? farm.value : 5;
   return {
     orders: orders.map(({ needs: _needs, ...order }) => order),
     bom,
-    world: (orderId) => ({ namedFilaments, deltaE: deltaE.get(orderId) ?? farmDeltaE }),
+    world: (orderId) => ({
+      namedFilaments,
+      deltaE: deltaE.get(orderId) ?? farmDeltaE,
+      effects,
+    }),
     namedOf: (filamentId) => namedOf.get(filamentId) ?? null,
   };
+}
+
+/** An order's part with its rules as they are sent. */
+export type OrderPartInput = Omit<OrderPart, 'rules'> & { rules: RuleInput[] };
+
+function settledParts(parts: readonly OrderPartInput[], stored: readonly OrderPart[]): OrderPart[] {
+  return parts.map((part) => ({
+    ...part,
+    rules: settledRules(part.rules, stored.find((one) => one.partId === part.partId)?.rules ?? []),
+  }));
 }
 
 /** A new order (spec 2.6). Without `customerId` it takes its product's customer (2.3). */
@@ -212,7 +233,7 @@ export interface NewOrder {
   deadline: Date | null;
   customerId?: string | null;
   target: OrderTarget;
-  parts: OrderPart[];
+  parts: OrderPartInput[];
 }
 
 /** What an order change sets; fields left out stay (spec 3.6). */
@@ -221,7 +242,7 @@ export type OrderChanges = Partial<{
   deadline: Date | null;
   customerId: string | null;
   quantity: number;
-  parts: OrderPart[];
+  parts: OrderPartInput[];
   /** Good parts made, by part id; a part left out keeps its count, 0 clears it. */
   made: Record<string, number>;
 }>;
@@ -264,7 +285,8 @@ export class OrderRepository {
       } else {
         partIds = [input.target.partId];
       }
-      await checkParts(trx, partIds, input.parts, true);
+      const parts = settledParts(input.parts, []);
+      await checkParts(trx, partIds, parts, true);
       const row = await trx
         .insertInto('orders')
         .values({
@@ -280,7 +302,7 @@ export class OrderRepository {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
-      await writeOrderParts(trx, row.id, input.parts);
+      await writeOrderParts(trx, row.id, parts);
       return row.id;
     });
     return this.#getOrThrow(id);
@@ -303,9 +325,10 @@ export class OrderRepository {
       }
       const partIds = order.needs.map((need) => need.partId);
       if (changes.parts !== undefined) {
-        await checkParts(trx, partIds, changes.parts, false);
-        await writeOrderParts(trx, id, changes.parts);
-        await followOrderRules(trx, id, order.parts, changes.parts);
+        const parts = settledParts(changes.parts, order.parts);
+        await checkParts(trx, partIds, parts, false);
+        await writeOrderParts(trx, id, parts);
+        await followOrderRules(trx, id, order.parts, parts);
       }
       if (changes.made !== undefined) {
         for (const [partId, count] of Object.entries(changes.made)) {
@@ -468,6 +491,7 @@ function rulesKey(rules: readonly ColourRule[]): string {
           rule.mode,
           rule.mode === 'filament' ? null : rule.materials,
           rule.values,
+          rule.effects === null || rule.mode === 'filament' ? null : [...rule.effects].sort(),
         ]),
       )
       .sort(),
@@ -516,12 +540,7 @@ async function followOrderRules(
     if (rulesKey(old) === rulesKey(next)) continue;
     const own: ColourRule[] = lines
       .filter((line) => line.row_id === rowId && line.part_id === partId)
-      .map((line) => ({
-        roleId: line.role_id,
-        materials: line.materials,
-        mode: line.mode,
-        values: line.values,
-      }));
+      .map(ruleOf);
     if (rulesKey(own) !== rulesKey(old)) continue;
     await trx
       .deleteFrom('queue_row_colour_rules')
@@ -531,16 +550,7 @@ async function followOrderRules(
     if (next.length === 0) continue;
     await trx
       .insertInto('queue_row_colour_rules')
-      .values(
-        next.map((rule) => ({
-          row_id: rowId,
-          part_id: partId,
-          role_id: rule.roleId,
-          materials: rule.mode === 'filament' ? null : rule.materials,
-          mode: rule.mode,
-          values: rule.values,
-        })),
-      )
+      .values(next.map((rule) => ({ row_id: rowId, part_id: partId, ...ruleColumns(rule) })))
       .execute();
   }
 }
@@ -576,10 +586,7 @@ async function writeOrderParts(
         rules.map((rule) => ({
           order_id: orderId,
           part_id: rule.partId,
-          role_id: rule.roleId,
-          materials: rule.mode === 'filament' ? null : rule.materials,
-          mode: rule.mode,
-          values: rule.values,
+          ...ruleColumns(rule),
         })),
       )
       .execute();
@@ -588,7 +595,8 @@ async function writeOrderParts(
 
 /**
  * Checks the parts and rules of an order: every part is the target's, not archived when the order
- * is new, and every rule names a colour of its part with materials that are null or not empty.
+ * is new, and every rule names a colour of its part and the farm's effects, with materials and
+ * effects that are null or not empty.
  */
 async function checkParts(
   trx: Transaction<Database>,
@@ -627,6 +635,17 @@ async function checkParts(
           'A rule needs one or more materials, or any material',
         );
       }
+      if (rule.effects?.length === 0) {
+        throw new OrderRuleError('invalid_rule', 'A rule needs one or more effects, or any effect');
+      }
     }
+  }
+  if (
+    !(await effectsExist(
+      trx,
+      parts.flatMap((part) => part.rules),
+    ))
+  ) {
+    throw new OrderRuleError('unknown_effect', 'A rule names an effect the farm does not have');
   }
 }

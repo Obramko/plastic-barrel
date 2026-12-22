@@ -30,6 +30,7 @@ import {
   type OpenWarning,
   OVERHEAT_CONFIRM_S,
   type PrinterLogEvent,
+  type PrinterLogStretch,
   type PrinterWarning,
   WARNING_QUIET_S,
   type WarningRevision,
@@ -368,6 +369,21 @@ class MemoryStore implements FarmStore {
     clearedAt: Date,
   ): Promise<void> {
     this.events.push({ printerId, ...event, raisedAt, clearedAt });
+  }
+  /** What the log was told of its stretches, in order: the subject it opened with, or `closed`. */
+  stretches: Array<{ printerId: string; condition: PrinterLogStretch; now: string; at: Date }> = [];
+  async setLogStretch(
+    printerId: string,
+    condition: PrinterLogStretch,
+    open: { subject: string | null } | null,
+    at: Date,
+  ): Promise<void> {
+    this.stretches.push({
+      printerId,
+      condition,
+      now: open === null ? 'closed' : (open.subject ?? 'open'),
+      at,
+    });
   }
   async openWarnings(): Promise<Array<OpenWarning & { printerId: string }>> {
     return this.log.filter((entry) => entry.clearedAt === null);
@@ -2295,6 +2311,125 @@ describe('FarmRuntime', () => {
       await farm.notifyOffline();
       expect(kinds(store)).toEqual(['printer_offline', 'printers_unreachable']);
       expect(store.notifications.at(-1)).toMatchObject({ detail: 'cat-b, cat-c' });
+    });
+  });
+
+  describe('the stretches in the printer log (print history spec)', () => {
+    const START = new Date('2026-10-26T01:00:00Z').getTime();
+    const after = (minutes: number) => new Date(START + minutes * 60_000);
+    /** What the log of printer `a` was told of a condition: what, and how many minutes in. */
+    const told = (store: MemoryStore, condition: PrinterLogStretch) =>
+      store.stretches
+        .filter((one) => one.condition === condition)
+        .map((one) => [one.now, (one.at.getTime() - START) / 60_000]);
+
+    async function running() {
+      const setup_ = await setup([printer('a', { everConnected: true })]);
+      const adapter = fakeAdapter(setup_.adapters, 'a');
+      adapter.push(online('printing'));
+      await setup_.farm.whenIdle();
+      setup_.store.stretches = [];
+      return { ...setup_, adapter };
+    }
+
+    it('a check lasts from the failure until a person confirms it', async () => {
+      const { store, farm, clock, adapter } = await running();
+      clock.advance(10 * 60_000);
+      adapter.push(online('error'));
+      await farm.whenIdle();
+      clock.advance(60 * 60_000);
+      adapter.push(online('error'));
+      await farm.whenIdle();
+      await farm.clearNeedsCheck(['a'], WEB);
+      expect(told(store, 'needs_check')).toEqual([
+        ['print_failed', 10],
+        ['closed', 70],
+      ]);
+    });
+
+    it('says a check it finds at the start again, with its reason', async () => {
+      const { store, adapters, farm } = await setup([
+        printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
+      ]);
+      fakeAdapter(adapters, 'a').push(online());
+      await farm.whenIdle();
+      expect(told(store, 'needs_check')).toEqual([['print_failed', 0]]);
+    });
+
+    it('writes a loss of the link longer than the farm lets pass, from its start', async () => {
+      const { store, farm, clock, adapter } = await running();
+      adapter.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(30_000);
+      await farm.notifyOffline();
+      expect(told(store, 'offline')).toEqual([]);
+      clock.advance(90_000);
+      await farm.notifyOffline();
+      await farm.notifyOffline();
+      clock.advance(3 * 60_000);
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(told(store, 'offline')).toEqual([
+        ['open', 0],
+        ['closed', 5],
+      ]);
+    });
+
+    it('writes nothing for a blink', async () => {
+      const { store, farm, clock, adapter } = await running();
+      adapter.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(20_000);
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(told(store, 'offline')).toEqual([]);
+    });
+
+    it('writes a loss that ended before the next look at it', async () => {
+      const { store, farm, clock, adapter } = await running();
+      adapter.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(2 * 60_000);
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(told(store, 'offline')).toEqual([
+        ['open', 0],
+        ['closed', 2],
+      ]);
+    });
+
+    it('tries again when the log could not take it', async () => {
+      const { store, farm, adapter } = await running();
+      const set = store.setLogStretch.bind(store);
+      store.setLogStretch = async () => {
+        throw new Error('disk full');
+      };
+      farm.setHookErrorHandler(() => {});
+      adapter.push(online('error'));
+      await farm.whenIdle();
+      store.setLogStretch = set;
+      await farm.notifyOffline();
+      expect(told(store, 'needs_check')).toEqual([['print_failed', 0]]);
+    });
+
+    it('writes a Klipper restart nobody sent from the farm, and none after a lost link', async () => {
+      const { store, farm, clock, adapter } = await running();
+      const klippy = (state: 'startup' | 'shutdown') => ({ ...online(), klippy: state });
+      const restarts = () =>
+        store.events
+          .filter((one) => one.condition === 'klipper_restarted')
+          .map((one) => one.raisedAt);
+      clock.advance(60_000);
+      adapter.push(klippy('startup'));
+      clock.advance(60_000);
+      adapter.push(online());
+      await farm.whenIdle();
+      expect(restarts()).toEqual([after(2)]);
+      adapter.push(emptySnapshot('unreachable'));
+      adapter.push(klippy('startup'));
+      adapter.push(online());
+      await farm.whenIdle();
+      expect(restarts()).toHaveLength(1);
     });
   });
 

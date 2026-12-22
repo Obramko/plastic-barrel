@@ -112,4 +112,32 @@ describe('PartSelect', () => {
     expect(await screen.findAllByRole('option')).toHaveLength(4);
     expect(screen.queryByText('No product')).toBeNull();
   });
+
+  it('keeps the choices above and the parts apart when no product heads the parts', () => {
+    const first = (fresh: string[]) => [
+      { id: 'new', label: 'New part…' },
+      { id: 'none', label: 'Not a part' },
+      ...fresh.map((id) => ({ id, label: id, section: 'New parts of this file' })),
+    ];
+    const view = (fresh: string[]) => (
+      <I18nProvider i18n={i18n}>
+        <PartSelect
+          label="Part"
+          parts={PARTS}
+          products={undefined}
+          first={first(fresh)}
+          value="new"
+          onChange={() => {}}
+        />
+      </I18nProvider>
+    );
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(view(['Collar bell']));
+    rerender(view(['Mouse lid']));
+    rerender(view([]));
+    rerender(view(['Mouse lid', 'Collar bell']));
+    expect(field()).toHaveTextContent('New part…');
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
 });

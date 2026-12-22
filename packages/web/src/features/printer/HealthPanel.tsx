@@ -35,6 +35,8 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'object_excluded',
   'homed',
   'moved',
+  'force_moved',
+  'console',
   'motors_off',
   'babystep',
   'filament_loaded',
@@ -49,6 +51,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'restart_armed',
   'restart_disarmed',
   'restart_after_print',
+  'klipper_restarted',
 ]);
 
 /** How many log entries the printer page shows. */

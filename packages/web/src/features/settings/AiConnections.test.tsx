@@ -1,4 +1,4 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -69,6 +69,9 @@ type Connection = {
   keyRejectedAt?: string | null;
 };
 
+type PartUse = { connectionId: string | null; sends: string[] };
+const PART_EXTRAS = ['file_name', 'product_names', 'confirmed_objects'];
+
 /** A model at a provider that takes a key. */
 const HAIKU: Connection = {
   id: 'c-haiku',
@@ -84,10 +87,25 @@ const HAIKU: Connection = {
   keyRejectedAt: null,
 };
 
-function open(start: { connections?: Connection[]; usedBy?: string | null } = {}) {
+function open(
+  start: {
+    connections?: Connection[];
+    usedBy?: string | null;
+    use?: string;
+    parts?: PartUse | null;
+  } = {},
+) {
+  const use = start.use ?? 'colour_suggestions';
   let connections = start.connections ?? [WHISKER];
   let usedBy = start.usedBy ?? null;
+  let parts = start.parts ?? null;
   const fetch = fakeFetch((method, path, body) => {
+    if (path === '/api/settings' || path === '/api/settings/farm') {
+      return {
+        status: 200,
+        body: { farm: DEFAULT_SETTINGS, mine: {}, effective: { language: 'en', timeZone: 'UTC' } },
+      };
+    }
     if (path === '/api/settings/ai-presets') return { status: 200, body: PRESETS };
     if (path === '/api/settings/ai-connections' && method === 'GET') {
       return { status: 200, body: connections };
@@ -95,10 +113,25 @@ function open(start: { connections?: Connection[]; usedBy?: string | null } = {}
     if (path === '/api/settings/ai-uses' && method === 'GET') {
       return {
         status: 200,
-        body: [{ use: 'colour_suggestions', needs: ['text'], connectionId: usedBy }],
+        body: [
+          {
+            use,
+            needs: ['text'],
+            connectionId: usedBy,
+            extras: [],
+            sends: [],
+          },
+          ...(parts === null
+            ? []
+            : [{ use: 'part_suggestions', needs: ['text'], extras: PART_EXTRAS, ...parts }]),
+        ],
       };
     }
-    if (path === '/api/settings/ai-uses/colour_suggestions' && method === 'PUT') {
+    if (path === '/api/settings/ai-uses/part_suggestions' && method === 'PUT') {
+      parts = { sends: [], ...(body as { connectionId: string | null }) };
+      return { status: 204 };
+    }
+    if (path === `/api/settings/ai-uses/${use}` && method === 'PUT') {
       usedBy = (body as { connectionId: string | null }).connectionId;
       return { status: 204 };
     }
@@ -157,7 +190,7 @@ describe('AI connections', () => {
     open({ connections: [] });
     expect(
       await screen.findByText(
-        'No AI connections. Colour suggestions use the built-in matcher only.',
+        'No AI connections. The farm makes its suggestions by itself, and nobody can ask questions.',
       ),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Add' }));
@@ -217,6 +250,8 @@ describe('AI connections', () => {
       name: 'Use Whisker mini for Colour suggestions',
     });
     expect(ask).toHaveTextContent('Sent to Kilo each time someone presses');
+    expect(ask).toHaveTextContent('the farm’s effects and their other names');
+    expect(ask).toHaveTextContent('each filament without a colour name or an effect mark');
     expect(ask).toHaveTextContent('Filament comments, spools, orders and people are not sent.');
     expect(within(ask).getByText(/may use requests for training/)).toBeVisible();
     expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
@@ -225,7 +260,105 @@ describe('AI connections', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/ai-uses/colour_suggestions',
-        body: { connectionId: WHISKER.id },
+        body: { connectionId: WHISKER.id, sends: [] },
+      }),
+    );
+  });
+
+  it('lets the farm choose what part suggestions send, before Turn on and later', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ usedBy: WHISKER.id, parts: { connectionId: null, sends: [] } });
+    const puts = () => fetch.calls.filter((call) => call.method === 'PUT').map((call) => call.body);
+    await user.click(await screen.findByRole('button', { name: /Not used/ }));
+    await user.click(await screen.findByRole('option', { name: 'Whisker mini' }));
+    const ask = await screen.findByRole('dialog', {
+      name: 'Use Whisker mini for Part suggestions',
+    });
+    expect(ask).toHaveTextContent('the names of the farm’s parts');
+    const box = (within_: HTMLElement, name: RegExp) =>
+      within(within_).getByRole('checkbox', { name });
+    for (const name of [/name of the file/, /products/, /already linked/]) {
+      expect(box(ask, name)).toBeChecked();
+    }
+    await user.click(box(ask, /products/));
+    await user.click(within(ask).getByRole('button', { name: 'Turn on' }));
+    await waitFor(() =>
+      expect(puts()).toEqual([
+        { connectionId: WHISKER.id, sends: ['file_name', 'confirmed_objects'] },
+      ]),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'What is sent' }));
+    const again = await screen.findByRole('dialog', { name: 'What Part suggestions send' });
+    expect(box(again, /products/)).not.toBeChecked();
+    expect(box(again, /name of the file/)).toBeChecked();
+    await user.click(box(again, /name of the file/));
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(puts().at(-1)).toEqual({ connectionId: WHISKER.id, sends: ['confirmed_objects'] }),
+    );
+  });
+
+  it.each([
+    [
+      'farm_questions',
+      'Farm questions',
+      [
+        'Sent to Kilo each time someone asks the bot or Help a question:',
+        'the question and up to three earlier ones with their answers;',
+        'the prints of the last 7 days, with their names and file names;',
+        'logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;',
+        'notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written.',
+        'Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent.',
+        'Names of orders are sent as you wrote them.',
+      ],
+    ],
+    [
+      'docs_questions',
+      'Documentation questions',
+      [
+        'Sent to Kilo each time someone asks how to use the manager:',
+        'up to three earlier ones with their answers while farm questions are off;',
+        'pages of the documentation.',
+        'Nothing else about the farm is sent, only what the person wrote in the question.',
+      ],
+    ],
+  ])('names what %s send before Turn on', async (use, label, lines) => {
+    const user = userEvent.setup();
+    const { fetch } = open({ use });
+    await user.click(await screen.findByRole('button', { name: /Not used/ }));
+    await user.click(await screen.findByRole('option', { name: 'Whisker mini' }));
+    const ask = await screen.findByRole('dialog', { name: `Use Whisker mini for ${label}` });
+    for (const line of lines) expect(ask).toHaveTextContent(line);
+    await user.click(within(ask).getByRole('button', { name: 'Turn on' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/settings/ai-uses/${use}`,
+        body: { connectionId: WHISKER.id, sends: [] },
+      }),
+    );
+  });
+
+  it('saves the question limits, never below one', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    const person = await screen.findByRole('textbox', {
+      name: 'Questions a person may ask in an hour',
+    });
+    expect(person).toHaveValue('20');
+    expect(
+      screen.getByRole('textbox', { name: 'Questions the whole farm may ask in 24 hours' }),
+    ).toHaveValue('200');
+    await user.clear(person);
+    await user.type(person, '0{Tab}');
+    expect(person).toHaveValue('1');
+    await user.click(screen.getByRole('button', { name: 'Save the limits' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { questionsPerPersonHour: 1 },
       }),
     );
   });
@@ -240,7 +373,7 @@ describe('AI connections', () => {
     await user.click(within(ask).getByRole('button', { name: 'Remove' }));
     expect(
       await screen.findByText(
-        'No AI connections. Colour suggestions use the built-in matcher only.',
+        'No AI connections. The farm makes its suggestions by itself, and nobody can ask questions.',
       ),
     ).toBeVisible();
   });

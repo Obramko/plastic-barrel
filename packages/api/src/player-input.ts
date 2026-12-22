@@ -45,6 +45,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
+  EffectRepository,
   OrderRepository,
   Pause,
   PauseRepository,
@@ -84,6 +85,7 @@ export interface PlayerInputsDeps {
    */
   farmActions?: { since(locationId: string, from: Date): Promise<FarmAction[]> };
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments' | 'listProfiles'>;
+  effects: Pick<EffectRepository, 'list'>;
   /** The pauses in force (spec 11.7); none when left out. */
   pauses?: Pick<PauseRepository, 'list'>;
   /**
@@ -412,17 +414,17 @@ export class PlayerInputs {
 
   async snapshot(options: SnapshotOptions = {}): Promise<PlayerSnapshot> {
     const { schedulerInputs, orders, spoolman, blocks, settings } = this.#deps;
-    const [{ input: whole }, shelf, filaments, farmSettings, colourNames, lists, pauses] =
-      await Promise.all([
-        schedulerInputs.snapshot(),
-        orders.shelf(),
-        spoolman.filaments(),
-        settings.farm(),
-        colourNamesOf(this.#deps.colours),
-        listContext(this.#deps.colours),
-        // Every pause: the scheduler reads each one's end against the moment it decides for.
-        this.#deps.pauses?.list() ?? Promise.resolve([]),
-      ]);
+    const [{ input: whole }, shelf, filaments, farmSettings, lists, pauses] = await Promise.all([
+      schedulerInputs.snapshot(),
+      orders.shelf(),
+      spoolman.filaments(),
+      settings.farm(),
+      listContext(this.#deps.colours),
+      // Every pause: the scheduler reads each one's end against the moment it decides for.
+      this.#deps.pauses?.list() ?? Promise.resolve([]),
+    ]);
+    const { language } = effectiveSettings(farmSettings, {});
+    const colourNames = await colourNamesOf(this.#deps.colours, this.#deps.effects, language);
     const now = whole.now;
     const fullSpoolG = effectiveSettings(farmSettings, {}).fullSpoolG;
     const visitOptions = {

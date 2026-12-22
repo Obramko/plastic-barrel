@@ -6,6 +6,7 @@ import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
 let spoolman: SimSpoolmanServer;
+let admin: string;
 let operator: string;
 let twins: { id: string; sim: MoonrakerSim };
 let basicId: string;
@@ -14,6 +15,9 @@ let otherId: string;
 let onT0: string;
 let onT1: string;
 let onBoth: string;
+/** As `onT0` and `onT1`, with the bed temperature the player needs of a plate. */
+let queuedT0: string;
+let queuedT1: string;
 
 function send(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) {
   return farm.t.app.inject({
@@ -60,7 +64,7 @@ beforeAll(async () => {
   const { t } = farm;
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('mittens', 'mew-mew-mew', ['operator']);
-  const admin = await t.login('whiskers', 'purr-purr');
+  admin = await t.login('whiskers', 'purr-purr');
   operator = await t.login('mittens', 'mew-mew-mew');
   await t.app.inject({
     method: 'POST',
@@ -107,7 +111,7 @@ beforeAll(async () => {
   );
   const stored = await t.files.put(Readable.from([Buffer.from('G1 X1\n')]), GCODE_KIND);
   const handle = await t.parts.get(farm.handle);
-  const plate = async (name: string, grams: number[]) => {
+  const plate = async (name: string, grams: number[], bedTempC?: number) => {
     const { id } = await t.plates.create({
       name,
       printerProfileId: profile.id,
@@ -123,6 +127,7 @@ beforeAll(async () => {
           slot: grams.findIndex((each) => each > 0),
         },
       ],
+      ...(bedTempC === undefined ? {} : { bedTempC }),
       durationS: 600,
     });
     await t.database.db.transaction().execute(async (trx) => {
@@ -133,6 +138,8 @@ beforeAll(async () => {
   onT0 = await plate('Handles x4', [30]);
   onT1 = await plate('Mice x4', [0, 12]);
   onBoth = await plate('Two-colour mice x4', [30, 12]);
+  queuedT0 = await plate('Queued handles x4', [30], 60);
+  queuedT1 = await plate('Queued mice x4', [0, 12], 60);
   await until('both tools', () => tool(0)?.spool?.id === '1' && tool(1)?.spool?.id === '2');
 });
 
@@ -253,5 +260,50 @@ describe('a start on a printer that keeps a spool per tool', () => {
     expect((await repeat()).json()).toMatchObject({ started: false, reasons: ['not_on_list'] });
     await load({ kind: 'untracked', entries: list(), tool: 0 });
     expect((await repeat()).json()).toMatchObject({ started: true });
+  });
+});
+
+describe('the player on a printer that keeps a spool per tool', () => {
+  it('goes by the effects of the filaments on the list of the tool that prints', async () => {
+    const { t } = farm;
+    // Cat PLA Basic is filament 1, which is matte; Cat PLA Silk is filament 4, which nobody marked.
+    await t.colours.linkProfile(basicId, ['1']);
+    await t.colours.linkProfile(otherId, ['4']);
+    const effects = await t.effects.list();
+    const effect = (builtin: string) => effects.find((one) => one.builtin === builtin)?.id ?? '';
+    const asAdmin = async (method: 'PATCH' | 'PUT', url: string, payload: object) => {
+      const cookies = { pb_session: admin };
+      const answer = await t.app.inject({ method, url, cookies, payload });
+      expect(answer.statusCode, answer.body).toBeLessThan(300);
+    };
+    await asAdmin('PUT', '/api/filaments/1/effect', { effectId: effect('matte') });
+    await load({ kind: 'untracked', entries: list(), tool: 0 });
+    const silk = [{ filamentProfileId: otherId, namedColourIds: [] }];
+    await load({ kind: 'untracked', entries: silk, tool: 1 });
+
+    const plateId = async (versionId: string) => (await t.plates.version(versionId))?.plateId ?? '';
+    const queue = (await t.queues.forPrinter(twins.id)).location.find(
+      (one) => one.preset === 'manual',
+    );
+    const roleId = (await t.parts.get(farm.handle))?.roles[0]?.id ?? '';
+    const row = await t.queues.addRow(
+      queue?.id ?? '',
+      {
+        plateIds: [await plateId(queuedT0), await plateId(queuedT1)],
+        targets: { [farm.handle]: 4 },
+        rules: {},
+      },
+      { newAt: 1 },
+    );
+    await t.farm.setMode(twins.id, 'auto');
+    const startFor = async (accepted: string) => {
+      const rule = { roleId, materials: null, mode: 'any', values: [], effects: [accepted] };
+      await asAdmin('PATCH', `/api/queue-rows/${row.id}`, { rules: { [farm.handle]: [rule] } });
+      const next = await send('GET', `/api/printers/${twins.id}/next-row?asIfOn=true`);
+      return next.json().decision?.start?.versionId ?? null;
+    };
+    expect(await startFor(effect('matte'))).toBe(queuedT0);
+    expect(await startFor('ordinary')).toBe(queuedT1);
+    expect(await startFor(effect('glow'))).toBeNull();
   });
 });

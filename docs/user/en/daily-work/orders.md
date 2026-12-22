@@ -25,6 +25,9 @@ Making or changing an order needs the `orders.manage` permission; admins and man
 5. Under **Colours**, each colour of each part gets a rule: the materials it may be printed in and the
    colours it accepts, by **Named colours**, **Close to a colour** or **Exact filaments**, or
    **Any filament**. **Copy to all parts** on the first block gives the other blocks the same rule.
+   Once your filaments have [effects](../getting-started/spoolman.md#mark-matte-glow-and-other-effects),
+   a rule also has **Effect**: pick **Glow** for ears that must glow, or **Ordinary** for filament
+   without an effect. A new rule starts with **Any effect**. **Exact filaments** has no effect to pick.
 6. Press **Create order**.
 
 **Edit** on an order's page opens the same form; what the order makes stays as it is.

@@ -207,6 +207,10 @@ export interface Settings {
    * design section 10); notifications themselves are kept.
    */
   deliveryLogDays: number;
+  /** How many questions a person may put to the AI in an hour (ask-the-farm spec, "Limits"). */
+  questionsPerPersonHour: number;
+  /** How many questions the whole farm may put to the AI in 24 hours. */
+  questionsPerFarmDay: number;
   /**
    * How many minutes after the last work at a location's printers (a visit or a print start) a chat
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
@@ -542,6 +546,12 @@ export interface Settings {
   gcodeCompress: OnOff;
   /** The zstd level of new gcode files; levels above 19 need far more memory. */
   gcodeCompressLevel: number;
+  /** Whether the farm deletes the sliced files of old plate versions by itself (12.4ba). */
+  versionFilesCleanup: OnOff;
+  /** The newest versions of each plate whose files that cleanup never deletes. */
+  versionFilesKeep: number;
+  /** The days since a version's last print, or since it was made, before that cleanup may take it. */
+  versionFilesKeepDays: number;
   /** Whether a printer gets the service file that tells the manager a plate was cleared (M2c). */
   serviceFileCleared: OnOff;
   /** Whether a printer gets the service file for a plate cleared with every part rejected (M2c). */
@@ -951,6 +961,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   deliveryLogDays: {
     type: { kind: 'integer', minimum: 1, maximum: 3650 },
     default: 90,
+    scopes: ['farm'],
+  },
+  questionsPerPersonHour: {
+    type: { kind: 'integer', minimum: 1, maximum: 1000 },
+    default: 20,
+    scopes: ['farm'],
+  },
+  questionsPerFarmDay: {
+    type: { kind: 'integer', minimum: 1, maximum: 10_000 },
+    default: 200,
     scopes: ['farm'],
   },
   configBackupIntervalH: {
@@ -1387,6 +1407,21 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   gcodeCompressLevel: {
     type: { kind: 'integer', minimum: 1, maximum: 19 },
     default: 3,
+    scopes: ['farm'],
+  },
+  versionFilesCleanup: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
+  versionFilesKeep: {
+    type: { kind: 'integer', minimum: 1, maximum: 50 },
+    default: 3,
+    scopes: ['farm'],
+  },
+  versionFilesKeepDays: {
+    type: { kind: 'integer', minimum: 1, maximum: 3650 },
+    default: 90,
     scopes: ['farm'],
   },
   serviceFileCleared: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: CATALOG },

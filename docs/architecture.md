@@ -147,7 +147,8 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | plate, plate version | плита, версія плити | a gcode file for a profile that yields a set of parts; each upload is a new version |
 | one-off file, service plate | разовий файл, сервісна плита | gcode printed without becoming a plate; a plate that yields no parts |
 | order | замовлення | a quantity of products or parts, with a priority, an optional deadline and colour rules |
-| colour rule | правило кольору | which filaments a part may be printed in |
+| colour rule | правило кольору | which filaments a part may be printed in: colours, materials and effects |
+| effect | ефект | what a filament has besides its colour, such as matte or glow; one per filament, and a filament nobody marked counts as ordinary |
 | queue, row, variant, group | черга, рядок, варіант, група | an ordered list on a location or printer; one thing to print; one plate of a row; rows of equal priority |
 | condition | умова | a rule on a queue that says which of its plates may start now |
 | Manual queue | Ручна черга | the first queue of every location and printer; cannot be deleted |
@@ -185,12 +186,14 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | spools and runouts | `spools.ts`, `spool-history.ts` | `spool-runout.ts`, `spoolman-*.ts` | `features/spools` |
 | bed level and screws | `bed*.ts`, `screws.ts` | `bed-measure.ts`, `routes/bed-measurements.ts` | `features/condition` |
 | printer control | `control.ts` | `printer-control.ts` | `features/control` |
+| stops in plain words | `stops/` | `stop-explanations.ts` | `features/stops` |
 | camera light | `light/` | `lights.ts` | `features/printer` |
 | `plastic-barrel.cfg` and quirks | `printer-config/` | `routes/settings.ts` | `features/printer`, `features/settings` |
 | notifications and routes | `notification-*.ts`, `recipients.ts`, `quiet-hours.ts` | `routes/notifications.ts` | `features/notifications` |
 | settings | `settings.ts` | `settings.ts`, `routes/settings.ts` | `features/settings` |
 | accounts, roles, sign-in | `builtin-roles.ts` | `auth/`, `permissions.ts` | `features/access`, `features/account` |
 | kiosks | | `routes/kiosks.ts`, `kiosk-*.ts` | `features/kiosk` |
+| questions in plain words | `questions/` (prompts, facts as text, the search in `docs/user`, the check of an answer) | `questions/desk.ts`, `questions/facts.ts`, `routes/questions.ts` | `features/help` |
 | backups | `config-backups.ts` | `backup/`, `routes/backup.ts` | `features/settings` |
 
 The database schema with every table and column is in `docs/schema.md`, generated from the migrations.

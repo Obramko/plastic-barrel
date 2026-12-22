@@ -9,6 +9,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { useEffectName } from '../production/effects.ts';
 import { FILAMENT_PROFILES_KEY, spoolmanFilamentsQuery } from '../production/queries.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
@@ -53,6 +54,7 @@ export function StartConfirmation({
           (loaded) => loaded != null && loaded.id === spool.spoolId,
         ) ?? null);
 
+  const effectName = useEffectName();
   const { offered, mismatched } = startLinks(start);
   const me = useMe().data;
   const links = me != null && can(me, 'filaments.map') ? offered : [];
@@ -69,9 +71,11 @@ export function StartConfirmation({
     list(
       ids.map((id) => {
         const filament = filaments?.find((entry) => entry.id === id);
-        return filament === undefined
-          ? t`Filament ${id}`
-          : [filament.vendor, filament.name].filter(Boolean).join(' ');
+        if (filament === undefined) return t`Filament ${id}`;
+        const name = [filament.vendor, filament.name].filter(Boolean).join(' ');
+        if (!filament.effect) return name;
+        const effect = filament.effect.name ?? effectName(filament.effect).toLowerCase();
+        return `${name} (${effect})`;
       }),
     );
   const earlier = list(links.map((link) => link.from.name));

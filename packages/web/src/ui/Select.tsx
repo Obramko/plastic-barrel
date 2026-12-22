@@ -144,8 +144,9 @@ export function Select({
       <Popover className="surface min-w-(--trigger-width) overflow-auto p-1 shadow-surface">
         <ListBox className="outline-none">
           {options.some((option) => option.section !== undefined)
-            ? sectionsOf(options).map((section) => (
-                <ListBoxSection key={section.name} className="flex flex-col">
+            ? // Two sections can have no name, so the first option tells them apart.
+              sectionsOf(options).map((section) => (
+                <ListBoxSection key={section.options[0]?.id} className="flex flex-col">
                   {section.name !== '' && (
                     <Header className="px-3 pt-2 pb-1 font-medium text-meta text-muted">
                       {section.name}

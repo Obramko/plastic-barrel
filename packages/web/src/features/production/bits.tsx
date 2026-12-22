@@ -5,6 +5,10 @@ import type { ReactNode } from 'react';
 import { Input, SearchField } from 'react-aria-components';
 import { imageUrl } from '../../app/models.ts';
 
+/** A checkbox drawn as a chip, for a choice of a few values. */
+export const CHIP =
+  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-rule px-3 text-text outline-brass-hi data-[selected]:border-brass/60 data-[selected]:bg-brass-tint data-[selected]:text-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1';
+
 /** A signed count with a real minus sign: "+2", "−1". */
 export function signed(delta: number): string {
   return delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '0';

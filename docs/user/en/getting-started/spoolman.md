@@ -94,10 +94,32 @@ every filament linked to it, whatever brand it is.
 
 A filament belongs to one colour. Linking filaments needs `filaments.map`; operators and admins have it.
 
-### Let the farm suggest colours
+### Mark matte, glow and other effects
 
-With many filaments, press **Suggest colours** next to **Filaments without a colour name**. The farm looks at
-each filament without a colour name and suggests one:
+An effect is what a filament has besides its colour. A glowing orange and a matte orange are both
+"orange", but a print that must glow needs the first one. The **Effects** tab of the **Filaments** page
+starts with twelve: matte, silk, transparent, glitter, glow, neon, metallic, wood, marble, chameleon,
+pearl and thermochromic.
+
+1. Under an effect, press **Link a filament** and pick its filaments. **Name it** on the
+   **Named colours** tab sets a filament's **Effect** together with its colour.
+2. If your farm uses another effect, press **Add an effect**. The pencil on a card changes the name and
+   the other names, or deletes the effect. The farm refuses to delete one that an order or a queue row
+   still asks for, and names it.
+
+![The Effects tab: a card for each effect with its other names and linked filaments](../../screenshots/en/filaments-effects.png)
+
+A filament has one effect. One that nobody marked counts as ordinary, so mark the matte and glowing ones
+before a [colour rule](../daily-work/orders.md#make-an-order) asks for ordinary filaments. When you
+unlink a filament from an effect, the farm remembers it as **Ordinary** and does not suggest the effect
+again. The farm keeps effects itself and writes nothing to Spoolman.
+
+Linking needs `filaments.map`; adding, renaming and deleting effects needs `catalog.manage`.
+
+### Let the farm suggest colours and effects
+
+With many filaments, press **Suggest colours and effects** on the **Named colours** or the **Effects**
+tab. The farm looks at each filament without a colour name and suggests one:
 
 - **word**: the name of a colour, or one of its other names, appears in the filament's name as a whole
   word, such as "Black" in `Whiskers Black PLA`;
@@ -108,30 +130,41 @@ each filament without a colour name and suggests one:
   When the AI gives one name to filaments whose colours differ, they show as two new colours of that
   name: rename one of them, or the farm refuses the second.
 
-![Suggested colours: two filaments, each with its colour and the signals behind it](../../screenshots/en/colour-suggestions.png)
+![Suggested colours and effects: each filament with its colour, its effect and the signals behind them](../../screenshots/en/colour-suggestions.png)
 
-Each row names the signals behind it. A row is ticked when two signals agree, and when you change its
-colour yourself. Press **Apply selected** to link the ticked rows; the rest stay in the table. Adding a
-new colour also needs `catalog.manage`; admins have it.
+An effect comes from a word in the filament's name, such as "Glow" in `Tabby Glow Orange`, or from the
+AI. When a name has words of two effects, the farm suggests the first one. A row with no effect found has
+a quiet **Effect** button that opens the list.
 
-The filaments the farm found nothing for are listed last, under **No suggestion for N filaments**. Pick a
-colour there, or leave them for the table.
+Each row names the signals behind it. A row is ticked when everything it would set is certain: two
+signals agree on the colour, and one word names the effect with nothing against it. It is also ticked
+when you change it yourself. Press **Apply selected** to apply the ticked rows; the rest stay as they
+are. In the effect list, **Ordinary** says that the filament has no effect, and the farm will not ask
+again; **Not marked** leaves the question open. Adding a new colour or effect also needs
+`catalog.manage`; admins have it.
+
+Filaments that already have a colour name are listed under **The colour is set, an effect is possible**
+when an effect was found for them. Their colour does not change.
+
+The filaments the farm found no colour for are listed last, under **No colour suggestion for N
+filaments**. Pick a colour there, or leave them for the table.
 
 With an AI connection, the rows from words and hex values show at once and the dialog says
 **AI is checking…** with the seconds. The AI's rows join them when it answers, and a row you changed
 keeps your choice. When the AI gives no answer within a minute, or refuses, the dialog says why; **Try
-again** asks it once more.
+again** asks it once more. It asks about filaments without a colour name first. If it runs out of time on
+the others, the colours stay and the dialog says how many filaments it did not check for effects.
 
 A filament of several colours may only join a colour whose filaments have the same colours in the same
 order. A new colour the AI suggests for one gets no hex: the colours come from its filaments. Its name
 must name each of the colours, such as `Black-blue-purple`; a name that leaves one out, or one word such
-as `Rainbow`, is dropped, and the filament goes under **No suggestion**.
+as `Rainbow`, is dropped, and the filament goes under **No colour suggestion**.
 
-Suggestions get better when colours have **Other names**: press a colour's edit button and add the
-words that mean exactly that colour, such as the same word in another language. A neighbouring shade,
+Suggestions get better when colours and effects have **Other names**: press the edit button and add the
+words that mean exactly that colour or effect, such as the same word in another language. A neighbouring shade,
 such as graphite next to black, is a colour of its own.
 
 ## Next
 
-[Connect an AI](ai-connections.md) for better colour suggestions, or skip it and
+[Connect an AI](ai-connections.md) for better suggestions, or skip it and
 [set up the Telegram bot](telegram-bot.md).

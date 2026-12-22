@@ -46,6 +46,7 @@ describe('built-in roles', () => {
       'prints.pause',
       'prints.reject',
       'prints.start',
+      'questions.ask',
       'queues.rows',
       'queues.view',
       'rejects.view',
@@ -58,6 +59,7 @@ describe('built-in roles', () => {
       'notifications.view',
       'orders.view',
       'printers.view',
+      'questions.ask',
       'queues.view',
       'rejects.view',
     ]);
@@ -111,6 +113,7 @@ describe('built-in roles', () => {
       'prints.pause',
       'prints.reject',
       'prints.start',
+      'questions.ask',
       'queues.manage',
       'queues.rows',
       'queues.view',
@@ -151,6 +154,7 @@ describe('built-in roles', () => {
       'channels.link',
       'channels.credentials',
       'scheduler.decide',
+      'printers.console',
     ];
     for (const role of BUILTIN_ROLES) {
       for (const name of adminOnly)

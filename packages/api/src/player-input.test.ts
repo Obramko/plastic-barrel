@@ -91,9 +91,11 @@ describe('a printer without tracking and the rows it takes (untracked filament d
     ['f-red', 'red'],
   ]);
   const namedOf = (id: string) => named.get(id) ?? null;
-  const world = { namedFilaments: new Map(), filaments: null, deltaE: 5 };
+  const world = { namedFilaments: new Map(), filaments: null, deltaE: 5, effects: new Map() };
   const only = (colour: string) => ({
-    handle: [{ roleId: 'body', materials: null, mode: 'named' as const, values: [colour] }],
+    handle: [
+      { roleId: 'body', materials: null, mode: 'named' as const, values: [colour], effects: null },
+    ],
   });
   const takes = (entries: Array<{ filamentProfileId: string; namedColourIds: string[] }>) => {
     const lots = untrackedLots(entries, profiles, namedOf);
