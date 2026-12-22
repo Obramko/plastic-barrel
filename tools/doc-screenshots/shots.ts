@@ -1022,6 +1022,25 @@ async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
 }
 
+/** Tom's Klipper loses its board, and Smudge's does a second later, as when a power strip goes off. */
+async function klipperStopsOnTom(farm: DocsFarm): Promise<void> {
+  for (const name of ['Tom', 'Smudge'] as const) {
+    farm.sims[name].setKlippy('shutdown', "Lost communication with MCU 'mcu'");
+    await until(`${name}'s Klipper to stop`, () => {
+      return farm.t.farm.view(farm.printerIds[name])?.state === 'error';
+    });
+  }
+}
+
+/** Presses "Explain" on Tom's page. */
+async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /^(Explain why|Пояснити, чому)/ })
+    .first()
+    .click();
+  await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -1554,6 +1573,16 @@ export const shots: readonly Shot[] = [
         return farm.t.farm.view(farm.printerIds.Tom)?.needsCheck?.reason === 'print_failed';
       });
     },
+  },
+  {
+    // Tom's Klipper stopped, and the operator asked why.
+    name: 'explain-stop',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: klipperStopsOnTom,
+    prepare: explainTom,
   },
   {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
