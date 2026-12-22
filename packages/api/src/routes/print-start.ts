@@ -10,6 +10,7 @@ import {
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
+  headsForSlots,
   heatersOffRefusal,
   heldBefore,
   type LotFilament,
@@ -184,7 +185,8 @@ const PlateChoice = Type.Object({
   fileName: Nullable(Type.String({ description: 'The file this version came from.' })),
   spoolFits: Nullable(
     Type.Boolean({
-      description: 'Whether the loaded spool suits the first slot; null when that is not known.',
+      description:
+        'Whether the loaded spool suits the first slot, or, for a plate several tools print, whether every known spool suits its own; null when that is not known.',
     }),
   ),
   fit: Nullable(
@@ -658,7 +660,11 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           : [],
       ),
     ]);
-    const first = version.slots[0];
+    // Every head has to suit the slot it begins with (untracked filament per head design 10.6).
+    const fits = headsForSlots(view, version.slots).flatMap(({ holds, slots: [first] }) => {
+      if (first === undefined) return [];
+      return spoolFits(holds.spool, context.filaments.get(first.filamentProfileId)) ?? [];
+    });
     const printS = versionPrintS(version);
     const readyAt =
       printS === null
@@ -686,10 +692,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       products: products.map(({ id, name }) => ({ id, name })),
       customerIds: [...customerIds],
       fileName: context.lastFiles.get(plateId) ?? null,
-      spoolFits: spoolFits(
-        viewForSlots(view, version.slots).spool,
-        first === undefined ? undefined : context.filaments.get(first.filamentProfileId),
-      ),
+      spoolFits: fits.length === 0 ? null : fits.every(Boolean),
       fit:
         fit === null
           ? null
@@ -1276,7 +1279,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`.',
+          'Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools repeats when the spool of each is right; on a printer that keeps one spool it never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`.',
         params: IdParams,
         response: { 200: RepeatResult, 404: ErrorBody, 409: ErrorBody },
       },

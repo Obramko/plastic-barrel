@@ -2,7 +2,10 @@ import {
   type BedOverrun,
   bedOverrun,
   type FarmRuntime,
+  type FilamentProfile,
+  headsForSlots,
   loadedOn,
+  loadedSlots,
   objectOutlines,
   oneOffVersion,
   type PlateVersion,
@@ -12,7 +15,9 @@ import {
   type RunSlot,
   type SpoolmanDirectory,
   type StartRefusal,
+  spoolWarnings,
   startRefusals,
+  toolsOfSlots,
   type UntrackedEntry,
   uploadStartRefusals,
 } from '@plastic-barrel/core';
@@ -299,10 +304,111 @@ export function startChecks(deps: StartCheckDeps) {
  * Whether every filament a plate prints with is on the list of a printer without tracking
  * (untracked filament design 9.1): the profile alone, whatever the colours.
  */
-export function onList(
+function onList(
   entries: ReadonlyArray<{ filamentProfileId: string }>,
   slots: ReadonlyArray<{ filamentProfileId: string }>,
 ): boolean {
   const listed = new Set(entries.map((entry) => entry.filamentProfileId));
   return slots.every((slot) => listed.has(slot.filamentProfileId));
+}
+
+/** What stops a start because of one head's filament; `tool` is null on a printer of one filament. */
+export interface HeadReasons {
+  tool: number | null;
+  reasons: string[];
+}
+
+/** A slot whose spool may run short, and the head that prints it. */
+export interface ShortSlot {
+  tool: number | null;
+  slot: number;
+}
+
+/**
+ * What the filament on the printer says against a start nobody watches, head by head (untracked
+ * filament per head design 10.6): `no_filament`, `not_on_list`, `spool_unknown` or a spool warning.
+ * Heads with nothing against the start are left out. Slots whose spool may run short are named in
+ * `short` alone, since the runout advice decides about them. `spools` holds the spool each head
+ * begins with, by slot. A plate for several tools on a printer that keeps one spool needs a person
+ * (`several_tools`).
+ */
+export function filamentReasons(
+  printer: PrinterView,
+  version: Pick<PlateVersion, 'slots'>,
+  profiles: FilamentProfile[],
+): {
+  heads: HeadReasons[];
+  short: ShortSlot[];
+  spools: Map<number, NonNullable<PrinterView['spool']>>;
+} {
+  const spools = new Map<number, NonNullable<PrinterView['spool']>>();
+  const short: ShortSlot[] = [];
+  const used = toolsOfSlots(version.slots);
+  const heads = headsForSlots(printer, version.slots);
+  if (heads.some(({ tool }) => tool === null) && new Set(used.map(({ tool }) => tool)).size > 1) {
+    return { heads: [{ tool: null, reasons: ['several_tools'] }], short, spools };
+  }
+  const found = heads.map(({ tool, holds }): HeadReasons => {
+    const slots = used.filter((one) => tool === null || one.tool === tool).map(({ slot }) => slot);
+    if ((holds.empty ?? null) !== null) return { tool, reasons: ['no_filament'] };
+    const untracked = holds.untracked ?? null;
+    // Its colour and weight are nobody's to check (untracked filament design 9.1).
+    if (untracked !== null) {
+      return { tool, reasons: onList(untracked.entries, slots) ? [] : ['not_on_list'] };
+    }
+    const [first] = slots;
+    if (holds.spool === null || first === undefined) return { tool, reasons: ['spool_unknown'] };
+    spools.set(first.slot, holds.spool);
+    const warnings = spoolWarnings({ slots, spools, profiles });
+    if (warnings.some(({ kind }) => kind === 'may_run_short')) {
+      short.push({ tool, slot: first.slot });
+    }
+    const reasons = warnings.map(({ kind }) => kind).filter((kind) => kind !== 'may_run_short');
+    return { tool, reasons };
+  });
+  return { heads: found.filter(({ reasons }) => reasons.length > 0), short, spools };
+}
+
+/** The heads with `may_run_short` added to those of the short slots. */
+export function withShort(heads: HeadReasons[], short: readonly ShortSlot[]): HeadReasons[] {
+  return short.reduce<HeadReasons[]>((all, { tool }) => {
+    const known = all.find((head) => head.tool === tool)?.reasons ?? [];
+    const head = { tool, reasons: [...known, 'may_run_short'] };
+    return [...all.filter((other) => other.tool !== tool), head].sort(
+      (a, b) => (a.tool ?? 0) - (b.tool ?? 0),
+    );
+  }, heads);
+}
+
+/** The heads a start that did not go names beside its plain codes; none on a printer of one filament. */
+export type ToolReasons = { tools?: Array<{ tool: number; reasons: string[] }> };
+
+export function toolReasons(heads: readonly HeadReasons[]): ToolReasons {
+  const tools = heads.flatMap(({ tool, reasons }) => (tool === null ? [] : [{ tool, reasons }]));
+  return tools.length === 0 ? {} : { tools };
+}
+
+/** The codes of a notification, a head's own with its number: `not_on_list@1`. */
+export function notifiedReasons(
+  reasons: readonly string[],
+  tools: ToolReasons['tools'] = [],
+): string[] {
+  return reasons.flatMap((reason) => {
+    const about = tools.filter((head) => head.reasons.includes(reason));
+    return about.length === 0 ? [reason] : about.map(({ tool }) => `${reason}@${tool}`);
+  });
+}
+
+/**
+ * The spools a run of a print started at the printer records (untracked filament per head design
+ * 10.9): each head's own for the slot it begins with, the others unknown.
+ */
+export function slotsAsLoaded(view: PrinterView, version: Pick<PlateVersion, 'slots'>): RunSlot[] {
+  const heads = headsForSlots(view, version.slots);
+  if (heads[0]?.tool == null) return loadedSlots(view.spool, version.slots.length);
+  return loadedSlots(null, version.slots.length).map((unknown) => {
+    const head = heads.find(({ slots }) => slots[0]?.slot === unknown.slot);
+    const [loaded = unknown] = head === undefined ? [] : loadedSlots(head.holds.spool, 1);
+    return { ...loaded, slot: unknown.slot };
+  });
 }

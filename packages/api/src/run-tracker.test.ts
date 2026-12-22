@@ -626,8 +626,8 @@ describe('the run tracker', () => {
           sha256: stored.sha256,
           thumbnailSha256: null,
           printRequested: false,
-          analysis: {} as never,
-          proposal: {} as never,
+          analysis: { printTimeS: 600, slots: [] } as never,
+          proposal: { profileId: null } as never,
           reasons: [],
         });
         await t.uploads.makeOneOff(upload.id, null);

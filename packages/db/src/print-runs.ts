@@ -1031,10 +1031,14 @@ export class PrintRunRepository {
     return run;
   }
 
-  /** Names the version of a run that began as a file unknown, with a row for each of its slots. */
+  /**
+   * Names the version of a run that began as a file unknown, with a row for each of its slots.
+   * `loaded` says what each slot prints with, in place of what the run recorded before.
+   */
   async identify(
     id: string,
     version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
+    loaded?: RunSlot[],
   ): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const updated = await trx
@@ -1048,15 +1052,27 @@ export class PrintRunRepository {
       await trx
         .insertInto('print_run_slots')
         .values(
-          version.slots.map(({ slot }) => ({
-            run_id: id,
-            slot,
-            spool_id: null,
-            filament_id: null,
-            manual: null,
-          })),
+          version.slots.map(({ slot }) => {
+            const known = loaded?.find((candidate) => candidate.slot === slot);
+            return {
+              run_id: id,
+              slot,
+              spool_id: known?.spoolId ?? null,
+              filament_id: known?.filamentId ?? null,
+              manual: known?.manual == null ? null : JSON.stringify(known.manual),
+            };
+          }),
         )
-        .onConflict((oc) => oc.columns(['run_id', 'slot']).doNothing())
+        .onConflict((oc) => {
+          const same = oc.columns(['run_id', 'slot']);
+          return loaded === undefined
+            ? same.doNothing()
+            : same.doUpdateSet((eb) => ({
+                spool_id: eb.ref('excluded.spool_id'),
+                filament_id: eb.ref('excluded.filament_id'),
+                manual: eb.ref('excluded.manual'),
+              }));
+        })
         .execute();
     });
   }

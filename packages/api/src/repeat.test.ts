@@ -645,7 +645,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['no_filament'] }]);
   });
 
-  it('a plate for several tools never repeats in one tap', async () => {
+  it('a plate for several tools never repeats in one tap on a printer that keeps one spool', async () => {
     const _runId = await printed(mittens);
     // Same plate, a version that feeds two tools.
     const roleId = (await farm.t.parts.get(farm.handle))?.roles[0]?.id ?? '';
