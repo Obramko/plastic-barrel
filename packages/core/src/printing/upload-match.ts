@@ -199,6 +199,11 @@ export interface ConfirmedObject {
 /** The instance a slicer adds to an object's name, which is no part of the name itself. */
 const INSTANCE = /_id_\d+_copy_\d+$/i;
 
+/** An object's name as its model file had it: without the instance the slicer added. */
+export function objectOwnName(object: string): string {
+  return object.replace(INSTANCE, '').trim();
+}
+
 /** An object's own name, for comparing: without extension and instance, a number at its end kept. */
 function objectKey(object: string): string {
   return object

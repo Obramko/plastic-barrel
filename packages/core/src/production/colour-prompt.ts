@@ -1,4 +1,5 @@
-import { type TextModel, TextModelError, type TextPrompt } from '../ai/text-model.ts';
+import { listInAnswer } from '../ai/json-answer.ts';
+import type { TextModel, TextPrompt } from '../ai/text-model.ts';
 import { parseHex } from './colour.ts';
 import type { AiColourPick } from './colour-suggestions.ts';
 import type { NamedColour } from './model.ts';
@@ -73,28 +74,12 @@ Answer in this shape, with every number above exactly once:
   };
 }
 
-function badAnswer(reason: string): TextModelError {
-  return new TextModelError('bad_answer', `The model's answer is not usable: ${reason}`);
-}
-
 /**
  * The picks in a model's answer to `colourPrompt`. Tolerates a reasoning block, code fences and
  * prose around the JSON; numbers the batch lacks and null colours are dropped.
  */
 export function parseColourAnswer(text: string, filamentIds: readonly string[]): AiColourPick[] {
-  const visible = text.replace(/<think>[\s\S]*?<\/think>/g, '');
-  const start = visible.indexOf('{');
-  const end = visible.lastIndexOf('}');
-  if (start < 0 || end < start) throw badAnswer('no JSON');
-  let data: unknown;
-  try {
-    data = JSON.parse(visible.slice(start, end + 1));
-  } catch {
-    throw badAnswer('broken JSON');
-  }
-  const links =
-    typeof data === 'object' && data !== null ? (data as { links?: unknown }).links : undefined;
-  if (!Array.isArray(links)) throw badAnswer('no list of links');
+  const links = listInAnswer(text, 'links');
   const picks: AiColourPick[] = [];
   for (const link of links) {
     if (typeof link !== 'object' || link === null) continue;
