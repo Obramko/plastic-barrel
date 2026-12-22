@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./messages": "./src/messages.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@plastic-barrel/core": "workspace:*",
+    "@plastic-barrel/notification-texts": "workspace:*",
     "@plastic-barrel/sdk": "workspace:*",
     "ws": "8.22.0"
   },

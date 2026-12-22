@@ -1,9 +1,5 @@
-import {
-  closedSuffix,
-  type Language,
-  notificationLine,
-} from '@plastic-barrel/channel-kit/messages';
 import type { FarmNotification } from '@plastic-barrel/core';
+import { closedSuffix, type Language, notificationLine } from '@plastic-barrel/notification-texts';
 
 /** A notification for the service worker to show (`sw.js`). */
 export interface ShowMessage {

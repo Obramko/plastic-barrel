@@ -1,4 +1,3 @@
-import { isHoldKind, isModeKind } from '@plastic-barrel/channel-kit/messages';
 import {
   type Clock,
   type FarmNotification,
@@ -20,6 +19,7 @@ import type {
   PushDevice,
   PushDeviceRepository,
 } from '@plastic-barrel/db';
+import { isHoldKind, isModeKind } from '@plastic-barrel/notification-texts';
 import type { QuietHoursService } from '../quiet-hours.ts';
 import type { SettingsService } from '../settings.ts';
 import type { VisitCall } from '../visit-calls.ts';

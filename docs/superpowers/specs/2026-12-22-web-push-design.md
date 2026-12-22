@@ -15,7 +15,7 @@ the spool at 14:15, the print goes on, and the notification leaves the phone.
 
 The bots are separate processes because each speaks a messenger's protocol. Push has no bot, no chat and no
 answers, so the server sends it itself (`api/src/push/`), from the same hooks that feed the event stream:
-`notification`, `notificationClosed` and `notificationRepeat`. Texts come from `channel-kit/messages`, so a
+`notification`, `notificationClosed` and `notificationRepeat`. Texts come from `notification-texts`, so a
 push and a chat say the same thing.
 
 Sending never holds up the farm: a hook listener starts the work and returns.

@@ -259,15 +259,15 @@ importers:
       '@plastic-barrel/catalog-orca':
         specifier: workspace:*
         version: link:../catalog-orca
-      '@plastic-barrel/channel-kit':
-        specifier: workspace:*
-        version: link:../channel-kit
       '@plastic-barrel/core':
         specifier: workspace:*
         version: link:../core
       '@plastic-barrel/db':
         specifier: workspace:*
         version: link:../db
+      '@plastic-barrel/notification-texts':
+        specifier: workspace:*
+        version: link:../notification-texts
       '@resvg/resvg-js':
         specifier: 2.6.2
         version: 2.6.2
@@ -326,6 +326,9 @@ importers:
       '@plastic-barrel/core':
         specifier: workspace:*
         version: link:../core
+      '@plastic-barrel/notification-texts':
+        specifier: workspace:*
+        version: link:../notification-texts
       '@plastic-barrel/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -424,6 +427,12 @@ importers:
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2
+
+  packages/notification-texts:
+    dependencies:
+      '@plastic-barrel/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/orca-plugin: {}
 
