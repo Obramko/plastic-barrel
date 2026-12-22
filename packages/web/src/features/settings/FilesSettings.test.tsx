@@ -24,13 +24,16 @@ const FARM = {
   fileReserveMiB: 1024,
   gcodeCompress: 'on',
   gcodeCompressLevel: 3,
+  versionFilesCleanup: 'off',
+  versionFilesKeep: 3,
+  versionFilesKeepDays: 90,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   ...SERVICE_DEFAULTS,
 } as unknown as FilesSettingsProps['farm'];
 
 function open() {
-  const fetch = fakeFetch((method, path, body) => {
+  const fetch = fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me')
       return { status: 200, body: me({ permissions: ['settings.manage'] }) };
     if (path === '/api/one-off-files') return { status: 200, body: [] };
@@ -39,6 +42,10 @@ function open() {
         status: 200,
         body: { state: 'idle', pending: { files: 0, bytes: 0, neededBytes: 0 }, run: null },
       };
+    }
+    if (path === '/api/files/version-cleanup') {
+      const versions = query.get('keep') === '3' ? 0 : 4;
+      return { status: 200, body: { versions, plates: 1, bytes: versions * 3_000_000 } };
     }
     if (path === '/api/printer-path/preview' && method === 'POST') {
       const { template } = body as { template: string };
@@ -63,6 +70,7 @@ describe('the Files settings', () => {
       'One-off files',
       'Sending to printers',
       'Storage',
+      'Old versions',
       'Compression',
       'Configuration backups',
     ]) {
@@ -98,6 +106,34 @@ describe('the Files settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { fileBackendImage: 'database', fileBackendGcode: 'database', fileReserveMiB: 512 },
+      }),
+    );
+  });
+
+  it('says what a cleanup of old versions would free before it is switched on', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Old versions' }));
+    const cleanup = screen.getByRole('switch', {
+      name: 'Delete the sliced files of old plate versions',
+    });
+    expect(cleanup).not.toBeChecked();
+    const freed = screen.getByRole('region', { name: 'What it would free now' });
+    expect(
+      await within(freed).findByText('With these numbers there is nothing to delete.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'A version less' }));
+    expect(
+      await within(freed).findByText(/^12(\.0)? MB: the files of 4 versions\.$/),
+    ).toBeVisible();
+    expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);
+    await user.click(cleanup);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { versionFilesCleanup: 'on', versionFilesKeep: 2 },
       }),
     );
   });

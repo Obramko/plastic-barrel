@@ -22,6 +22,7 @@ export * from './catalog.ts';
 export * from './clock.ts';
 export * from './clock-time.ts';
 export * from './config-backups.ts';
+export * from './console.ts';
 export * from './control.ts';
 export * from './eta.ts';
 export * from './farm.ts';
@@ -63,6 +64,7 @@ export * from './printer-config/sync.ts';
 export * from './printer-config/text.ts';
 export * from './printing/index.ts';
 export * from './production/index.ts';
+export * from './questions/index.ts';
 export * from './queue-conditions.ts';
 export * from './queue-conditions-text.ts';
 export * from './queue-walk.ts';
@@ -76,10 +78,12 @@ export * from './settings.ts';
 export * from './spool-history.ts';
 export * from './spool-label.ts';
 export * from './spools.ts';
+export * from './stops/index.ts';
 export * from './temperatures.ts';
 export {
   afterClearingHold,
   dueReminder,
+  leftOutByBlock,
   type NearMiss,
   nearMisses,
   nextVisits,

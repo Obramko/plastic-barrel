@@ -77,6 +77,8 @@ export interface FarmEvent {
   deliverAt?: string | null;
   /** Klipper's own words for a failure, a cancel or a check its stop caused; null or missing otherwise. */
   detail?: string | null;
+  /** Why the printer stopped, when the farm can explain it; null or missing otherwise. */
+  stopCause?: string | null;
   createdAt: string;
   /** When it closed because its state ended; null or missing while it is open. */
   closedAt?: string | null;

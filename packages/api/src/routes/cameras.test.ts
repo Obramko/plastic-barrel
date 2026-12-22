@@ -182,6 +182,43 @@ describe('GET /api/printers/:id/cameras/:name/stream', () => {
   });
 });
 
+describe('a viewer who loses access', () => {
+  it('stops getting frames when they are blocked', async () => {
+    const patches = await t.createUser('patches', 'meow-meow', ['viewer']);
+    const session = await t.login('patches', 'meow-meow');
+    const address = t.app.server.address() as AddressInfo;
+    const response = await new Promise<IncomingMessage>((resolve, reject) => {
+      get(
+        `http://127.0.0.1:${address.port}/api/printers/${printerId}/cameras/Whisker%20cam/stream`,
+        { headers: { cookie: `pb_session=${session}` } },
+        resolve,
+      ).on('error', reject);
+    });
+    let ended = false;
+    response.on('data', () => {});
+    response.on('close', () => {
+      ended = true;
+    });
+    response.on('error', () => {});
+    const change = (roles: string[]) =>
+      t.app.inject({
+        method: 'PATCH',
+        url: `/api/users/${patches.id}`,
+        cookies: { pb_session: admin },
+        payload: { roles },
+      });
+    await change(['operator']);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ended).toBe(false);
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/users/${patches.id}/block`,
+      cookies: { pb_session: admin },
+    });
+    await until('the stream to end', () => ended);
+  });
+});
+
 describe('a viewer who leaves before the first frame', () => {
   it('lets the connection to the camera close', async () => {
     const proxy = new CameraProxy({

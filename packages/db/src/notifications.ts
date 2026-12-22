@@ -217,6 +217,16 @@ export class NotificationRepository {
     return (await query.execute()).map(toRecord);
   }
 
+  /** One notification by id, whoever it is for; null when it is gone. The read state is nobody's. */
+  async get(id: string): Promise<NotificationRecord | null> {
+    const row = await this.#db
+      .selectFrom('notifications')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toRecord({ ...row, read_at: null });
+  }
+
   /** How many of the notifications for `userId` they have not read. */
   async countUnread(userId: string): Promise<number> {
     const row = await this.#db

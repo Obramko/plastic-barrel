@@ -1,5 +1,6 @@
 import type { CheckedDeletePath, CheckedUploadPath } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
+import { forceMotionFrom, forceMoveSteps } from './force-move.ts';
 import {
   createWriteGuard,
   type GuardedPrinter,
@@ -534,6 +535,40 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
   });
 
+  describe('a move of an axis that is not homed', () => {
+    const motion = forceMotionFrom({
+      printer: { kinematics: 'cartesian' },
+      stepper_x: {},
+      stepper_y: {},
+      stepper_z: {},
+      stepper_z1: {},
+      force_move: { enable_force_move: true },
+    });
+    const free = { ...simba, forceMotion: motion };
+    const lines = (axis: 'X' | 'Z', distanceMm: number) =>
+      forceMoveSteps(motion, axis, distanceMm).map(stepLine);
+
+    it('passes whole, while nothing prints', () => {
+      expect(() => guard.gcode(lines('Z', 10), free)).not.toThrow();
+      expect(() => guard.gcode(lines('X', -1), free)).not.toThrow();
+      for (const job of ['printing', 'paused', null] as const) {
+        expect(() => guard.gcode(lines('X', -1), { ...free, job })).toThrow(WriteRefusedError);
+      }
+      expect(() => guard.gcode(lines('X', -1), simba)).toThrow(WriteRefusedError);
+    });
+
+    it.each([
+      ['one motor of two', ['FORCE_MOVE STEPPER=stepper_z DISTANCE=0.5 VELOCITY=5 ACCEL=100']],
+      ['too far', ['FORCE_MOVE STEPPER=stepper_x DISTANCE=50 VELOCITY=10 ACCEL=100']],
+      ['too fast', ['FORCE_MOVE STEPPER=stepper_x DISTANCE=1 VELOCITY=100 ACCEL=100']],
+      ['another motor', ['FORCE_MOVE STEPPER=extruder DISTANCE=1 VELOCITY=10 ACCEL=100']],
+      ['another line with it', [...lines('X', 1), 'G28']],
+      ['lower case', ['force_move STEPPER=stepper_x DISTANCE=1 VELOCITY=10 ACCEL=100']],
+    ])('is refused with %s', (_, sent) => {
+      expect(() => guard.gcode(sent, free)).toThrow(WriteRefusedError);
+    });
+  });
+
   it.each([
     ['G91'],
     ['G1 X10 F6000'],
@@ -661,6 +696,40 @@ describe('the steps of printer control', () => {
     expect(() =>
       guard.gcode([stepLine({ kind: 'run_macro', macro: 'PURR_CLEAN_NOZZLE' })], simba),
     ).not.toThrow();
+  });
+});
+
+describe('a line of the console', () => {
+  const guard = createWriteGuard();
+  const at =
+    (line: string, job: 'standby' | 'printing' | 'paused' | null, macros: string[] = []) =>
+    () =>
+      guard.console(line, { heaters: [], job, macros });
+
+  it('is any single command while nothing prints, but the start of a print', () => {
+    expect(at('PID_CALIBRATE HEATER=extruder TARGET=200', 'standby')).not.toThrow();
+    expect(at('SAVE_CONFIG', 'standby')).not.toThrow();
+    expect(at('G28\nM24', 'standby')).toThrow(WriteRefusedError);
+    expect(at('SDCARD_PRINT_FILE FILENAME=wand.gcode', 'standby')).toThrow(WriteRefusedError);
+  });
+
+  it('neither moves nor heats while a print may run, a macro in disguise included', () => {
+    for (const job of ['printing', 'paused', null] as const) {
+      expect(at('M117 cats', job)).not.toThrow();
+      expect(at('M117 cats', job, ['M117'])).toThrow(WriteRefusedError);
+      expect(at('G28', job)).toThrow(WriteRefusedError);
+    }
+  });
+
+  it('is never M112, which would wait behind the queue', () => {
+    expect(at('m112 ; stop', 'printing')).toThrow(/emergency stop/);
+  });
+
+  it('opens nothing for the typed steps', () => {
+    const printer = { heaters: [], job: 'standby' as const, macros: [] };
+    expect(() => guard.gcode(['PID_CALIBRATE HEATER=extruder TARGET=200'], printer)).toThrow(
+      WriteRefusedError,
+    );
   });
 });
 

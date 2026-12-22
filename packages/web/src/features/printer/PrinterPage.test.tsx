@@ -824,6 +824,18 @@ describe('printer page', () => {
     }
   });
 
+  it('opens the history at the print its address names, and drops it with the tab', async () => {
+    const history = createMemoryHistory({
+      initialEntries: [`/printers/${luna.id}?tab=history&run=run-7`],
+    });
+    render(<App fetch={serve(operator, luna)} clock={clock} history={history} />);
+    const tab = await screen.findByRole('tab', { name: 'History' });
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect(history.location.search).toContain('run=run-7');
+    await userEvent.click(screen.getByRole('tab', { name: 'Files' }));
+    await waitFor(() => expect(history.location.search).toBe('?tab=files'));
+  });
+
   it('dims the printer and says how old it is while the event stream is down', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     renderInApp(<PrinterDetail printerId={luna.id} />, {

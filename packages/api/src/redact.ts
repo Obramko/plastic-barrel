@@ -152,6 +152,11 @@ export interface KnownName {
   as: string;
 }
 
+/** How an exported log names a user instead of by their username. */
+export function nameOfUser(user: { id: string; username: string }): KnownName {
+  return { text: user.username, as: `user ${user.id.slice(0, 8)}` };
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

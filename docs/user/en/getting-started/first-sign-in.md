@@ -100,6 +100,22 @@ their first sign-in with Google. That account has no roles: it shows **Waiting f
 and the menu shows how many people wait. Press the pencil beside the name, tick the **Roles** and press
 **Save**. The **Access** page also shows each person's linked Google address under their name.
 
+To give someone another name, press the pencil beside them, change the **Username** and press **Save**.
+They stay signed in, and their history, shifts and linked chats stay theirs. Next time they sign in with
+the new name. Records that say who did something at that moment, such as who set a print block, keep the old
+one.
+
+When someone leaves or loses a phone, block them instead of deleting them: open the menu beside them and
+press **Block**. They are signed out everywhere at once and cannot sign in with a password or Google. Their
+access tokens and their own chat with the bot stop working, and the farm no longer calls them for visits.
+Their roles, schedule and history stay. To let them back in, open the same menu and press **Unblock**.
+
+- If the bot runs on an access token of the person you block, the bot stops too. The dialog names their
+  tokens. Give the bot a token of someone else first.
+- A group chat they connected keeps getting messages. The farm cannot take a person out of a chat, so
+  remove them in the messenger yourself.
+- You cannot block yourself or the last admin.
+
 Adding people needs `users.manage`. It is as strong as being an admin, because whoever has it can give
 themselves any role, so keep it to admins.
 

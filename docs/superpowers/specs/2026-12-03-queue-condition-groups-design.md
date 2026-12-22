@@ -224,6 +224,8 @@ Review checklist on the built screen belong to the build.
 - Duplicate a queue row with its plates, targets and colour rules and move the copy into another queue at once
   (owner, 2026-12-03). A separate feature, not part of this work. A row of an order needs care: a copy with the
   same target would print the order twice, so it probably takes part of the target, as **Split** does now.
+  Built on 2026-12-22 as **Copy…** in a row's menu. The shared order counter (`2026-12-02-shared-order-counter-design.md`) came first, so a copy of
+  an order's row draws on the order's count and takes nothing from the row it copies.
 
 ## Decided by the owner in a second round
 

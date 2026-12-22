@@ -90,6 +90,8 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    * no run waits, the notification comes without a button.
    */
   detailsRun?: (printerId: string) => Promise<string | null>;
+  /** Whether the channel answers a press of "Explain"; without it no message has the button. */
+  explains?: boolean;
   /**
    * The address people open the app at, such as `https://farm.example.cat`. A repeat that did not
    * start links to the printer's page there; without it, there is no link.
@@ -124,6 +126,7 @@ const NOTIFICATIONS_VIEW = 'notifications.view';
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
 /** Clearing holds are announced to everyone who clears plates, too (spec 4.2.15). */
 const PRINTERS_OPERATE = 'printers.operate';
+const PRINTERS_VIEW = 'printers.view';
 const PRINTS_START = 'prints.start';
 const PRINTS_REJECT = 'prints.reject';
 /** How long a sent message is remembered for marking: the time Telegram lets a bot edit it. */
@@ -749,14 +752,17 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    * under "Spool replaced?", "Switch off" under a left-on warning and "Back to auto" under a
    * printer left in manual. A private chat gets them when its user may operate printers (the
    * repeat when they may start prints too, and the farm does not start the printer's next print
-   * itself), and "Rejects…" when its user may report rejects; a group chat always, since whoever
-   * presses is judged on their own permissions.
+   * itself), "Rejects…" when its user may report rejects, and "Explain" under a stop the farm
+   * knows when its user sees printers; a group chat always, since whoever presses is judged on
+   * their own permissions.
    */
   async #controlsFor(link: ChannelLink, events: FarmEvent[]): Promise<Control[]> {
     const group = link.chatKind === 'group';
     const operate = group || link.permissions.includes(PRINTERS_OPERATE);
     const reject = group || link.permissions.includes(PRINTS_REJECT);
-    if (!operate && !reject) return [];
+    const explain =
+      this.#options.explains === true && (group || link.permissions.includes(PRINTERS_VIEW));
+    if (!operate && !reject && !explain) return [];
     const repeat = group || link.permissions.includes(PRINTS_START);
     const shown = events.slice(0, MAX_LINES);
     let waiting: ReadonlyMap<string, string> = new Map();
@@ -778,6 +784,23 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const controls = new Map<string, Control>();
     for (const event of shown) {
       if (event.printerId === null) continue;
+      const explained = `explain:${event.printerId}`;
+      // A failed print and its check tell of one stop: one button for the printer, the check's,
+      // which stays until the printer is checked.
+      if (
+        explain &&
+        event.stopCause != null &&
+        (event.kind === 'needs_check' || !controls.has(explained))
+      ) {
+        controls.set(explained, {
+          kind: 'explain',
+          id: event.id,
+          eventId: event.id,
+          printerName: event.printerName,
+          repeat,
+          open: null,
+        });
+      }
       if (event.kind === 'run_needs_details') {
         // Each run has its own; a notification from before runs were named asks the printer.
         const runId = !reject ? null : (event.runId ?? (await this.#detailsRun(event.printerId)));

@@ -136,8 +136,9 @@ export function scheduleWeekRoutes(
         deps.schedules.exceptions(locationId, from, to),
         deps.schedules.exceptions(locationId, today, addDays(today, UPCOMING_DAYS)),
       ]);
-      const users = (await Promise.all(ids.map((id) => deps.accounts.getUser(id)))).filter(
-        (user) => user !== null,
+      const users = (await Promise.all(ids.map((id) => deps.accounts.getUser(id)))).flatMap(
+        // Nobody plans the shifts of a blocked person; their schedule waits for the block to end.
+        (user) => (user === null || user.blockedAt !== null ? [] : [user]),
       );
       const people = await Promise.all(
         users.map(async (user) => ({

@@ -75,13 +75,13 @@ export async function settingsManagers(deps: Pick<RecipientDeps, 'accounts'>): P
     .map((user) => user.id);
 }
 
-/** The people who hold a role that makes them an admin. */
+/** The people who hold a role that makes them an admin and are not blocked. */
 export async function adminIds(deps: Pick<RecipientDeps, 'accounts'>): Promise<string[]> {
   const adminRoles = new Set(
     (await deps.accounts.listRoles()).filter((role) => role.isAdmin).map((role) => role.name),
   );
   return (await deps.accounts.listUsers())
-    .filter((user) => user.roles.some((role) => adminRoles.has(role)))
+    .filter((user) => user.blockedAt === null && user.roles.some((role) => adminRoles.has(role)))
     .map((user) => user.id);
 }
 

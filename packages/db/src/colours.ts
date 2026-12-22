@@ -1,13 +1,16 @@
 import {
   combinationOf,
   type FilamentProfile,
+  type LinkSuggestion,
   materialKey,
   type NamedColour,
   type SpoolmanFilament,
+  suggestLinks,
 } from '@plastic-barrel/core';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { CatalogRuleError, uniqueNameOrThrow } from './catalog-errors.ts';
 import type { Database } from './database.ts';
+import { cleanWords, wordsFreeOrThrow } from './words.ts';
 
 export interface NewNamedColour {
   name: string;
@@ -15,20 +18,6 @@ export interface NewNamedColour {
   hex: string | null;
   /** Other words that mean exactly this colour; trimmed, empty entries and repeats are dropped. */
   otherNames?: readonly string[];
-}
-
-/** Words as a named colour keeps them: trimmed, without empty entries, repeats or its own name. */
-function cleanWords(name: string, words: readonly string[]): string[] {
-  const seen = new Set([name.trim().toLocaleLowerCase()]);
-  const kept: string[] = [];
-  for (const word of words) {
-    const trimmed = word.trim();
-    const key = trimmed.toLocaleLowerCase();
-    if (trimmed === '' || seen.has(key)) continue;
-    seen.add(key);
-    kept.push(trimmed);
-  }
-  return kept;
 }
 
 type NamedRow = { id: string; name: string; hex: string | null; other_names: string[] };
@@ -73,7 +62,7 @@ type Db = Kysely<Database> | Transaction<Database>;
  * Refuses with `name_taken` a word that a named colour other than `ownId` has as its name or other
  * name, in any case. Writers of named colours take turns, so two of them cannot both take a word.
  */
-async function wordsFreeOrThrow(
+async function colourWordsFreeOrThrow(
   trx: Transaction<Database>,
   ownId: string | null,
   words: readonly string[],
@@ -83,22 +72,15 @@ async function wordsFreeOrThrow(
     .selectFrom('named_colours')
     .select(['id', 'name', 'other_names'])
     .execute();
-  const taken = new Map<string, string>();
-  for (const row of rows) {
-    if (row.id === ownId) continue;
-    for (const word of [row.name, ...row.other_names])
-      taken.set(word.toLocaleLowerCase(), row.name);
-  }
-  for (const word of words) {
-    const owner = taken.get(word.trim().toLocaleLowerCase());
-    if (owner !== undefined) {
-      throw new CatalogRuleError('name_taken', `${word.trim()} is already a word of ${owner}`);
-    }
-  }
+  wordsFreeOrThrow(
+    rows.map((row) => ({ id: row.id, name: row.name, words: [row.name, ...row.other_names] })),
+    ownId,
+    words,
+  );
 }
 
 /** Spoolman ids in number order, so filament 9 comes before filament 10. */
-function byId(a: string, b: string): number {
+export function byId(a: string, b: string): number {
   return Number(a) - Number(b) || a.localeCompare(b);
 }
 
@@ -135,7 +117,7 @@ export class ColourRepository {
   async createNamed(input: NewNamedColour): Promise<NamedColour> {
     return this.#db.transaction().execute(async (trx) => {
       const otherNames = cleanWords(input.name, input.otherNames ?? []);
-      await wordsFreeOrThrow(trx, null, [input.name, ...otherNames]);
+      await colourWordsFreeOrThrow(trx, null, [input.name, ...otherNames]);
       const row = await uniqueNameOrThrow('named_colours_name_unique', input.name, () =>
         trx
           .insertInto('named_colours')
@@ -159,7 +141,7 @@ export class ColourRepository {
       if (current === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
       const name = changes.name ?? current.name;
       const otherNames = cleanWords(name, changes.otherNames ?? current.other_names);
-      await wordsFreeOrThrow(trx, id, [name, ...otherNames]);
+      await colourWordsFreeOrThrow(trx, id, [name, ...otherNames]);
       await uniqueNameOrThrow('named_colours_name_unique', name, () =>
         trx
           .updateTable('named_colours')
@@ -410,6 +392,34 @@ export class ColourRepository {
       .where('filament_id', '=', filamentId)
       .execute();
     return this.#profileOrThrow(this.#db, profileId);
+  }
+
+  /**
+   * The links to propose for every profile that has none, by profile id: those of the closest
+   * earlier profile (`suggestLinks`). A profile without a close one is absent.
+   */
+  async linkSuggestions(): Promise<Map<string, LinkSuggestion>> {
+    const rows = await this.#db
+      .selectFrom('filament_profiles')
+      .select(['id', 'name', 'printer_profile_id', 'material', 'created_at'])
+      .orderBy('id')
+      .execute();
+    const links = await this.profileLinks();
+    const profiles = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      printerProfileId: row.printer_profile_id,
+      material: row.material,
+      filamentIds: links.get(row.id) ?? [],
+      createdAt: row.created_at,
+    }));
+    const suggestions = new Map<string, LinkSuggestion>();
+    for (const profile of profiles) {
+      if (profile.filamentIds.length > 0) continue;
+      const suggestion = suggestLinks(profile, profiles);
+      if (suggestion !== null) suggestions.set(profile.id, suggestion);
+    }
+    return suggestions;
   }
 
   /** The linked filaments of every profile that has any, by profile id. */

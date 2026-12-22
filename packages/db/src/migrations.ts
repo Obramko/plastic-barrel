@@ -160,6 +160,10 @@ import * as m0154 from './migrations/0154-plate-current-version.ts';
 import * as m0155 from './migrations/0155-colour-other-names.ts';
 import * as m0156 from './migrations/0156-ai-connections.ts';
 import * as m0157 from './migrations/0157-ai-key-expiry.ts';
+import * as m0158 from './migrations/0158-ai-use-extras.ts';
+import * as m0159 from './migrations/0159-filament-effects.ts';
+import * as m0160 from './migrations/0160-printer-log-stretches.ts';
+import * as m0161 from './migrations/0161-blocked-users.ts';
 import * as m0165 from './migrations/0165-notification-locations.ts';
 import * as m0166 from './migrations/0166-push-devices.ts';
 
@@ -370,6 +374,10 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0155-colour-other-names': m0155,
   '0156-ai-connections': m0156,
   '0157-ai-key-expiry': m0157,
+  '0158-ai-use-extras': m0158,
+  '0159-filament-effects': m0159,
+  '0160-printer-log-stretches': m0160,
+  '0161-blocked-users': m0161,
   '0165-notification-locations': m0165,
   '0166-push-devices': m0166,
 };

@@ -17,6 +17,7 @@ import {
   screwsTiltResultsFrom,
   sensorKinds,
   spoolFrom,
+  startupGcodeSecondsFrom,
   systemFrom,
   thumbnailOf,
   toSnapshot,
@@ -952,6 +953,24 @@ describe('spoolFrom', () => {
     });
     const blank = { response: { id: 9, comment: '', filament: { id: 1, name: ' ' } }, error: null };
     expect(spoolFrom(blank, false)).toMatchObject({ filamentName: null, comment: null });
+  });
+});
+
+describe('startupGcodeSecondsFrom', () => {
+  it('is the longest delay of the G-code that runs by itself after a start', () => {
+    expect(
+      startupGcodeSecondsFrom({
+        heater_bed: { max_temp: 110 },
+        'delayed_gcode fan_at_idle': { initial_duration: 5, gcode: '' },
+        'delayed_gcode bed_reset': { initial_duration: 42.5, gcode: '' },
+        'delayed_gcode on_demand': { initial_duration: 0, gcode: '' },
+      }),
+    ).toBe(42.5);
+  });
+
+  it('is 0 when nothing runs by itself, and null when the config is not known', () => {
+    expect(startupGcodeSecondsFrom({ heater_bed: { max_temp: 110 } })).toBe(0);
+    expect(startupGcodeSecondsFrom({})).toBeNull();
   });
 });
 

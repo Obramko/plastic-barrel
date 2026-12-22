@@ -102,7 +102,10 @@ const FILAMENTS = [
   filament('2', 'Furball PLA Charcoal'),
   filament('3', 'Catnip PLA Hot Pink'),
   filament('4', 'Furball PLA Teal'),
-  filament('5', 'Furball PETG Black', 'PETG'),
+  {
+    ...filament('5', 'Furball PETG Black', 'PETG'),
+    effect: { id: 'e-glow', builtin: 'glow', name: null },
+  },
 ];
 
 interface Options {
@@ -113,6 +116,12 @@ interface Options {
   customerId?: string;
   /** How many `PATCH /api/products/{id}` calls fail before one succeeds. */
   productPatchFailures?: number;
+  /** What the farm proposes for profiles without links, until they have some. */
+  linkSuggestions?: Array<{
+    filamentProfileId: string;
+    from: { id: string; name: string };
+    filamentIds: string[];
+  }>;
 }
 
 function serve({
@@ -121,6 +130,7 @@ function serve({
   services,
   customerId,
   productPatchFailures = 0,
+  linkSuggestions = [],
 }: Options = {}) {
   let patchFailures = productPatchFailures;
   let partList = parts();
@@ -232,6 +242,13 @@ function serve({
     }
     if (path === '/api/named-colours') return { status: 200, body: [] };
     if (path === '/api/filament-profiles') return { status: 200, body: profiles };
+    if (path === '/api/filament-profiles/link-suggestions') {
+      const unlinked = new Set(profiles.flatMap((p) => (p.filamentIds.length === 0 ? [p.id] : [])));
+      return {
+        status: 200,
+        body: linkSuggestions.filter((entry) => unlinked.has(entry.filamentProfileId)),
+      };
+    }
     const profile = /^\/api\/filament-profiles\/([^/]+)$/.exec(path);
     if (profile !== null && method === 'DELETE') {
       if (profile[1] === 'fp1') {
@@ -719,6 +736,35 @@ describe('catalog screens', () => {
         method: 'POST',
         path: '/api/filament-profiles/fp1/filaments',
         body: { filamentIds: ['2', '3', '4'] },
+      },
+    ]);
+  });
+
+  it('links the filaments of the closest earlier profile with one press', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({
+      linkSuggestions: [
+        {
+          filamentProfileId: 'fp2',
+          from: { id: 'fp0', name: 'Cat PETG Basic 18 September' },
+          filamentIds: ['5', '77'],
+        },
+      ],
+    });
+    renderAt('/filaments?section=profiles', fetch);
+    const question = await screen.findByText('The same filaments as Cat PETG Basic 18 September?');
+    const card = within(question.closest('article') as HTMLElement);
+    expect(card.getByText('Furball PETG Black')).toBeInTheDocument();
+    expect(card.getByText('Furball · PETG · Glow')).toBeInTheDocument();
+    // One that Spoolman did not list this time still shows, by its number.
+    expect(card.getByText('Filament 77')).toBeInTheDocument();
+    await user.click(card.getByRole('button', { name: 'Link these 2 filaments' }));
+    await waitFor(() => expect(screen.queryByText(/The same filaments as/)).toBeNull());
+    expect(fetch.calls.filter((call) => call.method === 'POST')).toEqual([
+      {
+        method: 'POST',
+        path: '/api/filament-profiles/fp2/filaments',
+        body: { filamentIds: ['5', '77'] },
       },
     ]);
   });

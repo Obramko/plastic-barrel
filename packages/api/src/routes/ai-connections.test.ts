@@ -38,6 +38,8 @@ beforeAll(async () => {
     filaments: [
       { id: 1, name: 'Whiskers Black', ...PLA, colourHex: '141414' },
       { id: 2, name: 'Midnight Mouse', ...PLA, colourHex: '3a3a8a' },
+      { id: 3, name: 'Sunny Tabby', ...PLA, colourHex: '141414' },
+      { id: 4, name: 'Mitten', ...PLA, colourHex: '141414' },
     ],
     spools: [],
   }).start();
@@ -213,15 +215,20 @@ describe('AI connection settings', () => {
 describe('the AI signal of colour suggestions', () => {
   it('asks nothing while the use has no connection', async () => {
     const uses = await send('GET', '/api/settings/ai-uses', admin);
-    expect(uses.json()).toEqual([
-      { use: 'colour_suggestions', needs: ['text'], connectionId: null },
-    ]);
+    expect(uses.json()).toContainEqual({
+      use: 'colour_suggestions',
+      needs: ['text'],
+      connectionId: null,
+      extras: [],
+      sends: [],
+    });
     const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
     expect(reply.json().ai).toEqual({
       state: 'not_used',
       connection: null,
       reason: null,
       serving: null,
+      unchecked: 0,
     });
     expect(calls).toEqual([]);
   });
@@ -259,6 +266,7 @@ describe('the AI signal of colour suggestions', () => {
       connection: 'Signal cat',
       reason: null,
       serving: 'Signal cat',
+      unchecked: 0,
     });
     expect(answered.newColours).toContainEqual(expect.objectContaining({ name: 'Navy' }));
 
@@ -286,6 +294,7 @@ describe('the AI signal of colour suggestions', () => {
       connection: null,
       reason: null,
       serving: 'Signal cat',
+      unchecked: 0,
     });
 
     await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
@@ -332,5 +341,46 @@ describe('the AI signal of colour suggestions', () => {
     });
     expect(await notices()).toEqual([expect.objectContaining({ closedReason: 'key_works' })]);
     await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+  });
+
+  it('asks for effects too, and says how many coloured filaments it did not check', async () => {
+    const created = await addConnection('Effect cat');
+    await send('PUT', '/api/settings/ai-uses/colour_suggestions', admin, {
+      connectionId: created.id,
+    });
+    const colours = (await send('GET', '/api/named-colours', admin)).json();
+    const black = colours.find((colour: { name: string }) => colour.name === 'Black').id;
+    await send('POST', '/api/filaments/colour-links', admin, {
+      newColours: [],
+      links: [
+        { filamentId: '3', colourId: black },
+        { filamentId: '4', colourId: black, effectId: null },
+      ],
+    });
+    const asked: string[] = [];
+    let failing = false;
+    provider = (_url, body) => {
+      const { messages } = body as { messages: { content: string }[] };
+      const user = messages.at(-1)?.content ?? '';
+      asked.push(user);
+      if (failing && user.includes('Sunny Tabby')) return json(429, {});
+      const links = [{ id: '1', colour: null, effect: 'Photochromic', newEffect: true }];
+      return json(200, { choices: [{ message: { content: JSON.stringify({ links }) } }] });
+    };
+    const ask = async () =>
+      (await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true })).json();
+
+    const answered = await ask();
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain('colour known: Black');
+    expect(asked.join()).not.toContain('Mitten');
+    expect(answered.newEffects).toEqual([{ key: 'photochromic', name: 'Photochromic' }]);
+    expect(answered.coloured).toMatchObject([
+      { filamentId: '3', effect: { suggestion: { newEffect: 'photochromic' } }, ticked: false },
+    ]);
+    expect(answered.ai).toMatchObject({ state: 'answered', unchecked: 0 });
+
+    failing = true;
+    expect((await ask()).ai).toMatchObject({ state: 'answered', unchecked: 1 });
   });
 });

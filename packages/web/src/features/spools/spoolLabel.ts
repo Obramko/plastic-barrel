@@ -1,4 +1,5 @@
 import {
+  colourWithEffect,
   DEFAULT_SETTINGS,
   type SpoolLabelParts,
   type SpoolLabelSettings,
@@ -8,7 +9,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
 import { useSettings } from '../../app/settings.ts';
 import { hexOf } from '../production/bits.tsx';
-import { type NamedColour, namedColoursQuery } from '../production/queries.ts';
+import { useEffectName } from '../production/effects.ts';
+import {
+  filamentEffectsQuery,
+  type NamedColour,
+  namedColoursQuery,
+} from '../production/queries.ts';
 
 /**
  * What a spool label is drawn from (spool label design): a printer's loaded spool, a start
@@ -74,12 +80,17 @@ export function useSpoolLabelSettings(): SpoolLabelSettings {
   return out as SpoolLabelSettings;
 }
 
-/** The farm's name for a filament's colour; null when it has none. */
-function colourNameOf(spool: LabelSpool, named: readonly NamedColour[]): string | null {
+/** The farm's name for a filament's colour, with its effect after it; null when it has none. */
+function colourNameOf(
+  spool: LabelSpool,
+  named: readonly NamedColour[],
+  effectOf: (filamentId: string) => string | null,
+): string | null {
   if (spool.source === 'manual') return spool.colour.trim() === '' ? null : spool.colour.trim();
   const { filamentId } = spool;
   if (filamentId === null) return null;
-  return named.find((colour) => colour.filamentIds?.includes(filamentId))?.name ?? null;
+  const colour = named.find((candidate) => candidate.filamentIds?.includes(filamentId));
+  return colour === undefined ? null : colourWithEffect(colour.name, effectOf(filamentId));
 }
 
 /** A hand-entered filament's colours: hex codes as they are, words by the farm's named colours. */
@@ -98,7 +109,7 @@ function manualHexes(colour: string, named: readonly NamedColour[]): string[] {
 
 /**
  * How to draw a spool: its label's parts under the farm's settings and its colours. The farm's
- * named colours give the colour name and a hand-entered filament's swatch. `chosen` draws it under
+ * named colours and effects give the colour name and a hand-entered filament's swatch. `chosen` draws it under
  * settings not saved yet, such as the choices of the setting's own example.
  */
 export function useSpoolLabel(chosen?: SpoolLabelSettings): (spool: LabelSpool) => SpoolLook {
@@ -107,12 +118,19 @@ export function useSpoolLabel(chosen?: SpoolLabelSettings): (spool: LabelSpool) 
   const settings = chosen ?? farm;
   const answer = useQuery(namedColoursQuery(api)).data;
   const named = Array.isArray(answer) ? answer : [];
+  const marks = useQuery(filamentEffectsQuery(api)).data;
+  const effects = Array.isArray(marks) ? marks : [];
+  const effectName = useEffectName();
+  const effectOf = (filamentId: string) => {
+    const effect = effects.find((candidate) => candidate.filamentIds.includes(filamentId));
+    return effect === undefined ? null : effectName(effect);
+  };
   return (spool) => {
     const parts = spoolLabelParts(
       {
         ...spool,
         source: spool.source === 'manual' ? 'manual' : 'spoolman',
-        colourName: colourNameOf(spool, named),
+        colourName: colourNameOf(spool, named, effectOf),
       },
       settings,
     );

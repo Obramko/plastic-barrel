@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Input, Menu, MenuItem, MenuTrigger, Popover, TextField } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useDates } from '../../app/dates.ts';
 import { profilesQuery } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
@@ -699,10 +700,21 @@ function VersionActions({ plate, version }: { plate: Plate; version: Version }) 
 }
 
 function FileState({ version }: { version: Version }) {
+  const dates = useDates();
   if (version.filesDeletedAt !== null) {
+    const day = dates.format(new Date(version.filesDeletedAt), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
     return (
-      <span className="inline-flex min-h-6 items-center rounded-full border border-rule px-2.5 text-meta text-muted">
-        <Trans>File deleted</Trans>
+      <span className="flex flex-col items-start gap-1 pb-1.5">
+        <span className="inline-flex min-h-6 items-center rounded-full border border-rule px-2.5 text-meta text-muted">
+          <Trans>File deleted on {day}</Trans>
+        </span>
+        <span className="text-meta text-muted">
+          <Trans>It cannot print. Its counts and prints stay.</Trans>
+        </span>
       </span>
     );
   }
