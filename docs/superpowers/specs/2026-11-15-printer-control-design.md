@@ -173,6 +173,8 @@ and nothing found, the action has no button until someone sets one. **[owner]**
 **[owner]** The temperature is the spool's temperature on that tool (4.2) and can be changed before the
 start. When the binding names a temperature parameter, the value goes there. When it does not, the app
 first heats the nozzle to that temperature, waits until it is reached and then runs the macro.
+*Changed 2026-12-22:* the guided filament change extrudes 50 mm by itself on **Feed more**, see
+`2026-12-22-filament-change-wizard-design.md`.
 **[default]** On a printer with several tools the person picks the tool; the binding's tool parameter
 gets its number. A printer with several tools and no tool parameter in the binding loads on the active
 tool only. **[default]**
@@ -304,7 +306,9 @@ brass), cancel (a square), then the filament button (12.2), then the emergency s
 red octagon, Carbon's `StopSignFilled`, since the square now means cancel). Every icon has a label for
 screen readers and a tooltip. Today's text buttons "Print" and "Emergency stop" go. On a phone the
 header stacks: the print actions and the filament button together on the left, the emergency stop at the
-right edge with no hairline, then the mode switch at full width. **[owner]**
+right edge with no hairline, then the mode switch at full width. **[owner]** *Changed 2026-12-22:* the
+colours of the row and a first menu item "Change filament…", see
+`2026-12-22-filament-change-wizard-design.md`.
 
 {12.2} The filament button shows a spool, drawn on Carbon's grid like the nozzle and the bed, since
 Carbon has none. It opens a menu with "Load filament…" and "Unload filament…", each with its icon, and
