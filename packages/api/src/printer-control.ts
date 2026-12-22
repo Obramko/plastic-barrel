@@ -9,7 +9,9 @@ import {
   controlRefusal,
   controlState,
   type FarmRuntime,
+  type ForceMoveOffer,
   isBuiltInCommand,
+  isForceMoveStep,
   isPrintAction,
   type LevelCommand,
   type MacroBinding,
@@ -50,6 +52,9 @@ export type ControlRefusalCode =
   | 'unknown_heater'
   | 'not_a_step'
   | 'too_far'
+  | 'axis_homed'
+  | 'force_move_off'
+  | 'force_move_unavailable'
   | 'no_binding'
   | 'macro_missing'
   | 'macro_not_allowed'
@@ -87,6 +92,7 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   exclude_object: 'object_excluded',
   home: 'homed',
   move: 'moved',
+  force_move: 'force_moved',
   motors_off: 'motors_off',
   babystep: 'babystep',
   load_filament: 'filament_loaded',
@@ -245,6 +251,8 @@ export interface ControlOverview {
   position: { X: number; Y: number; Z: number } | null;
   /** The axes Klipper has homed, such as `xyz`; empty when none or unknown. */
   homedAxes: string;
+  /** Which axes move while they are not homed; null while the printer cannot be asked. */
+  forceMove: ForceMoveOffer | null;
   /** The config sections a save would write, such as `bed_mesh default`. */
   saveSections: string[];
   /** The temperatures of a guided cold pull (spec 6.5). */
@@ -448,6 +456,7 @@ export class PrinterControl {
       autoFans: adapter?.controlObjects?.().autoFans ?? [],
       position: readings?.position ?? null,
       homedAxes: readings?.homedAxes ?? '',
+      forceMove: online ? (adapter?.forceMoveOffer?.() ?? null) : null,
       saveSections: readings?.saveSections ?? [],
       coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
       screwsTilt,
@@ -756,6 +765,46 @@ export class PrinterControl {
         const moves = movesOf(previous?.message ?? null);
         moves.set(axis, (moves.get(axis) ?? 0) + distanceMm);
         return { message: previous === null ? text : movesText(moves), value: null };
+      });
+    });
+  }
+
+  /**
+   * Moves an axis that is not homed (Klipper's `FORCE_MOVE`): nothing stops it at the end of its
+   * travel, and it is still not homed afterwards. Klipper is asked which axes are homed right before,
+   * since a homed one has the ordinary move and would lose its place. Without the command in the
+   * printer's config the answer is `force_move_off`: Klipper itself would say "ok" and move nothing.
+   */
+  forceMove(
+    printerId: string,
+    axis: MoveAxis,
+    distanceMm: number,
+    actor: ControlActor,
+  ): Promise<void> {
+    return this.#act(printerId, 'force_move', actor, async (adapter) => {
+      if (!isForceMoveStep(axis, distanceMm)) {
+        throw new ControlRefused('not_a_step', `${signed(distanceMm)} mm is not a step on ${axis}`);
+      }
+      const offer = adapter.forceMoveOffer?.() ?? null;
+      if (offer === null) throw new ControlRefused('not_supported');
+      if (!offer.enabled) {
+        throw new ControlRefused('force_move_off', 'enable_force_move is not set in [force_move]');
+      }
+      const block = offer.axes[axis];
+      if (block !== null) throw new ControlRefused('force_move_unavailable', `${axis}: ${block}`);
+      try {
+        const { homedAxes } = await this.#need(adapter.controlReadings?.bind(adapter))();
+        if (homedAxes.includes(axis.toLowerCase())) throw new ControlRefused('axis_homed');
+        await this.#need(adapter.forceMove?.bind(adapter))(axis, distanceMm);
+      } catch (error) {
+        if (error instanceof ControlRefused) throw error;
+        await this.#log(printerId, 'force_move', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      await this.#merge(printerId, 'force_move', actor, (previous) => {
+        const moves = movesOf(previous?.message ?? null);
+        moves.set(axis, (moves.get(axis) ?? 0) + distanceMm);
+        return { message: movesText(moves), value: null };
       });
     });
   }
@@ -1090,7 +1139,7 @@ export class PrinterControl {
   /** Extends the person's entry of the last minute, or writes a new one (spec 9.3). */
   async #merge(
     printerId: string,
-    action: 'move' | 'babystep' | 'set_fan',
+    action: 'move' | 'force_move' | 'babystep' | 'set_fan',
     actor: ControlActor,
     next: (previous: { message: string | null; value: number | null } | null) => {
       message: string | null;

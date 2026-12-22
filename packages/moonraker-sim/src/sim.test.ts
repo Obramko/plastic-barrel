@@ -1220,6 +1220,64 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  describe('FORCE_MOVE', () => {
+    async function moving(motion: Parameters<MoonrakerSim['addMotion']>[0]) {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.addMotion(motion);
+      return {
+        sim,
+        client,
+        run: (script: string) => client.call('printer.gcode.script', { script }),
+      };
+    }
+
+    it('turns one motor and leaves it on, with nothing homed and no new position', async () => {
+      const { sim, client, run } = await moving({ kinematics: 'cartesian', forceMove: true });
+      const reply = await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5 ACCEL=100');
+      expect(reply.error).toBeUndefined();
+      await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=-0.5 VELOCITY=5');
+      expect(sim.forcedMm).toEqual({ stepper_z: 9.5 });
+      expect(sim.toolhead).toMatchObject({ homedAxes: '', position: [0, 0, 0, 0] });
+      const { status } = (
+        await client.call('printer.objects.query', { objects: { stepper_enable: null } })
+      ).result as { status: { stepper_enable: { steppers: Record<string, boolean> } } };
+      expect(status.stepper_enable.steppers).toEqual({
+        stepper_x: false,
+        stepper_y: false,
+        stepper_z: true,
+        extruder: false,
+      });
+    });
+
+    it.each([[false], ['off' as const]])(
+      'is unknown when switched off (%s): a console line, no error and no move',
+      async (forceMove) => {
+        const { sim, client, run } = await moving({ kinematics: 'cartesian', forceMove });
+        const reply = await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5');
+        expect(reply.result).toBe('ok');
+        expect(sim.forcedMm).toEqual({});
+        expect(
+          client.notifications
+            .filter((n) => n.method === 'notify_gcode_response')
+            .map((n) => n.params[0]),
+        ).toEqual(['// Unknown command:"FORCE_MOVE"']);
+      },
+    );
+
+    it('refuses a motor it does not have, a missing distance and no speed', async () => {
+      const { run } = await moving({ kinematics: 'corexy', forceMove: true });
+      const error = async (line: string) => (await run(line)).error?.message;
+      expect(await error('FORCE_MOVE STEPPER=stepper_z1 DISTANCE=1 VELOCITY=5')).toContain(
+        "The value 'stepper_z1' is not valid for STEPPER",
+      );
+      expect(await error('FORCE_MOVE STEPPER=stepper_z VELOCITY=5')).toContain('missing DISTANCE');
+      expect(await error('FORCE_MOVE STEPPER=stepper_z DISTANCE=1 VELOCITY=0')).toContain(
+        'VELOCITY must be above',
+      );
+    });
+  });
+
   describe('bed screws', () => {
     async function measuring() {
       const { sim, client } = await setup();
