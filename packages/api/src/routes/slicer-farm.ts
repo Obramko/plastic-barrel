@@ -3,22 +3,22 @@ import { createGunzip } from 'node:zlib';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   type Clock,
-  currentVersion,
   effectiveSettings,
   type FarmRuntime,
   LANGUAGES,
   type Language,
+  linkFits,
   matchPlate,
   type PowerBudget,
   plateBaseName,
   type SpoolmanDirectory,
-  sameObjectBases,
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
   FileStorageError,
   type FileStore,
   GCODE_KIND,
+  type PartRepository,
   type PlateFileRepository,
   type PlateRepository,
   type PlateUploadRepository,
@@ -33,6 +33,7 @@ import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import { sendFileError } from '../files.ts';
 import type { OneOffStarts } from '../one-off-start.ts';
+import { readPlateMatching } from '../plate-matching.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type AttachResult, ProjectRefusedError, type ProjectService } from '../projects.ts';
 import { ErrorBody } from '../schemas.ts';
@@ -316,7 +317,8 @@ export function slicerFarmRoutes(
     models: Pick<PrinterModelRepository, 'getProfile' | 'listProfiles'>;
     settings: SettingsRepository;
     plates: Pick<PlateRepository, 'list' | 'get' | 'version'>;
-    plateFiles: Pick<PlateFileRepository, 'objects'>;
+    parts: Pick<PartRepository, 'list'>;
+    plateFiles: Pick<PlateFileRepository, 'objectsOf'>;
     uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
     projects: ProjectService;
     slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'findOneOff' | 'putOneOff'>;
@@ -550,30 +552,28 @@ export function slicerFarmRoutes(
       const { endpoint, owner } = addressOf(request);
       const { projectName, plateKey, fileName, objects, filamentG, language } = request.body;
       const profileId = endpoint.printerProfileId;
-      const plates = (await deps.plates.list())
+      const matching = await readPlateMatching(deps);
+      const { parts, known } = matching;
+      const plates = matching.plates
         .filter((plate) => !plate.archived && plate.printerProfileId === profileId)
         .sort((a, b) => a.name.localeCompare(b.name));
       const nameOf = (id: string) => plates.find((plate) => plate.id === id)?.name;
       const key = { printerProfileId: profileId, projectName, plateKey };
       const link = await deps.slicerLinks.find(key);
       const oneOff = link === null ? await deps.slicerLinks.findOneOff(key) : null;
-      const linkedName = link === null ? undefined : nameOf(link.plateId);
-      let proposedId = matchPlate(
-        plateBaseName(fileName),
-        plates,
-        profileId,
-        await deps.uploads.lastFileNames(),
-      );
-      if (proposedId === null && objects.length > 0) {
-        const fitting: string[] = [];
-        for (const plate of plates) {
-          const compared = currentVersion(plate, plate.versions) ?? plate.versions.at(-1);
-          if (compared === undefined) continue;
-          const names = (await deps.plateFiles.objects(compared.id)).map((object) => object.name);
-          if (sameObjectBases(objects, names)) fitting.push(plate.id);
-        }
-        proposedId = fitting.length === 1 ? (fitting[0] ?? null) : null;
-      }
+      const linkedPlate = plates.find((plate) => plate.id === link?.plateId);
+      const linkedName =
+        linkedPlate !== undefined &&
+        linkFits(objects, matching.candidate(linkedPlate), parts, known)
+          ? linkedPlate.name
+          : undefined;
+      const proposedId =
+        matchPlate(
+          { baseName: plateBaseName(fileName), objects },
+          matching.candidates(profileId),
+          parts,
+          known,
+        )?.plateId ?? null;
       const proposedName = proposedId === null ? undefined : nameOf(proposedId);
       return {
         linked:
@@ -612,7 +612,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`, left out when the slicer gave its project no name: the file then finds and makes no link. For an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
         params: Params,
         body: Type.Object({
           name: Type.String({ minLength: 1, maxLength: 255 }),
@@ -626,7 +626,10 @@ export function slicerFarmRoutes(
                 projectName: Type.String({ minLength: 1, maxLength: 255 }),
                 plateKey: Type.String({ minLength: 1, maxLength: 255 }),
               },
-              { description: 'The plate of the slicer project the file was sliced from.' },
+              {
+                description:
+                  'The plate of the slicer project the file was sliced from. Leave it out when the project has no name of its own: a stand-in name would share one link between projects.',
+              },
             ),
           ),
           target: Type.Optional(
@@ -650,7 +653,7 @@ export function slicerFarmRoutes(
           remember: Type.Optional(
             Type.Boolean({
               description:
-                'With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate.',
+                'With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate. Ignored without `slicerPlate`.',
             }),
           ),
           servicePlate: Type.Optional(
@@ -690,18 +693,22 @@ export function slicerFarmRoutes(
       // Picking the plate, the version and the link confirms a file: without that right the
       // choice is ignored and the linked plate is only proposed. Printing once needs no plate.
       const decides = owner.permissions.includes('files.confirm') && oneOff === undefined;
-      const sentFrom =
-        slicerPlate === undefined
+      const sentFrom = {
+        ...(slicerPlate === undefined
           ? {}
           : {
-              slicerPlate: {
-                ...slicerPlate,
-                target: decides ? (request.body.target ?? null) : null,
-                autoVersion: decides && request.body.autoVersion === true,
-                remember: decides && request.body.remember === true,
-                service: decides && request.body.servicePlate === true,
+              slicerPlate: { ...slicerPlate, remember: decides && request.body.remember === true },
+            }),
+        ...(decides
+          ? {
+              choice: {
+                target: request.body.target ?? null,
+                autoVersion: request.body.autoVersion === true,
+                service: request.body.servicePlate === true,
               },
-            };
+            }
+          : {}),
+      };
       // Without the right to start prints the printer is ignored and the farm picks one.
       const printerId = owner.permissions.includes('prints.start')
         ? (oneOff?.printerId ?? null)

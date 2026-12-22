@@ -923,6 +923,8 @@ describe('shelves (notifications design section 4)', { timeout: 15_000 }, () => 
     await n.push(paused);
     await until(() => sentTo(chatId).length === 1);
     await n.close(paused.id, 'resumed', '2026-10-26T21:07:00.000Z');
+    // A closing that comes while the message is on its way out is written once the message is sent.
+    await until(() => editsOf(chatId).length > 0);
     expect(editsOf(chatId).map((m) => m.text)).toEqual([
       'Tiger: print paused, out of filament ✓ print resumed at 21:07',
     ]);

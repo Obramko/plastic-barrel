@@ -44,4 +44,22 @@ describe('Select', () => {
     );
     expect(screen.getByRole('button', { name: /Queue/ })).toHaveTextContent(/^Manual$/);
   });
+
+  it('shows a longer text in the field than in the list when an option has one', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        label="Part"
+        value="lid"
+        onChange={() => {}}
+        options={[{ id: 'lid', label: 'Lid', fieldText: 'Lid · Cat wand' }]}
+      />,
+    );
+    const field = screen.getByRole('button', { name: /Part/ });
+    expect(field).toHaveTextContent('Lid · Cat wand');
+    // The end of the text is what tells two options apart, so it wraps instead of being cut.
+    expect(within(field).getByText('Lid · Cat wand')).not.toHaveClass('truncate');
+    await user.click(field);
+    expect(await screen.findByRole('option')).toHaveTextContent(/^Lid$/);
+  });
 });

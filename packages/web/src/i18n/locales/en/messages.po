@@ -3608,6 +3608,10 @@ msgstr "Already on {names}."
 msgid "Also delete files the manager did not put there"
 msgstr "Also delete files the manager did not put there"
 
+#: src/features/production/PartSelect.tsx
+msgid "Also in {others}"
+msgstr "Also in {others}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
 msgstr "Also post in the farm’s group chat"
@@ -12030,6 +12034,10 @@ msgstr "New order"
 msgid "New part…"
 msgstr "New part…"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "New parts of this file"
+msgstr "New parts of this file"
+
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -12687,6 +12695,7 @@ msgstr "No prints need details."
 
 #: src/features/files/ProductCards.tsx
 #: src/features/printing/PlatePicker.tsx
+#: src/features/production/PartSelect.tsx
 msgid "No product"
 msgstr "No product"
 

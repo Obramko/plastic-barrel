@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FeedLight } from '../camera-feeds.ts';
 import { CameraProxy } from '../camera-proxy.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 import { cameraFeedRoutes } from './camera-feeds.ts';
 
 let t: TestApp;
@@ -24,14 +25,6 @@ const slowStreams = new Set<ServerResponse>();
 let admin: string;
 let viewer: string;
 let printerId: string;
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 function open(url: string): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {

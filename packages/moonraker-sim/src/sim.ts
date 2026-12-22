@@ -62,6 +62,8 @@ const UPTIME_S = 3600;
 /** Methods the simulator answers. Anything else gets JSON-RPC error -32601. */
 /** How long a job runs in `tick` seconds when its file has no `estimated_time`. */
 const DEFAULT_JOB_LENGTH_S = 600;
+/** Longer than any simulated heater takes to its target. */
+const HEAT_UP_S = 3600;
 /** The object of the stock start macro of `addPrintPreparation`. */
 const START_PRINT = 'gcode_macro START_PRINT';
 const DEFAULT_MAX_TEMP_C = 300;
@@ -851,6 +853,28 @@ export class MoonrakerSim {
   /** Moves every heater towards its target and a running job towards its end. */
   tick(seconds: number): void {
     this.#clockS += seconds;
+    this.#advanceHeaters(seconds);
+    this.#advanceJob(seconds);
+    this.#advanceRestart(seconds);
+    this.#runStartupGcode();
+    if (this.#forgetPreparationAtS !== null && this.#clockS >= this.#forgetPreparationAtS) {
+      this.#forgetPreparationAtS = null;
+      if (this.#objects[START_PRINT] !== undefined) {
+        this.#applyStatus({ [START_PRINT]: { prepare: 0 } });
+      }
+    }
+  }
+
+  /**
+   * The heaters reach their targets now, while the clock and a running job stand still. A test that
+   * waits for a print to start uses this and not `tick`: a bed still warm from the print before lets
+   * the next one start at once, and a long tick would then run it to its end.
+   */
+  heatUp(): void {
+    this.#advanceHeaters(HEAT_UP_S);
+  }
+
+  #advanceHeaters(seconds: number): void {
     const patch: ObjectState = {};
     for (const [name, object] of Object.entries(this.#objects)) {
       if (name !== 'extruder' && name !== 'heater_bed' && !name.startsWith('heater_generic ')) {
@@ -863,15 +887,6 @@ export class MoonrakerSim {
       }
     }
     if (Object.keys(patch).length > 0) this.#applyStatus(patch);
-    this.#advanceJob(seconds);
-    this.#advanceRestart(seconds);
-    this.#runStartupGcode();
-    if (this.#forgetPreparationAtS !== null && this.#clockS >= this.#forgetPreparationAtS) {
-      this.#forgetPreparationAtS = null;
-      if (this.#objects[START_PRINT] !== undefined) {
-        this.#applyStatus({ [START_PRINT]: { prepare: 0 } });
-      }
-    }
   }
 
   /** How fast one heater moves, in °C a second; `heater` as Klipper's `HEATER=` names it. */

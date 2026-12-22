@@ -14,18 +14,9 @@ import { MoonrakerDispatcher } from './dispatcher.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp, type TestAppOptions } from './test-app.ts';
+import { until } from './test-until.ts';
 
-export async function until(
-  what: string,
-  check: () => boolean | Promise<boolean>,
-  tries = 400,
-): Promise<void> {
-  for (let i = 0; i < tries; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
+export { until };
 
 export function fixture(name: string): Buffer {
   return readFileSync(new URL(`../../core/src/printing/fixtures/${name}`, import.meta.url));

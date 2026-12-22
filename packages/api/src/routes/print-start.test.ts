@@ -183,7 +183,7 @@ describe('start routes', () => {
     expect(answer.statusCode).toBe(202);
     const { runId } = answer.json();
     await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     const read = await send('GET', `/api/print-runs/${runId}`, operator);
     expect(read.json()).toMatchObject({
@@ -280,7 +280,7 @@ describe('start routes', () => {
       const { runId } = answer.json();
       await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
       expect(farm.t.farm.view(id)?.snapshot.heaters[0]?.target).toBe(60);
-      sim.tick(1000);
+      sim.heatUp();
       await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
       expect(await farm.t.runs.get(runId)).toMatchObject({
         versionId: null,
@@ -588,7 +588,7 @@ describe('a printer in repair', () => {
     expect(answer.statusCode).toBe(202);
     const { runId } = answer.json() as { runId: string };
     await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     expect((await farm.t.runs.get(runId))?.overrides.inRepair).toBe(true);
     expect(farm.t.farm.view(id)?.mode).toBe('out_of_service');
@@ -619,7 +619,7 @@ describe('a printer in repair', () => {
       'the target',
       () => (farm.t.farm.view(inService)?.snapshot.heaters[0]?.target ?? 0) > 0,
     );
-    free.tick(1000);
+    free.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     expect((await farm.t.runs.get(runId))?.overrides.inRepair).toBeUndefined();
   });
@@ -737,7 +737,7 @@ describe('a printer left heating after a failed job', () => {
         .filter((heater) => heater.kind === 'bed')
         .every((heater) => heater.target === 60),
     );
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     expect((await farm.t.runs.get(runId))?.overrides.strayHeat).toBe(true);
     const log = await farm.t.printerLog.list(id, { limit: 10 });
@@ -753,7 +753,7 @@ describe('a printer left heating after a failed job', () => {
     expect(answer.statusCode).toBe(409);
     expect(answer.json()).toMatchObject({ code: 'start_in_progress' });
     expect(sim.sentScripts).not.toContain('TURN_OFF_HEATERS');
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     sim.setStatus({ print_stats: { state: 'paused' } });
     await until('the pause', () => farm.t.farm.view(id)?.state === 'paused');
@@ -784,7 +784,7 @@ describe('a printer left heating after a failed job', () => {
     await until('the farm’s target', () =>
       (farm.t.farm.view(id)?.snapshot.heaters ?? []).some((heater) => heater.target === 60),
     );
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   });
 });

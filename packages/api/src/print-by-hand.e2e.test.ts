@@ -103,7 +103,7 @@ describe('printing by hand', { timeout: 20_000 }, () => {
     // The file lands at its path, the bed heats, the print runs and completes.
     await until('the bed target', () => (t.farm.view(luna)?.snapshot.heaters[0]?.target ?? 0) > 0);
     expect(sim.files.get('Cat Café/Wand handles x4 v1.gcode')).not.toBeNull();
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await t.runs.get(runId))?.state === 'printing');
     expect((await t.runs.get(runId))?.allocation).toEqual([
       { orderId: null, partId: handle, count: 4 },
