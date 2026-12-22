@@ -42,7 +42,7 @@ describe('starting a one-off file with nobody at the start dialog', () => {
     expect(result).toEqual({ started: true, runId: expect.any(String) });
     if (!result.started) throw new Error('Not started');
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await until(
       'the print',
       async () => (await farm.t.runs.get(result.runId))?.state === 'printing',

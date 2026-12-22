@@ -126,6 +126,7 @@ import {
   markEmpty,
   type NeedsCheckReason,
   type PauseCause,
+  PREPARATION_HEAT_MS,
   type PrinterMode,
   type PrinterRuntime,
   type PrinterSnapshot,
@@ -3234,6 +3235,7 @@ export class FarmRuntime {
           }
           if (printPrepared(event.line)) {
             entry.preparedAt = this.#deps.clock.now();
+            await this.#publish(entry);
             return;
           }
           const action = actionFromConsole(event.line);
@@ -3914,6 +3916,10 @@ export class FarmRuntime {
       farmConfig: entry.farmConfig,
       waitingSince: entry.waitingSince,
       queuedAction: entry.queuedAction,
+      preparedUntil:
+        entry.preparedAt !== null && this.#settings(entry).quirkScreenPrepares.value === 'on'
+          ? new Date(entry.preparedAt.getTime() + PREPARATION_HEAT_MS)
+          : null,
       manualBy: manualByOf(entry.runtime),
       restartAfterPrint: armedOf(entry.runtime),
       repair: entry.runtime.repair,

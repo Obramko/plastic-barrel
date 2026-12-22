@@ -292,4 +292,45 @@ describe('the AI signal of colour suggestions', () => {
     const after = await send('GET', '/api/settings/ai-uses', admin);
     expect(after.json()[0].connectionId).toBeNull();
   });
+
+  it('records a key the provider rejects, and that it works again, without another request', async () => {
+    const created = await addConnection('Suggesting cat');
+    await send('PUT', '/api/settings/ai-uses/colour_suggestions', admin, {
+      connectionId: created.id,
+    });
+    const suggest = async () => {
+      calls = [];
+      const reply = await send('POST', '/api/filaments/colour-suggestions', operator, { ai: true });
+      expect(calls).toHaveLength(1);
+      return reply.json().ai;
+    };
+    const connection = async () =>
+      (
+        (await send('GET', '/api/settings/ai-connections', admin)).json() as Array<
+          Record<string, unknown>
+        >
+      ).find((c) => c.id === created.id);
+    const notices = async () =>
+      (
+        (await send('GET', '/api/notifications', admin)).json() as Array<Record<string, unknown>>
+      ).filter((n) => n.kind === 'ai_key_rejected' && n.reason === created.id);
+
+    provider = () => json(429, { error: { message: 'slow down' } });
+    await suggest();
+    expect(await connection()).toMatchObject({ keyRejectedAt: null, checkedAt: null });
+
+    provider = () => json(401, { error: { message: 'no such key' } });
+    expect(await suggest()).toMatchObject({ state: 'failed', reason: 'key_rejected' });
+    expect(await connection()).toMatchObject({ keyRejectedAt: expect.any(String) });
+    expect(await notices()).toEqual([expect.objectContaining({ closedAt: null })]);
+
+    provider = () => json(200, { choices: [{ message: { content: '{"links":[]}' } }] });
+    expect(await suggest()).toMatchObject({ state: 'answered' });
+    expect(await connection()).toMatchObject({
+      keyRejectedAt: null,
+      checkedAt: expect.any(String),
+    });
+    expect(await notices()).toEqual([expect.objectContaining({ closedReason: 'key_works' })]);
+    await send('DELETE', `/api/settings/ai-connections/${created.id}`, admin);
+  });
 });

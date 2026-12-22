@@ -53,8 +53,9 @@ The bot answers each change with **Noted:** and what it understood.
 `/status` opens with **Auto starts: on** or **Auto starts: off**. A printer out of service is counted
 as "out of service" whatever is on its plate: nobody is asked to clear it or to check it while it is
 being repaired. Heat counts as "heating" only for a print that runs or that the farm starts: a printer
-measuring its bed is "measuring the bed", and heat with no print behind it (set by hand, left by a failed
-job, a printer preparing a print from its own screen) is "heating with no print". `/status` ends with up
+measuring its bed is "measuring the bed", and heat with no print behind it (set by hand or left by a failed
+job) is "heating with no print". A printer that has just prepared a print from its own screen counts as
+"heating". `/status` ends with up
 to three visits of today and tomorrow: when, who is expected and which printers they clear. While auto
 starts are on, these include the visits for the plates the queue player will start. A visit in the
 location's working hours names nobody. In a group chat that follows one
@@ -325,6 +326,10 @@ bot answers "The number of rejects is already entered." and changes nothing.
 print runs again. See [Spools and runouts](spools.md).
 
 **The print went on after a runout. Spool replaced?**, with **Yes** and **No**.
+
+**“Spool replaced” was not recorded**: someone said on the printer's screen that they put on a new spool,
+and the manager could not record it. The message says why and links to the printer, where you say which
+spool is loaded. It goes to the people on shift.
 
 **Still in manual. Return it to auto?**: someone worked on an idle printer and it switched to manual.
 **Back to auto** returns it. The bot sends this to the person who did it, after half an hour with no

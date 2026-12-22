@@ -158,8 +158,11 @@ describe('HeatWatch (notifications plan R24)', () => {
     await preheated();
     sim.setKlippy('disconnected');
     expect(await ended('Mittens away')).toMatchObject({ endReason: 'offline' });
+    // The dispatcher notes Klipper's return when the farm publishes it, after the view shows it;
+    // moving the clock before that would leave its hold to the tests that follow.
+    const back = farm.published(mittens, (view) => view.snapshot.klippy === 'ready');
     sim.setKlippy('ready');
-    await until('Klipper ready', () => farm.t.farm.view(mittens)?.snapshot.klippy === 'ready');
+    await back;
     // Klipper is back from a start: the farm holds its heat until it settles.
     farm.t.clock.advance(KLIPPER_SETTLE_MS);
   });

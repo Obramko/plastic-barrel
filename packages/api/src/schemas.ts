@@ -1041,6 +1041,16 @@ export const PrinterView = Type.Object({
       ),
     ),
   ),
+  preparedUntil: Type.Optional(
+    Nullable(
+      Type.Unsafe<Date>({
+        type: 'string',
+        format: 'date-time',
+        description:
+          'Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk "Starting from the printer’s screen prepares the print" and said it prepared one. Null or missing without such a preparation.',
+      }),
+    ),
+  ),
   manualBy: Type.Optional(
     Nullable(
       Type.Object(
@@ -1178,7 +1188,8 @@ export const Notification = Type.Object({
         'for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or ' +
         '`jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; ' +
         'for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, ' +
-        'null without reasons; the AI connection’s id for `ai_key_expiring` and ' +
+        'null without reasons; for `spool_replaced_refused` why the farm could not record it, ' +
+        '`no_filament_known`, `no_unused_spool` or `spoolman_unreachable`; the AI connection’s id for `ai_key_expiring` and ' +
         '`ai_key_rejected`; null for other kinds.',
     }),
   ),

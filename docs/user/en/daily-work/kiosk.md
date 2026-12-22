@@ -20,7 +20,8 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
   **Farm** page, **Confirm start** included. While a printer's start has begun but its bed does not heat yet, the counts add
   **Waiting to start**. **Heating** counts only prints warming up: a printer that measures its bed
   shows under **Measuring the bed**, and heat with no print behind it, such as a nozzle a person
-  heated to swap filament, under **Heaters on, no print**. These rows show only while a printer is in
+  heated to swap filament, under **Heaters on, no print**. The heat of a printer's own
+  [preparation](clear-plates.md) for a print counts as **Heating**. These rows show only while a printer is in
   them.
 - **Printers** shows the places and their printers. Tap a printer to open its page. On a small
   screen a table leaves out the place and the spool, so it fits without scrolling sideways.
@@ -41,7 +42,10 @@ saver after a few more. The first touch only wakes it; it presses nothing.
 While a kiosk shows a printer's camera, the camera's light comes on, as it does when someone watches
 the camera in the app. It goes off shortly after the kiosk leaves that camera or the screen saver comes
 up. A display board that shows cameras lights them too. The kiosk follows **Auto light** as the farm
-and the printer have it: with it off, no light comes on.
+and the printer have it: with it off, no light comes on. To keep one kiosk from lighting its cameras, such
+as a board that shows them all day, set **Light the camera while it is on the screen** to **Off** in that
+kiosk's dialog on the **Kiosks** tab of **Farm settings**. The same field under **Every kiosk** sets it
+for all of them.
 
 After the manager is updated, a kiosk loads the new version by itself. A touch screen waits until
 nobody has touched it for half a minute and no question is open on it; a screen saver that was up stays

@@ -19,7 +19,12 @@ import { RowColour, type RuleDrafts, rulesIncomplete, storedRules } from './RowC
 import { rowTitle } from './RowLine.tsx';
 import { splitByProfile } from './split.ts';
 
-/** The choices of the priority list: existing groups and new groups between them (owner, 24 Nov). */
+/**
+ * The choices of the priority list: existing groups and new groups between them (owner, 24 Nov).
+ * `without` is a row already in the queue, left out of the names. A group it has to itself stays in
+ * the list, since that is where it is now; a new group right before or after that one would change
+ * nothing, so neither is offered.
+ */
 export function usePriorityOptions(): (
   queue: Pick<Queue, 'rows'>,
   catalog: QueueCatalog,
@@ -27,29 +32,38 @@ export function usePriorityOptions(): (
 ) => Array<{ id: string; label: string; choice: GroupChoice }> {
   const { t } = useLingui();
   return (queue, catalog, without) => {
-    const rows = queue.rows.filter((row) => row.id !== without);
-    const groups = groupsOf({ rows });
+    const groups = groupsOf(queue).map(({ group, rows }) => ({
+      group,
+      members: rows.filter((row) => row.id !== without),
+    }));
+    const alone = (index: number) => groups[index]?.members.length === 0;
     const last = Math.max(0, ...queue.rows.map((row) => row.group)) + 1;
     const options: Array<{ id: string; label: string; choice: GroupChoice }> = [];
-    groups.forEach(({ group, rows: members }, index) => {
+    groups.forEach(({ group, members }, index) => {
       const shown = index + 1;
-      options.push({
-        id: `new:${group}`,
-        label: index === 0 ? t`New group, first` : t`New group between ${index} and ${shown}`,
-        choice: { newAt: group },
-      });
+      if (!alone(index) && !alone(index - 1)) {
+        options.push({
+          id: `new:${group}`,
+          label: index === 0 ? t`New group, first` : t`New group between ${index} and ${shown}`,
+          choice: { newAt: group },
+        });
+      }
       const names = members.map((row) => `«${rowTitle(row, catalog)}»`).join(', ');
       options.push({
         id: `join:${group}`,
-        label: t`Group ${shown}, with ${names}`,
+        label: alone(index)
+          ? t`Group ${shown}, this print alone`
+          : t`Group ${shown}, with ${names}`,
         choice: { join: group },
       });
     });
-    options.push({
-      id: `new:${last}`,
-      label: groups.length === 0 ? t`First group` : t`New group, last`,
-      choice: { newAt: last },
-    });
+    if (!alone(groups.length - 1)) {
+      options.push({
+        id: `new:${last}`,
+        label: groups.length === 0 ? t`First group` : t`New group, last`,
+        choice: { newAt: last },
+      });
+    }
     return options;
   };
 }

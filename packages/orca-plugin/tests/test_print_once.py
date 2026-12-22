@@ -288,8 +288,8 @@ class PrintOnceSendTest(unittest.TestCase):
         self.agent.connect_printer(params)
         self.assertTrue(self.record.connected.wait(5))
 
-    def send(self):
-        params = pa.PrintParams(filename=self.source, project_name="Cat wand.gcode.3mf", plate_index=1)
+    def send(self, job="Cat wand.gcode.3mf"):
+        params = pa.PrintParams(filename=self.source, project_name=job, plate_index=1)
         return self.agent.start_send_gcode_to_sdcard(params, lambda *a: None, lambda: False, None)
 
     def opened(self) -> dict:
@@ -338,6 +338,15 @@ class PrintOnceSendTest(unittest.TestCase):
         [project] = [s for s in self.farm.sessions.values() if "project_for" in s]
         self.assertEqual(project["project_for"], f"uploads/{UPLOAD}")
         self.assertEqual(project["name"], "Cat wand.3mf")
+
+    def test_a_send_without_a_name_finds_and_remembers_no_choice(self):
+        self.connect()
+        self.farm.result = self.started()
+        self.farm.lookup = lookup(oneOff={"printerId": TIGER})
+        orca.host.ui.answer = {"choice": "once", "printerId": TIGER}
+        self.assertEqual(self.send(job=".gcode.3mf"), 0)
+        self.assertEqual(window_data(orca.host.ui.windows[0]["html"])["chosen"], "farm")
+        self.assertEqual(self.opened(), {"oneOff": {"printerId": TIGER}, "language": "en"})
 
     def test_a_refused_start_says_why_and_that_the_file_waits(self):
         self.connect()
@@ -460,10 +469,10 @@ class WindowScriptTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
 
-    def html(self, lookup_=None, can_confirm=True):
+    def html(self, lookup_=None, can_confirm=True, **rest):
         return plugin.window_html(
             "en", "Cat wand", "#1", lookup() if lookup_ is None else lookup_,
-            can_confirm=can_confirm, can_start=True, can_upload=True, tz=UTC,
+            can_confirm=can_confirm, can_start=True, can_upload=True, tz=UTC, **rest,
         )
 
     def test_print_once_hides_the_boxes_and_names_the_printer_on_the_button(self):
@@ -500,6 +509,13 @@ class WindowScriptTest(unittest.TestCase):
         self.assertEqual(state["answer"]["choice"], "new")
         self.assertTrue(state["answer"]["service"])
         self.assertEqual(state["answer"]["newPlateName"], "Cat wand")
+
+    def test_remember_hides_when_the_send_names_no_project(self):
+        steps = [["click", "input[name=choice][value=new]"]]
+        self.assertIn("remember-row", self.run_window(self.html(), steps)["visible"])
+        state = self.run_window(self.html(can_remember=False), steps)
+        self.assertIn("auto-row", state["visible"])
+        self.assertNotIn("remember-row", state["visible"])
 
     def test_without_files_confirm_only_decide_on_the_farm_and_print_once(self):
         state = self.run_window(self.html(lookup(printers=[]), can_confirm=False), [])

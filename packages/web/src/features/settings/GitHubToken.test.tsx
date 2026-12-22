@@ -33,10 +33,10 @@ const admin = me({
   permissions: ['notifications.view', 'printers.view', 'settings.manage'],
 });
 
-function serve(configured = false, language = 'en') {
+function serve(configured = false, language = 'en', user = admin) {
   let state = { configured, updatedAt: configured ? '2026-10-20T10:00:00.000Z' : null };
   return fakeFetch((method, path, body) => {
-    if (path === '/api/auth/me') return { status: 200, body: admin };
+    if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
       const farm = { ...FARM, language };
       return { status: 200, body: { farm, mine: {}, effective: farm } };
@@ -157,6 +157,15 @@ describe('the rate-limit notification', () => {
     expect(
       screen.getByText(
         'GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('sends someone who cannot open Farm settings to a person who can', async () => {
+    renderAt('/notifications', serve(false, 'en', me()));
+    expect(
+      await screen.findByText(
+        'GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one.',
       ),
     ).toBeInTheDocument();
   });

@@ -14,7 +14,7 @@ import {
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import type { AiKeyWatch } from '../ai-key-watch.ts';
+import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { AskColourAi } from './colour-suggestions.ts';
@@ -444,12 +444,19 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
 
 /**
  * The AI part of colour suggestions: the connection the use picked, cut at the limit and when the
- * person goes away. Nothing is fetched while the use is not used.
+ * person goes away. Nothing is fetched while the use is not used. How the key fared is recorded as a
+ * check would record it, so a rejected key is told of at once and a working one needs no check that
+ * day.
  */
 export function colourAi(deps: AiConnectionDeps): AskColourAi {
   return async (colours, unnamed, signal) => {
     const connection = await deps.connections.connectionFor('colour_suggestions');
     if (connection === null) return { state: 'not_used' };
+    // The person gets the suggestions even when the key's state cannot be written.
+    const record = (outcome: CheckOutcome) =>
+      deps.keys
+        .recordCheck(connection.id, outcome)
+        .catch((error: unknown) => deps.onError(error, 'colour-suggestions'));
     try {
       const picks = await askForColours(
         textModelFor(connection.config, deps.fetchFn),
@@ -457,9 +464,12 @@ export function colourAi(deps: AiConnectionDeps): AskColourAi {
         unnamed,
         AbortSignal.any([signal, AbortSignal.timeout(deps.limitMs)]),
       );
+      await record({ ok: true });
       return { state: 'answered', connection: connection.name, picks };
     } catch (error) {
-      return { state: 'failed', connection: connection.name, reason: failureOf(error).reason };
+      const { reason } = failureOf(error);
+      await record({ ok: false, failure: reason });
+      return { state: 'failed', connection: connection.name, reason };
     }
   };
 }

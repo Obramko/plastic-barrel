@@ -6,6 +6,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FilePrintingError, PrinterFileService } from './printer-files.ts';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let whiskersSim: MoonrakerSim;
@@ -22,14 +23,6 @@ const NEVER = new AbortController().signal;
 const WAND = readFileSync(
   new URL('../../core/src/printing/fixtures/orca-wand-handles-one-slot.gcode', import.meta.url),
 );
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /** A plate with one version whose marked file holds `bytes`. */
 async function versionOf(name: string, bytes: Buffer, plateId?: string) {

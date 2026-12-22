@@ -249,6 +249,10 @@ heaters go off. The measurement lands in the bed level history as done, failed w
 or interrupted. A controlled value over the limit opens the bed warning; one within it closes it. A
 failed measurement on request sets no check: you are there and see the error.
 
+A measurement can be done and still fail to put the earlier mesh back, for example when the printer drops
+off the network at the end. The line under it in **History and chart** says so: the measured mesh is then
+the active one.
+
 A changed limit, for the farm, a profile or one printer, judges the latest controlled measurement and the
 latest quick mesh again, as if they had just been taken. A raised limit closes the bed warning when no
 result is over it any more; a lowered one opens it, with its notification, when a result now is. A quick

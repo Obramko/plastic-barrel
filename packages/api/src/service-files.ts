@@ -14,6 +14,7 @@ import {
   type ServiceAction,
   type SettingContext,
   type SettingKey,
+  type SpoolRefusal,
   serviceFileCommands,
   serviceFileName,
   serviceThumbnailLabel,
@@ -35,6 +36,7 @@ import {
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'service-files';
+const TAP_REFUSED = 'service-files-refused';
 
 /** How long a file that a job holds waits before it is put or taken off again. */
 const IN_USE_RETRY_MS = 5_000;
@@ -66,6 +68,15 @@ const OUTCOMES: Record<
   cleared_repeat: 'repeat',
 };
 
+/** What a printer holds, as far as the farm was told; null when nobody said. */
+function loadedOn(view: PrinterView): string | null {
+  if (view.untracked != null) return 'untracked';
+  if (view.empty?.by === 'by_hand') return 'empty';
+  if (view.spool === null) return null;
+  const { source, id, material, colour } = view.spool;
+  return JSON.stringify([source, id, material, colour]);
+}
+
 export interface ServiceActionsDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -73,7 +84,7 @@ export interface ServiceActionsDeps {
   clearing: Pick<PlateClearing, 'clear'>;
   settings: Pick<SettingsService, 'farm'>;
   onHookError: (error: unknown, tap: string) => void;
-  /** Tells where a spool replaced was refused (no new notification: the log is enough for now). */
+  /** Notes in the server's log that a spool replaced was refused. */
   onRefused: (printerId: string, reason: string) => void;
 }
 
@@ -88,6 +99,8 @@ export class ServiceActions {
   readonly #deps: ServiceActionsDeps;
   /** Acts on one printer at a time, in the order the actions came. */
   readonly #chains = new Map<string, Promise<void>>();
+  /** What the printers held when a spool replaced was refused, until they hold something else. */
+  readonly #refusedOver = new Map<string, string | null>();
   #stopped = false;
 
   constructor(deps: ServiceActionsDeps) {
@@ -103,6 +116,46 @@ export class ServiceActions {
       this.#chains.set(printerId, next);
       await next;
     });
+    this.#deps.hooks.spoolReplaced.tapPromise(TAP, ({ printerId }) => this.#settled(printerId));
+    // A spool put on in Spoolman or on the printer, and filament entered by hand.
+    this.#deps.hooks.printerUpdated.tapPromise(TAP_REFUSED, async (view) => {
+      const before = this.#refusedOver.get(view.id);
+      if (before === undefined) return;
+      const now = loadedOn(view);
+      if (now !== null && now !== before) await this.#settled(view.id);
+    });
+  }
+
+  /** The farm knows what is on the printer: a refused spool replaced needs nobody any more. */
+  async #settled(printerId: string): Promise<void> {
+    this.#refusedOver.delete(printerId);
+    await this.#deps.farm.closeAbout('spool_replaced_refused', printerId, 'spool_replaced');
+  }
+
+  /**
+   * Tells the people at the farm that a spool replaced was not recorded, once for each reason: the
+   * person at the printer thinks it was. A printer whose filament the farm does not track on
+   * purpose has nothing to record, so nobody is told.
+   */
+  async #refused(printerId: string, reason: SpoolRefusal, by: string | null): Promise<void> {
+    const { farm, onRefused } = this.#deps;
+    onRefused(printerId, reason);
+    const view = farm.view(printerId);
+    if (view === null || (view.untracked ?? null) !== null) return;
+    this.#refusedOver.set(printerId, loadedOn(view));
+    await farm.closeAbout(
+      'spool_replaced_refused',
+      printerId,
+      'reminded_again',
+      (open) => open.reason !== reason,
+    );
+    await farm.announceOnce(
+      'spool_replaced_refused',
+      { id: printerId, name: view.name },
+      reason,
+      { recipientIds: null, toGroupChats: true },
+      by,
+    );
   }
 
   async stop(): Promise<void> {
@@ -124,7 +177,7 @@ export class ServiceActions {
         userId: by,
         via: 'printer',
       });
-      if (replaced !== null && !replaced.ok) this.#deps.onRefused(printerId, replaced.reason);
+      if (replaced !== null && !replaced.ok) await this.#refused(printerId, replaced.reason, by);
       return;
     }
     if (action === 'repair') {

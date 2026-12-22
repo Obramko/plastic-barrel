@@ -13,6 +13,7 @@ import {
   VersionFileDamagedError,
 } from './printer-files.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -31,14 +32,6 @@ function fixture(name: string): Buffer {
 }
 
 const WAND = fixture('orca-wand-handles-one-slot.gcode');
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 function simpleVersion() {
   return {

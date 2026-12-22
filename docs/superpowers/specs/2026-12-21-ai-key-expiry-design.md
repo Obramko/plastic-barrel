@@ -158,6 +158,10 @@ The daily check, for a connection with a key that at least one use picked: **[ow
 **Check** on the card records its result the same way, so a manual check that finds the key rejected
 raises the notice too, and one that works closes it. **[default]**
 
+Colour suggestions record how the key fared too: a request the provider answers counts as a check that
+worked, and a rejected key is recorded and told of at once. No second request is made for it, and other
+failures change nothing. **[default]**
+
 Other closings: **[default]**
 
 - Replacing the key or changing the date closes both kinds about the connection (`key_replaced`). The
