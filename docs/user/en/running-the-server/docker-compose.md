@@ -111,8 +111,8 @@ tunnel. Upload it from the local network, or put it on the printer and import it
 ## Public address
 
 The public address is the address people open the farm at, such as `https://farm.catfarm.example`.
-Sign-in with Google, the Google Chat bot and the links in the Telegram bot's messages use it. Set it once,
-in `.env`:
+Sign-in with Google, [passkeys](../getting-started/first-sign-in.md#sign-in-with-a-passkey), the Google Chat
+bot and the links in the Telegram bot's messages use it. Set it once, in `.env`:
 
 ```sh
 PB_WEB_URL=https://farm.catfarm.example

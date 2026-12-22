@@ -13,6 +13,7 @@ import { MyGeneralSettings, MyLightSettings, MyVisitSettings } from '../settings
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
 import { GooglePanel } from './GooglePanel.tsx';
+import { PasskeysPanel } from './PasskeysPanel.tsx';
 import { PasswordPanel } from './PasswordPanel.tsx';
 import { TokensPanel } from './TokensPanel.tsx';
 
@@ -99,6 +100,7 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
           <MyGeneralSettings />
           <GooglePanel />
+          <PasskeysPanel />
         </TabPanel>
         <TabPanel id="visits" className={PAGE_TAB_PANEL_CLASS}>
           <MyVisitSettings />
