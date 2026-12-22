@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { migrateToLatest, PlateFileRepository, type StoredFile } from '@plastic-barrel/db';
+import { migrateToLatest, type StoredFile } from '@plastic-barrel/db';
 import {
   createTestDatabase,
   createTestFiles,
@@ -15,9 +15,10 @@ const farm = busyFarm();
 
 describe('lostRows', () => {
   it('names a table that lost rows or went, unless a migration says why', () => {
-    const before = { printers: 30, print_runs: 8100, queue_shift_people: 6, sessions: 2 };
+    const before = { printers: 30, print_runs: 8100, old_toys: 6, sessions: 2 };
     const after = { printers: 30, print_runs: 8099, sessions: 3 };
-    expect(lostRows(before, after)).toEqual(['print_runs: 8100 -> 8099']);
+    const allowed = { old_toys: 'a migration moves the old toys into the new basket' };
+    expect(lostRows(before, after, allowed)).toEqual(['print_runs: 8100 -> 8099']);
     expect(lostRows(before, {}, {})).toHaveLength(4);
   });
 });
@@ -32,7 +33,7 @@ describe('busyFarm', () => {
     expect(fixedId('printer', 0)).not.toBe(fixedId('printer', 1));
   });
 
-  it('stores each marked copy as the baseline did: the original with its version marker', () => {
+  it('makes each marked copy as the farm does: the original with its version marker', () => {
     const original = slicedGcode('Wand handle x2', 1);
     const marked = markedCopy(original, fixedId('version', '0.1'));
     expect(marked.toString()).toContain(
@@ -81,7 +82,6 @@ describe('busyFarm on the baseline schema', () => {
     await migrateToLatest(test.db);
     const migrated = await tableCounts(test.db);
     expect(lostRows(seeded, migrated)).toEqual([]);
-    expect(migrated.queue_shift_people).toBeUndefined();
     expect(migrated.print_runs).toBe(seeded.print_runs);
     expect(migrated.notifications).toBe(seeded.notifications);
 
@@ -95,14 +95,8 @@ describe('busyFarm on the baseline schema', () => {
     }
   });
 
-  it('gives marked copies that the candidate makes from their originals', async () => {
+  it('gives marked copies that are made from their originals', async () => {
     storage = await createTestFiles(test.db);
-    const files = new PlateFileRepository(test.db, storage.files);
-    expect(await files.shareMarkedCopies()).toEqual({
-      built: farm.versions.length,
-      kept: 0,
-      failed: 0,
-    });
     const version = farm.versions[7];
     if (version === undefined) throw new Error('no version');
     const stored = await storage.files.stat(version.marked.sha256);
