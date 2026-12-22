@@ -550,17 +550,17 @@ describe('the past on the time bars (print history spec)', () => {
 
   it('an ended print says how it ended, in the colour of its end', async () => {
     const { region } = await week();
-    const failed = await within(region).findByRole('img', {
+    const failed = await within(region).findByRole('button', {
       name: 'Failed: Laser mouse shell, 11:00–12:00, Move out of range',
     });
     expect(failed).toHaveClass('bg-err');
     expect(
-      within(region).getByRole('img', {
+      within(region).getByRole('button', {
         name: 'Cancelled: Laser mouse shell, 15:00–16:00, cancelled by bob',
       }),
     ).toHaveClass('bg-muted');
     expect(
-      within(region).getByRole('img', { name: 'Printed: Laser mouse shell, 08:00–10:00' }),
+      within(region).getByRole('button', { name: 'Printed: Laser mouse shell, 08:00–10:00' }),
     ).toHaveClass('bg-rule');
   });
 
@@ -634,7 +634,7 @@ describe('the past on the time bars (print history spec)', () => {
       },
       { ...BARS, runs: [ended] },
     );
-    await within(region).findByRole('img', { name: /^Failed: Wand handles x10/ });
+    await within(region).findByRole('button', { name: /^Failed: Wand handles x10/ });
     expect(within(region).queryByRole('img', { name: /^Printed: Wand handles x10/ })).toBeNull();
   });
 
@@ -657,5 +657,128 @@ describe('the past on the time bars (print history spec)', () => {
       await screen.findByText('Could not load the past.', {}, { timeout: 5000 }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: /^Wand handles x24, Night/ })).toBeInTheDocument();
+  });
+
+  /** Opens a plate of the past and gives the lines of what it says. */
+  async function openPast(change: Partial<HistoryData['runs'][number]>, rest = {}) {
+    const run = past('one', { rowId: 'post', ...change });
+    const { region, user } = await week({
+      ...NO_HISTORY,
+      oldestAt: run.startedAt,
+      runs: [run],
+      ...rest,
+    });
+    await user.click(await within(region).findByRole('button', { name: /Laser mouse shell/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Laser mouse shell' });
+    const lines = within(sheet)
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+    return { sheet, lines };
+  }
+
+  const spool = (spoolId: string) => ({ spoolId, filamentId: '3', manual: null });
+
+  it('a plate of the past tells everything about its print, one line per event', async () => {
+    const { sheet, lines } = await openPast(
+      {
+        startedAt: '2026-10-24T22:00:00.000Z',
+        endedAt: '2026-10-25T03:30:00.000Z',
+        outcome: 'error',
+        reason: 'Move out of range',
+        slicedS: 33_000,
+        pauses: [
+          { from: '2026-10-25T00:40:00.000Z', to: '2026-10-25T01:15:00.000Z', cause: 'runout' },
+        ],
+        spoolChanges: [
+          { slot: 0, at: '2026-10-25T01:12:00.000Z', from: spool('9'), to: spool('14') },
+        ],
+        clearedAt: '2026-10-25T11:50:00.000Z',
+        parts: { good: 0, total: 4 },
+      },
+      {
+        checks: [
+          {
+            printerId: 'tom',
+            from: '2026-10-25T03:30:00.000Z',
+            to: '2026-10-25T12:00:00.000Z',
+            reason: 'print_failed',
+            by: 'barsik',
+          },
+          {
+            printerId: 'tom',
+            from: '2026-10-25T18:00:00.000Z',
+            to: '2026-10-25T19:00:00.000Z',
+            reason: 'restart',
+            by: null,
+          },
+        ],
+      },
+    );
+    expect(
+      within(sheet).getByText(/^Tom · queue «Night» · row «Scratching post base»$/),
+    ).toBeVisible();
+    expect(lines).toEqual([
+      'Failed at 03:30: Move out of range',
+      'printed 22:00–03:30, 5 hr 30 min of 9 hr 10 min',
+      'paused 00:40–01:15: filament ran out',
+      '01:12 spool: №14 instead of №9',
+      'waited for a check 03:30–12:00: Print failed, checked by barsik',
+      'cleared by barsik at 11:50: 0 of 4 good',
+    ]);
+    expect(within(sheet).getByRole('link', { name: 'Open the print' })).toHaveAttribute(
+      'href',
+      '/printers/tom?tab=history&run=one',
+    );
+  });
+
+  it('a line appears only when the event happened', async () => {
+    const { sheet, lines } = await openPast({
+      rowId: null,
+      outcome: 'cancelled',
+      reason: 'cancelled',
+      cancelledBy: 'bob',
+      slicedS: null,
+      waiting: true,
+      clearedAt: null,
+      clearedBy: null,
+      parts: null,
+    });
+    expect(within(sheet).getByText('Tom')).toBeVisible();
+    expect(lines).toEqual([
+      'Cancelled by bob at 10:00',
+      'printed 08:00–10:00, 2 hr 0 min',
+      'waits for clearing',
+    ]);
+  });
+
+  it('a start that never printed says so and gives no printing time', async () => {
+    const { lines } = await openPast({
+      printed: false,
+      outcome: 'error',
+      reason: 'it did not start',
+      clearedAt: null,
+      clearedBy: null,
+      parts: null,
+    });
+    expect(lines).toEqual(['Did not start at 10:00: it did not start']);
+  });
+
+  it('of many pauses the first three are listed and the rest counted', async () => {
+    const { lines } = await openPast({
+      pauses: [10, 20, 30, 40, 50].map((minute) => ({
+        from: `2026-10-25T08:${minute}:00.000Z`,
+        to: `2026-10-25T08:${minute + 2}:00.000Z`,
+        cause: null,
+      })),
+    });
+    expect(lines).toEqual([
+      'Finished at 10:00',
+      'printed 08:00–10:00, 2 hr 0 min of 2 hr 0 min',
+      'paused 08:10–08:12',
+      'paused 08:20–08:22',
+      'paused 08:30–08:32',
+      'and 2 more pauses',
+      'cleared by barsik at 10:30: 4 of 4 good',
+    ]);
   });
 });

@@ -16,6 +16,8 @@ const DAY_MS = 86_400_000;
 /** What a mark of the past says in one line, in the location's time. */
 export interface PastText {
   time: (at: Date | string) => string;
+  /** "03:30"; a day or more after `since` it names its day: "Mon, Nov 2, 03:30". */
+  moment: (at: string, since: string) => string;
   /** "20:10–20:30"; one longer than a day names its days: "Mon, Nov 2, 14:00 – Wed, Nov 4, 02:00". */
   span: (from: string, to: string) => string;
   pause: (pause: { from: string; cause: BarRun['pauses'][number]['cause'] }, to: string) => string;
@@ -46,9 +48,11 @@ export function usePastText(zone: string, changes: boolean): PastText {
       ...options,
     });
   const time = (at: Date | string) => format(at, {});
+  const day = { weekday: 'short', day: 'numeric', month: 'short' } as const;
+  const moment = (at: string, since: string) =>
+    Date.parse(at) - Date.parse(since) < DAY_MS ? time(at) : format(at, day);
   const span = (from: string, to: string) => {
     if (Date.parse(to) - Date.parse(from) < DAY_MS) return `${time(from)}–${time(to)}`;
-    const day = { weekday: 'short', day: 'numeric', month: 'short' } as const;
     return `${format(from, day)} – ${format(to, day)}`;
   };
   const causes = {
@@ -87,6 +91,7 @@ export function usePastText(zone: string, changes: boolean): PastText {
   };
   return {
     time,
+    moment,
     span,
     pause: (pause, to) => {
       const paused = t`paused ${time(pause.from)}–${time(to)}`;
