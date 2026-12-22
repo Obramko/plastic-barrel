@@ -99,8 +99,12 @@ A question about how to do something gets an answer from this documentation, wit
   model knows about 3D printing, under **General advice from the AI, not from your farm's data**. Treat it as
   advice from a stranger: the farm did not check it.
 - **It remembers for ten minutes.** After "what is Luna printing?" you can ask "and Tiger?".
+- **A reply is about that printer.** Reply to a message about Luna with "why did it stop?", and the bot knows
+  you mean Luna. A message about several printers does not say which one you mean, so name it.
+- **It looks at a photo.** If the owner allowed photos, send one with your question as the caption, such as
+  "why are there gaps?". A photo without a caption gets a line that asks for the question.
 
-In a group, write `/ask` and the question. A message that mentions the bot works too if the bot is an admin
+In a group, write `/ask` and the question, in the caption too when you send a photo. A message that mentions the bot works too if the bot is an admin
 of the group. Everyone in the group reads the answer, so it holds only what both you and the person who
 linked the group may see. In a group that follows one location, printers, people, queues and prints are
 that location's; orders and stock are the whole farm's. You need a linked private chat of your own.
@@ -394,7 +398,8 @@ It has no buttons; switching happens in the app.
 stopped. Check the printer in the app or on the kiosk; see [Check a printer](checks.md).
 
 **Explain** stands under a message about a stop the farm knows, in Telegram. Press it, and the bot replies
-with what happened and what to check, in order. The button stays for the next person and goes once
+with what happened and what to check, in order. While the farm answers questions with an AI, a stop it does
+not know has the button too: the AI answers then, and the reply says so. The button stays for the next person and goes once
 nothing in the message is left to do. It needs `printers.view`; see [Ask why a printer stopped](checks.md#ask-why-a-printer-stopped).
 
 **Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know

@@ -88,6 +88,6 @@
 
 ### Task 7: Documentation and hand-over
 
-- [ ] `daily-work/printer-condition`, `daily-work/chat-bot` and `getting-started/ai-connections` in English and Ukrainian, stamps, shots `ask-ai-printer`, `ai-connections` and `ai-turn-on`.
+- [ ] `daily-work/checks`, `daily-work/chat-bot` and `getting-started/ai-connections` in English and Ukrainian, stamps, shots `ask-ai-printer`, `ai-connections` and `ai-turn-on`.
 - [ ] Try the prompt on ten made-up stops and prints with one small model and Haiku, cat names only. No real log goes to a provider before the owner says yes in this session.
 - [ ] Rebase on `origin/main`, `pnpm check:changed`, push, open the pull request. Do not merge.

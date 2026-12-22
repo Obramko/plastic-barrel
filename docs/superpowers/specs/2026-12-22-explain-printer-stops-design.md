@@ -162,7 +162,8 @@ places to ask from.
 - **Ask AI** on the printer page and in a row of the print history. Shown when farm questions are on and
   the person may ask.
 - Under a built-in explanation, a field for a follow-up question.
-- At a stop the table does not know, **Explain** appears too, when the person may ask. Pressing it asks the
+- At a stop the table does not know, **Explain** appears too, in the app and in Telegram, when farm questions
+  are on and the person may ask. Pressing it asks the
   AI a fixed question, "Why did this printer stop, and what should I check?". **[default]**, the owner was
   told.
 
@@ -209,8 +210,8 @@ A question can carry one photo, from the first version. **[owner]**
   seen it. **[owner]** The farm takes the picture, shows it, and the person presses **Attach this picture**
   or **Discard**. Each picture is agreed to on its own.
 - In Telegram: a photo with the question as its caption, in a private chat. As a reply to the bot's message
-  about a printer it is about that printer; otherwise it is a question without a subject. In a group the
-  caption must start with `/ask`. The bot does not offer pictures from the printer's camera. **[default]**
+  about one printer it is about that printer, and so is a question in words; otherwise it is a question
+  without a subject. In a group the caption must start with `/ask`. The bot does not offer pictures from the printer's camera. **[default]**
 - Photos need the farm setting **Allow photos in questions**, off by default, because the text people agreed
   to when they turned farm questions on said pictures are not sent. They also need a connection that accepts
   images. Without either, the photo buttons are not there. **[default]**
@@ -232,12 +233,13 @@ Under **Farm questions**, two checkboxes, each with its text:
 
 The dialog that turns farm questions on gains: "for a question asked at a printer or a print: Klipper's
 message, the printer's recent log entries in the farm, the print's plate, material, profile, temperatures
-and how it ended." Its line about camera pictures becomes "camera pictures, unless photos are allowed below".
+and how it ended." Its line about what is not sent says that pictures and the end of the printer's own log are sent only if
+allowed below.
 
 ## User documentation
 
 - Part 1: `daily-work/checks` (**Explain**, with a shot of the dialog) and `daily-work/chat-bot` (the button).
-- Part 2: `daily-work/printer-condition` (asking about a printer or a print, photos),
+- Part 2: `daily-work/checks` (asking about a printer or a print, photos),
   `getting-started/ai-connections` (the two checkboxes and what they send), `daily-work/chat-bot` (photos).
 
 ## What is left to the builder
