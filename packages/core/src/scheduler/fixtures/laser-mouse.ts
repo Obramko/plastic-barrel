@@ -40,6 +40,7 @@ export function bodyPlate(
     slots: [
       {
         slot: 0,
+        filamentProfileId: 'cat-pla',
         compatibleFilamentIds: [F.black, F.black2, F.grey, F.blue],
         material: 'PLA',
         filamentG: 60,
@@ -62,12 +63,20 @@ export const WHOLE_MICE: SchedulerPlate = {
   slots: [
     {
       slot: 0,
+      filamentProfileId: 'cat-pla',
       compatibleFilamentIds: [F.black, F.grey],
       material: 'PLA',
       filamentG: 50,
       feed: 'pause',
     },
-    { slot: 1, compatibleFilamentIds: [F.pink], material: 'PLA', filamentG: 10, feed: 'pause' },
+    {
+      slot: 1,
+      filamentProfileId: 'cat-pla-pink',
+      compatibleFilamentIds: [F.pink],
+      material: 'PLA',
+      filamentG: 10,
+      feed: 'pause',
+    },
   ],
   roles: [
     { partId: 'mouse', roleId: 'mouse-body', slot: 0 },

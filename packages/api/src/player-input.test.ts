@@ -43,6 +43,7 @@ describe('what a plate asks a person to confirm', () => {
   it('a filament linked to nothing, but not for a slot the file uses none of', () => {
     const slot = (number: number, filamentG: number, linked: string[] | null) => ({
       slot: number,
+      filamentProfileId: 'cat-pla',
       compatibleFilamentIds: linked,
       material: 'PLA',
       filamentG,

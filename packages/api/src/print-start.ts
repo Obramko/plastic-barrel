@@ -226,6 +226,7 @@ function plateFor(
     yields: version.yields,
     slots: version.slots.map((slot) => ({
       slot: slot.slot,
+      filamentProfileId: slot.filamentProfileId,
       compatibleFilamentIds: null,
       material: '',
       filamentG: slot.grams,
