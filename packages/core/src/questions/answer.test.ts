@@ -102,8 +102,20 @@ describe('answerPrompt', () => {
       blocks,
       action: false,
       advice: false,
+      photo: null,
       ...over,
     }).user;
+
+  it('carries the photo and says how to tell of it', () => {
+    const photo = { type: 'image/jpeg' as const, data: Uint8Array.of(1, 2, 3) };
+    const input = { question: 'Why?', language: 'en' as const, now: '', blocks, action: false };
+    const without = answerPrompt({ ...input, advice: true, photo: null });
+    expect(without).not.toHaveProperty('images');
+    expect(without.user).not.toContain('photo');
+    const prompt = answerPrompt({ ...input, advice: true, photo });
+    expect(prompt.images).toEqual([photo]);
+    expect(prompt.user).toContain('only in "advice"');
+  });
 
   it('keeps a text that closes its own block inside the block', () => {
     const user = prompt({

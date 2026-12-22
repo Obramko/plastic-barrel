@@ -15,20 +15,36 @@ interface Asked {
   model: string;
   system: string;
   user: string;
+  /** The pictures that came with it, as data addresses. */
+  images: string[];
 }
 let asked: Asked[] = [];
 /** The provider's answers to the next requests, in order: JSON, or a response. */
 let answers: (object | Response | 'never')[] = [];
 let ownFacts: SubjectFacts | null = null;
 
+type ContentPart = { text?: string; image_url?: { url: string } };
+
 const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const request = new Request(input, init);
   const body = (await request.json()) as {
     model: string;
-    messages: { role: string; content: string }[];
+    messages: { role: string; content: string | ContentPart[] }[];
   };
-  const said = (role: string) => body.messages.find((one) => one.role === role)?.content ?? '';
-  asked.push({ model: body.model, system: said('system'), user: said('user') });
+  const parts = (role: string): ContentPart[] => {
+    const content = body.messages.find((one) => one.role === role)?.content ?? '';
+    return typeof content === 'string' ? [{ text: content }] : content;
+  };
+  const said = (role: string) =>
+    parts(role)
+      .flatMap(({ text }) => text ?? [])
+      .join('');
+  asked.push({
+    model: body.model,
+    system: said('system'),
+    user: said('user'),
+    images: parts('user').flatMap(({ image_url }) => image_url?.url ?? []),
+  });
   const next = answers.shift();
   if (next === 'never') {
     return new Promise((_, reject) => {
@@ -71,7 +87,12 @@ const sort = (kind: string, topics: string[] = [], question = 'What is Luna doin
   search: 'Spoolman',
 });
 
-function send(method: 'GET' | 'POST' | 'PUT', url: string, who: string, payload?: object) {
+function send(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+  url: string,
+  who: string,
+  payload?: object,
+) {
   return farm.t.app.inject({
     method,
     url,
@@ -312,6 +333,7 @@ describe('what is switched off', () => {
     expect((await send('GET', '/api/questions', 'simba')).json()).toEqual({
       farm: null,
       docs: null,
+      photos: false,
     });
   });
 
@@ -325,6 +347,7 @@ describe('what is switched off', () => {
     expect((await send('GET', '/api/questions', 'nala')).json()).toEqual({
       farm: 'The farm model',
       docs: null,
+      photos: false,
     });
   });
 
@@ -464,6 +487,113 @@ describe('who may ask', () => {
     await askFrom('-100', '7001', 'what is free?');
     expect(asked[1]?.user).toContain('Tiger');
     expect(asked[1]?.user).not.toContain('- Luna');
+  });
+});
+
+describe('a photo with a question', () => {
+  const bytes = (text: string) => [...new TextEncoder().encode(text)];
+  const segment = (marker: number, data: number[]) => [0xff, marker, 0, data.length + 2, ...data];
+  const picture = [...segment(0xda, [1, 1, 0, 0, 63, 0]), 1, 2, 3, 0xff, 0xd9];
+  const base64 = (parts: number[]) => Buffer.from([0xff, 0xd8, ...parts]).toString('base64');
+  const photo = base64([...segment(0xe1, bytes('Exif 50.45N')), ...picture]);
+  const clean = `data:image/jpeg;base64,${base64(picture)}`;
+
+  const withPhoto = (sent = photo, more: object = {}) =>
+    send('POST', '/api/questions', 'socks', { question: 'why the gaps?', photo: sent, ...more });
+  const allow = async (value: 'on' | 'off') => {
+    const reply = await send('PUT', '/api/settings/farm', 'whiskers', {
+      questionsAllowPhotos: value,
+    });
+    expect(reply.statusCode, reply.body).toBeLessThan(300);
+  };
+  const seesImages = async (acceptsImages: boolean) => {
+    const url = `/api/settings/ai-connections/${connections.farm}`;
+    const reply = await send('PATCH', url, 'whiskers', { acceptsImages });
+    expect(reply.statusCode, reply.body).toBeLessThan(300);
+  };
+
+  beforeEach(async () => {
+    await allow('on');
+    await seesImages(true);
+  });
+  afterAll(async () => {
+    await allow('off');
+    await seesImages(false);
+  });
+
+  it('goes to the request that answers, without the place it was taken, and is then forgotten', async () => {
+    answers = [
+      sort('printing', [], 'Why are there gaps?'),
+      { answer: null, used: [], advice: 'The walls are too thin.' },
+      sort('printing'),
+      { answer: null, used: [], advice: 'Yes.' },
+    ];
+    expect((await withPhoto()).json()).toMatchObject({
+      outcome: 'answered',
+      advice: 'The walls are too thin.',
+    });
+    expect(asked[0]?.user).toContain('A photo is attached.');
+    expect(asked[0]?.images).toEqual([]);
+    expect(asked[1]?.images).toEqual([clean]);
+    await ask('sure?');
+    expect(asked.slice(2).flatMap(({ images }) => images)).toEqual([]);
+  });
+
+  it('goes only to the connection for the farm’s data, also with a how-to', async () => {
+    answers = [sort('how_to'), { answer: 'Press Add Spoolman.', used: ['D1'] }];
+    expect((await withPhoto()).json().outcome).toBe('answered');
+    expect(asked[1]).toMatchObject({ model: 'farm-model', images: [clean] });
+    await use('farm_questions', null);
+    expect((await withPhoto()).json().code).toBe('photos_not_supported');
+    expect(asked).toHaveLength(2);
+  });
+
+  it('comes from a chat too', async () => {
+    answers = [sort('printing'), { answer: null, used: [], advice: 'Too thin.' }];
+    const reply = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/channel-links/telegram/7001/questions',
+      headers: { authorization: `Bearer ${extension}` },
+      payload: { question: 'why the gaps?', photo },
+    });
+    expect(reply.json()).toMatchObject({ outcome: 'answered', advice: 'Too thin.' });
+    expect(asked[1]?.images).toEqual([clean]);
+  });
+
+  it('is refused while the farm does not allow it or its connection takes none', async () => {
+    const photos = async () => (await send('GET', '/api/questions', 'nala')).json().photos;
+    expect(await photos()).toBe(true);
+    await seesImages(false);
+    expect(await photos()).toBe(false);
+    expect((await withPhoto()).json().code).toBe('photos_not_supported');
+    await allow('off');
+    await seesImages(true);
+    expect(await photos()).toBe(false);
+    const refused = await withPhoto();
+    expect([refused.statusCode, refused.json().code]).toEqual([409, 'photos_not_allowed']);
+    expect(asked).toEqual([]);
+  });
+
+  it('is refused when it is no JPEG or too large', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64');
+    const refused = await withPhoto(png);
+    expect([refused.statusCode, refused.json().code]).toEqual([400, 'photo_not_jpeg']);
+    expect((await withPhoto('<svg>')).statusCode).toBe(400);
+    const large = Buffer.alloc(3 * 1024 * 1024 + 1, 1).toString('base64');
+    expect((await withPhoto(large)).statusCode).toBe(413);
+    expect((await withPhoto(large.repeat(2))).statusCode).toBe(413);
+    expect(asked).toEqual([]);
+  });
+
+  it('is in no warning and no error of the log', async () => {
+    const lines = ['warn', 'error'] as const;
+    const spies = lines.map((level) => vi.spyOn(farm.t.app.log, level));
+    answers = [new Response('{}', { status: 500 })];
+    expect((await withPhoto()).json().outcome).toBe('failed');
+    await withPhoto('AAAA');
+    const written = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+    expect(written).not.toContain(photo.slice(0, 20));
+    for (const spy of spies) spy.mockRestore();
   });
 });
 

@@ -9,6 +9,7 @@ const input: SortInput = {
   ],
   topics: ['printers', 'spools'],
   subject: null,
+  photo: false,
   language: 'uk',
   now: 'Tue 22 Dec 2026, 12:00',
 };
@@ -34,6 +35,13 @@ describe('sortPrompt', () => {
     const { user } = sortPrompt({ ...input, question });
     expect(user).toContain(JSON.stringify(question));
     expect(user.split('\nAnswer in this shape:\n')).toHaveLength(2);
+  });
+
+  it('says that a photo is attached', () => {
+    expect(sortPrompt(input).user).not.toContain('photo');
+    const prompt = sortPrompt({ ...input, photo: true });
+    expect(prompt.user).toContain('A photo is attached.');
+    expect(prompt.images).toBeUndefined();
   });
 
   it('names the subject the question is asked about', () => {

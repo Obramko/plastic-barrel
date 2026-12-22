@@ -1710,6 +1710,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         const farm = effectiveSettings(await settings.farm(), {});
         return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
       },
+      allowsPhotos: async () =>
+        effectiveSettings(await settings.farm(), {}).questionsAllowPhotos === 'on',
       onError: notRead,
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),

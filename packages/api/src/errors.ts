@@ -47,6 +47,10 @@ export const ERROR_CODES = [
   'plate_in_use',
   'stale_clear',
   'subject_not_found',
+  'photo_not_jpeg',
+  'photo_too_large',
+  'photos_not_allowed',
+  'photos_not_supported',
   // The scheduler
   'nothing_to_confirm',
   'reject_above_yield',
