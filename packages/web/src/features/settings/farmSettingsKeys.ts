@@ -88,6 +88,9 @@ export const FILES_TAB_KEYS = [
   'fileReserveMiB',
   'gcodeCompress',
   'gcodeCompressLevel',
+  'versionFilesCleanup',
+  'versionFilesKeep',
+  'versionFilesKeepDays',
   'configBackupIntervalH',
   'configBackupKeepVersions',
 ] as const;

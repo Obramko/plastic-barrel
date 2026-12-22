@@ -180,7 +180,8 @@ describe('a plate’s files and prints', () => {
       fetch: serve(CONFIRM, [gone, version(NEW, 2)]),
       clock: clock(),
     });
-    expect(await screen.findByText('File deleted')).toBeInTheDocument();
+    expect(await screen.findByText(/^File deleted on .*\d{4}/)).toBeInTheDocument();
+    expect(screen.getByText('It cannot print. Its counts and prints stay.')).toBeInTheDocument();
   });
 
   it('someone without files.confirm is not offered it', async () => {

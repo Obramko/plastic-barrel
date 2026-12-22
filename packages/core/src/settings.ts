@@ -546,6 +546,12 @@ export interface Settings {
   gcodeCompress: OnOff;
   /** The zstd level of new gcode files; levels above 19 need far more memory. */
   gcodeCompressLevel: number;
+  /** Whether the farm deletes the sliced files of old plate versions by itself (12.4ba). */
+  versionFilesCleanup: OnOff;
+  /** The newest versions of each plate whose files that cleanup never deletes. */
+  versionFilesKeep: number;
+  /** The days since a version's last print, or since it was made, before that cleanup may take it. */
+  versionFilesKeepDays: number;
   /** Whether a printer gets the service file that tells the manager a plate was cleared (M2c). */
   serviceFileCleared: OnOff;
   /** Whether a printer gets the service file for a plate cleared with every part rejected (M2c). */
@@ -1401,6 +1407,21 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   gcodeCompressLevel: {
     type: { kind: 'integer', minimum: 1, maximum: 19 },
     default: 3,
+    scopes: ['farm'],
+  },
+  versionFilesCleanup: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
+  versionFilesKeep: {
+    type: { kind: 'integer', minimum: 1, maximum: 50 },
+    default: 3,
+    scopes: ['farm'],
+  },
+  versionFilesKeepDays: {
+    type: { kind: 'integer', minimum: 1, maximum: 3650 },
+    default: 90,
     scopes: ['farm'],
   },
   serviceFileCleared: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: CATALOG },

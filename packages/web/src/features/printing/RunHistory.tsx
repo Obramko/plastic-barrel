@@ -8,6 +8,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ExplainStop } from '../stops/ExplainStop.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
@@ -131,6 +132,13 @@ function RunRow({
         <span>{result(run)}</span>
         {run.reason !== null && run.outcome !== 'complete' && (
           <span className="text-muted text-sm">{reasonText(run.reason)}</span>
+        )}
+        {run.stopCause !== null && (
+          <ExplainStop
+            subject={{ type: 'run', id: run.id }}
+            printerName={printerName}
+            className="mt-1 self-start"
+          />
         )}
         <DetailsMark run={run} />
       </span>

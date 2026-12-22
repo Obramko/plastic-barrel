@@ -2118,6 +2118,10 @@ msgstr "{variant} mm nozzle"
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# plate version} other {# plate versions}}"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
+msgstr "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
 msgstr "{waiting, plural, one {# needs attention} other {# need attention}}"
@@ -2295,6 +2299,10 @@ msgstr "2 on each side"
 msgid "3 hours"
 msgstr "3 hours"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "3 keeps the files of versions 4, 5 and 6 of a plate that has six."
+msgstr "3 keeps the files of versions 4, 5 and 6 of a plate that has six."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "30 days"
@@ -2373,12 +2381,14 @@ msgstr "A danger reply mentions"
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day less"
 msgstr "A day less"
 
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day more"
 msgstr "A day more"
 
@@ -3110,6 +3120,14 @@ msgstr "A version did not reach every printer"
 msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 msgstr "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version less"
+msgstr "A version less"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version more"
+msgstr "A version more"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "A warning appears when the printer’s computer or its control board gets hotter than this."
@@ -3779,6 +3797,10 @@ msgstr "An hour more"
 #: src/features/settings/texts.ts
 msgid "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
 msgstr "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "An older version printed within these days keeps its file. One that never printed counts from the day it was made."
+msgstr "An older version printed within these days keeps its file. One that never printed counts from the day it was made."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
@@ -5963,6 +5985,10 @@ msgstr "Could not check this printer."
 msgid "Could not compare the versions."
 msgstr "Could not compare the versions."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Could not count the files."
+msgstr "Could not count the files."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Could not delete the file."
 msgstr "Could not delete the file."
@@ -6067,6 +6093,10 @@ msgstr "Could not load the decisions."
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Could not load the events."
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Could not load the explanation."
+msgstr "Could not load the explanation."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Could not load the external services."
@@ -6501,6 +6531,10 @@ msgstr "Count the pile of parts from the ticked prints and enter one number for 
 msgid "count them"
 msgstr "count them"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Counting the files…"
+msgstr "Counting the files…"
+
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
 msgstr "Counting…"
@@ -6709,6 +6743,10 @@ msgstr "Days of stretch {number}"
 msgid "Days of the week"
 msgstr "Days of the week"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Days since the last print"
+msgstr "Days since the last print"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Days without contact before the screen has to be connected again."
@@ -6890,6 +6928,10 @@ msgstr "Delete the queue"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Delete the queue {0}?"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the sliced files of old plate versions"
+msgstr "Delete the sliced files of old plate versions"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -7843,6 +7885,18 @@ msgstr "Existing colour"
 msgid "Exit full screen"
 msgstr "Exit full screen"
 
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain"
+msgstr "Explain"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why {printerName} stopped"
+msgstr "Explain why {printerName} stopped"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why the print on {printerName} failed"
+msgstr "Explain why the print on {printerName} failed"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Export"
 msgstr "Export"
@@ -8165,8 +8219,8 @@ msgid "File attached"
 msgstr "File attached"
 
 #: src/features/production/PlateDetail.tsx
-msgid "File deleted"
-msgstr "File deleted"
+msgid "File deleted on {day}"
+msgstr "File deleted on {day}"
 
 #: src/features/printing/PlateTitle.tsx
 msgid "File of {name}"
@@ -9811,6 +9865,10 @@ msgstr "Is going"
 msgid "Is on"
 msgstr "Is on"
 
+#: src/features/production/PlateDetail.tsx
+msgid "It cannot print. Its counts and prints stay."
+msgstr "It cannot print. Its counts and prints stay."
+
 #: src/features/printing/runText.ts
 msgid "it did not start"
 msgstr "it did not start"
@@ -10220,6 +10278,10 @@ msgstr "Klipper stopped with an error"
 #: src/features/printer/KlipperRestart.tsx
 msgid "Klipper stopped with an error."
 msgstr "Klipper stopped with an error."
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Klipper’s message"
+msgstr "Klipper’s message"
 
 #: src/app/LanguageSwitch.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -10897,6 +10959,10 @@ msgstr "Loading the effects…"
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Loading the events…"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Loading the explanation…"
+msgstr "Loading the explanation…"
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Loading the external services…"
@@ -12377,6 +12443,10 @@ msgstr "newest"
 msgctxt "files sorted"
 msgid "Newest"
 msgstr "Newest"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Newest versions of a plate to keep"
+msgstr "Newest versions of a plate to keep"
 
 #: src/features/control/ColdPullDialog.tsx
 msgid "Next"
@@ -13985,6 +14055,11 @@ msgstr "Offline"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Old farm entry, does not work"
 msgstr "Old farm entry, does not work"
+
+#: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Old versions"
+msgstr "Old versions"
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Older decisions"
@@ -19599,6 +19674,10 @@ msgstr "The farm already has a Spoolman. Filament and spool numbers of two Spool
 msgid "The farm cannot tell which printer profile this file is for."
 msgstr "The farm cannot tell which printer profile this file is for."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+msgstr "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
@@ -19626,6 +19705,10 @@ msgstr "The farm forgets the connection and its key. {usedBy} will not use AI an
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
+
+#: src/app/api.ts
+msgid "The farm has no explanation for this stop."
+msgstr "The farm has no explanation for this stop."
 
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
@@ -22394,6 +22477,10 @@ msgstr "This spool is on another printer."
 msgid "This start is no longer unclear. Reload the page."
 msgstr "This start is no longer unclear. Reload the page."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "This stop is no longer in the log."
+msgstr "This stop is no longer in the log."
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "This time only"
@@ -22717,6 +22804,7 @@ msgstr "Try {failedName} again"
 #: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/stops/StopExplanationDialog.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -23677,6 +23765,10 @@ msgstr "What it can do"
 msgid "What it printed still counts for its order."
 msgstr "What it printed still counts for its order."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "What it would free now"
+msgstr "What it would free now"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "What its queues hold for it is paused."
 msgstr "What its queues hold for it is paused."
@@ -23708,6 +23800,10 @@ msgstr "What the rows do"
 #: src/features/settings/AiConnections.tsx
 msgid "What they are used for"
 msgstr "What they are used for"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "What to check"
+msgstr "What to check"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
@@ -23974,6 +24070,10 @@ msgctxt "why a print is listed"
 msgid "Why"
 msgstr "Why"
 
+#: src/features/stops/ExplainStop.tsx
+msgid "Why {printerName} stopped"
+msgstr "Why {printerName} stopped"
+
 #: src/features/condition/columns.tsx
 msgid "Why check"
 msgstr "Why check"
@@ -23982,6 +24082,10 @@ msgstr "Why check"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
 msgstr "Why this plate · {0}"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Why this print failed"
+msgstr "Why this print failed"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -24018,6 +24122,10 @@ msgstr "With the first person on shift"
 #: src/features/settings/system/BackupSection.tsx
 msgid "With the key"
 msgstr "With the key"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "With these numbers there is nothing to delete."
+msgstr "With these numbers there is nothing to delete."
 
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"

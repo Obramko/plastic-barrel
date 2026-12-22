@@ -1180,6 +1180,31 @@ describe('farm page: what needs you', () => {
     vi.unstubAllGlobals();
   });
 
+  it('offers to explain a stop beside its check, and stays on the page', async () => {
+    const stopped = printer({
+      ...luna,
+      needsCheck: { reason: 'klipper_error' },
+      warnings: [
+        {
+          id: '00000000-0000-4000-8000-0000000000e1',
+          condition: 'klipper_shutdown',
+          subject: null,
+          severity: 'critical',
+          message: "Lost communication with MCU 'mcu'",
+          value: null,
+          raisedAt: ago(12),
+        },
+      ],
+    });
+    openFarm(serve(operator, [stopped, oreo]));
+    const list = await needsYou();
+    expect(within(list).getByRole('button', { name: 'Mark Luna as checked' })).toBeInTheDocument();
+    expect(within(list).getAllByRole('button', { name: /^Explain/ })).toHaveLength(1);
+    await userEvent.click(within(list).getByRole('button', { name: 'Explain why Luna stopped' }));
+    expect(await screen.findByRole('dialog', { name: 'Why Luna stopped' })).toBeInTheDocument();
+    expect(list).toBeInTheDocument();
+  });
+
   it('groups what needs you by what to do, each row with its details', async () => {
     openFarm(serve(operator, [whiskers, patches, tabby, felix, biscuit, oreo, luna]));
     const list = await needsYou();
