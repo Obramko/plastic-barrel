@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
+import type { ColourRule } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { catSpoolStock, type MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -55,6 +56,9 @@ const spoolsOf = async (runId: string) =>
   (await farm.t.runs.get(runId))?.slots.map(({ slot, spoolId }) => [slot, spoolId]);
 
 async function finish(): Promise<void> {
+  await send('PUT', '/api/scheduler/mode', { mode: 'off' });
+  await farm.t.farm.setMode(twins.id, 'manual');
+  for (const row of queued.splice(0)) await farm.t.queues.removeRow(row);
   if ((await farm.t.runs.open(twins.id)) !== null) {
     await until('printing', () => {
       if ((view().snapshot.heaters[0]?.target ?? 0) > 0) twins.sim.heatUp();
@@ -66,6 +70,27 @@ async function finish(): Promise<void> {
   await farm.t.farm.clearPlates([twins.id], { userId: null, via: 'web' });
   farm.t.clock.advance(1000);
 }
+
+const queued: string[] = [];
+
+/** Puts a plate into the manual queue with the printer in auto and automatic starts on. */
+async function queue(versionId: string, rules: Record<string, ColourRule[]> = {}): Promise<void> {
+  const { t } = farm;
+  const { location } = await t.queues.forPrinter(twins.id);
+  const manual = location.find((one) => one.preset === 'manual');
+  const version = await t.plates.version(versionId);
+  const row = await t.queues.addRow(
+    manual?.id ?? '',
+    { plateIds: [version?.plateId ?? ''], targets: { ...version?.yields }, rules },
+    { newAt: 1 },
+  );
+  queued.push(row.id);
+  await t.farm.setMode(twins.id, 'auto');
+  await send('PUT', '/api/scheduler/mode', { mode: 'on' });
+}
+
+const decision = async () =>
+  (await send('GET', '/api/scheduler/decisions')).json().decisions[0] ?? null;
 
 /** Prints the target to the end and clears the plate, so "Repeat" repeats it. */
 async function printed(target: object): Promise<string> {
@@ -81,13 +106,19 @@ async function plateOf(
   slots: Array<[profile: string, grams: number]>,
   partId: string,
   colours: number[],
+  feed: 'tool' | 'pause' = 'tool',
 ) {
   const { t } = farm;
   const plate = await t.plates.create({ name, printerProfileId: profileId, requiredTags: [] });
   const roles = (await t.parts.get(partId))?.roles ?? [];
   const version = await t.plates.addVersion(plate.id, {
     yields: { [partId]: 4 },
-    slots: slots.map(([filamentProfileId, grams], slot) => ({ slot, filamentProfileId, grams })),
+    slots: slots.map(([filamentProfileId, grams], slot) => ({
+      slot,
+      filamentProfileId,
+      grams,
+      feed,
+    })),
     roles: roles.map((role, at) => ({ partId, roleId: role.id, slot: colours[at] ?? 0 })),
     bedTempC: 60,
     durationS: 600,
@@ -360,5 +391,94 @@ describe('a print of a two-head file started at the printer', () => {
       [0, '1'],
       [1, '2'],
     ]);
+  });
+});
+
+describe('a start that waits because a filament profile is linked to nothing', () => {
+  const profile = async (name: string) => {
+    const made = await farm.t.colours.createProfile({
+      name,
+      printerProfileId: profileId,
+      material: 'PLA',
+    });
+    return made.id;
+  };
+  const links = async (id: string) => (await farm.t.colours.getProfile(id))?.filamentIds;
+  /** Queues the plate and resolves with its start once it waits for a person. */
+  async function waiting(versionId: string) {
+    await queue(versionId);
+    await until('the start to wait', async () => (await decision())?.outcome === 'waiting');
+    return (await decision()).start;
+  }
+  async function save() {
+    const url = `/api/printers/${twins.id}/start-confirmation`;
+    const saved = await send('POST', url, { saveCompatibility: true });
+    expect(saved.statusCode, saved.body).toBe(200);
+    await until('the start', async () => (await farm.t.runs.open(twins.id)) !== null);
+    return saved
+      .json()
+      .linked.map((one: { slot: number; filamentId: string }) => [one.slot, one.filamentId]);
+  }
+
+  it('shows what each head holds and links each profile to its own', async () => {
+    const [rose, ash] = [await profile('Rose mouse'), await profile('Ash mouse')];
+    const both: Array<[string, number]> = [
+      [rose, 30],
+      [ash, 12],
+    ];
+    const start = await waiting(await plateOf('New mice', both, mouse, [0, 1]));
+    expect(start.loadedSpool).toBeNull();
+    expect(start.loadedTools).toMatchObject([
+      { tool: 0, spool: { spoolId: '1', filamentId: '2' }, untracked: null },
+      { tool: 1, spool: { spoolId: '2', filamentId: '3' }, untracked: null },
+    ]);
+    expect(start.unmappedSlots).toMatchObject([
+      { slot: 0, tool: 0, filamentProfileId: rose },
+      { slot: 1, tool: 1, filamentProfileId: ash },
+    ]);
+    expect(await save()).toEqual([
+      [0, '2'],
+      [1, '3'],
+    ]);
+    expect([await links(rose), await links(ash)]).toEqual([['2'], ['3']]);
+  });
+
+  it('a head without tracking shows its list and links nothing', async () => {
+    const [rose, ash] = [await profile('Rose kitten'), await profile('Ash kitten')];
+    await listed(rose, 0);
+    const both: Array<[string, number]> = [
+      [rose, 30],
+      [ash, 12],
+    ];
+    const start = await waiting(await plateOf('New kittens', both, mouse, [0, 1]));
+    expect(start.loadedTools[0]).toEqual({ tool: 0, spool: null, untracked: 'Rose kitten' });
+    expect(await save()).toEqual([[1, '3']]);
+    expect(await links(rose)).toEqual([]);
+  });
+
+  it('a plate only T1 prints is linked to the filament on T1, and asks nothing of slot 0', async () => {
+    const [rose, ash] = [await profile('Rose cat'), await profile('Ash cat')];
+    const ear = (await farm.t.plates.version(ears))?.roles[0]?.partId ?? '';
+    const second: Array<[string, number]> = [
+      [rose, 0],
+      [ash, 12],
+    ];
+    const start = await waiting(await plateOf('New ears', second, ear, [1]));
+    expect(start.loadedSpool).toMatchObject({ spoolId: '2' });
+    expect(start.loadedTools).toBeUndefined();
+    expect(start.unmappedSlots).toMatchObject([{ slot: 1, tool: 1, filamentProfileId: ash }]);
+    expect(await save()).toEqual([[1, '3']]);
+    expect(await links(rose)).toEqual([]);
+  });
+
+  it('a plate that changes filament at a pause links the profile it begins with alone', async () => {
+    const [white, orange] = [await profile('White cat'), await profile('Orange cat')];
+    const both: Array<[string, number]> = [
+      [white, 30],
+      [orange, 12],
+    ];
+    await waiting(await plateOf('Striped mice', both, mouse, [0, 1], 'pause'));
+    expect(await save()).toEqual([[0, '2']]);
+    expect(await links(orange)).toEqual([]);
   });
 });

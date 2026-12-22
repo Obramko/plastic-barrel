@@ -1,6 +1,12 @@
 import type { PrinterView } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { filamentReasons, notifiedReasons, slotsAsLoaded, toolReasons } from './start-checks.ts';
+import {
+  filamentReasons,
+  headStarts,
+  notifiedReasons,
+  slotsAsLoaded,
+  toolReasons,
+} from './start-checks.ts';
 
 const spool = (id: string, remainingG: number | null = 800) => ({
   id,
@@ -131,6 +137,24 @@ describe('what a start that did not go says', () => {
       ),
     ).toEqual(['not_linked@0', 'not_linked@1']);
     expect(notifiedReasons(['heating'], undefined)).toEqual(['heating']);
+  });
+});
+
+describe('the slot each head begins with (untracked filament per head 10.7)', () => {
+  const starts = (view: PrinterView, slots: ReturnType<typeof slot>[]) =>
+    headStarts(view, slots).map((one) => [one.tool, one.slot.slot, one.holds.spool?.id]);
+
+  it('is one per tool, and the first slot alone on one filament or with changes at a pause', () => {
+    const view = twins({ spool: spool('1') }, { spool: spool('2') });
+    const mittens = { spool: spool('1'), tools: [] } as unknown as PrinterView;
+    const pause = mice.slots.map((one) => ({ ...one, feed: 'pause' as const }));
+    expect(starts(view, mice.slots)).toEqual([
+      [0, 0, '1'],
+      [1, 1, '2'],
+    ]);
+    expect(starts(view, [slot(0, 0), slot(1, 12)])).toEqual([[1, 1, '2']]);
+    expect(starts(view, pause as never)).toEqual([[0, 0, '1']]);
+    expect(starts(mittens, pause as never)).toEqual([[null, 0, '1']]);
   });
 });
 

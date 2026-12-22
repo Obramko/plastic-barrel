@@ -10,7 +10,6 @@ import {
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
-  headsForSlots,
   heatersOffRefusal,
   heldBefore,
   type LotFilament,
@@ -66,6 +65,7 @@ import type { RestartAfterPrint } from '../restart-after-print.ts';
 import { RepeatResult, SpoolLabelFields, UntrackedEntrySchema } from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
+  headStarts,
   noVersion,
   oneOffReading,
   printedProfiles,
@@ -661,10 +661,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       ),
     ]);
     // Every head has to suit the slot it begins with (untracked filament per head design 10.6).
-    const fits = headsForSlots(view, version.slots).flatMap(({ holds, slots: [first] }) => {
-      if (first === undefined) return [];
-      return spoolFits(holds.spool, context.filaments.get(first.filamentProfileId)) ?? [];
-    });
+    const fits = headStarts(view, version.slots).flatMap(
+      ({ holds, slot }) =>
+        spoolFits(holds.spool, context.filaments.get(slot.filamentProfileId)) ?? [],
+    );
     const printS = versionPrintS(version);
     const readyAt =
       printS === null

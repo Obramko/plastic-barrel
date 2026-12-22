@@ -2,6 +2,7 @@ import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import { takesRules, untrackedLots } from './head-fit.ts';
 import {
+  decidePlate,
   decideSpool,
   type PlayerSnapshot,
   rowsRefusingSpool,
@@ -35,6 +36,22 @@ describe('the spool a decision names (rethink spec 7.5)', () => {
       ),
     ).toEqual({ material: 'PLA', colour: null });
     expect(decideSpool(null, names)).toBeNull();
+  });
+});
+
+describe('what a plate asks a person to confirm', () => {
+  it('a filament linked to nothing, but not for a slot the file uses none of', () => {
+    const slot = (number: number, filamentG: number, linked: string[] | null) => ({
+      slot: number,
+      compatibleFilamentIds: linked,
+      material: 'PLA',
+      filamentG,
+      feed: 'tool' as const,
+    });
+    const confirm = (slots: ReturnType<typeof slot>[]) =>
+      decidePlate({ slots, durationS: 600, historyS: null } as never).confirm;
+    expect(confirm([slot(0, 0, null), slot(1, 12, ['7'])])).toEqual([]);
+    expect(confirm([slot(0, 30, ['7']), slot(1, 12, null)])).toEqual(['filament_unmapped']);
   });
 });
 

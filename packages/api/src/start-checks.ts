@@ -13,6 +13,7 @@ import {
   printerBed,
   printsProfiles,
   type RunSlot,
+  type SlotFeed,
   type SpoolmanDirectory,
   type StartRefusal,
   spoolWarnings,
@@ -312,6 +313,22 @@ function onList(
   return slots.every((slot) => listed.has(slot.filamentProfileId));
 }
 
+/**
+ * The slot each head of a print begins with, and what the head holds (untracked filament per head
+ * design 10.7): one per tool, and on a printer of one filament the first slot alone. Filament a
+ * print changes to at a pause is not on the printer yet.
+ */
+export function headStarts<S extends { slot: number; grams: number; feed?: SlotFeed }>(
+  printer: PrinterView,
+  slots: readonly S[],
+): Array<{ tool: number | null; holds: Pick<PrinterView, 'spool' | 'untracked'>; slot: S }> {
+  const used = toolsOfSlots(slots);
+  return headsForSlots(printer, slots).flatMap(({ tool, holds }) => {
+    const first = used.find((one) => tool === null || one.tool === tool);
+    return first === undefined ? [] : [{ tool, holds, slot: first.slot }];
+  });
+}
+
 /** What stops a start because of one head's filament; `tool` is null on a printer of one filament. */
 export interface HeadReasons {
   tool: number | null;
@@ -404,10 +421,10 @@ export function notifiedReasons(
  * 10.9): each head's own for the slot it begins with, the others unknown.
  */
 export function slotsAsLoaded(view: PrinterView, version: Pick<PlateVersion, 'slots'>): RunSlot[] {
-  const heads = headsForSlots(view, version.slots);
+  const heads = headStarts(view, version.slots);
   if (heads[0]?.tool == null) return loadedSlots(view.spool, version.slots.length);
   return loadedSlots(null, version.slots.length).map((unknown) => {
-    const head = heads.find(({ slots }) => slots[0]?.slot === unknown.slot);
+    const head = heads.find(({ slot }) => slot.slot === unknown.slot);
     const [loaded = unknown] = head === undefined ? [] : loadedSlots(head.holds.spool, 1);
     return { ...loaded, slot: unknown.slot };
   });

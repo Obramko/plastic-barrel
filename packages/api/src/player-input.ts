@@ -31,6 +31,7 @@ import {
   SETTINGS,
   type Spool,
   stretchAt,
+  toolsOfSlots,
   type UntrackedEntry,
   valuesInForce,
   visitForecast,
@@ -258,7 +259,9 @@ export function takesRow(
 export function decidePlate(plate: SchedulerPlate): DecidePlate {
   const confirm: ConfirmReason[] = [];
   if (plate.slots.some((slot) => slot.feed === 'pause')) confirm.push('pause_change');
-  if (plate.slots.some((slot) => slot.compatibleFilamentIds === null)) {
+  // A slot the file uses no filament of has nothing to confirm (untracked filament per head 10.7).
+  const printed = toolsOfSlots(plate.slots.map((slot) => ({ ...slot, grams: slot.filamentG })));
+  if (printed.some(({ slot }) => slot.compatibleFilamentIds === null)) {
     confirm.push('filament_unmapped');
   }
   const printS = plate.historyS ?? plate.durationS;

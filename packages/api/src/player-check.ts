@@ -5,10 +5,13 @@ import {
   QueueRuleError,
   type RunSlot,
   rowNeedsPlate,
+  type Spool,
   type StartDecision,
   spoolDetailText,
   spoolLabelParts,
   startHurdles,
+  toolsOfSlots,
+  type UntrackedFilament,
   viewForSlots,
 } from '@plastic-barrel/core';
 import type {
@@ -19,12 +22,13 @@ import type {
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
 import { type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
-import type { ConfirmDetails } from './player-runtime.ts';
+import { untrackedSpool } from './player-input.ts';
+import type { ConfirmDetails, ConfirmSpool } from './player-runtime.ts';
 import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { stateOf } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
-import { type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
+import { headStarts, type StartCheckDeps, severalTools, startChecks } from './start-checks.ts';
 
 /** Why the server refused a scheduler's start (spec 11.3); also a start's own refusal codes. */
 export type CheckRefusal =
@@ -124,15 +128,16 @@ export function playerCheck(deps: PlayerCheckDeps) {
 
 /**
  * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
- * farm's name for its colour, and the plate's slots whose filament profile is linked to no filament,
- * each with the links the farm proposes for it.
+ * farm's name for its colour, or what each head holds for a plate that several print, and the
+ * plate's slots whose filament profile is linked to no filament, each with the links the farm
+ * proposes for it.
  */
 export function confirmDetails(deps: {
   farm: Pick<PlayerCheckDeps['farm'], 'view'>;
   plates: Pick<PlayerCheckDeps['plates'], 'version'>;
   colours: Pick<
     ColourRepository,
-    'getProfile' | 'linkSuggestions' | 'listNamed' | 'namedFilaments'
+    'getProfile' | 'linkSuggestions' | 'listNamed' | 'listProfiles' | 'namedFilaments'
   >;
   effects: Pick<EffectRepository, 'list'>;
   spoolman: LinkSuggestionDeps['spoolman'];
@@ -141,43 +146,61 @@ export function confirmDetails(deps: {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
     const version = await deps.plates.version(decision.versionId);
     const view = deps.farm.view(decision.printerId);
-    const spool = view === null ? null : viewForSlots(view, version?.slots ?? []).spool;
+    const slots = version?.slots ?? [];
+    const heads = view === null ? [] : headStarts(view, slots);
+    const several = heads.length > 1;
+    const spool = view === null || several ? null : viewForSlots(view, slots).spool;
+    const settings = effectiveSettings(await deps.settings.farm(), {});
     const names =
-      spool === null
+      spool === null && !several
         ? new Map<string, string>()
-        : await colourNamesOf(
-            deps.colours,
-            deps.effects,
-            effectiveSettings(await deps.settings.farm(), {}).language,
-          );
+        : await colourNamesOf(deps.colours, deps.effects, settings.language);
+    const shown = (loaded: Spool): ConfirmSpool => {
+      const colourName = spoolColourName(loaded, names);
+      return {
+        spoolId: loaded.id,
+        filamentId: loaded.filamentId,
+        material: loaded.material,
+        colour: loaded.colour,
+        colourName,
+        label: spoolDetailText(spoolLabelParts({ ...loaded, colourName }, settings)),
+      };
+    };
+    const listed = heads.some(({ holds }) => (holds.untracked ?? null) !== null);
+    const [profiles, named] =
+      several && listed
+        ? await Promise.all([deps.colours.listProfiles(), deps.colours.listNamed()])
+        : [[], []];
+    const colours = new Map(named.map(({ id, name }) => [id, name]));
+    const inWords = (list: UntrackedFilament | null | undefined) =>
+      list == null ? null : (untrackedSpool(list.entries, profiles, colours)?.material ?? null);
     const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
-    for (const slot of version?.slots ?? []) {
+    for (const { tool, slot } of toolsOfSlots(slots)) {
       const profile = await deps.colours.getProfile(slot.filamentProfileId);
       if (profile === null || profile.filamentIds.length > 0) continue;
       unmapped.push({
         slot: slot.slot,
+        tool: heads.some((head) => head.tool === tool) ? tool : null,
         filamentProfileId: profile.id,
         filamentProfileName: profile.name,
       });
     }
     const suggestions = unmapped.length === 0 ? null : await linkSuggestions(deps);
     return {
-      loadedSpool:
-        spool === null
-          ? null
-          : {
-              spoolId: spool.id,
-              filamentId: spool.filamentId,
-              material: spool.material,
-              colour: spool.colour,
-              colourName: spoolColourName(spool, names),
-              label: spoolDetailText(
-                spoolLabelParts(
-                  { ...spool, colourName: spoolColourName(spool, names) },
-                  effectiveSettings(await deps.settings.farm(), {}),
-                ),
-              ),
-            },
+      loadedSpool: spool === null ? null : shown(spool),
+      loadedTools: several
+        ? heads.flatMap(({ tool, holds }) =>
+            tool === null
+              ? []
+              : [
+                  {
+                    tool,
+                    spool: holds.spool === null ? null : shown(holds.spool),
+                    untracked: inWords(holds.untracked),
+                  },
+                ],
+          )
+        : [],
       unmappedSlots: unmapped.map((slot) => ({
         ...slot,
         suggestion: suggestions?.get(slot.filamentProfileId) ?? null,
