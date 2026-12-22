@@ -31,7 +31,7 @@ import {
 import { appNames, translateNotes, writeNotes } from './writer.ts';
 
 /** The Claude model that writes the notes. */
-const MODEL = 'claude-haiku-5-5';
+const MODEL = 'claude-sonnet-5-6';
 
 interface DescribeInput {
   version: string;

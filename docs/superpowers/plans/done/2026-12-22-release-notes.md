@@ -16,5 +16,5 @@ Spec: `docs/superpowers/specs/2026-12-22-release-notes-design.md`. Each step sta
    `0.1.0`, and their lines in both tables of contents.
 6. **Workflow.** `write-notes` and `commit-notes` after release-please, `release-text` in place of
    `migration-notes`, the `trial` input. `CONTRIBUTING.md`.
-7. **Try it** on the range of `v0.1.0` with a free model, then with Haiku through a trial run. Build the docs
+7. **Try it** on the range of `v0.1.0` with a free model, then with Claude through a trial run. Build the docs
    site with the result.
