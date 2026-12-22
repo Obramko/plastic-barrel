@@ -125,19 +125,21 @@ export interface ReceiveMeta {
   /** The printer and path of a file imported from a printer, whose profile is the `endpoint`'s (R16). */
   printer?: { id: string; name: string; path: string };
   /**
-   * The slicer plate a farm plugin sent the file from, with what the sender chose in the plugin's
-   * window (OrcaSlicer plugin design, release 2). The caller clears `target`, `autoVersion` and
-   * `remember` for a sender who may not confirm files.
+   * The slicer plate a farm plugin sent the file from (OrcaSlicer plugin design, release 2). Left
+   * out when the slicer named no project: the file then finds and makes no link.
    */
   slicerPlate?: {
     projectName: string;
     plateKey: string;
+    /** Link the slicer plate to the target plate; false for a sender who may not confirm files. */
+    remember: boolean;
+  };
+  /** What the sender chose in the plugin's window; left out for one who may not confirm files. */
+  choice?: {
     /** A plate of the endpoint's profile, a new plate's name, or null to leave it to the farm. */
     target: { plateId: string } | { newPlateName: string } | null;
     /** Make the version at once when the file fits, without the farm's `plateAutoVersion`. */
     autoVersion: boolean;
-    /** Link the slicer plate to the target plate. */
-    remember: boolean;
     /**
      * With a new plate's name: make it a service plate (plain printing 9.2), at once when the file
      * was sliced for the endpoint's profile.
@@ -269,6 +271,7 @@ export class UploadService {
   async receive(file: StoredFile, meta: ReceiveMeta): Promise<ReceiveResult> {
     const { uploads, plateFiles, slicerLinks } = this.#deps;
     const slicer = meta.slicerPlate;
+    const choice = meta.choice;
     const linkKey: SlicerPlateKey | null =
       slicer === undefined || meta.endpoint === null
         ? null
@@ -279,7 +282,9 @@ export class UploadService {
           };
     const oneOff = meta.oneOff === true;
     const target =
-      linkKey === null || oneOff ? null : await this.#target(slicer?.target ?? null, linkKey);
+      meta.endpoint === null || oneOff
+        ? null
+        : await this.#target(choice?.target ?? null, meta.endpoint.profileId);
     // The send asked for the link, whatever becomes of the file.
     if (linkKey !== null && slicer?.remember === true && target !== null && 'plate' in target) {
       await slicerLinks.put(linkKey, target.plate.id, meta.by, this.#deps.clock.now());
@@ -379,7 +384,7 @@ export class UploadService {
               plateKey: slicer.plateKey,
               remember: slicer.remember,
               newPlateName,
-              service: newPlateName !== null && slicer.service === true,
+              service: newPlateName !== null && choice?.service === true,
             },
       analysis: uploadAnalysis(analysis),
       proposal,
@@ -397,9 +402,9 @@ export class UploadService {
         ? meta.source === 'slicer' &&
           settings.plateAutoVersion === 'on' &&
           matchedPlate?.named !== false
-        : slicer?.autoVersion === true;
+        : choice?.autoVersion === true;
     // A service plate maps nothing to parts, so the window's choice is enough (plain printing 9.2).
-    const service = newPlateName !== null && slicer?.service === true;
+    const service = newPlateName !== null && choice?.service === true;
     if (
       newPlateName !== null &&
       (autoVersion || service) &&
@@ -707,8 +712,8 @@ export class UploadService {
    * endpoint's profile is no target, and nor is a blank name.
    */
   async #target(
-    target: NonNullable<ReceiveMeta['slicerPlate']>['target'],
-    key: SlicerPlateKey,
+    target: NonNullable<ReceiveMeta['choice']>['target'],
+    profileId: string,
   ): Promise<Target> {
     if (target === null) return null;
     if ('newPlateName' in target) {
@@ -716,7 +721,7 @@ export class UploadService {
       return name === '' ? null : { newPlateName: name };
     }
     const plate = await this.#deps.plates.get(target.plateId);
-    if (plate === null || plate.archived || plate.printerProfileId !== key.printerProfileId) {
+    if (plate === null || plate.archived || plate.printerProfileId !== profileId) {
       return null;
     }
     return { plate: { id: plate.id, name: plate.name } };

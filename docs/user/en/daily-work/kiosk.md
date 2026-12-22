@@ -20,7 +20,8 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
   **Farm** page, **Confirm start** included. While a printer's start has begun but its bed does not heat yet, the counts add
   **Waiting to start**. **Heating** counts only prints warming up: a printer that measures its bed
   shows under **Measuring the bed**, and heat with no print behind it, such as a nozzle a person
-  heated to swap filament, under **Heaters on, no print**. These rows show only while a printer is in
+  heated to swap filament, under **Heaters on, no print**. The heat of a printer's own
+  [preparation](clear-plates.md) for a print counts as **Heating**. These rows show only while a printer is in
   them.
 - **Printers** shows the places and their printers. Tap a printer to open its page. On a small
   screen a table leaves out the place and the spool, so it fits without scrolling sideways.

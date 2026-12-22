@@ -15,6 +15,8 @@ let database: TestDatabase;
 let filesDir: string;
 const secretKey = randomBytes(32).toString('base64');
 const children: ChildProcess[] = [];
+/** A server starts in two seconds on a free machine, and in many times that on a loaded one. */
+const WAIT_MS = 60_000;
 
 beforeAll(async () => {
   database = await createTestDatabase();
@@ -73,7 +75,7 @@ async function start(): Promise<Server> {
 async function listening(server: Server): Promise<void> {
   await expect
     .poll(() => (server.child.exitCode === null ? server.output() : `exited: ${server.output()}`), {
-      timeout: 30_000,
+      timeout: WAIT_MS,
       interval: 50,
     })
     .toContain('Server listening');
@@ -83,28 +85,34 @@ async function listening(server: Server): Promise<void> {
 function exitCode(server: Server): Promise<number | null | 'still running'> {
   return Promise.race([
     server.exited,
-    new Promise<'still running'>((resolve) => setTimeout(() => resolve('still running'), 30_000)),
+    new Promise<'still running'>((resolve) => setTimeout(() => resolve('still running'), WAIT_MS)),
   ]);
 }
 
 describe('the server entry point', () => {
-  it('refuses a second server on the same database and starts again after a crash', async () => {
-    const whiskers = await start();
-    await listening(whiskers);
+  it(
+    'refuses a second server on the same database and starts again after a crash',
+    async () => {
+      const whiskers = await start();
+      await listening(whiskers);
 
-    const mittens = await start();
-    expect(await exitCode(mittens)).toBe(1);
-    expect(mittens.output()).toContain(`server lock (PostgreSQL advisory lock ${SERVER_LOCK_KEY})`);
-    expect(mittens.output()).toContain('Stop the other server');
-    expect(mittens.output()).not.toContain('Server listening');
-    expect(whiskers.child.exitCode).toBeNull();
+      const mittens = await start();
+      expect(await exitCode(mittens)).toBe(1);
+      expect(mittens.output()).toContain(
+        `server lock (PostgreSQL advisory lock ${SERVER_LOCK_KEY})`,
+      );
+      expect(mittens.output()).toContain('Stop the other server');
+      expect(mittens.output()).not.toContain('Server listening');
+      expect(whiskers.child.exitCode).toBeNull();
 
-    // A crash: no shutdown, PostgreSQL ends the session and lets go of the lock.
-    whiskers.child.kill('SIGKILL');
-    await whiskers.exited;
-    const tom = await start();
-    await listening(tom);
-    tom.child.kill('SIGTERM');
-    expect(await exitCode(tom)).toBe(0);
-  }, 90_000);
+      // A crash: no shutdown, PostgreSQL ends the session and lets go of the lock.
+      whiskers.child.kill('SIGKILL');
+      await whiskers.exited;
+      const tom = await start();
+      await listening(tom);
+      tom.child.kill('SIGTERM');
+      expect(await exitCode(tom)).toBe(0);
+    },
+    4 * WAIT_MS,
+  );
 });

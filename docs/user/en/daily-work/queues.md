@@ -214,6 +214,9 @@ and a row from an order can be taken out of it with a number under **How many to
 changes kind starts its count afresh: what it printed before still counts where it counted then. To
 count parts made earlier for the order, use **Correct the parts made** on the order page.
 
+**Priority** starts on the group the row is in. A row with a group of its own reads **Group 2, this print
+alone**.
+
 ## Put an order into a queue
 
 An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates

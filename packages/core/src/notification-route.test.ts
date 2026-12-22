@@ -167,13 +167,15 @@ describe('routeOf', () => {
     });
   });
 
-  it('spool_replaced_question reaches the people on site only', () => {
-    expect(routeOf('spool_replaced_question', null, printing)).toMatchObject({
-      shelf: 'now',
-      onSite: true,
-      dispatchers: false,
-      atNight: false,
-    });
+  it('the spool question and a refused “spool replaced” reach the people on site only', () => {
+    for (const kind of ['spool_replaced_question', 'spool_replaced_refused'] as const) {
+      expect(routeOf(kind, null, printing)).toMatchObject({
+        shelf: 'now',
+        onSite: true,
+        dispatchers: false,
+        atNight: false,
+      });
+    }
   });
 
   it('upload_waiting and the other file kinds are log', () => {
