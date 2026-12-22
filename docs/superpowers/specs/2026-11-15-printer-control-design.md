@@ -331,7 +331,8 @@ ring as its speed, a percent field in steps of 10, "Set", "Full" and "Off". The 
 50 mm) and the axis pad. The pad's buttons are square, with a large arrow and the axis name small under
 it (Y+, X−), and Z has its own column; Z refuses the 50 mm step with "Z moves 10 mm at most". Under a
 hairline follow the Z offset during a print with its current value, its step (0.01, 0.025 and 0.05 mm)
-and "Closer to the bed" and "Further from the bed". **[owner]**
+and "Closer to the bed" and "Further from the bed". **[owner]** A dialog with the camera's picture for a person
+who is not at the printer came later: `2026-12-22-move-with-camera-design.md`.
 
 {12.7} Maintenance has one row per action, with what it runs ("LOAD_FILAMENT after heating to
 215 °C") and its button. Loading and unloading open a dialog: the nozzle temperature from the spool,
