@@ -36,8 +36,8 @@ export async function moveQueue(
   await api.PUT('/api/queues/order', { body: { owner: queue.owner, ids } });
 }
 
-/** A row dialog's state: adding to a queue, or changing a row of it. */
-export type Editing = { queue: Queue; row: QueueRow | null } | null;
+/** A row dialog's state: adding to a queue, changing a row of it or copying one. */
+export type Editing = { queue: Queue; row: QueueRow | null; copyOf?: QueueRow } | null;
 
 /** The queues of one location, in order, with their dialogs (scheduler rethink spec 14.1). */
 function LocationQueues({ locationId }: { locationId: string }) {
@@ -75,6 +75,7 @@ function LocationQueues({ locationId }: { locationId: string }) {
       queue={editing.queue}
       queues={list}
       row={editing.row}
+      {...(editing.copyOf === undefined ? {} : { copyOf: editing.copyOf })}
       catalog={catalog}
     />
   );
@@ -92,6 +93,7 @@ function LocationQueues({ locationId }: { locationId: string }) {
           last={index === list.length - 1}
           onAddPrint={() => setEditing({ queue, row: null })}
           onEditRow={(row) => setEditing({ queue, row })}
+          onCopyRow={(copyOf) => setEditing({ queue, row: null, copyOf })}
           onChangeQueue={() => setChanging(queue)}
           onMoveQueue={(way) =>
             void moveQueue(api, list, queue, way).then(() =>
