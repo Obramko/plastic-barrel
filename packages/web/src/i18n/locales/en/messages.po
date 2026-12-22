@@ -6197,8 +6197,8 @@ msgid "Cool"
 msgstr "Cool"
 
 #: src/features/control/ColdPullDialog.tsx
-#: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/HeaterRow.tsx
 #: src/features/control/ScrewsDialog.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Cooler"
@@ -9046,7 +9046,7 @@ msgstr "For this printer only; an empty value follows its profile, its model or 
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "For this printer’s lights; an empty value follows its profile, its model or the farm."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Force {axis} by {distance} mm"
 msgstr "Force {axis} by {distance} mm"
 
@@ -9066,7 +9066,7 @@ msgstr "Forced measurement"
 msgid "Forced move by {subject}"
 msgstr "Forced move by {subject}"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Forced moves (FORCE_MOVE)"
 msgstr "Forced moves (FORCE_MOVE)"
 
@@ -9909,11 +9909,11 @@ msgstr "Hold the filament; do not pull yet."
 msgid "Holds every permission"
 msgstr "Holds every permission"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Home all axes"
 msgstr "Home all axes"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Home the axes afterwards, even if they were homed before."
 msgstr "Home the axes afterwards, even if they were homed before."
 
@@ -10748,7 +10748,7 @@ msgstr "Klipper"
 msgid "Klipper config from the farm"
 msgstr "Klipper config from the farm"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
 msgstr "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
 
@@ -12635,7 +12635,7 @@ msgstr "More ways to clear {name}"
 msgid "Morning report"
 msgstr "Morning report"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Motors off"
 msgstr "Motors off"
 
@@ -12659,7 +12659,7 @@ msgstr "Move {0} down"
 msgid "Move {0} up"
 msgstr "Move {0} up"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Move {axis} by {distance} mm"
 msgstr "Move {axis} by {distance} mm"
 
@@ -12724,7 +12724,7 @@ msgstr "Move them to"
 msgid "Move up"
 msgstr "Move up"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Move without homing and without limits."
 msgstr "Move without homing and without limits."
 
@@ -14754,6 +14754,7 @@ msgid "Off"
 msgstr "Off"
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgctxt "switch a heater or a fan off"
 msgid "Off"
 msgstr "Off"
@@ -14767,7 +14768,7 @@ msgstr "Off by default. While it is off, no meshes are read, no history is kept 
 msgid "Off grace, s"
 msgstr "Off grace, s"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
 msgstr "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
 
@@ -18822,6 +18823,7 @@ msgstr "service, no parts"
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Set"
 msgstr "Set"
 
@@ -19493,7 +19495,7 @@ msgctxt "step of a filament change"
 msgid "Spool"
 msgstr "Spool"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Spool {quickText} °C"
 msgstr "Spool {quickText} °C"
 
@@ -19926,7 +19928,7 @@ msgstr "Step {number} of {total}: {0}"
 msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
 msgstr "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Step, mm"
 msgstr "Step, mm"
 
@@ -20182,7 +20184,7 @@ msgstr "Target"
 msgid "target {target} °C"
 msgstr "target {target} °C"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Target for {name}, °C"
 msgstr "Target for {name}, °C"
 
@@ -22452,7 +22454,7 @@ msgstr "The queues of {0} are empty."
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "The red arrows move with no homing and no limits."
 msgstr "The red arrows move with no homing and no limits."
 
@@ -23429,7 +23431,7 @@ msgstr "This browser’s push service is not one the farm sends to. Use Chrome, 
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
 msgstr "This camera does not stream MJPEG, so the farm cannot relay it."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "This can damage the printer."
 msgstr "This can damage the printer."
 
@@ -24264,7 +24266,7 @@ msgstr "Turn off the heaters of {name}?"
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 #: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -24279,7 +24281,7 @@ msgstr "Turn on {label}"
 msgid "Turn on for all"
 msgstr "Turn on for all"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Turn on forced moves?"
 msgstr "Turn on forced moves?"
 
@@ -25125,8 +25127,8 @@ msgid "Warm white"
 msgstr "Warm white"
 
 #: src/features/control/ColdPullDialog.tsx
-#: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/HeaterRow.tsx
 #: src/features/control/ScrewsDialog.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Warmer"
@@ -26033,7 +26035,7 @@ msgctxt "set for"
 msgid "yourself"
 msgstr "yourself"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Z moves {maxZ} mm at most."
 msgstr "Z moves {maxZ} mm at most."
 

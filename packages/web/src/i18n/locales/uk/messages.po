@@ -6197,8 +6197,8 @@ msgid "Cool"
 msgstr "Охолодити"
 
 #: src/features/control/ColdPullDialog.tsx
-#: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/HeaterRow.tsx
 #: src/features/control/ScrewsDialog.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Cooler"
@@ -9046,7 +9046,7 @@ msgstr "Лише для цього принтера; порожнє значен
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "Для світла цього принтера; порожнє значення береться з його профілю, моделі або ферми."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Force {axis} by {distance} mm"
 msgstr "Примусово зсунути {axis} на {distance} мм"
 
@@ -9066,7 +9066,7 @@ msgstr "Примусове вимірювання"
 msgid "Forced move by {subject}"
 msgstr "{subject} рухає вісь примусово"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Forced moves (FORCE_MOVE)"
 msgstr "Примусовий рух (FORCE_MOVE)"
 
@@ -9909,11 +9909,11 @@ msgstr "Тримайте пруток, але ще не тягніть."
 msgid "Holds every permission"
 msgstr "Має всі дозволи"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Home all axes"
 msgstr "Додому всі осі"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Home the axes afterwards, even if they were homed before."
 msgstr "Після цього запаркуйте осі, навіть якщо вони були запарковані."
 
@@ -10748,7 +10748,7 @@ msgstr "Klipper"
 msgid "Klipper config from the farm"
 msgstr "Конфіг Klipper від ферми"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
 msgstr "Klipper не знає, де вісь, тож ніщо не зупинить її в кінці ходу чи біля столу. Стрілки рухають одразу, більше не перепитуючи."
 
@@ -12635,7 +12635,7 @@ msgstr "Інші способи зняти плиту на {name}"
 msgid "Morning report"
 msgstr "Ранковий звіт"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Motors off"
 msgstr "Вимкнути мотори"
 
@@ -12659,7 +12659,7 @@ msgstr "Перемістити «{0}» нижче"
 msgid "Move {0} up"
 msgstr "Перемістити «{0}» вище"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Move {axis} by {distance} mm"
 msgstr "Зсунути {axis} на {distance} мм"
 
@@ -12724,7 +12724,7 @@ msgstr "Перевести на"
 msgid "Move up"
 msgstr "Вище"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Move without homing and without limits."
 msgstr "Рух без паркування і без обмежень."
 
@@ -14754,6 +14754,7 @@ msgid "Off"
 msgstr "Вимкнено"
 
 #: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgctxt "switch a heater or a fan off"
 msgid "Off"
 msgstr "Вимкнути"
@@ -14767,7 +14768,7 @@ msgstr "Типово вимкнено. Поки перевірка вимкне�
 msgid "Off grace, s"
 msgstr "Пауза перед вимкненням, с"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
 msgstr "Вимкнено в конфігу принтера. Щоб користуватися, додайте це в printer.cfg і перезапустіть Klipper:"
 
@@ -18822,6 +18823,7 @@ msgstr "сервісна, без деталей"
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Set"
 msgstr "Встановити"
 
@@ -19493,7 +19495,7 @@ msgctxt "step of a filament change"
 msgid "Spool"
 msgstr "Котушка"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Spool {quickText} °C"
 msgstr "Котушка {quickText} °C"
 
@@ -19926,7 +19928,7 @@ msgstr "Крок {number} з {total}: {0}"
 msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
 msgstr "Покроково: нагріти до {hot} °C, протягнути, охолодити до {coldC} °C, витягти"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Step, mm"
 msgstr "Крок, мм"
 
@@ -20182,7 +20184,7 @@ msgstr "Ціль"
 msgid "target {target} °C"
 msgstr "ціль {target} °C"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/HeaterRow.tsx
 msgid "Target for {name}, °C"
 msgstr "Ціль: {name}, °C"
 
@@ -22452,7 +22454,7 @@ msgstr "Черги принтера {0} порожні."
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "The red arrows move with no homing and no limits."
 msgstr "Червоні стрілки рухають без паркування і без обмежень."
 
@@ -23429,7 +23431,7 @@ msgstr "Ферма не надсилає через push-службу цього
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
 msgstr "Ця камера не віддає MJPEG, тож ферма не може її передавати."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "This can damage the printer."
 msgstr "Це може пошкодити принтер."
 
@@ -24264,7 +24266,7 @@ msgstr "Вимкнути нагрівачі на {name}?"
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 #: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -24279,7 +24281,7 @@ msgstr "Увімкнути {label}"
 msgid "Turn on for all"
 msgstr "Увімкнути для всіх"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Turn on forced moves?"
 msgstr "Увімкнути примусовий рух?"
 
@@ -25125,8 +25127,8 @@ msgid "Warm white"
 msgstr "Теплий білий"
 
 #: src/features/control/ColdPullDialog.tsx
-#: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/HeaterRow.tsx
 #: src/features/control/ScrewsDialog.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Warmer"
@@ -26033,7 +26035,7 @@ msgctxt "set for"
 msgid "yourself"
 msgstr "себе"
 
-#: src/features/control/ControlTab.tsx
+#: src/features/control/MovePad.tsx
 msgid "Z moves {maxZ} mm at most."
 msgstr "Z ходить щонайбільше на {maxZ} мм."
 
