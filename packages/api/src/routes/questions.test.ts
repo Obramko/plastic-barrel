@@ -665,6 +665,12 @@ describe('what the camera of a printer sees', () => {
     expect(await camerasOf(ask('show me Luna’s queue'))).toEqual([]);
   });
 
+  it('is of the printer the person named, also when the AI rewrites the question to another', async () => {
+    answers = [show('Show me Tiger'), { answer: 'Tiger is free.\n[P2]', used: ['F1'] }];
+    expect(await camerasOf(ask('show me Luna'))).toMatchObject([{ printer: 'Luna' }]);
+    expect(asked[1]?.user).not.toContain('Show me Tiger');
+  });
+
   it('comes also when the answer forgets it, or is none', async () => {
     answers = [show(), { answer: 'Luna is free.', used: ['F1'] }];
     expect(await camerasOf(ask('show me Luna'))).toMatchObject([{ printer: 'Luna' }]);

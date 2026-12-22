@@ -260,7 +260,10 @@ export class QuestionDesk {
     // Only the wish to see a printer offers its camera: people may be in the picture.
     const mayAsk = sortInput.cameras && (sorted.camera || saysShow(question));
     const printers = mayAsk ? await this.#cameraPrinters(to) : [];
-    if (asksForPrinter(printers, question)) sorted = { ...sorted, kind: 'farm', camera: true };
+    if (asksForPrinter(printers, question)) {
+      // The words say it all, so what the model made of them does not count.
+      sorted = { ...sorted, kind: 'farm', camera: true, question };
+    }
     const { kind } = sorted;
     if (kind === 'off_topic') return { outcome: 'off_topic' };
     // Answered from the documentation alone, without the farm's data.
