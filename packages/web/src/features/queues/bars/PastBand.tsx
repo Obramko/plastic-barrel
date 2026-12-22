@@ -29,6 +29,7 @@ export function PastBand({
   text,
   stripe,
   nextStart,
+  onOpen,
 }: Pick<Past, 'runs' | 'checks' | 'offline' | 'restarts'> & {
   now: string;
   x: (at: Date | string) => number;
@@ -37,6 +38,8 @@ export function PastBand({
   stripe: (run: PastRun) => CSSProperties;
   /** When the printer started its next plate after this moment; null when it has not. */
   nextStart: (after: string) => string | null;
+  /** A person opened a plate, with the button the popover stands at. */
+  onOpen: (run: PastRun, trigger: HTMLElement) => void;
 }) {
   return (
     <>
@@ -77,12 +80,13 @@ export function PastBand({
         const left = x(run.startedAt);
         const label = text.run(run);
         return (
-          <span
+          <button
             key={run.runId}
-            role="img"
+            type="button"
             aria-label={label}
             title={label}
-            className={`absolute inset-y-2 z-[2] flex min-w-1.5 items-center gap-1 overflow-hidden rounded-sm pr-1 text-meta ${END_FILL[run.outcome]}`}
+            onClick={(event) => onOpen(run, event.currentTarget)}
+            className={`absolute inset-y-2 z-[2] flex min-w-1.5 cursor-pointer items-center gap-1 overflow-hidden rounded-sm border-0 p-0 pr-1 text-left text-meta outline-brass-hi focus-visible:outline-2 ${END_FILL[run.outcome]}`}
             style={{ left, width: x(run.endedAt) - left }}
           >
             {run.pauses.map((pause) => (
@@ -99,7 +103,7 @@ export function PastBand({
             ))}
             <span aria-hidden="true" className="relative h-full w-1 shrink-0" style={stripe(run)} />
             <span className="relative truncate">{run.plateName}</span>
-          </span>
+          </button>
         );
       })}
       {runs.map((run) => (

@@ -73,20 +73,20 @@ setStretch(printerId: string, condition: PrinterLogStretch, open: { subject: str
 given. The migration describes the new conditions and adds a partial index on `(printer_id, cleared_at)` for
 `paused`, `needs_check` and `offline`.
 
-- [ ] Failing tests: opens once however often it is asked; another reason closes the row and opens a new one at the
+- [x] Failing tests: opens once however often it is asked; another reason closes the row and opens a new one at the
   same moment; `null` closes; `open()` (the warnings) does not return a stretch.
-- [ ] Implement, run the file, `pnpm docs:schema`, commit.
+- [x] Implement, run the file, `pnpm docs:schema`, commit.
 
 ### Task 2: the farm writes them
 
 **Files:** `packages/core/src/farm.ts` (`FarmStore.setLogStretch`), `packages/api/src/store.ts`; test
 `packages/core/src/farm-log-stretches.test.ts`.
 
-- [ ] Failing tests: a failed print opens `needs_check` with `print_failed` and confirming closes it; a check latched
+- [x] Failing tests: a failed print opens `needs_check` with `print_failed` and confirming closes it; a check latched
   before a restart of the manager is asked for again with the same reason (the store keeps the first row); a loss of
   30 s writes nothing; one of 5 min writes `offline` from the moment of the loss to the return; Klipper going from
   `ready` through `startup` to `ready` writes `klipper_restarted`; the same after a lost connection writes nothing.
-- [ ] Implement as one step after each publish that compares with what was written last, and in the periodic
+- [x] Implement as one step after each publish that compares with what was written last, and in the periodic
   `notifyOffline`.
 
 ### Task 3: the log in words
@@ -94,8 +94,8 @@ given. The migration describes the new conditions and adds a partial index on `(
 **Files:** `packages/api/src/schemas.ts`, `packages/sdk` (generated), `packages/web/src/features/printer/warningText.ts`,
 `HealthPanel.tsx`, `docs/user/{en,uk}` if a page lists the log's entries.
 
-- [ ] Failing web test: the log says "Waited for a check: a print failed", "Off the network" and "Klipper restarted".
-- [ ] Implement, `pnpm api:generate`, messages, commit, open the pull request.
+- [x] Failing web test: the log says "Waited for a check: a print failed", "Off the network" and "Klipper restarted".
+- [x] Implement, `pnpm api:generate`, messages, commit, open the pull request.
 
 ## PR B: the endpoint
 
@@ -137,12 +137,12 @@ interface SpoolRef { spoolId: string | null; filamentId: string | null; manual: 
 Permission `queues.view`, as the time bars. 404 `location_not_found`; 400 when `to` is not after `from` or the
 range is longer than 31 days. Only ended runs: the print going on stays with the time bars.
 
-- [ ] Failing tests (pure, with fakes): each field above; a run over the border is in both ranges; a plate that still
+- [x] Failing tests (pure, with fakes): each field above; a run over the border is in both ranges; a plate that still
   waits is in every range up to now; a `klipper_restarted` within two minutes of a person's restart is one restart
   with that person's name; `settled` is false while a plate waits, a stretch is open or the range reaches today; the
   parts of a run with no yields are null.
-- [ ] Failing database tests for the queries.
-- [ ] Implement, `pnpm api:generate`, commit, open the pull request.
+- [x] Failing database tests for the queries.
+- [x] Implement, `pnpm api:generate`, commit, open the pull request.
 
 ## PR C: the strip goes back
 
@@ -158,20 +158,20 @@ drops it once that is merged.
 `historyQuery(api, locationId, piece)`, `mergePieces(pieces: LocationHistory[]): Past`,
 `useHistory(locationId, from, to): { past: Past; oldestAt: Date | null; ready: boolean }`.
 
-- [ ] Failing tests for the pieces under a range, the bounds and one copy of a run in two pieces.
+- [x] Failing tests for the pieces under a range, the bounds and one copy of a run in two pieces.
 
 ### Task 6: the strip and its marks
 
 **Files:** `TimeBars.tsx`, new `PastBand.tsx` (plates, waits, stretches, restarts of one printer) and `Legend.tsx`
 (moved out of `TimeBars.tsx`); tests in `TimeBars.test.tsx`.
 
-- [ ] Failing tests: ← is enabled when the location printed before today and disabled when it did not; a failed, a
+- [x] Failing tests: ← is enabled when the location printed before today and disabled when it did not; a failed, a
   cancelled and a finished plate have names that say so and their colours; the marks for a spool change, rejects, a
   check, an offline stretch and a restart have their one line; the legend names only what is on screen; a run that is
   in the bars and in the history is drawn once.
-- [ ] Implement: the strip starts at midnight of the first print's day; ticks, days, presence and past are drawn for
+- [x] Implement: the strip starts at midnight of the first print's day; ticks, days, presence and past are drawn for
   the screen and one screen each side.
-- [ ] Render at 1728, 1440, 390 and 375, the Review section of the style guide, user docs, commit, pull request.
+- [x] Render at 1728, 1440, 390 and 375, the Review section of the style guide, user docs, commit, pull request.
 
 ## PR D: the popover of a past plate
 
@@ -182,7 +182,7 @@ Branch `feat/past-plate-popover`, based on PR C.
 **Files:** `packages/web/src/features/queues/bars/PastSheet.tsx`, `TimeBars.tsx`, `RunHistory.tsx`, the search of
 `/printers/$printerId` (`run`), `docs/user`, the `print-schedule` shot.
 
-- [ ] Failing tests: each line of the spec's example, in its order; no line for what did not happen; more than three
+- [x] Failing tests: each line of the spec's example, in its order; no line for what did not happen; more than three
   pauses end with "and 2 more"; **Open the print** leads to the History tab with `run`; that tab marks the run and
   shows it when it is older than the ten newest.
-- [ ] Implement, render at the four widths, docs and the shot, commit, pull request.
+- [x] Implement, render at the four widths, docs and the shot, commit, pull request.
