@@ -19,6 +19,7 @@ export type Plate = Ok<'/api/plates', 'get'>[number];
 export type NamedColour = Ok<'/api/named-colours', 'get'>[number];
 export type FilamentEffect = Ok<'/api/filament-effects', 'get'>[number];
 export type FilamentProfile = Ok<'/api/filament-profiles', 'get'>[number];
+export type ProfileLinkSuggestion = Ok<'/api/filament-profiles/link-suggestions', 'get'>[number];
 export type SpoolmanFilaments = Ok<'/api/spoolman/filaments', 'get'>;
 export type SpoolmanFilament = SpoolmanFilaments['filaments'][number];
 export type FilamentDensity = Ok<'/api/spoolman/filament-density', 'get'>['filaments'][number];
@@ -43,6 +44,8 @@ export const PLATES_KEY = ['plates'] as const;
 export const NAMED_COLOURS_KEY = ['named-colours'] as const;
 export const FILAMENT_EFFECTS_KEY = ['filament-effects'] as const;
 export const FILAMENT_PROFILES_KEY = ['filament-profiles'] as const;
+/** Under the profiles, since any change of their links moves the proposals. */
+export const LINK_SUGGESTIONS_KEY = [...FILAMENT_PROFILES_KEY, 'link-suggestions'] as const;
 export const SPOOLMAN_FILAMENTS_KEY = ['spoolman-filaments'] as const;
 export const FILAMENT_DENSITY_KEY = ['filament-density'] as const;
 export const SPOOLS_KEY = ['spools'] as const;
@@ -156,6 +159,18 @@ export function filamentProfilesQuery(api: Api) {
   return queryOptions({
     queryKey: FILAMENT_PROFILES_KEY,
     queryFn: () => read('GET /api/filament-profiles', api.GET('/api/filament-profiles')),
+  });
+}
+
+/** The links the farm proposes for the filament profiles that have none. */
+export function linkSuggestionsQuery(api: Api) {
+  return queryOptions({
+    queryKey: LINK_SUGGESTIONS_KEY,
+    queryFn: () =>
+      read(
+        'GET /api/filament-profiles/link-suggestions',
+        api.GET('/api/filament-profiles/link-suggestions'),
+      ),
   });
 }
 

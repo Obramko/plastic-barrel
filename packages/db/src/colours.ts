@@ -1,9 +1,11 @@
 import {
   combinationOf,
   type FilamentProfile,
+  type LinkSuggestion,
   materialKey,
   type NamedColour,
   type SpoolmanFilament,
+  suggestLinks,
 } from '@plastic-barrel/core';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { CatalogRuleError, uniqueNameOrThrow } from './catalog-errors.ts';
@@ -390,6 +392,34 @@ export class ColourRepository {
       .where('filament_id', '=', filamentId)
       .execute();
     return this.#profileOrThrow(this.#db, profileId);
+  }
+
+  /**
+   * The links to propose for every profile that has none, by profile id: those of the closest
+   * earlier profile (`suggestLinks`). A profile without a close one is absent.
+   */
+  async linkSuggestions(): Promise<Map<string, LinkSuggestion>> {
+    const rows = await this.#db
+      .selectFrom('filament_profiles')
+      .select(['id', 'name', 'printer_profile_id', 'material', 'created_at'])
+      .orderBy('id')
+      .execute();
+    const links = await this.profileLinks();
+    const profiles = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      printerProfileId: row.printer_profile_id,
+      material: row.material,
+      filamentIds: links.get(row.id) ?? [],
+      createdAt: row.created_at,
+    }));
+    const suggestions = new Map<string, LinkSuggestion>();
+    for (const profile of profiles) {
+      if (profile.filamentIds.length > 0) continue;
+      const suggestion = suggestLinks(profile, profiles);
+      if (suggestion !== null) suggestions.set(profile.id, suggestion);
+    }
+    return suggestions;
   }
 
   /** The linked filaments of every profile that has any, by profile id. */

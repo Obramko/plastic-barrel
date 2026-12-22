@@ -14,6 +14,7 @@ import {
   type FilamentProfile,
   type HeldPrinter,
   type LotFilament,
+  leftOutByBlock,
   localDate,
   localToInstant,
   type MeasurementNeed,
@@ -36,7 +37,7 @@ import {
   type UntrackedEntry,
   valuesInForce,
   visitForecast,
-  visitReadyOf,
+  type visitReadyOf,
   walkOrder,
   windowsOf,
 } from '@plastic-barrel/core';
@@ -122,6 +123,39 @@ export function heldOf(
   return { held, busyUntil };
 }
 
+/**
+ * The printers that print or whose plate waits, from their state now: when each plate is ready for
+ * a person, or that nobody knows when. Read from the state and not from the planned visits, which
+ * leave out a plate that ends after the last known presence, a print with no estimate and a printer
+ * under a print block: those printers are busy all the same. No visit takes a blocked printer's
+ * plate before the block ends, so it is ready no earlier than that. The printers of `heldOf` that
+ * a person sees to are not here.
+ */
+export function occupiedOf(
+  printers: readonly Pick<SchedulerPrinter, 'id' | 'state' | 'coolingS'>[],
+  now: Date,
+  options: Parameters<typeof visitReadyOf>[1],
+): { waiting: Map<string, Date>; endUnknown: Set<string> } {
+  const waiting = new Map<string, Date>();
+  const endUnknown = new Set<string>();
+  for (const { id, state, coolingS } of printers) {
+    let readyAt: number;
+    if (state.kind === 'busy' && !state.paused) {
+      readyAt = state.endsAt.getTime() + coolingS * 1000;
+    } else if (
+      state.kind === 'unavailable' &&
+      state.reason !== 'needs_check' &&
+      state.readyAt !== undefined
+    ) {
+      readyAt = state.readyAt.getTime();
+    } else continue;
+    const block = leftOutByBlock(id, now, options) ? options.blocks?.[id] : undefined;
+    if (Number.isNaN(readyAt) || block?.until === null) endUnknown.add(id);
+    else waiting.set(id, new Date(Math.max(readyAt, block?.until.getTime() ?? 0)));
+  }
+  return { waiting, endUnknown };
+}
+
 /** What a printer's functions read, as data, for a scheduler outside the server (spec 11.6e). */
 export interface PrinterFacts {
   placeId: string | null;
@@ -151,10 +185,15 @@ export interface PlayerSnapshot {
   /** When each printer that prints or waits for a person is cleared, from the visit forecast. */
   busy: Map<string, Date>;
   /**
-   * When the plate of each printer the visit forecast clears is ready for a person, and of each
-   * printer whose plate a clearing hold keeps on its bed.
+   * When the plate of each printer that prints or waits to be cleared is ready for a person,
+   * whether or not a visit is planned for it.
    */
   waiting: Map<string, Date>;
+  /**
+   * The printers that print with no end known, or whose plate waits under a print block a person
+   * lifts: busy for the whole forecast. Left out by snapshots built for tests.
+   */
+  endUnknown?: Set<string>;
   /**
    * The clearing hold in force (spec 4.2.15), until its end or with `until` null without one: the
    * forecast's visits clear no plate before it ends. Absent without a hold.
@@ -371,15 +410,11 @@ export class PlayerInputs {
         }
       }
     }
-    if (clearingHold !== null) {
-      // A plate the hold keeps on its bed, which no visit clears, still waits for a person.
-      for (const entries of visitReadyOf(whole, visitOptions).values()) {
-        for (const entry of entries) {
-          if (entry.action === 'clear' && !waiting.has(entry.id)) {
-            waiting.set(entry.id, entry.readyAt);
-          }
-        }
-      }
+    // A plate no visit clears still keeps its printer: the presence known ends before it, or a hold
+    // or a print block leaves it on the bed.
+    const occupied = occupiedOf(whole.printers, now, visitOptions);
+    for (const [id, readyAt] of occupied.waiting) {
+      if (!waiting.has(id)) waiting.set(id, readyAt);
     }
     const asked = options.asIfReady === undefined ? null : new Set(options.asIfReady);
     const playing = whole.printers.filter((printer) => this.#plays(printer));
@@ -463,6 +498,7 @@ export class PlayerInputs {
       auto,
       busy,
       waiting,
+      endUnknown: occupied.endUnknown,
       ...(clearingHold === null ? {} : { clearingHold }),
       held,
       busyUntil,

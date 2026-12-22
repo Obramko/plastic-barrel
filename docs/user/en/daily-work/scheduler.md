@@ -192,6 +192,8 @@ stand on it, from today 00:00 to the end of the forecast.
   with nothing to print. The plate after it starts when it
   ends. Hover over it, or tap it, for its time and whether it is forced. The legend shows it only when
   the forecast holds one.
+- A print whose printer gives no end time says **end unknown**, with a dotted line to the end of the
+  strip. The bars put no other plate on that printer until the end is known.
 - A printer that needs a check or has a paused print gets no plate before the visit that sees to it, as
   the player does.
 - A plate with a dotted edge is in list order: its queue's outside scheduler gave no forecast for that

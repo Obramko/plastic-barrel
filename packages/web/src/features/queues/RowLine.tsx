@@ -19,6 +19,7 @@ import type { QueueRow } from './queries.ts';
 /** What a row's menu does; `pause-part:<id>` pauses one of its parts across the farm. */
 export type RowAction =
   | 'edit'
+  | 'copy'
   | 'up'
   | 'down'
   | 'remove'
@@ -397,6 +398,9 @@ export function RowLine({
             >
               <MenuItem id="edit" className={MENU_ITEM}>
                 <Trans>Change</Trans>
+              </MenuItem>
+              <MenuItem id="copy" className={MENU_ITEM}>
+                <Trans>Copy…</Trans>
               </MenuItem>
               <MenuItem id="up" className={`${MENU_ITEM} data-[disabled]:opacity-60`}>
                 <Trans>Move up</Trans>

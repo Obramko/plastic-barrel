@@ -159,6 +159,25 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
+async function earlierProfile(farm: DocsFarm): Promise<void> {
+  const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+    name: string;
+    printerProfileId: string;
+    material: string;
+  }>;
+  const black = profiles.find((profile) => profile.name === 'Cat PLA Basic');
+  if (black === undefined) throw new Error('The docs farm has no profile Cat PLA Basic');
+  const { id } = (await farm.send('admin', 'POST', '/api/filament-profiles', {
+    name: 'Cat PLA Basic 18 September',
+    printerProfileId: black.printerProfileId,
+    material: black.material,
+  })) as { id: string };
+  await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
+    filamentIds: ['1', '2'],
+  });
+}
+
 /**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
@@ -1838,6 +1857,22 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'desktop',
     setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    // A new filament profile: the dialog proposes the links of the closest earlier one.
+    name: 'confirm-start-links',
+    route: '/',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await earlierProfile(farm);
+      await catQueues(farm, { player: true });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /(the start on|старт на) Ginger$/ }).click();
+      await page.getByRole('dialog').getByRole('radio').first().waitFor({ state: 'attached' });
+    },
   },
   {
     name: 'printer-next-print',

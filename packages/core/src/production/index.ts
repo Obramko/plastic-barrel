@@ -11,6 +11,7 @@ export * from './model.ts';
 export * from './order-needs.ts';
 export * from './plates.ts';
 export * from './print-time.ts';
+export * from './profile-links.ts';
 export * from './scheduler-input.ts';
 export * from './spool-list.ts';
 export * from './spoolman.ts';

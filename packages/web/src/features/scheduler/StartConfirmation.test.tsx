@@ -1,5 +1,6 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { fakeFetch, me, printer, schedulerStart, TEST_NOW } from '../../test/fixtures.ts';
@@ -69,5 +70,150 @@ describe('the scheduler start confirmation', () => {
   it('says the decision’s words while the printer list has not come', async () => {
     open(byHand, []);
     expect(await screen.findByText('PETG, orange · Entered by hand')).toBeInTheDocument();
+  });
+});
+
+describe('a start that waits for a new filament profile’s links', () => {
+  const PROFILE = '00000000-0000-4000-8000-0000000000a1';
+  const suggestion = {
+    from: { id: 'fp-september', name: 'Tabby PETG 18 September' },
+    filamentIds: ['7', '9'],
+  };
+
+  const plain = (id: string, name: string) => ({
+    id,
+    name,
+    vendor: 'Tabby',
+    material: 'PETG',
+    colourHex: '#101010',
+    multiColourHexes: null,
+    multiColourKind: null,
+    namedColour: null,
+    effect: null as null | { id: string; builtin: 'glow' | null; name: string | null },
+    ordinary: false,
+  });
+
+  function wait(options: {
+    loaded: string | null;
+    permissions?: string[];
+    filaments?: Array<ReturnType<typeof plain>>;
+  }) {
+    const whiskers = printer();
+    const fetch = fakeFetch((method, path) => {
+      if (path === '/api/auth/me') {
+        return {
+          status: 200,
+          body: me({ permissions: options.permissions ?? ['printers.operate', 'filaments.map'] }),
+        };
+      }
+      if (path === '/api/printers') return { status: 200, body: [whiskers] };
+      if (path === '/api/named-colours') return { status: 200, body: [] };
+      if (path === '/api/spoolman/filaments') {
+        return {
+          status: 200,
+          body: {
+            spoolman: 'available',
+            total: 2,
+            filaments: options.filaments ?? [plain('7', 'Black'), plain('9', 'Orange')],
+          },
+        };
+      }
+      if (method === 'POST' && path.endsWith('/start-confirmation')) {
+        return { status: 200, body: { decision: null, linked: [] } };
+      }
+      return { status: 404, body: { error: 'Not found' } };
+    });
+    const start = schedulerStart({
+      awaitsConfirmation: ['filament_unmapped'],
+      loadedSpool: {
+        spoolId: '70',
+        filamentId: options.loaded,
+        material: 'PETG',
+        colour: '101010',
+        colourName: null,
+        label: 'Black PETG · Tabby',
+      },
+      unmappedSlots: [
+        {
+          slot: 0,
+          filamentProfileId: PROFILE,
+          filamentProfileName: 'Tabby PETG 15 December',
+          suggestion,
+        },
+      ],
+    });
+    renderInApp(
+      <StartConfirmation
+        printerId={whiskers.id}
+        printerName={whiskers.name}
+        start={start}
+        onClose={() => {}}
+      />,
+      { clock, fetch },
+    );
+    const sent = () => fetch.calls.filter((call) => call.method === 'POST').map((c) => c.body);
+    return { sent };
+  }
+
+  it('links the closest earlier profile’s filaments and starts, in one press', async () => {
+    const user = userEvent.setup();
+    const { sent } = wait({ loaded: '9' });
+    const choice = await screen.findByRole('radio', { name: /^Link as Tabby PETG 18 September/ });
+    expect(choice).toBeChecked();
+    expect(
+      await screen.findByText(
+        'Links Tabby Black and Tabby Orange. Later starts need no confirmation.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Link and start' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        { links: [{ filamentProfileId: PROFILE, filamentIds: ['7', '9'] }] },
+      ]),
+    );
+  });
+
+  it('says the effect of a filament it would link, so two of one name stay apart', async () => {
+    const glow = { id: 'e-glow', builtin: 'glow' as const, name: null };
+    wait({
+      loaded: '9',
+      filaments: [plain('7', 'Black'), { ...plain('9', 'Black'), effect: glow }],
+    });
+    expect(
+      await screen.findByText(
+        'Links Tabby Black and Tabby Black (glow). Later starts need no confirmation.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('links nothing for this time only', async () => {
+    const user = userEvent.setup();
+    const { sent } = wait({ loaded: '9' });
+    await user.click(await screen.findByRole('radio', { name: /^This time only/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm start' }));
+    await waitFor(() => expect(sent()).toEqual([{}]));
+  });
+
+  it('warns when the loaded filament is not among them, and offers no links', async () => {
+    wait({ loaded: '4' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tabby PETG 18 September, the closest earlier profile, prints with Tabby Black and Tabby Orange. The loaded spool is not one of them.',
+    );
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Confirm start' })).toBeEnabled();
+  });
+
+  it('offers nothing for a spool entered by hand', async () => {
+    wait({ loaded: null });
+    expect(await screen.findByRole('button', { name: 'Confirm start' })).toBeEnabled();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('offers no links to a person who may not link filaments', async () => {
+    wait({ loaded: '9', permissions: ['printers.operate'] });
+    expect(await screen.findByText('Black PETG · Tabby')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

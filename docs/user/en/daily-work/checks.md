@@ -79,7 +79,7 @@ afterwards. The kiosk cannot restart Klipper.
 The restart goes at once, even while a cancel or another action still waits for the printer. A firmware
 restart also helps a Klipper that runs but is stuck in a command; see [When Klipper is
 busy](printer-control.md#when-klipper-is-busy). Once Klipper is back, the farm heats the printer's bed
-only after half a minute; see [Before the bed heats](confirm-starts.md#before-the-bed-heats).
+only after half a minute or more; see [Before the bed heats](confirm-starts.md#before-the-bed-heats).
 
 ## Next
 

@@ -17,6 +17,7 @@ import type {
   QueueRepository,
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
+import { type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
 import type { ConfirmDetails } from './player-runtime.ts';
 import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
@@ -119,13 +120,18 @@ export function playerCheck(deps: PlayerCheckDeps) {
 
 /**
  * What a confirmation shows for a start that waits (spec 10.4): the spool on the printer with the
- * farm's name for its colour, and the plate's slots whose filament profile is linked to no filament.
+ * farm's name for its colour, and the plate's slots whose filament profile is linked to no filament,
+ * each with the links the farm proposes for it.
  */
 export function confirmDetails(deps: {
   farm: Pick<PlayerCheckDeps['farm'], 'view'>;
   plates: Pick<PlayerCheckDeps['plates'], 'version'>;
-  colours: Pick<ColourRepository, 'getProfile' | 'listNamed' | 'namedFilaments'>;
+  colours: Pick<
+    ColourRepository,
+    'getProfile' | 'linkSuggestions' | 'listNamed' | 'namedFilaments'
+  >;
   effects: Pick<EffectRepository, 'list'>;
+  spoolman: LinkSuggestionDeps['spoolman'];
   settings: Pick<SettingsService, 'farm'>;
 }) {
   return async function details(decision: StartDecision): Promise<ConfirmDetails> {
@@ -139,16 +145,17 @@ export function confirmDetails(deps: {
             effectiveSettings(await deps.settings.farm(), {}).language,
           );
     const version = await deps.plates.version(decision.versionId);
-    const unmappedSlots: ConfirmDetails['unmappedSlots'] = [];
+    const unmapped: Array<Omit<ConfirmDetails['unmappedSlots'][number], 'suggestion'>> = [];
     for (const slot of version?.slots ?? []) {
       const profile = await deps.colours.getProfile(slot.filamentProfileId);
       if (profile === null || profile.filamentIds.length > 0) continue;
-      unmappedSlots.push({
+      unmapped.push({
         slot: slot.slot,
         filamentProfileId: profile.id,
         filamentProfileName: profile.name,
       });
     }
+    const suggestions = unmapped.length === 0 ? null : await linkSuggestions(deps);
     return {
       loadedSpool:
         spool === null
@@ -166,7 +173,10 @@ export function confirmDetails(deps: {
                 ),
               ),
             },
-      unmappedSlots,
+      unmappedSlots: unmapped.map((slot) => ({
+        ...slot,
+        suggestion: suggestions?.get(slot.filamentProfileId) ?? null,
+      })),
     };
   };
 }
