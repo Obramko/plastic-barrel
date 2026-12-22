@@ -138,6 +138,7 @@ import {
   type RepairRecord,
   type SightBefore,
   type SightRegained,
+  sensorsOf,
   setMode,
   type TechnicalState,
   type TrailChange,
@@ -166,7 +167,13 @@ import {
 import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
 import { type SpoolView, spoolLabelFactsOf } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
-import { isMarked, type StoredTool, toolsAfterReport, withTool } from './tool-spools.ts';
+import {
+  foldToolMarks,
+  isMarked,
+  type StoredTool,
+  toolsAfterReport,
+  withTool,
+} from './tool-spools.ts';
 import { waitsForPerson } from './visit.ts';
 
 /** Why "spool replaced" changed nothing. */
@@ -248,6 +255,8 @@ export interface StoredPrinter {
   restartAfterPrint: ArmedRestart | null;
   /** See `PrinterRuntime.filamentOut`. */
   filamentOut: boolean;
+  /** See `PrinterRuntime.filamentOutTool`; left out, the whole printer. */
+  filamentOutTool?: number | null;
   /** See `PrinterRuntime.repair`; left out, none is known. */
   repair?: RepairRecord | null;
   /** See `PrinterRuntime.emptied`; left out, the printer is not empty. */
@@ -273,6 +282,8 @@ export interface StoredPrinter {
   untrackedLast?: UntrackedEntry[] | null;
   /** What each tool of a printer with tool macros holds; left out or empty on any other printer. */
   tools?: StoredTool[];
+  /** See `PrinterView.sensorTools`; left out, every sensor watches the whole printer. */
+  sensorTools?: Record<string, number>;
 }
 
 /** A filament entered by hand (I18): what is loaded and, when known, how much is left. */
@@ -819,6 +830,12 @@ function activeToolOf(entry: Entry): number {
   return entry.snapshot.activeTool ?? 0;
 }
 
+/** The printer's sensors and the heads they watch, as `sensorsOf` reads them. */
+function sensedEntry(entry: Entry) {
+  const { sensorTools = {} } = entry.printer;
+  return { snapshot: entry.snapshot, tools: toolsOf(entry), sensorTools };
+}
+
 /**
  * The spool on a tool: what its macro names, else the active spool while the tool is the active one
  * and no other tool names that spool. Null while the tool is empty or not tracked.
@@ -863,7 +880,7 @@ function toolViews(entry: Entry): ToolView[] {
             : spoolmanView(entry, reading),
       untracked: tool.untracked,
       untrackedLast: tool.untrackedLast,
-      empty: tool.empty,
+      empty: tool.empty === null ? null : { since: tool.empty.since, by: tool.empty.by },
     };
   });
 }
@@ -909,6 +926,7 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n') &&
     a.filesFromPrinterId === b.filesFromPrinterId &&
     JSON.stringify(a.manualFilament) === JSON.stringify(b.manualFilament) &&
+    JSON.stringify(a.sensorTools ?? {}) === JSON.stringify(b.sensorTools ?? {}) &&
     sameOverrides(a.overrides, b.overrides)
   );
 }
@@ -988,6 +1006,7 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.restartAfterPrint?.since.getTime() === b.restartAfterPrint?.since.getTime() &&
     a.restartAfterPrint?.kind === b.restartAfterPrint?.kind &&
     a.filamentOut === b.filamentOut &&
+    a.filamentOutTool === b.filamentOutTool &&
     a.emptied?.since.getTime() === b.emptied?.since.getTime() &&
     a.emptied?.by === b.emptied?.by &&
     a.emptied?.sensorSeenEmpty === b.emptied?.sensorSeenEmpty &&
@@ -1733,6 +1752,7 @@ export class FarmRuntime {
           filesFromPrinterId: stored.filesFromPrinterId,
           overrides: stored.overrides,
           manualFilament: stored.manualFilament,
+          ...(stored.sensorTools === undefined ? {} : { sensorTools: stored.sensorTools }),
         };
         await this.#applyBedSettings(entry);
         await this.#publish(entry);
@@ -1753,10 +1773,10 @@ export class FarmRuntime {
     return this.#update(id, (runtime) => ({ ...runtime, restartAfterPrint: armed }));
   }
 
-  /** A spool change was recorded on the printer: it has filament again (F213 design 4.5). */
-  async filamentLoaded(id: string): Promise<void> {
+  /** A spool change was recorded on the printer, or on `tool`: it has filament again (F213 design 4.5). */
+  async filamentLoaded(id: string, tool?: number): Promise<void> {
     if (!this.#entries.has(id)) return;
-    await this.#update(id, filamentLoaded);
+    await this.#update(id, (runtime) => filamentLoaded(runtime, tool));
   }
 
   /** Takes the armed restart back and gives it, or null when none was armed. */
@@ -2077,7 +2097,7 @@ export class FarmRuntime {
     if (refused !== null) return { ok: false, reason: refused };
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
     await this.#actionsRecorded(recorded === null ? [] : [recorded]);
-    await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
+    await callSafely(this.#deps.hooks.spoolReplaced, this.#replacedOn(entry, tool), (error, tap) =>
       this.#hookError(error, tap),
     );
     return { ok: true, view: this.#view(entry) };
@@ -2346,8 +2366,10 @@ export class FarmRuntime {
       }),
     );
     if (result.ok) {
-      await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
-        this.#hookError(error, tap),
+      await callSafely(
+        this.#deps.hooks.spoolReplaced,
+        this.#replacedOn(entry, tool),
+        (error, tap) => this.#hookError(error, tap),
       );
     }
     return result;
@@ -2410,7 +2432,8 @@ export class FarmRuntime {
       if (entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch')) continue;
       const listed = spools.find((candidate) => candidate.id === reading.id);
       if (listed === undefined || listed.remainingG === null) continue;
-      const seen = entry.snapshot.filamentSensors.some((s) => s.enabled && s.filamentDetected);
+      const sensors = sensorsOf(sensedEntry(entry), [activeToolOf(entry)]);
+      const seen = sensors.some((s) => s.enabled && s.filamentDetected);
       const remainingG = listed.remainingG === 0 && seen ? null : listed.remainingG;
       if (remainingG === reading.remainingG) continue;
       updates.push(
@@ -2559,6 +2582,12 @@ export class FarmRuntime {
     return asked === undefined ? null : undefined;
   }
 
+  /** The printer, and the tool of it, a spool was put on; see `#toolFor`. */
+  #replacedOn(entry: Entry, asked: number | undefined): { printerId: string; tool?: number } {
+    const tool = this.#toolFor(entry, asked) ?? null;
+    return { printerId: entry.printer.id, ...(tool === null ? {} : { tool }) };
+  }
+
   /** Keeps the Spoolman spool active on the printer across restarts, when it changed. */
   async #rememberSpool(entry: Entry, spoolId: string | null): Promise<void> {
     if (entry.printer.spoolmanSpoolId === spoolId) return;
@@ -2688,7 +2717,7 @@ export class FarmRuntime {
             empty: null,
           };
     await this.#saveTools(entry, withTool(toolsOf(entry), tool, said));
-    entry.runtime = filamentLoaded(entry.runtime);
+    entry.runtime = filamentLoaded(entry.runtime, tool);
     await this.#deps.store.saveRuntime(printerId, storedRuntime(entry.runtime));
     this.#recordSpools(entry, 'unlinked', null);
     await this.#publish(entry);
@@ -3452,6 +3481,7 @@ export class FarmRuntime {
         lastControlAt: printer.lastControlAt,
         restartAfterPrint: printer.restartAfterPrint,
         filamentOut: printer.filamentOut,
+        filamentOutTool: printer.filamentOutTool ?? null,
         emptied: printer.emptied ?? null,
         repair: printer.repair ?? null,
       },
@@ -3779,7 +3809,12 @@ export class FarmRuntime {
             limits: this.#linkLossLimits(entry),
             ...(trailNow === undefined ? {} : { trailNow }),
           },
+      sensedEntry(entry),
     );
+    if (decidesSight(snapshot)) {
+      const { sensorTools = {} } = entry.printer;
+      await this.#saveTools(entry, foldToolMarks(toolsOf(entry), snapshot, sensorTools));
+    }
     if (trailNow !== undefined) entry.restartChange = trailChange(lost?.before?.trail, trailNow);
     // Only a ready Klipper's job data decides (spec 4.1.4); a loss stays open until then, and a second
     // drop meanwhile does not restart it.
@@ -4295,6 +4330,8 @@ export class FarmRuntime {
       restartAfterPrint: armedOf(entry.runtime),
       repair: entry.runtime.repair,
       filamentOut: entry.runtime.filamentOut,
+      filamentOutTool: entry.runtime.filamentOutTool,
+      sensorTools: entry.printer.sensorTools ?? {},
       empty: emptyOf(entry),
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,

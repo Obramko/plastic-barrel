@@ -386,6 +386,11 @@ export interface PrinterRuntime {
    */
   filamentOut: boolean;
   /**
+   * The head `filamentOut` is about, when its filament sensor watches it alone (untracked filament
+   * per head design 11.2); null for the whole printer and while the filament is not out.
+   */
+  filamentOutTool: number | null;
+  /**
    * The printer is empty (untracked filament design 6): a person said nothing is loaded, or its spool
    * went to another printer. No print starts meanwhile. `sensorSeenEmpty` says a switched-on sensor
    * has read no filament since; only then does a sensor reading filament end the mark, so filament
@@ -413,6 +418,7 @@ export const initialRuntime: PrinterRuntime = {
   lastControlAt: null,
   restartAfterPrint: null,
   filamentOut: false,
+  filamentOutTool: null,
   emptied: null,
   repair: null,
 };
@@ -568,8 +574,9 @@ export function applySnapshot(
   runtime: PrinterRuntime,
   snapshot: PrinterSnapshot,
   lost: LostSight | null = null,
+  heads: SensorHeads = {},
 ): PrinterRuntime {
-  const next = foldSnapshot(runtime, snapshot);
+  const next = foldSnapshot(runtime, snapshot, heads);
   if (lost === null || !decidesSight(snapshot)) return next;
   if (plateInUse(snapshot)) {
     if (lost.reason === 'unclean_shutdown') {
@@ -637,22 +644,66 @@ export interface EmptyMark {
   sensorSeenEmpty: boolean;
 }
 
+/** The heads of a printer and which of them each filament sensor watches, by the sensor's name. */
+export interface SensorHeads {
+  tools?: ReadonlyArray<{ tool: number }>;
+  sensorTools?: Record<string, number>;
+}
+
+/**
+ * The head a filament sensor watches; null for the whole printer, which is what a sensor given to
+ * no head, or to one the printer does not have, watches (untracked filament per head design 11.1).
+ */
+export function sensorHead(printer: SensorHeads, name: string): number | null {
+  const tool = printer.sensorTools?.[name];
+  return printer.tools?.some((known) => known.tool === tool) === true ? (tool ?? null) : null;
+}
+
+/** The filament sensors that speak for these heads: theirs, and those of the whole printer. */
+export function sensorsOf(
+  printer: SensorHeads & { snapshot: Pick<PrinterSnapshot, 'filamentSensors'> },
+  tools: readonly number[],
+): FilamentSensorReading[] {
+  return printer.snapshot.filamentSensors.filter(({ name }) => {
+    const tool = sensorHead(printer, name);
+    return tool === null || tools.includes(tool);
+  });
+}
+
 /** What the switched-on switch sensors read: filament, none, or nothing to say. */
-function sensorReading(snapshot: PrinterSnapshot): 'loaded' | 'none' | null {
-  const switches = snapshot.filamentSensors.filter(
-    (sensor) => sensor.kind === 'switch' && sensor.enabled,
-  );
+export function sensorReading(sensors: readonly FilamentSensorReading[]): 'loaded' | 'none' | null {
+  const switches = sensors.filter((sensor) => sensor.kind === 'switch' && sensor.enabled);
   if (switches.length === 0) return null;
   if (switches.every((sensor) => sensor.filamentDetected)) return 'loaded';
   return switches.some((sensor) => !sensor.filamentDetected) ? 'none' : null;
 }
 
 /**
+ * The head whose filament ran out: the one that prints when it has a sensor of its own; without
+ * one, and with no sensor of the whole printer, the head whose sensor reads none. Null for the
+ * whole printer.
+ */
+function headOut(snapshot: PrinterSnapshot, heads: SensorHeads): number | null {
+  const active = snapshot.activeTool ?? 0;
+  const watched = snapshot.filamentSensors
+    .filter(({ kind }) => kind === 'switch')
+    .map((sensor) => ({ sensor, tool: sensorHead(heads, sensor.name) }));
+  if (watched.some(({ tool }) => tool === active)) return active;
+  if (watched.some(({ tool }) => tool === null)) return null;
+  return watched.find(({ sensor }) => sensorReading([sensor]) === 'none')?.tool ?? null;
+}
+
+/**
  * Sets or clears `filamentOut` from what the printer reports (F213 design 4.5), and ends the empty
  * mark once the sensor read none and then reads filament (untracked filament design 6.4).
  */
-function foldFilamentOut(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
-  const reading = sensorReading(snapshot);
+function foldFilamentOut(
+  runtime: PrinterRuntime,
+  snapshot: PrinterSnapshot,
+  heads: SensorHeads,
+): PrinterRuntime {
+  const tool = runtime.filamentOutTool;
+  const reading = sensorReading(sensorsOf({ ...heads, snapshot }, tool === null ? [] : [tool]));
   let next = runtime;
   const mark = next.emptied;
   if (mark !== null) {
@@ -663,18 +714,24 @@ function foldFilamentOut(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Pr
     }
   }
   const counting = (snapshot.job.runoutLeftMm ?? null) !== null;
-  if (counting) return next.filamentOut ? next : { ...next, filamentOut: true };
+  if (counting) {
+    if (next.filamentOut) return next;
+    return { ...next, filamentOut: true, filamentOutTool: headOut(snapshot, heads) };
+  }
   if (!next.filamentOut) return next;
-  return reading === 'loaded' ? { ...next, filamentOut: false } : next;
+  return reading === 'loaded' ? { ...next, filamentOut: false, filamentOutTool: null } : next;
 }
 
 /**
  * A spool change was recorded or a person said what is loaded: the printer has filament again (F213
- * design 4.5, untracked filament design 6.4).
+ * design 4.5, untracked filament design 6.4). With a `tool`, that head has, and a runout on another
+ * one stays.
  */
-export function filamentLoaded(runtime: PrinterRuntime): PrinterRuntime {
+export function filamentLoaded(runtime: PrinterRuntime, tool?: number): PrinterRuntime {
   if (!runtime.filamentOut && runtime.emptied === null) return runtime;
-  return { ...runtime, filamentOut: false, emptied: null };
+  const { filamentOutTool: out } = runtime;
+  if (tool !== undefined && out !== null && out !== tool) return runtime;
+  return { ...runtime, filamentOut: false, filamentOutTool: null, emptied: null };
 }
 
 /** Marks the printer empty from `since` (untracked filament design 6). */
@@ -682,7 +739,11 @@ export function markEmpty(runtime: PrinterRuntime, since: Date, by: EmptyBy): Pr
   return { ...runtime, emptied: { since, by, sensorSeenEmpty: false } };
 }
 
-function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): PrinterRuntime {
+function foldSnapshot(
+  runtime: PrinterRuntime,
+  snapshot: PrinterSnapshot,
+  heads: SensorHeads,
+): PrinterRuntime {
   if (snapshot.connection !== 'online') {
     return runtime;
   }
@@ -703,7 +764,7 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
   if (snapshot.klippy !== 'ready') {
     return next;
   }
-  next = foldFilamentOut(next, snapshot);
+  next = foldFilamentOut(next, snapshot, heads);
 
   const jobState = snapshot.job.state;
   const previous = next.lastJobState;

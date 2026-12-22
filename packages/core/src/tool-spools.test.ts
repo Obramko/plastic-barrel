@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from './hooks.ts';
+import { startHurdles } from './printing/start-options.ts';
 import {
+  foldToolMarks,
+  headNeedsFilament,
   headsForSlots,
   loadedOn,
   type StoredTool,
@@ -86,6 +89,90 @@ describe('viewForSlots', () => {
   it('a printer without tools stays as it is', () => {
     const plain = { spool, tools: [] } as unknown as PrinterView;
     expect(viewForSlots(plain, [slot(1, 12)])).toBe(plain);
+  });
+});
+
+describe('a filament sensor of one head (untracked filament per head design 11)', () => {
+  const sensor = (name: string, filamentDetected: boolean) => ({
+    name,
+    kind: 'switch' as const,
+    enabled: true,
+    filamentDetected,
+  });
+  /** Tiger, idle, with these sensors and the head each watches. */
+  const tiger = (
+    filamentSensors: Array<ReturnType<typeof sensor>>,
+    sensorTools: Record<string, number>,
+    rest: Partial<PrinterView> = {},
+  ) =>
+    ({
+      state: 'idle',
+      needsCheck: null,
+      spool: null,
+      empty: null,
+      tools: [tool(0), tool(1)],
+      snapshot: { filamentSensors, activeTool: 0 },
+      sensorTools,
+      ...rest,
+    }) as unknown as PrinterView;
+  const slot = (number: number) => ({ slot: number, grams: 12, feed: 'tool' as const });
+  const hurdles = (view: PrinterView, ...slots: number[]) =>
+    startHurdles(viewForSlots(view, slots.map(slot)));
+  const none = ['no_filament'];
+
+  it('stops only the plates its head prints', () => {
+    const view = tiger([sensor('left', true), sensor('right', false)], { right: 1 });
+    expect(hurdles(view, 0)).toEqual([]);
+    expect(hurdles(view, 1)).toEqual(none);
+    expect(hurdles(view, 0, 1)).toEqual(none);
+    // No plate is chosen yet, and one head has filament.
+    expect(startHurdles(view)).toEqual([]);
+    expect(headNeedsFilament(view, 1)).toBe(true);
+    expect(headNeedsFilament(view, 0)).toBe(false);
+  });
+
+  it('stops every plate while it watches the whole printer', () => {
+    const view = tiger([sensor('right', false)], {});
+    for (const slots of [[0], [1], [0, 1]]) expect(hurdles(view, ...slots)).toEqual(none);
+    expect(startHurdles(view)).toEqual(none);
+  });
+
+  it('counts for the whole printer when its head is not there', () => {
+    expect(hurdles(tiger([sensor('right', false)], { right: 4 }), 0)).toEqual(none);
+  });
+
+  it('refuses a start without a plate once no head has filament', () => {
+    const both = tiger([sensor('left', false), sensor('right', false)], { left: 0, right: 1 });
+    expect(startHurdles(both)).toEqual(none);
+    const marked = tiger([sensor('left', false)], { left: 0 }, {
+      tools: [tool(0), tool(1, { empty: { since, by: 'by_hand' } })],
+    } as unknown as Partial<PrinterView>);
+    expect(startHurdles(marked)).toEqual(none);
+  });
+
+  it('a runout on one head stops only its plates', () => {
+    const view = tiger([], { left: 0 }, { filamentOut: true, filamentOutTool: 0 });
+    expect(hurdles(view, 0)).toEqual(none);
+    expect(hurdles(view, 1)).toEqual([]);
+    expect(startHurdles(view)).toEqual([]);
+    expect(headNeedsFilament(view, 0)).toBe(true);
+  });
+
+  it('ends the empty mark of its head once it read none and then filament', () => {
+    const empty = { since, by: 'by_hand' as const };
+    const marked = [tool(0), tool(1, { empty })];
+    const reads = (left: boolean, right: boolean) => ({
+      filamentSensors: [sensor('left', left), sensor('right', right)],
+    });
+    const map = { left: 0, right: 1 };
+    // Filament still sits in the sensor when the head is marked, and T0 is changed meanwhile.
+    let tools = foldToolMarks(marked, reads(false, true), map);
+    tools = foldToolMarks(tools, reads(true, true), map);
+    expect(tools[1]?.empty).toEqual(empty);
+    tools = foldToolMarks(tools, reads(true, false), map);
+    expect(tools[1]?.empty).toMatchObject(empty);
+    tools = foldToolMarks(tools, reads(true, true), map);
+    expect(tools[1]?.empty).toBeNull();
   });
 });
 

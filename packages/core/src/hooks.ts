@@ -279,6 +279,16 @@ export interface PrinterView {
    */
   filamentOut?: boolean;
   /**
+   * The head `filamentOut` is about, when a filament sensor watches it alone; null or missing for
+   * the whole printer.
+   */
+  filamentOutTool?: number | null;
+  /**
+   * The head each filament sensor watches, by the sensor's name (untracked filament per head design
+   * 11); a sensor left out watches the whole printer. Missing reads as none.
+   */
+  sensorTools?: Record<string, number>;
+  /**
    * The printer is empty (untracked filament design 6): since when and how, `by_hand` when a person
    * said nothing is loaded, `taken` when its spool went to another printer. No print starts. Null or
    * missing when it is not empty. A printer with tool macros is empty when each of its tools is.
@@ -644,8 +654,11 @@ export interface FarmHooks {
   powerChanged: AsyncParallelHook<[PowerChange]>;
   /** Units of a power source became free (scheduler spec 3.1 `power_freed`); carries the source. */
   powerFreed: AsyncParallelHook<[PowerChange]>;
-  /** Someone replaced the spool on a printer (spec 4.5.5); the plan that ran it out is stale. */
-  spoolReplaced: AsyncParallelHook<[{ printerId: string }]>;
+  /**
+   * Someone replaced the spool on a printer (spec 4.5.5), on `tool` when it has tool macros; the
+   * plan that ran it out is stale.
+   */
+  spoolReplaced: AsyncParallelHook<[{ printerId: string; tool?: number }]>;
   /**
    * A print paused for a runout prints on (spec 4.5.16): someone loaded filament and resumed it.
    * `pausedSince` is when the pause began.

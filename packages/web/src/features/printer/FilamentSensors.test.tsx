@@ -20,6 +20,23 @@ function whiskers(farmConfig: NonNullable<PrinterView['farmConfig']>): PrinterVi
   };
 }
 
+describe('a sensor that watches one head', () => {
+  it('names the head beside it', async () => {
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const tiger = {
+      ...whiskers({ state: 'up_to_date', leftAlone: [], needed: false, items: [] }),
+      tools: [
+        { ...tool, tool: 0 },
+        { ...tool, tool: 1 },
+      ],
+    };
+    renderInApp(<FilamentSensorsPanel printer={{ ...tiger, sensorTools: { runout: 1 } }} />, {
+      clock,
+    });
+    expect(await screen.findByText('T1')).toBeInTheDocument();
+  });
+});
+
 describe('the farm’s config file under the filament sensors', () => {
   it('leaves the file’s state to the Klipper config panel', async () => {
     renderInApp(

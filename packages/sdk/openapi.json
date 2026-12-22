@@ -45964,6 +45964,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -168008,7 +168028,98 @@
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                      "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                    },
+                                    "loadedTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "tool",
+                                          "spool",
+                                          "untracked"
+                                        ],
+                                        "properties": {
+                                          "tool": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "spool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "spoolId",
+                                                  "filamentId",
+                                                  "material",
+                                                  "colour",
+                                                  "colourName",
+                                                  "label"
+                                                ],
+                                                "properties": {
+                                                  "spoolId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "filamentId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "material": {
+                                                    "type": "string"
+                                                  },
+                                                  "colour": {
+                                                    "type": "string",
+                                                    "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                  },
+                                                  "colourName": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The farm’s name for the colour; null when the farm has none."
+                                                  },
+                                                  "label": {
+                                                    "type": "string",
+                                                    "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "untracked": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The filaments of a tool without tracking in words; null otherwise."
+                                          }
+                                        }
+                                      },
+                                      "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                     },
                                     "unmappedSlots": {
                                       "type": "array",
@@ -168023,6 +168134,18 @@
                                           "slot": {
                                             "type": "integer",
                                             "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                           },
                                           "filamentProfileId": {
                                             "type": "string",
@@ -168251,6 +168374,14 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "emptyTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                     }
                                   }
                                 },
@@ -223968,6 +224099,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -227628,6 +227779,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -230990,6 +231161,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -234726,6 +234917,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -359012,7 +359223,98 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                    "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                  },
+                                  "loadedTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "tool",
+                                        "spool",
+                                        "untracked"
+                                      ],
+                                      "properties": {
+                                        "tool": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "spool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "spoolId",
+                                                "filamentId",
+                                                "material",
+                                                "colour",
+                                                "colourName",
+                                                "label"
+                                              ],
+                                              "properties": {
+                                                "spoolId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "filamentId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "material": {
+                                                  "type": "string"
+                                                },
+                                                "colour": {
+                                                  "type": "string",
+                                                  "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                },
+                                                "colourName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The farm’s name for the colour; null when the farm has none."
+                                                },
+                                                "label": {
+                                                  "type": "string",
+                                                  "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "untracked": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The filaments of a tool without tracking in words; null otherwise."
+                                        }
+                                      }
+                                    },
+                                    "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                   },
                                   "unmappedSlots": {
                                     "type": "array",
@@ -359027,6 +359329,18 @@
                                         "slot": {
                                           "type": "integer",
                                           "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                         },
                                         "filamentProfileId": {
                                           "type": "string",
@@ -359255,6 +359569,14 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "emptyTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                   }
                                 }
                               },
@@ -360399,6 +360721,26 @@
                       "filamentOut": {
                         "type": "boolean",
                         "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                      },
+                      "filamentOutTool": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sensorTools": {
+                        "type": "object",
+                        "maxProperties": 50,
+                        "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
                       },
                       "farmConfig": {
                         "anyOf": [
@@ -363010,6 +363352,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -366654,6 +367016,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -368521,6 +368903,15 @@
                       }
                     ],
                     "description": "The printer that owns the `gcodes` folder this one shares (M2b spec 3.2); null for a folder of its own. The printers then use one set of file records, and the owner’s path prefix and file names. 409 `printer_folder_self`, `printer_folder_gone`, `printer_folder_not_own` for a printer that takes its files from another, `printer_folder_in_use` for a printer others take their files from, or `printer_has_run` while the printer has a run that has not ended."
+                  },
+                  "sensorTools": {
+                    "type": "object",
+                    "maxProperties": 50,
+                    "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
                   }
                 }
               }
@@ -369655,6 +370046,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -378311,6 +378722,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -382701,6 +383132,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -385633,6 +386084,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -388553,6 +389024,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -391475,6 +391966,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -394384,6 +394895,26 @@
                       "filamentOut": {
                         "type": "boolean",
                         "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                      },
+                      "filamentOutTool": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sensorTools": {
+                        "type": "object",
+                        "maxProperties": 50,
+                        "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
                       },
                       "farmConfig": {
                         "anyOf": [
@@ -397383,6 +397914,26 @@
                             "type": "boolean",
                             "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                           },
+                          "filamentOutTool": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sensorTools": {
+                            "type": "object",
+                            "maxProperties": 50,
+                            "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
                           "farmConfig": {
                             "anyOf": [
                               {
@@ -398813,7 +399364,7 @@
                                 "items": {
                                   "type": "string"
                                 },
-                                "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
+                                "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
                               },
                               "versionId": {
                                 "anyOf": [
@@ -398831,6 +399382,28 @@
                                 "type": "string",
                                 "format": "uuid",
                                 "description": "The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it."
+                              },
+                              "tools": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "tool",
+                                    "reasons"
+                                  ],
+                                  "properties": {
+                                    "tool": {
+                                      "type": "integer"
+                                    },
+                                    "reasons": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                },
+                                "description": "Which tool each reason about filament is about, on a printer that keeps a spool per tool."
                               }
                             }
                           }
@@ -399467,7 +400040,98 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                    "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                  },
+                                  "loadedTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "tool",
+                                        "spool",
+                                        "untracked"
+                                      ],
+                                      "properties": {
+                                        "tool": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "spool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "spoolId",
+                                                "filamentId",
+                                                "material",
+                                                "colour",
+                                                "colourName",
+                                                "label"
+                                              ],
+                                              "properties": {
+                                                "spoolId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "filamentId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "material": {
+                                                  "type": "string"
+                                                },
+                                                "colour": {
+                                                  "type": "string",
+                                                  "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                },
+                                                "colourName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The farm’s name for the colour; null when the farm has none."
+                                                },
+                                                "label": {
+                                                  "type": "string",
+                                                  "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "untracked": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The filaments of a tool without tracking in words; null otherwise."
+                                        }
+                                      }
+                                    },
+                                    "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                   },
                                   "unmappedSlots": {
                                     "type": "array",
@@ -399482,6 +400146,18 @@
                                         "slot": {
                                           "type": "integer",
                                           "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                         },
                                         "filamentProfileId": {
                                           "type": "string",
@@ -399710,6 +400386,14 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "emptyTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                   }
                                 }
                               },
@@ -402476,6 +403160,26 @@
                           "type": "boolean",
                           "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                         },
+                        "filamentOutTool": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sensorTools": {
+                          "type": "object",
+                          "maxProperties": 50,
+                          "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
                         "farmConfig": {
                           "anyOf": [
                             {
@@ -403904,7 +404608,7 @@
                                   "items": {
                                     "type": "string"
                                   },
-                                  "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
+                                  "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
                                 },
                                 "versionId": {
                                   "anyOf": [
@@ -403922,6 +404626,28 @@
                                   "type": "string",
                                   "format": "uuid",
                                   "description": "The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it."
+                                },
+                                "tools": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "tool",
+                                      "reasons"
+                                    ],
+                                    "properties": {
+                                      "tool": {
+                                        "type": "integer"
+                                      },
+                                      "reasons": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "description": "Which tool each reason about filament is about, on a printer that keeps a spool per tool."
                                 }
                               }
                             }
@@ -406601,6 +407327,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -410665,6 +411411,26 @@
                     "filamentOut": {
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
+                    },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
                     },
                     "farmConfig": {
                       "anyOf": [
@@ -419265,6 +420031,14 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "emptyTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                     }
                                   }
                                 },
@@ -419483,7 +420257,7 @@
                             "anyOf": [
                               {
                                 "type": "boolean",
-                                "description": "Whether the loaded spool suits the first slot; null when that is not known."
+                                "description": "Whether the loaded spool suits the first slot, or, for a plate several tools print, whether every known spool suits its own; null when that is not known."
                               },
                               {
                                 "type": "null"
@@ -427722,7 +428496,7 @@
         "tags": [
           "print runs"
         ],
-        "description": "Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`.",
+        "description": "Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the spool as loaded. A plate for several tools repeats when the spool of each is right; on a printer that keeps one spool it never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`.",
         "parameters": [
           {
             "schema": {
@@ -427784,7 +428558,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
+                          "description": "Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `not_on_list` (the printer has filament without tracking and the plate’s filament profile is not on its list), `several_tools` (a plate for several tools on a printer that keeps one spool needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come."
                         },
                         "versionId": {
                           "anyOf": [
@@ -427802,6 +428576,28 @@
                           "type": "string",
                           "format": "uuid",
                           "description": "The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it."
+                        },
+                        "tools": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "tool",
+                              "reasons"
+                            ],
+                            "properties": {
+                              "tool": {
+                                "type": "integer"
+                              },
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "description": "Which tool each reason about filament is about, on a printer that keeps a spool per tool."
                         }
                       }
                     }
@@ -464220,6 +465016,26 @@
                       "type": "boolean",
                       "description": "The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false."
                     },
+                    "filamentOutTool": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "The head `filamentOut` is about, when a filament sensor watches it alone: only plates that print with it answer `no_filament`. Null or missing for the whole printer."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sensorTools": {
+                      "type": "object",
+                      "maxProperties": 50,
+                      "description": "The head (tool, from 0) each filament sensor watches, by the sensor’s name in `snapshot.filamentSensors`: while it reads none, only plates that print with that head answer `no_filament`. A sensor left out watches the whole printer. A change takes the whole map; 409 `no_such_tool` for a head the printer does not have.",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
                     "farmConfig": {
                       "anyOf": [
                         {
@@ -494206,7 +495022,98 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                    "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                  },
+                                  "loadedTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "tool",
+                                        "spool",
+                                        "untracked"
+                                      ],
+                                      "properties": {
+                                        "tool": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "spool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "spoolId",
+                                                "filamentId",
+                                                "material",
+                                                "colour",
+                                                "colourName",
+                                                "label"
+                                              ],
+                                              "properties": {
+                                                "spoolId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "filamentId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "material": {
+                                                  "type": "string"
+                                                },
+                                                "colour": {
+                                                  "type": "string",
+                                                  "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                },
+                                                "colourName": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The farm’s name for the colour; null when the farm has none."
+                                                },
+                                                "label": {
+                                                  "type": "string",
+                                                  "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "untracked": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The filaments of a tool without tracking in words; null otherwise."
+                                        }
+                                      }
+                                    },
+                                    "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                   },
                                   "unmappedSlots": {
                                     "type": "array",
@@ -494221,6 +495128,18 @@
                                         "slot": {
                                           "type": "integer",
                                           "minimum": 0
+                                        },
+                                        "tool": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                         },
                                         "filamentProfileId": {
                                           "type": "string",
@@ -494449,6 +495368,14 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "emptyTools": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                   }
                                 }
                               },
@@ -495293,7 +496220,98 @@
                                                 "type": "null"
                                               }
                                             ],
-                                            "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                            "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                          },
+                                          "loadedTools": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "required": [
+                                                "tool",
+                                                "spool",
+                                                "untracked"
+                                              ],
+                                              "properties": {
+                                                "tool": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "spool": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "object",
+                                                      "required": [
+                                                        "spoolId",
+                                                        "filamentId",
+                                                        "material",
+                                                        "colour",
+                                                        "colourName",
+                                                        "label"
+                                                      ],
+                                                      "properties": {
+                                                        "spoolId": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string"
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        },
+                                                        "filamentId": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string"
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        },
+                                                        "material": {
+                                                          "type": "string"
+                                                        },
+                                                        "colour": {
+                                                          "type": "string",
+                                                          "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                        },
+                                                        "colourName": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string"
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ],
+                                                          "description": "The farm’s name for the colour; null when the farm has none."
+                                                        },
+                                                        "label": {
+                                                          "type": "string",
+                                                          "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                        }
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "untracked": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The filaments of a tool without tracking in words; null otherwise."
+                                                }
+                                              }
+                                            },
+                                            "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                           },
                                           "unmappedSlots": {
                                             "type": "array",
@@ -495308,6 +496326,18 @@
                                                 "slot": {
                                                   "type": "integer",
                                                   "minimum": 0
+                                                },
+                                                "tool": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": 0
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                                 },
                                                 "filamentProfileId": {
                                                   "type": "string",
@@ -495536,6 +496566,14 @@
                                                 "type": "null"
                                               }
                                             ]
+                                          },
+                                          "emptyTools": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                           }
                                         }
                                       },
@@ -495582,7 +496620,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link each such profile to the filament loaded for its slot, so later starts need no confirmation. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -496269,7 +497307,98 @@
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                      "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                    },
+                                    "loadedTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "tool",
+                                          "spool",
+                                          "untracked"
+                                        ],
+                                        "properties": {
+                                          "tool": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "spool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "spoolId",
+                                                  "filamentId",
+                                                  "material",
+                                                  "colour",
+                                                  "colourName",
+                                                  "label"
+                                                ],
+                                                "properties": {
+                                                  "spoolId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "filamentId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "material": {
+                                                    "type": "string"
+                                                  },
+                                                  "colour": {
+                                                    "type": "string",
+                                                    "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                  },
+                                                  "colourName": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The farm’s name for the colour; null when the farm has none."
+                                                  },
+                                                  "label": {
+                                                    "type": "string",
+                                                    "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "untracked": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The filaments of a tool without tracking in words; null otherwise."
+                                          }
+                                        }
+                                      },
+                                      "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                     },
                                     "unmappedSlots": {
                                       "type": "array",
@@ -496284,6 +497413,18 @@
                                           "slot": {
                                             "type": "integer",
                                             "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                           },
                                           "filamentProfileId": {
                                             "type": "string",
@@ -496512,6 +497653,14 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "emptyTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                     }
                                   }
                                 },
@@ -498072,7 +499221,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link each such profile to the filament loaded for its slot, so later starts need no confirmation. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -498789,7 +499938,98 @@
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "For a start that waits for a person: the spool on the printer; null otherwise."
+                                      "description": "For a start that waits for a person: the spool on the printer, or on the tool that prints the plate; null otherwise and for a plate that several tools print."
+                                    },
+                                    "loadedTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "tool",
+                                          "spool",
+                                          "untracked"
+                                        ],
+                                        "properties": {
+                                          "tool": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "spool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "spoolId",
+                                                  "filamentId",
+                                                  "material",
+                                                  "colour",
+                                                  "colourName",
+                                                  "label"
+                                                ],
+                                                "properties": {
+                                                  "spoolId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "filamentId": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "material": {
+                                                    "type": "string"
+                                                  },
+                                                  "colour": {
+                                                    "type": "string",
+                                                    "description": "For a Spoolman spool, hex digits without `#`; for a hand-entered filament, the words a person typed; empty when unknown."
+                                                  },
+                                                  "colourName": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The farm’s name for the colour; null when the farm has none."
+                                                  },
+                                                  "label": {
+                                                    "type": "string",
+                                                    "description": "The spool’s label on one line, as the farm’s settings say: the filament name or the colour name, then the maker, `№` and the number, and the comment, joined by ` · `."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "untracked": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The filaments of a tool without tracking in words; null otherwise."
+                                          }
+                                        }
+                                      },
+                                      "description": "For a start that waits for a person, of a plate that several tools print: what each holds. Absent for any other."
                                     },
                                     "unmappedSlots": {
                                       "type": "array",
@@ -498804,6 +500044,18 @@
                                           "slot": {
                                             "type": "integer",
                                             "minimum": 0
+                                          },
+                                          "tool": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The tool that prints the slot; null on a printer that keeps one spool. Absent in log entries from before spools per tool."
                                           },
                                           "filamentProfileId": {
                                             "type": "string",
@@ -499032,6 +500284,14 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "emptyTools": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "description": "The empty tools of a printer with several that a fitting plate of its queues needs; absent when there are none."
                                     }
                                   }
                                 },

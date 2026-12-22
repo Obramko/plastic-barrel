@@ -51,6 +51,7 @@ import {
   PrinterLogEntry,
   PrinterView,
   RepeatResult,
+  SensorTools,
   Tags,
   TemperatureHistory,
   TemperatureSeriesId,
@@ -367,6 +368,7 @@ export function printerRoutes(
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
           filesFromPrinterId: Type.Optional(FilesFromPrinterId),
+          sensorTools: Type.Optional(SensorTools),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -374,7 +376,12 @@ export function printerRoutes(
     async (request, reply) => {
       const existing = await deps.printers.get(request.params.id);
       if (existing === null) return reply.code(404).send(NotFound);
-      const { filesFromPrinterId } = request.body;
+      const { filesFromPrinterId, sensorTools = {} } = request.body;
+      if (
+        Object.values(sensorTools).some((tool) => existing.tools.every((on) => on.tool !== tool))
+      ) {
+        return reply.code(409).send(fail('no_such_tool', 'The printer has no such tool'));
+      }
       // A run keeps the folder its file lies in: the busy check and its last check look there.
       if (
         filesFromPrinterId !== undefined &&

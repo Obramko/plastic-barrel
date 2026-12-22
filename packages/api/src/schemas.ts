@@ -671,6 +671,19 @@ const UntrackedFields = {
   entries: Type.Array(UntrackedEntrySchema),
 };
 
+export const SensorTools = Type.Record(
+  Type.String({ minLength: 1, maxLength: 200 }),
+  Type.Integer({ minimum: 0 }),
+  {
+    maxProperties: 50,
+    description:
+      'The head (tool, from 0) each filament sensor watches, by the sensor’s name in ' +
+      '`snapshot.filamentSensors`: while it reads none, only plates that print with that head ' +
+      'answer `no_filament`. A sensor left out watches the whole printer. A change takes the ' +
+      'whole map; 409 `no_such_tool` for a head the printer does not have.',
+  },
+);
+
 export const PrinterView = Type.Object({
   id: Type.String(),
   name: Type.String(),
@@ -932,6 +945,16 @@ export const PrinterView = Type.Object({
         'The filament ran out while the printer printed on after its sensor saw the end, and nothing says it was loaded since: every start answers `no_filament` until a switched-on sensor reads filament or a spool change is recorded. Missing reads as false.',
     }),
   ),
+  filamentOutTool: Type.Optional(
+    Nullable(
+      Type.Integer({
+        description:
+          'The head `filamentOut` is about, when a filament sensor watches it alone: only plates ' +
+          'that print with it answer `no_filament`. Null or missing for the whole printer.',
+      }),
+    ),
+  ),
+  sensorTools: Type.Optional(SensorTools),
   farmConfig: Type.Optional(
     Nullable(
       Type.Object(

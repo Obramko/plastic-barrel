@@ -85,6 +85,8 @@ async function queue(versionId: string, rules: Record<string, ColourRule[]> = {}
     { newAt: 1 },
   );
   queued.push(row.id);
+  // A row added past the API tells nobody; a printer that comes to auto makes the player decide.
+  await t.farm.setMode(twins.id, 'manual');
   await t.farm.setMode(twins.id, 'auto');
   await send('PUT', '/api/scheduler/mode', { mode: 'on' });
 }
@@ -181,7 +183,10 @@ beforeAll(async () => {
         { spoolId: 1, savedId: 1 },
         { spoolId: 2, savedId: 2 },
       ]);
-      sim.setStatus({ toolhead: { extruder: 'extruder' } });
+      sim.setStatus({
+        toolhead: { extruder: 'extruder' },
+        'filament_switch_sensor right': { filament_detected: true, enabled: true },
+      });
     },
     { spoolman: spoolman.asPrinterSpoolman(1) },
   );
@@ -216,6 +221,69 @@ beforeEach(async () => {
 afterAll(async () => {
   await farm?.close();
   await spoolman?.close();
+});
+
+describe('a filament sensor that watches one head', () => {
+  const patch = (sensorTools: Record<string, number>, cookie = operator) =>
+    farm.t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${twins.id}`,
+      cookies: { pb_session: cookie },
+      payload: { sensorTools },
+    });
+  const right = async (present: boolean) => {
+    twins.sim.setStatus({ 'filament_switch_sensor right': { filament_detected: present } });
+    await until('the sensor', () =>
+      view().snapshot.filamentSensors.some(
+        (sensor) => sensor.name === 'right' && sensor.filamentDetected === present,
+      ),
+    );
+  };
+
+  afterAll(async () => {
+    await right(true);
+    await patch({});
+  });
+
+  it('is kept, for a head the printer has and a person who may edit it', async () => {
+    const unknown = await patch({ right: 5 });
+    expect([unknown.statusCode, unknown.json().code]).toEqual([409, 'no_such_tool']);
+    await farm.t.createUser('paws', 'purr-purr', ['viewer']);
+    const viewer = await farm.t.login('paws', 'purr-purr');
+    expect((await patch({ right: 1 }, viewer)).statusCode).toBe(403);
+    const set = await patch({ right: 1 });
+    expect([set.statusCode, set.json().sensorTools]).toEqual([200, { right: 1 }]);
+    await farm.t.farm.reload(twins.id);
+    expect(view().sensorTools).toEqual({ right: 1 });
+    await until('the check after it', () => view().needsCheck !== null);
+    await farm.t.farm.clearNeedsCheck([twins.id], { userId: null, via: 'web' });
+  });
+
+  // Before anything prints the bodies: a print of no length leaves the plate without a print time.
+  it('lets the player start the plate of the other head and names its own as empty', async () => {
+    await right(false);
+    await patch({ right: 1 });
+    await queue(mice);
+    await until('a decision', async () => (await decision())?.nothing?.emptyTools?.[0] === 1);
+    expect(await farm.t.runs.open(twins.id)).toBeNull();
+    await queue(bodies);
+    await until('the bodies', async () => (await farm.t.runs.open(twins.id)) !== null);
+    expect((await farm.t.runs.open(twins.id))?.versionId).toBe(bodies);
+  });
+
+  it('stops only the plates of that head', async () => {
+    await printed({ versionId: bodies });
+    await patch({ right: 1 });
+    await right(false);
+    const again = await repeat();
+    expect(again, JSON.stringify(again)).toMatchObject({ started: true });
+    await finish();
+    const both = await print({ versionId: mice });
+    expect(both.json().code).toBe('no_filament');
+    await patch({});
+    expect(await repeat()).toMatchObject({ started: false, reasons: ['no_filament'] });
+    await patch({ right: 1 });
+  });
 });
 
 describe('"Repeat" of a plate that both heads print', () => {

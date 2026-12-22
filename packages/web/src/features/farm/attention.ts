@@ -1,4 +1,4 @@
-import { ATTENTION_GROUPS, type AttentionGroup } from '@plastic-barrel/core';
+import { ATTENTION_GROUPS, type AttentionGroup, sensorsOf } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
 
 export type { AttentionGroup };
@@ -111,6 +111,11 @@ export function printProgress(
   return Math.min(printDurationS / totalS, 1);
 }
 
+/** The filament sensors of the head that prints and of the whole printer (per-head design 11.2). */
+function printingSensors(printer: PrinterView) {
+  return sensorsOf(printer, [printer.snapshot.activeTool ?? 0]);
+}
+
 /**
  * Whether a printer is paused for want of filament: it needs a spool. Either the printer reports a
  * runout as the pause cause, which stays until the print resumes even when a PAUSE macro has turned
@@ -121,7 +126,7 @@ export function pausedWithoutFilament(printer: PrinterView): boolean {
   return (
     printer.state === 'paused' &&
     (printer.snapshot.job.pauseCause === 'runout' ||
-      printer.snapshot.filamentSensors.some(
+      printingSensors(printer).some(
         (sensor) => sensor.kind === 'switch' && sensor.enabled && !sensor.filamentDetected,
       ))
   );
@@ -136,7 +141,7 @@ export function pausedFilamentStuck(printer: PrinterView): boolean {
     printer.state === 'paused' &&
     !pausedWithoutFilament(printer) &&
     (printer.snapshot.job.pauseCause === 'jam' ||
-      printer.snapshot.filamentSensors.some(
+      printingSensors(printer).some(
         (sensor) => sensor.kind === 'motion' && sensor.enabled && !sensor.filamentDetected,
       ))
   );

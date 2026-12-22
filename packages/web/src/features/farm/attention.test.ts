@@ -328,6 +328,39 @@ describe('pausedFilamentStuck', () => {
   });
 });
 
+describe('a pause of a printer with a sensor on each head', () => {
+  /** Paused on T0, with the filament gone from `out`. */
+  const paused = (out: 'left' | 'right', sensorTools: Record<string, number>) => {
+    const base = pausedWith({ sensorTools }, EMPTY);
+    const tool = { spool: null, untracked: null, untrackedLast: null, empty: null };
+    const sensor = (name: string) => ({
+      name,
+      kind: 'switch' as const,
+      enabled: true,
+      filamentDetected: name !== out,
+    });
+    return {
+      ...base,
+      tools: [
+        { ...tool, tool: 0 },
+        { ...tool, tool: 1 },
+      ],
+      snapshot: {
+        ...base.snapshot,
+        activeTool: 0,
+        filamentSensors: [sensor('left'), sensor('right')],
+      },
+    };
+  };
+  const heads = { left: 0, right: 1 };
+
+  it('goes by the head that prints and by the sensors of the whole printer', () => {
+    expect(pausedWithoutFilament(paused('right', heads))).toBe(false);
+    expect(pausedWithoutFilament(paused('left', heads))).toBe(true);
+    expect(pausedWithoutFilament(paused('right', {}))).toBe(true);
+  });
+});
+
 describe('pausedWithoutFilament', () => {
   it('is true only for a pause with an enabled sensor that sees no filament', () => {
     expect(pausedWithoutFilament(pausedWith({}, EMPTY))).toBe(true);

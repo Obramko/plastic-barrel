@@ -1,9 +1,10 @@
 import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
 import type { ProfileMode } from '../catalog.ts';
 import type { PrinterView } from '../hooks.ts';
-import { type AxisLimits, strayHeat } from '../printer.ts';
+import { type AxisLimits, sensorReading, strayHeat } from '../printer.ts';
 import type { FilamentProfile } from '../production/model.ts';
 import type { VersionSlot } from '../production/plates.ts';
+import { viewsPerHead } from '../tool-spools.ts';
 import type { GcodeAnalysis, SlotFeed } from './gcode-read.ts';
 
 export type StartRefusal =
@@ -246,14 +247,22 @@ export function startHurdles(view: PrinterView): StartHurdle[] {
   if (view.state === 'awaiting_clear') hurdles.push('not_cleared');
   // A restart a person armed goes first; it frees the printer within a minute (F208).
   if ((view.restartAfterPrint ?? null) !== null) hurdles.push('restart_waiting');
-  // A print would start with no filament and the sensor would not stop it (F213 design 4.5).
-  const empty = view.snapshot.filamentSensors.some(
-    (sensor) => sensor.kind === 'switch' && sensor.enabled && !sensor.filamentDetected,
-  );
+  if (lacksFilament(view)) hurdles.push('no_filament');
+  return hurdles;
+}
+
+/**
+ * Whether a print would start with no filament. Without a plate chosen, a printer whose heads each
+ * have a say lacks it once every head does (untracked filament per head design 11.2).
+ */
+function lacksFilament(view: PrinterView): boolean {
+  const heads = viewsPerHead(view);
+  if (heads !== null) return heads.every(lacksFilament);
+  // The sensor would not stop the print (F213 design 4.5).
+  const empty = sensorReading(view.snapshot.filamentSensors) === 'none';
   // A printer a person said is empty, or whose spool went to another printer (untracked filament 6.1).
   const emptied = (view.empty ?? null) !== null;
-  if (view.filamentOut === true || empty || emptied) hurdles.push('no_filament');
-  return hurdles;
+  return view.filamentOut === true || empty || emptied;
 }
 
 /** The newest version before `number` that a printer holds; null when it holds none. */

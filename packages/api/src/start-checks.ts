@@ -3,6 +3,7 @@ import {
   bedOverrun,
   type FarmRuntime,
   type FilamentProfile,
+  headNeedsFilament,
   headsForSlots,
   loadedOn,
   loadedSlots,
@@ -367,7 +368,8 @@ export function filamentReasons(
   }
   const found = heads.map(({ tool, holds }): HeadReasons => {
     const slots = used.filter((one) => tool === null || one.tool === tool).map(({ slot }) => slot);
-    if ((holds.empty ?? null) !== null) return { tool, reasons: ['no_filament'] };
+    const empty = tool === null ? (holds.empty ?? null) !== null : headNeedsFilament(printer, tool);
+    if (empty) return { tool, reasons: ['no_filament'] };
     const untracked = holds.untracked ?? null;
     // Its colour and weight are nobody's to check (untracked filament design 9.1).
     if (untracked !== null) {

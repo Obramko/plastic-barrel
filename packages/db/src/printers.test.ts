@@ -134,6 +134,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     } as const;
@@ -181,6 +182,7 @@ describe('PrinterRepository', () => {
       lastControlAt: new Date('2026-11-15T14:25:00Z'),
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     } as const;
@@ -222,6 +224,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair,
     } as const;
@@ -258,6 +261,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     } as const;
@@ -322,8 +326,30 @@ describe('PrinterRepository', () => {
     const empty = [{ ...spool, spoolId: null, empty: { since, by: 'taken' as const } }];
     await printers.setTools(created.id, empty);
     expect((await printers.get(created.id))?.tools).toEqual(empty);
+    const seen = [
+      { ...spool, spoolId: null, empty: { since, by: 'taken' as const, sensorSeenEmpty: true } },
+    ];
+    await printers.setTools(created.id, seen);
+    expect((await printers.get(created.id))?.tools).toEqual(seen);
     await printers.setTools(created.id, []);
     expect((await printers.get(created.id))?.tools).toEqual([]);
+  });
+
+  it('keeps which head each filament sensor watches and the head that ran out', async () => {
+    const created = await printers.create({
+      name: 'Tiger With Two Sensors',
+      adapter: 'moonraker',
+      baseUrl: 'http://tiger-with-two-sensors.local',
+      apiKey: null,
+    });
+    expect(created).toMatchObject({ sensorTools: {}, filamentOutTool: null });
+    await printers.update(created.id, { sensorTools: { left: 0, right: 1 } });
+    await printers.updateRuntime(created.id, { ...created, filamentOut: true, filamentOutTool: 1 });
+    expect(await printers.get(created.id)).toMatchObject({
+      sensorTools: { left: 0, right: 1 },
+      filamentOut: true,
+      filamentOutTool: 1,
+    });
   });
 
   it('keeps that the printer is empty, and how', async () => {
@@ -384,6 +410,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     });
@@ -420,6 +447,7 @@ describe('PrinterRepository', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     });
@@ -885,6 +913,7 @@ describe('archiving printers', () => {
       lastControlAt: null,
       restartAfterPrint: null,
       filamentOut: false,
+      filamentOutTool: null,
       emptied: null,
       repair: null,
     });

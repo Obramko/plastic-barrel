@@ -1124,6 +1124,54 @@ describe('filament out after printing on (F213 design 4.5)', () => {
   });
 });
 
+describe('filament out on one head (untracked filament per head design 11.2)', () => {
+  const reads = (left: boolean, right: boolean, rest: Partial<PrinterSnapshot> = {}) =>
+    snapshot({
+      filamentSensors: [
+        { name: 'left', kind: 'switch', enabled: true, filamentDetected: left },
+        { name: 'right', kind: 'switch', enabled: true, filamentDetected: right },
+      ],
+      ...rest,
+    });
+  const heads = {
+    tools: [{ tool: 0 }, { tool: 1 }],
+    sensorTools: { left: 0, right: 1 } as Record<string, number>,
+  };
+  const counting = { job: { ...job('printing'), runoutLeftMm: 300 }, activeTool: 0 };
+  const fold = (known: typeof heads, ...snapshots: PrinterSnapshot[]) =>
+    snapshots.reduce((state, next) => applySnapshot(state, next, null, known), connected);
+
+  it('is the head that printed, and its own sensor ends it', () => {
+    const out = fold(heads, reads(false, false, counting));
+    expect(out).toMatchObject({ filamentOut: true, filamentOutTool: 0 });
+    const ended = applySnapshot(out, reads(false, true), null, heads);
+    expect(ended).toMatchObject({ filamentOut: true, filamentOutTool: 0 });
+    expect(applySnapshot(ended, reads(true, false), null, heads)).toMatchObject({
+      filamentOut: false,
+      filamentOutTool: null,
+    });
+  });
+
+  it('is the whole printer while its sensors watch no head', () => {
+    const none = { ...heads, sensorTools: {} };
+    const out = fold(none, reads(false, true, counting));
+    expect(out).toMatchObject({ filamentOut: true, filamentOutTool: null });
+    expect(applySnapshot(out, reads(true, true), null, none).filamentOut).toBe(false);
+  });
+
+  it('is the head whose sensor reads none when the one that prints has no sensor', () => {
+    const right = { ...heads, sensorTools: { left: 1, right: 1 } };
+    expect(fold(right, reads(true, false, counting)).filamentOutTool).toBe(1);
+  });
+
+  it('a spool put on another head leaves it', () => {
+    const out = fold(heads, reads(false, true, counting));
+    expect(filamentLoaded(out, 1).filamentOut).toBe(true);
+    expect(filamentLoaded(out, 0)).toMatchObject({ filamentOut: false, filamentOutTool: null });
+    expect(filamentLoaded(out).filamentOut).toBe(false);
+  });
+});
+
 describe('an empty printer (untracked filament design 6)', () => {
   const reads = (filamentDetected: boolean) =>
     snapshot({
