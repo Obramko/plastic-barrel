@@ -4,6 +4,8 @@
  */
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { GCODE_KIND } from '@plastic-barrel/db';
@@ -361,6 +363,80 @@ async function addWhiskerLarge(farm: DocsFarm): Promise<string> {
   return id;
 }
 
+/** What people ask in the shot of Help, and the model's words; the farm adds the time and the page. */
+const HELP_TALK = {
+  en: {
+    farm: 'when does Luna finish?',
+    docs: 'how do I connect Spoolman?',
+    ends: (time: string) => `Luna ends its print today at ${time}.`,
+    steps:
+      'Open Farm settings, then External services, then Spoolman. Fill in the name and the address and press Add Spoolman.',
+  },
+  uk: {
+    farm: 'коли закінчить Luna?',
+    docs: 'як підключити Spoolman?',
+    ends: (time: string) => `Luna закінчить друк сьогодні о ${time}.`,
+    steps:
+      'Відкрийте «Налаштування ферми», «Зовнішні сервіси», «Spoolman». Впишіть назву й адресу та натисніть «Додати Spoolman».',
+  },
+};
+
+/**
+ * A model on this computer that answers the questions of `HELP_TALK` from the facts it gets, and the
+ * connection "Whisker mini" to it, picked for both kinds of questions.
+ */
+async function answeringModel(farm: DocsFarm): Promise<void> {
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const { messages } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+      messages: { content: string }[];
+    };
+    const told = messages.map(({ content }) => content).join('\n');
+    const talk = told.includes(HELP_TALK.uk.farm) || told.includes(HELP_TALK.uk.docs) ? 'uk' : 'en';
+    const words = HELP_TALK[talk];
+    const isHowTo = told.lastIndexOf(words.docs) > told.lastIndexOf(words.farm);
+    const block = /<block id="(\w+)" title="[^"]*Spoolman/.exec(told)?.[1];
+    const ends = /Luna[^\n]*?ends today (\d\d:\d\d)/.exec(told)?.[1] ?? '';
+    const said = !told.includes('<block')
+      ? {
+          kind: isHowTo ? 'how_to' : 'farm',
+          topics: isHowTo ? [] : ['printers'],
+          question: isHowTo ? words.docs : words.farm,
+          search: 'Spoolman',
+        }
+      : isHowTo
+        ? { answer: words.steps, used: [block] }
+        : { answer: words.ends(ends), used: ['F1'] };
+    response.setHeader('content-type', 'application/json');
+    response.end(
+      JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'stop',
+            message: { role: 'assistant', content: JSON.stringify(said) },
+          },
+        ],
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // The run ends with the last shot; the model does not hold it up.
+  server.unref();
+  const { port } = server.address() as AddressInfo;
+  const { id } = (await farm.send('admin', 'POST', '/api/settings/ai-connections', {
+    name: 'Whisker mini',
+    preset: 'ollama',
+    baseUrl: `http://127.0.0.1:${port}/v1`,
+    model: 'whisker-mini',
+    acceptsImages: false,
+  })) as { id: string };
+  for (const use of ['farm_questions', 'docs_questions']) {
+    await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: id });
+  }
+}
+
 /** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
 async function catTower(farm: DocsFarm): Promise<string> {
   const plate = await farm.t.database.db
@@ -407,6 +483,35 @@ async function catPlaColours(
   await farm.t.colours.linkFilament('1', colour('black'), filaments);
   await farm.t.colours.linkFilament('2', colour('pink'), filaments);
   return { pla, petg: of('Cat PETG'), black: colour('black'), pink: colour('pink') };
+}
+
+/**
+ * Three more filaments in Spoolman whose names say an effect: a matte black without a colour name, a
+ * silk pink linked to pink, and a white marked as glow.
+ */
+async function filamentsWithEffects(farm: DocsFarm): Promise<void> {
+  for (const [id, name, colourHex] of [
+    [3, 'Cat PLA Matte Black', '1a1a1a'],
+    [4, 'Cat PLA Silk Pink', 'f0a0bc'],
+    [5, 'Cat PLA Glow White', 'f4f8e8'],
+  ] as const) {
+    farm.spoolman.filaments.set(id, {
+      id,
+      name,
+      vendor: 'Whisker Works',
+      material: 'PLA',
+      colourHex,
+    });
+  }
+  const pink = (await farm.t.colours.listNamed()).find((colour) => colour.name === 'pink');
+  const glow = (await farm.t.effects.list()).find((effect) => effect.builtin === 'glow');
+  await farm.send('admin', 'POST', '/api/filaments/colour-links', {
+    newColours: [],
+    links: [
+      { filamentId: '4', colourId: pink?.id },
+      { filamentId: '5', effectId: glow?.id },
+    ],
+  });
 }
 
 /** Luna with spool 11 of Cat PLA Black active. */
@@ -1148,12 +1253,23 @@ export const shots: readonly Shot[] = [
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
+    name: 'filaments-effects',
+    route: '/filaments?section=effects',
+    viewport: 'desktop',
+    setUp: filamentsWithEffects,
+  },
+  {
     name: 'colour-suggestions',
     route: '/filaments',
     viewport: 'desktop',
     crop: '[role="dialog"]',
+    setUp: filamentsWithEffects,
     prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /^(Suggest colours|Запропонувати кольори)$/ }).click();
+      await page
+        .getByRole('button', {
+          name: /^(Suggest colours and effects|Запропонувати кольори й ефекти)$/,
+        })
+        .click();
       await page.getByRole('dialog').getByRole('checkbox').first().waitFor();
     },
   },
@@ -1161,6 +1277,7 @@ export const shots: readonly Shot[] = [
     name: 'ai-connections',
     route: '/settings?tab=external-services&section=ai',
     viewport: 'desktop',
+    height: 1500,
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
@@ -1209,6 +1326,27 @@ export const shots: readonly Shot[] = [
       await addWhiskerMini(farm);
     },
     prepare: turnOn('part_suggestions'),
+  },
+  {
+    name: 'help-dialog',
+    route: '/more',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: answeringModel,
+    prepare: async (_farm, page) => {
+      const uk = (await page.evaluate('document.documentElement.lang')) === 'uk';
+      const talk = HELP_TALK[uk ? 'uk' : 'en'];
+      await page.getByRole('button', { name: /^(Help|Довідка)$/ }).click();
+      for (const [asked, question] of [talk.farm, talk.docs].entries()) {
+        await page.getByRole('dialog').getByRole('textbox').fill(question);
+        await page.keyboard.press('Enter');
+        await page
+          .getByRole('log')
+          .getByText(asked === 0 ? /Luna (ends|закінчить) / : /press Add|натисніть «Додати/)
+          .waitFor();
+      }
+    },
   },
   {
     name: 'printer-control',

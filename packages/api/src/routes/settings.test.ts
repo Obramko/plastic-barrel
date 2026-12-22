@@ -20,6 +20,8 @@ const DEFAULTS = {
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
   deliveryLogDays: 90,
+  questionsPerPersonHour: 20,
+  questionsPerFarmDay: 200,
   visitNoticeDelayMin: 15,
   visitCallGatherMin: 5,
   visitNextNearMin: 15,

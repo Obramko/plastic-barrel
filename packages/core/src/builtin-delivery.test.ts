@@ -122,6 +122,7 @@ describe('the camera light permissions', () => {
           'prints.pause',
           'prints.reject',
           'prints.start',
+          'questions.ask',
           'queues.rows',
           'queues.view',
           'rejects.view',
@@ -130,7 +131,14 @@ describe('the camera light permissions', () => {
       },
       {
         name: 'viewer',
-        permissions: ['catalog.view', 'lights.use', 'orders.view', 'queues.view', 'rejects.view'],
+        permissions: [
+          'catalog.view',
+          'lights.use',
+          'orders.view',
+          'questions.ask',
+          'queues.view',
+          'rejects.view',
+        ],
       },
     ]);
     expect(plan.record.operator).toContain('lights.control');

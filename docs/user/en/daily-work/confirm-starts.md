@@ -44,7 +44,8 @@ finds "Tabby PETG 18 September".
 When the loaded spool suits that profile, the dialog offers two choices to people with `filaments.map`:
 
 - **Link as** the earlier profile links the filaments it names to the new one. Press **Link and start**;
-  later starts need no confirmation.
+  later starts need no confirmation. A filament with an effect is named with it, as in "Tabby Black
+  (glow)"; check that the preset is for that filament.
 - **This time only** starts this print and links nothing.
 
 When the loaded spool is not one of the earlier profile's filaments, the dialog says so and offers no
