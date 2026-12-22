@@ -548,6 +548,9 @@ importers:
 
   tools:
     dependencies:
+      '@plastic-barrel/adapter-ai':
+        specifier: workspace:*
+        version: link:../packages/adapter-ai
       '@plastic-barrel/adapter-moonraker':
         specifier: workspace:*
         version: link:../packages/adapter-moonraker
