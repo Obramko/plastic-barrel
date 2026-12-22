@@ -30,11 +30,13 @@ A printer the manager knows nothing about shows that it **has no known filament*
 
 ## Change the filament or the spool
 
-The farm leads you through a filament change: the printer unloads, the screen says when to pull the old
-filament out and when to put the new one in, and at the end the farm knows which spool is on. It works on
-an idle printer and during a pause, on the printer's page and on a kiosk.
+Swap a spool this way when it runs low, or to load another colour or material. The farm leads you through
+it: the printer unloads, the screen says when to pull the old filament out and when to put the new one in,
+and at the end the farm knows which spool is on. It works on an idle printer and during a pause, on the
+printer's page and on a kiosk.
 
 1. Press **Filament** (the spool icon under the printer's name), then **Change filament…**.
+   On a printer with several tools, pick the **Tool** first.
 2. Look at **Put in**: the farm suggests a spool and says why, for example that the next plate needs it.
    Press **Another spool** to take a different one. Check the **Nozzle temperature, °C** and press
    **Start**. If you do not know the spool yet, press **Decide later**: the farm then asks at the end.
@@ -67,13 +69,15 @@ prints.
 
 ![The step Your move: Does it run clean? with Yes, clean, Feed more and It did not load, try again](../../screenshots/en/filament-change-check.png)
 
+### When a change waits or cannot start
+
 You can close the dialog at any step. The change waits, and the printer's page shows whose move it is, with
 **Continue**; another person can carry on from their own phone. No print starts on the printer until the
 change ends. When nobody acts for 15 minutes, the nozzle goes off, and the printer heats it again for the
 next step that needs it. **Stop the change** ends it early. If the old filament is already out by then, the
 farm marks the printer as empty.
 
-On a printer with several tools, pick the **Tool** first. If **Change filament…** is grey, the text under it
+If **Change filament…** is grey, the text under it
 says why. A printer with nothing set to run for loading and unloading cannot be led through a change:
 an admin sets both under **Maintenance** in the printer's settings, or you change the filament at the
 printer itself and press **Spool replaced** or **Change filament** in the **Filament** panel. Until
