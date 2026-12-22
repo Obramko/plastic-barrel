@@ -306,22 +306,26 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
         <div className="flex flex-col items-start gap-2 desk:items-end">
           <ModeSwitch printer={printer} canOperate={canOperate} fill />
           <NextStarterLine printer={printer} />
-          <AskAi
-            subject={{ type: 'printer', id: printer.id }}
-            title={t`About ${printerName}`}
-            printer={printer}
-          />
-          {(canManage || canArchive) && (
-            <Link
-              to="/printers/$printerId/settings"
-              params={{ printerId: printer.id }}
-              search={{ from: 'printer' }}
-              className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
-            >
-              <Settings size={16} aria-hidden="true" />
-              <Trans>Printer settings</Trans>
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-x-2 empty:hidden desk:justify-end">
+            <AskAi
+              subject={{ type: 'printer', id: printer.id }}
+              title={t`About ${printerName}`}
+              printer={printer}
+              quiet
+              className="-ml-4 desk:ml-0 desk:last:-mr-4"
+            />
+            {(canManage || canArchive) && (
+              <Link
+                to="/printers/$printerId/settings"
+                params={{ printerId: printer.id }}
+                search={{ from: 'printer' }}
+                className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
+              >
+                <Settings size={16} aria-hidden="true" />
+                <Trans>Printer settings</Trans>
+              </Link>
+            )}
+          </div>
         </div>
       </div>
       <KlipperRestart printer={printer} />

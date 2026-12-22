@@ -107,7 +107,7 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
           </div>
         ))}
       </div>
-      <form ref={form} onSubmit={submit} className="flex flex-col gap-1.5">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-2">
         <div className="flex items-end gap-2">
           <div className="min-w-0 grow">
             <TextField

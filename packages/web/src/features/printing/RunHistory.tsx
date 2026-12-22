@@ -139,7 +139,12 @@ function RunRow({
             <ExplainStop subject={{ type: 'run', id: run.id }} printerName={printerName} />
           )}
           {onPrinter && (
-            <AskAi subject={{ type: 'print_run', id: run.id }} title={t`About the print ${name}`} />
+            <AskAi
+              subject={{ type: 'print_run', id: run.id }}
+              title={t`About the print ${name}`}
+              quiet
+              className="-ml-4"
+            />
           )}
         </span>
         <DetailsMark run={run} />

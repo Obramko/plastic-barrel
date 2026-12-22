@@ -19,13 +19,17 @@ export function AskAi({
   subject,
   title,
   printer,
-  className,
+  quiet = false,
+  className = '',
 }: {
   subject: QuestionSubject;
   /** What it asks about, as the dialog's title and the button's full name. */
   title: string;
   /** The printer itself, for its camera and for what Klipper says. */
   printer?: PrinterView;
+  /** A low look, among links. */
+  quiet?: boolean;
+  /** Layout only. */
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +38,8 @@ export function AskAi({
   return (
     <>
       <Button
-        {...(className === undefined ? {} : { className })}
+        variant={quiet ? 'quiet' : 'plain'}
+        className={className}
         aria-label={t`Ask AI: ${title}`}
         onPress={() => setOpen(true)}
       >
