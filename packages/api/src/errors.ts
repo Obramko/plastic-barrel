@@ -63,6 +63,7 @@ export const ERROR_CODES = [
   'run_has_version',
   'run_not_external',
   'run_not_ended',
+  'not_explained',
   'run_not_same_file',
   'plate_profile_mismatch',
   'printer_has_blocks',

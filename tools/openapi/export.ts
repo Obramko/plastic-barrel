@@ -57,6 +57,7 @@ const app = await buildApp({
   plates: unused,
   uploads: unused,
   plateFiles: unused,
+  versionCleanup: unused,
   versionSettings: unused,
   versionProjects: unused,
   slicerLinks: unused,

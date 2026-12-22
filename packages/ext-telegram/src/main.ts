@@ -186,6 +186,7 @@ const notifier = new Notifier({
   waitingRuns: waitingRunsOf(client),
   farmStartsNext: farmStartsNextOf(client),
   detailsRun: detailsRunOf(client),
+  explains: true,
   ...(webUrl === null ? {} : { webUrl }),
   record,
   skips: (link, event) => replies.skipsNotification(link, event),

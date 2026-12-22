@@ -75,6 +75,7 @@ import {
   SpoolHistoryRepository,
   SystemStateRepository,
   takeServerLock,
+  VersionCleanupRepository,
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
@@ -91,6 +92,7 @@ import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
 import type { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
+import { VersionFileCleanup } from './version-file-cleanup.ts';
 
 const config = loadConfig(process.env);
 const farmLocation = {
@@ -239,6 +241,11 @@ await trustedProxies.refresh();
 const stopFollowingProxies = trustedProxies.follow(10_000);
 const versionSettings = new PlateVersionSettingsRepository(db);
 const plateFiles = new PlateFileRepository(db, files);
+const versionCleanup = new VersionFileCleanup({
+  versions: new VersionCleanupRepository(db, files, plateFiles),
+  settings,
+  clock: systemClock,
+});
 let uploadService: UploadService | null = null;
 const app = await buildApp({
   onUploadService: (service) => {
@@ -273,6 +280,7 @@ const app = await buildApp({
   plates: new PlateRepository(db),
   uploads: new PlateUploadRepository(db, files),
   plateFiles,
+  versionCleanup,
   versionSettings,
   versionProjects: new PlateVersionProjectRepository(db, plateFiles, files),
   slicerLinks: new SlicerPlateLinkRepository(db),
@@ -358,10 +366,18 @@ farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hoo
 process.on('SIGINT', () => stopRequest.ask('SIGINT'));
 process.on('SIGTERM', () => stopRequest.ask('SIGTERM'));
 await farm.start();
-// The one-off files the farm no longer keeps go first, so their files leave with the usual grace.
+// The one-off files and old versions' files the farm no longer keeps go first, so their files leave with the usual grace.
 const stopFileCleanup = files.startCleanup(
   (error) => app.log.warn({ err: error }, 'File cleanup failed'),
-  { before: async () => uploadService?.removeExpiredOneOffs() },
+  {
+    before: async () => {
+      await uploadService
+        ?.removeExpiredOneOffs()
+        .catch((error: unknown) => app.log.warn({ err: error }, 'File cleanup failed'));
+      const versions = await versionCleanup.run();
+      if (versions > 0) app.log.info({ versions }, 'Deleted the files of old plate versions');
+    },
+  },
 );
 await app.listen({ port: config.port, host: config.host });
 // Versions stored before slicer settings were kept get them from their originals, in the background.

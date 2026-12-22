@@ -5,6 +5,8 @@
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import type { Page } from 'playwright-core';
 import {
   type Account,
@@ -548,6 +550,41 @@ async function threeHandleVersions(farm: DocsFarm): Promise<void> {
   }
 }
 
+/** Six versions of "Wand handles x4" made 200 days ago, each with moves of its own, for Old versions. */
+async function sixOldVersions(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const plate = await t.plates.get(catalog.plates.handles);
+  const first = plate?.versions[0];
+  if (first === undefined) throw new Error('The wand handles have no version');
+  let seed = 1;
+  const number = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647) * 220;
+  };
+  for (let made = 2; made <= 6; made += 1) {
+    const version = await t.plates.addVersion(catalog.plates.handles, {
+      yields: first.yields,
+      slots: first.slots,
+      durationS: 7200,
+      bedTempC: first.bedTempC,
+    });
+    const moves = Array.from(
+      { length: 200_000 },
+      () => `G1 X${number().toFixed(3)} Y${number().toFixed(3)} E0.04\n`,
+    );
+    const file = await t.files.put(Readable.from([Buffer.from(moves.join(''))]), GCODE_KIND);
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.attach(trx, version.id, 'original', file.sha256);
+      await t.plateFiles.attach(trx, version.id, 'marked', file.sha256);
+    });
+  }
+  await t.database.db
+    .updateTable('plate_versions')
+    .set({ created_at: new Date(farm.now().getTime() - 200 * 24 * 3600_000) })
+    .where('plate_id', '=', catalog.plates.handles)
+    .execute();
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -945,6 +982,12 @@ function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   };
 }
 
+/** Opens Old versions in the file settings and waits until the files are counted. */
+const openOldVersions: NonNullable<Shot['prepare']> = async (_farm, page) => {
+  await page.getByRole('button', { name: /^(Old versions|Старі версії)$/ }).click();
+  await page.getByText(/^\d.*(files of|файли) \d/).waitFor();
+};
+
 /** Presses the button whose name matches, in either language, and waits for its dialog. */
 function press(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -1083,6 +1126,25 @@ async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await dialog.getByText(/^(Other|Інше)$/).click();
   const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
   await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
+}
+
+/** Tom's Klipper loses its board, and Smudge's does a second later, as when a power strip goes off. */
+async function klipperStopsOnTom(farm: DocsFarm): Promise<void> {
+  for (const name of ['Tom', 'Smudge'] as const) {
+    farm.sims[name].setKlippy('shutdown', "Lost communication with MCU 'mcu'");
+    await until(`${name}'s Klipper to stop`, () => {
+      return farm.t.farm.view(farm.printerIds[name])?.state === 'error';
+    });
+  }
+}
+
+/** Presses "Explain" on Tom's page. */
+async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /^(Explain why|Пояснити, чому)/ })
+    .first()
+    .click();
+  await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
 }
 
 export const shots: readonly Shot[] = [
@@ -1641,6 +1703,16 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Tom's Klipper stopped, and the operator asked why.
+    name: 'explain-stop',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: klipperStopsOnTom,
+    prepare: explainTom,
+  },
+  {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
     name: 'printer-klipper-config',
     route: '/printers/{Tom}',
@@ -2090,6 +2162,13 @@ export const shots: readonly Shot[] = [
         .getByRole('status')
         .waitFor();
     },
+  },
+  {
+    name: 'old-versions',
+    route: '/settings?tab=files',
+    viewport: 'desktop',
+    setUp: sixOldVersions,
+    prepare: openOldVersions,
   },
   {
     name: 'visit-lights-setting',
