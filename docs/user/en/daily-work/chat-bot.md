@@ -38,6 +38,7 @@ the day thread do the same as those commands.
 | `/skip tomorrow morning` | you are away for that part of a day |
 | `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start (see [Confirm a start](confirm-starts.md)) |
 | `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
+| `/password` | get a link that sets a new password, in Telegram only (see [Let the bot reset passwords](../getting-started/telegram-bot.md#let-the-bot-reset-passwords)) |
 | `/ask what is Luna printing?` | ask in plain words; in Telegram, when the farm has an AI for it (see [Ask the farm](#ask-the-farm)) |
 | `/link CODE` | link this chat to your account |
 | `/unlink` | stop the messages in this chat |
@@ -98,6 +99,8 @@ A question about how to do something gets an answer from this documentation, wit
 - **General advice stands apart.** For a question such as "why does PETG string?" the bot may add what the
   model knows about 3D printing, under **General advice from the AI, not from your farm's data**. Treat it as
   advice from a stranger: the farm did not check it.
+- **It keeps password links from the AI.** A message with a password link or an access token in it does not go
+  to the AI, and the bot tells you so.
 - **It remembers for ten minutes.** After "what is Luna printing?" you can ask "and Tiger?".
 
 In a group, write `/ask` and the question. A message that mentions the bot works too if the bot is an admin

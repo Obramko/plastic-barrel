@@ -21,6 +21,7 @@ import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { walkScreenSearch } from '../features/walk/walkSearch.ts';
 import { Root } from './Root.tsx';
 import { RouteError, RoutePending } from './RouteStatus.tsx';
+import { RESET_PATH } from './resetPath.ts';
 
 // Every page loads when first opened, so the sign-in page and the farm show sooner on a phone. Only
 // the page for a missing route comes with the app: it is tiny and shows when a page cannot be found.
@@ -264,6 +265,8 @@ const routeTree = rootRoute.addChildren([
     path: '/printers',
     component: PrintersPage,
   }),
+  // `Root` shows the page itself, whoever is signed in.
+  createRoute({ getParentRoute: () => rootRoute, path: RESET_PATH, component: () => null }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/connect/$token',

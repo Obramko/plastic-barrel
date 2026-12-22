@@ -163,6 +163,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   unknown_roles: msg`One of the roles no longer exists. Reload the page.`,
   cannot_delete_self: msg`You cannot delete yourself.`,
   cannot_block_self: msg`You cannot block yourself.`,
+  user_blocked: msg`This user is blocked. Unblock them first.`,
+  invalid_reset_link: msg`This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link.`,
   last_admin: msg`Someone must keep the admin role. Give it to another user first.`,
   admin_role_protected: msg`The admin role cannot be deleted, and its permissions cannot be changed.`,
   invalid_role: msg`A new role needs a label and a machine name of lower-case letters, digits and underscores.`,

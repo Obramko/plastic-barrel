@@ -4215,6 +4215,7 @@ msgstr "At a set time"
 msgid "At a time"
 msgstr "At a time"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
@@ -4840,6 +4841,7 @@ msgstr "Cameras, delay, grace, who controls, level"
 msgid "Can go"
 msgstr "Can go"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
@@ -5311,6 +5313,10 @@ msgstr "Checking Spoolman for new spools…"
 #: src/features/settings/system/BackupSection.tsx
 msgid "Checking the archive…"
 msgstr "Checking the archive…"
+
+#: src/app/ResetPassword.tsx
+msgid "Checking the link…"
+msgstr "Checking the link…"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
@@ -6045,6 +6051,10 @@ msgstr "Copy and mirror are for a printer with two independent heads that print 
 msgid "Copy it by hand"
 msgstr "Copy it by hand"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Copy link"
+msgstr "Copy link"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Copy Monday to every day"
 msgstr "Copy Monday to every day"
@@ -6502,6 +6512,7 @@ msgstr "Could not reach the farm. Try again."
 msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Could not reach the printer database. Try again in a moment."
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
@@ -6511,7 +6522,9 @@ msgstr "Could not reach the server."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Could not reach the server. The screen asks again in a moment."
 
+#: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
@@ -7228,6 +7241,7 @@ msgstr "Don’t know yet"
 msgid "done"
 msgstr "done"
 
+#: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -8628,6 +8642,10 @@ msgstr "For"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g repeats only when someone comes to change the spool soon after it runs out, within the time of “Runout advice for idle printers up to”; otherwise it does not, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 
+#: src/app/ResetPassword.tsx
+msgid "For <0>{username}</0>. Saving it signs you out everywhere."
+msgstr "For <0>{username}</0>. Saving it signs you out everywhere."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
@@ -8721,6 +8739,10 @@ msgstr "forecast"
 #: src/features/settings/ExternalServices.tsx
 msgid "Forget the saved password"
 msgstr "Forget the saved password"
+
+#: src/app/SignIn.tsx
+msgid "Forgot your password?"
+msgstr "Forgot your password?"
 
 #: src/ui/TimeZoneField.tsx
 msgid "formerly {former}"
@@ -9227,6 +9249,10 @@ msgstr "Go on to print"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Go to plates"
+
+#: src/app/ResetPassword.tsx
+msgid "Go to sign-in"
+msgstr "Go to sign-in"
 
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
@@ -9811,6 +9837,10 @@ msgstr "Idle limit"
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "If you leave without saving, the changes are lost."
+
+#: src/app/SignIn.tsx
+msgid "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
+msgstr "If you use the farm’s Telegram bot, send it <0>/password</0> in your own chat with it. It answers with a link for a new password."
 
 #: src/features/printing/StrayHeat.tsx
 msgid "Ignore and start"
@@ -10973,6 +11003,10 @@ msgstr "Linking did not finish. Try again."
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Links {linkedNames}. Later starts need no confirmation."
 
+#: src/features/access/permissions.ts
+msgid "links for a new password, for a chat bot people ask with /password"
+msgstr "links for a new password, for a chat bot people ask with /password"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Links point to {stored}."
@@ -11642,6 +11676,10 @@ msgstr "Maintenance"
 #: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Maintenance settings"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Make a link"
+msgstr "Make a link"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
@@ -12584,6 +12622,7 @@ msgstr "New part…"
 msgid "New parts of this file"
 msgstr "New parts of this file"
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "New password"
@@ -14960,6 +14999,10 @@ msgstr "Other spools: {0}"
 msgid "Other time…"
 msgstr "Other time…"
 
+#: src/app/SignIn.tsx
+msgid "Otherwise ask whoever looks after the farm to make you a link."
+msgstr "Otherwise ask whoever looks after the farm to make you a link."
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "out of service"
 msgstr "out of service"
@@ -15143,6 +15186,14 @@ msgstr "Password changed."
 #: src/features/account/PasswordPanel.tsx
 msgid "Password changed. Other browsers and devices are signed out."
 msgstr "Password changed. Other browsers and devices are signed out."
+
+#: src/features/access/UserMenu.tsx
+msgid "Password link"
+msgstr "Password link"
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Password link for {name}"
+msgstr "Password link for {name}"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Password set."
@@ -17126,6 +17177,7 @@ msgstr "Repeat {what}, {when}"
 msgid "Repeat did not start"
 msgstr "Repeat did not start"
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Repeat the new password"
 msgstr "Repeat the new password"
@@ -17228,6 +17280,10 @@ msgstr "Reserved prints start by themselves"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
 msgstr "Reset filters"
+
+#: src/features/access/permissions.ts
+msgid "Reset passwords from a chat"
+msgstr "Reset passwords from a chat"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Reset the filters"
@@ -17661,6 +17717,10 @@ msgstr "Save the limits"
 msgid "Save the link"
 msgstr "Save the link"
 
+#: src/app/ResetPassword.tsx
+msgid "Save the new password"
+msgstr "Save the new password"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Save the token"
@@ -17960,6 +18020,10 @@ msgstr "Send every new version to the printers by itself"
 msgid "Send files to printers"
 msgstr "Send files to printers"
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+msgstr "Send it to them alone: whoever opens it first sets the password. After you close this, nobody can see the link again."
+
 #: src/features/account/LinkedChats.tsx
 msgid "Send notifications here"
 msgstr "Send notifications here"
@@ -18098,6 +18162,10 @@ msgstr "Set"
 #: src/features/production/OrderForm.tsx
 msgid "Set a margin for this order, or leave none."
 msgstr "Set a margin for this order, or leave none."
+
+#: src/app/ResetPassword.tsx
+msgid "Set a new password"
+msgstr "Set a new password"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Set a password"
@@ -19991,6 +20059,10 @@ msgstr "The farm has no explanation for this stop."
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "The farm has no group chat, so nobody will be told."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
+msgstr "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
+
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
 msgstr "The farm has no Spoolman"
@@ -20617,6 +20689,7 @@ msgstr "the Needs details list and its count; Reject parts of a print includes i
 msgid "The new part of another row."
 msgstr "The new part of another row."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The new passwords do not match."
 msgstr "The new passwords do not match."
@@ -21720,6 +21793,7 @@ msgstr "The server did not change the mode."
 msgid "The server did not change the order. Try again."
 msgstr "The server did not change the order. Try again."
 
+#: src/app/ResetPassword.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "The server did not change the password."
 msgstr "The server did not change the password."
@@ -21780,6 +21854,10 @@ msgstr "The server did not give a code."
 #: src/features/models/OrcaPicker.tsx
 msgid "The server did not import the models."
 msgstr "The server did not import the models."
+
+#: src/features/access/ResetLinkDialog.tsx
+msgid "The server did not make a link."
+msgstr "The server did not make a link."
 
 #: src/features/farm/farmChanges.ts
 msgid "The server did not move the printer."
@@ -22629,9 +22707,17 @@ msgstr "This kiosk no longer exists. Reload the page."
 msgid "This LED has only white light, so it has no colour."
 msgstr "This LED has only white light, so it has no colour."
 
+#: src/app/ResetPassword.tsx
+msgid "This link is incomplete. Open it again from the message it came in."
+msgstr "This link is incomplete. Open it again from the message it came in."
+
 #: src/app/api.ts
 msgid "This link is unknown, used or expired. Ask the bot for a new one."
 msgstr "This link is unknown, used or expired. Ask the bot for a new one."
+
+#: src/app/api.ts
+msgid "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
+msgstr "This link no longer works: it was used, ran out or was replaced by a newer one. Ask for a new link."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "This link no longer works."
@@ -22838,6 +22924,10 @@ msgstr "This upload has already ended. Send the file again."
 #: src/app/api.ts
 msgid "This use needs a model that accepts images."
 msgstr "This use needs a model that accepts images."
+
+#: src/app/api.ts
+msgid "This user is blocked. Unblock them first."
+msgstr "This user is blocked. Unblock them first."
 
 #: src/app/api.ts
 msgid "This version has a slicer project already."
@@ -23147,6 +23237,7 @@ msgstr "Trouble"
 msgid "Try {failedName} again"
 msgstr "Try {failedName} again"
 
+#: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -23497,6 +23588,7 @@ msgstr "Use 2 × L"
 msgid "Use an http or https address without a login. Enter the login and password in their own fields."
 msgstr "Use an http or https address without a login. Enter the login and password in their own fields."
 
+#: src/app/ResetPassword.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
@@ -24517,6 +24609,10 @@ msgstr "With the key"
 msgid "With these numbers there is nothing to delete."
 msgstr "With these numbers there is nothing to delete."
 
+#: src/features/access/ResetLinkDialog.tsx
+msgid "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
+msgstr "With this link they set a new password themselves, and you never see it. It works once, for an hour. Until they use it, their current password keeps working."
+
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
 msgstr "With your settings: <0>{yoursClock}</0>"
@@ -24819,6 +24915,14 @@ msgstr "Your Google account is linked."
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"
 msgstr "Your own address"
+
+#: src/app/ResetPassword.tsx
+msgid "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+msgstr "Your password is changed, and you are signed out everywhere. Sign in with the new one."
+
+#: src/features/help/AskPanel.tsx
+msgid "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
+msgstr "Your question holds a password link or a token, so it did not go to the AI. Do not share it with anyone."
 
 #: src/app/api.ts
 msgid "Your session has ended. Sign in again."
