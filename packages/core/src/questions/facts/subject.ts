@@ -4,6 +4,10 @@ import { cutLines, type FactContext, lasting, line, moment, OUTCOMES } from './c
 /** Characters of the farm's own log of a printer in a question about it. */
 const PRINTER_LOG_MAX = 3000;
 
+/** What a printer said, on one line; cleaned before it is cut, so no half of an address stays. */
+const said = (text: string, hide: readonly string[]) =>
+  line(hidePrivate(line(text, Number.POSITIVE_INFINITY), hide));
+
 /** What the text needs of an entry of `GET /api/printers/{id}/log`. */
 export interface PrinterLogFacts {
   condition: string;
@@ -31,10 +35,10 @@ export function printerLogText(
         clearedAt === null
           ? `since ${moment(raisedAt, ctx)}`
           : `${moment(raisedAt, ctx)}${ms < 60_000 ? '' : `, for ${lasting(ms)}`}`;
-      const about = subject === null ? '' : `, ${hidePrivate(line(subject), hide)}`;
-      const said = message === null ? '' : `: ${hidePrivate(line(message), hide)}`;
+      const about = subject === null ? '' : `, ${said(subject, hide)}`;
+      const words = message === null ? '' : `: ${said(message, hide)}`;
       const refused = failed ? ' (the printer refused it)' : '';
-      return `- ${time}: ${condition.replaceAll('_', ' ')}${about}${said}${refused}`;
+      return `- ${time}: ${condition.replaceAll('_', ' ')}${about}${words}${refused}`;
     });
   if (lines.length === 0) return 'Nothing was logged.';
   return cutLines([], lines, ctx.search, PRINTER_LOG_MAX);
@@ -168,7 +172,7 @@ export function printDetailsText(
   const { run, printedS, partNames } = print;
   const start = run.reachedAt.printing ?? run.createdAt;
   const end = run.reachedAt.ended;
-  const reason = run.reason === null ? '' : `: ${hidePrivate(line(run.reason), hide)}`;
+  const reason = run.reason === null ? '' : `: ${said(run.reason, hide)}`;
   const outcome = OUTCOMES[run.outcome ?? ''] ?? 'ended';
   const manual = run.slots.flatMap(({ manual }) =>
     manual === null ? [] : [`${line(manual.material, 40)}, ${line(manual.colour, 40)}`],

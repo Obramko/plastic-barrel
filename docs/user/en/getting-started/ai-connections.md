@@ -60,15 +60,19 @@ For **farm questions**, each time someone asks a question in the app or the bot:
 - logins of the people in it, such as who started a print or set a clearing hold; for questions about
   people also when they are at the farm;
 - notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;
-- for a question asked at a printer or a print: Klipper's message, the printer's recent log entries in the
-  farm, the print's plate, material, profile, temperatures and how it ended.
+- for a question asked at a printer or a print: Klipper's message, the farm's explanation of the stop with
+  the printers that stopped at the same time, and the printer's recent log entries in the farm. The farm
+  takes addresses, file names, keys and people's logins out of what the printer said;
+- for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected
+  parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle,
+  layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim.
 
 The farm picks only the parts a question is about, and only what the person who asks may see in the app.
 Customers, email addresses, passwords and keys, and comments of spools are not sent. Names of orders are sent
 as you wrote them. Pictures and the end of the printer's own log are sent only if you allow them:
 
 - **Also send the printer's log** adds up to 80 lines from the end of Klipper's log when someone asks about a
-  printer that stopped. The farm removes the printer's configuration, commands, addresses, file names and
+  printer that stopped, as long as the log still reaches back to that stop. The farm removes the printer's configuration, commands, addresses, file names and
   keys. Text that a macro wrote into the log may remain.
 - **Allow photos in questions** lets people attach a photo, or a picture from the printer's camera that they
   have looked at first. People or the room may be in it. The farm removes the place and time from the file

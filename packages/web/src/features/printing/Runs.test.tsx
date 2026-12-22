@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
@@ -288,6 +288,30 @@ describe('a run on the printer’s page', () => {
     expect(await screen.findByText(/Wand handles x4, version 3/)).toBeInTheDocument();
     expect(screen.getByText('Finished')).toBeInTheDocument();
     expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['shows Klipper’s own words', 'Hairball in the extruder', true],
+    ['does not take the farm’s words for Klipper’s', 'it did not start', false],
+  ])('asks the AI about a failed print and %s', async (_how, reason, shown) => {
+    const failed = run({ state: 'ended', outcome: 'error', reason });
+    const farm = serve([], [failed]);
+    renderInApp(<RunHistory printerId={LUNA} />, {
+      fetch: async (input, init) => {
+        const { pathname } = new URL(new Request(input, init).url);
+        if (pathname === '/api/questions')
+          return Response.json({ farm: 'Whisker mini', docs: null, photos: false });
+        if (pathname === '/api/auth/me')
+          return Response.json(me({ permissions: [...STAFF, 'questions.ask'] }));
+        return farm(input, init);
+      },
+      clock: clock(),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: /^Ask AI/ }));
+    await screen.findByRole('textbox', {}, { timeout: 5000 });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByText('Klipper’s message') !== null).toBe(shown);
+    expect(within(dialog).queryByText(reason) !== null).toBe(shown);
   });
 
   it('a one-off print in the history says no plate', async () => {

@@ -20,12 +20,15 @@ const PICTURE_CLASS = 'max-h-60 max-w-full self-start rounded-control border bor
 export function QuestionPhoto({
   photo,
   onChange,
+  onComing,
   printer,
   goesTo,
 }: {
   /** The attached photo as a `data:` address. */
   photo: string | null;
   onChange: (photo: string | null) => void;
+  /** Whether a picked file is being made ready; a question waits for it. */
+  onComing: (isComing: boolean) => void;
   /** Whose cameras may give a picture; none without it. */
   printer?: PrinterView | undefined;
   /** The name of the AI connection the photo goes to. */
@@ -104,9 +107,11 @@ export function QuestionPhoto({
           onSelect={(files) => {
             const file = files?.[0];
             if (file === undefined) return;
-            void make('file', redrawn(file), t`Pick a PNG, JPEG or WebP picture.`).then(
-              (made) => made !== null && onChange(made),
-            );
+            onComing(true);
+            void make('file', redrawn(file), t`Pick a PNG, JPEG or WebP picture.`).then((made) => {
+              onComing(false);
+              if (made !== null) onChange(made);
+            });
           }}
         >
           <Button isPending={working === 'file'} isDisabled={working !== null}>

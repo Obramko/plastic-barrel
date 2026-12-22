@@ -923,6 +923,9 @@ describe('Explain (explain printer stops spec)', () => {
       // A check that no stop of Klipper caused has nothing to explain.
       await announce({ ...unknown, id: crypto.randomUUID(), detail: null });
       expect(shown(SOCKS).rows).toEqual([]);
+      const restart = { reason: 'restart', detail: 'config' };
+      await announce({ ...unknown, id: crypto.randomUUID(), ...restart });
+      expect(shown(SOCKS).rows).toEqual([]);
     } finally {
       asksAi = false;
     }

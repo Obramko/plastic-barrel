@@ -86,7 +86,7 @@ export function historyText(input: HistoryInput, ctx: FactContext): string {
         ? 'not ended yet'
         : `${OUTCOMES[run.outcome ?? ''] ?? 'ended'} ${moment(end, ctx)} after ${lasting(end.getTime() - start.getTime())}`,
       ...(run.outcome === 'error' && run.reason !== null
-        ? [`reason: ${run.reason.replaceAll('_', ' ')}`]
+        ? [`reason: ${(ctx.clean?.(run.reason) ?? run.reason).replaceAll('_', ' ')}`]
         : []),
       ...rejects.map(
         ([partId, count]) => `rejected ${count} × ${input.partNames.get(partId) ?? 'a part'}`,

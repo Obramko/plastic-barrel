@@ -102,14 +102,17 @@ interface Question {
   text: string;
   subject: QuestionSubject | null;
   photo?: () => Promise<Uint8Array>;
+  /** Said before the answer. */
+  opening?: string;
 }
 
 /**
  * Questions in plain words (ask-the-farm spec): `/ask` anywhere, text in a private chat, and a
  * mention of the bot in a group. A photo with a question as its caption is one in a private chat, in
  * a group only with `/ask`. A question in reply to a message about a printer is about that printer.
- * "Explain" under a stop the farm has no text for asks why it stopped. The farm answers as the person who asks. Updates are handled in
- * turn and an answer may take a minute, so the handlers leave the question running and return.
+ * "Explain" under a stop the farm has no text for asks why it stopped. The farm answers as the person
+ * who asks. Updates are handled in turn and an answer may take a minute, so the handlers leave the
+ * question running and return.
  */
 export function addQuestions(
   bot: Bot,
@@ -139,6 +142,7 @@ export function addQuestions(
         question: question.text,
         subject: question.subject,
         now: deps.clock.now(),
+        opening: question.opening,
         ...(photo === undefined ? {} : { photo }),
         ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
       });
@@ -253,15 +257,12 @@ export function addQuestions(
     const press = `${chat.address}/${under}/${ctx.from.id}/${subject.id}`;
     if (waiting.has(press)) return undefined;
     waiting.add(press);
-    void answerTo(ctx, chat, sender, { text: texts.whyStopped, subject })
-      .then((answer) =>
-        say(
-          ctx,
-          under,
-          answer === null ? texts.questionsOff : `${texts.stopAsked}\n\n${answer}`,
-          subject,
-        ),
-      )
+    void answerTo(ctx, chat, sender, {
+      text: texts.whyStopped,
+      subject,
+      opening: texts.stopAsked,
+    })
+      .then((answer) => say(ctx, under, answer ?? texts.questionsOff, subject))
       .catch((error: unknown) => deps.onError?.(error))
       .finally(() => waiting.delete(press));
     return undefined;

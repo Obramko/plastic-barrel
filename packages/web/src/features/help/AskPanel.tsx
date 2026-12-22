@@ -59,6 +59,7 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
   const { asked, ask, askOnce, askAgain } = useQuestions(subject);
   const [draft, setDraft] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
+  const [isPhotoComing, setPhotoComing] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const last = asked.at(-1);
   const isAsking = last?.state === 'asking';
@@ -77,7 +78,7 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
   function submit(event: FormEvent) {
     event.preventDefault();
     const question = draft.trim();
-    if (question === '' || isAsking) return;
+    if (question === '' || isAsking || isPhotoComing) return;
     setDraft('');
     setPhoto(null);
     void ask(question, photo);
@@ -120,12 +121,18 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
               autoFocus={autoFocus}
             />
           </div>
-          <Button type="submit" variant="brass" isPending={isAsking}>
+          <Button type="submit" variant="brass" isPending={isAsking || isPhotoComing}>
             <Trans>Ask</Trans>
           </Button>
         </div>
         {uses?.photos === true && uses.farm !== null && (
-          <QuestionPhoto photo={photo} onChange={setPhoto} printer={printer} goesTo={uses.farm} />
+          <QuestionPhoto
+            photo={photo}
+            onChange={setPhoto}
+            onComing={setPhotoComing}
+            printer={printer}
+            goesTo={uses.farm}
+          />
         )}
         <Destination uses={uses} onSubject={subject !== undefined} />
       </form>

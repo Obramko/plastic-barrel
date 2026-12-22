@@ -163,6 +163,22 @@ describe('a photo with a question', () => {
     expect(asked[1]).not.toHaveProperty('photo');
   });
 
+  it('that is not ready yet holds the question, so it does not go without it', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    vi.stubGlobal('createImageBitmap', () => promise);
+    const { fetch, asked } = farm({ uses: photos });
+    renderInApp(about(luna()), { fetch, clock: clock() });
+    await open();
+    await pick('image/png');
+    await userEvent.type(field(), 'why the gaps?{Enter}');
+    expect(field()).toHaveValue('why the gaps?');
+    resolve({ width: 400, height: 200, close: () => {} });
+    await screen.findByAltText('Attached to the question');
+    expect(asked).toEqual([]);
+    await userEvent.type(field(), '{Enter}');
+    await waitFor(() => expect(asked[0]?.photo).toBe('/9j/cat'));
+  });
+
   it('can be removed, and says when a file is no picture', async () => {
     const { fetch } = farm({ uses: photos });
     renderInApp(about(luna()), { fetch, clock: clock() });

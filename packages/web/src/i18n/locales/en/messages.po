@@ -8494,8 +8494,12 @@ msgid "For a print that makes no parts, such as a pass that cleans the bed. The 
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 
 #: src/features/settings/AiConnections.tsx
-msgid "for a question asked at a printer or a print: Klipper’s message, the printer’s recent log entries in the farm, the print’s plate, material, profile, temperatures and how it ended."
-msgstr "for a question asked at a printer or a print: Klipper’s message, the printer’s recent log entries in the farm, the print’s plate, material, profile, temperatures and how it ended."
+msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
+msgstr "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
+
+#: src/features/settings/AiConnections.tsx
+msgid "for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;"
+msgstr "for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;"
 
 #: src/app/SignIn.tsx
 msgid "For a shared screen at the farm"

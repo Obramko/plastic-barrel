@@ -6,22 +6,25 @@ import { KlipperMessage } from '../stops/KlipperMessage.tsx';
 import { AskPanel } from './AskPanel.tsx';
 import type { QuestionSubject } from './queries.ts';
 
-/** Questions about one printer or print, with Klipper's own message while the printer is stopped. */
+/** Questions about one printer or print, with Klipper's own message about its stop. */
 export function AskAiDialog({
   subject,
   title,
   printer,
+  message: ofPrint,
   isOpen,
   onClose,
 }: {
   subject: QuestionSubject;
   title: string;
   printer?: PrinterView | undefined;
+  /** What Klipper said of the print. */
+  message: string | null;
   isOpen: boolean;
   onClose: () => void;
 }) {
   const { t } = useLingui();
-  const message = printer === undefined ? null : (stopWarning(printer)?.message ?? null);
+  const message = printer === undefined ? ofPrint : (stopWarning(printer)?.message ?? null);
   return (
     <Modal title={title} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       {message !== null && <KlipperMessage message={message} />}

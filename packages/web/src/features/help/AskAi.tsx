@@ -19,6 +19,7 @@ export function AskAi({
   subject,
   title,
   printer,
+  message = null,
   quiet = false,
   className = '',
 }: {
@@ -27,6 +28,8 @@ export function AskAi({
   title: string;
   /** The printer itself, for its camera and for what Klipper says. */
   printer?: PrinterView;
+  /** What Klipper said of a print that failed. */
+  message?: string | null;
   /** A low look, among links. */
   quiet?: boolean;
   /** Layout only. */
@@ -51,6 +54,7 @@ export function AskAi({
           subject={subject}
           title={title}
           printer={printer}
+          message={message}
           isOpen={open}
           onClose={() => setOpen(false)}
         />

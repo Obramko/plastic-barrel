@@ -78,7 +78,11 @@ async function stopped(
   return id;
 }
 
-async function failedRun(minutes: number, versionId: string | null = null) {
+async function failedRun(
+  minutes: number,
+  versionId: string | null = null,
+  reason = 'the printer reported an error',
+) {
   const { id } = await farm.t.runs.create({
     printerId: luna,
     printerName: 'Luna',
@@ -92,7 +96,7 @@ async function failedRun(minutes: number, versionId: string | null = null) {
     slots: [],
     overrides: { block: null, overBudget: false },
     at: ago(minutes + 60),
-    ended: { outcome: 'error', at: ago(minutes), reason: 'the printer reported an error' },
+    ended: { outcome: 'error', at: ago(minutes), reason },
   });
   return id;
 }
@@ -169,6 +173,44 @@ describe('a question about a printer', () => {
     expect(found?.blocks[1]?.text).not.toMatch(/whiskers|laser|192/);
   });
 
+  it('hides them in Klipper’s words in every block, also of a print', async () => {
+    const words = 'whiskers left /home/whiskers/cat.cfg at 192.168.1.7 token=mew';
+    const run = await failedRun(30, null, words);
+    farm.sims[0]?.setKlippy('shutdown', words);
+    try {
+      await expect
+        .poll(async () => (await facts('printer', luna))?.blocks[0]?.text)
+        .toContain('the printer says: ');
+      for (const found of [await facts('printer', luna), await facts('print_run', run)]) {
+        const text = found?.blocks.map((block) => block.text).join('\n') ?? '';
+        expect(text).toContain('the printer says: [hidden] left [path] at [address] token=[key]');
+        expect(text).toContain('reason: [hidden] left [path] at [address] token=[key]');
+        expect(text).not.toMatch(/whiskers left|home|192|mew/);
+      }
+    } finally {
+      farm.sims[0]?.setKlippy('ready');
+      await expect.poll(() => farm.t.farm.view(luna)?.snapshot.klippy).toBe('ready');
+      await farm.t.farm.clearNeedsCheck([luna], { userId: null, via: 'web' });
+    }
+  });
+
+  it('tells nothing a printer said when the names to hide cannot be read', async () => {
+    await failedRun(30, null, 'whiskers did it');
+    const { listUsers } = farm.t.accounts;
+    farm.t.accounts.listUsers = async () => {
+      farm.t.accounts.listUsers = listUsers;
+      throw new Error('asleep');
+    };
+    try {
+      const text = JSON.stringify(await facts('printer', luna));
+      expect(text).toContain('reason: something, which is not told here');
+      expect(text).not.toContain('whiskers');
+      expect(errors).toEqual(['the names to hide']);
+    } finally {
+      farm.t.accounts.listUsers = listUsers;
+    }
+  });
+
   it('is nothing to a person who may not see it', async () => {
     expect(await facts('printer', luna, { person: person('orders.view') })).toBeNull();
   });
@@ -209,6 +251,17 @@ describe('the printer’s log', () => {
     };
     expect(await block('printer', luna)).toBe("The printer's log could not be read.");
     expect(errors).toEqual(["the printer's log"]);
+  });
+
+  it('is left out when it no longer reaches back to a stop that is over', async () => {
+    sendsLog = true;
+    log = async () => 'the cat naps\nthe cat eats';
+    await stopped(luna, 60, { over: true });
+    expect(await block('printer', luna)).toBe(
+      "The printer's log no longer reaches back to that stop.",
+    );
+    await stopped(luna, 10);
+    expect(await block('printer', luna)).toBe('the cat naps\nthe cat eats');
   });
 
   it('goes with a print only while the stop that ended it is the last one', async () => {

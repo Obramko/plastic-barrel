@@ -180,6 +180,9 @@ For a print: the plate, material and filament, the profile, how long it printed 
 each nozzle temperature was held, pauses, rejects, and the settings the slicer wrote into the file that
 matter for quality (layer height, speeds, temperatures, fan), where the farm keeps them.
 
+What a printer said is cleaned wherever it stands in these blocks: addresses, paths, file names, keys, the
+printer's host and the logins of the farm's people are replaced by a placeholder.
+
 All blocks together stay within 12 000 characters.
 
 ### The end of `klippy.log`
@@ -190,7 +193,8 @@ already use farm questions too. **[owner]**
 - Read only when someone asks about a printer or a print that stopped. The farm reads the last 2 MB with a
   `Range` request and waits at most 5 seconds. A printer that is offline or does not answer gives a line
   that says the log could not be read, and the question is still answered. **[default]**
-- The farm takes up to 80 lines before the last stop, at most 7 000 characters.
+- The farm takes up to 80 lines before the last stop, at most 7 000 characters. When the stop is over and
+  the part it read holds no stop, it sends no lines and says that the log no longer reaches back.
 - Left out whole: the configuration Klipper logs when it starts, the dumps of API requests and serial
   messages at a stop, `webhooks` lines, and statistics lines except the last three.
 - Replaced by a placeholder in what is left: web addresses, IP and MAC addresses, email addresses, device
@@ -231,9 +235,12 @@ Under **Farm questions**, two checkboxes, each with its text:
 - **Allow photos in questions.** "A photo a person attaches, or a picture from the printer's camera that a
   person has looked at and attached. People or the room may be in it."
 
-The dialog that turns farm questions on gains: "for a question asked at a printer or a print: Klipper's
-message, the printer's recent log entries in the farm, the print's plate, material, profile, temperatures
-and how it ended." Its line about what is not sent says that pictures and the end of the printer's own log are sent only if
+The dialog that turns farm questions on gains two lines: "for a question asked at a printer or a print:
+Klipper's message, the farm's explanation of the stop with the printers that stopped at the same time, and
+the printer's recent log entries in the farm;" and "for a question asked at a print also: its plate, how it
+went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the
+profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction,
+infill, fan, supports and brim." Its line about what is not sent says that pictures and the end of the printer's own log are sent only if
 allowed below.
 
 ## User documentation

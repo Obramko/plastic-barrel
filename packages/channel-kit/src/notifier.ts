@@ -792,7 +792,11 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       }
     }
     const unknownStop = (event: FarmEvent) =>
-      event.stopCause == null && event.detail != null && STOP_KINDS.has(event.kind);
+      event.stopCause == null &&
+      event.detail != null &&
+      STOP_KINDS.has(event.kind) &&
+      // Its detail is what changed while the farm was off, not Klipper's words.
+      event.reason !== 'restart';
     let asksAi = false;
     if (explain && (group || link.permissions.includes(QUESTIONS_ASK)) && shown.some(unknownStop)) {
       try {

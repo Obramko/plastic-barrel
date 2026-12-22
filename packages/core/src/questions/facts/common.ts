@@ -9,6 +9,8 @@ export interface FactContext {
   timeZone: string;
   /** Words of the question: a list too long to send whole keeps the lines that hold them. */
   search: string;
+  /** Takes what must not leave the farm out of a printer's own words; they stay as they are without it. */
+  clean?: (words: string) => string;
 }
 
 /** Characters of one fact text. */

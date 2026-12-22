@@ -58,6 +58,12 @@ describe('printerLogText', () => {
     expect(text).toContain('klipper shutdown: [hidden] lost [address] (the printer refused it)');
   });
 
+  it('hides an address at the place where a long message is cut', () => {
+    const text = printerLogText([entry({ message: `${'purr '.repeat(38)}192.168.1.77` })], ctx, []);
+    expect(text).toContain('purr [address]');
+    expect(text).not.toContain('192');
+  });
+
   it('says so when there is nothing, and stays short on a printer that logs all the time', () => {
     expect(printerLogText([], ctx, [])).toBe('Nothing was logged.');
     const many = Array.from({ length: 200 }, () => entry());

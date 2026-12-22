@@ -50,6 +50,11 @@ function aroundStop(lines: readonly string[]): string[] {
   ];
 }
 
+/** Whether Klipper logged a stop in this part of `klippy.log`. */
+export function holdsStop(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => STOP.test(line));
+}
+
 function withFewStats(lines: readonly string[]): string[] {
   let left = STATS_KEPT;
   return lines
@@ -65,16 +70,25 @@ const PRIVATE: readonly (readonly [RegExp, string | ((found: string) => string)]
   [/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"]+/gi, '[address]'],
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]'],
   [/(?<![\w:])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:])/gi, '[address]'],
+  [/(?<![\w:])::ffff:\d{1,3}(?:\.\d{1,3}){3}(?![\w.]*\w)/gi, '[address]'],
   [
     /(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:%\w+)?(?![\w:])/gi,
     (found) => (isIpv6(found) ? '[address]' : found),
   ],
   [/(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?![\w.]*\w)/g, '[address]'],
-  [/\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal)\b(?::\d+)?/gi, '[address]'],
+  [
+    /\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal|com|net|org|io|dev|cloud)\b(?::\d+)?/gi,
+    '[address]',
+  ],
   // The name may have spaces, so all of the text up to a quote or a colon goes with it.
-  [/[^\s'"=:][^'"=:]*\.(?:gcode|gco|3mf|stl)\b/gi, '[file]'],
-  [/(?<![\w.\]])~?(?:\/[\w.@:+-]+){2,}\/?/g, '[path]'],
-  [/\b(api[_-]?key|token|password|secret)(\s*[=:]\s*)[^\s,;]+/gi, '$1$2[key]'],
+  [/[^\s'"=:](?:[^'"=:]|\b'\b)*\.(?:gcode|bgcode|gco|3mf|stl)\b/gi, '[file]'],
+  [/[^\s'"=:](?:[^'"=:]|\b'\b)*\w{2}\.g\b/gi, '[file]'],
+  [/(?<![\w.\]])~?(?:\/(?:[\w.@:+-]|\[hidden\])+){2,}\/?/g, '[path]'],
+  [/\bBearer\s+[\w.~+/=-]+/gi, 'Bearer [key]'],
+  [
+    /((?:api[_-]?key|token|passw(?:or)?d|secret)\w*['"]?\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+    '$1[key]',
+  ],
   [/(?<![\w-])(?=[\w-]*\d)[\w-]{32,}(?![\w-])/g, '[key]'],
 ];
 

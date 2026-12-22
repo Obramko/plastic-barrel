@@ -3,6 +3,7 @@ import {
   type FactContext,
   type FarmRuntime,
   hidePrivate,
+  holdsStop,
   type PrintDetails,
   type PrinterLogFacts,
   printDetailsText,
@@ -12,7 +13,13 @@ import {
 import type { AccountRepository, PrinterRepository, PrintRunRepository } from '@plastic-barrel/db';
 import type { ReadAs } from '../read-as.ts';
 import { redactText } from '../redact.ts';
-import { type CollectedText, type FactsFor, type SubjectFacts, within } from './facts.ts';
+import {
+  type CollectedText,
+  type FactsFor,
+  type QuestionSubject,
+  type SubjectFacts,
+  within,
+} from './facts.ts';
 
 /** How much of the end of a printer's log the farm reads, and how long it waits for it. */
 const LOG_READ_BYTES = 2 * 1024 * 1024;
@@ -78,6 +85,13 @@ class SubjectReader {
     return (await this.#read<LogEntry[]>(url)) ?? [];
   }
 
+  /** What to hide in the words of the subject's printer. */
+  async hidden(subject: QuestionSubject): Promise<string[]> {
+    const printerId =
+      subject.type === 'printer' ? subject.id : (await this.run(subject.id))?.printerId;
+    return printerId == null ? [] : this.private(printerId);
+  }
+
   /** What names the printer's host, its files and the farm's people, to hide in a printer's words. */
   async private(printerId: string): Promise<string[]> {
     const [printer, users, runs] = await Promise.all([
@@ -103,9 +117,7 @@ class SubjectReader {
   async stop(message: string | null, explanationUrl: string, hide: readonly string[]) {
     const known = await this.#read<Explanation>(`${explanationUrl}?language=en`);
     const lines = [
-      ...(message === null
-        ? []
-        : [`Klipper says: ${hidePrivate(message.replace(/\s+/g, ' ').trim(), hide)}`]),
+      ...(message === null ? [] : [`Klipper says: ${hidePrivate(oneLine(message), hide)}`]),
       ...(known === null
         ? ['The farm has no explanation of its own for this message.']
         : [
@@ -117,14 +129,25 @@ class SubjectReader {
     return lines.join('\n');
   }
 
-  /** The end of the printer's log; null when the farm did not agree to send it. */
-  async logEnd(printerId: string, hide: readonly string[]): Promise<CollectedText | null> {
+  /**
+   * The end of the printer's log; null when the farm did not agree to send it. Lines that do not
+   * reach back to a stop that is over tell nothing of it, so they stay at home.
+   */
+  async logEnd(
+    printerId: string,
+    { clearedAt }: LogEntry,
+    hide: readonly string[],
+  ): Promise<CollectedText | null> {
     if (!(await this.#deps.sendsLog())) return null;
     const signal = AbortSignal.any([this.#to.signal, AbortSignal.timeout(LOG_READ_MS)]);
     let text: string | null = null;
     try {
       const read = await within(signal, this.#deps.farm.logEnd(printerId, LOG_READ_BYTES, signal));
-      text = read === null ? null : cleanLogEnd(redactText(read), hide);
+      if (read !== null && clearedAt !== null && !holdsStop(read)) {
+        text = "The printer's log no longer reaches back to that stop.";
+      } else if (read !== null) {
+        text = cleanLogEnd(read, hide);
+      }
     } catch (error) {
       this.#deps.onError(error, "the printer's log");
     }
@@ -166,25 +189,39 @@ const present = (blocks: readonly (CollectedText | null)[]) =>
 /**
  * The facts of `base` with what a question about one printer or print needs besides: the last stop
  * with the farm's explanation, what the farm logged, how the print went and, when the farm agreed,
- * the end of the printer's log (explain printer stops spec, "What the AI gets"). What cannot be read
- * is left out, so the question is still answered from the rest.
+ * the end of the printer's log (explain printer stops spec, "What the AI gets"). What a printer said
+ * is cleaned in all of them, also in those of `base`. What cannot be read is left out, so the
+ * question is still answered from the rest.
  */
 export function detailedSubject(base: SubjectFacts, deps: SubjectDeps): SubjectFacts {
   return async (to) => {
-    const facts = await base(to);
-    if (facts === null) return null;
+    const reader = new SubjectReader(deps, to);
+    const { subject } = to;
+    const hide = await reader.hidden(subject).catch((error: unknown) => {
+      deps.onError(error, 'the names to hide');
+      return null;
+    });
+    const clean = (words: string) =>
+      hide === null ? 'something, which is not told here' : hidePrivate(oneLine(words), hide);
+    const facts = await base({ ...to, ctx: { ...to.ctx, clean } });
+    if (facts === null || hide === null) return facts;
     try {
-      const reader = new SubjectReader(deps, to);
-      const { subject } = to;
-      return subject.type === 'printer'
-        ? await ofPrinter(reader, facts, subject.id, to.ctx)
-        : await ofPrint(reader, facts, subject.id);
+      const { summary, blocks } =
+        subject.type === 'printer'
+          ? await ofPrinter(reader, facts, subject.id, to.ctx, hide)
+          : await ofPrint(reader, facts, subject.id, hide);
+      return {
+        summary: redactText(summary),
+        blocks: blocks.map(({ title, text }) => ({ title, text: redactText(text) })),
+      };
     } catch (error) {
       deps.onError(error, 'the details of the subject');
       return facts;
     }
   };
 }
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 type Facts = NonNullable<Awaited<ReturnType<SubjectFacts>>>;
 
@@ -193,8 +230,9 @@ async function ofPrinter(
   { summary, blocks }: Facts,
   printerId: string,
   { now }: FactContext,
+  hide: readonly string[],
 ): Promise<Facts> {
-  const [all, hide] = await Promise.all([reader.entries(printerId), reader.private(printerId)]);
+  const all = await reader.entries(printerId);
   const entries = all.filter(
     ({ raisedAt, clearedAt }) =>
       clearedAt === null || now.getTime() - Date.parse(raisedAt) <= LOOK_BACK_MS,
@@ -215,7 +253,7 @@ async function ofPrinter(
               hide,
             ),
           },
-      stop === undefined ? null : await reader.logEnd(printerId, hide),
+      stop === undefined ? null : await reader.logEnd(printerId, stop, hide),
       { title: 'What the farm logged of it in the last 24 hours', text: reader.log(entries, hide) },
       ...rest,
     ]),
@@ -226,11 +264,12 @@ async function ofPrint(
   reader: SubjectReader,
   { summary, blocks }: Facts,
   runId: string,
+  hide: readonly string[],
 ): Promise<Facts> {
   const run = await reader.run(runId);
   if (run === null || run.printerId === null) return { summary, blocks };
   const { printerId } = run;
-  const [all, hide] = await Promise.all([reader.entries(printerId), reader.private(printerId)]);
+  const all = await reader.entries(printerId);
   const from = Date.parse(run.reachedAt.printing ?? run.createdAt) - AROUND_PRINT_MS;
   const end = run.reachedAt.ended === undefined ? null : Date.parse(run.reachedAt.ended);
   const during = all.filter(({ raisedAt }) => {
@@ -259,7 +298,9 @@ async function ofPrint(
             ),
           },
       // The log ends with the printer's last stop, so it tells nothing of an earlier one.
-      stop === undefined || stop.id !== last?.id ? null : await reader.logEnd(printerId, hide),
+      stop === undefined || stop.id !== last?.id
+        ? null
+        : await reader.logEnd(printerId, stop, hide),
       { title: 'What the farm logged of the printer then', text: reader.log(during, hide) },
       ...blocks,
     ]),

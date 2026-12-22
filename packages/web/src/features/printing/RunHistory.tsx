@@ -18,7 +18,7 @@ import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
 import { usePartNames } from './runParts.ts';
 import { runFileName, runFileTitle, runOneOff, runPlate, runThumbnail } from './runPlate.ts';
-import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
+import { printerWords, useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
 
 const SHOWN = 10;
 
@@ -142,6 +142,7 @@ function RunRow({
             <AskAi
               subject={{ type: 'print_run', id: run.id }}
               title={t`About the print ${name}`}
+              message={printerWords(run)}
               quiet
               className="-ml-4"
             />

@@ -54,7 +54,13 @@ function retryTime(at: Date, now: Date, chat: { language: Language; timeZone: st
 export function questionAnswerText(
   answer: QuestionAnswer,
   chat: { language: Language; timeZone: string },
-  options: { webUrl?: string; now: Date; onSubject?: boolean },
+  options: {
+    webUrl?: string;
+    now: Date;
+    onSubject?: boolean;
+    /** Said before an answer, and not before a refusal or a failure. */
+    opening?: string | undefined;
+  },
 ): string | null {
   const t = questionText(chat.language);
   const { webUrl } = options;
@@ -66,7 +72,9 @@ export function questionAnswerText(
       const label = options.onSubject === true ? t.adviceOnSubject : t.advice;
       const advice = answer.advice === null ? [] : [`${label}\n${answer.advice}`];
       const said = [answer.answer, lines.join('\n')].filter((part) => part !== null && part !== '');
-      return [said.join('\n'), ...advice].filter((part) => part !== '').join('\n\n');
+      return [options.opening ?? '', said.join('\n'), ...advice]
+        .filter((part) => part !== '')
+        .join('\n\n');
     }
     case 'unknown':
       return t.unknown;
@@ -103,6 +111,8 @@ export async function questionReply(
     subject?: QuestionSubject | null;
     /** A JPEG that goes with the question. */
     photo?: Uint8Array;
+    /** Said before an answer about the subject. */
+    opening?: string | undefined;
     webUrl?: string;
     now: Date;
   },
@@ -124,12 +134,13 @@ export async function questionReply(
   );
   if (data?.outcome === 'farm_off' && subject !== null && photo === undefined) {
     // Only the farm's data has a subject; how to use the manager is answered without one.
-    return questionReply(client, { ...input, subject: null });
+    return questionReply(client, { ...input, subject: null, opening: undefined });
   }
   if (data !== undefined) {
     return questionAnswerText(data, chat, {
       now,
       onSubject: subject !== null,
+      opening: input.opening,
       ...(webUrl === undefined ? {} : { webUrl }),
     });
   }

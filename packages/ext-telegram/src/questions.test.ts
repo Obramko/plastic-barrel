@@ -419,6 +419,14 @@ describe('Explain under a stop the farm has no text for', () => {
     });
   });
 
+  it('does not say that the AI answers when it does not', async () => {
+    respond = () => saying({ outcome: 'failed', answer: null, reason: 'unreachable' });
+    const before = telegram.sent.length;
+    telegram.press(SOCKS, 9005, DATA);
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(1), 3_000);
+    expect(sentTo(SOCKS, before)[0]?.text).toMatch(/^The AI did not answer/);
+  });
+
   it('asks once while the answer is on its way', async () => {
     const { promise, resolve } = Promise.withResolvers<Response>();
     respond = () => promise;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLogEnd } from './log-end.ts';
+import { cleanLogEnd, holdsStop } from './log-end.ts';
 
 const STOP = "Transition to shutdown state: MCU 'mcu' shutdown: Timer too close";
 
@@ -123,6 +123,18 @@ describe('cleanLogEnd', () => {
     ["Unable to open 'toys/wand handle.gcode'", "Unable to open '[file]'"],
     ['Key 0123456789abcdef0123456789abcdef', 'Key [key]'],
     ['api_key: whiskers', 'api_key: [key]'],
+    ["{'api_key': 's3cr3t', 'tail': 1}", "{'api_key': [key], 'tail': 1}"],
+    ['access_token=s3cr3t&x=1', 'access_token=[key]'],
+    ['MOONRAKER_TOKEN=s3cr3t', 'MOONRAKER_TOKEN=[key]'],
+    ['wifi_password=s3cr3t', 'wifi_password=[key]'],
+    ['TOKEN: "purr purr" mew', 'TOKEN: [key] mew'],
+    ['Authorization: Bearer s3cr3t', 'Authorization: Bearer [key]'],
+    ['Lost ::ffff:192.168.1.7', 'Lost [address]'],
+    ['Lost cat.example.com:7125', 'Lost [address]'],
+    ['Printing wand handle.g', '[file]'],
+    ['Printing wand handle.bgcode', '[file]'],
+    ["Unable to open 'cat's wand.gcode'", "Unable to open '[file]'"],
+    ['Heat up first, e.g. the bed', 'Heat up first, e.g. the bed'],
     ['  file "gcode.py", line 485, in run', '  file "gcode.py", line 485, in run'],
     ['At 12:34:56 it ran 0.5 mm/s on v0.12.0-272', 'At 12:34:56 it ran 0.5 mm/s on v0.12.0-272'],
   ])('hides what is private: %s', (line, expected) => {
@@ -147,5 +159,12 @@ describe('cleanLogEnd', () => {
   it('is null when nothing is left', () => {
     expect(cleanLogEnd(log(...CONFIG), [])).toBeNull();
     expect(cleanLogEnd('\n \n', [])).toBeNull();
+  });
+});
+
+describe('holdsStop', () => {
+  it('tells whether Klipper logged a stop in the text', () => {
+    expect(holdsStop(log('mew', STOP, 'Starting Klippy...'))).toBe(true);
+    expect(holdsStop(log('mew', 'Starting Klippy...'))).toBe(false);
   });
 });
