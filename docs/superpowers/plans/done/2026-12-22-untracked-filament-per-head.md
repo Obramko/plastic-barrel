@@ -19,7 +19,7 @@ only touched tests and typechecks run, under `nice -n 19` with one worker.
       guard steps, `setToolSpool` with the read-back (spec 2.2, 3, 8.4). Simulator keeps macro and saved
       variables. Tests: write guard, adapter against the simulator, a macro without the variable, a value
       that comes back.
-- [x] 2. Database: migration 0166 `printer_tools`, `PrinterRepository.saveTools`, docs/schema.md.
+- [x] 2. Database: migration 0167 `printer_tools`, `PrinterRepository.saveTools`, docs/schema.md.
 - [x] 3. Farm: read heads on the event, end marks, `unlinkSpool(…, tool)`, `setSpool(…, tool)`, history
       per head, view (spec 2, 8). Race tests: a stale report of the old spool after the farm's own
       clearing does not end the mark; a tool change that activates T1's spool does not end T0's mark.

@@ -67,7 +67,7 @@ export interface PrintersTable {
   own_queues_only: Generated<boolean>;
 }
 
-/** What one tool of a printer with tool macros holds (migration 0166). */
+/** What one tool of a printer with tool macros holds (migration 0167). */
 export interface PrinterToolsTable {
   printer_id: string;
   tool: number;
