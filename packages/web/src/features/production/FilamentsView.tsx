@@ -13,6 +13,7 @@ import { Button } from '../../ui/Button.tsx';
 import { normalHex } from '../../ui/ColourChooser.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { SectionList } from '../../ui/SectionList.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useQueueName } from '../queues/queueText.ts';
@@ -86,50 +87,37 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
           )
         }
       />
-      <div className="grid gap-6 desk:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label={t`Sections`}>
-          <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 desk:flex-col">
-            {sections.map((entry) => (
-              <li key={entry.id}>
-                <button
-                  type="button"
-                  aria-current={entry.id === section ? 'page' : undefined}
-                  onClick={() => onSectionChange(entry.id)}
-                  className="flex min-h-11 w-full cursor-pointer items-center whitespace-nowrap rounded-control border-0 bg-transparent px-3 text-left font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-brass-hi aria-[current=page]:bg-brass-tint aria-[current=page]:text-brass-hi"
-                >
-                  {entry.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="flex min-w-0 flex-col gap-6">
-          {section === 'density' ? (
-            <FilamentDensity />
-          ) : section === 'colours' ? (
-            <NamedColours
-              map={map}
-              manage={manage}
-              adding={adding}
-              onAdded={() => setAdding(false)}
-            />
-          ) : section === 'effects' ? (
-            <EffectsSection
-              map={map}
-              manage={manage}
-              adding={adding}
-              onAdded={() => setAdding(false)}
-            />
-          ) : (
-            <FilamentProfiles
-              map={map}
-              manage={manage}
-              adding={adding}
-              onAdded={() => setAdding(false)}
-            />
-          )}
-        </div>
-      </div>
+      <SectionList
+        label={t`Sections`}
+        sections={sections}
+        current={section}
+        onChange={onSectionChange}
+      >
+        {section === 'density' ? (
+          <FilamentDensity />
+        ) : section === 'colours' ? (
+          <NamedColours
+            map={map}
+            manage={manage}
+            adding={adding}
+            onAdded={() => setAdding(false)}
+          />
+        ) : section === 'effects' ? (
+          <EffectsSection
+            map={map}
+            manage={manage}
+            adding={adding}
+            onAdded={() => setAdding(false)}
+          />
+        ) : (
+          <FilamentProfiles
+            map={map}
+            manage={manage}
+            adding={adding}
+            onAdded={() => setAdding(false)}
+          />
+        )}
+      </SectionList>
     </>
   );
 }
