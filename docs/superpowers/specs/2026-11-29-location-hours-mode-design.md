@@ -7,7 +7,7 @@ agent made are marked **[default]** and listed in the pull request.
 
 A location's hours (scheduler design `2026-10-28-scheduler-design.md`, 4.1a, called "staffed hours" until
 now) mean that someone is always there. People's own schedules add to them and never narrow them. That
-holds on weekdays at a farm where someone really sits until 20:00. It fails at the weekend: the Attic is
+holds on weekdays at a farm where someone sits until 20:00. It fails at the weekend: the Attic is
 open on Saturday until 18:00 and Murka, the only one working that day, set her Saturday until 16:00. The
 farm still counts someone there until 18:00, so the scheduler, the queue player's visit plan, the visit
 forecast and the notifications call a visit at 17:00 that nobody will make.
