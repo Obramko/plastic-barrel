@@ -132,11 +132,10 @@ export interface HeadUse<H, S> {
 
 /** The heads that print a file with these slots, by tool (untracked filament per head design 10.1). */
 export function headsForSlots<
-  T extends { tool: number },
-  P extends { tools?: readonly T[] },
+  P extends { tools?: ReadonlyArray<{ tool: number }> },
   S extends { slot: number; grams: number; feed?: SlotFeed },
->(printer: P, slots: readonly S[]): Array<HeadUse<P | T, S>> {
-  const heads = printer.tools ?? [];
+>(printer: P, slots: readonly S[]): Array<HeadUse<P | NonNullable<P['tools']>[number], S>> {
+  const heads: ReadonlyArray<NonNullable<P['tools']>[number]> = printer.tools ?? [];
   if (heads.length === 0 || slots.length === 0) {
     return [{ tool: null, holds: printer, slots: [...slots] }];
   }

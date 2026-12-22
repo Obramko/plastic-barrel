@@ -1,7 +1,6 @@
 import {
   addDays,
   type BlockedStretch,
-  type ColourRule,
   type ConfirmReason,
   type DecideBlock,
   type DecideInput,
@@ -11,9 +10,7 @@ import {
   effectiveSettings,
   type FarmAction,
   type FarmRuntime,
-  type FilamentProfile,
   type HeldPrinter,
-  type LotFilament,
   leftOutByBlock,
   localDate,
   localToInstant,
@@ -21,21 +18,19 @@ import {
   type MeasurementSchedule,
   measurementNeedAt,
   type OrderState,
-  orderAccepts,
+  type orderAccepts,
   type Paused,
   type PlannedVisitTime,
   pauseAction,
   presenceEndOf,
   type Queue,
   type QueueRow,
-  runoutPeriod,
   type SchedulerInput,
   type SchedulerPlate,
   type SchedulerPrinter,
   SETTINGS,
   type Spool,
   stretchAt,
-  toolsOfSlots,
   type UntrackedEntry,
   valuesInForce,
   visitForecast,
@@ -52,6 +47,14 @@ import type {
   QueueRepository,
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
+import {
+  type HeadContext,
+  type HeadFilament,
+  headRunouts,
+  type ListProfile,
+  misfitTools,
+  type PlateFilament,
+} from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
@@ -282,59 +285,6 @@ export function decideSpool(
     : { material: spool.material, colour: spoolColourName(spool, names) };
 }
 
-/** A filament profile as the list of a printer without tracking reads it. */
-type ListProfile = Pick<FilamentProfile, 'id' | 'name' | 'filamentIds'>;
-
-/**
- * The filaments each entry of a printer's list without tracking may be (untracked filament design
- * 8.1, 8.2): the Spoolman filaments linked to its profile, only those of the colours ticked when
- * some are; an entry with none left is an unknown filament. One lot per filament, so a row fits when
- * any one of them passes it.
- */
-export function untrackedLots(
-  entries: readonly UntrackedEntry[],
-  profiles: readonly ListProfile[],
-  namedOf: (filamentId: string) => string | null,
-): LotFilament[] {
-  return entries.flatMap((entry): LotFilament[] => {
-    const linked = profiles.find((profile) => profile.id === entry.filamentProfileId)?.filamentIds;
-    const ticked = new Set(entry.namedColourIds);
-    const ids = (linked ?? []).filter((id) => {
-      if (ticked.size === 0) return true;
-      const colour = namedOf(id);
-      return colour !== null && ticked.has(colour);
-    });
-    return ids.length === 0
-      ? [{ kind: 'unknown' }]
-      : ids.map((id) => ({ kind: 'filaments', filamentIds: [id] }));
-  });
-}
-
-/**
- * Whether a row's colour rules take what a printer holds (spec 6.5): any one of `lots`, each tested
- * as a loaded spool's filament is; null, a spool the farm does not know, takes every row.
- */
-export function takesRules(
-  lots: readonly LotFilament[] | null,
-  rules: Record<string, ColourRule[]>,
-  world: Parameters<typeof orderAccepts>[3],
-  namedOf: (filamentId: string) => string | null,
-): boolean {
-  if (lots === null) return true;
-  return lots.some((loaded) =>
-    Object.entries(rules).every(([partId, partRules]) => {
-      const asked = Object.fromEntries(partRules.map((rule) => [rule.roleId, loaded]));
-      return orderAccepts(
-        { parts: [{ partId, margin: null, rules: partRules }] },
-        partId,
-        asked,
-        world,
-        namedOf,
-      );
-    }),
-  );
-}
-
 /**
  * A printer's list without tracking as a decision names it (untracked filament design 8.6): each
  * profile, with the colours ticked in brackets, by the farm's names.
@@ -354,36 +304,13 @@ export function untrackedSpool(
   return { material, colour: null };
 }
 
-/** The filament of a printer or of one of its tools, tracked or not. */
-type Loaded = Pick<SchedulerPrinter, 'spool' | 'untracked'>;
-
-/** Which slots of a plate use filament and how each is fed. */
-type PlateUse = Parameters<typeof toolsOfSlots>[0];
-
-/**
- * The filament a printer prints a plate with (untracked filament per head design 6.1, 6.2): its
- * own, or on a printer that keeps a spool per tool the one of the tool that prints the plate; null
- * when a tool the plate needs is empty. A plate several tools print goes by the active spool while
- * every one of them is tracked, and is null otherwise.
- */
-export function filamentFor(
-  printer: Loaded & Pick<SchedulerPrinter, 'tools'>,
-  slots: PlateUse,
-): Loaded | null {
-  const tools = new Set(toolsOfSlots(slots).map(({ tool }) => tool));
-  const used = (printer.tools ?? []).filter(({ tool }) => tools.has(tool));
-  const [only] = used;
-  if (only !== undefined && tools.size === 1) return only.empty ? null : only;
-  return used.some(({ empty, untracked }) => empty || untracked !== null) ? null : printer;
-}
-
 /**
  * What the tools of a printer hold as a decision names them (untracked filament per head design
  * 6.3): "T0 Tabby PLA (white); T1 orange PLA", the tools with known filament only.
  */
 export function spoolsOnTools(
   heads: NonNullable<SchedulerPrinter['tools']>,
-  known: (loaded: Loaded) => DecidePrinter['spool'],
+  known: (loaded: HeadFilament) => DecidePrinter['spool'],
 ): DecidePrinter['spool'] {
   const named = heads.flatMap((head) => {
     const spool = known(head);
@@ -476,10 +403,14 @@ export class PlayerInputs {
     const world = (orderId: string | null) => ({ ...shelf.world(orderId ?? ''), filaments });
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
-    const slots = new Map(
+    const uses = new Map(
       whole.plates.map((plate) => [
         plate.id,
-        plate.slots.map((slot) => ({ slot: slot.slot, feed: slot.feed, grams: slot.filamentG })),
+        {
+          slots: plate.slots.map(({ slot, feed, filamentG }) => ({ slot, feed, grams: filamentG })),
+          roles: plate.roles,
+          grams: plate.filamentG,
+        },
       ]),
     );
     const facts: SnapshotFacts = { printers: new Map(), plateGrams: grams };
@@ -510,8 +441,7 @@ export class PlayerInputs {
         return this.#printer(printer, ordered, now, {
           world,
           shelf,
-          grams,
-          slots,
+          uses,
           colourNames,
           lists,
           facts,
@@ -660,8 +590,8 @@ export class PlayerInputs {
     context: {
       world: (orderId: string | null) => Parameters<typeof orderAccepts>[3];
       shelf: Awaited<ReturnType<OrderRepository['shelf']>>;
-      grams: Map<string, number>;
-      slots: Map<string, PlateUse>;
+      /** What the tools of a printer are asked about each plate. */
+      uses: Map<string, PlateFilament>;
       colourNames: ReadonlyMap<string, string>;
       /** The profiles and named colours that lists without tracking name. */
       lists: { profiles: ListProfile[]; named: ReadonlyMap<string, string> };
@@ -674,19 +604,20 @@ export class PlayerInputs {
     const { blocks } = this.#deps;
     const filamentId = printer.spool?.filamentId ?? null;
     const heads = printer.tools ?? [];
-    const lotsOf = ({ spool, untracked = null }: Loaded): LotFilament[] | null => {
-      if (untracked !== null) {
-        return untrackedLots(untracked, context.lists.profiles, context.shelf.namedOf);
-      }
-      const id = spool?.filamentId ?? null;
-      return id === null ? null : [{ kind: 'filaments', filamentIds: [id] }];
+    const fit: HeadContext = {
+      profiles: context.lists.profiles,
+      namedOf: context.shelf.namedOf,
+      world: context.world,
     };
-    const loadedFor = (plateId: string) => filamentFor(printer, context.slots.get(plateId) ?? []);
-    const known = ({ spool, untracked = null }: Loaded) =>
+    const nowhere: PlateFilament = { slots: [], roles: [], grams: 0 };
+    const useOf = (plateId: string) => context.uses.get(plateId) ?? nowhere;
+    const misfits: NonNullable<DecidePrinter['misfits']> = (row, plateId) =>
+      misfitTools(printer, useOf(plateId), row, fit);
+    const known = ({ spool, untracked = null }: HeadFilament) =>
       untracked === null
         ? decideSpool(spool, context.colourNames)
         : untrackedSpool(untracked, context.lists.profiles, context.lists.named);
-    const weights = ({ spool }: Loaded) => [
+    const weights = ({ spool }: HeadFilament) => [
       spool?.remainingG ?? null,
       spool?.initialG ?? context.fullSpoolG,
     ];
@@ -721,26 +652,23 @@ export class PlayerInputs {
       coolingS: printer.coolingS,
       startS,
       queueIds,
-      takes: (row, plateId) => {
-        const loaded = loadedFor(plateId);
-        if (loaded === null) return false;
-        const world = context.world(row.orderId);
-        return takesRules(lotsOf(loaded), row.rules, world, context.shelf.namedOf);
-      },
-      runout: (plateId, printAt, endsAt) => {
-        const spool = loadedFor(plateId)?.spool ?? null;
-        return runoutPeriod({
-          printAt,
-          endsAt,
-          plateG: context.grams.get(plateId) ?? 0,
-          remainingG: spool?.remainingG ?? null,
-          wholeG: spool?.initialG ?? context.fullSpoolG,
-        });
-      },
+      takes: (row, plateId) => misfits(row, plateId).length === 0,
+      runouts: (plateId, printAt, endsAt) =>
+        headRunouts(printer, useOf(plateId), context.fullSpoolG, printAt, endsAt),
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
       measurement: context.measurement,
       spool: heads.length === 0 ? known(printer) : spoolsOnTools(heads, known),
+      ...(heads.length === 0
+        ? {}
+        : {
+            misfits,
+            heads: heads.map((head) => ({
+              tool: head.tool,
+              empty: head.empty,
+              spool: head.empty ? null : known(head),
+            })),
+          }),
       kind: JSON.stringify([
         printer.profileId,
         [...printer.tags].sort(),

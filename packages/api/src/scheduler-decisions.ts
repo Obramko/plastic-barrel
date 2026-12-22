@@ -9,6 +9,7 @@ import {
   type DecideInput,
   type Decision,
   emptyConditions,
+  misfitSpool,
   type Queue,
   spoolDetailText,
   spoolLabelParts,
@@ -286,6 +287,13 @@ export const DecisionSchema = Type.Object({
           }),
           Type.Null(),
         ]),
+        emptyTools: Type.Optional(
+          Type.Array(Type.Integer({ minimum: 0 }), {
+            description:
+              'The empty tools of a printer with several that a fitting plate of its queues needs; ' +
+              'absent when there are none.',
+          }),
+        ),
       }),
       Type.Null(),
     ],
@@ -343,6 +351,11 @@ export function decisionOut(
   const acted = 'outcome' in decision ? decision : null;
   const name = (id: string) => input.printerNames.get(id) ?? id;
   const plateName = (id: string) => input.plates.get(id)?.name ?? null;
+  const printer = input.printers.find((one) => one.id === decision.printerId);
+  const { spool, emptyTools } =
+    printer === undefined
+      ? { spool: null, emptyTools: [] }
+      : misfitSpool(printer, decision.passedOver);
   return {
     printerId: decision.printerId,
     printerName: name(decision.printerId),
@@ -405,8 +418,8 @@ export function decisionOut(
                     bedTempC: decision.together.bedTempC,
                   },
                 }),
-            spool:
-              input.printers.find((printer) => printer.id === decision.printerId)?.spool ?? null,
+            spool,
+            ...(emptyTools.length === 0 ? {} : { emptyTools }),
           },
   };
 }

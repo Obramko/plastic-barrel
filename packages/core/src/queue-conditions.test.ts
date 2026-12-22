@@ -40,7 +40,7 @@ function context(
     endsAt: t(options.endsAt ?? readyAt),
     readyAt: t(readyAt),
     location,
-    printer: { runout: () => null },
+    printer: { runouts: () => [] },
   };
 }
 
@@ -145,7 +145,9 @@ describe('evaluateConditions', () => {
     expect(leaf(window('2026-12-06T00:00:00', '2026-12-08T00:00:00'), sunday)).toBe(true);
     const runsOut: ConditionContext = {
       ...after,
-      printer: { runout: () => ({ from: t('2026-12-09T23:00:00'), to: t('2026-12-10T01:00:00') }) },
+      printer: {
+        runouts: () => [{ from: t('2026-12-09T23:00:00'), to: t('2026-12-10T01:00:00') }],
+      },
     };
     expect(leaf({ type: 'spoolLasts', not: false }, runsOut)).toBe(false);
     expect(leaf({ type: 'spoolLasts', not: false }, after)).toBe(true);

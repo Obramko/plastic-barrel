@@ -5,6 +5,7 @@ import {
   type FreePrinterView,
   freePrinters,
   type Language,
+  misfitSpool,
   type NothingWhy,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelLink, ChannelRepository } from '@plastic-barrel/db';
@@ -21,6 +22,8 @@ export type FreeReason =
       why: NothingWhy;
       /** The loaded spool, for "nothing fits its white PLA"; null when none is known. */
       spool: { material: string; colour: string | null } | null;
+      /** The empty tools a plate of its queues needs (untracked filament per head design 10.3). */
+      emptyTools?: number[];
     };
 
 /** One dispatcher's message about one group of free printers. */
@@ -119,8 +122,17 @@ export async function dispatcherMessages(
     if (modes.get(printerId) === 'manual') return { kind: 'manual' };
     const decision = decisions.get(printerId);
     if (decision?.kind !== 'nothing') return null;
-    const spool = run?.input?.printers.find((printer) => printer.id === printerId)?.spool ?? null;
-    return { kind: 'nothing', why: decision.why, spool };
+    const printer = run?.input?.printers.find((one) => one.id === printerId);
+    const { spool, emptyTools } =
+      printer === undefined
+        ? { spool: null, emptyTools: [] }
+        : misfitSpool(printer, decision.passedOver);
+    return {
+      kind: 'nothing',
+      why: decision.why,
+      spool,
+      ...(emptyTools.length === 0 ? {} : { emptyTools }),
+    };
   };
   const names = new Map<string, string>();
   for (const userId of new Set(groups.flatMap((group) => group.clearedBy))) {
