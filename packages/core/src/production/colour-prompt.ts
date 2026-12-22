@@ -1,4 +1,5 @@
 import { listInAnswer } from '../ai/json-answer.ts';
+import { inRussian, NO_RUSSIAN_RULE } from '../ai/no-russian.ts';
 import type { TextModel, TextPrompt } from '../ai/text-model.ts';
 import type { Language } from '../settings.ts';
 import { parseHex } from './colour.ts';
@@ -36,7 +37,13 @@ Rules for effects:
 - When no listed effect fits but the filament clearly has one, give a new effect: a short name in the language of the listed effects.
 - A wrong effect is worse than none. When unsure, answer null.
 
+${NO_RUSSIAN_RULE} This holds for every new name, also when the filament's own name is Russian.
+
 Answer with JSON only, no other text.`;
+
+/** A new name in Russian is no name; one the farm has already is the farm's own word. */
+const usable = (name: unknown, isNew: boolean): name is string =>
+  typeof name === 'string' && name.trim() !== '' && !(isNew && inRussian(name));
 
 function colourLine(colour: NamedColour): string {
   const also = colour.otherNames.length === 0 ? '' : ` (also: ${colour.otherNames.join(', ')})`;
@@ -138,7 +145,7 @@ export function parseColourAnswer(text: string, filamentIds: readonly string[]):
     const filamentId = Number.isInteger(number) ? filamentIds[number - 1] : undefined;
     if (filamentId === undefined) continue;
     const colour = entry.colour ?? entry.color;
-    if (typeof colour === 'string' && colour.trim() !== '') {
+    if (usable(colour, entry.new === true)) {
       answer.colours.push({
         filamentId,
         colour: colour.trim(),
@@ -146,7 +153,7 @@ export function parseColourAnswer(text: string, filamentIds: readonly string[]):
         isNew: entry.new === true,
       });
     }
-    if (typeof entry.effect === 'string' && entry.effect.trim() !== '') {
+    if (usable(entry.effect, entry.newEffect === true)) {
       answer.effects.push({
         filamentId,
         effect: entry.effect.trim(),

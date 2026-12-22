@@ -248,6 +248,18 @@ describe('a question about the farm', () => {
     expect(asked[0]?.user).not.toContain('- orders:');
   });
 
+  it('is answered knowing who asks, in a chat too', async () => {
+    answers = [sort('farm', ['printers']), { answer: 'You are socks.', used: ['F2'] }];
+    expect((await ask('who am I?')).json().answer).toBe('You are socks.');
+    expect(asked[0]?.user).toContain('asked by "socks"');
+    expect(asked[1]?.user).toContain('mean socks');
+
+    answers = [sort('farm', ['printers']), { answer: 'Luna is free.', used: ['F1'] }];
+    await askFrom('7001', null, 'what is free for me?');
+    expect(asked[2]?.user).toMatch(/asked by "\w+"/);
+    farm.t.clock.advance(11 * 60_000);
+  });
+
   it('keeps three questions for ten minutes, for the person in one place', async () => {
     answers = [sort('farm', ['printers']), { answer: 'Luna is free.', used: ['F1'] }];
     await ask('what does Luna do?');
@@ -315,6 +327,21 @@ describe('a question about the manager', () => {
     expect(pages[0]?.path).toBe('/docs/uk/getting-started/spoolman#dodaite');
     expect(asked[1]?.user).toContain('Write in Ukrainian');
     await send('PUT', '/api/settings/mine', 'nala', { language: 'en' });
+  });
+
+  it('never comes in Russian: the model is asked once more, then the farm says it does not know', async () => {
+    const russian = { answer: 'Luna свободна, это всё.', used: ['F1'] };
+    answers = [sort('farm', ['printers']), russian, { answer: 'Luna вільна.', used: ['F1'] }];
+    expect((await ask('шо там Luna?')).json()).toMatchObject({
+      outcome: 'answered',
+      answer: 'Luna вільна.',
+    });
+    expect(asked).toHaveLength(3);
+    expect(asked[2]?.user).toContain('was in Russian');
+
+    answers = [sort('farm', ['printers']), russian, russian];
+    expect((await ask('шо там Luna?')).json()).toMatchObject({ outcome: 'unknown', answer: null });
+    expect(asked).toHaveLength(6);
   });
 
   it('says that it only answers when asked to do something', async () => {

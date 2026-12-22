@@ -141,6 +141,7 @@ describe('the answer', () => {
       [{ id: '1', answer: 'part', part: 'Body' }],
       [{ id: '1', answer: 'new', name: '  ' }],
       [{ id: '1', answer: 'new', name: 'x'.repeat(201) }],
+      [{ id: '1', answer: 'new', name: 'Крышка мыши' }],
       [{ id: '7', answer: 'not_a_part' }],
       ['junk', null],
     ];

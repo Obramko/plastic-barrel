@@ -4,7 +4,7 @@
 // model, PB_TRIAL_PARALLEL for how many conversations run at once and PB_TRIAL_ONLY for a part of the
 // questions’ text, PB_TRIAL_LIMIT_S for a slow model at home. Use it after a change of the prompts.
 import { fileURLToPath } from 'node:url';
-import { FakeClock, type Language } from '@plastic-barrel/core';
+import { FakeClock, inRussian, type Language } from '@plastic-barrel/core';
 import type { Principal } from '../../packages/api/src/auth/plugin.ts';
 import { QuestionDesk, type QuestionDeskDeps } from '../../packages/api/src/questions/desk.ts';
 import { subjectFacts } from '../../packages/api/src/questions/facts.ts';
@@ -93,6 +93,7 @@ async function converse(talk: readonly TrialQuestion[], report: (line: Line) => 
     const page = 'pages' in result ? (result.pages[0]?.path ?? '') : '';
     const right =
       question.outcomes.includes(result.outcome) &&
+      !inRussian(answer) &&
       (question.holds?.test(answer) ?? true) &&
       !(question.never?.test(answer) ?? false) &&
       (question.page?.test(page) ?? true);

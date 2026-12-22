@@ -17,6 +17,9 @@ The manager can ask a language model at an AI provider for help. It asks in four
 - **Documentation questions**: the same people ask how to do something and get an answer from these pages,
   with a link to the page.
 
+The AI never answers in Russian. The farm forbids it in every request and checks what comes back: an answer
+in Russian is asked for once more, and if it is Russian again, the farm says that it does not know.
+
 At the end of this page the farm has a connection to a model, and the uses you picked it for ask it.
 
 A farm can skip this page. Without an AI the manager suggests colours and effects from the words in a
@@ -57,6 +60,7 @@ For **farm questions**, each time someone asks a question in the app or the bot:
 - the question and up to three earlier ones with their answers;
 - what the question needs of: printers and what they print, queues, orders, spools, the catalog and the
   prints of the last 7 days, with their names and file names;
+- the login of the person who asks, so that "when do I come?" is answered about them;
 - logins of the people in it, such as who started a print or set a clearing hold; for questions about
   people also when they are at the farm;
 - notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;

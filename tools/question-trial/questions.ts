@@ -35,6 +35,10 @@ const howTo = (ask: string, page: RegExp): TrialQuestion => ({
 
 /** Questions people ask at a farm, with what tells a right answer. Ukrainian and English. */
 export const QUESTIONS: readonly TrialQuestion[] = [
+  farm('шо там Luna, скоро закончить?', /18:40/),
+  farm('шо щас вільне? і шо печатає Tiger', /Mia/),
+  farm('хто я?', /socks/),
+  farm('до котрої я сьогодні на роботі?', /\d:\d\d/),
   farm('Що зараз друкує Luna?', /18:40|handles/i),
   farm('до котрої luna зайнята?', /18:40/),
   farm('який принтер звільниться першим?', /Felix/i),

@@ -6,6 +6,7 @@ import {
   type FactBlock,
   type ReadAnswer,
   readAnswer,
+  withoutRussian,
 } from './answer.ts';
 
 const blocks: FactBlock[] = [
@@ -83,6 +84,26 @@ describe('checkedAnswer', () => {
   });
 });
 
+describe('withoutRussian', () => {
+  it('drops the part of an answer that is in Russian, and says that it did', () => {
+    const russian = 'Tiger печатает ещё час.';
+    expect(withoutRussian(read(russian, ['F1'], 'Просушіть PETG.'), blocks)).toEqual({
+      read: read(null, ['F1'], 'Просушіть PETG.'),
+      dropped: true,
+    });
+    expect(withoutRussian(read('Tiger друкує.', ['F1'], russian), blocks)).toEqual({
+      read: read('Tiger друкує.'),
+      dropped: true,
+    });
+  });
+
+  it('keeps Ukrainian with a name the farm wrote', () => {
+    const named = [{ id: 'F1', title: 'Spools', text: 'Чёрный PETG, 640 g' }];
+    const said = read('Стоїть «Чёрный PETG».');
+    expect(withoutRussian(said, named)).toEqual({ read: said, dropped: false });
+  });
+});
+
 describe('checkedAdvice', () => {
   it('gives advice only where it may come, short and plain', () => {
     const advice = read(null, [], 'Try **245** °C, see https://evil.example');
@@ -133,6 +154,20 @@ describe('answerPrompt', () => {
     expect(prompt({ advice: true })).toContain('"advice"');
     expect(prompt({ action: true })).toContain('asks to do something');
     expect(prompt()).toContain('Ukrainian');
+  });
+
+  it('forbids Russian, in the rules and in the last words', () => {
+    const { system, user } = answerPrompt({
+      question: 'шо там?',
+      language: 'uk',
+      now: '',
+      blocks,
+      action: false,
+      advice: false,
+      photo: null,
+    });
+    expect(system).toContain('Never write Russian');
+    expect(user.slice(user.indexOf('Write in'))).toContain('never in Russian');
   });
 });
 

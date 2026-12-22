@@ -1,6 +1,7 @@
 import { textModelFor } from '@plastic-barrel/adapter-ai';
 import {
   answerPrompt,
+  askerBlock,
   type Clock,
   Conversations,
   checkedAdvice,
@@ -15,6 +16,7 @@ import {
   type PromptImage,
   type QuestionLimitSettings,
   QuestionLimits,
+  RUSSIAN_AGAIN,
   readAnswer,
   readSort,
   type Sorted,
@@ -23,6 +25,7 @@ import {
   TextModelError,
   type TextModelFailure,
   type TextPrompt,
+  withoutRussian,
 } from '@plastic-barrel/core';
 import type { AiConnectionRepository } from '@plastic-barrel/db';
 import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
@@ -205,6 +208,7 @@ export class QuestionDesk {
       earlier: this.#conversations.earlier(conversation),
       topics,
       subject: subject?.summary ?? null,
+      asker: farm === null ? null : person.username,
       photo: asked.photo !== null,
       language,
       now,
@@ -224,8 +228,9 @@ export class QuestionDesk {
     const sections =
       docs !== null && (manual || kind === 'both') ? this.#sections(sorted, language) : [];
     const facts = withFacts ? await this.#facts(to, sorted, ctx, manual) : [];
+    const about = facts.length === 0 ? [] : [...facts, askerBlock(person.username)];
     const blocks: FactBlock[] = [
-      ...facts.map((fact, i) => ({ id: `F${i + 1}`, ...fact })),
+      ...about.map((fact, i) => ({ id: `F${i + 1}`, ...fact })),
       ...sections.map((section, i) => ({
         id: `D${i + 1}`,
         title:
@@ -250,12 +255,17 @@ export class QuestionDesk {
       advice,
       photo,
     });
-    const read = readAnswer(await this.#complete(answerer, prompt, signal));
+    const said = async (to: TextPrompt) =>
+      withoutRussian(readAnswer(await this.#complete(answerer, to, signal)), blocks);
+    let { read, dropped } = await said(prompt);
+    if (dropped) {
+      ({ read } = await said({ ...prompt, user: `${prompt.user}\n\n${RUSSIAN_AGAIN}` }));
+    }
     const checked = checkedAnswer(read, blocks, wording);
     const general = checkedAdvice(read, advice);
-    const said = checked?.text ?? general;
-    if (said === null) return { outcome: 'unknown' };
-    this.#conversations.add(conversation, { question, answer: said });
+    const shown = checked?.text ?? general;
+    if (shown === null) return { outcome: 'unknown' };
+    this.#conversations.add(conversation, { question, answer: shown });
     const used = sections.filter((_, i) => checked?.used.includes(`D${i + 1}`));
     return {
       outcome: 'answered',
