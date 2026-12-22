@@ -1863,7 +1863,7 @@ export const RuleEffects = Type.Union(
 export const RuleEffectsIn = Type.Optional(
   Type.Union(RuleEffects.anyOf, {
     description:
-      'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have answers 400 `unknown_effect`.',
+      'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have, or has deleted, answers 400 `unknown_effect`; one the stored rules name stays.',
   }),
 );
 

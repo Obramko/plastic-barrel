@@ -329,6 +329,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   bad_window: 400,
   bad_condition: 400,
   unknown_effect: 400,
+  unknown_colour: 400,
 };
 
 export function sendRuleError(reply: FastifyReply, error: QueueRuleError): FastifyReply {
