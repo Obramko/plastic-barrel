@@ -33,7 +33,7 @@ Answer with JSON only, no other text.`;
 const ADVICE_RULE = `"advice" is your general knowledge of 3D printing: likely causes and what to check or try first, most likely first, at most four short sentences of plain text. It says nothing about this farm that is not in the blocks. When the question needs no such advice, it is null.`;
 
 /** Where the manager has a way to do it, a general answer for any printer sends the person past it. */
-const MANUAL_FIRST_RULE = `Blocks whose id starts with D are the manager's documentation. When they tell how to do what the question asks, "answer" gives those steps in their order, with the names of the pages and buttons. "advice" never replaces or repeats these steps: it adds only what the blocks leave out, says nothing about the manager, and is null when nothing is missing.`;
+const MANUAL_FIRST_RULE = `Blocks whose id starts with D are the manager's documentation. When they tell how to do what the question asks, "answer" gives those steps in their order, with the names of the pages and buttons. "advice" never replaces or repeats these steps: it adds only what the blocks leave out, says nothing about the manager, and is null when nothing is missing. When they tell only how to do another job than the one asked, such as changing the filament for a question about changing the nozzle, "answer" is null and "advice" tells how to do the job asked.`;
 
 const ACTION_RULE =
   'The question asks to do something. Start by saying that you only answer and change nothing, then how the person does it in the manager, by the blocks.';

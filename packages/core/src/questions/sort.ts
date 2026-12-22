@@ -74,6 +74,8 @@ Kinds:
 
 A question that mixes the farm with an off-topic request is sorted by its farm part, and the rewritten question leaves the other part out. A greeting or thanks is "off_topic".
 
+People at a farm call filament "plastic" ("пластик"). When it ran out, that is a runout: the spool is empty and the print is paused.
+
 ${KEEP_RULES}
 
 Answer with JSON only, no other text.`;
