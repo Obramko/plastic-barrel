@@ -1,5 +1,8 @@
 import { textModelFor } from '@plastic-barrel/adapter-ai';
 import {
+  type AnswerPart,
+  type AnswerPicture,
+  APP_PAGES,
   answerPrompt,
   askerBlock,
   type Clock,
@@ -11,9 +14,12 @@ import {
   FACTS_MAX,
   type FactBlock,
   type FactContext,
+  type FarmPicture,
   type Language,
   localDate,
+  type Offered,
   type PromptImage,
+  picturesFor,
   type QuestionLimitSettings,
   QuestionLimits,
   RUSSIAN_AGAIN,
@@ -43,6 +49,7 @@ import {
   within,
 } from './facts.ts';
 import { sectionPath } from './pages.ts';
+import { farmPictures } from './pictures.ts';
 
 /** How long the farm collects facts for one question, of the time the whole question has. */
 const COLLECT_MS = 10_000;
@@ -61,7 +68,15 @@ export interface AnswerPage {
 }
 
 export type QuestionResult =
-  | { outcome: 'answered'; answer: string | null; advice: string | null; pages: AnswerPage[] }
+  | {
+      outcome: 'answered';
+      answer: string | null;
+      /** The answer with its look: lines, bold words, links and pictures. */
+      answerParts: AnswerPart[];
+      advice: string | null;
+      adviceParts: AnswerPart[];
+      pages: AnswerPage[];
+    }
   | { outcome: 'docs_off'; pages: AnswerPage[] }
   | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' | 'secret' }
   | { outcome: 'limit'; retryAt: Date }
@@ -93,6 +108,8 @@ export interface QuestionDeskDeps {
   collectMs?: number;
   clock: Clock;
   pages: readonly DocSection[];
+  /** Where the documentation's screenshots are served, by file; one that is not here is not shown. */
+  screenshots: ReadonlyMap<string, Omit<AnswerPicture, 'alt'>>;
   routes: readonly RouteEntry[];
   facts: FactsDeps;
   subjectFacts: SubjectFacts;
@@ -229,7 +246,14 @@ export class QuestionDesk {
     // Also for a question about printing: a model may take work at a printer for one, and general
     // advice must not stand in for the buttons the manager has for it.
     const sections = docs !== null && kind !== 'farm' ? this.#sections(sorted, language) : [];
-    const facts = withFacts ? await this.#facts(to, sorted, ctx, manual) : [];
+    const [facts, kept] = withFacts
+      ? await Promise.all([this.#facts(to, sorted, ctx, manual), this.#kept(to, ctx)])
+      : [[], []];
+    const ofFarm = picturesFor(
+      kept,
+      facts.map(({ text }) => text),
+      ctx.search,
+    );
     const about = facts.length === 0 ? [] : [...facts, askerBlock(person.username)];
     const blocks: FactBlock[] = [
       ...about.map((fact, i) => ({ id: `F${i + 1}`, ...fact })),
@@ -249,6 +273,12 @@ export class QuestionDesk {
     // The sorted question may be completed from the conversation, so from the farm's data. Another
     // connection than the one that heard it gets the person's own words.
     const wording = answerer.id === sorter.id ? sorted.question : question;
+    const { offered, pages, pictures, ownPictures } = this.#offered(
+      sections,
+      ofFarm,
+      asked,
+      answerer.id === farm?.id,
+    );
     const prompt = answerPrompt({
       question: wording,
       language,
@@ -257,6 +287,9 @@ export class QuestionDesk {
       action: kind === 'action',
       advice,
       photo,
+      pages,
+      pictures,
+      farmPictures: ownPictures,
     });
     const said = async (to: TextPrompt) =>
       withoutRussian(readAnswer(await this.#complete(answerer, to, signal)), blocks);
@@ -264,16 +297,18 @@ export class QuestionDesk {
     if (dropped) {
       ({ read } = await said({ ...prompt, user: `${prompt.user}\n\n${RUSSIAN_AGAIN}` }));
     }
-    const checked = checkedAnswer(read, blocks, wording);
+    const checked = checkedAnswer(read, blocks, wording, offered);
     const general = checkedAdvice(read, advice);
-    const shown = checked?.text ?? general;
-    if (shown === null) return { outcome: 'unknown' };
+    const shown = checked?.text ?? general?.text;
+    if (shown === undefined) return { outcome: 'unknown' };
     this.#conversations.add(conversation, { question, answer: shown });
     const used = sections.filter((_, i) => checked?.used.includes(`D${i + 1}`));
     return {
       outcome: 'answered',
       answer: checked?.text ?? null,
-      advice: general,
+      answerParts: checked?.parts ?? [],
+      advice: general?.text ?? null,
+      adviceParts: general?.parts ?? [],
       pages: this.#pages(used),
     };
   }
@@ -346,6 +381,24 @@ export class QuestionDesk {
     ];
   }
 
+  /** The pictures the farm keeps; an answer does without them when they cannot be read. */
+  async #kept(
+    { asked, signal }: { asked: AskedQuestion; signal: AbortSignal },
+    ctx: FactContext,
+  ): Promise<FarmPicture[]> {
+    const { person, locationId, subject } = asked;
+    const collecting = this.#collecting(signal);
+    const read = farmPictures(
+      this.#deps.facts.readAs,
+      { person, ctx, locationId, signal: collecting },
+      subject,
+    );
+    return within(collecting, read).catch((error: unknown) => {
+      this.#deps.onError(error, 'the pictures of the farm');
+      return [];
+    });
+  }
+
   /** The sections that fit the question, in the person's language, as many as fit in the prompt. */
   #sections({ question, search }: Sorted, language: Language): DocSection[] {
     let left = FACTS_MAX;
@@ -363,6 +416,54 @@ export class QuestionDesk {
     const sections = this.#deps.pages.filter((section) => section.language === language);
     this.#byLanguage.set(language, sections);
     return sections;
+  }
+
+  /**
+   * What the answer may link to and show: the sections it gets, their screenshots, pages of the app and
+   * the farm's own pictures of what the facts tell of. The model reads ids and names. A page the person may not open is named too, since which ones
+   * they may open is nobody's business outside; a link to it is dropped.
+   */
+  #offered(
+    sections: readonly DocSection[],
+    ofFarm: readonly FarmPicture[],
+    asked: AskedQuestion,
+    toFarm: boolean,
+  ) {
+    const { person, subject, language } = asked;
+    const links = new Map(sections.map((section, i) => [`D${i + 1}`, sectionPath(section)]));
+    const pages: { id: string; name: string }[] = [];
+    const page = (name: string, path: string | null) => {
+      const id = `A${pages.length + 1}`;
+      pages.push({ id, name });
+      if (path !== null) links.set(id, path);
+    };
+    if (sections.length > 0) {
+      for (const { name, path, permissions } of APP_PAGES) {
+        const opens =
+          permissions.length === 0 || permissions.some((p) => person.permissions.has(p));
+        page(name[language], opens ? path : null);
+      }
+    }
+    if (toFarm && subject?.type === 'printer') {
+      page('the page of the printer the question is about', `/printers/${subject.id}`);
+    }
+    const shown = sections.flatMap((section, i) =>
+      (section.pictures ?? []).flatMap(({ file, alt }) => {
+        const at = this.#deps.screenshots.get(file);
+        return at === undefined ? [] : [{ block: `D${i + 1}`, alt, ...at }];
+      }),
+    );
+    const pictures = shown.map(({ block, alt }, i) => ({ id: `P${i + 1}`, block, alt }));
+    const ownPictures = ofFarm.map(({ about }, i) => ({ id: `P${shown.length + i + 1}`, about }));
+    const all: AnswerPicture[] = [
+      ...shown.map(({ block: _, ...picture }) => picture),
+      ...ofFarm.map(({ path, alt }) => ({ path, alt, width: null, height: null })),
+    ];
+    const offered: Offered = {
+      links,
+      pictures: new Map(all.map((picture, i) => [`P${i + 1}`, picture])),
+    };
+    return { offered, pages, pictures, ownPictures };
   }
 
   #pages(sections: readonly DocSection[]): AnswerPage[] {

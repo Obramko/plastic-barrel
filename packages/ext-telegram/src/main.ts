@@ -36,6 +36,7 @@ import { DayReplies, LeftOut } from './day-replies.ts';
 import { DayThreads, isHead } from './day-thread.ts';
 import { pollingBeats } from './heartbeat.ts';
 import { LinkCache } from './links.ts';
+import { pictureFrom } from './picture.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
 import { cannotEdit, visitOutbox } from './reminders.ts';
@@ -136,6 +137,7 @@ const bot = createBot({
     detailsRunAt: (address, messageId) => notifier.detailsRunAt(address, messageId),
   },
   subjectAt: (address, messageId) => notifier.subjectAt(address, messageId),
+  picture: pictureFrom(config),
   ...(webUrl === null ? {} : { webUrl }),
   record,
   quiet,

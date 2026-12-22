@@ -10,6 +10,7 @@ import { type QuestionUses, questionUsesQuery } from '../../app/questions.ts';
 import { Button } from '../../ui/Button.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useAiFailureText } from '../settings/aiFailureText.ts';
+import { AnswerText } from './AnswerText.tsx';
 import { QuestionPhoto } from './QuestionPhoto.tsx';
 import { type Asked, type QuestionAnswer, type QuestionSubject, useQuestions } from './queries.ts';
 
@@ -64,9 +65,13 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
   const last = asked.at(-1);
   const isAsking = last?.state === 'asking';
 
-  // The newest answer and the field under it stay in sight as the exchange grows.
+  // The newest answer and the field under it stay in sight as the exchange grows; an answer that
+  // does not fit is read from its question down.
+  const newest = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (last !== undefined) form.current?.scrollIntoView?.({ block: 'end' });
+    if (last === undefined) return;
+    form.current?.scrollIntoView?.({ block: 'end' });
+    newest.current?.scrollIntoView?.({ block: 'nearest' });
   }, [last]);
 
   const start = useRef(() => {});
@@ -90,7 +95,10 @@ export function AskPanel({ subject, label, printer, opening, autoFocus = true }:
       <div role="log" aria-label={t`Questions and answers`} className="flex flex-col gap-4">
         {asked.map((one) => (
           <div key={one.id} className="flex flex-col gap-1.5">
-            <p className="m-0 break-words text-muted">
+            <p
+              ref={one === last ? newest : null}
+              className="m-0 scroll-mt-4 break-words text-muted"
+            >
               {one.question}
               {one.withPhoto && (
                 <>
@@ -224,10 +232,10 @@ function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: bool
     case 'answered':
       return (
         <>
-          {answer.answer !== null && said(answer.answer)}
+          {answer.answer !== null && <AnswerText parts={answer.answerParts} />}
           {pages}
           {answer.advice !== null && (
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               <p className="m-0 text-meta text-muted">
                 {onSubject ? (
                   <Trans>General advice from the AI. It may be wrong.</Trans>
@@ -235,7 +243,7 @@ function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: bool
                   <Trans>General advice from the AI, not from your farm’s data</Trans>
                 )}
               </p>
-              {said(answer.advice)}
+              <AnswerText parts={answer.adviceParts} />
             </div>
           )}
         </>

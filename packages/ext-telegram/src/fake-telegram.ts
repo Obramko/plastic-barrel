@@ -30,6 +30,8 @@ interface SentMessage {
   forceReply: { selective: boolean } | null;
   /** When it was sent, in Unix seconds. */
   date: number;
+  /** The file of a photo (`sendPhoto`), whose caption is then the `text`. */
+  photo?: Uint8Array;
 }
 
 interface EditedMessage {
@@ -406,11 +408,38 @@ export class FakeTelegram {
     await new Promise<void>((resolve) => this.#server.close(() => resolve()));
   }
 
+  /** A photo sent as a file: a form with the file under the name its `photo` field attaches. */
+  async #photo(form: FormData): Promise<unknown> {
+    const attached = String(form.get('photo')).replace(/^attach:\/\//, '');
+    const chatId = Number(form.get('chat_id'));
+    const messageId = this.sent.length + 1;
+    this.sent.push({
+      chatId,
+      messageId,
+      text: String(form.get('caption') ?? ''),
+      buttons: [],
+      rows: [],
+      silent: form.get('disable_notification') === 'true',
+      entities: [],
+      replyTo: null,
+      forceReply: null,
+      date: Math.floor(this.now() / 1000),
+      photo: new Uint8Array(await (form.get(attached) as File).arrayBuffer()),
+    });
+    return { ok: true, result: this.#messageOf(chatId, messageId) };
+  }
+
   async #handle(request: IncomingMessage): Promise<unknown> {
     const method = (request.url ?? '').split('/').at(-1) ?? '';
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const raw = Buffer.concat(chunks).toString('utf8');
+    const body = Buffer.concat(chunks);
+    const type = request.headers['content-type'] ?? '';
+    if (method === 'sendPhoto') {
+      const form = await new Response(body, { headers: { 'content-type': type } }).formData();
+      return this.#photo(form);
+    }
+    const raw = body.toString('utf8');
     const params = raw === '' ? {} : (JSON.parse(raw) as Record<string, unknown>);
     switch (method) {
       case 'getMe':

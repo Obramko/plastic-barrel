@@ -71,6 +71,7 @@ msgstr "«{title}» стане перед «{target}» у черзі {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» пересунуто в черзі {name}."
 
+#: src/features/help/AnswerText.tsx
 #: src/features/help/AskPanel.tsx
 msgid "(opens in a new tab)"
 msgstr "(відкриється в новій вкладці)"
@@ -5776,6 +5777,7 @@ msgstr "Забилось сопло"
 #: src/features/printing/PrintFlow.tsx
 #: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
+#: src/ui/PictureViewer.tsx
 msgid "Close"
 msgstr "Закрити"
 
@@ -15035,6 +15037,10 @@ msgstr "Відкрити {name}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
 msgstr "Відкрити в Telegram"
+
+#: src/ui/PictureViewer.tsx
+msgid "Open on the full screen: {alt}"
+msgstr "Відкрити на весь екран: {alt}"
 
 #: src/features/walk/SlideState.tsx
 msgid "Open printer"

@@ -48,6 +48,44 @@ const Page = Type.Object({
   path: Type.String({ description: 'Its address on this server, under `/docs`.' }),
 });
 
+const Span = Type.Object({
+  text: Type.String(),
+  bold: Type.Boolean({ description: 'The name of a button, a field or a page.' }),
+  path: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link.',
+  }),
+});
+
+const Part = Type.Union([
+  Type.Object({
+    kind: Type.Union([Type.Literal('paragraph'), Type.Literal('heading'), Type.Literal('bullet')]),
+    spans: Type.Array(Span),
+  }),
+  Type.Object({
+    kind: Type.Literal('step'),
+    number: Type.Integer({ minimum: 1 }),
+    spans: Type.Array(Span),
+  }),
+  Type.Object({
+    kind: Type.Literal('picture'),
+    picture: Type.Object({
+      path: Type.String({
+        description:
+          'The address of the picture on this server: a screenshot under `/docs`, or a picture of a plate or a part under `/api`, which needs the same sign-in as any picture of the farm. A PNG, a JPEG or a WebP.',
+      }),
+      alt: Type.String({
+        description:
+          'What the picture shows: for one of the farm, the name of the plate or the part.',
+      }),
+      width: Type.Union([Type.Integer(), Type.Null()], {
+        description: 'Null, as the height, for a picture of the farm, whose size it does not keep.',
+      }),
+      height: Type.Union([Type.Integer(), Type.Null()]),
+    }),
+  }),
+]);
+
 const Answer = Type.Object({
   outcome: Type.Union(
     [
@@ -67,11 +105,19 @@ const Answer = Type.Object({
     },
   ),
   answer: Type.Union([Type.String(), Type.Null()], {
-    description: 'The answer from the farm’s data or its documentation, as plain text.',
+    description:
+      'The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else.',
+  }),
+  answerParts: Type.Array(Part, {
+    description:
+      '`answer` again, in lines and with its look: headings, steps, bold words, links and pictures, at most two: screenshots of the documentation, and what the farm has of the plate or the part the answer is about. Empty without an answer.',
   }),
   advice: Type.Union([Type.String(), Type.Null()], {
     description:
-      'General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so.',
+      'General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so.',
+  }),
+  adviceParts: Type.Array(Part, {
+    description: '`advice` again, in lines and with its look. It has no links and no pictures.',
   }),
   pages: Type.Array(Page, {
     description:
@@ -98,7 +144,9 @@ function answerOut(result: QuestionResult): Static<typeof Answer> {
   return {
     outcome: result.outcome,
     answer: 'answer' in result ? result.answer : null,
+    answerParts: 'answerParts' in result ? result.answerParts : [],
     advice: 'advice' in result ? result.advice : null,
+    adviceParts: 'adviceParts' in result ? result.adviceParts : [],
     pages: 'pages' in result ? result.pages : [],
     retryAt: 'retryAt' in result ? result.retryAt.toISOString() : null,
     reason: 'reason' in result ? result.reason : null,

@@ -2,6 +2,14 @@ import { objectInAnswer } from '../ai/json-answer.ts';
 import { inRussian } from '../ai/no-russian.ts';
 import type { PromptImage, TextPrompt } from '../ai/text-model.ts';
 import type { Language } from '../settings.ts';
+import {
+  addressesIn,
+  type FormattedAnswer,
+  formatAnswer,
+  NOTHING_OFFERED,
+  type Offered,
+  wordsOf,
+} from './format.ts';
 import { KEEP_RULES, LANGUAGE_NAMES } from './sort.ts';
 import { ANSWER_MAX } from './topics.ts';
 
@@ -20,8 +28,16 @@ const ANSWER_SYSTEM = `You answer questions of the people who work at a 3D-print
 - Copy times, dates, names, amounts and numbers exactly as they are written. Do not calculate, round, add up or convert: the totals you may need are already in the blocks.
 - Name what the person needs to act: which printer, when, what is in the way.
 - Steps in the manager: keep the names of pages and buttons as the documentation writes them.
-- At most four short sentences of plain text. No Markdown, no lists, no block ids, and no address except one the documentation writes.
+- No block ids in the words, and no address except one the documentation writes.
 - "used" lists the ids of the blocks the answer rests on.
+
+How the text of "answer" looks. Write a line break as \\n:
+- A fact is one or two short sentences with none of the marks below.
+- How to do something: at most seven steps, each on its own line that starts with "1. ", "2. " and so on, one short sentence or two in each.
+- Anything else is at most four short sentences, with an empty line between paragraphs.
+- Put ** around the names of buttons, fields and pages: **Load filament…**.
+- A line that starts with "## " is a short heading. Use headings only when the answer has two or more parts of several lines each.
+- No other marks, no tables and no HTML.
 
 You cannot do anything at the farm. You only answer.
 
@@ -30,10 +46,16 @@ ${KEEP_RULES}
 Answer with JSON only, no other text.`;
 
 /** What `advice` is, for a question that may carry it. */
-const ADVICE_RULE = `"advice" is your general knowledge of 3D printing: likely causes and what to check or try first, most likely first, at most four short sentences of plain text. It says nothing about this farm that is not in the blocks. When the question needs no such advice, it is null.`;
+const ADVICE_RULE = `"advice" is your general knowledge of 3D printing: likely causes and what to check or try first, most likely first, at most four short sentences, or as many steps written like those of "answer". It says nothing about this farm that is not in the blocks. When the question needs no such advice, it is null.`;
 
 /** Where the manager has a way to do it, a general answer for any printer sends the person past it. */
 const MANUAL_FIRST_RULE = `Blocks whose id starts with D are the manager's documentation. When they tell how to do what the question asks, "answer" gives those steps in their order, with the names of the pages and buttons. "advice" never replaces or repeats these steps: it adds only what the blocks leave out, says nothing about the manager, and is null when nothing is missing. When they tell only how to do another job than the one asked, such as changing the filament for a question about changing the nozzle, "answer" is null and "advice" tells how to do the job asked.`;
+
+const LINK_RULE = `"answer" may link words to a block of the documentation or a page of the app by its id: [Clear a plate](D1), [Farm settings](A2). Link only where the person has to go next, at most three times, and only to an id given here.`;
+
+const PICTURE_RULE = `To show a picture, write its id in square brackets on a line of its own right after the step it helps with: [P1]. Show one only when the person would not find the button without it, at most two. Most answers need none.`;
+
+const FARM_PICTURE_RULE = `When the answer is about one plate, about one part or about what one printer prints, end it with the picture of that, also after a single sentence: its id in square brackets on a line of its own. When the answer names several of them, show none.`;
 
 const ACTION_RULE =
   'The question asks to do something. Start by saying that you only answer and change nothing, then how the person does it in the manager, by the blocks.';
@@ -64,15 +86,44 @@ export function answerPrompt(input: {
   advice: boolean;
   /** The photo the person attached, for a model that accepts images. */
   photo: PromptImage | null;
+  /** Pages of the app the answer may link to. */
+  pages?: readonly { id: string; name: string }[];
+  /** Pictures of the documentation the answer may show, each with the block it is from. */
+  pictures?: readonly { id: string; block: string; alt: string }[];
+  /** Pictures the farm has of what its data tells of; the model reads only what each shows. */
+  farmPictures?: readonly { id: string; about: string }[];
 }): TextPrompt {
   const blocks = input.blocks.map(
     ({ id, title, text }) =>
       `<block id="${id}" title=${JSON.stringify(inside(title))}>\n${inside(text)}\n</block>`,
   );
+  const { pages = [], pictures = [], farmPictures = [] } = input;
+  const lists = [
+    ...(pages.length === 0
+      ? []
+      : [`Pages of the app:\n${pages.map(({ id, name }) => `${id}: ${name}`).join('\n')}`]),
+    ...(pages.length === 0 && !input.blocks.some(isManual) ? [] : [LINK_RULE]),
+    ...(pictures.length === 0
+      ? []
+      : [
+          `Pictures of the documentation, with the block each is from:\n${pictures
+            .map(({ id, block, alt }) => `${id} (${block}): ${inside(alt)}`)
+            .join('\n')}`,
+          PICTURE_RULE,
+        ]),
+    ...(farmPictures.length === 0
+      ? []
+      : [
+          `Pictures the farm has:\n${farmPictures
+            .map(({ id, about }) => `${id}: ${inside(about)}`)
+            .join('\n')}`,
+          FARM_PICTURE_RULE,
+        ]),
+  ];
   const shape = `{"answer":"<text or null>","used":["<ids of blocks>"]${input.advice ? ',"advice":"<text or null>"' : ''}}`;
   const user = `Now: ${input.now}
 
-${blocks.length === 0 ? '(no blocks)' : blocks.join('\n\n')}
+${[blocks.length === 0 ? '(no blocks)' : blocks.join('\n\n'), ...lists].join('\n\n')}
 
 The question, as a JSON string:
 ${JSON.stringify(input.question)}
@@ -131,26 +182,6 @@ export function withoutRussian(
   return { read: clean, dropped: clean.answer !== read.answer || clean.advice !== read.advice };
 }
 
-/** Also without a scheme, as a chat makes a link of those too: `www.`, `t.me/`, `site.example/page`. */
-const ADDRESS =
-  /(?:https?:\/\/|(?<![\p{L}\d])(?:www\.|tg:)|(?<![\p{L}\d.@/-])(?:[a-z0-9-]+\.)+[a-z]{2,}\/)[^\s<>()`"'«»]*/giu;
-
-/** An address without the punctuation of the sentence around it. */
-function bare(address: string): string {
-  return address.replace(/[.,;:!?…]+$/, '');
-}
-
-/** The text as a chat shows it: no Markdown marks, and no addresses but those in `keep`. */
-function plain(text: string, keep: ReadonlySet<string> = new Set()): string {
-  return text
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(ADDRESS, (address) => (keep.has(bare(address)) ? address : ''))
-    .replace(/\*\*|`/g, '')
-    .replace(/^#+ /gm, '')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
-}
-
 const CLOCK = /(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g;
 
 /** The clock times and the numbers of two or more digits in a text, written one way. */
@@ -169,29 +200,30 @@ function figures(text: string): Set<string> {
 /**
  * The answer when it may be shown: it names a block it rests on, is short, and every clock time and
  * number of two or more digits in it is in those blocks or in the question. Otherwise null, and the
- * person reads that the farm does not know.
+ * person reads that the farm does not know. It links to and shows only what is `offered`.
  */
 export function checkedAnswer(
   read: ReadAnswer,
   blocks: readonly FactBlock[],
   question: string,
-): { text: string; used: string[] } | null {
+  offered: Offered = NOTHING_OFFERED,
+): (FormattedAnswer & { used: string[] }) | null {
   if (read.answer === null) return null;
   const used = blocks.filter((block) => read.used.includes(block.id));
   // An example such as the address of a service on the farm's network; a note may hold any link.
-  const written = used
-    .filter(isManual)
-    .flatMap((block) => [...block.text.matchAll(ADDRESS)].map(([address]) => bare(address)));
-  const text = plain(read.answer, new Set(written));
+  const written = used.filter(isManual).flatMap((block) => addressesIn(block.text));
+  const { text, parts } = formatAnswer(read.answer, offered, new Set(written));
   if (used.length === 0 || text === '' || text.length > ANSWER_MAX) return null;
   const known = figures([question, ...used.map((b) => `${b.title}\n${b.text}`)].join('\n'));
-  for (const figure of figures(text)) if (!known.has(figure)) return null;
-  return { text, used: used.map((block) => block.id) };
+  for (const figure of figures(parts.map(wordsOf).join('\n'))) {
+    if (!known.has(figure)) return null;
+  }
+  return { text, parts, used: used.map((block) => block.id) };
 }
 
 /** General advice when the question may carry it and it is short; its numbers are in no block. */
-export function checkedAdvice(read: ReadAnswer, allowed: boolean): string | null {
+export function checkedAdvice(read: ReadAnswer, allowed: boolean): FormattedAnswer | null {
   if (!allowed || read.advice === null) return null;
-  const text = plain(read.advice);
-  return text === '' || text.length > ANSWER_MAX ? null : text;
+  const made = formatAnswer(read.advice, NOTHING_OFFERED);
+  return made.text === '' || made.text.length > ANSWER_MAX ? null : made;
 }

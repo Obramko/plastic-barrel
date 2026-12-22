@@ -14,10 +14,15 @@ const LUNA = '00000000-0000-4000-8000-000000000021';
 const ON: QuestionUses = { farm: 'Whisker mini', docs: null, photos: false };
 const asker = (over: Partial<Me> = {}): Me =>
   me({ permissions: ['printers.view', 'questions.ask'], ...over });
+const plain = (text: string): QuestionAnswer['answerParts'] => [
+  { kind: 'paragraph', spans: [{ text, bold: false, path: null }] },
+];
 const answered: QuestionAnswer = {
   outcome: 'answered',
   answer: 'Luna stopped at 14:05.',
+  answerParts: plain('Luna stopped at 14:05.'),
   advice: 'Look at the hotend cable.',
+  adviceParts: plain('Look at the hotend cable.'),
   pages: [],
   retryAt: null,
   reason: null,

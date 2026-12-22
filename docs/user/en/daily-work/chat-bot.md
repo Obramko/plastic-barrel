@@ -90,7 +90,10 @@ how do I connect Spoolman?
 
 The bot answers from what the manager knows at that moment: printers, visits, who is at the farm, queues,
 orders, spools, the catalog and the prints of the last 7 days. It tells you only what you may see in the app.
-A question about how to do something gets an answer from this documentation, with a link to the page.
+A question about how to do something gets an answer from this documentation, with a link to the page. Such
+an answer comes in numbered steps, with the names of buttons in bold. When a picture from the documentation
+helps with a step, the bot sends it after the answer. An answer about one plate, one part or what one printer
+prints can come with its picture, if the farm has one. There are never more than two.
 
 - **It only answers.** Asked to stop a printer or change an order, it says how you can do that yourself.
 - **It refuses other subjects.** It talks about the farm, 3D printing and the manager.
@@ -116,9 +119,11 @@ that location's; orders and stock are the whole farm's. You need a linked privat
 The owner limits how many questions a person and the farm may ask; at the limit the bot says when to ask
 again. If your account may not ask, the bot says so: the `questions.ask` permission allows it.
 
-In the app the same questions go into **Help**, at the bottom of the menu, or under **More** on a phone.
+In the app the same questions go into **Help**, at the bottom of the menu, or under **More** on a phone. There
+an answer can also link to a page of the app, such as **Filaments**, and its pictures stand in the answer itself.
+Press a picture to see it on the full screen. **Escape**, the cross or a press beside it closes it.
 
-![Help: a question about a print and one about Spoolman, with their answers and a link to the page](../../screenshots/en/help-dialog.png)
+![Help: a question about a print with a one-line answer, one about Spoolman with an answer in three steps, and a link to the page](../../screenshots/en/help-dialog.png)
 
 ## Who gets which message, and when
 

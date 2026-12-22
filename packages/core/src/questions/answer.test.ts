@@ -23,7 +23,7 @@ const text = (answer: string | null, used?: string[], question = '') =>
 
 describe('checkedAnswer', () => {
   it('passes what the named blocks hold', () => {
-    expect(checkedAnswer(read('Tiger, today at 18:40.'), blocks, '')).toEqual({
+    expect(checkedAnswer(read('Tiger, today at 18:40.'), blocks, '')).toMatchObject({
       text: 'Tiger, today at 18:40.',
       used: ['F1'],
     });
@@ -50,8 +50,8 @@ describe('checkedAnswer', () => {
   });
 
   it('refuses a long answer', () => {
-    expect(text('a'.repeat(700))).toHaveLength(700);
-    expect(text('a'.repeat(701))).toBeNull();
+    expect(text('a'.repeat(1500))).toHaveLength(1500);
+    expect(text('a'.repeat(1501))).toBeNull();
   });
 
   it('drops Markdown and any address', () => {
@@ -103,6 +103,58 @@ describe('answerPrompt', () => {
   });
 });
 
+describe('what an answer links to and shows', () => {
+  const wand = { path: '/docs/assets/wand.png', alt: 'A wand', width: 1, height: 1 };
+  const offered = {
+    links: new Map([['D1', '/docs/play#wand']]),
+    pictures: new Map([['P1', wand]]),
+  };
+  const manual = [{ id: 'D1', title: 'Play', text: 'Press Play.' }];
+
+  it('comes only from what was offered, and general advice has none of it', () => {
+    const said = 'Press [Play](D1), 12 times or [here](D2).\n[P1]';
+    expect(checkedAnswer(read(said, ['D1']), manual, '12?', offered)?.parts).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'Press ', bold: false, path: null },
+          { text: 'Play', bold: false, path: '/docs/play#wand' },
+          { text: ', 12 times or here.', bold: false, path: null },
+        ],
+      },
+      { kind: 'picture', picture: wand },
+    ]);
+    expect(checkedAnswer(read(said, ['D1']), manual, '', offered)).toBeNull();
+    expect(checkedAdvice(read(null, [], '[Play](D1)\n[P1]'), true)?.parts).toEqual([
+      { kind: 'paragraph', spans: [{ text: 'Play', bold: false, path: null }] },
+    ]);
+  });
+
+  it('does not count the numbers of steps as numbers of the farm', () => {
+    const steps = Array.from({ length: 11 }, (_, i) => `${i + 1}. Play.`).join('\n');
+    expect(checkedAnswer(read(steps, ['D1']), manual, '')?.parts).toHaveLength(11);
+  });
+
+  it('is told to the model by ids, without addresses', () => {
+    const { user } = answerPrompt({
+      question: 'How?',
+      language: 'en',
+      now: '',
+      blocks: manual,
+      action: false,
+      advice: false,
+      photo: null,
+      pages: [{ id: 'A1', name: 'Farm settings' }],
+      pictures: [{ id: 'P1', block: 'D1', alt: 'A wand' }],
+      farmPictures: [{ id: 'P2', about: 'the plate "Wand handles"' }],
+    });
+    expect(user).toContain('A1: Farm settings');
+    expect(user).toContain('P1 (D1): A wand');
+    expect(user).toContain('P2: the plate "Wand handles"');
+    expect(user).not.toContain('/docs');
+  });
+});
+
 describe('withoutRussian', () => {
   it('drops the part of an answer that is in Russian, and says that it did', () => {
     const russian = 'Tiger печатает ещё час.';
@@ -126,10 +178,10 @@ describe('withoutRussian', () => {
 describe('checkedAdvice', () => {
   it('gives advice only where it may come, short and plain', () => {
     const advice = read(null, [], 'Try **245** °C, see https://evil.example');
-    expect(checkedAdvice(advice, true)).toBe('Try 245 °C, see');
+    expect(checkedAdvice(advice, true)?.text).toBe('Try 245 °C, see');
     expect(checkedAdvice(advice, false)).toBeNull();
     expect(checkedAdvice(read(null), true)).toBeNull();
-    expect(checkedAdvice(read(null, [], 'a'.repeat(701)), true)).toBeNull();
+    expect(checkedAdvice(read(null, [], 'a'.repeat(1501)), true)).toBeNull();
   });
 });
 

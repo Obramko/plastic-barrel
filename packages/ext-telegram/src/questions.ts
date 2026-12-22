@@ -1,6 +1,7 @@
 import {
   ASK_STOP_DATA,
   type ChannelLink,
+  type ChatAnswer,
   looksLikeQuestion,
   type QuestionSubject,
   questionReply,
@@ -9,8 +10,8 @@ import {
 } from '@plastic-barrel/channel-kit';
 import type { Clock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
-import type { Bot, Context, Filter } from 'grammy';
-import type { PhotoSize } from 'grammy/types';
+import { type Bot, type Context, type Filter, InputFile } from 'grammy';
+import type { MessageEntity, PhotoSize } from 'grammy/types';
 import type { LinkCache } from './links.ts';
 
 /** Telegram shows "typing…" for five seconds or until a message arrives. */
@@ -32,6 +33,8 @@ export interface QuestionDeps {
   subjects: MessageSubjects;
   /** The address of a file at Telegram, by the path `getFile` gives. */
   fileUrl: (path: string) => string;
+  /** A picture from the farm's server, by its path; without it none is sent. */
+  picture?: (path: string) => Promise<Uint8Array>;
   /** The web app's address, for links to the documentation; none without it. */
   webUrl?: string;
   onError?: (error: unknown) => void;
@@ -95,6 +98,15 @@ function fittingSize(sizes: readonly PhotoSize[]): PhotoSize | undefined {
   return bySide.findLast((size) => side(size) <= PHOTO_SIDE) ?? bySide[0];
 }
 
+/** The marks of an answer as the Bot API takes them, so that nothing in the text needs escaping. */
+function entitiesOf({ marks }: ChatAnswer): MessageEntity[] {
+  return marks.map(({ offset, length, ...mark }) =>
+    mark.kind === 'bold'
+      ? { type: 'bold', offset, length }
+      : { type: 'text_link', offset, length, url: mark.url },
+  );
+}
+
 type Asking = Filter<Context, 'message'>;
 
 /** What goes to the farm: the question, what it is about, and how to get its photo. */
@@ -124,7 +136,7 @@ export function addQuestions(
     chat: ChannelLink,
     sender: ChannelLink,
     question: Question,
-  ): Promise<string | null> => {
+  ): Promise<ChatAnswer | string | null> => {
     const typing = () => void ctx.replyWithChatAction('typing').catch(() => {});
     typing();
     const timer = setInterval(typing, TYPING_MS);
@@ -158,18 +170,33 @@ export function addQuestions(
   const say = async (
     ctx: Context,
     under: number | undefined,
-    said: string,
+    said: ChatAnswer | string,
     subject: QuestionSubject | null = null,
   ) => {
-    const sent = await ctx.reply(said, {
+    const answer = typeof said === 'string' ? { text: said, marks: [], pictures: [] } : said;
+    const about = (sent: { chat: { id: number }; message_id: number }) => {
+      if (subject !== null) deps.subjects.answered(String(sent.chat.id), sent.message_id, subject);
+    };
+    const sent = await ctx.reply(answer.text, {
+      entities: entitiesOf(answer),
       ...(under === undefined
         ? {}
         : { reply_parameters: { message_id: under, allow_sending_without_reply: true } }),
       link_preview_options: { is_disabled: true },
     });
-    if (subject !== null) deps.subjects.answered(String(sent.chat.id), sent.message_id, subject);
+    about(sent);
+    for (const { path, alt } of answer.pictures) {
+      if (deps.picture === undefined) return;
+      try {
+        const file = new InputFile(await deps.picture(path), 'picture.png');
+        about(await ctx.replyWithPhoto(file, { caption: alt, disable_notification: true }));
+      } catch (error) {
+        // The answer is there without it.
+        deps.onError?.(error);
+      }
+    }
   };
-  const reply = (ctx: Asking, said: string, subject: QuestionSubject | null = null) =>
+  const reply = (ctx: Asking, said: ChatAnswer | string, subject: QuestionSubject | null = null) =>
     say(ctx, ctx.message.message_id, said, subject);
 
   /** What the message this one replies to is about, when the bot sent it. */

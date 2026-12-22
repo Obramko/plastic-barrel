@@ -45,6 +45,8 @@ export interface BotDeps {
   buttons?: ControlHost;
   /** The web app's address, for links to a printer's page; none without it. */
   webUrl?: string;
+  /** A picture from the farm's server, by its path, for answers that show one. */
+  picture?: (path: string) => Promise<Uint8Array>;
   /** Where every press and every answer the bot sends is reported (notifications plan R2). */
   record?: ChannelRecord;
   /** What a message the bot sent is about, for a question in reply to it. */
@@ -286,6 +288,7 @@ export function createBot(deps: BotDeps): Bot {
     fileUrl: (path) =>
       `${deps.apiRoot ?? 'https://api.telegram.org'}/file/bot${deps.token}/${path}`,
     subjects,
+    ...(deps.picture === undefined ? {} : { picture: deps.picture }),
     ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
     ...(deps.onError === undefined ? {} : { onError: deps.onError }),
   });

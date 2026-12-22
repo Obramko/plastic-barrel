@@ -234,6 +234,8 @@ const ROUTES: Record<string, unknown> = {
       versions: [
         {
           id: 'v1',
+          number: 1,
+          thumbnailUrl: '/api/plate-versions/v1/files/thumbnail',
           durationS: 32_400,
           historyS: null,
           yields: { handle: 8 },
@@ -249,6 +251,8 @@ const ROUTES: Record<string, unknown> = {
       versions: [
         {
           id: 'v2',
+          number: 1,
+          thumbnailUrl: '/api/plate-versions/v2/files/thumbnail',
           durationS: 14_400,
           historyS: null,
           yields: { clip: 30 },

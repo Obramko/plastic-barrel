@@ -71,6 +71,7 @@ msgstr "«{title}» goes in front of «{target}» in {name}."
 msgid "«{title}» moved in {name}."
 msgstr "«{title}» moved in {name}."
 
+#: src/features/help/AnswerText.tsx
 #: src/features/help/AskPanel.tsx
 msgid "(opens in a new tab)"
 msgstr "(opens in a new tab)"
@@ -5776,6 +5777,7 @@ msgstr "Clogged nozzle"
 #: src/features/printing/PrintFlow.tsx
 #: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
+#: src/ui/PictureViewer.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -15035,6 +15037,10 @@ msgstr "Open {name}"
 #: src/features/account/TelegramPanel.tsx
 msgid "Open in Telegram"
 msgstr "Open in Telegram"
+
+#: src/ui/PictureViewer.tsx
+msgid "Open on the full screen: {alt}"
+msgstr "Open on the full screen: {alt}"
 
 #: src/features/walk/SlideState.tsx
 msgid "Open printer"

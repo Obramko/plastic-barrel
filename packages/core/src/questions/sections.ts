@@ -12,6 +12,8 @@ export interface DocSection {
   /** The heading's anchor on the site; null for the text before the first heading. */
   anchor: string | null;
   text: string;
+  /** The screenshots in it, by their file below `docs/user/screenshots`, such as `en/farm.png`. */
+  pictures?: { file: string; alt: string }[];
 }
 
 /**
@@ -41,6 +43,13 @@ function plain(text: string): string {
   return text.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
 }
 
+/** The screenshots a text shows. */
+function screenshots(text: string): { file: string; alt: string }[] {
+  return [...text.matchAll(/!\[([^\]]*)\]\([^)\s]*screenshots\/([^)\s]+)\)/g)].map(
+    ([, alt = '', file = '']) => ({ file, alt }),
+  );
+}
+
 /** Cuts a page into sections at its second and third level headings. Headings without text are left out. */
 export function splitPage(
   markdown: string,
@@ -55,7 +64,11 @@ export function splitPage(
   let fence = false;
   const close = () => {
     const text = plain(lines.join('\n')).trim();
-    if (text !== '') sections.push({ page, language, title, heading, anchor, text });
+    const pictures = screenshots(lines.join('\n'));
+    if (text !== '') {
+      const shown = pictures.length === 0 ? {} : { pictures };
+      sections.push({ page, language, title, heading, anchor, text, ...shown });
+    }
     lines = [];
   };
   for (const line of body.split('\n')) {

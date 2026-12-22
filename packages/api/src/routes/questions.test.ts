@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import type { DocSection } from '@plastic-barrel/core';
+import { IMAGE_KIND } from '@plastic-barrel/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
@@ -79,9 +81,24 @@ const section = (language: 'en' | 'uk', heading: string, anchor: string, text: s
     text,
   }) satisfies DocSection;
 const docsPages = [
-  section('en', '2. Add Spoolman to the farm', 'add', 'Open Farm settings and press Add Spoolman.'),
+  {
+    ...section(
+      'en',
+      '2. Add Spoolman to the farm',
+      'add',
+      'Open Farm settings and press Add Spoolman.',
+    ),
+    pictures: [
+      { file: 'en/spoolman.png', alt: 'The Spoolman section' },
+      { file: 'en/not-built.png', alt: 'A picture the site does not have' },
+    ],
+  },
   section('uk', '2. Додайте Spoolman', 'dodaite', 'Натисніть кнопку «Додати Spoolman».'),
 ];
+
+const docsScreenshots = new Map([
+  ['en/spoolman.png', { path: '/docs/assets/spoolman.x1.png', width: 800, height: 600 }],
+]);
 
 const sort = (kind: string, topics: string[] = [], question = 'What is Luna doing?') => ({
   kind,
@@ -144,6 +161,7 @@ beforeAll(async () => {
     aiLimitMs: 4000,
     collectMs: 1500,
     docsPages,
+    docsScreenshots,
     subjectFacts: async (to) => (ownFacts === null ? null : ownFacts(to)),
   });
   const { t } = farm;
@@ -224,6 +242,10 @@ describe('a question about the farm', () => {
     expect(reply.json()).toEqual({
       outcome: 'answered',
       answer: 'Luna is free.',
+      answerParts: [
+        { kind: 'paragraph', spans: [{ text: 'Luna is free.', bold: false, path: null }] },
+      ],
+      adviceParts: [],
       advice: null,
       pages: [],
       retryAt: null,
@@ -351,6 +373,210 @@ describe('a question about the manager', () => {
     ];
     expect((await ask('add a spool')).json().outcome).toBe('answered');
     expect(asked[1]?.user).toContain('you only answer and change nothing');
+  });
+});
+
+describe('the look of an answer', () => {
+  const words = (text: string, more: object = {}) => ({ text, bold: false, path: null, ...more });
+  const said = [
+    '1. Open [Farm settings](A10).',
+    '2. Press **Add Spoolman**, see [the page](D1).',
+    '[P1]',
+    '[P2]',
+    '3. Read <b>https://mice.example/x</b> or [this](https://mice.example/y).',
+  ].join('\n');
+
+  it('is lines, bold words, links and pictures of the farm, beside the plain text', async () => {
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    const reply = (await ask('how do I add Spoolman?', 'whiskers')).json();
+    expect(reply.answer).toBe(
+      '1. Open Farm settings.\n2. Press Add Spoolman, see the page.\n3. Read <b></b> or this.',
+    );
+    expect(reply.answerParts).toEqual([
+      {
+        kind: 'step',
+        number: 1,
+        spans: [words('Open '), words('Farm settings', { path: '/settings' }), words('.')],
+      },
+      {
+        kind: 'step',
+        number: 2,
+        spans: [
+          words('Press '),
+          words('Add Spoolman', { bold: true }),
+          words(', see '),
+          words('the page', { path: '/docs/getting-started/spoolman#add' }),
+          words('.'),
+        ],
+      },
+      {
+        kind: 'picture',
+        picture: {
+          path: '/docs/assets/spoolman.x1.png',
+          alt: 'The Spoolman section',
+          width: 800,
+          height: 600,
+        },
+      },
+      { kind: 'step', number: 3, spans: [words('Read <b></b> or this.')] },
+    ]);
+    expect(asked[1]?.user).toContain('P1 (D1): The Spoolman section');
+    expect(asked[1]?.user).not.toMatch(/not have|\/docs|\/settings/);
+  });
+
+  it('has no link to a page the person may not open, and tells the model nothing of that', async () => {
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    const reply = (await ask('how do I add Spoolman?', 'felix')).json();
+    expect(reply.answerParts[0].spans).toEqual([words('Open Farm settings.')]);
+    const told = asked[1]?.user;
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    await ask('how do I add Spoolman?', 'whiskers');
+    expect(asked[3]?.user).toBe(told);
+  });
+
+  it('links to the printer the question is about, whose address stays here', async () => {
+    ownFacts = async () => ({ summary: 'printer Luna, idle', blocks: [] });
+    answers = [
+      sort('at_printer'),
+      { answer: 'Open [its page](A12) and press Add Spoolman.', used: ['D1'] },
+    ];
+    const reply = await ask('how do I change it?', 'socks', { type: 'printer', id: cats.luna });
+    expect(reply.json().answerParts[0].spans[1]).toEqual(
+      words('its page', { path: `/printers/${cats.luna}` }),
+    );
+    expect(asked[1]?.user).not.toContain(cats.luna);
+  });
+
+  it('gives general advice its lines, and no link or picture', async () => {
+    answers = [
+      sort('printing'),
+      { answer: null, used: [], advice: '**Dry** it, [so](D1).\n[P1]\n- Twice' },
+    ];
+    const reply = (await ask('why does it string?')).json();
+    expect(reply).toMatchObject({
+      answer: null,
+      answerParts: [],
+      advice: 'Dry it, so.\n\n- Twice',
+    });
+    expect(reply.adviceParts).toEqual([
+      { kind: 'paragraph', spans: [words('Dry', { bold: true }), words(' it, so.')] },
+      { kind: 'bullet', spans: [words('Twice')] },
+    ]);
+  });
+});
+
+describe('the pictures of what an answer is about', () => {
+  const shown = async (reply: Promise<{ json: () => { answerParts: { kind: string }[] } }>) =>
+    (await reply).json().answerParts.filter(({ kind }) => kind === 'picture');
+  const pngOf = async (name: string) => {
+    const bytes = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from(name)]);
+    return (await farm.t.files.put(Readable.from([bytes]), IMAGE_KIND)).sha256;
+  };
+  const picture = async (versionId: string, name: string) => {
+    const sha256 = await pngOf(name);
+    await farm.t.database.db
+      .transaction()
+      .execute((trx) => farm.t.plateFiles.attach(trx, versionId, 'thumbnail', sha256));
+    return `/api/plate-versions/${versionId}/files/thumbnail`;
+  };
+  const prints = (printerId: string, printerName: string, versionId: string) =>
+    farm.t.runs.create({
+      printerId,
+      printerName,
+      versionId,
+      source: 'manager',
+      startedBy: null,
+      path: 'toys/wand.gcode',
+      // The simulated printer itself stands idle, so the facts tell of a print only while it starts.
+      state: 'starting',
+      yields: { [farm.handle]: 4 },
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: farm.t.clock.now(),
+    });
+  let first: string;
+  let second: string;
+  let ofPart: string;
+
+  beforeAll(async () => {
+    const plate = await farm.plateOf('Wand handles');
+    first = await picture(plate.versionId, 'wand 1');
+    second = await picture(await farm.versionAdded(plate.id), 'wand 2');
+    await farm.plateOf('Scratching post');
+    const sha256 = await pngOf('a handle');
+    await farm.t.parts.setPicture(farm.handle, sha256);
+    ofPart = `/api/images/${sha256}`;
+    await prints(cats.luna as string, 'Luna', plate.versionId);
+  });
+  afterAll(async () => {
+    await farm.t.database.db.deleteFrom('print_runs').execute();
+  });
+
+  const says = (id: string) => ({ answer: `It is this one.\n[${id}]`, used: ['F1'] });
+
+  it('are of the plates and parts the facts name; the AI reads what they show, not where', async () => {
+    answers = [sort('farm', ['catalog']), says('P1')];
+    const made = await shown(ask('what does the plate Wand handles look like?'));
+    expect(made).toEqual([
+      {
+        kind: 'picture',
+        picture: { path: second, alt: 'Wand handles', width: null, height: null },
+      },
+    ]);
+    const told = asked[1]?.user ?? '';
+    expect(told).toMatch(/P\d: the plate "Wand handles"\n/);
+    expect(told).toMatch(/P\d: the part "Wand handle"\n/);
+    // A plate whose file had no picture.
+    expect(told).not.toContain('P3');
+    expect(told).not.toMatch(/\/api\/|[0-9a-f]{64}/);
+    expect(asked[1]?.images).toEqual([]);
+  });
+
+  it('show the version a printer prints now, only where the facts tell of that print', async () => {
+    answers = [sort('farm', ['printers']), says('P1')];
+    expect(await shown(ask('what does Luna print?'))).toMatchObject([
+      { picture: { path: first, alt: 'Wand handles v1' } },
+    ]);
+    expect(asked[1]?.user).toContain(
+      'P1: what Luna prints now: the plate "Wand handles", version 1',
+    );
+    answers = [sort('farm', ['catalog']), says('P3')];
+    expect(await shown(ask('what plates are there?'))).toEqual([]);
+    expect(asked[3]?.user).not.toContain('Luna prints now');
+  });
+
+  it('are opened with the same sign-in as before', async () => {
+    for (const url of [first, ofPart]) {
+      expect((await send('GET', url, 'socks')).statusCode).toBe(200);
+      expect((await farm.t.app.inject({ method: 'GET', url })).statusCode).toBe(401);
+    }
+  });
+
+  it('of parts are not offered to a person who could not open them', async () => {
+    answers = [sort('farm', ['catalog']), says('P1')];
+    await ask('what plates are there?', 'felix');
+    expect(asked[1]?.user).toContain('the plate "Wand handles"');
+    expect(asked[1]?.user).not.toContain('the part "');
+  });
+
+  it('are not offered with a question about the manager, whose AI gets nothing of the farm', async () => {
+    answers = [sort('how_to'), { answer: 'Press Add Spoolman.\n[P2]', used: ['D1'] }];
+    expect(await shown(ask('how do I add Wand handles?'))).toEqual([]);
+    expect(asked[1]?.user).not.toContain('the plate "');
+  });
+
+  it('keep to the printers of the group’s location', async () => {
+    const url = '/api/channel-links/telegram/-100/settings';
+    const now = await send('GET', url, 'whiskers');
+    await send('PUT', url, 'whiskers', { ...now.json(), locationId: attic });
+    answers = [sort('farm', ['printers']), says('P1')];
+    const reply = await askFrom('-100', '7001', 'what does Luna print?');
+    await send('PUT', url, 'whiskers', now.json());
+    expect(reply.json().outcome).toBe('answered');
+    expect(asked[1]?.user).toContain('Tiger');
+    expect(asked[1]?.user).not.toContain('Wand handles');
+    expect(await shown(Promise.resolve(reply))).toEqual([]);
   });
 });
 
