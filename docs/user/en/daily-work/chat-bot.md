@@ -102,6 +102,10 @@ prints can come with its picture, if the farm has one. There are never more than
 - **General advice stands apart.** For a question such as "why does PETG string?" the bot may add what the
   model knows about 3D printing, under **General advice from the AI, not from your farm's data**. Treat it as
   advice from a stranger: the farm did not check it.
+- **It can show you a printer.** Write "show me Luna" or "what does Luna's camera see?", and the bot sends what
+  the printer's camera sees at that moment, with the time under it. It does so only when you ask to see the
+  printer: "what is Luna printing?" gets words. When the camera is off or does not answer, the bot says so. The
+  light comes on for the picture if **Auto light** is on for that printer. The picture does not go to the AI.
 - **It keeps password links from the AI.** A message with a password link or an access token in it does not go
   to the AI, also as the caption of a photo, and the bot tells you so. It cannot check the photo itself, so
   do not send a screenshot of such a link.
@@ -113,7 +117,8 @@ prints can come with its picture, if the farm has one. There are never more than
 
 In a group, write `/ask` and the question, in the caption too when you send a photo. A message that mentions the bot works too if the bot is an admin
 of the group. Everyone in the group reads the answer, so it holds only what both you and the person who
-linked the group may see. In a group that follows one location, printers, people, queues and prints are
+linked the group may see. That goes for a picture from a camera too: everyone there sees it, and whoever stands
+at the printer is in it. In a group that follows one location, printers, people, queues and prints are
 that location's; orders and stock are the whole farm's. You need a linked private chat of your own.
 
 The owner limits how many questions a person and the farm may ask; at the limit the bot says when to ask
@@ -121,6 +126,7 @@ again. If your account may not ask, the bot says so: the `questions.ask` permiss
 
 In the app the same questions go into **Help**, at the bottom of the menu, or under **More** on a phone. There
 an answer can also link to a page of the app, such as **Filaments**, and its pictures stand in the answer itself.
+A picture from a printer's camera stays as it was when you asked; ask again for a new one.
 Press a picture to see it on the full screen. **Escape**, the cross or a press beside it closes it.
 
 ![Help: a question about a print with a one-line answer, one about Spoolman with an answer in three steps, and a link to the page](../../screenshots/en/help-dialog.png)
