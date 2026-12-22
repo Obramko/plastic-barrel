@@ -36,6 +36,20 @@ async function runState(runId: string, state: string): Promise<void> {
   });
 }
 
+/**
+ * The run as it was the moment it began to read `starting`. A start leaves that state within
+ * milliseconds, so a wait that polls can miss it on a slow machine. Call it before the heat-up ends.
+ */
+function readsStarting(runId: string): Promise<PrintRun> {
+  return new Promise((resolve) => {
+    farm.t.hooks.runChanged.tapPromise(`starting of ${runId}`, async (change) => {
+      if (change.runId !== runId) return;
+      const run = await farm.t.runs.get(runId);
+      if (run?.state === 'starting') resolve(run);
+    });
+  });
+}
+
 const reasonOf = async (runId: string) => (await farm.t.runs.get(runId))?.reason;
 
 async function heatUp(sim: MoonrakerSim, id: string): Promise<void> {
@@ -490,11 +504,11 @@ describe('the start sequence', () => {
     const { id, sim } = await farm.addPrinter('Garfield');
     sim.delay('printer.print.start', 150);
     const runId = await farm.t.printStarts.start(request(id));
+    const starting = readsStarting(runId);
     await heatUp(sim, id);
-    await runState(runId, 'starting');
-    const stale = await farm.t.runs.get(runId);
+    const stale = await starting;
     const read = vi.spyOn(farm.t.runs, 'get');
-    read.mockResolvedValueOnce(stale && { ...stale, state: 'preheating' });
+    read.mockResolvedValueOnce({ ...stale, state: 'preheating' });
     await expect(farm.t.printStarts.cancel(runId, whiskers)).rejects.toMatchObject({
       code: 'too_late',
     });
