@@ -556,7 +556,7 @@ export interface Settings {
   gcodeCompress: OnOff;
   /** The zstd level of new gcode files; levels above 19 need far more memory. */
   gcodeCompressLevel: number;
-  /** Whether the farm deletes the sliced files of old plate versions by itself (12.4ba). */
+  /** Whether the farm deletes the sliced files and projects of old plate versions by itself (12.4ba). */
   versionFilesCleanup: OnOff;
   /** The newest versions of each plate whose files that cleanup never deletes. */
   versionFilesKeep: number;

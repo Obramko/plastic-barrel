@@ -1,16 +1,19 @@
-import type { QueuePreset } from '@plastic-barrel/core';
 import {
   effectName,
+  effectNames,
   effectWords,
   type FilamentEffect,
   ORDINARY,
   ORDINARY_NAMES,
   type SpoolmanFilament,
+  wordKey,
 } from '@plastic-barrel/core';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { CatalogRuleError } from './catalog-errors.ts';
+import { readEffectMarks } from './colour-rule-rows.ts';
 import { byId } from './colours.ts';
 import type { Database } from './database.ts';
+import { notNamedOrThrow } from './rule-usage.ts';
 import { cleanWords, wordsFreeOrThrow } from './words.ts';
 
 export interface NewEffect {
@@ -24,26 +27,16 @@ type Db = Kysely<Database> | Transaction<Database>;
 /** Ordinary is no effect of the list, so no effect may take its names. */
 const ORDINARY_WORDS = { id: ORDINARY, name: ORDINARY_NAMES[0], words: [...ORDINARY_NAMES] };
 
-/** Where a colour rule names an effect: an order, or the queue of a row outside orders. */
-export interface EffectUsage {
-  order: { id: string; name: string } | null;
-  queue: { id: string; name: string | null; preset: QueuePreset | null } | null;
-}
+/** An effect as the repository lists it. */
+export type StoredEffect = FilamentEffect & {
+  /** Whether a person deleted it; it only names itself in rules that asked for it. */
+  deleted: boolean;
+};
 
-/** An effect that a colour rule names cannot be deleted; `usage` says where the first one is. */
-export class EffectInUseError extends CatalogRuleError {
-  readonly usage: EffectUsage;
-
-  constructor(message: string, usage: EffectUsage) {
-    super('in_use', message);
-    this.usage = usage;
-  }
-}
-
-async function readEffects(db: Db): Promise<FilamentEffect[]> {
+async function readEffects(db: Db): Promise<StoredEffect[]> {
   const rows = await db
     .selectFrom('filament_effects')
-    .select(['id', 'builtin', 'name', 'other_names'])
+    .select(['id', 'builtin', 'name', 'other_names', 'deleted_at'])
     .orderBy(sql`lower(coalesce(name, builtin))`)
     .orderBy('id')
     .execute();
@@ -60,6 +53,7 @@ async function readEffects(db: Db): Promise<FilamentEffect[]> {
       .filter((mark) => mark.effect_id === row.id)
       .map((mark) => mark.filament_id)
       .sort(byId),
+    deleted: row.deleted_at !== null,
   }));
 }
 
@@ -71,22 +65,42 @@ export class EffectRepository {
     this.#db = db;
   }
 
-  async list(): Promise<FilamentEffect[]> {
-    return readEffects(this.#db);
+  /** The farm's effects by name; with `deleted`, those a person deleted too. */
+  async list(options: { deleted?: boolean } = {}): Promise<StoredEffect[]> {
+    const effects = await readEffects(this.#db);
+    return options.deleted === true ? effects : effects.filter((effect) => !effect.deleted);
   }
 
-  /** Refuses, with `name_taken`, a word another effect has and the names of ordinary. */
-  async create(input: NewEffect): Promise<FilamentEffect> {
+  /**
+   * Adds an effect. Refuses, with `name_taken`, a word another effect has and the names of ordinary.
+   * One a person deleted comes back when its name is given again, without its filaments, so the
+   * orders that asked for it name it as before.
+   */
+  async create(input: NewEffect): Promise<StoredEffect> {
     return this.#db.transaction().execute(async (trx) => {
       const name = input.name.trim();
       const otherNames = cleanWords(name, input.otherNames ?? []);
-      this.#check(await this.#locked(trx), null, [name, ...otherNames]);
+      const { living, deleted } = await this.#locked(trx);
+      this.#check(living, null, [name, ...otherNames]);
+      const called = (effect: Pick<FilamentEffect, 'builtin' | 'name'>) =>
+        effectNames(effect).some((one) => wordKey(one) === wordKey(name));
+      const back = deleted.find(called);
+      if (back !== undefined) {
+        const own = back.builtin !== null && called({ builtin: back.builtin, name: null });
+        const restored = { name: own ? null : name, otherNames };
+        await trx
+          .updateTable('filament_effects')
+          .set({ name: restored.name, other_names: otherNames, deleted_at: null })
+          .where('id', '=', back.id)
+          .execute();
+        return { ...back, ...restored, deleted: false };
+      }
       const { id } = await trx
         .insertInto('filament_effects')
         .values({ builtin: null, name, other_names: otherNames })
         .returning('id')
         .executeTakeFirstOrThrow();
-      return { id, builtin: null, name, otherNames, filamentIds: [] };
+      return { id, builtin: null, name, otherNames, filamentIds: [], deleted: false };
     });
   }
 
@@ -97,9 +111,9 @@ export class EffectRepository {
   async change(
     id: string,
     changes: { name?: string | null; otherNames?: readonly string[] },
-  ): Promise<FilamentEffect> {
+  ): Promise<StoredEffect> {
     return this.#db.transaction().execute(async (trx) => {
-      const effects = await this.#locked(trx);
+      const effects = (await this.#locked(trx)).living;
       const current = effects.find((effect) => effect.id === id);
       if (current === undefined) throw new CatalogRuleError('not_found', 'No such effect');
       const name =
@@ -122,12 +136,12 @@ export class EffectRepository {
   }
 
   /**
-   * Deletes an effect with its marks, so its filaments are not marked. One that the rule of an order
-   * or a queue row names is refused with `in_use`.
+   * Deletes an effect with its marks, so its filaments are not marked. One that an order or a queue row
+   * still in work names is refused with `in_use`; finished ones go on showing its name.
    */
   async delete(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
-      const effect = (await this.#locked(trx)).find((candidate) => candidate.id === id);
+      const effect = (await this.#locked(trx)).living.find((candidate) => candidate.id === id);
       if (effect === undefined) throw new CatalogRuleError('not_found', 'No such effect');
       // Waits for a rule that names it and is not committed yet.
       await trx
@@ -136,48 +150,13 @@ export class EffectRepository {
         .where('id', '=', id)
         .forUpdate()
         .execute();
-      const name = effectName(effect, 'en');
-      const order = await trx
-        .selectFrom('orders')
-        .select(['orders.id', 'orders.name'])
-        .where((eb) =>
-          eb.or([
-            eb.exists(
-              eb
-                .selectFrom('order_colour_rules')
-                .select('order_id')
-                .whereRef('order_colour_rules.order_id', '=', 'orders.id')
-                .where(sql<boolean>`${id} = any(order_colour_rules.effects)`),
-            ),
-            eb.exists(
-              eb
-                .selectFrom('queue_row_colour_rules')
-                .innerJoin('queue_rows', 'queue_rows.id', 'queue_row_colour_rules.row_id')
-                .select('queue_rows.id')
-                .whereRef('queue_rows.order_id', '=', 'orders.id')
-                .where(sql<boolean>`${id} = any(queue_row_colour_rules.effects)`),
-            ),
-          ]),
-        )
-        .orderBy('orders.created_at')
-        .executeTakeFirst();
-      if (order !== undefined) {
-        throw new EffectInUseError(`The order ${order.name} names ${name}`, { order, queue: null });
-      }
-      const queue = await trx
-        .selectFrom('queue_row_colour_rules')
-        .innerJoin('queue_rows', 'queue_rows.id', 'queue_row_colour_rules.row_id')
-        .innerJoin('queues', 'queues.id', 'queue_rows.queue_id')
-        .select(['queues.id', 'queues.name', 'queues.preset'])
-        .where(sql<boolean>`${id} = any(queue_row_colour_rules.effects)`)
-        .executeTakeFirst();
-      if (queue !== undefined) {
-        throw new EffectInUseError(
-          `A row of the queue ${queue.name ?? queue.preset ?? ''} names ${name}`,
-          { order: null, queue },
-        );
-      }
-      await trx.deleteFrom('filament_effects').where('id', '=', id).execute();
+      await notNamedOrThrow(trx, 'effect', { id, name: effectName(effect, 'en') });
+      await trx.deleteFrom('effect_filaments').where('effect_id', '=', id).execute();
+      await trx
+        .updateTable('filament_effects')
+        .set({ deleted_at: sql`now()` })
+        .where('id', '=', id)
+        .execute();
     });
   }
 
@@ -203,6 +182,7 @@ export class EffectRepository {
           .selectFrom('filament_effects')
           .select('id')
           .where('id', '=', effectId)
+          .where('deleted_at', 'is', null)
           .forShare()
           .executeTakeFirst();
         if (effect === undefined) throw new CatalogRuleError('not_found', 'No such effect');
@@ -220,10 +200,21 @@ export class EffectRepository {
     return readEffectMarks(this.#db);
   }
 
-  /** The effects, with other writers of effects kept out until the transaction ends. */
-  async #locked(trx: Transaction<Database>): Promise<FilamentEffect[]> {
+  /**
+   * The effects, the last deleted first among the deleted ones, with other writers of effects kept out
+   * until the transaction ends.
+   */
+  async #locked(
+    trx: Transaction<Database>,
+  ): Promise<{ living: StoredEffect[]; deleted: StoredEffect[] }> {
     await sql`lock table filament_effects in share row exclusive mode`.execute(trx);
-    return readEffects(trx);
+    const effects = await readEffects(trx);
+    const { rows } = await sql<{ id: string }>`select id from filament_effects
+      where deleted_at is not null order by deleted_at desc`.execute(trx);
+    return {
+      living: effects.filter((effect) => !effect.deleted),
+      deleted: rows.flatMap(({ id }) => effects.filter((effect) => effect.id === id)),
+    };
   }
 
   #check(effects: readonly FilamentEffect[], ownId: string | null, words: string[]): void {
@@ -240,12 +231,4 @@ export class EffectRepository {
       words,
     );
   }
-}
-
-export async function readEffectMarks(db: Db): Promise<Map<string, string>> {
-  const rows = await db
-    .selectFrom('effect_filaments')
-    .select(['filament_id', 'effect_id'])
-    .execute();
-  return new Map(rows.map((row) => [row.filament_id, row.effect_id ?? ORDINARY]));
 }

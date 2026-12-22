@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useQueueName } from '../queues/queueText.ts';
 import { Chip, hexOf, LoadState, makerAndMaterial, ROW, SearchBox, Swatch, TH } from './bits.tsx';
 import { SuggestButton } from './ColourSuggestionsDialog.tsx';
 import { EffectsSection } from './EffectsSection.tsx';
@@ -353,8 +354,11 @@ function NamedColours({
         }}
         onSaved={replace}
         onDeleted={(id) => {
+          // Old orders still show its name.
           queryClient.setQueryData<NamedColour[]>(NAMED_COLOURS_KEY, (list) =>
-            list?.filter((entry) => entry.id !== id),
+            list?.map((entry) =>
+              entry.id === id ? { ...entry, filamentIds: [], deleted: true } : entry,
+            ),
           );
           void queryClient.invalidateQueries({ queryKey: SPOOLMAN_FILAMENTS_KEY });
         }}
@@ -399,6 +403,7 @@ function ColourDialog({
 }) {
   const { t } = useLingui();
   const api = useApi();
+  const queueName = useQueueName();
   const [name, setName] = useState('');
   const [hex, setHex] = useState<string | null>(null);
   const [otherNames, setOtherNames] = useState('');
@@ -443,11 +448,19 @@ function ColourDialog({
     const { response, error: refused } = await api.DELETE('/api/named-colours/{id}', {
       params: { path: { id: colour.id } },
     });
-    if (!response.ok) setError(errorMessage(refused));
-    else {
+    if (response.ok) {
       onDeleted(colour.id);
       onClose();
-    }
+    } else if (refused !== undefined && 'usage' in refused) {
+      const { order, queue } = refused.usage;
+      const orderName = order?.name ?? '';
+      const queueLabel = queue === null ? '' : queueName(queue);
+      setError(
+        order !== null
+          ? t`The order “${orderName}” still asks for this colour.`
+          : t`A row of the queue “${queueLabel}” still asks for this colour.`,
+      );
+    } else setError(errorMessage(refused));
   }
 
   return (

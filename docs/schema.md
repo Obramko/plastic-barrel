@@ -248,6 +248,7 @@ erDiagram
     text name
     text_array other_names
     timestamptz created_at
+    timestamptz deleted_at
   }
   filament_profile_filaments {
     uuid profile_id PK,FK
@@ -362,6 +363,7 @@ erDiagram
     text hex
     timestamptz created_at
     text_array other_names
+    timestamptz deleted_at
   }
   notification_reads {
     uuid user_id PK,FK
@@ -1752,6 +1754,7 @@ What a filament has besides its colour, such as matte or glow. Colour rules name
 | `name` | `text` | yes |  | The name a person gave; null shows the built-in name in the reader’s language. |
 | `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean this effect. Suggestions look for them in filament names. A word belongs to one effect, as a name or here. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the effect was added. |
+| `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted it; null while the farm has it. A deleted one has no filaments and only gives its name to orders and queue rows that asked for it; adding one with its name brings it back. |
 
 - Primary key: `id`
 - Unique: `builtin`
@@ -2001,6 +2004,7 @@ A farm-wide colour name such as "black with glitter" (M2a spec 2.4). Colour rule
 | `hex` | `text` | yes |  | A colour to show it with, as #rrggbb in lower case; null for none. Colour suggestions measure filaments against it. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the colour was added. |
 | `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean exactly this colour, such as the same word in another language. Colour suggestions look for them in filament names. A word belongs to one named colour, as a name or here. |
+| `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted it; null while the farm has it. A deleted one has no filaments and only gives its name to orders and queue rows that asked for it; adding one with its name brings it back. |
 
 - Primary key: `id`
 - Check: `CHECK ((hex ~ '^#[0-9a-f]{6}$'::text))`

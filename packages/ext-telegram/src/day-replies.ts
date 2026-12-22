@@ -4,6 +4,7 @@ import {
   type ChannelRecord,
   keepsDayThread,
   type LinkCache,
+  type LocationName,
   type Mention,
   VISIT_DATA,
   type VisitMessagesOptions,
@@ -31,6 +32,7 @@ export interface DayRepliesDeps {
   links: LinkCache;
   api: Pick<Api, 'sendMessage' | 'editMessageText'>;
   threads: Pick<DayThreads, 'headOf' | 'peopleToday' | 'nextVisitAt'>;
+  locationName?: LocationName;
   clock: Clock;
   record?: ChannelRecord;
   onError?: (error: unknown) => void;

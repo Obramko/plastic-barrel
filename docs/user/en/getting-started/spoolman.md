@@ -89,10 +89,16 @@ every filament linked to it, whatever brand it is.
    **Filaments without a colour name**. Press **Name it** next to one and pick its **Named colour**. For
    a colour the farm does not have yet, press **Add a colour** first.
 3. To add a filament to a colour from the colour's side, press **Link a filament** under it.
+4. The pencil on a card changes the colour or deletes it.
 
 ![The Filaments page with the named colours and two Spoolman filaments without a colour name](../../screenshots/en/filaments-colour-names.png)
 
-A filament belongs to one colour. Linking filaments needs `filaments.map`; operators and admins have it.
+A filament belongs to one colour. You can delete a colour once no order or queue row in work asks for it;
+until then the farm names the order or the queue that does. Finished orders keep the name of a deleted
+colour and show it as "black (deleted)". Add a colour with the same name and they name it again, but link
+its filaments anew.
+
+Linking filaments needs `filaments.map`; operators and admins have it.
 
 ### Mark matte, glow and other effects
 
@@ -104,8 +110,8 @@ pearl and thermochromic.
 1. Under an effect, press **Link a filament** and pick its filaments. **Name it** on the
    **Named colours** tab sets a filament's **Effect** together with its colour.
 2. If your farm uses another effect, press **Add an effect**. The pencil on a card changes the name and
-   the other names, or deletes the effect. The farm refuses to delete one that an order or a queue row
-   still asks for, and names it.
+   the other names, or deletes the effect. Deleting works as for colours: orders and queue rows in work
+   keep an effect, finished ones do not.
 
 ![The Effects tab: a card for each effect with its other names and linked filaments](../../screenshots/en/filaments-effects.png)
 

@@ -1,5 +1,5 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
-import { Apologies, type FarmEvent, Notifier } from '@plastic-barrel/channel-kit';
+import { Apologies, type FarmEvent, locationNameOf, Notifier } from '@plastic-barrel/channel-kit';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot } from 'grammy';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -22,7 +22,10 @@ beforeAll(async () => {
     method: 'POST',
     url: '/api/tokens',
     cookies: { pb_session: admin },
-    payload: { name: 'telegram', permissions: ['channels.link', 'notifications.view'] },
+    payload: {
+      name: 'telegram',
+      permissions: ['channels.link', 'notifications.view', 'printers.view'],
+    },
   });
   const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   client = createPlasticBarrelClient(baseUrl, { token: token.json().token });
@@ -146,6 +149,7 @@ function notifier(errors: unknown[] = [], delayMs = 0): Notifier {
   };
   return new Notifier({
     links: new LinkCache(client, 0),
+    locationName: locationNameOf(client),
     send: (address, text) => later(() => api.sendMessage(address, text)),
     edit: (address, messageId, text) => later(() => api.editMessageText(address, messageId, text)),
     remove: (address, messageId) => later(() => api.deleteMessage(address, messageId)),
@@ -329,6 +333,36 @@ describe('Notifier', () => {
     await alone.push({ ...danger, id: crypto.randomUUID() });
     await alone.stop();
     expect(sentTo(cattery)).toHaveLength(2);
+    // The group of another location hears where it is; the private chat knows its printers.
+    expect(sentTo(cattery).at(-1)?.text).toMatch(/^Workshop: Luna: /);
+    expect(sentTo(workshop).at(-1)?.text).toMatch(/^Luna: /);
+    expect(sentTo(chatId).at(-1)?.text).toMatch(/^Luna: /);
+
+    // Danger at both locations in one message: each line of another location names it, also after
+    // an edit and after a restart.
+    const both = notifier();
+    const far = { ...danger, id: crypto.randomUUID() };
+    const near = { ...danger, id: crypto.randomUUID(), printerName: 'Mittens' };
+    await both.push(far);
+    await settle();
+    await both.push({ ...near, locationIds: [atCattery] });
+    await settle();
+    await both.close(near.id, 'cooled');
+    await both.stop();
+    const message = sentTo(cattery).at(-1);
+    const edits = () => telegram.edits.filter((edit) => edit.messageId === message?.messageId);
+    expect(edits().at(-1)?.text).toMatch(/\nWorkshop: Luna: .*\nMittens: .* ✓/);
+    const again = notifier();
+    const restored = {
+      address: String(cattery),
+      ref: String(message?.messageId),
+      shelf: 'now',
+      notificationIds: [far.id],
+    };
+    await again.restore([restored], [far]);
+    await again.close(far.id, 'cooled');
+    await again.stop();
+    expect(edits().at(-1)?.text).toMatch(/^Workshop: Luna: .* ✓/);
   });
 
   it('sends to private chats when an older server leaves the flag out', async () => {

@@ -503,7 +503,8 @@ and press **Configure** next to the space under **Linked spaces**.
 - **A danger reply mentions**: the people on shift, everyone who comes today, or nobody.
 - **Location**: on a farm with several locations, **Every location** or one of them. The space then hears
   about the visits, people and printers of that location only, and news about the whole farm. When no
-  space would hear about a location, danger there goes to every space, so somebody sees it.
+  space would hear about a location, danger there goes to every space, so somebody sees it. The message
+  then starts with the location: "Workshop: Mittens: a stepper driver overheated".
 
 The row of the space says how its thread opens, such as "Linked by whiskers · day thread at 07:00".
 
