@@ -184,3 +184,8 @@ change per commit.
 
 The project has no Russian translation and never will. Do not add a `ru` locale, Russian strings,
 Russian documentation or Russian examples, and do not propose them.
+
+An AI the farm asks never answers in Russian either. Every prompt that asks a model for text carries
+`NO_RUSSIAN_RULE`, and the code checks what came back with `inRussian` (`packages/core/src/ai/no-russian.ts`)
+and shows none of it: a model is told and still slips. The few Russian words in that file and its tests are
+there to be caught.

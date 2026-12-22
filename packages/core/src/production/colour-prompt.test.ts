@@ -137,6 +137,25 @@ describe('parsing the answer', () => {
     ]);
   });
 
+  it('drops a new name in Russian, and keeps a listed one', () => {
+    const russian = JSON.stringify({
+      links: [
+        {
+          id: '1',
+          colour: 'Чёрный',
+          new: true,
+          hex: '#000000',
+          effect: 'Блёстки',
+          newEffect: true,
+        },
+        { id: '2', colour: 'Чёрный', new: false, effect: 'Блёстки', newEffect: false },
+      ],
+    });
+    const { colours, effects } = parseColourAnswer(russian, ['a', 'b']);
+    expect(colours.map(({ filamentId }) => filamentId)).toEqual(['b']);
+    expect(effects.map(({ filamentId }) => filamentId)).toEqual(['b']);
+  });
+
   it('refuses an answer that is not JSON', () => {
     expect(() => parseColourAnswer('I cannot help with that.', ids)).toThrow(TextModelError);
     expect(() => parseColourAnswer('{"links": "none"}', ids)).toThrow(TextModelError);

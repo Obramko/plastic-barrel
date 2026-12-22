@@ -1,4 +1,5 @@
 import { objectInAnswer } from '../ai/json-answer.ts';
+import { inRussian } from '../ai/no-russian.ts';
 import type { PromptImage, TextPrompt } from '../ai/text-model.ts';
 import type { Language } from '../settings.ts';
 import { KEEP_RULES, LANGUAGE_NAMES } from './sort.ts';
@@ -68,7 +69,7 @@ ${blocks.length === 0 ? '(no blocks)' : blocks.join('\n\n')}
 The question, as a JSON string:
 ${JSON.stringify(input.question)}
 ${input.action ? `\n${ACTION_RULE}\n` : ''}${input.advice ? `\n${ADVICE_RULE}\n` : ''}${input.photo === null ? '' : `\n${PHOTO_RULE}\n`}
-Write in ${LANGUAGE_NAMES[input.language]}. Answer in this shape:
+Write in ${LANGUAGE_NAMES[input.language]}, never in Russian. Answer in this shape:
 ${shape}`;
   return {
     system: ANSWER_SYSTEM,
@@ -97,6 +98,29 @@ export function readAnswer(answer: string): ReadAnswer {
     used: Array.isArray(data.used) ? data.used.filter((id) => typeof id === 'string') : [],
     advice: textOrNull(data.advice),
   };
+}
+
+/** The block that says who asks, so that an answer can be about them. */
+export function askerBlock(username: string): Omit<FactBlock, 'id'> {
+  return {
+    title: 'The person who asks',
+    text: `${username}. "I", "me" and "my" in the question mean ${username}; the answer speaks to them as "you".`,
+  };
+}
+
+/** What the second try of an answer in Russian is told. */
+export const RUSSIAN_AGAIN =
+  'Your last answer was in Russian. That is forbidden. Write it again without a single Russian word.';
+
+/** The answer without the parts that are in Russian. A model is told not to write it and still may. */
+export function withoutRussian(
+  read: ReadAnswer,
+  blocks: readonly FactBlock[],
+): { read: ReadAnswer; dropped: boolean } {
+  const known = blocks.map(({ title, text }) => `${title}\n${text}`).join('\n');
+  const kept = (text: string | null) => (text !== null && inRussian(text, known) ? null : text);
+  const clean = { ...read, answer: kept(read.answer), advice: kept(read.advice) };
+  return { read: clean, dropped: clean.answer !== read.answer || clean.advice !== read.advice };
 }
 
 /** Also without a scheme, as a chat makes a link of those too: `www.`, `t.me/`, `site.example/page`. */
