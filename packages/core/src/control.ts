@@ -34,6 +34,39 @@ export function isMoveStep(axis: MoveAxis, distanceMm: number): boolean {
   return MOVE_STEPS_MM[axis].includes(Math.abs(distanceMm));
 }
 
+/**
+ * The distances an axis that is not homed moves by, in millimetres, with their direction. Nothing
+ * stops such a move at the end of the axis, so towards the bed (Z below 0) it goes 1 mm at most.
+ */
+export const FORCE_MOVE_STEPS_MM: Readonly<Record<MoveAxis, readonly number[]>> = {
+  X: [-10, -1, -0.1, 0.1, 1, 10],
+  Y: [-10, -1, -0.1, 0.1, 1, 10],
+  Z: [-1, -0.1, 0.1, 1, 10],
+};
+
+/** How fast an axis that is not homed moves, in mm/s, and how hard it speeds up, in mm/s². */
+export const FORCE_MOVE_MM_S: Readonly<Record<MoveAxis, number>> = { X: 10, Y: 10, Z: 5 };
+export const FORCE_MOVE_ACCEL_MM_S2 = 100;
+
+/** Whether a distance is one an axis that is not homed moves by, with its direction. */
+export function isForceMoveStep(axis: MoveAxis, distanceMm: number): boolean {
+  return FORCE_MOVE_STEPS_MM[axis].includes(distanceMm);
+}
+
+/**
+ * Why a printer cannot move an axis that is not homed, which goes motor by motor: `two_heads` share
+ * the axis, `several_motors` pull its belt together, or the farm does not know which motors move it
+ * (`unknown_kinematics`).
+ */
+export type ForceMoveBlock = 'two_heads' | 'several_motors' | 'unknown_kinematics';
+
+/** What a printer's config says about moving axes that are not homed. */
+export interface ForceMoveOffer {
+  /** Whether Klipper has the command: `enable_force_move` in `[force_move]`. */
+  enabled: boolean;
+  axes: Record<MoveAxis, ForceMoveBlock | null>;
+}
+
 /** Whether an adjustment is one of the babystep steps, either way. */
 export function isBabystep(adjustMm: number): boolean {
   return BABYSTEP_STEPS_MM.includes(Math.abs(adjustMm));
@@ -49,6 +82,7 @@ export const CONTROL_ACTIONS = [
   'cool_down',
   'babystep',
   'move',
+  'force_move',
   'home',
   'motors_off',
   'load_filament',
@@ -109,6 +143,7 @@ const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
   cool_down: ['paused', 'idle'],
   babystep: ['printing', 'paused'],
   move: ['paused', 'idle'],
+  force_move: ['idle'],
   home: ['idle'],
   motors_off: ['idle'],
   load_filament: ['paused', 'idle'],

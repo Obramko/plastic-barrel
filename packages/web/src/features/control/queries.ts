@@ -18,6 +18,7 @@ export type ControlActionName =
   | 'cool_down'
   | 'babystep'
   | 'move'
+  | 'force_move'
   | 'home'
   | 'motors_off'
   | 'load_filament'
