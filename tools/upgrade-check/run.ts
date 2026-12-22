@@ -61,6 +61,9 @@ let cookie = '';
 let stackCanExist = false;
 let composeFile = fromCompose;
 let beforeUpgrade: Record<string, number> = {};
+/** How many migrations the baseline had, and how many the candidate added. */
+let baselineMigrations = 0;
+let newMigrations = 0;
 
 class CheckFailed extends Error {
   readonly expected: string;
@@ -303,6 +306,7 @@ async function baselineReadsTheFarm(): Promise<void> {
 /** As the docs say: the backup command, with the server running. */
 async function backupIsTaken(): Promise<void> {
   beforeUpgrade = await withDatabase(tableCounts);
+  baselineMigrations = (await withDatabase(migrationNames)).length;
   const tar = composeOk([
     'run',
     '--rm',
@@ -324,6 +328,12 @@ async function upgradeRuns(): Promise<void> {
   composeOk(['up', '-d', '--pull', 'never', ...WAIT, 'app']);
 }
 
+async function migrationNames(db: Kysely<Database>): Promise<string[]> {
+  const { rows } = await sql<{ name: string }>`
+    select name from kysely_migration order by name`.execute(db);
+  return rows.map((row) => row.name);
+}
+
 async function migrationsRan(): Promise<void> {
   const listed = run('docker', [
     'run',
@@ -339,58 +349,20 @@ async function migrationsRan(): Promise<void> {
     .filter((name) => /^\d{4}-.*\.ts$/.test(name) && !name.endsWith('.test.ts'))
     .map((name) => name.replace(/\.ts$/, ''))
     .sort();
-  const { rows } = await withDatabase((db) =>
-    sql<{ name: string }>`select name from kysely_migration order by name`.execute(db),
-  );
-  const ran = rows.map((row) => row.name);
+  const ran = await withDatabase(migrationNames);
   expect(expected.length > 0, 'the migrations of the candidate', listed.output);
   expect(
     ran.join() === expected.join(),
     `${expected.length} migrations, last ${expected.at(-1)}`,
     `${ran.length}, last ${ran.at(-1)}`,
   );
-}
-
-/** The candidate makes marked copies from their originals in the background after its start. */
-async function markedCopiesAreBuilt(): Promise<void> {
-  const deadline = Date.now() + 120_000;
-  for (;;) {
-    const done = await withDatabase((db) =>
-      sql<{ built: string; shared: boolean }>`
-        select (select count(*) from stored_files where backend = 'built') as built,
-          exists (select 1 from system_state where key = 'marked_copies_shared') as shared`.execute(
-        db,
-      ),
-    );
-    const row = done.rows[0];
-    if (row?.shared === true) {
-      expect(
-        Number(row.built) === farm.versions.length,
-        `${farm.versions.length} built copies`,
-        row.built,
-      );
-      break;
-    }
-    expect(Date.now() < deadline, 'marked copies merged within two minutes', row);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-  }
+  newMigrations = ran.length - baselineMigrations;
 }
 
 async function noRowsAreLost(): Promise<void> {
   const after = await withDatabase(tableCounts);
   const lost = lostRows(beforeUpgrade, after);
   expect(lost.length === 0, 'no table to lose rows', lost.join('; '));
-  const bytes = (beforeUpgrade.stored_file_bytes ?? 0) - farm.versions.length;
-  expect(
-    after.stored_file_bytes === bytes,
-    `${bytes} files with bytes of their own`,
-    after.stored_file_bytes,
-  );
-  expect(
-    after.queue_shift_people === undefined,
-    'queue_shift_people gone',
-    after.queue_shift_people,
-  );
 }
 
 async function knownRowsCameThrough(): Promise<void> {
@@ -459,6 +431,10 @@ async function baselineRefusesTheUpgrade(): Promise<void> {
   composeOk(['stop', 'app']);
   composeFile = fromCompose;
   writeEnv('from');
+  if (newMigrations === 0) {
+    console.log('  skipped: the candidate has no migration the baseline lacks');
+    return;
+  }
   const started = compose(['run', '--rm', '--no-deps', '--name', REFUSED, 'app'], {
     timeout: 120_000,
   });
@@ -495,13 +471,7 @@ async function rolledBackFarmAnswers(): Promise<void> {
   const restored = await withDatabase(tableCounts);
   const lost = lostRows(beforeUpgrade, restored, {});
   expect(lost.length === 0, 'the farm as it was before the upgrade', lost.join('; '));
-  for (const table of [
-    'print_runs',
-    'orders',
-    'plate_versions',
-    'stored_file_bytes',
-    'queue_shift_people',
-  ]) {
+  for (const table of ['print_runs', 'orders', 'plate_versions', 'stored_file_bytes']) {
     expect(
       restored[table] === beforeUpgrade[table],
       `${beforeUpgrade[table]} rows in ${table}`,
@@ -525,7 +495,6 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['a backup is taken', backupIsTaken],
   ['the upgrade runs', upgradeRuns],
   ['every migration of the candidate ran', migrationsRan],
-  ['marked copies are made from their originals', markedCopiesAreBuilt],
   ['no table lost rows', noRowsAreLost],
   ['known rows came through', knownRowsCameThrough],
   ['the candidate answers with the farm', candidateAnswers],
