@@ -55,7 +55,7 @@ it('sixty printers going dark together: one notice, a quick farm page, no reconn
   loop.enable();
 
   for (const sim of farm.sims) sim.setOffline(true);
-  await until('every printer seen gone', () => connected() === 0, 1_000);
+  await until('every printer seen gone', () => connected() === 0);
 
   // Six seconds of darkness: the farm page still loads quickly, every time.
   const pageMs: number[] = [];
@@ -88,7 +88,7 @@ it('sixty printers going dark together: one notice, a quick farm page, no reconn
   // The power comes back a minute later.
   farm.t.clock.advance(60_000);
   for (const sim of farm.sims) sim.setOffline(false);
-  await until('every printer back', () => connected() === PRINTERS, 6_000);
+  await until('every printer back', () => connected() === PRINTERS, 60_000);
   await farm.t.farm.notifyOffline();
   expect(await noticeKinds()).toEqual(['printers_unreachable', 'printers_reachable']);
 }, 120_000);

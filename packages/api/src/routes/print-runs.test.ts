@@ -93,7 +93,7 @@ describe('run routes', () => {
     const { id, sim } = await farm.addPrinter('Luna');
     const runId = await startOn(id);
     await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     const answer = await send('POST', `/api/print-runs/${runId}/cancel`, operator);
     expect(answer.statusCode).toBe(409);
@@ -105,7 +105,7 @@ describe('run routes', () => {
     sim.failNextPrintStart('silent');
     const runId = await startOn(id);
     await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.tick(1000);
+    sim.heatUp();
     await until('unclear', async () => (await farm.t.runs.get(runId))?.state === 'unclear');
     const answer = await send('POST', `/api/print-runs/${runId}/resolve`, operator, {
       printing: false,

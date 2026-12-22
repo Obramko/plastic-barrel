@@ -3,6 +3,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HistoryImport, RETRY_MS } from './history-import.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let history: PrinterHistoryRepository;
@@ -11,14 +12,6 @@ const sims: MoonrakerSim[] = [];
 const errors: unknown[] = [];
 
 const DAY = 24 * 3_600_000;
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /** A printer with months of prints in its own history, from before the farm knew it. */
 async function newPrinter(name: string, options: { away?: boolean } = {}) {

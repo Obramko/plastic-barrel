@@ -4,6 +4,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let seeded: SeededCatalog;
@@ -14,14 +15,6 @@ const errors: unknown[] = [];
 
 const PATH = 'Cat Café/Wand handles x4 v1.gcode';
 const HOUR = 3_600_000;
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /**
  * A printer on a simulator of its own, in sight with Klipper not ready yet, so it has not come back:
