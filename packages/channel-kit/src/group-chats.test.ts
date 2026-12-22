@@ -1,7 +1,7 @@
 import { groupRouting } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import type { FarmEvent } from './events-client.ts';
-import { groupsFor } from './group-chats.ts';
+import { groupsFor, otherPlace } from './group-chats.ts';
 import { type ChannelLink, DEFAULT_GROUP_SETTINGS } from './links.ts';
 
 const CATTERY = 'cattery';
@@ -57,6 +57,7 @@ const danger = (locationIds: string[] | null) =>
 const told = (about: FarmEvent, links: ChannelLink[]) =>
   groupsFor(about, links).groups.map((link) => link.address);
 
+const nameOf = async (id: string) => (id === WORKSHOP ? 'Workshop' : 'Cattery');
 const cattery = group('cattery', CATTERY);
 const workshop = group('workshop', WORKSHOP);
 const everywhere = group('everywhere', null);
@@ -119,5 +120,32 @@ describe('groupsFor (group chat location spec)', () => {
   it('gives a print block of a location no group follows to every group', () => {
     expect(told(event('print_block_set', [WORKSHOP]), [cattery])).toEqual(['cattery']);
     expect(told(event('print_block_set', [WORKSHOP]), [cattery, workshop])).toEqual(['workshop']);
+  });
+});
+
+describe('otherPlace (group chat location spec 3)', () => {
+  it('names the location of danger for a group that follows another one', async () => {
+    expect(await otherPlace(cattery, danger([WORKSHOP]), nameOf)).toBe('Workshop');
+  });
+
+  it('names nothing in the location’s own group, a group of every location and a private chat', async () => {
+    const nala = { ...cattery, chatKind: 'private' as const, settings: null };
+    for (const link of [workshop, everywhere, nala]) {
+      expect(await otherPlace(link, danger([WORKSHOP]), nameOf)).toBeNull();
+    }
+    expect(await otherPlace(cattery, danger(null), nameOf)).toBeNull();
+  });
+
+  it('names nothing for what is no danger, such as a print block', async () => {
+    expect(await otherPlace(cattery, event('print_block_set', [WORKSHOP]), nameOf)).toBeNull();
+  });
+
+  it('lets danger go out without the name when the name cannot be read', async () => {
+    const lost = async () => {
+      throw new Error('the farm did not answer');
+    };
+    expect(await otherPlace(cattery, danger([WORKSHOP]), lost)).toBeNull();
+    expect(await otherPlace(cattery, danger([WORKSHOP]), async () => null)).toBeNull();
+    expect(await otherPlace(cattery, danger([WORKSHOP]), undefined)).toBeNull();
   });
 });

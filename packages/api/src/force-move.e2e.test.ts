@@ -45,15 +45,11 @@ afterAll(async () => {
   await farm?.close();
 });
 
-describe('moving an axis that is not homed', () => {
+describe('a forced move', () => {
   it('moves every motor of the axis, leaves it not homed and logs who did it', async () => {
     await farm.t.farm.setMode(tiger.id, 'auto');
     const before = await get(tiger.id, 'control');
-    expect(before).toMatchObject({
-      homedAxes: '',
-      forceMove: { enabled: true, axes: { X: null, Y: null, Z: null } },
-      steps: { forceMoveMm: { Z: [-1, -0.1, 0.1, 1, 10] } },
-    });
+    expect(before).toMatchObject({ homedAxes: '', forceMove: { enabled: true } });
     expect(before.actions.force_move).toBeNull();
     for (const distanceMm of [10, -1]) {
       const moved = await post(tiger.id, 'force-move', { axis: 'Z', distanceMm });
@@ -72,31 +68,34 @@ describe('moving an axis that is not homed', () => {
     });
   });
 
-  it('refuses a step towards the bed that is too long, and a homed axis', async () => {
-    const down = await post(tiger.id, 'force-move', { axis: 'Z', distanceMm: -10 });
-    expect([down.statusCode, down.json().code]).toEqual([409, 'not_a_step']);
+  it('takes the longest step towards the bed, on a homed axis too', async () => {
     await post(tiger.id, 'home');
-    const homed = await post(tiger.id, 'force-move', { axis: 'Z', distanceMm: 10 });
-    expect([homed.statusCode, homed.json().code]).toEqual([409, 'axis_homed']);
+    const down = await post(tiger.id, 'force-move', { axis: 'Z', distanceMm: -10 });
+    expect(down.statusCode).toBe(204);
+    expect(tiger.sim.forcedMm).toEqual({ stepper_z: -1, stepper_z1: -1, stepper_z2: -1 });
     await post(tiger.id, 'motors-off');
   });
 
-  it('refuses it while a print runs or is paused', async () => {
+  it('takes the distances of an ordinary move only', async () => {
+    const odd = await post(tiger.id, 'force-move', { axis: 'X', distanceMm: 7 });
+    expect([odd.statusCode, odd.json().code]).toEqual([409, 'not_a_step']);
+  });
+
+  it('is refused while a print runs, and goes during a pause', async () => {
     tiger.sim.files.put('wand.gcode', new Uint8Array(1));
     tiger.sim.startPrint('wand.gcode');
     const job = () => farm.t.farm.view(tiger.id)?.snapshot.job.state;
     await until('printing', () => job() === 'printing');
-    const code = async () =>
-      (await post(tiger.id, 'force-move', { axis: 'Z', distanceMm: 1 })).json().code;
-    expect(await code()).toBe('printing');
+    const force = () => post(tiger.id, 'force-move', { axis: 'Z', distanceMm: 1 });
+    expect((await force()).json().code).toBe('printing');
     await post(tiger.id, 'pause');
     await until('paused', () => job() === 'paused');
-    expect(await code()).toBe('paused');
+    expect((await force()).statusCode).toBe(204);
   });
 
   it('says so when Klipper has it switched off, and sends nothing', async () => {
     const control = await get(mittens.id, 'control');
-    expect(control.forceMove).toEqual({ enabled: false, axes: { X: null, Y: null, Z: null } });
+    expect(control.forceMove).toEqual({ enabled: false });
     const refused = await post(mittens.id, 'force-move', { axis: 'Z', distanceMm: 1 });
     expect([refused.statusCode, refused.json().code]).toEqual([409, 'force_move_off']);
     expect(mittens.sim.sentScripts).toEqual([]);

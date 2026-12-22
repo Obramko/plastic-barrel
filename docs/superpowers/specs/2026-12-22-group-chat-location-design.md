@@ -55,6 +55,12 @@ follows the location with danger turned off does not count, and neither does one
 A group that gets another location's danger this way gets it at once, even if its quiet hours would put
 the shelf into the morning report; then it comes without a sound.
 
+Danger that reaches a group this way names its location first: the group "Cattery" reads "Workshop:
+Mittens: a stepper driver overheated". **[owner, 22 December]** So does its line in a message that joins
+several, in a reply of the day thread and after an edit. A group that follows the location or every
+location, and private chats, read it as before. A print block's announcement gets no name. When the bot
+cannot read the name within three seconds, the danger goes out without it.
+
 Each bot looks only at the groups of its own channel. A farm whose Workshop group is in Google Chat and
 whose Cattery group is in Telegram therefore hears of danger in the Workshop in both.
 

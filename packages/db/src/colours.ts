@@ -6,10 +6,12 @@ import {
   type NamedColour,
   type SpoolmanFilament,
   suggestLinks,
+  wordKey,
 } from '@plastic-barrel/core';
-import { type Kysely, sql, type Transaction } from 'kysely';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { CatalogRuleError, uniqueNameOrThrow } from './catalog-errors.ts';
-import type { Database } from './database.ts';
+import type { Database, NamedColoursTable } from './database.ts';
+import { notNamedOrThrow } from './rule-usage.ts';
 import { cleanWords, wordsFreeOrThrow } from './words.ts';
 
 export interface NewNamedColour {
@@ -20,10 +22,25 @@ export interface NewNamedColour {
   otherNames?: readonly string[];
 }
 
-type NamedRow = { id: string; name: string; hex: string | null; other_names: string[] };
+/** A named colour as the repository lists it. */
+export type StoredColour = NamedColour & {
+  /** Whether a person deleted it; it only names itself in rules that asked for it. */
+  deleted: boolean;
+};
 
-function namedOf(row: NamedRow, filamentIds: string[]): NamedColour {
-  return { id: row.id, name: row.name, hex: row.hex, otherNames: row.other_names, filamentIds };
+const NAMED_COLUMNS = ['id', 'name', 'hex', 'other_names', 'deleted_at'] as const;
+
+type NamedRow = Pick<Selectable<NamedColoursTable>, (typeof NAMED_COLUMNS)[number]>;
+
+function namedOf(row: NamedRow, filamentIds: string[]): StoredColour {
+  return {
+    id: row.id,
+    name: row.name,
+    hex: row.hex,
+    otherNames: row.other_names,
+    filamentIds,
+    deleted: row.deleted_at !== null,
+  };
 }
 
 export interface NewFilamentProfile {
@@ -71,6 +88,7 @@ async function colourWordsFreeOrThrow(
   const rows = await trx
     .selectFrom('named_colours')
     .select(['id', 'name', 'other_names'])
+    .where('deleted_at', 'is', null)
     .execute();
   wordsFreeOrThrow(
     rows.map((row) => ({ id: row.id, name: row.name, words: [row.name, ...row.other_names] })),
@@ -99,43 +117,58 @@ export class ColourRepository {
     this.#db = db;
   }
 
-  async listNamed(): Promise<NamedColour[]> {
-    const rows = await this.#db
-      .selectFrom('named_colours')
-      .select(['id', 'name', 'hex', 'other_names'])
-      .orderBy(sql`lower(name)`)
-      .orderBy('id')
-      .execute();
+  /** The named colours by name; with `deleted`, those a person deleted too. */
+  async listNamed(options: { deleted?: boolean } = {}): Promise<StoredColour[]> {
+    let query = this.#db.selectFrom('named_colours').select(NAMED_COLUMNS);
+    if (options.deleted !== true) query = query.where('deleted_at', 'is', null);
+    const rows = await query.orderBy(sql`lower(name)`).orderBy('id').execute();
     const filaments = await this.namedFilaments();
     return rows.map((row) => namedOf(row, filaments.get(row.id) ?? []));
   }
 
   /**
    * Refuses, with `name_taken`, a name or other name that another named colour has as its name or
-   * other name, in any case.
+   * other name, in any case. One a person deleted comes back when its name is given again, without its
+   * filaments, so the orders that asked for it name it as before.
    */
-  async createNamed(input: NewNamedColour): Promise<NamedColour> {
+  async createNamed(input: NewNamedColour): Promise<StoredColour> {
     return this.#db.transaction().execute(async (trx) => {
       const otherNames = cleanWords(input.name, input.otherNames ?? []);
       await colourWordsFreeOrThrow(trx, null, [input.name, ...otherNames]);
+      const deleted = await trx
+        .selectFrom('named_colours')
+        .select(['id', 'name'])
+        .where('deleted_at', 'is not', null)
+        .orderBy('deleted_at', 'desc')
+        .execute();
+      const back = deleted.find((colour) => wordKey(colour.name) === wordKey(input.name));
+      const values = { name: input.name, hex: input.hex, other_names: otherNames };
       const row = await uniqueNameOrThrow('named_colours_name_unique', input.name, () =>
-        trx
-          .insertInto('named_colours')
-          .values({ name: input.name, hex: input.hex, other_names: otherNames })
-          .returning(['id', 'name', 'hex', 'other_names'])
-          .executeTakeFirstOrThrow(),
+        back === undefined
+          ? trx
+              .insertInto('named_colours')
+              .values(values)
+              .returning(NAMED_COLUMNS)
+              .executeTakeFirstOrThrow()
+          : trx
+              .updateTable('named_colours')
+              .set({ ...values, deleted_at: null })
+              .where('id', '=', back.id)
+              .returning(NAMED_COLUMNS)
+              .executeTakeFirstOrThrow(),
       );
       return namedOf(row, []);
     });
   }
 
   /** Changes a named colour's name, display hex or other names; fields left out stay. */
-  async renameNamed(id: string, changes: Partial<NewNamedColour>): Promise<NamedColour> {
+  async renameNamed(id: string, changes: Partial<NewNamedColour>): Promise<StoredColour> {
     return this.#db.transaction().execute(async (trx) => {
       const current = await trx
         .selectFrom('named_colours')
         .select(['name', 'other_names'])
         .where('id', '=', id)
+        .where('deleted_at', 'is', null)
         .forUpdate()
         .executeTakeFirst();
       if (current === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
@@ -158,29 +191,26 @@ export class ColourRepository {
   }
 
   /**
-   * Deletes a named colour with its links. One that an order's rule names is refused with `in_use`
-   * (plan R20).
+   * Deletes a named colour with its links. One that an order or a queue row still in work names is
+   * refused with `in_use` (plan R20); finished ones go on showing its name.
    */
   async deleteNamed(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const colour = await trx
         .selectFrom('named_colours')
-        .select('name')
+        .select(['id', 'name'])
         .where('id', '=', id)
+        .where('deleted_at', 'is', null)
         .forUpdate()
         .executeTakeFirst();
       if (colour === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
-      const rule = await trx
-        .selectFrom('order_colour_rules')
-        .innerJoin('orders', 'orders.id', 'order_colour_rules.order_id')
-        .select('orders.name')
-        .where('order_colour_rules.mode', '=', 'named')
-        .where(sql<boolean>`${id} = any(order_colour_rules.values)`)
-        .executeTakeFirst();
-      if (rule !== undefined) {
-        throw new CatalogRuleError('in_use', `The order ${rule.name} names ${colour.name}`);
-      }
-      await trx.deleteFrom('named_colours').where('id', '=', id).execute();
+      await notNamedOrThrow(trx, 'colour', colour);
+      await trx.deleteFrom('colour_filaments').where('named_colour_id', '=', id).execute();
+      await trx
+        .updateTable('named_colours')
+        .set({ deleted_at: sql`now()` })
+        .where('id', '=', id)
+        .execute();
     });
   }
 
@@ -194,12 +224,13 @@ export class ColourRepository {
     filamentId: string,
     namedColourId: string,
     filaments: ReadonlyMap<string, SpoolmanFilament>,
-  ): Promise<NamedColour> {
+  ): Promise<StoredColour> {
     return this.#db.transaction().execute(async (trx) => {
       const colour = await trx
         .selectFrom('named_colours')
         .select(['id', 'name'])
         .where('id', '=', namedColourId)
+        .where('deleted_at', 'is', null)
         .forUpdate()
         .executeTakeFirst();
       if (colour === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
@@ -235,7 +266,7 @@ export class ColourRepository {
   }
 
   /** Takes the filament out of the named colour; nothing happens when it was not in it. */
-  async unlinkFilament(filamentId: string, namedColourId: string): Promise<NamedColour> {
+  async unlinkFilament(filamentId: string, namedColourId: string): Promise<StoredColour> {
     await this.#db
       .deleteFrom('colour_filaments')
       .where('filament_id', '=', filamentId)
@@ -462,11 +493,12 @@ export class ColourRepository {
     return profile;
   }
 
-  async #namedOrThrow(db: Db, id: string): Promise<NamedColour> {
+  async #namedOrThrow(db: Db, id: string): Promise<StoredColour> {
     const row = await db
       .selectFrom('named_colours')
-      .select(['id', 'name', 'hex', 'other_names'])
+      .select(NAMED_COLUMNS)
       .where('id', '=', id)
+      .where('deleted_at', 'is', null)
       .executeTakeFirst();
     if (row === undefined) throw new CatalogRuleError('not_found', 'No such named colour');
     const filaments = await db

@@ -120,7 +120,7 @@ export function plateVersionRoutes(app: FastifyInstance, deps: PlateVersionDeps)
       if (await breaksRows(deps.queues, plate, next)) return reply.code(409).send(PartsDiffer);
       // Files first: a stop between the two leaves a version marked "file deleted" to delete again.
       const at = deps.clock.now();
-      // The cleanup of old versions leaves a picture and a project, so this runs for those too.
+      // The cleanup of old versions leaves a picture, so this runs for those too.
       await deps.plateFiles.deleteFiles(found.id, at);
       await deps.plates.markDeleted(found.id, at);
       await deps.versionDropped(found.id);

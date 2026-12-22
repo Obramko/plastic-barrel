@@ -3,8 +3,10 @@ import { Readable } from 'node:stream';
 import { FakeClock } from '@plastic-barrel/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GCODE_KIND } from './files/gcode-kind.ts';
+import { PROJECT_KIND } from './files/project-kind.ts';
 import { IMAGE_KIND } from './images.ts';
 import { MARKED_COPY_RECIPE, PlateFileRepository } from './plate-files.ts';
+import { PlateVersionProjectRepository } from './plate-version-projects.ts';
 import { PlateRepository } from './plates.ts';
 import {
   createTestDatabase,
@@ -25,6 +27,7 @@ let test: TestDatabase;
 let storage: TestFiles;
 let plates: PlateRepository;
 let versionFiles: PlateFileRepository;
+let projects: PlateVersionProjectRepository;
 let cleanup: VersionCleanupRepository;
 let plate: { id: string; partId: string; pla: string };
 let made = 0;
@@ -62,6 +65,20 @@ async function version(days: number, text?: string): Promise<string> {
   return id;
 }
 
+/** Gives a version a slicer project of 500 bytes, attached `days` ago, and returns its hash. */
+async function project(versionId: string, days: number, text = versionId): Promise<string> {
+  const bytes = Buffer.concat([Buffer.from('504b0304', 'hex'), Buffer.from(text.padEnd(496, '.'))]);
+  const { sha256 } = await storage.files.put(Readable.from([bytes]), PROJECT_KIND);
+  const info = {
+    plateIndex: 1,
+    slicer: { name: 'OrcaSlicer', version: '2.3.1', checked: true },
+    objectSettings: [],
+    differences: [],
+  };
+  await projects.attach(versionId, sha256, info, null, daysAgo(days));
+  return sha256;
+}
+
 async function printed(versionId: string, days: number, state = 'ended'): Promise<void> {
   await test.db
     .insertInto('print_runs')
@@ -96,6 +113,7 @@ beforeEach(async () => {
   storage = await createTestFiles(test.db, { clock });
   plates = new PlateRepository(test.db);
   versionFiles = new PlateFileRepository(test.db, storage.files);
+  projects = new PlateVersionProjectRepository(test.db, versionFiles, storage.files);
   cleanup = new VersionCleanupRepository(test.db, storage.files, versionFiles);
   const catalog = await seedCatalog(test.db, storage.files);
   plate = {
@@ -239,5 +257,91 @@ describe('the cleanup of old version files', () => {
     await versionFiles.deleteFiles(old, daysAgo(-1));
     expect((await versionFiles.files(old)).thumbnail).toBeNull();
     expect((await plates.version(old))?.filesDeletedAt).toEqual(NOW);
+  });
+
+  it('the slicer project goes with the sliced files and counts as freed', async () => {
+    const old = await version(300);
+    const sha256 = await project(old, 300);
+    for (const days of [270, 260]) await version(days);
+    const current = await version(250);
+    await project(current, 250);
+    await aged();
+
+    expect(await cleanup.preview(RULE)).toEqual({ versions: 1, plates: 1, bytes: 1500 });
+    expect(await cleanup.clean(RULE, NOW)).toBe(1);
+    expect(await projects.get(old)).toBeNull();
+    expect((await versionFiles.files(old)).project).toBeNull();
+    expect(await storage.files.stat(sha256)).toBeNull();
+    expect(await projects.get(current)).not.toBeNull();
+  });
+
+  it('a project another version or an upload still uses stays, and is not counted', async () => {
+    const [shared, uploaded] = [await version(300), await version(290)];
+    const both = await project(shared, 300, 'Cat wand');
+    const waiting = await project(uploaded, 290, 'Laser mouse');
+    for (const days of [270, 260]) await version(days);
+    const current = await version(250);
+    await project(current, 250, 'Cat wand');
+    await test.db
+      .insertInto('file_usage')
+      .values({ sha256: waiting, consumer: 'plate_upload', ref_id: randomUUID(), role: 'project' })
+      .execute();
+    await aged();
+
+    expect(await cleanup.preview(RULE)).toEqual({ versions: 2, plates: 1, bytes: 2000 });
+    await cleanup.clean(RULE, NOW);
+    expect(await projects.get(shared)).toBeNull();
+    expect(await projects.get(uploaded)).toBeNull();
+    expect((await projects.get(current))?.sha256).toBe(both);
+    expect(await storage.files.stat(both)).not.toBeNull();
+    expect(await storage.files.stat(waiting)).not.toBeNull();
+  });
+
+  it('a version that lost its sliced files earlier loses its project too and keeps that day', async () => {
+    const old = await version(300);
+    const recent = await version(290);
+    for (const days of [270, 260, 250]) await version(days);
+    for (const id of [old, recent]) {
+      await project(id, 280);
+      await test.db.transaction().execute(async (trx) => {
+        await versionFiles.release(trx, id, 'original');
+        await versionFiles.release(trx, id, 'marked');
+      });
+      await test.db
+        .updateTable('plate_versions')
+        .set({ files_deleted_at: daysAgo(20) })
+        .where('id', '=', id)
+        .execute();
+    }
+    await printed(recent, 7);
+    await aged();
+
+    expect(await cleanup.preview(RULE)).toEqual({ versions: 1, plates: 1, bytes: 500 });
+    expect(await cleanup.clean(RULE, NOW)).toBe(1);
+    expect(await projects.get(old)).toBeNull();
+    expect(await projects.get(recent)).not.toBeNull();
+    expect((await plates.version(old))?.filesDeletedAt).toEqual(daysAgo(20));
+    expect(await cleanup.preview(RULE)).toEqual(NOTHING);
+  });
+
+  it('a project a person added after the sliced files were gone counts from that day', async () => {
+    const old = await version(300);
+    for (const days of [270, 260, 250]) await version(days);
+    await cleanup.clean(RULE, daysAgo(120));
+    await project(old, 10);
+    expect(await cleanup.preview(RULE)).toEqual(NOTHING);
+    expect(await cleanup.clean(RULE, NOW)).toBe(0);
+    await project(old, 100);
+    expect(await cleanup.clean(RULE, NOW)).toBe(1);
+  });
+
+  it('a version that never had a sliced file keeps its project', async () => {
+    const empty = await version(300);
+    await test.db.transaction().execute((trx) => versionFiles.release(trx, empty));
+    await project(empty, 300);
+    for (const days of [270, 260, 250]) await version(days);
+    expect(await cleanup.clean(RULE, NOW)).toBe(0);
+    expect(await projects.get(empty)).not.toBeNull();
+    expect((await plates.version(empty))?.filesDeletedAt).toBeNull();
   });
 });

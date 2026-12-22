@@ -442,9 +442,9 @@ export const PrinterLogEntry = Type.Object({
       '`subject`; `message` says what was sent (such as `X +10` for a move, the macro for ' +
       '`macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one ' +
       'person within a minute extend one entry. A command the printer refused has `failed` and ' +
-      'its answer in `message`. `force_moved` is the same for an axis moved while it was not homed. ' +
-      '`console` is a line of G-code a person sent from the console, in `message`, with the ' +
-      'printer’s answer after it when it refused the line. ' +
+      'its answer in `message`. `force_moved` is the same for an axis moved by `FORCE_MOVE`, past homing and limits. ' +
+      '`console` is the G-code a person sent from the console, in `message`, with the printer’s ' +
+      'answer after it when it refused; one refused after five seconds has a second entry. ' +
       '`screws_measured` is a bed screw measurement: `message` lists the ' +
       'screws out of tolerance with their turns and ends with the bed temperature (`front right CW ' +
       '01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base ' +
@@ -1892,7 +1892,7 @@ export const RuleEffects = Type.Union(
 export const RuleEffectsIn = Type.Optional(
   Type.Union(RuleEffects.anyOf, {
     description:
-      'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have answers 400 `unknown_effect`.',
+      'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have, or has deleted, answers 400 `unknown_effect`; one the stored rules name stays.',
   }),
 );
 

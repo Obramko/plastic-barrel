@@ -18,7 +18,7 @@ import {
 } from './controls.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { Apologies } from './farewells.ts';
-import { groupsFor } from './group-chats.ts';
+import { atPlace, groupsFor, type LocationName, otherPlace } from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import {
   apologyText,
@@ -103,6 +103,8 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    * start links to the printer's page there; without it, there is no link.
    */
   webUrl?: string;
+  /** Names the location of danger for a group of another one; without it the name is left out. */
+  locationName?: LocationName;
   /** Where each message sent and edited is reported (notifications plan R2). */
   record?: ChannelRecord;
   /**
@@ -141,8 +143,14 @@ const STOP_KINDS: ReadonlySet<string> = new Set(['needs_check', 'print_failed'])
 /** How long a sent message is remembered for marking: the time Telegram lets a bot edit it. */
 const EDITABLE_MS = 48 * 3_600_000;
 
+/** A notification as one chat is told of it. */
+type Told = FarmEvent & {
+  /** The location its line names first: danger at another one than the group's. */
+  place?: string | null;
+};
+
 interface Pending {
-  events: FarmEvent[];
+  events: Told[];
   timer: ReturnType<typeof setTimeout>;
   /** Whether every notification collected goes without a sound, by the chat's routing. */
   silent: boolean;
@@ -195,7 +203,7 @@ interface Sent<Ref extends MessageRef> {
   /** The shelf of its notifications; null for those of a server before routes. */
   shelf: string | null;
   /** The notifications it lists; a Now message gains those that join it. */
-  events: FarmEvent[];
+  events: Told[];
   /** When each closed notification in it closed, written in the chat's time zone, for a Now message. */
   closedTimes: Map<string, string>;
 }
@@ -358,6 +366,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const previous = this.#immediate.get(link.address) ?? Promise.resolve();
     const sending = previous
       .then(async () => {
+        const told = await this.#toldTo(link, event);
         if (this.#closed.has(event.id)) return;
         const joined =
           event.shelf !== 'now'
@@ -366,7 +375,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
               ? this.#groupJoinable(link.address, event)
               : this.#joinable(link.address, event);
         if (joined !== undefined) {
-          joined.events.push(event);
+          joined.events.push(told);
           joined.named = true;
           joined.controls = await this.#controlsFor(link, joined.events);
           this.#byMessage.set(`${joined.address}/${joined.messageId}`, joined);
@@ -374,7 +383,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           await this.#mark(joined);
           return;
         }
-        await this.#deliver(link.address, [event], {
+        await this.#deliver(link.address, [told], {
           shelf: event.shelf ?? null,
           silent: delivery === 'silent',
         });
@@ -386,6 +395,13 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       this.#sending.delete(sending);
       if (this.#immediate.get(link.address) === sending) this.#immediate.delete(link.address);
     });
+  }
+
+  /** The notification with the location its line names in this chat, if it names one. */
+  async #toldTo(link: ChannelLink, event: Told): Promise<Told> {
+    if (event.place != null) return event;
+    const place = await otherPlace(link, event, this.#options.locationName);
+    return place === null ? event : { ...event, place };
   }
 
   /**
@@ -533,11 +549,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     const known = new Map(events.map((event) => [event.id, event]));
     for (const recorded of messages) {
       if (recorded.shelf === 'reply' || recorded.notificationIds.length === 0) continue;
-      const carried = recorded.notificationIds.flatMap((id) => known.get(id) ?? []);
-      if (carried.length !== recorded.notificationIds.length) continue;
-      if (carried.some((event) => isHoldKind(event.kind) || isModeKind(event.kind))) continue;
+      const found = recorded.notificationIds.flatMap((id) => known.get(id) ?? []);
+      if (found.length !== recorded.notificationIds.length) continue;
+      if (found.some((event) => isHoldKind(event.kind) || isModeKind(event.kind))) continue;
       const link = await this.#options.links.get(recorded.address);
       if (link === null) continue;
+      const carried = await Promise.all(found.map((event) => this.#toldTo(link, event)));
       const closedTimes = new Map<string, string>();
       const message: Sent<Ref> = {
         address: recorded.address,
@@ -730,11 +747,11 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
     }
   }
 
-  async #deliver(address: string, events: FarmEvent[], delivery: Delivery = LEGACY): Promise<void> {
+  async #deliver(address: string, events: Told[], delivery: Delivery = LEGACY): Promise<void> {
     const link = await this.#options.links.get(address);
     if (!canReceive(link)) return;
     const controls = await this.#controlsFor(link, events);
-    const shown = [...events];
+    const shown = await Promise.all(events.map((event) => this.#toldTo(link, event)));
     const closedTimes = new Map<string, string>();
     await this.#sendRemembered(
       address,
@@ -1031,7 +1048,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
 
   #render(
     language: Language,
-    events: FarmEvent[],
+    events: Told[],
     closed: ReadonlyMap<string, string> = new Map(),
     done: ReadonlyMap<string, Done> = new Map(),
     closedTimes: ReadonlyMap<string, string> = new Map(),
@@ -1040,15 +1057,18 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   ): string {
     const shown = drop ? events.filter((event) => !closed.has(event.id)) : events;
     const lines = shown.slice(0, MAX_LINES).map((event) => {
-      const line = notificationLine(
-        language,
-        event.kind,
-        event.printerName,
-        event.reason ?? null,
-        event.bed ?? null,
-        event.upload ?? null,
-        event.hold?.by ?? null,
-        event.detail ?? null,
+      const line = atPlace(
+        event.place,
+        notificationLine(
+          language,
+          event.kind,
+          event.printerName,
+          event.reason ?? null,
+          event.bed ?? null,
+          event.upload ?? null,
+          event.hold?.by ?? null,
+          event.detail ?? null,
+        ),
       );
       // What a person did says more than that the notification closed, so it wins.
       const did = done.get(event.id);

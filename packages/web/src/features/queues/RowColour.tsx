@@ -1,8 +1,6 @@
 import { Edit } from '@carbon/icons-react';
 import { Trans } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import {
   BASE_MATERIALS,
@@ -11,7 +9,7 @@ import {
   ruleBody,
   ruleProblem,
 } from '../production/ColourRuleEditor.tsx';
-import { namedColoursQuery } from '../production/queries.ts';
+import { useShownColours } from '../production/deleted.ts';
 import type { QueueCatalog } from './catalog.ts';
 import { useRuleLine } from './RowLine.tsx';
 
@@ -72,9 +70,8 @@ export function RowColour({
   /** Shows what each unfinished rule lacks, as after a try to save. */
   showProblem: boolean;
 }) {
-  const api = useApi();
   const ruleLine = useRuleLine();
-  const named = useQuery(namedColoursQuery(api));
+  const named = useShownColours();
   const [editing, setEditing] = useState(false);
 
   const rolesOf = (partId: string) => catalog.parts.find((part) => part.id === partId)?.roles ?? [];
@@ -131,7 +128,7 @@ export function RowColour({
                 })
               }
               materials={BASE_MATERIALS}
-              named={named.data ?? []}
+              named={named ?? []}
               distance={{ value: 5, farm: 5, touched: false, onChange: () => {} }}
               orderId={orderId}
               showProblem={showProblem}

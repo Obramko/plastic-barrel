@@ -1469,6 +1469,13 @@ async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
   await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
 }
 
+/** Presses the switch of forced moves on the Control tab, which asks before it turns on. */
+async function askForcedMoves(page: Page): Promise<void> {
+  // The switch's own input is hidden, so the press goes to its label.
+  await page.locator('label', { hasText: 'FORCE_MOVE' }).click();
+  await page.getByRole('dialog').waitFor();
+}
+
 /** Asks the AI about Tom, whose Klipper stopped. */
 async function askAboutTom(_farm: DocsFarm, page: Page): Promise<void> {
   await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)/ }).click();
@@ -1627,9 +1634,22 @@ export const shots: readonly Shot[] = [
     viewport: 'phone',
     as: 'operator',
     crop: '[role="dialog"]',
-    prepare: async (farm, page) => {
-      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
-      await press(/^(Move Z by 10 mm|Зсунути Z на 10 мм)$/)(farm, page);
+    prepare: async (_farm, page) => askForcedMoves(page),
+  },
+  {
+    name: 'force-move-on',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '#control-move',
+    prepare: async (_farm, page) => {
+      await askForcedMoves(page);
+      await page.getByRole('button', { name: /^(Turn on|Увімкнути)$/ }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page
+        .getByRole('button', { name: /^(Force Z|Примусово зсунути Z)/ })
+        .first()
+        .waitFor();
     },
   },
   {

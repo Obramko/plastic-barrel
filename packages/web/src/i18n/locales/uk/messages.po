@@ -513,10 +513,6 @@ msgstr "{at} котушка: {spool}"
 msgid "{at} spool: {spool} instead of {before}"
 msgstr "{at} котушка: {spool} замість {before}"
 
-#: src/features/control/ControlTab.tsx
-msgid "{axis} does not move without homing: {reason}."
-msgstr "{axis} не рухається без паркування: {reason}."
-
 #: src/features/files/LinkFileDialog.tsx
 msgid "{bed} °C"
 msgstr "{bed} °C"
@@ -1239,6 +1235,10 @@ msgstr "{moreChanges, plural, one {і ще # заміна котушки} few {�
 #: src/features/queues/bars/PastSheet.tsx
 msgid "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 msgstr "{morePauses, plural, one {і ще # пауза} few {і ще # паузи} many {і ще # пауз} other {і ще # паузи}}"
+
+#: src/features/production/deleted.ts
+msgid "{name} (deleted)"
+msgstr "{name} (видалено)"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
@@ -2481,6 +2481,10 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
 
 #: src/app/api.ts
+msgid "A colour rule of an order or a queue still names this colour."
+msgstr "Цей колір ще названо в правилі кольору замовлення або черги."
+
+#: src/app/api.ts
 msgid "A colour rule of an order or a queue still names this effect."
 msgstr "Цей ефект ще названо в правилі кольору замовлення або черги."
 
@@ -3109,6 +3113,10 @@ msgstr "Перезапуск чекає, поки принтер звільни�
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
+
+#: src/features/production/FilamentsView.tsx
+msgid "A row of the queue “{queueLabel}” still asks for this colour."
+msgstr "Рядок черги «{queueLabel}» ще вимагає цього кольору."
 
 #: src/features/production/EffectsSection.tsx
 msgid "A row of the queue “{queueLabel}” still asks for this effect."
@@ -4441,10 +4449,6 @@ msgstr "Немає на місці до {to}"
 #: src/features/printer/warningText.ts
 msgid "Axes homed by {subject}"
 msgstr "{subject} паркує осі"
-
-#: src/features/printer/warningText.ts
-msgid "Axis moved without homing by {subject}"
-msgstr "{subject} рухає вісь без паркування"
 
 #: src/features/control/ControlTab.tsx
 msgid "Babystep, mm"
@@ -7222,6 +7226,10 @@ msgstr "Видалити роль {label}?"
 msgid "Delete the file"
 msgstr "Видалити файл"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the files of old plate versions"
+msgstr "Видаляти файли старих версій плит"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Delete the kiosk"
 msgstr "Видалити кіоск"
@@ -7239,10 +7247,6 @@ msgstr "Видалити чергу"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Видалити чергу «{0}»?"
-
-#: src/features/settings/OldVersionsFields.tsx
-msgid "Delete the sliced files of old plate versions"
-msgstr "Видаляти нарізані файли старих версій плит"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -8899,6 +8903,10 @@ msgstr "Лише для цього принтера; порожнє значен
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
 msgstr "Для світла цього принтера; порожнє значення береться з його профілю, моделі або ферми."
 
+#: src/features/control/ControlTab.tsx
+msgid "Force {axis} by {distance} mm"
+msgstr "Примусово зсунути {axis} на {distance} мм"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Forced bed measurement, {span}"
 msgstr "Примусове вимірювання столу, {span}"
@@ -8910,6 +8918,14 @@ msgstr "Інтервал примусового вимірювання (днів
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Forced measurement"
 msgstr "Примусове вимірювання"
+
+#: src/features/printer/warningText.ts
+msgid "Forced move by {subject}"
+msgstr "{subject} рухає вісь примусово"
+
+#: src/features/control/ControlTab.tsx
+msgid "Forced moves (FORCE_MOVE)"
+msgstr "Примусовий рух (FORCE_MOVE)"
 
 #: src/features/queues/bars/Legend.tsx
 msgid "forecast"
@@ -9742,6 +9758,10 @@ msgstr "Має всі дозволи"
 msgid "Home all axes"
 msgstr "Додому всі осі"
 
+#: src/features/control/ControlTab.tsx
+msgid "Home the axes afterwards, even if they were homed before."
+msgstr "Після цього запаркуйте осі, навіть якщо вони були запарковані."
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Home while the bed heats"
 msgstr "Паркувати осі, поки гріється стіл"
@@ -10554,21 +10574,13 @@ msgid "Klipper config from the farm"
 msgstr "Конфіг Klipper від ферми"
 
 #: src/features/control/ControlTab.tsx
-msgid "Klipper does not know where this axis is, so nothing stops it at the end of its travel. Look at the printer first."
-msgstr "Klipper не знає, де ця вісь, тож у кінці ходу її ніщо не зупинить. Спершу гляньте на принтер."
+msgid "Klipper does not know where the axis is, so nothing stops it at the end of its travel or at the bed. The arrows move at once, without asking again."
+msgstr "Klipper не знає, де вісь, тож ніщо не зупинить її в кінці ходу чи біля столу. Стрілки рухають одразу, більше не перепитуючи."
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/farm/states.tsx
 msgid "Klipper error"
 msgstr "Помилка Klipper"
-
-#: src/features/console/ConsoleTab.tsx
-msgid "Klipper has been running <0>{line}</0> since {since}, sent by {by}. The next command goes when it ends."
-msgstr "Klipper виконує <0>{line}</0> з {since}, команда від {by}. Наступна команда піде, коли ця закінчиться."
-
-#: src/features/console/ConsoleTab.tsx
-msgid "Klipper has been running <0>{line}</0> since {since}. The next command goes when it ends."
-msgstr "Klipper виконує <0>{line}</0> з {since}. Наступна команда піде, коли ця закінчиться."
 
 #: src/features/farm/states.tsx
 msgid "Klipper is not connected to Moonraker"
@@ -12432,10 +12444,6 @@ msgstr "Перемістити «{0}» вище"
 msgid "Move {axis} by {distance} mm"
 msgstr "Зсунути {axis} на {distance} мм"
 
-#: src/features/control/ControlTab.tsx
-msgid "Move {axis} by {distance} mm without homing?"
-msgstr "Зсунути {axis} на {distance} мм без паркування?"
-
 #: src/features/queues/ConditionTree.tsx
 msgid "Move {label}"
 msgstr "Перемістити: {label}"
@@ -12496,6 +12504,10 @@ msgstr "Перевести на"
 #: src/features/queues/RowLine.tsx
 msgid "Move up"
 msgstr "Вище"
+
+#: src/features/control/ControlTab.tsx
+msgid "Move without homing and without limits."
+msgstr "Рух без паркування і без обмежень."
 
 #: src/features/control/ControlTab.tsx
 msgid "Movement"
@@ -13901,10 +13913,6 @@ msgid "Not copied this time: {unread}. The last copies stay."
 msgstr "Цього разу не скопійовано: {unread}. Останні копії лишаються."
 
 #: src/app/api.ts
-msgid "Not during a print: this command may move, heat or change what is printed. Send it when the print ends."
-msgstr "Не під час друку: ця команда може рухати, гріти або змінити сам друк. Надішліть її, коли друк закінчиться."
-
-#: src/app/api.ts
 msgid "Not every part of the file has arrived yet."
 msgstr "Ще не всі частини файлу надійшли."
 
@@ -13933,18 +13941,6 @@ msgstr "Не на місці"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Not here yet"
 msgstr "Ще нема"
-
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. An arrow asks first, then moves without homing."
-msgstr "Не запарковані осі: {names}. Стрілка спершу перепитає, а тоді зсуне вісь без паркування."
-
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. Home the axes first."
-msgstr "Не запарковані осі: {names}. Спершу поверніть усі осі додому."
-
-#: src/features/control/ControlTab.tsx
-msgid "Not homed: {names}. Home the axes first. To move one without homing, add this to the printer's config and restart Klipper:"
-msgstr "Не запарковані осі: {names}. Спершу поверніть усі осі додому. Щоб рухати вісь без паркування, додайте це до конфігу принтера й перезапустіть Klipper:"
 
 #: src/features/production/OrderDetail.tsx
 msgid "not in a queue"
@@ -14526,6 +14522,10 @@ msgstr "Типово вимкнено. Поки перевірка вимкне�
 msgid "Off grace, s"
 msgstr "Пауза перед вимкненням, с"
 
+#: src/features/control/ControlTab.tsx
+msgid "Off in the printer's config. To use it, add this to printer.cfg and restart Klipper:"
+msgstr "Вимкнено в конфігу принтера. Щоб користуватися, додайте це в printer.cfg і перезапустіть Klipper:"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 msgstr "Вимкнено: сопло лишається холодним. Деякі принтери міряють гарячим соплом, наприклад ті, у яких щупом править саме сопло."
@@ -14978,10 +14978,6 @@ msgstr "Разом можна прив’язати лише друки того
 msgid "Only the app shows you notifications. To get them while it is closed, turn on push under <0>My channels</0>."
 msgstr "Сповіщення показує вам лише застосунок. Щоб отримувати їх, коли він закритий, увімкніть push у розділі <0>Мої канали</0>."
 
-#: src/features/console/ConsoleTab.tsx
-msgid "Only the commands that go during a print."
-msgstr "Лише команди, доступні під час друку."
-
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
 msgstr "Лише позначені філаменти Spoolman."
@@ -15173,10 +15169,6 @@ msgstr "Замовлення й версії плит цієї деталі пр
 #: src/features/production/ProductDetail.tsx
 msgid "Orders for this product"
 msgstr "Замовлення цього виробу"
-
-#: src/app/api.ts
-msgid "Orders still name this colour."
-msgstr "Цей колір ще вказано в замовленнях."
 
 #: src/app/api.ts
 msgid "Orders still use this product. Archive it instead."
@@ -18661,10 +18653,6 @@ msgstr "Керування"
 msgid "several colours"
 msgstr "кілька кольорів"
 
-#: src/features/control/ControlTab.tsx
-msgid "several motors pull it together"
-msgstr "її тягнуть кілька моторів разом"
-
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
@@ -18704,6 +18692,10 @@ msgstr "Спільне з іншими принтерами"
 #: src/features/notification-settings/RoutingTable.tsx
 msgid "Shelf"
 msgstr "Полиця"
+
+#: src/features/console/ConsoleTab.tsx
+msgid "Shift+Enter starts a new line. The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
+msgstr "Shift+Enter починає новий рядок. Стрілки вгору й вниз повертають команди, надіслані з цього браузера. Хто надіслав кожну, записано в журналі принтера."
 
 #: src/features/printing/PlatePicker.tsx
 msgid "short of {missing}"
@@ -20207,10 +20199,6 @@ msgstr "Архів пошкоджений або неповний. Завант�
 msgid "The archive’s secrets need the encryption key of the farm it came from."
 msgstr "Для секретів з архіву потрібен ключ шифрування ферми, з якої він."
 
-#: src/features/control/ControlTab.tsx
-msgid "The axis still has to be homed afterwards."
-msgstr "Після цього вісь усе одно треба запаркувати."
-
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "The bars show visits with a {preview} min tolerance. The farm plans with {farm} min."
 msgstr "Смуги показують обходи з допуском {preview} хв. Ферма планує з {farm} хв."
@@ -20369,6 +20357,14 @@ msgstr "Код невідомий, уже використаний або про
 msgid "The colour of a light that has one, such as an LED strip. Other lights ignore it."
 msgstr "Колір світла, яке його має, наприклад світлодіодної стрічки. Інше світло його ігнорує."
 
+#: src/app/api.ts
+msgid "The colour rule names a colour the farm no longer has. Choose another."
+msgstr "Правило кольору називає колір, якого на фермі вже немає. Виберіть інший."
+
+#: src/app/api.ts
+msgid "The colour rule names an effect the farm no longer has. Choose another."
+msgstr "Правило кольору називає ефект, якого на фермі вже немає. Виберіть інший."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "The colour will not change. The farm remembers “Ordinary” and will not ask again."
 msgstr "Колір не зміниться. «Звичайний» ферма запам’ятає й більше не питатиме."
@@ -20396,10 +20392,6 @@ msgstr "З’єднання збереже модель і все, що його
 #: src/features/notifications/kinds.tsx
 msgid "the connection was removed"
 msgstr "з’єднання вилучено"
-
-#: src/app/api.ts
-msgid "The console starts no prints: the farm checks the plate and the spool first. Start it on the Print tab."
-msgstr "Консоль не запускає друк: ферма спершу перевіряє плиту й котушку. Запустіть його на вкладці «Друк»."
 
 #: src/features/queues/RowDialog.tsx
 msgid "The copy has its own count and prints on top of this row."
@@ -20448,8 +20440,8 @@ msgid "The farm cannot tell which printer profile this file is for."
 msgstr "Ферма не може визначити, для якого профілю принтера цей файл."
 
 #: src/features/settings/OldVersionsFields.tsx
-msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
-msgstr "Ферма перевіряє щогодини й видаляє файл, лише коли він виходить за обидві межі нижче. Версія лишається з кількостями, картинкою, проєктом слайсера й історією друків, але друкувати її вже не можна. Поточна версія завжди зберігає файл. Видалений файл не повернути."
+msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
+msgstr "Ферма перевіряє щогодини. Коли версія виходить за обидві межі нижче, її нарізаний файл і проєкт слайсера видаляються. Кількості, картинка й історія друків лишаються, але друкувати її вже не можна, а без проєкту ферма не зможе зробити цю версію знову. Поточна версія завжди зберігає файли. Видалені файли не повернути."
 
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
@@ -20470,10 +20462,6 @@ msgstr "Ферма не знає цього постачальника. Пере
 #: src/app/api.ts
 msgid "The farm does not know this use. Reload the page."
 msgstr "Ферма не знає такого застосування. Перезавантажте сторінку."
-
-#: src/features/control/ControlTab.tsx
-msgid "the farm does not know which motors move it"
-msgstr "ферма не знає, які мотори її рухають"
 
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
@@ -20539,10 +20527,6 @@ msgstr "Ферма ще не знає профілів філаменту для
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
-
-#: src/app/api.ts
-msgid "The farm no longer has an effect this colour rule names. Reload the page."
-msgstr "На фермі вже немає ефекту, названого в цьому правилі кольору. Перезавантажте сторінку."
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "The farm no longer has this file"
@@ -21166,14 +21150,6 @@ msgstr "Наступний друк закінчиться о <0>{clock}</0>."
 msgid "The next send of this slicer plate goes to the plate you link the file to."
 msgstr "Наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
 
-#: src/features/control/ControlTab.tsx
-msgid "The nozzle and the bed move apart."
-msgstr "Сопло і стіл розійдуться."
-
-#: src/features/control/ControlTab.tsx
-msgid "The nozzle and the bed move closer together."
-msgstr "Сопло і стіл зблизяться."
-
 #: src/features/settings/ColdPullFields.tsx
 msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
 msgstr "Сопло охолоджується до цієї температури, перш ніж філамент витягують. Обидві температури діють лише без макросу cold pull."
@@ -21246,6 +21222,10 @@ msgstr "Разовий файл останнього друку видалено
 #: src/features/files/LinkFileDialog.tsx
 msgid "The only profile whose model and nozzle match the file."
 msgstr "Єдиний профіль, чия модель і сопло збігаються з файлом."
+
+#: src/features/production/FilamentsView.tsx
+msgid "The order “{orderName}” still asks for this colour."
+msgstr "Замовлення «{orderName}» ще вимагає цього кольору."
 
 #: src/features/production/EffectsSection.tsx
 msgid "The order “{orderName}” still asks for this effect."
@@ -21876,8 +21856,8 @@ msgid "The printer’s boards reset and Klipper starts again. This does not mark
 msgstr "Плати керування принтера перезавантажаться, і Klipper запуститься знову. Це не позначає принтер перевіреним."
 
 #: src/app/api.ts
-msgid "The printer's config does not allow moving an axis that is not homed."
-msgstr "Конфіг принтера не дозволяє рухати незапарковану вісь."
+msgid "The printer's config does not allow forced moves."
+msgstr "Конфіг принтера не дозволяє примусового руху."
 
 #. placeholder {0}: sections(item.missing)
 #: src/features/printer/FarmConfigPanel.tsx
@@ -22015,6 +21995,10 @@ msgstr "Черги принтера {0} порожні."
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
+
+#: src/features/control/ControlTab.tsx
+msgid "The red arrows move with no homing and no limits."
+msgstr "Червоні стрілки рухають без паркування і без обмежень."
 
 #: src/features/queues/queueText.ts
 msgctxt "a queue"
@@ -22764,10 +22748,6 @@ msgstr "Ці дві версії однакові."
 msgid "The two versions differ too much to compare here."
 msgstr "Ці дві версії надто різні, щоб порівняти їх тут."
 
-#: src/features/console/ConsoleTab.tsx
-msgid "The up and down arrows bring back commands sent from this browser. The printer's log keeps who sent each one."
-msgstr "Стрілки вгору й вниз повертають команди, надіслані з цього браузера. Хто надіслав кожну, записано в журналі принтера."
-
 #: src/app/api.ts
 msgid "The used-up spools no longer offer a correction. Reload the page."
 msgstr "Відпрацьовані котушки вже не пропонують виправлення. Перезавантажте сторінку."
@@ -22867,10 +22847,6 @@ msgstr "Далі вимір над кожним гвинтом."
 msgid "Then homing and a measurement over each screw."
 msgstr "Далі хомінг і вимір над кожним гвинтом."
 
-#: src/features/console/ConsoleTab.tsx
-msgid "There is a print on {name}. Until it ends the console sends only commands that neither move nor heat, such as M105 or M220. Heat, pause and cancel have their own buttons."
-msgstr "{name} друкує. До кінця друку консоль надсилає лише команди, що не рухають і не гріють, як-от M105 чи M220. Для нагріву, паузи й скасування є окремі кнопки."
-
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
@@ -22957,14 +22933,6 @@ msgstr "Архів зроблено новішою версією менедже
 msgid "This archive is in a format this version does not know. Update the manager."
 msgstr "Ця версія не знає формату архіву. Оновіть менеджер."
 
-#: src/app/api.ts
-msgid "This axis does not move without homing on this printer."
-msgstr "На цьому принтері ця вісь не рухається без паркування."
-
-#: src/app/api.ts
-msgid "This axis is homed now, so it moves as usual."
-msgstr "Ця вісь уже запаркована, тож рухайте її як звичайно."
-
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "Цей браузер не може зв’язатися з камерою за адресою {host}. Перевірте, чи відкривається ця адреса на цьому пристрої."
@@ -22988,6 +22956,10 @@ msgstr "Ферма не надсилає через push-службу цього
 #: src/app/api.ts
 msgid "This camera does not stream MJPEG, so the farm cannot relay it."
 msgstr "Ця камера не віддає MJPEG, тож ферма не може її передавати."
+
+#: src/features/control/ControlTab.tsx
+msgid "This can damage the printer."
+msgstr "Це може пошкодити принтер."
 
 #: src/features/access/RolesPanel.tsx
 msgid "This cannot be undone."
@@ -23174,10 +23146,6 @@ msgstr "Це не проєкт 3MF."
 #: src/features/printing/PauseChange.tsx
 msgid "This is not a change"
 msgstr "Це не зміна"
-
-#: src/app/api.ts
-msgid "This is not a command. Send one line of G-code, such as M105."
-msgstr "Це не команда. Надішліть один рядок G-code, наприклад M105."
 
 #: src/app/api.ts
 msgid "This is not a gcode file."
@@ -23815,6 +23783,7 @@ msgstr "Вимкнути нагрівачі на {name}?"
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
 
+#: src/features/control/ControlTab.tsx
 #: src/features/farm/SchedulerSwitch.tsx
 #: src/features/settings/AiConnections.tsx
 #: src/features/settings/CameraFeeds.tsx
@@ -23828,6 +23797,10 @@ msgstr "Увімкнути {label}"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Turn on for all"
 msgstr "Увімкнути для всіх"
+
+#: src/features/control/ControlTab.tsx
+msgid "Turn on forced moves?"
+msgstr "Увімкнути примусовий рух?"
 
 #: src/features/push/PushPanel.tsx
 msgid "Turn on push on this device"
@@ -23853,10 +23826,6 @@ msgstr "Затримка ввімкнення, с"
 #: src/features/settings/Personalisation.tsx
 msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 msgstr "Вмикає світло камер у принтерів обабіч того, що на екрані, щоб наступна картинка вже була світлою. Працює, лише коли ввімкнено автосвітло."
-
-#: src/features/control/ControlTab.tsx
-msgid "two heads share it"
-msgstr "на ній дві голови"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
@@ -25202,14 +25171,6 @@ msgstr "У межах"
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Without a token GitHub answers a server 60 times an hour, and an import of many models uses that up."
 msgstr "Без токена GitHub відповідає серверу 60 разів на годину, і імпорт багатьох моделей це вичерпує."
-
-#: src/features/control/ControlTab.tsx
-msgid "Without homing an axis moves {most} mm at most, and Z− {down} mm."
-msgstr "Без паркування вісь рухається щонайбільше на {most} мм, а Z− на {down} мм."
-
-#: src/features/control/ControlTab.tsx
-msgid "Without homing an axis moves {most} mm at most."
-msgstr "Без паркування вісь рухається щонайбільше на {most} мм."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Without it the scheduler cannot plan this plate."

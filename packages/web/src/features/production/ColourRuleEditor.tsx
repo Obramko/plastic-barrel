@@ -97,6 +97,7 @@ export interface ColourRuleEditorProps {
   rule: RuleDraft;
   onChange: (rule: RuleDraft) => void;
   materials: readonly string[];
+  /** The named colours, with deleted ones for the names of the rule's own values. */
   named: readonly NamedColour[];
   distance: ColourDistance;
   orderId: string | undefined;
@@ -314,7 +315,7 @@ function NamedValues({
   onChange: (values: string[]) => void;
 }) {
   const { t } = useLingui();
-  const left = named.filter((colour) => !values.includes(colour.id));
+  const left = named.filter((colour) => !colour.deleted && !values.includes(colour.id));
   return (
     <div className="flex flex-col gap-2">
       <p className="m-0 font-medium">
