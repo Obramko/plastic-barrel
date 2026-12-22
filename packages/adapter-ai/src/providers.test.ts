@@ -276,6 +276,52 @@ describe('Anthropic connection', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it('streams an answer that may be long', async () => {
+    const events = [
+      {
+        type: 'message_start',
+        message: {
+          id: 'msg_1',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-haiku-5-5',
+          content: [],
+          stop_reason: null,
+          usage: { input_tokens: 1, output_tokens: 1 },
+        },
+      },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'red ' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'feathers' } },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } },
+      { type: 'message_stop' },
+    ];
+    const { fetchFn, seen } = fakeFetch(
+      () =>
+        new Response(
+          events.map((one) => `event: ${one.type}\ndata: ${JSON.stringify(one)}\n\n`).join(''),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    );
+    const answer = await textModelFor(anthropic, fetchFn).complete(prompt, {
+      json: true,
+      signal: signal(),
+      maxTokens: 64_000,
+    });
+    expect(answer).toBe('red feathers');
+    expect(seen[0]?.body).toMatchObject({ max_tokens: 64_000, stream: true });
+  });
+
+  it('says when the model ran out of tokens before it answered', async () => {
+    const { fetchFn } = fakeFetch(() => messageAnswer('', 'max_tokens'));
+    const error = await failureOf(() =>
+      textModelFor(anthropic, fetchFn).complete(prompt, { json: false, signal: signal() }),
+    );
+    expect(error.failure).toBe('bad_answer');
+    expect(error.message).toContain('ran out of tokens');
+  });
+
   it('calls a refusal refused', async () => {
     const { fetchFn } = fakeFetch(() => messageAnswer('', 'refusal'));
     expect(

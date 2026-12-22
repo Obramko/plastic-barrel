@@ -19,9 +19,13 @@ export interface TextPrompt {
 export interface TextModel {
   /**
    * The model's answer. With `json` the provider is asked for JSON where it can be. Throws
-   * `TextModelError`; stops when `signal` aborts.
+   * `TextModelError`; stops when `signal` aborts. `maxTokens` asks for room for a long answer, the
+   * model's thinking included; a provider without such a limit ignores it.
    */
-  complete(prompt: TextPrompt, options: { json: boolean; signal: AbortSignal }): Promise<string>;
+  complete(
+    prompt: TextPrompt,
+    options: { json: boolean; signal: AbortSignal; maxTokens?: number },
+  ): Promise<string>;
 }
 
 /** Why a model gave no usable answer, in words a person can act on. */

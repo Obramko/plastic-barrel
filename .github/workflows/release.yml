@@ -64,7 +64,7 @@ jobs:
     needs: release-please
     if: ${{ !cancelled() && (inputs.trial || needs.release-please.outputs.proposed == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       pull-requests: read

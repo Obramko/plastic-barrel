@@ -54,17 +54,19 @@ function userContent({ user, images = [] }: TextPrompt): Anthropic.MessageParam[
 export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): TextModel {
   const api = client(config, fetchFn);
   return {
-    async complete(prompt: TextPrompt, { signal }) {
+    async complete(prompt: TextPrompt, { signal, maxTokens }) {
       try {
-        const message = await api.messages.create(
-          {
-            model: config.model,
-            max_tokens: 16000,
-            system: prompt.system,
-            messages: [{ role: 'user', content: userContent(prompt) }],
-          },
-          { signal },
-        );
+        const request = {
+          model: config.model,
+          max_tokens: maxTokens ?? 16000,
+          system: prompt.system,
+          messages: [{ role: 'user' as const, content: userContent(prompt) }],
+        };
+        // A long answer has to be streamed: a silent connection may be closed before it is ready.
+        const message =
+          maxTokens === undefined
+            ? await api.messages.create(request, { signal })
+            : await api.messages.stream(request, { signal }).finalMessage();
         if (message.stop_reason === 'refusal') {
           throw new TextModelError('refused', 'The AI declined to answer.');
         }
@@ -72,7 +74,12 @@ export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): 
           .flatMap((block) => (block.type === 'text' ? [block.text] : []))
           .join('');
         if (text.trim() === '')
-          throw new TextModelError('bad_answer', 'The AI sent an empty answer.');
+          throw new TextModelError(
+            'bad_answer',
+            message.stop_reason === 'max_tokens'
+              ? 'The AI ran out of tokens before it answered.'
+              : 'The AI sent an empty answer.',
+          );
         return text;
       } catch (error) {
         if (error instanceof TextModelError) throw error;

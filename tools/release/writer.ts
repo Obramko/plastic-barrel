@@ -13,7 +13,9 @@ import {
 import type { Change } from './changes.ts';
 import { AREAS, type Notes, type NotesItem } from './pages.ts';
 
-const LIMIT_MS = 5 * 60_000;
+const LIMIT_MS = 10 * 60_000;
+/** The answer and the model's thinking before it: the notes of a big release need more than 16000. */
+const MAX_TOKENS = 64_000;
 /** How long to wait after a request that failed: a busy provider needs a moment. */
 const PAUSE_MS = 30_000;
 /** How many strings one request translates: a longer answer could be cut off. */
@@ -73,7 +75,7 @@ async function ask<T>(
     try {
       const text = await model.complete(
         { system, user: `${user}${again}` },
-        { json: true, signal: AbortSignal.timeout(LIMIT_MS) },
+        { json: true, signal: AbortSignal.timeout(LIMIT_MS), maxTokens: MAX_TOKENS },
       );
       const { value, faults, minor } = read(objectInAnswer(text));
       if (faults.length === 0 && (last || minor.length === 0)) return value;
