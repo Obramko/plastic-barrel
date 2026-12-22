@@ -10,6 +10,8 @@ import { tooManyAttemptsText } from './api.ts';
 import { Brand } from './Brand.tsx';
 import { GoogleLink } from './GoogleButton.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
+import { PasskeyButton } from './PasskeyButton.tsx';
+import { browserHasPasskeys } from './passkeySupport.ts';
 import { rememberReturnPath } from './returnPath.ts';
 import {
   TooManyAttemptsError,
@@ -111,7 +113,10 @@ export function SignIn({ onKioskMode }: SignInProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const google = useSignInProviders().data?.google === true;
+  const providers = useSignInProviders().data;
+  const google = providers?.google === true;
+  // Browsers allow a passkey at the farm's public address only (accounts spec 5.1).
+  const passkeys = providers?.passkeys === window.location.origin && browserHasPasskeys();
   const returned = useGoogleReturn();
   const location = useRouterState({ select: (state) => state.location });
 
@@ -177,17 +182,16 @@ export function SignIn({ onKioskMode }: SignInProps) {
             </Button>
             <ForgotPassword />
           </Form>
+          {(google || passkeys) && <OrRule />}
+          {passkeys && <PasskeyButton />}
           {google && (
-            <>
-              <OrRule />
-              <GoogleLink
-                href="/api/auth/google/start?purpose=sign-in"
-                // Google brings the browser back to `/`; the page opened before comes after that.
-                onClick={() => rememberReturnPath(location.href)}
-              >
-                <Trans>Sign in with Google</Trans>
-              </GoogleLink>
-            </>
+            <GoogleLink
+              href="/api/auth/google/start?purpose=sign-in"
+              // Google brings the browser back to `/`; the page opened before comes after that.
+              onClick={() => rememberReturnPath(location.href)}
+            >
+              <Trans>Sign in with Google</Trans>
+            </GoogleLink>
           )}
           {onKioskMode !== undefined && (
             <>

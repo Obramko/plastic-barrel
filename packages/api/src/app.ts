@@ -56,6 +56,7 @@ import {
   type OrderRepository,
   type OutsideSchedulerRepository,
   type PartRepository,
+  type PasskeyRepository,
   type PasswordResetRepository,
   type PauseRepository,
   type PlaceRepository,
@@ -91,6 +92,7 @@ import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { AiKeyWatch } from './ai-key-watch.ts';
 import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
+import { Passkeys } from './auth/passkeys.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
@@ -197,6 +199,7 @@ import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
+import { passkeyRoutes } from './routes/passkeys.ts';
 import { passwordResetRoutes } from './routes/password-reset.ts';
 import { pauseRoutes } from './routes/pauses.ts';
 import { permissionRoutes } from './routes/permissions.ts';
@@ -372,6 +375,8 @@ export interface AppDeps {
   identities: IdentityRepository;
   /** One-time links that set a new password (accounts spec 4). */
   passwordResets: PasswordResetRepository;
+  /** Passkeys people sign in with (accounts spec 5). */
+  passkeys: PasskeyRepository;
   /** The OpenID Connect issuer of sign-in with Google; Google itself unless a test fakes it. */
   googleIssuer?: OidcIssuer;
   /** Exchanges the Chat app's service account key for a token; Google itself unless a test fakes it. */
@@ -1116,6 +1121,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       issuer: deps.googleIssuer ?? { url: GOOGLE_ISSUER },
       clock: deps.clock,
     }),
+    clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
+    log: app.log,
+  });
+  passkeyRoutes(app, {
+    ...deps,
+    settings,
+    signInThrottle,
+    ceremonies: new Passkeys({ clock: deps.clock }),
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });

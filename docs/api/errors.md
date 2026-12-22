@@ -38,7 +38,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `shows_not_found` | 400 | A location, place or printer a kiosk should show does not exist. |
 | `pairing_not_found` | 404 | A QR pairing that is unknown, expired or already used: approving it, or claiming it with a secret it does not have. |
 | `wrong_code` | 400 | A typed kiosk code that is wrong, used or expired (`POST /api/kiosk/redeem`). Five in a minute from one address answer `too_many_attempts` for a minute. |
-| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
+| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, managing your passkeys, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `not_read_in_batch` | 400 | A read of `POST /api/reads` names a route that does not answer with JSON, such as a picture, a file or a camera stream; it is not run. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
@@ -139,6 +139,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `public_url_missing` | 409 | The farm has no public address, which the request needs for a link. Set it in Farm settings or as `PB_WEB_URL`. |
 | `user_blocked` | 400 | A password reset link was asked for a blocked user. Unblock them first. |
 | `invalid_reset_link` | 400 | A password reset link is unknown, was used, ran out, was replaced by a newer one or belongs to a blocked user. |
+| `passkeys_unavailable` | 409 | Passkeys cannot work at the farm's public address: it is not set, does not use HTTPS or is an IP address. `GET /api/me/passkeys` says which. |
+| `passkey_refused` | 400 | The passkey is unknown, does not answer this browser's challenge, did not check the person, was made at another address or counts backwards like a copy. |
+| `passkey_not_found` | 404 | You have no such passkey. |
+| `too_many_passkeys` | 409 | A person can have 20 passkeys at most. |
 | `last_admin` | 400 | The last user with the `admin` role who is not blocked cannot lose it, be deleted or be blocked. |
 | `admin_role_protected` | 400 | The admin role cannot be deleted, restored or given other permissions; it always holds every permission. Its labels can change. |
 | `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |

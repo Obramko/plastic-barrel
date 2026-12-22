@@ -2708,6 +2708,10 @@ msgstr "A part of the file arrived out of order."
 msgid "A part with several colours needs a name for each of them."
 msgstr "A part with several colours needs a name for each of them."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+msgstr "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent less"
@@ -3356,6 +3360,10 @@ msgstr "Add other names to your colours for better suggestions."
 msgid "Add part"
 msgstr "Add part"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Add passkey"
+msgstr "Add passkey"
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
 msgid "Add place"
@@ -3448,6 +3456,10 @@ msgstr "add, edit, printer keys"
 #: src/features/access/UsersPanel.tsx
 msgid "Added"
 msgstr "Added"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Added on {added}"
+msgstr "Added on {added}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
@@ -4731,6 +4743,7 @@ msgstr "Can go"
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -6296,6 +6309,10 @@ msgstr "Could not load whether Google is linked."
 msgid "Could not load whether the farm can take an archive."
 msgstr "Could not load whether the farm can take an archive."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Could not load your passkeys."
+msgstr "Could not load your passkeys."
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Could not load your quiet hours."
 msgstr "Could not load your quiet hours."
@@ -6348,6 +6365,7 @@ msgstr "Could not reach the server."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Could not reach the server. The screen asks again in a moment."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
 #: src/features/access/ResetLinkDialog.tsx
@@ -6357,6 +6375,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/LinkedChats.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -6580,6 +6599,7 @@ msgstr "current"
 msgid "current name"
 msgstr "current name"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Current password"
 msgstr "Current password"
@@ -7633,6 +7653,7 @@ msgstr "Enter the nozzle temperature."
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Enter your current password."
 msgstr "Enter your current password."
@@ -8934,6 +8955,10 @@ msgstr "Give the model a name."
 msgid "Give the order a name."
 msgstr "Give the order a name."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Give the passkey a name."
+msgstr "Give the passkey a name."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
 msgstr "Give the place a name."
@@ -9840,6 +9865,10 @@ msgstr "It lifts by itself then."
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
 msgstr "It looks in no queue."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "It no longer signs you in to the farm. Your device may still list it; delete it there too."
+msgstr "It no longer signs you in to the farm. Your device may still list it; delete it there too."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it prints only on {list}"
@@ -11138,6 +11167,10 @@ msgstr "Loading whether the farm can take an archive…"
 msgid "Loading your Google account…"
 msgstr "Loading your Google account…"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Loading your passkeys…"
+msgstr "Loading your passkeys…"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
 msgstr "Loading your quiet hours…"
@@ -11982,6 +12015,7 @@ msgid "name"
 msgstr "name"
 
 #: src/features/access/RoleDialog.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -12216,7 +12250,7 @@ msgstr "never printed"
 msgid "never seen"
 msgstr "never seen"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Never used"
 msgstr "Never used"
 
@@ -12774,6 +12808,10 @@ msgstr "No parts yet."
 #: src/features/production/PartsView.tsx
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 msgstr "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
+
+#: src/app/PasskeyButton.tsx
+msgid "No passkey was used. Try again, or sign in another way."
+msgstr "No passkey was used. Try again, or sign in another way."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "No path: the template cannot be saved."
@@ -14748,6 +14786,30 @@ msgstr "parts, products, plates, customers, named colours, filament profiles"
 msgid "passes"
 msgstr "passes"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: src/app/api.ts
+msgid "Passkeys cannot work at the farm’s public address. Your account page says why."
+msgstr "Passkeys cannot work at the farm’s public address. Your account page says why."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+msgstr "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+msgstr "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+msgstr "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+msgstr "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/AccountView.tsx
@@ -16429,6 +16491,7 @@ msgstr "Remember for this slicer plate"
 msgid "Remind about a printer left in manual after (minutes)"
 msgstr "Remind about a printer left in manual after (minutes)"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
@@ -16472,6 +16535,14 @@ msgstr "Remove {dayName} stretch {number}"
 #: src/features/queues/ConditionTree.tsx
 msgid "Remove {label}"
 msgstr "Remove {label}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {name}"
+msgstr "Remove {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {removeName}?"
+msgstr "Remove {removeName}?"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove {revoked} from {label}?"
@@ -16517,6 +16588,10 @@ msgstr "Remove line"
 #: src/features/production/BomEditor.tsx
 msgid "Remove line: {name}"
 msgstr "Remove line: {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove passkey"
+msgstr "Remove passkey"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
@@ -17917,6 +17992,10 @@ msgstr "shut down"
 #: src/app/SignIn.tsx
 msgid "Sign in"
 msgstr "Sign in"
+
+#: src/app/PasskeyButton.tsx
+msgid "Sign in with a passkey"
+msgstr "Sign in with a passkey"
 
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Sign in with a password"
@@ -19492,6 +19571,10 @@ msgstr "The farm checks every hour and deletes a file only when it is past both 
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
+
+#: src/app/api.ts
+msgid "The farm did not accept this passkey. Try again, or sign in with your password."
+msgstr "The farm did not accept this passkey. Try again, or sign in with your password."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
@@ -21165,6 +21248,10 @@ msgstr "The server did not accept this value. Check the field."
 msgid "The server did not add the connection."
 msgstr "The server did not add the connection."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not add the passkey."
+msgstr "The server did not add the passkey."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "The server did not answer."
@@ -21293,6 +21380,10 @@ msgstr "The server did not move the printer."
 msgid "The server did not remove the key."
 msgstr "The server did not remove the key."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not remove the passkey."
+msgstr "The server did not remove the passkey."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
 msgstr "The server did not remove the photo."
@@ -21341,6 +21432,10 @@ msgstr "The server did not save the token."
 #: src/features/account/QuietHoursPanel.tsx
 msgid "The server did not save your quiet hours."
 msgstr "The server did not save your quiet hours."
+
+#: src/app/PasskeyButton.tsx
+msgid "The server did not sign you in."
+msgstr "The server did not sign you in."
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
@@ -21854,6 +21949,7 @@ msgstr "They sign in with this name. Their history, shifts and chats stay theirs
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/SignIn.tsx
 msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
 msgstr "This account is blocked. Ask whoever looks after the farm to unblock it."
@@ -21877,6 +21973,10 @@ msgstr "This archive is in a format this version does not know. Update the manag
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "This browser cannot reach the camera at {host}. Check that this device can open that address."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This browser cannot use passkeys."
+msgstr "This browser cannot use passkeys."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -21913,6 +22013,14 @@ msgstr "This day only; the week stays as it is."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "This deletes every notification for everyone."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device already has a passkey for your account."
+msgstr "This device already has a passkey for your account."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device cannot make a passkey for the farm."
+msgstr "This device cannot make a passkey for the farm."
 
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
@@ -22176,6 +22284,10 @@ msgstr "This page needs the “{label}” permission."
 #: src/app/api.ts
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "This part is archived. Restore it before you add it to a product."
+
+#: src/app/api.ts
+msgid "This passkey no longer exists. Reload the page."
+msgstr "This passkey no longer exists. Reload the page."
 
 #: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
@@ -23135,7 +23247,7 @@ msgstr "Use the spool up."
 msgid "Use this spool"
 msgstr "Use this spool"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used {duration} ago"
 msgstr "Used {duration} ago"
 
@@ -23151,11 +23263,11 @@ msgstr "Used by every place and printer here that has no source of its own."
 msgid "Used in"
 msgstr "Used in"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used just now"
 msgstr "Used just now"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used on {date}"
 msgstr "Used on {date}"
 
@@ -23818,6 +23930,10 @@ msgstr "Whether it is on and sees filament"
 msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 msgstr "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Which device it is on, such as Phone."
+msgstr "Which device it is on, such as Phone."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Which filaments"
@@ -24048,6 +24164,10 @@ msgstr "Working hours, schedules and visits of this location run on this clock."
 msgid "Working hours: {name}"
 msgstr "Working hours: {name}"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Works only at the farm’s old address, {host}"
+msgstr "Works only at the farm’s old address, {host}"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Works only when the farm is opened over HTTPS."
@@ -24213,6 +24333,10 @@ msgstr "You do not have access to users and roles."
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
 
+#: src/app/api.ts
+msgid "You have 20 passkeys, which is the most one person can have. Remove one first."
+msgstr "You have 20 passkeys, which is the most one person can have. Remove one first."
+
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"
 msgstr "You have unsaved changes"
@@ -24255,6 +24379,14 @@ msgstr "Your account is created. The farm’s admin has not given you a role yet
 #: src/features/printing/refusals.ts
 msgid "Your account may not do this."
 msgstr "Your account may not do this."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device did not make a passkey. Try again."
+msgstr "Your device did not make a passkey. Try again."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device then asks for your fingerprint, face or PIN."
+msgstr "Your device then asks for your fingerprint, face or PIN."
 
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."

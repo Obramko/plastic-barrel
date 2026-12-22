@@ -195,7 +195,8 @@ enough to add one.
 
 The person names the passkey ("Phone"); 20 at most for each person. The list shows when each was added and last
 used, and removes one after a question. Someone without a password and Google cannot exist, so removing the
-last passkey never locks anyone out.
+last passkey never locks anyone out. A new password leaves passkeys alone: the person removes the one of a
+lost device, and an admin blocks the person.
 
 ### 5.3 Signing in
 
@@ -215,7 +216,7 @@ always report 0, which is fine.
 `@simplewebauthn/server` and `@simplewebauthn/browser` (MIT, maintained, no native code). The browser part
 loads on demand, so the sign-in page stays small.
 
-Table `passkeys`: credential id (key), user (deleted with them), public key, counter, transports, host name,
+Table `passkeys`: id, the device's credential id (unique), user (deleted with them), public key, counter, transports, host name,
 name, added, last used. A public key is no secret.
 
 ## 6. Choices with a trade-off

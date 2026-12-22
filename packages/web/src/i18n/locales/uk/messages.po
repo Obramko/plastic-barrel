@@ -2708,6 +2708,10 @@ msgstr "Частина файлу надійшла не в тому порядк
 msgid "A part with several colours needs a name for each of them."
 msgstr "Деталь із кількома кольорами потребує назви для кожного з них."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "A passkey signs you in with your device’s fingerprint, face or PIN instead of your password."
+msgstr "З ключем доступу ви входите відбитком пальця, обличчям або PIN-кодом свого пристрою, а не паролем."
+
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "A percent less"
@@ -3356,6 +3360,10 @@ msgstr "Додайте кольорам інші назви, і пропозиц
 msgid "Add part"
 msgstr "Додати деталь"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Add passkey"
+msgstr "Додати ключ доступу"
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
 msgid "Add place"
@@ -3448,6 +3456,10 @@ msgstr "додавання, зміна, ключі принтерів"
 #: src/features/access/UsersPanel.tsx
 msgid "Added"
 msgstr "Додано"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Added on {added}"
+msgstr "Додано {added}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Added:"
@@ -4731,6 +4743,7 @@ msgstr "Можна йти"
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/ConnectChatView.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
@@ -6296,6 +6309,10 @@ msgstr "Не вдалося дізнатися, чи прив’язано Googl
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Could not load your passkeys."
+msgstr "Не вдалося завантажити ваші ключі доступу."
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Could not load your quiet hours."
 msgstr "Не вдалося завантажити ваші тихі години."
@@ -6348,6 +6365,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 msgid "Could not reach the server. The screen asks again in a moment."
 msgstr "Не вдалося зв’язатися із сервером. Екран спробує ще раз за мить."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/ResetPassword.tsx
 #: src/app/SignIn.tsx
 #: src/features/access/ResetLinkDialog.tsx
@@ -6357,6 +6375,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/account/GoogleChatPanel.tsx
 #: src/features/account/GooglePanel.tsx
 #: src/features/account/LinkedChats.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
@@ -6580,6 +6599,7 @@ msgstr "поточна"
 msgid "current name"
 msgstr "поточна назва"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Current password"
 msgstr "Поточний пароль"
@@ -7633,6 +7653,7 @@ msgstr "Введіть температуру сопла."
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Спершу введіть, що заряджено, тоді «Котушку замінено» знатиме, що на новій котушці."
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/PasswordPanel.tsx
 msgid "Enter your current password."
 msgstr "Введіть поточний пароль."
@@ -8934,6 +8955,10 @@ msgstr "Дайте моделі назву."
 msgid "Give the order a name."
 msgstr "Дайте замовленню назву."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Give the passkey a name."
+msgstr "Дайте ключу доступу назву."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Give the place a name."
 msgstr "Дайте місцю назву."
@@ -9840,6 +9865,10 @@ msgstr "Тоді пауза зніметься сама."
 #: src/features/scheduler/decisionText.tsx
 msgid "It looks in no queue."
 msgstr "Принтер не дивиться в жодну чергу."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "It no longer signs you in to the farm. Your device may still list it; delete it there too."
+msgstr "Ви більше не зможете входити з ним на ферму. Пристрій може й далі його показувати; видаліть його і там."
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it prints only on {list}"
@@ -11138,6 +11167,10 @@ msgstr "З’ясовуємо, чи можна відновити архів у 
 msgid "Loading your Google account…"
 msgstr "Завантаження вашого акаунта Google…"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Loading your passkeys…"
+msgstr "Завантажуємо ваші ключі доступу…"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "Loading your quiet hours…"
 msgstr "Завантажуємо ваші тихі години…"
@@ -11982,6 +12015,7 @@ msgid "name"
 msgstr "назва"
 
 #: src/features/access/RoleDialog.tsx
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -12216,7 +12250,7 @@ msgstr "ще не друкувалася"
 msgid "never seen"
 msgstr "ще не був на зв’язку"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Never used"
 msgstr "Ще не використовувався"
 
@@ -12774,6 +12808,10 @@ msgstr "Деталей ще нема."
 #: src/features/production/PartsView.tsx
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
 msgstr "Деталей ще нема. Додайте першу: деталь — це один надрукований елемент, наприклад ручка дражнилки."
+
+#: src/app/PasskeyButton.tsx
+msgid "No passkey was used. Try again, or sign in another way."
+msgstr "Ключ доступу не використано. Спробуйте ще раз або увійдіть іншим способом."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "No path: the template cannot be saved."
@@ -14748,6 +14786,30 @@ msgstr "деталі, вироби, плити, замовники, назван
 msgid "passes"
 msgstr "проходить"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys"
+msgstr "Ключі доступу"
+
+#: src/app/api.ts
+msgid "Passkeys cannot work at the farm’s public address. Your account page says why."
+msgstr "За публічною адресою ферми ключі доступу не працюють. Причина є на сторінці вашого акаунта."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address is an IP address, and a passkey needs a name such as farm.example.com."
+msgstr "Ключі доступу тут не працюють: публічна адреса ферми є IP-адресою, а ключу доступу потрібне ім’я, наприклад farm.example.com."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work here: the farm’s public address starts with http://, and browsers allow passkeys over HTTPS only."
+msgstr "Ключі доступу тут не працюють: публічна адреса ферми починається з http://, а браузери дозволяють їх лише через HTTPS."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys cannot work yet: the farm has no public address. It is set in Farm settings."
+msgstr "Ключі доступу ще не працюють: ферма не має публічної адреси. Її вказують у налаштуваннях ферми."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Passkeys work only at the farm’s public address. To add one, open <0>{origin}</0>."
+msgstr "Ключі доступу працюють лише за публічною адресою ферми. Щоб додати ключ, відкрийте <0>{origin}</0>."
+
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/AccountView.tsx
@@ -16429,6 +16491,7 @@ msgstr "Запам’ятати для цієї плити слайсера"
 msgid "Remind about a printer left in manual after (minutes)"
 msgstr "Нагадувати про принтер, залишений вручну, через (хвилини)"
 
+#: src/features/account/PasskeysPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/QueueSection.tsx
@@ -16472,6 +16535,14 @@ msgstr "Прибрати проміжок {number}: {dayName}"
 #: src/features/queues/ConditionTree.tsx
 msgid "Remove {label}"
 msgstr "Вилучити {label}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {name}"
+msgstr "Вилучити {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove {removeName}?"
+msgstr "Вилучити {removeName}?"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove {revoked} from {label}?"
@@ -16517,6 +16588,10 @@ msgstr "Прибрати рядок"
 #: src/features/production/BomEditor.tsx
 msgid "Remove line: {name}"
 msgstr "Прибрати рядок: {name}"
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Remove passkey"
+msgstr "Вилучити ключ доступу"
 
 #: src/features/access/RolesPanel.tsx
 msgid "Remove permission"
@@ -17917,6 +17992,10 @@ msgstr "зупинений"
 #: src/app/SignIn.tsx
 msgid "Sign in"
 msgstr "Увійти"
+
+#: src/app/PasskeyButton.tsx
+msgid "Sign in with a passkey"
+msgstr "Увійти з ключем доступу"
 
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Sign in with a password"
@@ -19492,6 +19571,10 @@ msgstr "Ферма перевіряє щогодини й видаляє фай�
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."
+
+#: src/app/api.ts
+msgid "The farm did not accept this passkey. Try again, or sign in with your password."
+msgstr "Ферма не прийняла цей ключ доступу. Спробуйте ще раз або увійдіть із паролем."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The farm does not know that these suit this profile. You can still use one."
@@ -21165,6 +21248,10 @@ msgstr "Сервер не прийняв це значення. Перевірт
 msgid "The server did not add the connection."
 msgstr "Сервер не додав з’єднання."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not add the passkey."
+msgstr "Сервер не додав ключ доступу."
+
 #: src/features/printing/StrayHeat.tsx
 msgid "The server did not answer."
 msgstr "Сервер не відповів."
@@ -21293,6 +21380,10 @@ msgstr "Сервер не перемістив принтер."
 msgid "The server did not remove the key."
 msgstr "Сервер не видалив ключ."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "The server did not remove the passkey."
+msgstr "Сервер не вилучив ключ доступу."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "The server did not remove the photo."
 msgstr "Сервер не прибрав фото."
@@ -21341,6 +21432,10 @@ msgstr "Сервер не зберіг токен."
 #: src/features/account/QuietHoursPanel.tsx
 msgid "The server did not save your quiet hours."
 msgstr "Сервер не зберіг ваші тихі години."
+
+#: src/app/PasskeyButton.tsx
+msgid "The server did not sign you in."
+msgstr "Сервер не виконав вхід."
 
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
@@ -21854,6 +21949,7 @@ msgstr "З цим іменем людина входить у систему. Ї
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
 
+#: src/app/PasskeyButton.tsx
 #: src/app/SignIn.tsx
 msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
 msgstr "Цей обліковий запис заблоковано. Попросіть того, хто керує фермою, розблокувати його."
@@ -21877,6 +21973,10 @@ msgstr "Ця версія не знає формату архіву. Онові�
 #: src/features/printer/Cameras.tsx
 msgid "This browser cannot reach the camera at {host}. Check that this device can open that address."
 msgstr "Цей браузер не може зв’язатися з камерою за адресою {host}. Перевірте, чи відкривається ця адреса на цьому пристрої."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This browser cannot use passkeys."
+msgstr "Цей браузер не підтримує ключів доступу."
 
 #: src/ui/TimeZoneField.tsx
 msgid "This browser does not know the time zone {unknown}."
@@ -21913,6 +22013,14 @@ msgstr "Лише цього дня; тиждень лишається як є."
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
 msgstr "Це видалить усі сповіщення для всіх."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device already has a passkey for your account."
+msgstr "На цьому пристрої вже є ключ доступу до вашого акаунта."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "This device cannot make a passkey for the farm."
+msgstr "Цей пристрій не може створити ключ доступу для ферми."
 
 #: src/features/settings/LightFields.tsx
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
@@ -22176,6 +22284,10 @@ msgstr "Цю сторінку видно з дозволом «{label}»."
 #: src/app/api.ts
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "Ця деталь в архіві. Відновіть її, перш ніж додати до виробу."
+
+#: src/app/api.ts
+msgid "This passkey no longer exists. Reload the page."
+msgstr "Цього ключа доступу вже немає. Перезавантажте сторінку."
 
 #: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
@@ -23135,7 +23247,7 @@ msgstr "Використайте котушку до кінця."
 msgid "Use this spool"
 msgstr "Взяти цю котушку"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used {duration} ago"
 msgstr "Використано {duration} тому"
 
@@ -23151,11 +23263,11 @@ msgstr "Його використовують усі місця й принте�
 msgid "Used in"
 msgstr "Входить до"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used just now"
 msgstr "Використано щойно"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/lastUsed.ts
 msgid "Used on {date}"
 msgstr "Використано {date}"
 
@@ -23818,6 +23930,10 @@ msgstr "Чи увімкнений і чи бачить філамент"
 msgid "Whether printers in auto take plates from their queues by themselves. Off: people start every print."
 msgstr "Чи беруть принтери в авто плити зі своїх черг самі. Вимкнено: кожен друк запускають люди."
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Which device it is on, such as Phone."
+msgstr "На якому він пристрої, наприклад «Телефон»."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Які філаменти"
@@ -24048,6 +24164,10 @@ msgstr "Робочі години, розклади й обходи цієї л�
 msgid "Working hours: {name}"
 msgstr "Робочі години: {name}"
 
+#: src/features/account/PasskeysPanel.tsx
+msgid "Works only at the farm’s old address, {host}"
+msgstr "Працює лише за старою адресою ферми, {host}"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Працює, лише коли ферму відкрито через HTTPS."
@@ -24213,6 +24333,10 @@ msgstr "У вас немає доступу до користувачів і р�
 msgid "You do not have permission to do this."
 msgstr "У вас немає дозволу на цю дію."
 
+#: src/app/api.ts
+msgid "You have 20 passkeys, which is the most one person can have. Remove one first."
+msgstr "У вас 20 ключів доступу, більше мати не можна. Спершу вилучіть один."
+
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"
 msgstr "Є незбережені зміни"
@@ -24255,6 +24379,14 @@ msgstr "Ваш акаунт створено. Адміністратор фер�
 #: src/features/printing/refusals.ts
 msgid "Your account may not do this."
 msgstr "Ваш обліковий запис не може цього робити."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device did not make a passkey. Try again."
+msgstr "Пристрій не створив ключ доступу. Спробуйте ще раз."
+
+#: src/features/account/PasskeysPanel.tsx
+msgid "Your device then asks for your fingerprint, face or PIN."
+msgstr "Далі пристрій попросить відбиток пальця, обличчя або PIN-код."
 
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
