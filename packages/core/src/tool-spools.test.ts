@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from './hooks.ts';
 import {
+  headsForSlots,
   loadedOn,
   type StoredTool,
   toolsAfterReport,
@@ -112,5 +113,42 @@ describe('toolsOfSlots', () => {
         { tool: 1, slot: slot(0, 20) },
       ]);
     }
+  });
+});
+
+describe('headsForSlots', () => {
+  const slot = (number: number, grams: number, feed: 'tool' | 'pause' = 'tool') => ({
+    slot: number,
+    grams,
+    feed,
+  });
+  const luna = { name: 'Luna', tools: [{ tool: 0 }, { tool: 1 }] };
+
+  it('gives each tool the plate uses, with what it holds and its own slots', () => {
+    expect(headsForSlots(luna, [slot(1, 5), slot(0, 12)])).toEqual([
+      { tool: 0, holds: { tool: 0 }, slots: [slot(0, 12)] },
+      { tool: 1, holds: { tool: 1 }, slots: [slot(1, 5)] },
+    ]);
+    expect(headsForSlots(luna, [slot(0, 0), slot(1, 12)])).toEqual([
+      { tool: 1, holds: { tool: 1 }, slots: [slot(1, 12)] },
+    ]);
+  });
+
+  it('slots changed at a pause are all tool 0', () => {
+    const slots = [slot(0, 5, 'pause'), slot(1, 5, 'pause')];
+    expect(headsForSlots(luna, slots)).toEqual([{ tool: 0, holds: { tool: 0 }, slots }]);
+  });
+
+  it('a printer without tools, or a file that names no slot, is one head', () => {
+    const mittens = { name: 'Mittens', tools: [] };
+    const slots = [slot(0, 5), slot(1, 5)];
+    expect(headsForSlots(mittens, slots)).toEqual([{ tool: null, holds: mittens, slots }]);
+    expect(headsForSlots(luna, [])).toEqual([{ tool: null, holds: luna, slots: [] }]);
+  });
+
+  it('a tool the printer does not list holds what the printer does', () => {
+    expect(headsForSlots(luna, [slot(3, 5)])).toEqual([
+      { tool: 3, holds: luna, slots: [slot(3, 5)] },
+    ]);
   });
 });

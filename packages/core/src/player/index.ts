@@ -1,7 +1,14 @@
 export { type AnswerRefusal, answerOf, type OutsideAnswer } from './answer.ts';
 export { type Candidate, type CandidateSet, candidatesOf, type RowLeft } from './candidates.ts';
 export { chooseOne, lands, visitDistance } from './choose.ts';
-export { clockTime, nothingSentence, passedOverText, queueName, startSentence } from './explain.ts';
+export {
+  clockTime,
+  misfitSpool,
+  nothingSentence,
+  passedOverText,
+  queueName,
+  startSentence,
+} from './explain.ts';
 export {
   type FarmDecision,
   farmDecide,
@@ -30,6 +37,7 @@ export type {
   ChoiceRule,
   ConfirmReason,
   DecideBlock,
+  DecideHead,
   DecideInput,
   DecideLocation,
   DecidePlate,

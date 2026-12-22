@@ -164,3 +164,57 @@ describe('a queue whose conditions are a tree of AND, OR and NOT (queue conditio
     expect(walk.queueId).toBe('Weekend');
   });
 });
+
+describe('the heads that do not take a plate (untracked filament per head 10.4)', () => {
+  const heads = [
+    { tool: 0, empty: false, spool: { material: 'PLA', colour: 'white' } },
+    { tool: 1, empty: false, spool: { material: 'PLA', colour: 'orange' } },
+  ];
+
+  it('a queue passed over names every head that kept a fitting plate away', () => {
+    const luna = printer('Luna', {
+      queueIds: ['Day', 'Night'],
+      heads,
+      takes: () => false,
+      misfits: (_row, plateId) => (plateId === 'Post base' ? [1] : [1, 0]),
+    });
+    const queues = [
+      queue('Day', [
+        row('Day', ['Post base'], 1),
+        // Another printer's profile: its heads are not asked.
+        row('Day', ['Wand handles x8 (Kitten)'], 8),
+      ]),
+      queue('Night', [row('Night', ['Laser mouse x4'], 8), row('Night', ['Post base'], 1)]),
+    ];
+    const walk = walkFrom(luna, input(at('10:00'), [luna], queues), none);
+    expect(walk).toEqual({
+      queueId: null,
+      passedOver: [
+        { queueId: 'Day', why: 'colour', misfits: [1] },
+        { queueId: 'Night', why: 'colour', misfits: [0, 1] },
+      ],
+      why: 'colour',
+    });
+  });
+
+  it('a queue closed by its conditions still names the head another plate waits for', () => {
+    const luna = printer('Luna', {
+      queueIds: ['Day'],
+      heads,
+      takes: (_row, plateId) => plateId === 'Post base',
+      misfits: (_row, plateId) => (plateId === 'Post base' ? [] : [1]),
+    });
+    const day = queue('Day', [row('Day', ['Post base'], 1), row('Day', ['Laser mouse x4'], 8)], {
+      ends: 'here',
+    });
+    const walk = walkFrom(luna, input(at('10:00'), [luna], [day]), none);
+    expect(walk.passedOver).toMatchObject([{ queueId: 'Day', why: 'conditions', misfits: [1] }]);
+  });
+
+  it('a printer with one head has no such list', () => {
+    const tom = printer('Tom', { queueIds: ['Day'], takes: () => false });
+    const day = queue('Day', [row('Day', ['Post base'], 1)]);
+    const walk = walkFrom(tom, input(at('10:00'), [tom], [day]), none);
+    expect(walk.passedOver).toEqual([{ queueId: 'Day', why: 'colour' }]);
+  });
+});

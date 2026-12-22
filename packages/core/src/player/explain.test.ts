@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConditionGroup, ConditionNode } from '../queue-conditions.ts';
-import { passedOverText } from './explain.ts';
+import { misfitSpool, nothingSentence, passedOverText } from './explain.ts';
 import { at, input, MIN, printer, queue, row } from './fixtures.ts';
 import type { Decision, PlannedVisitTime } from './model.ts';
 import { decide } from './player.ts';
@@ -299,5 +299,58 @@ describe('sentences for a tree of AND, OR and NOT (queue condition groups spec)'
     expect(say(and(), murka).decision.sentence).toMatch(
       /^Tom takes Feather clips x24 from Weekend: /,
     );
+  });
+});
+
+describe('the heads that did not take a plate (untracked filament per head 10.4)', () => {
+  const white = { tool: 0, empty: false, spool: { material: 'PLA', colour: 'white' } };
+  const orange = { tool: 1, empty: false, spool: { material: 'PLA', colour: 'orange' } };
+  const emptied = { tool: 1, empty: true, spool: null };
+  const tiger = (heads: (typeof white | typeof emptied)[] | undefined) =>
+    printer('Tiger', heads === undefined ? {} : { heads });
+  const nothing = (misfits?: number[]) => ({
+    kind: 'nothing' as const,
+    printerId: 'tiger',
+    why: 'colour' as const,
+    passedOver: [
+      { queueId: 'Day', why: 'colour' as const, ...(misfits === undefined ? {} : { misfits }) },
+      { queueId: 'Night', why: 'empty' as const },
+    ],
+    sentence: '',
+  });
+
+  it('names the head and what is on it', () => {
+    expect(nothingSentence(nothing([1]), tiger([white, orange]))).toBe(
+      "Nothing in Tiger's queues fits its T1 orange PLA.",
+    );
+    expect(nothingSentence(nothing([0, 1]), tiger([white, orange]))).toBe(
+      "Nothing in Tiger's queues fits its T0 white PLA; T1 orange PLA.",
+    );
+  });
+
+  it('says which head is empty', () => {
+    expect(nothingSentence(nothing([1]), tiger([white, emptied]))).toBe(
+      "Nothing in Tiger's queues can print: T1 is empty.",
+    );
+    expect(nothingSentence(nothing([0, 1]), tiger([white, emptied]))).toBe(
+      "Nothing in Tiger's queues fits its T0 white PLA, and T1 is empty.",
+    );
+  });
+
+  it('a printer with one head reads as before', () => {
+    expect(nothingSentence(nothing(), tiger(undefined))).toBe(
+      "Nothing in Tiger's queues fits its white PLA.",
+    );
+  });
+
+  it('gives the narrowed spool and the empty heads of every queue passed over', () => {
+    expect(misfitSpool(tiger([white, emptied]), nothing([0, 1]).passedOver)).toEqual({
+      spool: { material: 'T0 white PLA', colour: null },
+      emptyTools: [1],
+    });
+    expect(misfitSpool(tiger(undefined), nothing().passedOver)).toEqual({
+      spool: { material: 'PLA', colour: 'white' },
+      emptyTools: [],
+    });
   });
 });

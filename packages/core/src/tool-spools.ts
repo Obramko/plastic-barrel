@@ -118,3 +118,34 @@ export function toolsOfSlots<S extends { slot: number; grams: number; feed?: Slo
     return printed.slice(0, 1).flatMap((slot) => [0, 1].map((tool) => ({ tool, slot })));
   return printed.map((slot) => ({ tool: slot.feed === 'tool' ? slot.slot : 0, slot }));
 }
+
+/**
+ * One head of a printer in a print and the slots it prints. `tool` is null on a printer without
+ * tool macros, whose one filament feeds every slot.
+ */
+export interface HeadUse<H, S> {
+  tool: number | null;
+  /** The head's own filament, or the printer's when it has no heads or does not list this one. */
+  holds: H;
+  slots: S[];
+}
+
+/** The heads that print a file with these slots, by tool (untracked filament per head design 10.1). */
+export function headsForSlots<
+  T extends { tool: number },
+  P extends { tools?: readonly T[] },
+  S extends { slot: number; grams: number; feed?: SlotFeed },
+>(printer: P, slots: readonly S[]): Array<HeadUse<P | T, S>> {
+  const heads = printer.tools ?? [];
+  if (heads.length === 0 || slots.length === 0) {
+    return [{ tool: null, holds: printer, slots: [...slots] }];
+  }
+  const used = toolsOfSlots(slots);
+  return [...new Set(used.map(({ tool }) => tool))]
+    .sort((a, b) => a - b)
+    .map((tool) => ({
+      tool,
+      holds: heads.find((head) => head.tool === tool) ?? printer,
+      slots: used.filter((one) => one.tool === tool).map(({ slot }) => slot),
+    }));
+}
