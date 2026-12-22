@@ -23,6 +23,7 @@ const answered: QuestionAnswer = {
   answerParts: plain('Luna stopped at 14:05.'),
   advice: 'Look at the hotend cable.',
   adviceParts: plain('Look at the hotend cable.'),
+  cameras: [],
   pages: [],
   retryAt: null,
   reason: null,

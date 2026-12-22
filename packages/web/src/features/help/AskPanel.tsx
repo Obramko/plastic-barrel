@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useAiFailureText } from '../settings/aiFailureText.ts';
 import { AnswerText } from './AnswerText.tsx';
+import { CamerasSeen } from './CamerasSeen.tsx';
 import { QuestionPhoto } from './QuestionPhoto.tsx';
 import { type Asked, type QuestionAnswer, type QuestionSubject, useQuestions } from './queries.ts';
 
@@ -233,6 +234,7 @@ function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: bool
       return (
         <>
           {answer.answer !== null && <AnswerText parts={answer.answerParts} />}
+          <CamerasSeen cameras={answer.cameras} />
           {pages}
           {answer.advice !== null && (
             <div className="flex flex-col gap-1">

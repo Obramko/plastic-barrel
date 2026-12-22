@@ -32,6 +32,7 @@ const answer = (over: Partial<QuestionAnswer>): QuestionAnswer => ({
   answerParts: plain(over.answer),
   advice: null,
   adviceParts: plain(over.advice),
+  cameras: [],
   pages: [],
   retryAt: null,
   reason: null,
@@ -79,6 +80,58 @@ async function openHelp(user: ReturnType<typeof userEvent.setup>) {
   return screen.getByRole('dialog', { name: 'Help' });
 }
 const field = () => screen.getByRole('textbox', { name: /^Ask about the farm/ });
+
+describe('what a camera saw', () => {
+  const seen = {
+    printer: 'Luna',
+    image: 'data:image/jpeg;base64,/9j/wand',
+    width: 640,
+    height: 480,
+    takenAt: TEST_NOW.toISOString(),
+    failure: null,
+  };
+  const unseen = { ...seen, image: null, width: null, height: null, takenAt: null };
+  async function show(over: Partial<QuestionAnswer>) {
+    const { fetch } = farm({ replies: [says(over)] });
+    const time = clock();
+    renderInApp(<AskPanel />, { fetch, clock: time });
+    await userEvent.type(await screen.findByRole('textbox'), 'show me Luna{Enter}');
+    return time;
+  }
+
+  it('is under the answer with the time it was taken, the same picture small and large', async () => {
+    await show({ answer: 'Luna is free.', cameras: [seen] });
+    expect(await screen.findByText('Luna is free.')).toBeInTheDocument();
+    expect(screen.getByText(/^Luna’s camera, \d\d:\d\d$/)).toBeInTheDocument();
+    const small = screen.getByRole('button', { name: /^Open on the full screen: Luna’s camera/ });
+    expect(small.querySelector('img')).toHaveAttribute('src', seen.image);
+    await userEvent.click(small);
+    const large = await screen.findByRole('dialog', { name: /^Luna’s camera/ });
+    expect(within(large).getByRole('img')).toHaveAttribute('src', seen.image);
+  });
+
+  it('comes also without words, and says the day once it is another one', async () => {
+    const yesterday = new Date(TEST_NOW.getTime() - 24 * 3600_000).toISOString();
+    await show({ cameras: [{ ...seen, takenAt: yesterday }] });
+    expect(
+      await screen.findByText(/^Luna’s camera, .*[A-Za-z]+.*, \d\d:\d\d$/),
+    ).toBeInTheDocument();
+  });
+
+  it('says in words why there is none', async () => {
+    await show({
+      answer: 'Both are free.',
+      cameras: [
+        { ...unseen, failure: 'no_answer' },
+        { ...unseen, printer: 'Tiger', failure: 'no_camera' },
+      ],
+    });
+    expect(await screen.findByText('Both are free.')).toBeInTheDocument();
+    expect(screen.getByText('Luna’s camera gave no picture.')).toBeInTheDocument();
+    expect(screen.getByText('Tiger has no camera to show.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /full screen/ })).not.toBeInTheDocument();
+  });
+});
 
 describe('Help in the menu', () => {
   it('stays a link while nobody answers questions, or without the permission to ask', async () => {

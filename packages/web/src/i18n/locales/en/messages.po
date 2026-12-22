@@ -1732,6 +1732,18 @@ msgstr "{printer} · {from} – {to}"
 msgid "{printer} · {from} – {to} · cleared at {cleared}"
 msgstr "{printer} · {from} – {to} · cleared at {cleared}"
 
+#: src/features/help/CamerasSeen.tsx
+msgid "{printer} has no camera to show."
+msgstr "{printer} has no camera to show."
+
+#: src/features/help/CamerasSeen.tsx
+msgid "{printer}’s camera gave no picture."
+msgstr "{printer}’s camera gave no picture."
+
+#: src/features/help/CamerasSeen.tsx
+msgid "{printer}’s camera, {time}"
+msgstr "{printer}’s camera, {time}"
+
 #: src/features/queues/bars/PastSheet.tsx
 msgid "{printerName} · queue «{queue}» · row «{row}»"
 msgstr "{printerName} · queue «{queue}» · row «{row}»"
