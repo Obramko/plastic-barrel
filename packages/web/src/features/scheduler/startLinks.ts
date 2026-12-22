@@ -8,6 +8,8 @@ export interface StartLinks {
   offered: Array<Suggestion & { filamentProfileId: string }>;
   /** The proposals the loaded filament is not in: a start would print with another filament. */
   mismatched: Array<Suggestion & { tool: number | null }>;
+  /** The loaded filament of each of those profiles, for a person who links it alone. */
+  loadedOnly: Array<{ filamentProfileId: string; filamentIds: string[] }>;
 }
 
 /**
@@ -19,6 +21,7 @@ export interface StartLinks {
 export function startLinks(start: StartDecision): StartLinks {
   const offered = new Map<string, StartLinks['offered'][number]>();
   const mismatched: StartLinks['mismatched'] = [];
+  const loadedOnly: StartLinks['loadedOnly'] = [];
   for (const { slot, tool = null, filamentProfileId, suggestion } of start.unmappedSlots) {
     if (suggestion == null) continue;
     if (slot === (tool ?? 0)) {
@@ -27,10 +30,11 @@ export function startLinks(start: StartDecision): StartLinks {
       if (loaded === null) continue;
       if (!suggestion.filamentIds.includes(loaded)) {
         mismatched.push({ ...suggestion, tool: head?.tool ?? null });
+        loadedOnly.push({ filamentProfileId, filamentIds: [loaded] });
         continue;
       }
     }
     offered.set(filamentProfileId, { filamentProfileId, ...suggestion });
   }
-  return { offered: [...offered.values()], mismatched };
+  return { offered: [...offered.values()], mismatched, loadedOnly };
 }

@@ -197,8 +197,26 @@ describe('a start that waits for a new filament profile’s links', () => {
     await waitFor(() => expect(sent()).toEqual([{}]));
   });
 
-  it('warns when the loaded filament is not among them, and offers no links', async () => {
-    wait({ loaded: '4' });
+  it('warns when the loaded filament is not among them, and offers to link it alone', async () => {
+    const user = userEvent.setup();
+    const { sent } = wait({
+      loaded: '4',
+      filaments: [plain('7', 'Black'), plain('9', 'Orange'), plain('4', 'White')],
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The loaded spool is not one of them.',
+    );
+    expect(screen.getByRole('radio', { name: /^This time only/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Confirm start' })).toBeEnabled();
+    await user.click(screen.getByRole('radio', { name: /^Link Tabby White/ }));
+    await user.click(screen.getByRole('button', { name: 'Link and start' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([{ links: [{ filamentProfileId: PROFILE, filamentIds: ['4'] }] }]),
+    );
+  });
+
+  it('warns a person who may not link filaments, and offers nothing', async () => {
+    wait({ loaded: '4', permissions: ['printers.operate'] });
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Tabby PETG 18 September, the closest earlier profile, prints with Tabby Black and Tabby Orange. The loaded spool is not one of them.',
     );

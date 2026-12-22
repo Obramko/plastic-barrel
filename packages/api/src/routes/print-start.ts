@@ -75,6 +75,7 @@ import {
   startsPerTool,
   type ToolSpool,
 } from '../start-checks.ts';
+import { ProfileLinks } from './colours.ts';
 import { SpoolRefused, sendSpoolPut } from './spools.ts';
 import type { ForecastOut } from './visits-forecast.ts';
 
@@ -371,6 +372,13 @@ const Common = {
         Type.Array(Type.Integer({ minimum: 0 }), {
           maxItems: 32,
           description: 'Whose compatibility to save: these slots. Left out: the first slot.',
+        }),
+      ),
+      links: Type.Optional(
+        Type.Array(ProfileLinks, {
+          maxItems: 50,
+          description:
+            'Also link these filaments to these filament profiles, such as the ones the farm proposes (`GET /api/filament-profiles/link-suggestions`). Needs `filaments.map`. A profile that the print does not use, or that has links, answers 400 `invalid_request` and nothing starts.',
         }),
       ),
     }),
@@ -1312,7 +1320,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
+          'Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -1337,7 +1345,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if (overrides && !allowed('prints.override')) {
         return reply.code(403).send(fail('override_needed', 'This needs prints.override'));
       }
-      if (spool?.save === true && !allowed('filaments.map')) {
+      const links = spool?.links ?? [];
+      if ((spool?.save === true || links.length > 0) && !allowed('filaments.map')) {
         return reply.code(403).send(fail('override_needed', 'This needs filaments.map'));
       }
       const printInRepair = body.printInRepair === true;
@@ -1362,6 +1371,15 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       // What the start reads its slots from: the version, or the one-off file's reading.
       const read = upload === null ? version : await oneOffReading(deps, upload);
+      const used = new Set(read?.slots.map((slot) => slot.filamentProfileId));
+      for (const { filamentProfileId } of links) {
+        const profile = await deps.colours.getProfile(filamentProfileId);
+        if (!used.has(filamentProfileId) || profile?.filamentIds.length !== 0) {
+          return reply
+            .code(400)
+            .send(fail('invalid_request', 'A profile in `links` waits for no links on this print'));
+        }
+      }
       const asked = 'spools' in body ? body.spools : undefined;
       // A spool picked for a tool without one goes on the tool before the print starts.
       const filled = (asked ?? []).flatMap(({ slot: tool, spoolId }) => {
@@ -1410,6 +1428,9 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       for (const { tool, spoolId } of filled) {
         const put = await deps.farm.setSpool(view.id, spoolId, undefined, tool);
         if (put !== null && !put.ok) return sendSpoolPut(reply, put);
+      }
+      for (const { filamentProfileId, filamentIds } of links) {
+        await deps.colours.linkProfile(filamentProfileId, filamentIds);
       }
       if (spool?.save === true && read !== null) {
         const saved = spool.slots ?? [read.slots[0]?.slot ?? 0];

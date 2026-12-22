@@ -264,7 +264,9 @@ owner, the oldest printer that shares its folder takes it over.
 No spool warning stops a start.
 
 - **Not linked to the file's profile.** The spool's filament is not linked to the slot's filament profile.
-  Choose **This time only**, or **Save the link** if you have `filaments.map`.
+  Choose **This time only**, or **Save the link** if you have `filaments.map`. For a new profile the farm may
+  offer **Link as** and an earlier one, which links all of that profile's filaments
+  (see [A new filament profile](../daily-work/confirm-starts.md#a-new-filament-profile)).
 - **A spool change during the print.** Spoolman says less is left than the plate needs. Spoolman tends to
   count high, and the filament sensor pauses the printer if the filament runs out.
 

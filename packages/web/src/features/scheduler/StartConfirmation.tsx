@@ -6,11 +6,14 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
-import { Alert } from '../../ui/Alert.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { useEffectName } from '../production/effects.ts';
-import { FILAMENT_PROFILES_KEY, spoolmanFilamentsQuery } from '../production/queries.ts';
+import {
+  OtherFilamentWarning,
+  useFilamentNames,
+  useWordList,
+} from '../production/LinkProposal.tsx';
+import { FILAMENT_PROFILES_KEY } from '../production/queries.ts';
 import { useQueueName } from '../queues/queueText.ts';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { useConfirmationLines, usePlateName, useStartWhy } from './decisionText.tsx';
@@ -36,7 +39,7 @@ export function StartConfirmation({
   start,
   onClose,
 }: StartConfirmationProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const now = useNow();
@@ -59,39 +62,28 @@ export function StartConfirmation({
     );
   };
 
-  const effectName = useEffectName();
-  const { offered, mismatched } = startLinks(start);
+  const list = useWordList();
+  const { offered, mismatched, loadedOnly } = startLinks(start);
   const me = useMe().data;
-  const links = me != null && can(me, 'filaments.map') ? offered : [];
-  const [linking, setLinking] = useState<'links' | 'once'>('links');
-  const saves = links.length > 0 && linking === 'links';
-  const proposes = links.length > 0 || mismatched.length > 0;
-  const spoolman = useQuery({ ...spoolmanFilamentsQuery(api), enabled: proposes });
-  const filaments = spoolman.data?.filaments;
-  // The person confirms filaments by name, so nothing is offered or confirmed before the names come.
-  const naming = proposes && spoolman.isPending;
-  const list = (words: Iterable<string>) =>
-    new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(new Set(words));
-  const filamentNames = (ids: string[]) =>
-    list(
-      ids.map((id) => {
-        const filament = filaments?.find((entry) => entry.id === id);
-        if (filament === undefined) return t`Filament ${id}`;
-        const name = [filament.vendor, filament.name].filter(Boolean).join(' ');
-        if (!filament.effect) return name;
-        const effect = filament.effect.name ?? effectName(filament.effect).toLowerCase();
-        return `${name} (${effect})`;
-      }),
-    );
+  const canMap = me != null && can(me, 'filaments.map');
+  const links = canMap ? offered : [];
+  // The links of a filament the closest earlier profile does not print with: the person's own call.
+  const own = canMap && links.length === 0 ? loadedOnly : [];
+  const [chosen, setChosen] = useState<'links' | 'once' | null>(null);
+  const linking = chosen ?? (links.length > 0 ? 'links' : 'once');
+  const saved = linking === 'once' ? [] : [...links, ...own];
+  const saves = saved.length > 0;
+  const { pending: naming, namesOf } = useFilamentNames(links.length > 0 || mismatched.length > 0);
   const earlier = list(links.map((link) => link.from.name));
-  const linkedNames = filamentNames(links.flatMap((link) => link.filamentIds));
+  const linkedNames = namesOf(links.flatMap((link) => link.filamentIds));
+  const ownNames = namesOf(own.flatMap((link) => link.filamentIds));
 
   async function confirm(): Promise<string | null> {
     const { data, error } = await api.POST('/api/printers/{id}/start-confirmation', {
       params: { path: { id: printerId } },
       body: saves
         ? {
-            links: links.map(({ filamentProfileId, filamentIds }) => ({
+            links: saved.map(({ filamentProfileId, filamentIds }) => ({
               filamentProfileId,
               filamentIds,
             })),
@@ -139,29 +131,45 @@ export function StartConfirmation({
           </p>
         ))}
         {!naming &&
-          mismatched.map(({ from, filamentIds, tool }) => {
-            const closest = from.name;
-            const suited = filamentNames(filamentIds);
-            const head = `T${tool}`;
-            return (
-              <Alert key={`${from.id} ${tool}`} tone="warning">
-                {tool === null
-                  ? t`${closest}, the closest earlier profile, prints with ${suited}. The loaded spool is not one of them.`
-                  : t`${closest}, the closest earlier profile, prints with ${suited}. The spool on ${head} is not one of them.`}
-              </Alert>
-            );
-          })}
+          mismatched.map(({ from, filamentIds, tool }) => (
+            <OtherFilamentWarning
+              key={`${from.id} ${tool}`}
+              closest={from.name}
+              suited={namesOf(filamentIds)}
+              tool={tool}
+            />
+          ))}
         {!naming && links.length > 0 && (
           <ChoiceCards
             label={t`What to do with the links`}
             labelHidden
             value={linking}
-            onChange={setLinking}
+            onChange={setChosen}
             options={[
               {
                 id: 'links',
                 label: t`Link as ${earlier}`,
                 description: t`Links ${linkedNames}. Later starts need no confirmation.`,
+              },
+              {
+                id: 'once',
+                label: t`This time only`,
+                description: t`The profile stays without links.`,
+              },
+            ]}
+          />
+        )}
+        {!naming && own.length > 0 && (
+          <ChoiceCards
+            label={t`What to do with the link`}
+            labelHidden
+            value={linking}
+            onChange={setChosen}
+            options={[
+              {
+                id: 'links',
+                label: t`Link ${ownNames}`,
+                description: t`Later starts with this filament need no confirmation.`,
               },
               {
                 id: 'once',

@@ -56750,7 +56750,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing. */
+        /** @description Starts a print by hand (M2b spec 5): a version, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget`, `spool.save`, `spool.links` or `printInRepair` need a permission the caller lacks (`prints.override`, `filaments.map`, `printers.operate`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`. A spool named in `spools` for a tool that is empty or without tracking goes on the tool first; a refusal of that answers as `PUT /api/printers/{id}/filament` does and starts nothing. */
         post: {
             parameters: {
                 query?: never;
@@ -56779,6 +56779,12 @@ export interface paths {
                             save: boolean;
                             /** @description Whose compatibility to save: these slots. Left out: the first slot. */
                             slots?: number[];
+                            /** @description Also link these filaments to these filament profiles, such as the ones the farm proposes (`GET /api/filament-profiles/link-suggestions`). Needs `filaments.map`. A profile that the print does not use, or that has links, answers 400 `invalid_request` and nothing starts. */
+                            links?: {
+                                /** Format: uuid */
+                                filamentProfileId: string;
+                                filamentIds: string[];
+                            }[];
                         } | null;
                         overrideBlock: boolean;
                         power: "wait" | "over_budget";
@@ -56795,6 +56801,12 @@ export interface paths {
                             save: boolean;
                             /** @description Whose compatibility to save: these slots. Left out: the first slot. */
                             slots?: number[];
+                            /** @description Also link these filaments to these filament profiles, such as the ones the farm proposes (`GET /api/filament-profiles/link-suggestions`). Needs `filaments.map`. A profile that the print does not use, or that has links, answers 400 `invalid_request` and nothing starts. */
+                            links?: {
+                                /** Format: uuid */
+                                filamentProfileId: string;
+                                filamentIds: string[];
+                            }[];
                         } | null;
                         overrideBlock: boolean;
                         power: "wait" | "over_budget";
@@ -56817,6 +56829,12 @@ export interface paths {
                             save: boolean;
                             /** @description Whose compatibility to save: these slots. Left out: the first slot. */
                             slots?: number[];
+                            /** @description Also link these filaments to these filament profiles, such as the ones the farm proposes (`GET /api/filament-profiles/link-suggestions`). Needs `filaments.map`. A profile that the print does not use, or that has links, answers 400 `invalid_request` and nothing starts. */
+                            links?: {
+                                /** Format: uuid */
+                                filamentProfileId: string;
+                                filamentIds: string[];
+                            }[];
                         } | null;
                         overrideBlock: boolean;
                         power: "wait" | "over_budget";

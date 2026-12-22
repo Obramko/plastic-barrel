@@ -108,6 +108,8 @@ function open(
     refused?: Record<string, unknown>[];
     plates?: Record<string, unknown>;
     runs?: ReturnType<typeof printRun>[];
+    suggestions?: object[];
+    filaments?: object[];
   } = {},
 ) {
   let view = printer({ id: LUNA, name: 'Luna', ...options.view });
@@ -156,6 +158,16 @@ function open(
       return { status: 202, body: { runId: 'run-1' } };
     }
     if (path === `/api/printers/${LUNA}/heaters-off`) return { status: 204 };
+    if (path === '/api/filament-profiles/link-suggestions') {
+      return { status: 200, body: options.suggestions ?? [] };
+    }
+    if (path === '/api/spoolman/filaments' && options.filaments !== undefined) {
+      const { filaments } = options;
+      return {
+        status: 200,
+        body: { spoolman: 'available', total: filaments.length, filaments },
+      };
+    }
     if (path === '/api/print-runs') return { status: 200, body: options.runs ?? [] };
     if (path === `/api/printers/${LUNA}/gcode-files`) {
       return {
@@ -859,6 +871,126 @@ describe('printing from a printer’s page', () => {
     await user.click(screen.getByRole('button', { name: 'Start printing' }));
     await waitFor(() => expect(printBody(fetch)).toBeDefined());
     expect(printBody(fetch)).toMatchObject({ spool: { save: true } });
+  });
+
+  describe('a spool whose profile is new', () => {
+    const FRESH = '00000000-0000-4000-8000-0000000000a1';
+    const shade = (id: string, name: string) => ({
+      id,
+      name,
+      vendor: 'Tabby',
+      material: 'PETG',
+      colourHex: '#101010',
+      multiColourHexes: null,
+      multiColourKind: null,
+      namedColour: null,
+      effect: null,
+      ordinary: false,
+    });
+    /** The dialog of a plate whose first filament has a profile without links, on the loaded spool. */
+    async function dialog(
+      filamentId: string,
+      options: { permissions?: string[]; preview?: object; slot?: number; proposed?: boolean } = {},
+    ) {
+      const user = userEvent.setup();
+      const { fetch } = open({
+        permissions: options.permissions ?? [...STAFF, 'filaments.map'],
+        preview: {
+          warnings: [{ kind: 'not_linked', slot: options.slot ?? 0, filamentId, profileId: FRESH }],
+          names: { parts: {}, profiles: { [FRESH]: 'Tabby PETG 15 December' } },
+          ...options.preview,
+        },
+        suggestions:
+          options.proposed === false
+            ? []
+            : [
+                {
+                  filamentProfileId: FRESH,
+                  from: { id: 'fp-september', name: 'Tabby PETG 18 September' },
+                  filamentIds: ['7', '9'],
+                },
+              ],
+        filaments: [shade('7', 'Black'), shade('9', 'Orange'), shade('4', 'White')],
+      });
+      await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+      const start = async () => {
+        await user.click(screen.getByRole('button', { name: 'Start printing' }));
+        await waitFor(() => expect(printBody(fetch)).toBeDefined());
+        return printBody(fetch);
+      };
+      return { user, start };
+    }
+    const linkAs = { name: /^Link as Tabby PETG 18 September/ };
+
+    it('offers the links of the closest earlier profile', async () => {
+      const { user, start } = await dialog('7');
+      const choice = await screen.findByRole('radio', linkAs);
+      expect(screen.getByRole('radio', { name: 'This time only' })).toBeChecked();
+      expect(screen.getByText(/^Links Tabby Black and Tabby Orange\./)).toBeInTheDocument();
+      expect(screen.queryByText(/closest earlier profile/)).toBeNull();
+      await user.click(choice);
+      expect(await start()).toMatchObject({
+        spool: {
+          save: false,
+          links: [{ filamentProfileId: FRESH, filamentIds: ['7', '9'] }],
+        },
+      });
+    });
+
+    it('warns when that one prints with other filaments, and links the loaded one alone', async () => {
+      const { user, start } = await dialog('4');
+      expect(
+        await screen.findByText(
+          'Tabby PETG 18 September, the closest earlier profile, prints with Tabby Black and Tabby Orange. The loaded spool is not one of them.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('radio', linkAs)).toBeNull();
+      await user.click(screen.getByRole('radio', { name: 'Save the link' }));
+      const body = await start();
+      expect(body).toMatchObject({ spool: { save: true, slots: [0] } });
+      expect(body).not.toHaveProperty('spool.links');
+    });
+
+    it('warns a person who may not link, and offers nothing', async () => {
+      await dialog('4', { permissions: STAFF });
+      expect(await screen.findByText(/the closest earlier profile/)).toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: 'This time only' })).toBeNull();
+    });
+
+    it('links nothing for this time only, and keeps the plain choice without a proposal', async () => {
+      const { start } = await dialog('7', { proposed: false });
+      expect(await screen.findByRole('radio', { name: 'Save the link' })).toBeInTheDocument();
+      expect(screen.queryByRole('radio', linkAs)).toBeNull();
+      expect(await start()).toMatchObject({ spool: null });
+    });
+
+    it('names the tool whose spool is another one', async () => {
+      const spool = (id: string, filamentId: string) => ({
+        id,
+        filamentId,
+        source: 'spoolman',
+        material: 'PETG',
+        colour: '101010',
+        remainingG: 300,
+        initialG: 1000,
+        filamentName: 'Shade',
+        vendor: 'Tabby',
+        multiColourHexes: null,
+        multiColourKind: null,
+        comment: null,
+      });
+      await dialog('4', {
+        slot: 1,
+        preview: {
+          warnings: [{ kind: 'not_linked', slot: 1, filamentId: '4', profileId: FRESH }],
+          tools: [
+            { slot: 0, roles: ['a'], spool: spool('70', '7'), empty: false, grams: 10 },
+            { slot: 1, roles: ['b'], spool: spool('40', '4'), empty: false, grams: 10 },
+          ],
+        },
+      });
+      expect(await screen.findByText(/The spool on T1 is not one of them\./)).toBeInTheDocument();
+    });
   });
 
   it('a needs-check printer opens the check window and goes on after Checked and Cleared', async () => {

@@ -29,9 +29,11 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
   as you confirm, if the scheduler still picks this plate.
 - In the chat bot, `/confirm` lists the starts that wait, and `/confirm Luna` confirms Luna's. For a spool
   to confirm, the bot offers **This time only** and **Save this compatibility**, which links the profile
-  the plate begins with to the filament loaded now. On a plate for several tools it links the profile of
-  each tool to the filament on that tool. An untracked tool, or a filament that comes later at a pause,
-  stays without a link.
+  the plate begins with, and says under the start what the button links: the filaments of the
+  [closest earlier profile](#a-new-filament-profile) when the loaded one is among them, else the loaded
+  one alone, with a warning. The answer to the press names what was linked. On a plate for several tools
+  each tool's profile goes by the filament on that tool. An untracked tool, or a filament that comes
+  later at a pause, stays without a link.
 
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason.
@@ -52,8 +54,12 @@ When the loaded spool suits that profile, the dialog offers two choices to peopl
   (glow)"; check that the preset is for that filament.
 - **This time only** starts this print and links nothing.
 
-When the loaded spool is not one of the earlier profile's filaments, the dialog says so and offers no
-links: check the spool before you confirm.
+When the loaded spool is not one of the earlier profile's filaments, the dialog says so: check the spool
+before you confirm. If it is the right one after all, choose **Link** and its name to link that filament
+alone. **This time only** is chosen until you do.
+
+The dialog of a print you start by hand offers the same links next to its warning that the spool is not
+linked to the file's profile.
 
 The same proposal is on the **Filaments** page, under **Filament profiles**: a profile without links asks
 **The same filaments as** the earlier profile and lists them, and one button links them all. For other

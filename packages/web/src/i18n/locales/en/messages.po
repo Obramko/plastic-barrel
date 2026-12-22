@@ -561,11 +561,11 @@ msgstr "{changed} changed"
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
 
-#: src/features/scheduler/StartConfirmation.tsx
+#: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 
-#: src/features/scheduler/StartConfirmation.tsx
+#: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
 msgstr "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
 
@@ -8401,8 +8401,8 @@ msgstr "filament {0}"
 
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkProposal.tsx
 #: src/features/production/SuggestedLinks.tsx
-#: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
 
@@ -10788,6 +10788,10 @@ msgstr "Later"
 msgid "later in the row order"
 msgstr "later in the row order"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Later starts with this filament need no confirmation."
+msgstr "Later starts with this filament need no confirmation."
+
 #: src/features/rejects/RejectsView.tsx
 msgid "Latest prints with rejects"
 msgstr "Latest prints with rejects"
@@ -11081,6 +11085,10 @@ msgstr "Line styles"
 msgid "Link"
 msgstr "Link"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link {ownNames}"
+msgstr "Link {ownNames}"
+
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link a filament"
@@ -11098,6 +11106,7 @@ msgstr "Link and print…"
 msgid "Link and start"
 msgstr "Link and start"
 
+#: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Link as {earlier}"
 msgstr "Link as {earlier}"
@@ -11202,6 +11211,7 @@ msgstr "Linked: {linkedName}"
 msgid "Linking did not finish. Try again."
 msgstr "Linking did not finish. Try again."
 
+#: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Links {linkedNames}. Later starts need no confirmation."
@@ -24837,6 +24847,7 @@ msgid "What to do"
 msgstr "What to do"
 
 #: src/features/printing/SpoolWarnings.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "What to do with the link"
 msgstr "What to do with the link"
 

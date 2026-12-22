@@ -21,7 +21,7 @@ import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { headStarts } from '../start-checks.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
-import { FilamentId } from './colours.ts';
+import { ProfileLinks } from './colours.ts';
 
 const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('on')], {
   description:
@@ -47,20 +47,14 @@ const ConfirmBody = Type.Object({
     }),
   ),
   links: Type.Optional(
-    Type.Array(
-      Type.Object({
-        filamentProfileId: Type.String({ format: 'uuid' }),
-        filamentIds: Type.Array(FilamentId, { minItems: 1, maxItems: 500 }),
-      }),
-      {
-        maxItems: 50,
-        description:
-          'For the same starts: also link these filaments to these profiles, such as the ' +
-          '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
-          '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
-          'answers 400 `invalid_request` and nothing is linked or confirmed.',
-      },
-    ),
+    Type.Array(ProfileLinks, {
+      maxItems: 50,
+      description:
+        'For the same starts: also link these filaments to these profiles, such as the ' +
+        '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
+        '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
+        'answers 400 `invalid_request` and nothing is linked or confirmed.',
+    }),
   ),
 });
 

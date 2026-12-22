@@ -3,12 +3,16 @@ import { useNow } from '../../app/clock.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { useTimeText } from '../farm/time.ts';
+import { OtherFilamentWarning, useFilamentNames } from '../production/LinkProposal.tsx';
+import type { ProfileLinkSuggestion } from '../production/queries.ts';
 import type { StartPreview } from './queries.ts';
 
 export interface SpoolWarningsProps {
   printerName: string;
   preview: StartPreview;
   canMap: boolean;
+  /** The links proposed for a slot's new profile; null while they load. */
+  proposals: ReadonlyMap<number, ProfileLinkSuggestion> | null;
   /** The slots whose spool's link to the file's profile gets saved. */
   saved: number[];
   onSaveLink: (slot: number, save: boolean) => void;
@@ -16,7 +20,7 @@ export interface SpoolWarningsProps {
 
 /** What to say about the loaded spool (spec 5.5); none of it refuses the start. */
 export function SpoolWarnings(props: SpoolWarningsProps) {
-  const { printerName, preview, canMap, saved, onSaveLink } = props;
+  const { printerName, preview, canMap, proposals, saved, onSaveLink } = props;
   const { t } = useLingui();
   /** On several tools a warning names its tool; on one spool there is only that one to mean. */
   const severalTools = preview.tools.length > 0;
@@ -24,6 +28,8 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
     severalTools
       ? (preview.tools.find((tool) => tool.slot === slot)?.spool ?? null)
       : preview.spool;
+  const { pending, namesOf } = useFilamentNames((proposals?.size ?? 0) > 0);
+  const naming = proposals === null || pending;
   return (
     <>
       {preview.warnings.map((warning) => {
@@ -32,6 +38,10 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
         if (warning.kind === 'not_linked') {
           const profile = preview.names.profiles[warning.profileId ?? ''] ?? '';
           const spoolName = spoolOf(warning.slot)?.material ?? '';
+          const proposal = proposals?.get(warning.slot);
+          const suits = proposal?.filamentIds.includes(warning.filamentId ?? '') === true;
+          const earlier = proposal?.from.name ?? '';
+          const linkedNames = namesOf(proposal?.filamentIds ?? []);
           return (
             <div key={`${warning.kind}-${warning.slot}`} className="flex flex-col gap-2">
               <Alert tone="warning">
@@ -40,7 +50,14 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
                   {spoolName} is not linked to {profile}, the file’s profile.
                 </Trans>
               </Alert>
-              {canMap && (
+              {!naming && proposal !== undefined && !suits && (
+                <OtherFilamentWarning
+                  closest={earlier}
+                  suited={linkedNames}
+                  tool={severalTools ? warning.slot : null}
+                />
+              )}
+              {canMap && !naming && (
                 <ChoiceCards
                   label={t`What to do with the link`}
                   labelHidden
@@ -49,7 +66,13 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
                   onChange={(value) => onSaveLink(warning.slot, value === 'save')}
                   options={[
                     { id: 'once', label: t`This time only` },
-                    { id: 'save', label: t`Save the link` },
+                    suits
+                      ? {
+                          id: 'save',
+                          label: t`Link as ${earlier}`,
+                          description: t`Links ${linkedNames}. Later starts need no confirmation.`,
+                        }
+                      : { id: 'save', label: t`Save the link` },
                   ]}
                 />
               )}
