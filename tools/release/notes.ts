@@ -27,7 +27,7 @@ import {
   takeRelease,
   untranslatedSection,
 } from './pages.ts';
-import { translateNotes, writeNotes } from './writer.ts';
+import { appNames, translateNotes, writeNotes } from './writer.ts';
 
 interface DescribeInput {
   version: string;
@@ -36,6 +36,8 @@ interface DescribeInput {
   descriptions: () => Promise<Map<number, string>>;
   /** Null without a key. */
   model: TextModel | null;
+  /** The web app's Ukrainian message catalog. */
+  catalog: string;
 }
 
 interface Described {
@@ -70,7 +72,7 @@ export async function describeRelease(input: DescribeInput): Promise<Described> 
         ? []
         : [`Left out of the text: ${leftOut.map((number) => `#${number}`).join(', ')}.`];
     try {
-      const translated = await translateNotes(model, notes);
+      const translated = await translateNotes(model, notes, appNames(english, input.catalog));
       const ukrainian = releaseSection(translated, { ...input, language: 'uk' });
       return { english, ukrainian, warnings: [], remarks };
     } catch (error) {
@@ -136,6 +138,7 @@ async function main(): Promise<void> {
     date,
     changes,
     model: chosenModel(process.env),
+    catalog: readFileSync('packages/web/src/i18n/locales/uk/messages.po', 'utf8'),
     descriptions: () =>
       readDescriptions(numbers, {
         repository: process.env.GITHUB_REPOSITORY ?? 'Obramko/plastic-barrel',

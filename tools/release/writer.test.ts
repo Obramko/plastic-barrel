@@ -2,7 +2,7 @@ import { NO_RUSSIAN_RULE, type TextModel, TextModelError } from '@plastic-barrel
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Change } from './changes.ts';
 import type { Notes } from './pages.ts';
-import { translateNotes, writeNotes } from './writer.ts';
+import { appNames, translateNotes, writeNotes } from './writer.ts';
 
 const changes: Change[] = [
   { number: 5, type: 'feat', breaking: false, title: 'a red feather clip' },
@@ -131,6 +131,12 @@ describe('translateNotes', () => {
     expect(asked[0]?.system).toContain(NO_RUSSIAN_RULE);
   });
 
+  it('is told what the app calls its buttons and pages', async () => {
+    const { model, asked } = fake(translated);
+    await translateNotes(model, notes, new Map([['Rejects', 'Брак']]));
+    expect(asked[0]?.system).toContain('"Rejects": «Брак»');
+  });
+
   it.each([
     ['a missing string', { ...translated, 'item 2 text': undefined }, 'item 2 text'],
     ['a string left in English', { ...translated, headline: good.headline }, 'headline'],
@@ -139,5 +145,30 @@ describe('translateNotes', () => {
     const { model, asked } = fake(bad, translated);
     expect((await translateNotes(model, notes)).headline).toBe(translated.headline);
     expect(asked[1]?.user).toContain(reason);
+  });
+});
+
+describe('appNames', () => {
+  const catalog = [
+    ['Rejects', 'Брак'],
+    ['Add customer', 'Додати клієнта'],
+    ['Print', 'Друк'],
+    ['Print', 'Друкувати'],
+    ['Print', 'Друк'],
+    ['Wand', ''],
+  ]
+    .map(([id, text]) => `#: src/cats.tsx\nmsgid "${id}"\nmsgstr "${text}"\n`)
+    .join('\n');
+
+  it('finds the names a text uses, but not a word that only starts a sentence', () => {
+    const text = 'Print faster. The new Rejects page counts them. Press Add customer, then Wand.';
+    expect([...appNames(text, catalog)]).toEqual([
+      ['Rejects', 'Брак'],
+      ['Add customer', 'Додати клієнта'],
+    ]);
+  });
+
+  it('gives every translation of a name', () => {
+    expect([...appNames('Press Print.', catalog)]).toEqual([['Print', 'Друк» or «Друкувати']]);
   });
 });

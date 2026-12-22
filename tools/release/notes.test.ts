@@ -7,7 +7,7 @@ const changes: Change[] = [
   { number: 5, type: 'feat', breaking: false, title: 'a red feather clip' },
   { number: 6, type: 'fix', breaking: false, title: 'the laser mouse stops' },
 ];
-const release = { version: '0.2.0', date: '2027-01-10', changes };
+const release = { version: '0.2.0', date: '2027-01-10', changes, catalog: '' };
 const english = {
   headline: 'The wand takes red clips.',
   before: [],
