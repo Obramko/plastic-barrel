@@ -35,6 +35,7 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, Context } from 'grammy';
 import { inlineButton } from './keyboard.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
+import type { MessageSubjects } from './questions.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -118,6 +119,8 @@ interface RepairAsk {
 }
 
 export interface ClearButtonsDeps {
+  /** What the bot's messages are about, which an explanation takes over from its message. */
+  subjects: MessageSubjects;
   client: Client;
   links: LinkCache;
   buttons?: ControlHost | undefined;
@@ -721,11 +724,14 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     await ctx.answerCallbackQuery();
     const messageId = ctx.callbackQuery.message?.message_id;
     // Through the update's own context, so the record knows the answer.
-    await ctx.reply(explanationText(chat.language, data), {
+    const sent = await ctx.reply(explanationText(chat.language, data), {
       ...(messageId === undefined
         ? {}
         : { reply_parameters: { message_id: messageId, allow_sending_without_reply: true } }),
     });
+    // A question in reply to the explanation is about the same printer.
+    const subject = messageId === undefined ? null : deps.subjects.at(chat.address, messageId);
+    if (subject !== null) deps.subjects.answered(chat.address, sent.message_id, subject);
   });
 
   // Every other button under a notification acts at once, as in every channel.

@@ -74,6 +74,8 @@ export class FakeTelegram {
   readonly answers: CallbackAnswer[] = [];
   /** Messages deleted with `deleteMessage`, in order. */
   readonly deleted: Array<{ chatId: number; messageId: number }> = [];
+  /** The files people sent, by the path `getFile` gives; a photo's is its id and `.jpg`. */
+  readonly files = new Map<string, Uint8Array>();
   /** `setMyCommands` and `deleteMyCommands` calls, in order. */
   readonly menus: Array<{
     method: string;
@@ -115,6 +117,13 @@ export class FakeTelegram {
     const server = createServer();
     const fake = new FakeTelegram(server);
     server.on('request', (request, response) => {
+      const path = /^\/file\/bot[^/]+\/(.+)$/.exec(request.url ?? '')?.[1];
+      if (path !== undefined) {
+        const file = fake.files.get(path);
+        response.writeHead(file === undefined ? 404 : 200);
+        response.end(file);
+        return;
+      }
       void fake.#handle(request).then((body) => {
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify(body));
@@ -196,12 +205,26 @@ export class FakeTelegram {
   sendMedia(
     chatId: number,
     kind: MediaKind,
-    options: { caption?: string; chatType?: ChatType } = {},
+    options: {
+      caption?: string;
+      chatType?: ChatType;
+      fromId?: number;
+      replyTo?: number;
+      /** The album the message is a part of. */
+      album?: string;
+    } = {},
   ): void {
-    const { caption, chatType = 'private' } = options;
+    const { caption, chatType = 'private', fromId, replyTo, album } = options;
     const file = { file_id: `${kind}-file`, file_unique_id: `${kind}-unique` };
     const media = {
-      photo: { photo: [{ ...file, width: 90, height: 90 }] },
+      photo: {
+        photo: [90, 1280, 2560].map((width) => ({
+          file_id: `photo-${width}`,
+          file_unique_id: `photo-${width}-unique`,
+          width,
+          height: width * 0.75,
+        })),
+      },
       sticker: {
         sticker: {
           ...file,
@@ -217,13 +240,26 @@ export class FakeTelegram {
       document: { document: { ...file, file_name: 'scratching-post.gcode' } },
     }[kind];
     const command = caption?.startsWith('/') ? (caption.split(' ')[0] ?? caption) : null;
-    this.#push(chatId, 'en', chatType, {
-      ...media,
-      ...(caption === undefined ? {} : { caption }),
-      ...(command === null
-        ? {}
-        : { caption_entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
-    });
+    this.#push(
+      chatId,
+      'en',
+      chatType,
+      {
+        ...media,
+        ...(caption === undefined ? {} : { caption }),
+        ...(command === null
+          ? {}
+          : { caption_entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
+        ...(album === undefined ? {} : { media_group_id: album }),
+        ...(replyTo === undefined
+          ? {}
+          : {
+              reply_to_message: { message_id: replyTo, date: 1_790_000_000, chat: { id: chatId } },
+            }),
+      },
+      'message',
+      fromId,
+    );
   }
 
   #push(
@@ -526,6 +562,13 @@ export class FakeTelegram {
             accepted_gift_types: {},
             ...(pinned === undefined ? {} : { pinned_message: this.#messageOf(chatId, pinned) }),
           },
+        };
+      }
+      case 'getFile': {
+        const id = String(params.file_id);
+        return {
+          ok: true,
+          result: { file_id: id, file_unique_id: `${id}-unique`, file_path: `${id}.jpg` },
         };
       }
       case 'sendChatAction':

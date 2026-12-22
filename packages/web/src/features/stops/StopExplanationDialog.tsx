@@ -2,10 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import type { Language } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../../app/api.ts';
+import { useMayAskAbout } from '../../app/questions.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { AskPanel } from '../help/AskPanel.tsx';
 import type { StopSubject } from './ExplainStop.tsx';
+import { KlipperMessage } from './KlipperMessage.tsx';
 
 /** What happened, which printers stopped with it, what to check, and Klipper's own message. */
 export function StopExplanationDialog({
@@ -19,8 +22,55 @@ export function StopExplanationDialog({
   isOpen: boolean;
   onClose: () => void;
 }) {
-  const { i18n } = useLingui();
+  return (
+    <Modal
+      title={title}
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      {subject.type === 'unknown' ? (
+        <AskedStop stop={subject} />
+      ) : (
+        <Explanation subject={subject} isOpen={isOpen} />
+      )}
+    </Modal>
+  );
+}
+
+/** A stop the farm has no text for: the press asks the AI, and the person may ask on. */
+function AskedStop({ stop }: { stop: Extract<StopSubject, { type: 'unknown' }> }) {
+  const { t } = useLingui();
+  return (
+    <>
+      <p className="m-0">
+        <Trans>The farm has no explanation of its own for this stop, so the AI is asked.</Trans>
+      </p>
+      <AskPanel
+        subject={{ type: 'printer', id: stop.printerId }}
+        opening={{
+          question: t`Why did this printer stop, and what should I check?`,
+          about: stop.entryId,
+        }}
+        label={t`Ask the AI a follow-up question`}
+        autoFocus={false}
+      />
+      {stop.message !== null && <KlipperMessage message={stop.message} />}
+    </>
+  );
+}
+
+function Explanation({
+  subject,
+  isOpen,
+}: {
+  subject: Exclude<StopSubject, { type: 'unknown' }>;
+  isOpen: boolean;
+}) {
+  const { t, i18n } = useLingui();
   const api = useApi();
+  const mayAsk = useMayAskAbout();
   const query = { language: i18n.locale as Language };
   const explanation = useQuery({
     queryKey: ['stop-explanation', subject, query.language],
@@ -41,13 +91,7 @@ export function StopExplanationDialog({
   });
   const { data } = explanation;
   return (
-    <Modal
-      title={title}
-      isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
+    <>
       {data === undefined ? (
         explanation.isError ? (
           <>
@@ -85,14 +129,22 @@ export function StopExplanationDialog({
               ))}
             </ol>
           </div>
-          <div className="flex flex-col gap-0.5 border-rule border-t pt-4 text-muted">
-            <h3 className="m-0 font-medium text-meta">
-              <Trans>Klipper’s message</Trans>
-            </h3>
-            <p className="m-0 break-words">{data.message}</p>
-          </div>
+          <KlipperMessage message={data.message} />
+          {mayAsk && (
+            <div className="border-rule border-t pt-4">
+              <AskPanel
+                subject={
+                  subject.type === 'run'
+                    ? { type: 'print_run', id: subject.id }
+                    : { type: 'printer', id: subject.printerId }
+                }
+                label={t`Ask the AI a follow-up question`}
+                autoFocus={false}
+              />
+            </div>
+          )}
         </>
       )}
-    </Modal>
+    </>
   );
 }

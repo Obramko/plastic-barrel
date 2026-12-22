@@ -1,7 +1,15 @@
+/** A picture that goes with a request. */
+export interface PromptImage {
+  type: 'image/jpeg';
+  data: Uint8Array;
+}
+
 /** What a text model is asked: standing instructions and the request itself. */
 export interface TextPrompt {
   system: string;
   user: string;
+  /** Pictures the request is about; only a model that accepts images takes them. */
+  images?: readonly PromptImage[];
 }
 
 /**

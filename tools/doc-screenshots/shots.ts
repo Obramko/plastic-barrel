@@ -492,11 +492,16 @@ async function addWhiskerLarge(farm: DocsFarm): Promise<string> {
   return id;
 }
 
-/** What people ask in the shot of Help, and the model's words; the farm adds the time and the page. */
+/** What people ask in the shots of Help and Ask AI, and the model's words; the farm adds the time and the page. */
 const HELP_TALK = {
   en: {
     farm: 'when does Luna finish?',
     docs: 'how do I connect Spoolman?',
+    stop: 'what do I check first?',
+    stopped:
+      'Klipper lost contact with Tom’s control board, and Smudge stopped at the same moment.',
+    advice:
+      'Two printers at once point to what they share. Check the power strip first, then the cable to Tom’s board.',
     ends: (time: string) => `Luna ends its print today at ${time}.`,
     steps:
       'Open Farm settings, then External services, then Spoolman. Fill in the name and the address and press Add Spoolman.',
@@ -504,6 +509,10 @@ const HELP_TALK = {
   uk: {
     farm: 'коли закінчить Luna?',
     docs: 'як підключити Spoolman?',
+    stop: 'що перевірити спершу?',
+    stopped: 'Klipper втратив зв’язок із платою Tom, і тієї самої миті зупинився Smudge.',
+    advice:
+      'Два принтери одразу вказують на те, що в них спільне. Перевірте спершу мережевий подовжувач, а потім кабель до плати Tom.',
     ends: (time: string) => `Luna закінчить друк сьогодні о ${time}.`,
     steps:
       'Відкрийте «Налаштування ферми», «Зовнішні сервіси», «Spoolman». Впишіть назву й адресу та натисніть «Додати Spoolman».',
@@ -514,7 +523,7 @@ const HELP_TALK = {
  * A model on this computer that answers the questions of `HELP_TALK` from the facts it gets, and the
  * connection "Whisker mini" to it, picked for both kinds of questions.
  */
-async function answeringModel(farm: DocsFarm): Promise<void> {
+async function answeringModel(farm: DocsFarm, acceptsImages = false): Promise<void> {
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
@@ -522,21 +531,25 @@ async function answeringModel(farm: DocsFarm): Promise<void> {
       messages: { content: string }[];
     };
     const told = messages.map(({ content }) => content).join('\n');
-    const talk = told.includes(HELP_TALK.uk.farm) || told.includes(HELP_TALK.uk.docs) ? 'uk' : 'en';
+    const { uk } = HELP_TALK;
+    const talk = [uk.farm, uk.docs, uk.stop].some((said) => told.includes(said)) ? 'uk' : 'en';
     const words = HELP_TALK[talk];
     const isHowTo = told.lastIndexOf(words.docs) > told.lastIndexOf(words.farm);
     const block = /<block id="(\w+)" title="[^"]*Spoolman/.exec(told)?.[1];
     const ends = /Luna[^\n]*?ends today (\d\d:\d\d)/.exec(told)?.[1] ?? '';
+    const isStop = told.includes(words.stop);
     const said = !told.includes('<block')
       ? {
           kind: isHowTo ? 'how_to' : 'farm',
           topics: isHowTo ? [] : ['printers'],
-          question: isHowTo ? words.docs : words.farm,
+          question: isStop ? words.stop : isHowTo ? words.docs : words.farm,
           search: 'Spoolman',
         }
       : isHowTo
         ? { answer: words.steps, used: [block] }
-        : { answer: words.ends(ends), used: ['F1'] };
+        : isStop
+          ? { answer: words.stopped, used: ['F1'], advice: words.advice }
+          : { answer: words.ends(ends), used: ['F1'] };
     response.setHeader('content-type', 'application/json');
     response.end(
       JSON.stringify({
@@ -559,7 +572,7 @@ async function answeringModel(farm: DocsFarm): Promise<void> {
     preset: 'ollama',
     baseUrl: `http://127.0.0.1:${port}/v1`,
     model: 'whisker-mini',
-    acceptsImages: false,
+    acceptsImages,
   })) as { id: string };
   for (const use of ['farm_questions', 'docs_questions']) {
     await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: id });
@@ -1409,6 +1422,17 @@ async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
   await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
 }
 
+/** Asks the AI about Tom, whose Klipper stopped. */
+async function askAboutTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)/ }).click();
+  const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+  const words = HELP_TALK[uk ? 'uk' : 'en'];
+  const field = page.getByRole('dialog').getByRole('textbox');
+  await field.fill(words.stop);
+  await field.press('Enter');
+  await page.getByText(words.advice).waitFor();
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -1467,9 +1491,9 @@ export const shots: readonly Shot[] = [
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
-      await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
-        connectionId: whisker,
-      });
+      for (const use of ['colour_suggestions', 'farm_questions']) {
+        await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: whisker });
+      }
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
         connectionId: whisker,
         sends: ['file_name', 'product_names', 'confirmed_objects'],
@@ -2044,6 +2068,20 @@ export const shots: readonly Shot[] = [
     crop: '[role="dialog"]',
     setUp: klipperStopsOnTom,
     prepare: explainTom,
+  },
+  {
+    // The operator asks the AI about the same stop; the farm allows photos in questions.
+    name: 'ask-ai-printer',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await klipperStopsOnTom(farm);
+      await answeringModel(farm, true);
+      await farm.send('admin', 'PUT', '/api/settings/farm', { questionsAllowPhotos: 'on' });
+    },
+    prepare: askAboutTom,
   },
   {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
