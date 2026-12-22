@@ -163,6 +163,22 @@ describe('translateNotes', () => {
     expect(uk.items.map(({ text }) => text)).toEqual(items.map((_, i) => `Кіт ${i}`));
   });
 
+  it('asks once more when the translation changes a number', async () => {
+    const english: Notes = {
+      headline: 'Waits 30 seconds, not 1.5 minutes.',
+      before: [],
+      items: [],
+    };
+    const { model, asked } = fake(
+      { headline: 'Чекає 90 секунд, а не 1,5 хвилини.' },
+      { headline: 'Чекає 30 секунд, а не 1,5 хвилини.' },
+    );
+    expect((await translateNotes(model, english)).headline).toBe(
+      'Чекає 30 секунд, а не 1,5 хвилини.',
+    );
+    expect(asked[1]?.user).toContain('other numbers');
+  });
+
   it('is told what the app calls its buttons and pages', async () => {
     const { model, asked } = fake(translated);
     await translateNotes(model, notes, new Map([['Rejects', 'Брак']]));

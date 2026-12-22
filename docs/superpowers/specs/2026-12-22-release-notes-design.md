@@ -82,8 +82,8 @@ its part of the farm and its pull requests. Code writes the Markdown.
 - The text may hold no address, link, HTML or issue number. The code writes the links, and escapes what
   Markdown, HTML or the site's templates would read as markup.
 - The Ukrainian text is a translation of the English strings, in further requests of thirty strings each, so
-  both pages have the same items and links. An answer must have every string. Names of buttons and pages come
-  from the web app's Ukrainian catalog.
+  both pages have the same items and links. An answer must have every string, and a number that changed is
+  asked for once more. Names of buttons and pages come from the web app's Ukrainian catalog.
 - `NO_RUSSIAN_RULE` is in both prompts and `inRussian` checks both answers.
 
 An answer that breaks a rule is asked for once more, with the reasons. A dash that is still there becomes a

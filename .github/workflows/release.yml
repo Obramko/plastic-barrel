@@ -153,7 +153,12 @@ jobs:
             echo
             cat "$RUNNER_TEMP/notes/remarks.md"
             printf '\n\n---\n\n'
-            cat "$RUNNER_TEMP/notes/release.md"
+            # A comment holds 65536 characters at most.
+            if [ "$(LC_ALL=C.UTF-8 wc -m < "$RUNNER_TEMP/notes/release.md")" -lt 60000 ]; then
+              cat "$RUNNER_TEMP/notes/release.md"
+            else
+              echo "The text is too long for a comment: read it in [the summary of this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            fi
           } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
             --body-file "$RUNNER_TEMP/comment.md"
