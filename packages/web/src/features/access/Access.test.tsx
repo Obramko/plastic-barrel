@@ -223,6 +223,29 @@ describe('access', () => {
     expect(screen.getByRole('dialog', { name: 'Edit whiskers' })).toBeInTheDocument();
   });
 
+  it('renames a user and sends only the name', async () => {
+    const fetch = serve(admin);
+    renderAccess(fetch);
+    const user = userEvent.setup();
+
+    const users = await screen.findByRole('region', { name: 'Users' });
+    await user.click(await within(users).findByRole('button', { name: 'Edit whiskers' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit whiskers' });
+    const name = within(dialog).getByLabelText('Username');
+    expect(name).toHaveValue('whiskers');
+    await user.clear(name);
+    await user.type(name, 'mittens');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PATCH',
+        path: `/api/users/${admin.id}`,
+        body: { username: 'mittens' },
+      }),
+    );
+  });
+
   it('adds a user with a role', async () => {
     const fetch = serve(admin);
     renderAccess(fetch);

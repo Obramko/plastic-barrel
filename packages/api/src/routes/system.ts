@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import type { Health } from '../health.ts';
 import { DEBUG_CATEGORIES, type DebugCategory, type LogBook } from '../log-book.ts';
-import type { KnownName } from '../redact.ts';
+import { type KnownName, nameOfUser } from '../redact.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -224,7 +224,7 @@ export function systemRoutes(app: FastifyInstance, deps: SystemRoutesDeps): void
           text: printer.name,
           as: `printer ${printer.id.slice(0, 8)}`,
         })),
-        ...users.map((user) => ({ text: user.username, as: `user ${user.id.slice(0, 8)}` })),
+        ...users.map(nameOfUser),
       ];
       const settings = effectiveSettings(await deps.settings.farm(), {});
       const now = deps.clock.now();

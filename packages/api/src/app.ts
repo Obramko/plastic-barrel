@@ -155,6 +155,7 @@ import {
   shiftResolver,
 } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
+import { nameOfUser } from './redact.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
 import { aiConnectionRoutes, colourAi, partAi, servingAi } from './routes/ai-connections.ts';
@@ -240,6 +241,7 @@ import { slicerPlateLinkRoutes } from './routes/slicer-plate-links.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
+import { stopExplanationRoutes } from './routes/stop-explanations.ts';
 import { systemRoutes } from './routes/system.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
@@ -268,6 +270,7 @@ import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { oneOffReading, startChecks } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
+import { StopExplanations } from './stop-explanations.ts';
 import { farmNotificationOf } from './store.ts';
 import { locationForecast, timeBars } from './time-bars.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
@@ -1109,7 +1112,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });
-  userRoutes(app, { ...deps, accountChanges });
+  userRoutes(app, {
+    ...deps,
+    accountChanges,
+    renamed: async ({ id, username }) => {
+      logBook.rememberName(nameOfUser({ id, username }));
+      // Presence is kept in memory with names.
+      for (const location of deps.farm.locations()) {
+        await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
+      }
+    },
+  });
   kioskRoutes(app, {
     kiosks: deps.kiosks,
     accounts: deps.accounts,
@@ -1511,6 +1524,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     printStarts,
     power,
+    heatHeldUntil: (printerId) => dispatcher.heatHeldUntil(printerId),
+    klipperRestarts: (printerId) => dispatcher.klipperRestarts(printerId),
     settings: (printerId) => {
       const resolved = deps.farm.printerSettings(printerId);
       if (resolved === null) return null;
@@ -1550,7 +1565,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       clock: deps.clock,
       onError: (error) => app.log.error({ err: error }, 'A printer could not heat while it waits'),
     }),
-    details: confirmDetails(deps),
+    details: confirmDetails({ ...deps, spoolman }),
     log: deps.playerDecisions,
     clock: deps.clock,
     timers: deps.lightSchedule ?? timerScheduler,
@@ -1696,7 +1711,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   bedMeasurementRoutes(app, { ...deps, bedMeasure });
   printerControlRoutes(app, { ...deps, printerControl });
   channelControlRoutes(app, { ...deps, printStarts, printerControl });
-  const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
+  const stopExplanations = new StopExplanations(deps);
+  stopExplanationRoutes(app, { ...deps, settings, stopExplanations });
+  const printRunDeps = { ...deps, dispatcher, printStarts, stopExplanations, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });
   followRunProgress({ ...deps, onHookError });

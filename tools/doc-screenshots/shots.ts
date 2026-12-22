@@ -159,6 +159,25 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
+async function earlierProfile(farm: DocsFarm): Promise<void> {
+  const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+    name: string;
+    printerProfileId: string;
+    material: string;
+  }>;
+  const black = profiles.find((profile) => profile.name === 'Cat PLA Basic');
+  if (black === undefined) throw new Error('The docs farm has no profile Cat PLA Basic');
+  const { id } = (await farm.send('admin', 'POST', '/api/filament-profiles', {
+    name: 'Cat PLA Basic 18 September',
+    printerProfileId: black.printerProfileId,
+    material: black.material,
+  })) as { id: string };
+  await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
+    filamentIds: ['1', '2'],
+  });
+}
+
 /**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
@@ -1037,6 +1056,25 @@ async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
 }
 
+/** Tom's Klipper loses its board, and Smudge's does a second later, as when a power strip goes off. */
+async function klipperStopsOnTom(farm: DocsFarm): Promise<void> {
+  for (const name of ['Tom', 'Smudge'] as const) {
+    farm.sims[name].setKlippy('shutdown', "Lost communication with MCU 'mcu'");
+    await until(`${name}'s Klipper to stop`, () => {
+      return farm.t.farm.view(farm.printerIds[name])?.state === 'error';
+    });
+  }
+}
+
+/** Presses "Explain" on Tom's page. */
+async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /^(Explain why|Пояснити, чому)/ })
+    .first()
+    .click();
+  await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -1582,6 +1620,16 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Tom's Klipper stopped, and the operator asked why.
+    name: 'explain-stop',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: klipperStopsOnTom,
+    prepare: explainTom,
+  },
+  {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
     name: 'printer-klipper-config',
     route: '/printers/{Tom}',
@@ -1798,6 +1846,22 @@ export const shots: readonly Shot[] = [
     route: '/',
     viewport: 'desktop',
     setUp: (farm) => catQueues(farm, { player: true }),
+  },
+  {
+    // A new filament profile: the dialog proposes the links of the closest earlier one.
+    name: 'confirm-start-links',
+    route: '/',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await earlierProfile(farm);
+      await catQueues(farm, { player: true });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /(the start on|старт на) Ginger$/ }).click();
+      await page.getByRole('dialog').getByRole('radio').first().waitFor({ state: 'attached' });
+    },
   },
   {
     name: 'printer-next-print',

@@ -1,0 +1,183 @@
+import type {
+  Presence,
+  SchedulerInput,
+  SchedulerPrinter,
+  SchedulerPrinterState,
+} from '@plastic-barrel/core';
+import { playerFixtures as cats } from '@plastic-barrel/core/testing';
+import { describe, expect, it } from 'vitest';
+import { ForecastRunner } from './forecast-runner.ts';
+import { playLocation } from './player-forecast.ts';
+import { PlayerInputs, type PlayerInputsDeps } from './player-input.ts';
+
+const NOW = cats.at('17:00');
+const UNTIL = cats.at('00:00', 4);
+
+/** The cat room is staffed 08:00 to 18:00; the farm's snapshot knows today and tomorrow only. */
+const day = (offset: number): Presence => ({
+  locationId: cats.LOCATION,
+  userId: null,
+  from: cats.at('08:00', offset),
+  to: cats.at('18:00', offset),
+});
+
+const busy = (endsAt: Date): SchedulerPrinterState => ({
+  kind: 'busy',
+  endsAt,
+  plateId: null,
+  parts: [],
+  paused: false,
+});
+
+function schedulerPrinter(name: string, state: SchedulerPrinterState): SchedulerPrinter {
+  return {
+    id: name.toLowerCase(),
+    name,
+    locationId: cats.LOCATION,
+    placeId: null,
+    tags: [],
+    profileId: cats.TABBY,
+    power: null,
+    preheatS: 0,
+    startMeshS: 0,
+    coolingS: 600,
+    spool: null,
+    state,
+    settings: { runoutIdleMaxS: Number.POSITIVE_INFINITY },
+    measurement: null,
+  };
+}
+
+/** The player's snapshot of a cat room with these printers on a Day queue of wand handles. */
+function snapshotOf(
+  states: Record<string, SchedulerPrinterState>,
+  options: {
+    presence?: Presence[];
+    block?: { printerId: string; until: Date | null };
+  } = {},
+) {
+  const whole: SchedulerInput = {
+    now: NOW,
+    printers: Object.entries(states).map(([name, state]) => schedulerPrinter(name, state)),
+    plates: cats.PLATES.map((plate) => ({
+      id: plate.id,
+      name: plate.name,
+      profileId: plate.profileId,
+      requiredTags: [],
+      versionId: plate.versionId,
+      bedTempC: 60,
+      durationS: plate.printS ?? 0,
+      historyS: null,
+      filamentG: 40,
+      yields: plate.yields,
+      slots: [],
+    })) as unknown as SchedulerInput['plates'],
+    orders: [],
+    presence: options.presence ?? [day(0), day(1)],
+    people: {},
+    farmValues: {
+      toleranceS: 20 * 60,
+      intervalS: 0,
+      idleAllowance: 0,
+      clearMinS: 0,
+      clearMaxS: 0,
+      spoolChangeMaxS: 0,
+    },
+    lastVisitAt: {},
+    zones: { [cats.LOCATION]: 'UTC' },
+    farmZone: 'UTC',
+  };
+  const block = options.block;
+  const queue = cats.queue('Day', [cats.row('Day', ['Wand handles x6'], 600)]);
+  const deps = {
+    schedulerInputs: { snapshot: async () => ({ input: whole }) },
+    queues: {
+      forPrinter: async () => ({
+        locationId: cats.LOCATION,
+        ownOnly: false,
+        own: [],
+        location: [queue],
+      }),
+    },
+    orders: {
+      shelf: async () => ({
+        orders: [],
+        namedOf: () => null,
+        world: () => ({ namedFilaments: new Map(), deltaE: 5 }),
+      }),
+    },
+    spoolman: { filaments: async () => null },
+    blocks: {
+      featureOn: () => block !== undefined,
+      inForce: () => (block === undefined ? {} : { [block.printerId]: { until: block.until } }),
+      schedule: { stretches: () => [], printFits: () => true },
+    },
+    settings: { farm: async () => ({}) },
+    farm: { view: () => ({ mode: 'auto' }), hold: () => null },
+    colours: {
+      listNamed: async () => [],
+      namedFilaments: async () => new Map(),
+      listProfiles: async () => [],
+    },
+  } as unknown as PlayerInputsDeps;
+  return new PlayerInputs(deps).snapshot();
+}
+
+/** When the forecast first starts a plate on a printer, over four days of presence. */
+async function firstStart(
+  snapshot: Awaited<ReturnType<typeof snapshotOf>>,
+  printerId: string,
+  presence: Presence[] = [day(0), day(1), day(2), day(3)],
+): Promise<Date | null> {
+  const forecast = await playLocation(new ForecastRunner(), snapshot, cats.LOCATION, {
+    until: UNTIL,
+    presence,
+  });
+  return forecast.starts.find((start) => start.printerId === printerId)?.printAt ?? null;
+}
+
+describe('a printer that prints is busy in the forecast, whether or not a visit is planned for it', () => {
+  it('a plate that ends after the last known presence is cleared by the next visit after it', async () => {
+    // The scratching post base ends at 19:00 tomorrow, an hour after the last window the farm knows.
+    const snapshot = await snapshotOf({
+      Whiskers: busy(cats.at('19:00', 1)),
+      Mittens: { kind: 'ready' },
+    });
+    expect(snapshot.waiting.get('whiskers')).toEqual(cats.at('19:10', 1));
+    expect(await firstStart(snapshot, 'whiskers')).toEqual(cats.at('08:00', 2));
+    expect(await firstStart(snapshot, 'mittens')).toEqual(NOW);
+  });
+
+  it('with no presence known at all, it is free once its plate has cooled', async () => {
+    const snapshot = await snapshotOf({ Whiskers: busy(cats.at('20:00')) }, { presence: [] });
+    expect(await firstStart(snapshot, 'whiskers', [])).toEqual(cats.at('20:10'));
+  });
+
+  it('a print with no end known keeps its printer for the whole forecast', async () => {
+    const snapshot = await snapshotOf({
+      Whiskers: busy(new Date(Number.NaN)),
+      Mittens: { kind: 'ready' },
+    });
+    expect([...(snapshot.endUnknown ?? [])]).toEqual(['whiskers']);
+    expect(await firstStart(snapshot, 'whiskers')).toBeNull();
+    expect(await firstStart(snapshot, 'mittens')).toEqual(NOW);
+  });
+
+  it('a print under a print block, which no visit takes before the block ends, is busy too', async () => {
+    const states = { Whiskers: busy(cats.at('17:20')) };
+    const until = cats.at('09:00', 1);
+    const blocked = await snapshotOf(states, { block: { printerId: 'whiskers', until } });
+    expect(await firstStart(blocked, 'whiskers')).toEqual(until);
+    const open = await snapshotOf(states, { block: { printerId: 'whiskers', until: null } });
+    expect(await firstStart(open, 'whiskers')).toBeNull();
+  });
+
+  it('the player itself decides only for the printer that is ready', async () => {
+    const snapshot = await snapshotOf({
+      Whiskers: busy(cats.at('19:00', 1)),
+      Tom: busy(new Date(Number.NaN)),
+      Mittens: { kind: 'ready' },
+    });
+    expect(snapshot.input.printers.map((printer) => printer.id)).toEqual(['mittens']);
+  });
+});

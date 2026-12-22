@@ -437,6 +437,11 @@ msgstr "{0}, {percent}, завершиться о {ends}"
 msgid "{0}, per core {1}"
 msgstr "{0}, по ядрах {1}"
 
+#. placeholder {0}: run.plateName
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{0}, since {began}, end unknown"
+msgstr "{0}, з {began}, кінець невідомий"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
@@ -530,6 +535,10 @@ msgstr "змінено: {changed}"
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
+msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Зарядженої котушки серед них немає."
 
 #. placeholder {0}: Math.round(mesh.bedTemperatureC)
 #: src/features/printer/BedLevelPanel.tsx
@@ -711,6 +720,10 @@ msgstr "{count, plural, one {Імпортувати # файл} few {Імпор�
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
 msgstr "{count, plural, one {Привʼязати # філамент} few {Привʼязати # філаменти} many {Привʼязати # філаментів} other {Привʼязати # філаменту}}"
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "{count, plural, one {Link this filament} other {Link these # filaments}}"
+msgstr "{count, plural, one {Привʼязати цей філамент} few {Привʼязати ці # філаменти} many {Привʼязати ці # філаментів} other {Привʼязати ці # філаменту}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # print as cleared?} other {Mark # prints as cleared?}}"
@@ -3362,6 +3375,10 @@ msgstr "Додавати рядки в черги"
 msgid "Add Spoolman"
 msgstr "Додати Spoolman"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Add the copy"
+msgstr "Додати копію"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Add the kiosk"
 msgstr "Додати кіоск"
@@ -3960,6 +3977,11 @@ msgstr "Архівовано {archivedOn}"
 msgid "Archived by {subject}"
 msgstr "Архівація: {subject}"
 
+#. placeholder {0}: leftOut.map((id) => catalog.plate(id)?.name ?? '').join(', ')
+#: src/features/queues/RowDialog.tsx
+msgid "Archived plates are left out of the copy: {0}."
+msgstr "Архівні плити в копію не потрапили: {0}."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Archived printer"
 msgstr "Принтер в архіві"
@@ -4511,6 +4533,10 @@ msgstr "Синій"
 #: src/features/printing/CheckWindow.tsx
 msgid "Both need permission to operate printers. The print goes on once both are done."
 msgstr "Обидва потребують дозволу керувати принтерами. Друк продовжиться, коли обидва будуть виконані."
+
+#: src/features/queues/RowDialog.tsx
+msgid "Both rows draw on the order’s count, so the order gets no more than it needs."
+msgstr "Обидва рядки беруть з лічильника замовлення, тож воно не отримає більше, ніж йому треба."
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -5798,6 +5824,11 @@ msgctxt "printer mode"
 msgid "Copy"
 msgstr "Копіювання"
 
+#. placeholder {0}: rowTitle(copyOf, catalog)
+#: src/features/queues/RowDialog.tsx
+msgid "Copy «{0}»"
+msgstr "Копіювати «{0}»"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
 msgstr "Копіювання й дзеркало — для принтера з двома незалежними головами, що друкують одночасно. Власний профіль принтера — звичайний; принтер друкує також профілі копіювання й дзеркала свого сопла."
@@ -5838,6 +5869,10 @@ msgstr "Копіювати токен"
 #: src/features/account/TokensPanel.tsx
 msgid "Copy your new token now"
 msgstr "Скопіюйте новий токен зараз"
+
+#: src/features/queues/RowLine.tsx
+msgid "Copy…"
+msgstr "Копіювати…"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct"
@@ -5896,6 +5931,10 @@ msgstr "Не вдалося імпортувати з {printerName}."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not keep the file as a one-off file."
 msgstr "Не вдалося залишити файл як разовий."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Could not link the filaments."
+msgstr "Не вдалося привʼязати філаменти."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -5968,6 +6007,10 @@ msgstr "Не вдалося завантажити рішення."
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Не вдалося завантажити події."
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Could not load the explanation."
+msgstr "Не вдалося завантажити пояснення."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Could not load the external services."
@@ -7324,6 +7367,10 @@ msgstr "Завершити заборону зняття?"
 msgid "End time"
 msgstr "Час завершення"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "end unknown"
+msgstr "кінець невідомий"
+
 #: src/features/farm/display.ts
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
@@ -7692,6 +7739,18 @@ msgstr "Наявний колір"
 msgid "Exit full screen"
 msgstr "Вийти з повного екрана"
 
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain"
+msgstr "Пояснити"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why {printerName} stopped"
+msgstr "Пояснити, чому зупинився {printerName}"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Explain why the print on {printerName} failed"
+msgstr "Пояснити, чому не вдався друк на {printerName}"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Export"
 msgstr "Експорт"
@@ -7856,6 +7915,8 @@ msgid "filament {0}"
 msgstr "філамент {0}"
 
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestedLinks.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
 
@@ -10033,6 +10094,10 @@ msgstr "Klipper зупинився з помилкою"
 msgid "Klipper stopped with an error."
 msgstr "Klipper зупинився з помилкою."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Klipper’s message"
+msgstr "Повідомлення Klipper"
+
 #: src/app/LanguageSwitch.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/texts.ts
@@ -10427,6 +10492,14 @@ msgstr "Прив’язати й розіслати…"
 msgid "Link and print…"
 msgstr "Прив’язати й друкувати…"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link and start"
+msgstr "Привʼязати й запустити"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link as {earlier}"
+msgstr "Привʼязати як {earlier}"
+
 #: src/features/access/permissions.ts
 msgid "Link chats"
 msgstr "Прив’язувати чати"
@@ -10525,6 +10598,10 @@ msgstr "Прив’язано: {linkedName}"
 #: src/features/account/GooglePanel.tsx
 msgid "Linking did not finish. Try again."
 msgstr "Прив’язування не завершилося. Спробуйте ще раз."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Links {linkedNames}. Later starts need no confirmation."
+msgstr "Привʼяже {linkedNames}. Наступні старти не потребуватимуть підтвердження."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
@@ -10691,6 +10768,10 @@ msgstr "Завантажуємо рішення…"
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
 msgstr "Завантаження подій…"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Loading the explanation…"
+msgstr "Завантаження пояснення…"
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Loading the external services…"
@@ -19211,6 +19292,10 @@ msgstr "З’єднання збереже модель і все, що його
 msgid "the connection was removed"
 msgstr "з’єднання вилучено"
 
+#: src/features/queues/RowDialog.tsx
+msgid "The copy has its own count and prints on top of this row."
+msgstr "Копія має власний лічильник і друкує понад цей рядок."
+
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
 msgstr "Пораховане не збігається з тим, що зробили позначені друки. Перевірте числа."
@@ -19280,6 +19365,10 @@ msgstr "Ферма забуде з’єднання і його ключ. {usedB
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "Ферма ще жодного разу до нього не достукалася. Нічого не читається, доки Spoolman не відповість."
+
+#: src/app/api.ts
+msgid "The farm has no explanation for this stop."
+msgstr "Ферма не має пояснення для цієї зупинки."
 
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
@@ -20667,6 +20756,10 @@ msgstr "Профіль буде видалено з моделі. Цього н�
 msgid "The profile is removed. A profile that plates use cannot be deleted."
 msgstr "Профіль буде видалено. Профіль, який використовують плити, видалити не можна."
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "The profile stays without links."
+msgstr "Профіль лишиться без привʼязок."
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
@@ -20782,6 +20875,10 @@ msgstr "Запис друку не знатиме, чим друкував {unkn
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "The same filaments as {earlier}?"
+msgstr "Ті самі філаменти, що в {earlier}?"
 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
@@ -21564,6 +21661,10 @@ msgstr "Ці не імпортовано:"
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
 
+#: src/features/access/UsersPanel.tsx
+msgid "They sign in with this name. Their history, shifts and chats stay theirs."
+msgstr "З цим іменем людина входить у систему. Її історія, зміни й чати лишаються при ній."
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
@@ -22016,7 +22117,12 @@ msgstr "Ця котушка стоїть на іншому принтері."
 msgid "This start is no longer unclear. Reload the page."
 msgstr "Цей запуск уже не є незрозумілим. Перезавантажте сторінку."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "This stop is no longer in the log."
+msgstr "Цієї зупинки вже немає в журналі."
+
 #: src/features/printing/SpoolWarnings.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "This time only"
 msgstr "Лише цього разу"
 
@@ -22337,6 +22443,7 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/production/ColourSuggestionsDialog.tsx
+#: src/features/stops/StopExplanationDialog.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -23082,6 +23189,10 @@ msgid "Waiting for Google"
 msgstr "Чекає на Google"
 
 #: src/features/printer/MeasureBed.tsx
+msgid "Waiting for Klipper to finish starting"
+msgstr "Чекає, доки Klipper завершить запуск"
+
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
@@ -23321,6 +23432,10 @@ msgstr "Що зробити з рядками"
 msgid "What they are used for"
 msgstr "Для чого вони використовуються"
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "What to check"
+msgstr "Що перевірити"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "What to do"
 msgstr "Що зробити"
@@ -23328,6 +23443,10 @@ msgstr "Що зробити"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
 msgstr "Що зробити з привʼязкою"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "What to do with the links"
+msgstr "Що робити з привʼязками"
 
 #: src/features/production/OrderForm.tsx
 msgid "What to make"
@@ -23582,6 +23701,10 @@ msgctxt "why a print is listed"
 msgid "Why"
 msgstr "Чому"
 
+#: src/features/stops/ExplainStop.tsx
+msgid "Why {printerName} stopped"
+msgstr "Чому зупинився {printerName}"
+
 #: src/features/condition/columns.tsx
 msgid "Why check"
 msgstr "Чому перевірити"
@@ -23590,6 +23713,10 @@ msgstr "Чому перевірити"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Why this plate · {0}"
 msgstr "Чому ця плита · {0}"
+
+#: src/features/stops/ExplainStop.tsx
+msgid "Why this print failed"
+msgstr "Чому цей друк не вдався"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."

@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, ChartLine, InProgress, ZoomIn, ZoomOut } from '@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Fragment,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -733,11 +734,15 @@ export function TimeBars({
                           label: why === null ? span : `${span}: ${why}`,
                         };
                       });
+                      const endUnknown = printing && run.endsAt === null;
+                      const began = time(run.startedAt);
                       const label = [
-                        `${run.plateName}, ${time(run.startedAt)}–${time(ends)}`,
+                        endUnknown
+                          ? t`${run.plateName}, since ${began}, end unknown`
+                          : `${run.plateName}, ${began}–${time(ends)}`,
                         ...paused.map((pause) => pause.label),
                       ].join(', ');
-                      return (
+                      const bar = (
                         <span
                           key={run.runId}
                           role="img"
@@ -779,6 +784,27 @@ export function TimeBars({
                           )}
                           <span className="relative truncate">{run.plateName}</span>
                         </span>
+                      );
+                      if (!endUnknown) return bar;
+                      // Busy with no end known: the forecast starts nothing here, and the bars say why.
+                      return (
+                        <Fragment key={run.runId}>
+                          {bar}
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1/2 border-faint border-t-2 border-dotted"
+                            style={{ left: x(ends), width: x(data.until) - x(ends) }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-0 flex items-center text-meta text-muted"
+                            style={{ left: x(ends) }}
+                          >
+                            <span className="ml-2 whitespace-nowrap bg-ground px-1">
+                              <Trans>end unknown</Trans>
+                            </span>
+                          </span>
+                        </Fragment>
                       );
                     })}
                   {starts.map((start, index) =>
