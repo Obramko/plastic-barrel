@@ -1177,7 +1177,22 @@ export class MoonrakerSim {
       }
     }
     add(this.#klipperSections.after);
-    (this.#objects.configfile as { config: RawConfig }).config = merged;
+    const configfile = this.#objects.configfile as {
+      config: RawConfig;
+      settings: Record<string, unknown>;
+    };
+    configfile.config = merged;
+    // The parsed form of the delayed G-codes: Klipper reports their delays as numbers.
+    for (const name of Object.keys(configfile.settings)) {
+      if (name.startsWith('delayed_gcode ')) delete configfile.settings[name];
+    }
+    for (const [name, options] of Object.entries(merged)) {
+      if (!name.startsWith('delayed_gcode ')) continue;
+      configfile.settings[name.toLowerCase()] = {
+        initial_duration: Number(options.initial_duration ?? 0),
+        gcode: options.gcode ?? '',
+      };
+    }
   }
 
   /**

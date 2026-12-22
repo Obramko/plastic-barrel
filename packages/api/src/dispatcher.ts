@@ -44,12 +44,23 @@ export class BedTargetChangedError extends Error {}
 export const REHEAT_WATCH_MS = 120_000;
 
 /**
- * How long the farm holds its heat after it saw a printer's Klipper start. Klipper runs each
- * `[delayed_gcode]` of the config with an `initial_duration` that many seconds after it is ready, and
- * some stock configs set a heater there: one two-zone bed switches its inner zone off 5 s in. A
- * target the farm set before that is lost, so the farm sets its targets after it.
+ * The least the farm holds its heat after it saw a printer's Klipper start, and how long it does when
+ * it could not read the printer's config. Klipper runs each `[delayed_gcode]` of the config with an
+ * `initial_duration` that many seconds after it is ready, and some stock configs set a heater there:
+ * one two-zone bed switches its inner zone off 5 s in. A target the farm set before that is lost, so
+ * the farm sets its targets after it.
  */
 export const KLIPPER_SETTLE_MS = 30_000;
+/** Time for the last start-up G-code to run, waits of its own included. */
+export const STARTUP_GCODE_MARGIN_MS = 15_000;
+/** The longest hold: a config may schedule something minutes later that has nothing to do with heat. */
+export const KLIPPER_SETTLE_MAX_MS = 5 * 60_000;
+
+/** How long to hold the heat after a Klipper start, by when the config's last start-up G-code runs. */
+export function klipperSettleMs(startupGcodeS: number | null): number {
+  const ms = (startupGcodeS ?? 0) * 1000 + STARTUP_GCODE_MARGIN_MS;
+  return Math.min(Math.max(ms, KLIPPER_SETTLE_MS), KLIPPER_SETTLE_MAX_MS);
+}
 
 /** A nozzle the farm heated for a person on the way: what it set and what it found (R23, R24). */
 export interface PrepHeat {
@@ -165,14 +176,15 @@ export class MoonrakerDispatcher implements Dispatcher {
   }
 
   /**
-   * Until when the farm holds its heat on a printer whose Klipper it saw start (`KLIPPER_SETTLE_MS`);
+   * Until when the farm holds its heat on a printer whose Klipper it saw start (`klipperSettleMs`);
    * null when it holds none. A printer the farm finds ready when it connects counts as settled: the
    * farm does not know when that Klipper started.
    */
   heatHeldUntil(printerId: string): Date | null {
     const readyAt = this.#readyAt.get(printerId);
     if (readyAt === undefined) return null;
-    const until = readyAt + KLIPPER_SETTLE_MS;
+    const startupGcodeS = this.#deps.farm.adapter(printerId)?.startupGcodeS?.() ?? null;
+    const until = readyAt + klipperSettleMs(startupGcodeS);
     if (until <= this.#deps.clock.now().getTime()) {
       this.#readyAt.delete(printerId);
       return null;
