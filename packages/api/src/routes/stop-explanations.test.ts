@@ -249,7 +249,8 @@ describe('why a print failed', () => {
     const id = await failedRun('Probe samples exceed samples_tolerance', 0);
     expect(await causeOf(id)).toBe('probe_uneven');
     expect((await explain(id)).json().cause).toBe('probe_uneven');
-    expect((await explain(id, kiosk)).statusCode).toBe(200);
+    // A kiosk shows no print history, so it has no use for this one.
+    expect((await explain(id, kiosk)).statusCode).toBe(403);
   });
 
   it('takes the stop of the printer within a minute when the reason is only the farm’s', async () => {

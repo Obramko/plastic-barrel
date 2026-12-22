@@ -145,7 +145,8 @@ Lost communication with MCU 'mcu'
 - `GET /api/channel-links/{channel}/{address}/notifications/{id}/explanation?actor=&language=` for a bot.
   Its answer also has `printerName`, since one message may tell of several printers.
 - Permission: `printers.view`; a print's needs what reading that print needs today. A kiosk may read the
-  explanations of the printers it shows; it can never ask the AI. **[default]**
+  explanations of stops on the printers it shows, for its "Needs you" list, and never a print's, whose
+  history it does not show; it can never ask the AI. **[default]**
 
 The texts live in the server, since the app and the bot say the same words. **[default]**
 
