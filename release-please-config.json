@@ -6,6 +6,7 @@
       "release-type": "node",
       "package-name": "plastic-barrel",
       "include-component-in-tag": false,
+      "initial-version": "0.1.0",
       "bump-minor-pre-major": true,
       "changelog-sections": [
         { "type": "feat", "section": "Features" },

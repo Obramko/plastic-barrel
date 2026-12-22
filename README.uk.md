@@ -64,10 +64,6 @@ Plastic Barrel керує фермою 3D-принтерів на Klipper з Moo
 
 ## 🚀 Встановлення за десять хвилин
 
-> [!IMPORTANT]
-> Перший реліз, `v0.1.0`, ще не вийшов, тож завантаження нижче поки не працюють. До того часу
-> [зберіть менеджер із коду](https://obramko.github.io/plastic-barrel/uk/getting-started/install#як-зібрати-менеджер-із-коду).
-
 Потрібна машина з Linux, яка не вимикається, з [Docker Engine](https://docs.docker.com/engine/install/) і його
 плагіном Compose, і принтери, до яких вона дістає мережею за IP-адресою. Образи є для `linux/amd64` і
 `linux/arm64`. Виконуйте команди як користувач із групи `docker` або через `sudo`.
