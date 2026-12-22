@@ -562,6 +562,12 @@ describe('PrinterTile', () => {
       await waitFor(() => expect(link).toHaveAccessibleDescription('Heaters on, no print'));
     });
 
+    it('heat the printer prepared a print with by itself is named so, until it runs out', async () => {
+      const preparedUntil = new Date(TEST_NOW.getTime() + 60_000).toISOString();
+      const link = await withRuns({ ...hot('standby'), preparedUntil }, []);
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Prepared for a print'));
+    });
+
     it('a print warming up stays Heating', async () => {
       const link = await withRuns(hot('printing'), []);
       await new Promise((resolve) => setTimeout(resolve, 50));

@@ -36,6 +36,13 @@ Press **Spool replaced**.
   on and press **Use this spool**.
 - Without Spoolman, the manager counts the filament as a full spool at once.
 
+You can also say it at the printer: start the file **Spool replaced** on its screen. With Spoolman the
+manager then takes the oldest unused spool of the same filament by itself. Sometimes it cannot: Spoolman
+has no unused spool of that filament, Spoolman does not answer, or nobody has said yet what was on the
+printer. The people on shift then get **“Spool replaced” was not recorded** with the reason. Open the
+printer and pick the spool, or enter the filament; the notification closes by itself. A printer with
+filament the manager does not track sends none.
+
 ## You load another filament
 
 Press **Change filament** and pick the spool that is on the printer now, or enter the new filament by

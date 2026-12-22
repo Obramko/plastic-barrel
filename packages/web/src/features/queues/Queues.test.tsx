@@ -640,6 +640,51 @@ describe('the queues of a location', () => {
     ]);
   });
 
+  it('Change shows the priority of a row alone in its group, and leaves it where it is', async () => {
+    const user = userEvent.setup();
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? {
+            ...one,
+            rows: [
+              row('handles', 1, HANDLES_X10, HANDLE),
+              row('clips', 2, CLIPS_X24, CLIP),
+              row('more', 3, HANDLES_X10, HANDLE),
+            ],
+          }
+        : one,
+    );
+    const fetch = serve(
+      ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'],
+      [PLAYER],
+      [],
+      queues,
+    );
+    renderInApp(<QueuesView />, { clock, fetch });
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Feather clip');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[1] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Change' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Print in the queue' });
+    const priority = within(dialog).getByRole('button', { name: /Priority/ });
+    expect(priority).toHaveTextContent('Group 2, this print alone');
+    await user.click(priority);
+    // A new group right before or after its own would change nothing, so neither is offered.
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      'New group, first',
+      'Group 1, with «Wand handle»',
+      'Group 2, this print alone',
+      'Group 3, with «Wand handle»',
+      'New group, last',
+    ]);
+    await user.keyboard('{Escape}');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Print in the queue' })).toBeNull(),
+    );
+    expect(fetch.calls.some((call) => call.path === '/api/queue-rows/clips/place')).toBe(false);
+  });
+
   it('Add print offers the active order that needs the plate’s part, and its count is a cap that may stay empty', async () => {
     const user = userEvent.setup();
     const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);

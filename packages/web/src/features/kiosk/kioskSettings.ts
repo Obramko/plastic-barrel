@@ -8,6 +8,7 @@ export interface KioskSettings {
   backToOverviewMin: number;
   screenSaverMin: number;
   keepAwake: boolean;
+  lightCamera: boolean;
 }
 
 /** What applies to this kiosk (kiosk design, section 12): its own values over the farm's. */
@@ -21,5 +22,6 @@ export function useKioskSettings(): KioskSettings | null {
     backToOverviewMin: effective.kioskBackToOverviewMin,
     screenSaverMin: effective.kioskScreenSaverMin,
     keepAwake: effective.kioskKeepAwake === 'on',
+    lightCamera: effective.kioskCameraLight === 'on',
   };
 }

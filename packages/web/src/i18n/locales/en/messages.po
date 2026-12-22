@@ -43,6 +43,22 @@ msgstr "“Maybe until” must come after the end of the hours, within a day of 
 msgid "“Spool replaced”"
 msgstr "“Spool replaced”"
 
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded"
+msgstr "“Spool replaced” was not recorded"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman did not answer"
+msgstr "“Spool replaced” was not recorded: Spoolman did not answer"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+msgstr "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+msgstr "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
 msgstr "«{title}» already stands in front of «{target}»."
@@ -1183,6 +1199,10 @@ msgstr "{name} has no known filament"
 #: src/features/farm/SchedulerSwitch.tsx
 msgid "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
 msgstr "{name} has not answered for {names} since {since}. They wait until it answers or their queues get another scheduler."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "{name} heated up by itself for a file started on its screen: {heaters}."
+msgstr "{name} heated up by itself for a file started on its screen: {heaters}."
 
 #: src/features/printer/ModeSwitch.tsx
 msgid "{name} homed the printer"
@@ -8668,9 +8688,13 @@ msgstr "GitHub limited the printer database import, even with the farm’s GitHu
 msgid "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
 msgstr "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
 
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one."
+
 #: src/app/api.ts
-msgid "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
-msgstr "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
+msgid "GitHub limited the requests for now. Try again later. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub limited the requests for now. Try again later. A GitHub token raises the limit; someone who manages the farm settings can add one."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "GitHub limits how often a server may ask, even with the farm’s GitHub token, and this server has reached the limit."
@@ -8681,8 +8705,8 @@ msgid "GitHub refused the farm’s GitHub token, so nothing could be read."
 msgstr "GitHub refused the farm’s GitHub token, so nothing could be read."
 
 #: src/app/api.ts
-msgid "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
-msgstr "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
+msgid "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
+msgstr "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "GitHub token"
@@ -8849,6 +8873,10 @@ msgstr "Group"
 #: src/features/queues/QueueSection.tsx
 msgid "Group {n}"
 msgstr "Group {n}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Group {shown}, this print alone"
+msgstr "Group {shown}, this print alone"
 
 #: src/features/queues/RowDialog.tsx
 msgid "Group {shown}, with {names}"
@@ -10226,6 +10254,11 @@ msgstr "Light switched off by hand"
 #: src/features/printer/useCameraLight.ts
 msgid "Light switched on by hand"
 msgstr "Light switched on by hand"
+
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Light the camera while it is on the screen"
+msgstr "Light the camera while it is on the screen"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Light the neighbours"
@@ -15055,6 +15088,11 @@ msgstr "pre-heat {preheat} min before the end"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Pre-heat may start before it ends by, min"
 msgstr "Pre-heat may start before it ends by, min"
+
+#: src/features/farm/states.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Prepared for a print"
+msgstr "Prepared for a print"
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Presence"
@@ -20279,6 +20317,10 @@ msgstr "The printer has this file in use"
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "The printer has this file loaded, so it stays as it is."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "The printer heated up by itself for a file started on its screen."
+msgstr "The printer heated up by itself for a file started on its screen."
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
 msgstr "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
@@ -23295,6 +23337,10 @@ msgstr "When to start"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Where"
 msgstr "Where"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Where Auto light is off, no light comes on either way."
+msgstr "Where Auto light is off, no light comes on either way."
 
 #: src/features/production/PartDetail.tsx
 msgid "Where it is used"

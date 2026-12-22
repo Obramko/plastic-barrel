@@ -5,6 +5,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CameraProxy } from './camera-proxy.ts';
 import { CameraUnreachable } from './mjpeg.ts';
+import { until } from './test-until.ts';
 
 /** A camera on a cat tree: answers snapshots and MJPEG streams the test controls. */
 class FakeCamera {
@@ -68,14 +69,6 @@ function collect(stream: Readable): { text: () => string; ended: Promise<void> }
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (check()) return;
-    await wait(10);
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 let camera: FakeCamera;
 let base: string;

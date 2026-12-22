@@ -250,6 +250,7 @@ value ("Farm: 14 days without contact").
 | `kioskBackToOverviewMin`, "Back to the overview" | 0 to 60 minutes, 0 = never | 2 |
 | `kioskScreenSaverMin`, "Screen saver" | 0 to 120 minutes, 0 = never | 5 |
 | `kioskKeepAwake`, "Keep the screen on" | on, off | on |
+| `kioskCameraLight`, "Light the camera while it is on the screen" | on, off | on |
 | `kioskWalkTimers`, "Timers during a walk-through" | both apply, a slideshow stays, a slideshow stays and no saver | a slideshow stays |
 
 **Per kiosk only:** name, kind (touch screen, display board), roles, what it shows (section 13a), and

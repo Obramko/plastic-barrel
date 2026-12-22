@@ -1,8 +1,9 @@
 import { TemperatureHot, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
-import { strayHeat } from '@plastic-barrel/core';
+import { heatWithoutPrint } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { type PrinterView, useApi } from '../../app/api.ts';
+import { useClock } from '../../app/clock.ts';
 import { useMe } from '../../app/session.ts';
 import type { StateLook } from '../farm/states.tsx';
 import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY, waitingRunsQuery } from './queries.ts';
@@ -51,17 +52,29 @@ export function useWaitingRunList(): { runs: Map<string, PrintRun>; loaded: bool
   return { runs, loaded: query.data !== undefined };
 }
 
-/** Whether a printer's heat has no job or run behind it; not so until the runs are known. */
-export function useStrayHeat(): (printer: PrinterView) => boolean {
+/**
+ * What stands behind a printer's heat with no job or run: the printer's own preparation for a print,
+ * or nothing (`stray`). Null without such heat, and until the runs are known.
+ */
+export function useHeatWithoutPrint(): (printer: PrinterView) => 'preparation' | 'stray' | null {
   const api = useApi();
   const signedIn = useMe().data != null;
+  const clock = useClock();
   const runs = useQuery({ ...openRunsQuery(api), enabled: signedIn }).data;
   return (printer) =>
-    runs !== undefined &&
-    strayHeat(
-      printer,
-      runs.some((run) => run.printerId === printer.id),
-    );
+    runs === undefined
+      ? null
+      : heatWithoutPrint(
+          printer,
+          runs.some((run) => run.printerId === printer.id),
+          clock.now(),
+        );
+}
+
+/** Whether a printer's heat has nothing behind it, its own preparation for a print included. */
+export function useStrayHeat(): (printer: PrinterView) => boolean {
+  const heat = useHeatWithoutPrint();
+  return (printer) => heat(printer) === 'stray';
 }
 
 const BEFORE_PRINTING: ReadonlySet<string> = new Set([

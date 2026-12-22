@@ -1,6 +1,7 @@
 import { MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let admin: string;
@@ -12,14 +13,6 @@ const FILAMENTS = [{ id: 1, name: 'Cat PLA Black', material: 'PLA', colourHex: '
 const spools = (registered: string) => [
   { id: 11, filamentId: 1, remainingG: 800, initialG: 1000, registered },
 ];
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 400; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 async function addPrinter(name: string, spoolman: SimSpoolmanServer): Promise<string> {
   const sim = await MoonrakerSim.start({

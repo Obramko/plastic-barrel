@@ -259,7 +259,7 @@ describe('Print once from the plugin', () => {
     });
 
     await until('a bed target', () => (view(tiger.id).snapshot.heaters[0]?.target ?? 0) > 0);
-    tiger.sim.tick(1000);
+    tiger.sim.heatUp();
     await until(
       'the print',
       async () => (await farm.t.runs.get(start.runId))?.state === 'printing',

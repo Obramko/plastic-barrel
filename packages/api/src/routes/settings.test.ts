@@ -137,6 +137,7 @@ const DEFAULTS = {
   kioskBackToOverviewMin: 2,
   kioskScreenSaverMin: 5,
   kioskKeepAwake: 'on',
+  kioskCameraLight: 'on',
   publicUrl: '',
   googleClientId: '',
   googleNewUsers: 'off',

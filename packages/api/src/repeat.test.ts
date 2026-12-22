@@ -40,7 +40,7 @@ async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'):
   expect(started.statusCode).toBe(202);
   const runId: string = started.json().runId;
   await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
-  cat.sim.tick(1000);
+  cat.sim.heatUp();
   await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   cat.sim.finishPrint(result);
   await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
@@ -52,7 +52,7 @@ async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'):
 /** The repeat's run, once it exists, heated and printing. */
 async function repeatPrinting(cat: Cat, runId: string) {
   await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
-  cat.sim.tick(1000);
+  cat.sim.heatUp();
   await until('the repeat', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   return farm.t.runs.get(runId);
 }
@@ -64,7 +64,7 @@ async function reset(cat: Cat): Promise<void> {
     // A test that stopped early can leave its start heating the bed: warm it up to the print.
     await until('the print', async () => {
       const state = (await farm.t.runs.get(open.id))?.state;
-      if (state === 'preheating') cat.sim.tick(1000);
+      if (state === 'preheating') cat.sim.heatUp();
       return state === 'printing' || state === 'paused' || state === 'ended';
     });
     cat.sim.finishPrint('complete');
@@ -338,7 +338,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     if (repeat?.started !== true) throw new Error('No repeat');
     // The bed is warm already: the farm's own target comes after it, so warm it up until it prints.
     await until('the repeat', async () => {
-      whiskers.sim.tick(1000);
+      whiskers.sim.heatUp();
       return (await farm.t.runs.get(repeat.runId))?.state === 'printing';
     });
     const run = await farm.t.runs.get(repeat.runId);
@@ -347,6 +347,22 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     expect(await logged(whiskers.id, 'start_over_preparation_heat')).toHaveLength(1);
     expect(await logged(whiskers.id, 'start_over_heat')).toEqual([]);
     expect(await repeatNotifications(whiskers.id)).toHaveLength(told);
+  });
+
+  it('says in the printer’s view until when the heat is its own preparation, with the quirk only', async () => {
+    const quirk = (value: 'on' | 'off') =>
+      send('PUT', `/api/printers/${whiskers.id}/settings`, admin, { quirkScreenPrepares: value });
+    const shown = async () =>
+      (await send('GET', `/api/printers/${whiskers.id}`, admin)).json().preparedUntil;
+    await preparedAtScreen(whiskers);
+    const preparedAt = farm.t.farm.preparedAt(whiskers.id) as Date;
+    expect(await shown()).toBe(new Date(preparedAt.getTime() + PREPARATION_HEAT_MS).toISOString());
+    try {
+      await quirk('off');
+      expect(await shown()).toBeNull();
+    } finally {
+      await quirk('on');
+    }
   });
 
   it('a repeat over the preparation uses it: that print skips the homing and the wipe done', async () => {
@@ -364,7 +380,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     const [repeat] = repeats;
     if (repeat?.started !== true) throw new Error(`No repeat: ${JSON.stringify(repeats)}`);
     await until('the repeat', async () => {
-      pounce.sim.tick(1000);
+      pounce.sim.heatUp();
       return (await farm.t.runs.get(repeat.runId))?.state === 'printing';
     });
     expect(pounce.sim.startPrintPreparations.at(-1)).toBe('skipped');
@@ -826,7 +842,7 @@ describe('repeating a one-off file', { timeout: 20_000 }, () => {
     expect(started.statusCode).toBe(202);
     const runId: string = started.json().runId;
     await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
-    cat.sim.tick(1000);
+    cat.sim.heatUp();
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
     cat.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
