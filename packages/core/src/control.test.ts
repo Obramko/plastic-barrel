@@ -74,8 +74,9 @@ describe('the actions a printer takes now', () => {
     expect(controlRefusal(view('printing'), 'resume')).toBe('printing');
   });
 
-  it('refuses everything while the printer is offline, not ready or held by a start', () => {
+  it('refuses everything but the console while not ready or held by a start', () => {
     for (const action of CONTROL_ACTIONS) {
+      const typed = action === 'console';
       const offline = view('standby', {
         snapshot: { connection: 'unreachable', klippy: null, job: { state: 'standby' } },
       });
@@ -83,9 +84,9 @@ describe('the actions a printer takes now', () => {
       const shutdown = view('standby', {
         snapshot: { connection: 'online', klippy: 'shutdown', job: { state: 'standby' } },
       });
-      expect(controlRefusal(shutdown, action)).toBe('not_ready');
+      expect(controlRefusal(shutdown, action)).toBe(typed ? null : 'not_ready');
       expect(controlRefusal(view('standby', { startInProgress: true }), action)).toBe(
-        'start_in_progress',
+        typed ? null : 'start_in_progress',
       );
     }
   });

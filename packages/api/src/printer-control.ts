@@ -3,21 +3,19 @@ import {
   type AxisLimits,
   babystepRefusal,
   type Clock,
+  type ConsoleCommandHelp,
   type ConsoleLine,
-  type ConsoleRefusal,
   type ControlAction,
   type ControlActor,
   type ControlRefusal,
-  consoleCommand,
-  consoleRefusal,
   controlRefusal,
   controlState,
-  EMERGENCY_COMMAND,
   emergencyStopRefusal,
   type FarmRuntime,
   type ForceMoveOffer,
   isBuiltInCommand,
   isConsoleQuestion,
+  isEmergencyStop,
   isMoveStep,
   isPrintAction,
   type LevelCommand,
@@ -39,7 +37,6 @@ import {
   type ScrewState,
   type ScrewsTiltConfig,
   screwsVerdict,
-  worksDuringPrint,
 } from '@plastic-barrel/core';
 import type { HeaterVia } from '@plastic-barrel/db';
 import type { HeaterActor, HeaterWrites } from './heat-watch.ts';
@@ -54,7 +51,6 @@ import {
 /** Why a control action did not go: the codes of `ControlRefusal` and a few of the API's own. */
 export type ControlRefusalCode =
   | ControlRefusal
-  | ConsoleRefusal
   | 'already_shut_down'
   | Extract<StartConflictCode, 'action_in_progress' | 'action_waiting' | 'stop_in_progress'>
   | 'printer_not_found'
@@ -179,17 +175,8 @@ export interface ConsoleOverview {
   reset: boolean;
   /** Whether the printer's Moonraker answered; without it `lines` is empty and `reset` false. */
   online: boolean;
-  /** The command of the console Klipper runs now, who sent it and when; null when none. */
-  running: ConsoleRun | null;
-  /** Why the printer takes no line at all now; null when it takes one. */
+  /** `offline` while there is no Klipper to send a command to, else null. */
   refusal: ControlRefusalCode | null;
-}
-
-/** A command of the console under way. */
-export interface ConsoleRun {
-  line: string;
-  by: string | null;
-  since: Date;
 }
 
 /** Why an action stopped waiting for Klipper, by the halt's reason. */
@@ -440,9 +427,6 @@ export class PrinterControl {
       touches: Array<{ x: number; y: number }>;
     }
   >();
-
-  /** The console commands under way, by printer. */
-  readonly #consoleRuns = new Map<string, ConsoleRun>();
 
   constructor(deps: PrinterControlDeps) {
     this.#deps = deps;
@@ -1058,13 +1042,7 @@ export class PrinterControl {
    */
   async console(printerId: string, since: number | null): Promise<ConsoleOverview> {
     const view = this.#view(printerId);
-    const conflict = this.#deps.printStarts.conflict(printerId);
-    const state = {
-      running: this.#consoleRuns.get(printerId) ?? null,
-      refusal:
-        controlRefusal({ ...this.#controlView(view), startInProgress: false }, 'console') ??
-        (conflict === null ? null : lockRefusal(conflict)),
-    };
+    const refusal = this.#consoleRefusal(view);
     const adapter = this.#deps.farm.adapter(printerId);
     const read = async (count: number) => (await adapter?.consoleLines?.(count)) ?? [];
     try {
@@ -1073,32 +1051,27 @@ export class PrinterControl {
           const lines = await read(count);
           const last = lines.findLastIndex((line) => line.time === since);
           if (last >= 0) {
-            return { lines: lines.slice(last + 1), reset: false, online: true, ...state };
+            return { lines: lines.slice(last + 1), reset: false, online: true, refusal };
           }
         }
       }
-      return { lines: await read(CONSOLE_LINES), reset: true, online: true, ...state };
+      return { lines: await read(CONSOLE_LINES), reset: true, online: true, refusal };
     } catch {
-      return { lines: [], reset: false, online: false, ...state };
+      return { lines: [], reset: false, online: false, refusal };
     }
   }
 
-  /** The commands the printer describes, each with whether the console sends it during a print. */
-  async consoleCommands(
-    printerId: string,
-  ): Promise<Array<{ name: string; help: string; duringPrint: boolean }>> {
+  #consoleRefusal(view: PrinterView): ControlRefusal | null {
+    return controlRefusal({ ...this.#controlView(view), startInProgress: false }, 'console');
+  }
+
+  /** The commands the printer describes, macros included. */
+  async consoleCommands(printerId: string): Promise<ConsoleCommandHelp[]> {
     this.#view(printerId);
     const adapter = this.#deps.farm.adapter(printerId);
     if (adapter === null) throw new ControlRefused('printer_not_found');
     try {
-      const [commands, macros] = await Promise.all([
-        this.#need(adapter.consoleCommands?.bind(adapter))(),
-        this.#macroNames(adapter),
-      ]);
-      return commands.map((command) => ({
-        ...command,
-        duringPrint: worksDuringPrint(command.name.toUpperCase(), macros),
-      }));
+      return await this.#need(adapter.consoleCommands?.bind(adapter))();
     } catch (error) {
       if (error instanceof ControlRefused) throw error;
       throw new ControlFailed(messageOf(error));
@@ -1106,20 +1079,21 @@ export class PrinterControl {
   }
 
   /**
-   * Sends one line a person typed at the console. Resolves `done` once Klipper ran it, or `running`
-   * when it has not within `ANSWER_MS`: the command then keeps the printer until it ends, and
-   * `console` shows it. A failure after that is on the console and in the printer log. `M112` goes as
-   * the emergency stop, past everything. A question leaves an auto printer in auto.
+   * Sends what a person typed at the console, one line or several, as the printer's own interface
+   * would (ADR 0025): nothing is checked, and it neither takes the printer's lock nor waits for it.
+   * Resolves `done` once Klipper ran it, or `running` when it has not within `ANSWER_MS`; a failure
+   * after that is on the console and in the printer log. `M112` on any line goes as the emergency
+   * stop. An idle auto printer turns manual first, unless the text only asks something.
    */
   async sendConsole(
     printerId: string,
     input: string,
     actor: ControlActor,
   ): Promise<'done' | 'running'> {
-    const line = input.trim();
-    const { snapshot, needsCheck } = this.#view(printerId);
-    if (consoleCommand(line) === EMERGENCY_COMMAND) {
-      const refusal = emergencyStopRefusal(snapshot);
+    const script = input.trim();
+    const before = this.#view(printerId);
+    if (isEmergencyStop(script)) {
+      const refusal = emergencyStopRefusal(before.snapshot);
       if (refusal !== null) throw new ControlRefused(refusal);
       try {
         await this.#deps.printStarts.emergencyStop(printerId, actor.name);
@@ -1128,49 +1102,54 @@ export class PrinterControl {
       }
       return 'done';
     }
-    const unavailable = controlRefusal({ snapshot, needsCheck, startInProgress: false }, 'console');
-    if (unavailable !== null) throw new ControlRefused(unavailable);
+    const refusal = this.#consoleRefusal(before);
+    if (refusal !== null) throw new ControlRefused(refusal);
     const adapter = this.#deps.farm.adapter(printerId);
     if (adapter === null) throw new ControlRefused('printer_not_found');
-    const macros = await this.#macroNames(adapter).catch((error: unknown) => {
-      throw new ControlFailed(messageOf(error));
-    });
-    // Before the lock, so a line that never goes leaves the printer's mode alone. The write guard
-    // checks the same against the job as it is when the line goes.
-    const refusal = consoleRefusal(line, { job: snapshot.job.state, macros });
-    if (refusal !== null) throw new ControlRefused(refusal);
-    const question = isConsoleQuestion(line, macros);
+    const send = this.#need(adapter.sendConsole?.bind(adapter));
+    const question = isConsoleQuestion(script);
+    // A print start that holds the printer is a print: it keeps the mode, as a running one does.
+    if (!question && this.#deps.printStarts.conflict(printerId) === null) {
+      await this.#deps.farm.takeForControl(printerId, actor, 'console', this.#deps.clock.now());
+    }
+    const heatIsTheirs = !question && !this.#printHeats(printerId);
     return new Promise((resolve, reject) => {
+      let logged: Promise<void> | null = null;
+      const cancelTimer = this.#deps.schedule.after(ANSWER_MS, () => {
+        // Now, so the log has the person even if the server stops before the command ends.
+        logged = this.#log(printerId, 'console', actor, script, null, false);
+        void logged.then(() => resolve('running'));
+      });
       const run = async () => {
-        const before = this.#view(printerId);
-        const cancelTimer = this.#deps.schedule.after(ANSWER_MS, () => resolve('running'));
-        this.#consoleRuns.set(printerId, { line, by: actor.name, since: this.#deps.clock.now() });
         try {
-          await this.#send(
-            printerId,
-            'console',
-            actor,
-            line,
-            () => this.#need(adapter.sendConsole?.bind(adapter))(line),
-            (answer) => `${line}: ${answer}`,
-          );
+          await send(script);
+        } catch (error) {
+          const answer = messageOf(error);
+          await this.#log(printerId, 'console', actor, `${script}: ${answer}`, null, true);
+          throw new ControlFailed(answer);
         } finally {
           cancelTimer();
-          this.#consoleRuns.delete(printerId);
-          if (!question) await this.#recordChangedHeat(adapter, before, actor);
+          if (heatIsTheirs && !this.#printHeats(printerId)) {
+            await this.#recordChangedHeat(adapter, before, actor);
+          }
         }
+        await (logged ?? this.#log(printerId, 'console', actor, script, null, false));
       };
-      this.#act(printerId, 'console', actor, run, !question).then(() => resolve('done'), reject);
+      run().then(() => resolve('done'), reject);
     });
   }
 
-  async #macroNames(adapter: PrinterAdapter): Promise<string[]> {
-    return ((await adapter.macros?.()) ?? []).map((macro) => macro.name);
+  /** Whether a print or its start may be what sets the heaters now. */
+  #printHeats(printerId: string): boolean {
+    return (
+      this.#deps.printStarts.conflict(printerId) !== null ||
+      this.#deps.farm.view(printerId)?.snapshot.job.state === 'printing'
+    );
   }
 
   /**
    * Records the heater targets a console command changed as set by this person: the farm cannot tell
-   * from a line what it heats, so it asks the printer afterwards.
+   * from a text what it heats, so it asks the printer afterwards.
    */
   async #recordChangedHeat(
     adapter: PrinterAdapter,
@@ -1263,7 +1242,6 @@ export class PrinterControl {
     actor: ControlActor,
     message: string | null,
     command: () => Promise<void>,
-    failed: (answer: string) => string = (answer) => answer,
   ): Promise<void> {
     const halt = this.#lock.getStore()?.halt;
     try {
@@ -1271,7 +1249,7 @@ export class PrinterControl {
     } catch (error) {
       if (error instanceof ControlRefused) throw error;
       const failure = halt?.aborted === true ? haltedFailure(halt.reason) : error;
-      await this.#log(printerId, action, actor, failed(messageOf(failure)), null, true);
+      await this.#log(printerId, action, actor, messageOf(failure), null, true);
       throw new ControlFailed(messageOf(failure));
     }
     await this.#log(printerId, action, actor, message, null, false);

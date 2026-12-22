@@ -54,7 +54,7 @@ scheduler design (`2026-10-28-scheduler-design.md`), the kiosk design
 {1.5} There is no free G-code console. Every command is a typed step that the write guard checks
 (section 13). People who need a console still have the printer's own interface. **Changed on
 2026-12-22:** administrators have a console on the printer page, see
-`2026-12-22-printer-console-design.md` and ADR 0024.
+`2026-12-22-printer-console-design.md`, ADR 0024 and ADR 0025.
 
 ## 2. When an action is allowed
 

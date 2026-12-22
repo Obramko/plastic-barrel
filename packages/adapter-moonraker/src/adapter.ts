@@ -397,6 +397,10 @@ function klipperHeater(objectName: string): string {
 const TOOL_MACRO = /^gcode_macro T(\d+)$/i;
 /** The longest wait before a failed read of the active spool goes again. */
 const SPOOL_RETRY_MAX_MS = 5 * 60_000;
+/** The longest a timer holds, 24 days: a command typed at the console ends when Klipper says so. */
+const NEVER_MS = 2 ** 31 - 1;
+/** The commands that leave Klipper wrong about where the axes are, though it calls them homed. */
+const MISPLACING = /\b(FORCE_MOVE|SET_KINEMATIC_POSITION)\b/i;
 
 /** A spool id as a macro or a saved variable holds it; null for `None`, nothing or a non-number. */
 function spoolIdFrom(value: unknown): string | null {
@@ -1072,14 +1076,10 @@ class MoonrakerAdapter implements PrinterAdapter {
       .sort((a, b) => (a.name < b.name ? -1 : 1));
   }
 
-  async sendConsole(line: string): Promise<void> {
-    this.#guard.console(line, this.#guarded());
+  async sendConsole(script: string): Promise<void> {
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
-    await this.#rpc.call(
-      'printer.gcode.script',
-      { script: line.trim() },
-      { timeoutMs: this.#gcodeTimeoutMs },
-    );
+    if (MISPLACING.test(script)) this.#forcedSinceHoming = true;
+    await this.#rpc.call('printer.gcode.script', { script }, { timeoutMs: NEVER_MS });
   }
 
   async heaterTargets(): Promise<Record<string, number>> {

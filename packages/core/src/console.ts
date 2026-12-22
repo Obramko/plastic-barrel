@@ -1,6 +1,3 @@
-/** The longest line the console sends. */
-export const CONSOLE_LINE_MAX = 500;
-
 /** One line of a printer's console: a command some program sent, or what the printer said. */
 export interface ConsoleLine {
   /** When, by the printer's own clock, in seconds since 1970; it also tells lines apart. */
@@ -15,21 +12,7 @@ export interface ConsoleCommandHelp {
   help: string;
 }
 
-/**
- * Why a line of the console is refused: it is `not_a_command`, it would start a print around the
- * farm's checks (`print_from_farm`), or it is `not_during_print`.
- */
-export type ConsoleRefusal = 'not_a_command' | 'print_from_farm' | 'not_during_print';
-
-/** What the console's rules read of a printer. */
-export interface ConsoleView {
-  /** The job's state; null while unknown, which counts as a print. */
-  job: string | null;
-  /** The `gcode_macro` names the printer lists. */
-  macros: readonly string[];
-}
-
-/** Questions and messages: they change nothing on the printer (console design, rule 4). */
+/** Questions and messages: they change nothing on the printer (console design, rule 6). */
 const QUESTIONS: ReadonlySet<string> = new Set([
   'M105',
   'M114',
@@ -46,26 +29,8 @@ const QUESTIONS: ReadonlySet<string> = new Set([
   'SET_DISPLAY_TEXT',
 ]);
 
-/** Settings a print takes: they neither move, heat nor wait. */
-const TUNING: ReadonlySet<string> = new Set([
-  'M106',
-  'M107',
-  'SET_FAN_SPEED',
-  'M204',
-  'M220',
-  'M221',
-  'SET_PRESSURE_ADVANCE',
-  'SET_VELOCITY_LIMIT',
-  'SET_LED',
-]);
-
-/** The commands that start a print from a file, or choose the file first. */
-const PRINT_STARTS: ReadonlySet<string> = new Set(['SDCARD_PRINT_FILE', 'M23', 'M24']);
-
-const IDLE_JOBS: ReadonlySet<string> = new Set(['standby', 'complete', 'cancelled', 'error']);
-
 /** The command that halts Klipper; the farm sends it past the queue, never as a line. */
-export const EMERGENCY_COMMAND = 'M112';
+const EMERGENCY_COMMAND = 'M112';
 
 /**
  * The command a line runs, read as Klipper reads it (`GCodeDispatch._process_commands`): without
@@ -82,31 +47,17 @@ export function consoleCommand(line: string): string | null {
   return /^[A-Z_]/.test(word) ? word : null;
 }
 
-function isMacro(name: string, macros: readonly string[]): boolean {
-  return macros.some((macro) => macro.toUpperCase() === name);
+/** The commands of a text, line by line, without its blank lines and comments. */
+function commandsOf(text: string): string[] {
+  return text.split('\n').flatMap((line) => consoleCommand(line) ?? []);
 }
 
-/**
- * Whether a command may go while a print runs: one known neither to move nor to heat, which no
- * macro of the printer replaces.
- */
-export function worksDuringPrint(name: string, macros: readonly string[]): boolean {
-  return (QUESTIONS.has(name) || TUNING.has(name)) && !isMacro(name, macros);
+/** Whether a text typed at the console has `M112` on any line: the printer then stops at once. */
+export function isEmergencyStop(text: string): boolean {
+  return commandsOf(text).includes(EMERGENCY_COMMAND);
 }
 
-/** Whether a line only asks or shows something, so the printer is as before after it. */
-export function isConsoleQuestion(line: string, macros: readonly string[]): boolean {
-  const name = consoleCommand(line);
-  return name !== null && QUESTIONS.has(name) && !isMacro(name, macros);
-}
-
-/** Why the printer does not take a line of the console now, or null (console design, rules 3 to 5). */
-export function consoleRefusal(line: string, view: ConsoleView): ConsoleRefusal | null {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: a line break would start another command.
-  if (line.length > CONSOLE_LINE_MAX || /[\u0000-\u001f\u007f]/.test(line)) return 'not_a_command';
-  const name = consoleCommand(line);
-  if (name === null) return 'not_a_command';
-  if (PRINT_STARTS.has(name)) return 'print_from_farm';
-  const idle = view.job !== null && IDLE_JOBS.has(view.job);
-  return idle || worksDuringPrint(name, view.macros) ? null : 'not_during_print';
+/** Whether a text only asks or shows something, so the printer is as before after it. */
+export function isConsoleQuestion(text: string): boolean {
+  return commandsOf(text).every((name) => QUESTIONS.has(name));
 }

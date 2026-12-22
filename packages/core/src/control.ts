@@ -108,7 +108,7 @@ export interface ControlView {
 type JobKind = 'printing' | 'paused' | 'idle';
 
 /** The job states each action takes (spec 2.1, 2.2). */
-const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
+const TAKES: Readonly<Record<Exclude<ControlAction, 'console'>, readonly JobKind[]>> = {
   pause: ['printing'],
   resume: ['paused'],
   cancel: ['printing', 'paused'],
@@ -129,8 +129,6 @@ const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
   save_config: ['idle'],
   macro: ['idle'],
   exclude_object: ['printing', 'paused'],
-  // What goes during a print is decided line by line (`consoleRefusal`).
-  console: ['printing', 'paused', 'idle'],
 };
 
 /**
@@ -155,10 +153,11 @@ function jobKind(state: string): JobKind {
  */
 export function controlRefusal(view: ControlView, action: ControlAction): ControlRefusal | null {
   const { snapshot } = view;
-  if (snapshot.connection !== 'online' || snapshot.klippy === null) return 'offline';
-  if (snapshot.klippy !== 'ready') {
-    return snapshot.klippy === 'disconnected' ? 'offline' : 'not_ready';
-  }
+  const { connection, klippy } = snapshot;
+  if (connection !== 'online' || klippy === null || klippy === 'disconnected') return 'offline';
+  // The person at the console answers for what they send, and Klipper for what it takes (ADR 0025).
+  if (action === 'console') return null;
+  if (klippy !== 'ready') return 'not_ready';
   if (view.startInProgress) return 'start_in_progress';
   const kind = jobKind(snapshot.job.state);
   if (!TAKES[action].includes(kind)) return kind === 'idle' ? 'no_print' : kind;

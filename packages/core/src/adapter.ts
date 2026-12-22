@@ -430,10 +430,11 @@ export interface PrinterAdapter {
   /** The commands the printer has a description of, macros included, by name. */
   consoleCommands?(): Promise<ConsoleCommandHelp[]>;
   /**
-   * Sends one line of G-code a person typed, through the write guard's check of the console (ADR
-   * 0024). Resolves once Klipper ran it. Klipper reports an unknown command on its console alone.
+   * Sends what a person typed at the console as one script, as it is: the one G-code that does not
+   * go through the write guard (ADR 0025). Resolves once Klipper ran it, however long that takes.
+   * Klipper reports an unknown command on its console alone.
    */
-  sendConsole?(line: string): Promise<void>;
+  sendConsole?(script: string): Promise<void>;
   /** The target of every heater, asked of the printer now, by heater id. */
   heaterTargets?(): Promise<Record<string, number>>;
   /** Shifts the Z offset of the G-code by one babystep and moves the nozzle with it. */
