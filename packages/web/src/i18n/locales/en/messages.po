@@ -43,6 +43,22 @@ msgstr "“Maybe until” must come after the end of the hours, within a day of 
 msgid "“Spool replaced”"
 msgstr "“Spool replaced”"
 
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded"
+msgstr "“Spool replaced” was not recorded"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman did not answer"
+msgstr "“Spool replaced” was not recorded: Spoolman did not answer"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+msgstr "“Spool replaced” was not recorded: Spoolman has no new spool of this filament"
+
+#: src/features/notifications/kinds.tsx
+msgid "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+msgstr "“Spool replaced” was not recorded: the farm does not know which filament was on the printer"
+
 #: src/features/queues/bars/TimeBars.tsx
 msgid "«{title}» already stands in front of «{target}»."
 msgstr "«{title}» already stands in front of «{target}»."
@@ -8672,9 +8688,13 @@ msgstr "GitHub limited the printer database import, even with the farm’s GitHu
 msgid "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
 msgstr "GitHub limited the printer database import. A GitHub token in Farm settings raises the limit."
 
+#: src/features/notifications/kinds.tsx
+msgid "GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one."
+
 #: src/app/api.ts
-msgid "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
-msgstr "GitHub limited the requests for now. Try again later, or add a GitHub token in Farm settings."
+msgid "GitHub limited the requests for now. Try again later. A GitHub token raises the limit; someone who manages the farm settings can add one."
+msgstr "GitHub limited the requests for now. Try again later. A GitHub token raises the limit; someone who manages the farm settings can add one."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "GitHub limits how often a server may ask, even with the farm’s GitHub token, and this server has reached the limit."
@@ -8685,8 +8705,8 @@ msgid "GitHub refused the farm’s GitHub token, so nothing could be read."
 msgstr "GitHub refused the farm’s GitHub token, so nothing could be read."
 
 #: src/app/api.ts
-msgid "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
-msgstr "GitHub refused the farm’s GitHub token. Replace or remove it in Farm settings."
+msgid "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
+msgstr "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
 
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "GitHub token"
@@ -8853,6 +8873,10 @@ msgstr "Group"
 #: src/features/queues/QueueSection.tsx
 msgid "Group {n}"
 msgstr "Group {n}"
+
+#: src/features/queues/RowDialog.tsx
+msgid "Group {shown}, this print alone"
+msgstr "Group {shown}, this print alone"
 
 #: src/features/queues/RowDialog.tsx
 msgid "Group {shown}, with {names}"

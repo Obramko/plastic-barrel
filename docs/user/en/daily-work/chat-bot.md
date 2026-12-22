@@ -327,6 +327,10 @@ print runs again. See [Spools and runouts](spools.md).
 
 **The print went on after a runout. Spool replaced?**, with **Yes** and **No**.
 
+**“Spool replaced” was not recorded**: someone said on the printer's screen that they put on a new spool,
+and the manager could not record it. The message says why and links to the printer, where you say which
+spool is loaded. It goes to the people on shift.
+
 **Still in manual. Return it to auto?**: someone worked on an idle printer and it switched to manual.
 **Back to auto** returns it. The bot sends this to the person who did it, after half an hour with no
 print; after a switch on a kiosk, to everyone the printer's notifications reach and to the group chats.

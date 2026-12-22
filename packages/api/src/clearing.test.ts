@@ -4,6 +4,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ClearError, type PlateClearing } from './clearing.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -13,14 +14,6 @@ let versionId: string;
 let clearing: PlateClearing;
 
 const PATH = 'Cat Café/Wand handles x4 v1.gcode';
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const stateOf = async (id: string) => (await t.runs.get(id))?.state;
 

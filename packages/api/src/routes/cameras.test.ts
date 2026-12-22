@@ -12,6 +12,7 @@ import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CameraProxy } from '../camera-proxy.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 import { cameraRoutes } from './cameras.ts';
 
 let t: TestApp;
@@ -23,14 +24,6 @@ const slowStreams = new Set<ServerResponse>();
 let admin: string;
 let outsider: string;
 let printerId: string;
-
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 beforeAll(async () => {
   camera = createServer((request, response) => {

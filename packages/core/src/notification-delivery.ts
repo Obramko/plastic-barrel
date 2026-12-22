@@ -192,6 +192,7 @@ const OVERRIDABLE_KINDS: readonly NotificationKind[] = [
   'printers_reachable',
   'printer_warning',
   'spool_replaced_question',
+  'spool_replaced_refused',
   'visit_declined',
   'run_needs_details',
   'print_start_failed',

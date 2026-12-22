@@ -370,6 +370,12 @@ export type NotificationKind =
    */
   | 'spool_replaced_question'
   /**
+   * Someone said on the printer that the spool was replaced, and the farm could not record it.
+   * `reason` is a `SpoolRefusal`, such as `no_unused_spool`: the farm counts on the old spool, or on
+   * none, until a person says in the app what is loaded.
+   */
+  | 'spool_replaced_refused'
+  /**
    * A printer the farm switched to manual because a person acted on it has sat without a job and
    * without another action for `manualReminderMin` (printer control spec 3.4): "Tiger is still in
    * manual since 14:10. Return it to auto?". `reason` is when the switch happened, as an ISO time.

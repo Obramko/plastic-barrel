@@ -3,6 +3,7 @@ import {
   announceBot,
   beatOnFarmAnswers,
   DispatcherMessages,
+  describeError,
   detailsRunOf,
   EventsClient,
   Farewells,
@@ -54,25 +55,17 @@ try {
   process.exit(1);
 }
 
-/** The error's message and the messages of the errors it wraps (grammY keeps the cause in `error`). */
-function describe(error: unknown): string {
-  const parts: string[] = [];
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current !== undefined && current !== null; depth++) {
-    parts.push(current instanceof Error ? current.message : String(current));
-    const next = current as { error?: unknown; cause?: unknown };
-    current = next.error ?? next.cause;
-  }
-  return parts.join(': ');
-}
-
 /**
  * The only way this process writes to its output. Bot API errors quote request URLs, which contain
- * the bot token, so every line is redacted.
+ * the bot token, so every line is redacted; the API token never reaches it either.
  */
 function log(message: string, error?: unknown): void {
-  const detail = error === undefined ? '' : `: ${describe(error)}`;
-  console.error(`[telegram] ${message}${detail}`.replaceAll(config.botToken, '<bot-token>'));
+  const detail = error === undefined ? '' : `: ${describeError(error)}`;
+  console.error(
+    `[telegram] ${message}${detail}`
+      .replaceAll(config.botToken, '<bot-token>')
+      .replaceAll(config.apiToken, '<api-token>'),
+  );
 }
 
 for (const warning of replacedVariableWarnings(process.env)) log(warning);

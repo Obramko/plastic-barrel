@@ -39,6 +39,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   run_needs_details: true,
   repeat_not_started: true,
   spool_replaced_question: true,
+  spool_replaced_refused: true,
   manual_left: true,
   scheduler_mode_changed: true,
   visit_declined: true,
@@ -60,6 +61,21 @@ const WAITING = {
 };
 
 describe('notificationLine', () => {
+  it('says why “spool replaced” was not recorded and what to do', () => {
+    const line = (language: 'en' | 'uk', reason: string | null) =>
+      notificationLine(language, 'spool_replaced_refused', 'Whiskers', reason);
+    expect(line('en', 'no_unused_spool')).toBe(
+      'Whiskers: “Spool replaced” was not recorded: Spoolman has no new spool of this filament. Say in the app which spool is loaded.',
+    );
+    expect(line('uk', 'spoolman_unreachable')).toBe(
+      'Whiskers: «Котушку замінено» не записано: Spoolman не відповів. Вкажіть у застосунку, яка котушка стоїть.',
+    );
+    // A reason from a newer server leaves the plain line.
+    expect(line('en', 'cat_on_the_spool')).toBe(
+      'Whiskers: “Spool replaced” was not recorded. Say in the app which spool is loaded.',
+    );
+  });
+
   it('asks whether the same filament is loaded on a printer without tracking', () => {
     expect(notificationLine('en', 'spool_replaced_question', 'Whiskers', 'untracked')).toBe(
       'Whiskers: the filament ran out. Same filament loaded?',
@@ -187,6 +203,9 @@ describe('notificationLine', () => {
     expect(
       notificationLink(web, { kind: 'one_off_waiting', printerId: null, upload: oneOff }),
     ).toBe(`${web}/plates?printOnce=u7`);
+    expect(
+      notificationLink(web, { kind: 'spool_replaced_refused', printerId: 'p1', upload: null }),
+    ).toBe(`${web}/printers/p1`);
     expect(
       notificationLink(web, { kind: 'repeat_not_started', printerId: 'p1', upload: null }),
     ).toBe(`${web}/printers/p1`);
@@ -349,11 +368,11 @@ describe('notificationLine', () => {
 
   it('words a rate-limited import without a printer, by whether a token was used', () => {
     expect(notificationLine('en', 'catalog_rate_limited', '', 'anonymous')).toBe(
-      'Printer database: GitHub limited the import. A GitHub token in Farm settings raises the limit.',
+      'Printer database: GitHub limited the import. A GitHub token raises the limit; someone who manages the farm settings can add one.',
     );
     expect(notificationLine('en', 'catalog_rate_limited', '', 'token')).toMatch(/even with/);
     expect(notificationLine('uk', 'catalog_rate_limited', '', 'anonymous')).toBe(
-      'База принтерів: GitHub обмежив імпорт. Токен GitHub у налаштуваннях ферми піднімає обмеження.',
+      'База принтерів: GitHub обмежив імпорт. Токен GitHub піднімає обмеження; його може додати той, хто керує налаштуваннями ферми.',
     );
   });
 });

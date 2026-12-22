@@ -1,20 +1,13 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
 let admin: string;
 let viewer: string;
 let id: string;
-
-async function until(what: string, condition: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 beforeAll(async () => {
   t = await createTestApp();
