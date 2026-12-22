@@ -209,15 +209,19 @@ The legend names the marks on the part you see, so it changes as you move.
 
 Go back with **←** to see how the plates ended and why a printer stood still:
 
-![A week of the time bars: grey plates, a red one of Tom that failed with a hatched wait for a check after it, a light one of Luna that was cancelled, a spool change on Ginger, and Smudge offline for a day and a half](../../screenshots/en/print-schedule-past.png)
+![A week of the time bars: grey plates, a red one of Tom that failed with a hatched wait for a check after it, a light one of Luna that was cancelled, a spool change on Ginger, and Smudge offline for a day and a half; the failed plate is open and lists what happened to it](../../screenshots/en/print-schedule-past.png)
 
-- A grey plate finished, a light one was cancelled and a red one failed. Hover over it for its times and
-  why it ended.
+- A grey plate finished, a light one was cancelled and a red one failed.
 - A red dot on the corner of a plate means that some of its parts were rejects at clearing.
 - A light pin across a plate is a spool change. Hover over it for the time and both spools.
 - Orange stripes are the time a printer waited for a check, and grey stripes the time it was offline. The
   farm keeps both only since the version that put them on the bars, so older weeks show none.
 - A small round arrow under the plates is a restart of Klipper.
+
+Click a plate, or tap it on a phone, for everything about its print: how and why it ended, how long it
+printed against how long it was sliced for, its pauses and spool changes, the wait for a check after it,
+and who cleared it with how many good parts. **Open the print** goes to that print on the **History** tab
+of the printer.
 
 The bars only show the forecast; the list is what the player follows. To change the order from the bars:
 
