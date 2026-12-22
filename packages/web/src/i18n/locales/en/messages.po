@@ -9032,6 +9032,14 @@ msgstr "Height, mm"
 msgid "Help <0>(opens in a new tab)</0>"
 msgstr "Help <0>(opens in a new tab)</0>"
 
+#: src/app/HelpLink.tsx
+msgid "Help on this page"
+msgstr "Help on this page"
+
+#: src/app/HelpLink.tsx
+msgid "Help on this page (opens in a new tab)"
+msgstr "Help on this page (opens in a new tab)"
+
 #. placeholder {0}: clock(change.from ?? '')
 #. placeholder {1}: clock(change.to ?? '')
 #: src/features/calendar/DayList.tsx
