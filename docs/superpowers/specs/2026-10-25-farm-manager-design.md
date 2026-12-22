@@ -618,8 +618,10 @@ plates whose spool would run out while nobody is there from starting (4.3.20).
 {4.5.10} In practice filament sensors report only whether filament is present. The design does not
 assume motion or tangle detection; a motion sensor, where present, is an optional capability. The
 adapter reports each switch and motion sensor alike: its name, whether it is switched on and whether it
-sees filament. The printer page shows each one as "Filament present", "No filament" or "Sensor off";
-an off sensor's reading is not shown (4.10.7). A printer paused while any switched-on sensor sees no
+sees filament. A spool beside the printer's name shows it on the farm page, the printer page, the
+condition page and the kiosk (owner, 22 December 2026): "Filament present", "No filament", "No filament,
+load some to print" when a print or an automatic start needs it, "Filament sensor off in Klipper", or
+"Filament unknown" while the printer does not answer. An off sensor's reading is not shown (4.10.7). A printer paused while any switched-on sensor sees no
 filament is in the "Load filament" group of the overview (4.1.9), and its tile reads "No filament"
 under the state. So is a printer that paused while a switched-on sensor saw the filament end, even if
 its PAUSE macro then turns the sensor off; the mark stays until the print resumes or the job ends, and

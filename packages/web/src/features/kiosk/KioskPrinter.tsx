@@ -11,6 +11,7 @@ import { useWatchPrinters } from '../../app/watch.ts';
 import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { PrintActions } from '../control/PrintActions.tsx';
+import { FilamentMarkButton } from '../farm/FilamentMark.tsx';
 import { placeText } from '../farm/position.ts';
 import { FilamentChangeLine } from '../filament-change/FilamentChangeLine.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
@@ -36,7 +37,8 @@ export interface KioskPrinterProps {
 }
 
 /**
- * One printer on a kiosk (kiosk design, section 8): Back, the name and place, the mode; the camera
+ * One printer on a kiosk (kiosk design, section 8): Back, the name and place with what the filament
+ * sensors see, the mode; the camera
  * and the heaters on the left; on the right what to do at the printer, the print and recent events.
  * No System tab and no settings.
  */
@@ -114,11 +116,15 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
         {back}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="m-0 font-semibold text-heading [overflow-wrap:anywhere]">
-            {printer.name}
-          </h1>
-          {where !== null && <span className="text-muted">{where}</span>}
+        {/* As wide as the name and the mark: a narrow screen wraps the controls, not the name. */}
+        <div className="flex min-w-0 flex-auto items-center gap-2">
+          <div className="flex min-w-0 flex-col">
+            <h1 className="m-0 font-semibold text-heading [overflow-wrap:anywhere]">
+              {printer.name}
+            </h1>
+            {where !== null && <span className="text-muted">{where}</span>}
+          </div>
+          <FilamentMarkButton printer={printer} />
         </div>
         <InGroupContext.Provider value={true}>
           <ModeSwitch printer={printer} canOperate={canOperate} />

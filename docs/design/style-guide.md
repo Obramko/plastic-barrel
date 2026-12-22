@@ -238,13 +238,21 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
   mark while auto starts are off or for a printer out of service. The mark's words, with the player's
   reason, are its title and `sr-only` text; `ModeMark` in `features/farm` draws it everywhere. The
   printer page says the same in words under the mode (`NextStarterLine`), auto starts off included.
+- A printer with a filament sensor carries a spool beside its name (owner, 2026-12-22, from two drawn
+  variants): full in `done` when the sensor sees filament, empty in `muted` when it does not and nothing
+  waits for it, empty with an exclamation mark in `check` when a print or an automatic start needs filament,
+  crossed out in `faint` for a sensor off in Klipper, dashed with a question mark in `faint` when the
+  printer does not answer. No sensor, no mark. With several heads each spool follows its `T0`, `T1`; a narrow
+  line keeps only the worst. Its words are its title and `sr-only` text. `FilamentMark` in `features/farm`
+  draws it everywhere; `FilamentMarkButton` in a page's header opens the words and the sensor's name on a tap.
 - A print time carries the mark of where it comes from, in `muted` right after it (owner, 2026-11-12):
   `RecentlyViewed` for the time from the version's finished prints, `Layers` for the slicer's. Only
   the time the farm counts with is shown, never both. `PrintTimeSource` explains the mark on hover and
   on a tap; inside a link or a button it is a plain mark with a title.
 - Carbon has no nozzle and no heated bed. `ui/heaterIcons.tsx` draws the two on Carbon's 32-unit grid with
   its stroke weight (owner, 2026-11-10). The owner added a third on 2026-11-15, a spool for the filament
-  button of the printer page (printer control design, 12.2). These are the only icons from outside
+  button of the printer page (printer control design, 12.2), and on 2026-12-22 the spools of the filament
+  sensor. These are the only icons from outside
   Carbon. Add another only on the owner's word.
 - A heater is its icon in a ring: the icon in `busy` while the heater has a target and in `faint` without
   one, the ring's arc its power, roughly. The temperature and the target stand beside it in words; there

@@ -113,6 +113,13 @@ export function FarmConfigPanel({ printer }: { printer: PrinterView }) {
             ))}
           </ul>
         )}
+        {/* Switch sensors with G-code of their own keep it (F213 design 4.3). */}
+        {items.some((item) => item.kind === 'runout') &&
+          config.leftAlone.map((name) => (
+            <p key={name} className="m-0 text-muted">
+              {t`${name} runs G-code of its own on a runout; the length does not apply to it.`}
+            </p>
+          ))}
       </div>
     </Panel>
   );

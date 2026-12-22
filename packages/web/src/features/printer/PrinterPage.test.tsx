@@ -735,7 +735,7 @@ describe('printer page', () => {
     expect(within(card).getByRole('button', { name: 'Change filament' })).toBeInTheDocument();
   });
 
-  it('shows each filament sensor in words, and no section without one', async () => {
+  it('marks beside the name what the filament sensor sees, and says it in words on a tap', async () => {
     const base = printer({ id: luna.id, name: luna.name, place: luna.place });
     renderPrinter(
       serve(operator, {
@@ -744,47 +744,17 @@ describe('printer page', () => {
           ...base.snapshot,
           filamentSensors: [
             { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
-            { name: 'spool_box', kind: 'switch' as const, enabled: true, filamentDetected: false },
-            { name: 'encoder', kind: 'switch' as const, enabled: false, filamentDetected: false },
           ],
         },
       }),
     );
-    const sensors = await screen.findByRole('region', { name: 'Filament sensors' });
-    const rows = within(sensors).getAllByRole('listitem');
-    expect(rows.map((row) => row.textContent)).toEqual([
-      'runoutFilament present',
-      'spool_boxNo filament',
-      'encoderSensor off',
-    ]);
-  });
-
-  it('leaves the filament sensors out when the printer has none', async () => {
-    renderPrinter(serve(operator, luna));
-    await screen.findByRole('region', { name: 'Heaters' });
+    const heading = await screen.findByRole('heading', { level: 1, name: luna.name });
+    const header = heading.closest('header') as HTMLElement;
+    await userEvent.click(within(header).getByRole('button', { name: 'Filament present' }));
+    expect(await screen.findByRole('dialog', { name: 'Filament sensor' })).toHaveTextContent(
+      'Filament presentrunout',
+    );
     expect(screen.queryByRole('region', { name: /Filament sensor/ })).toBeNull();
-  });
-
-  it('names a single filament sensor in the singular, in Ukrainian too', async () => {
-    activateLocale('uk');
-    try {
-      const base = printer({ id: luna.id, name: luna.name, place: luna.place });
-      renderPrinter(
-        serve(operator, {
-          ...base,
-          snapshot: {
-            ...base.snapshot,
-            filamentSensors: [
-              { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: false },
-            ],
-          },
-        }),
-      );
-      const sensors = await screen.findByRole('region', { name: 'Датчик філаменту' });
-      expect(sensors).toHaveTextContent('Немає філаменту');
-    } finally {
-      activateLocale('en');
-    }
   });
 
   it('keeps the log, the host and the configuration files on a System tab a link opens', async () => {

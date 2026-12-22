@@ -57,6 +57,12 @@ describe('the farm’s Klipper config on the printer page', () => {
     expect(rows[1]).toHaveTextContent('Not running yet');
   });
 
+  it('names a sensor the runout length does not apply to', async () => {
+    const runout: Item = { ...fix('applied'), kind: 'runout', id: '' };
+    mittens({ state: 'up_to_date', leftAlone: ['tower'], needed: true, items: [runout] });
+    expect(await screen.findByText(/tower runs G-code of its own/)).toBeInTheDocument();
+  });
+
   it('asks for a restart once the file changed', async () => {
     mittens({ state: 'restart_needed', leftAlone: [], needed: true, items: [fix('pending')] });
     expect(

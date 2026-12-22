@@ -11,6 +11,7 @@ import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
+import { FilamentMark, useFilamentWords } from './FilamentMark.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
@@ -317,6 +318,11 @@ export function PrinterTable({
                     >
                       {printer.name}
                     </Link>
+                    <FilamentMark
+                      printer={printer}
+                      heads={tall ? 'all' : 'worst'}
+                      className="relative z-10"
+                    />
                     <ModeMark printer={printer} className="relative z-10" />
                   </span>
                 </td>
@@ -468,6 +474,7 @@ function PrinterRow({
   const search = useContext(ListSearchContext);
   const nameId = useId();
   const stateId = useId();
+  const filamentWords = useFilamentWords()(printer);
   const outOfService = status.key === 'out_of_service';
   return (
     <Link
@@ -481,9 +488,12 @@ function PrinterRow({
     >
       <Photo printer={printer} size={tall ? 'size-20' : 'size-10'} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex min-w-0 items-baseline justify-between gap-3">
-          <span id={nameId} className="truncate font-semibold text-label">
-            {printer.name}
+        <span className="@container/name flex min-w-0 items-baseline justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2">
+            <span id={nameId} className="truncate font-semibold text-label">
+              {printer.name}
+            </span>
+            <FilamentMark printer={printer} heads="fold" />
           </span>
           <span className="shrink-0 text-meta text-muted">{where}</span>
         </span>
@@ -503,7 +513,7 @@ function PrinterRow({
         {warnings !== null && <WarningMark summary={warnings} />}
       </span>
       <span id={stateId} className="sr-only">
-        {describedWith(status.text, warnings)}
+        {describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)}
       </span>
     </Link>
   );

@@ -8,6 +8,7 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { CameraView, shownCameras } from '../printer/Cameras.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useRepairLine } from '../printing/repairReasons.tsx';
+import { FilamentMark, useFilamentWords } from './FilamentMark.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
@@ -42,6 +43,7 @@ function CardState({
   const { t } = useLingui();
   const status = usePrinterStatus()(printer, now);
   const warnings = useWarningSummary()(printer);
+  const filamentWords = useFilamentWords()(printer);
   const repairLine = useRepairLine()(printer, now);
   const numbers =
     status.percent === null
@@ -101,7 +103,7 @@ function CardState({
         )}
       </span>
       <span id={stateId} className="sr-only">
-        {describedWith(status.text, warnings)}
+        {describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)}
       </span>
     </>
   );
@@ -144,11 +146,14 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
           className="size-16 shrink-0 rounded-control bg-ground object-contain"
         />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-center justify-between gap-2">
+          <span className="@container/name flex min-w-0 items-center justify-between gap-2">
             <span id={nameId} className="truncate font-semibold text-label">
               {printer.name}
             </span>
-            <ModeMark printer={printer} size={16} />
+            <span className="inline-flex shrink-0 items-center gap-2">
+              <FilamentMark printer={printer} heads="fold" />
+              <ModeMark printer={printer} size={16} />
+            </span>
           </span>
           {model !== null && <span className="truncate text-meta text-muted">{model}</span>}
         </span>
@@ -206,11 +211,14 @@ export function CameraCard({ printer, now }: { printer: PrinterView; now: Date }
         />
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-2 px-3.5 py-3">
-        <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="@container/name flex min-w-0 items-center justify-between gap-2">
           <span id={nameId} className="min-w-0 break-words font-semibold text-label">
             {printer.name}
           </span>
-          <ModeMark printer={printer} size={16} />
+          <span className="inline-flex shrink-0 items-center gap-2">
+            <FilamentMark printer={printer} heads="fold" />
+            <ModeMark printer={printer} size={16} />
+          </span>
         </span>
         <CardState printer={printer} now={now} stateId={stateId} />
       </span>
@@ -231,7 +239,8 @@ export function SmallCard({ printer, now }: { printer: PrinterView; now: Date })
   const status = usePrinterStatus()(printer, now);
   const warnings = useWarningSummary()(printer);
   const outOfService = status.key === 'out_of_service';
-  const label = t`${printer.name}: ${describedWith(status.text, warnings)}`;
+  const filamentWords = useFilamentWords()(printer);
+  const label = t`${printer.name}: ${describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)}`;
   const Icon = status.look.icon;
   const width = status.bar === 'overrun' ? 100 : Math.round((status.progress ?? 0) * 100);
   return (
@@ -250,7 +259,10 @@ export function SmallCard({ printer, now }: { printer: PrinterView; now: Date })
         <WarningAlt size={14} aria-hidden="true" className="shrink-0 text-check" />
       )}
       {warnings !== null && <WarningMark summary={warnings} compact />}
-      <ModeMark printer={printer} size={14} />
+      <span className="inline-flex shrink-0 items-center gap-1 empty:hidden">
+        <FilamentMark printer={printer} heads="worst" size="sm" />
+        <ModeMark printer={printer} size={14} />
+      </span>
       {status.bar !== null && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.75">
           <span

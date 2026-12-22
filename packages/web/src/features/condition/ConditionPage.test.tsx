@@ -365,6 +365,26 @@ describe('printer condition page', () => {
     expect(panel).toHaveTextContent('PETG, Ginger orange');
   });
 
+  it('shows the filament sensor as its mark, the empty ones first', async () => {
+    const seen = (view: PrinterView, filamentDetected: boolean): PrinterView => ({
+      ...view,
+      snapshot: {
+        ...view.snapshot,
+        filamentSensors: [{ name: 'runout', kind: 'switch', enabled: true, filamentDetected }],
+      },
+    });
+    const { fetch } = serve([seen(luna, true), seen(ginger, false), tiger], {
+      conditionColumns: 'state,sensor',
+      conditionSort: 'sensor:asc',
+    });
+    renderInApp(<ConditionPage />, { clock, fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(within(rows[0] as HTMLElement).getByTitle(/^No filament/)).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByTitle('Filament present')).toBeInTheDocument();
+    expect(rows[2]).toHaveTextContent('—');
+  });
+
   it('names a spool’s colour on a phone’s card', async () => {
     stubDevice('phone');
     renderInApp(<ConditionPage />, { clock, fetch: serve(withSpools).fetch });
