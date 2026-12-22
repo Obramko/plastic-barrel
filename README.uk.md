@@ -8,9 +8,9 @@
 
 🇬🇧 [English](README.md) · 🇺🇦 **Українська**
 
-[![Klipper + Moonraker](https://img.shields.io/badge/Klipper-Moonraker-D9B064?style=for-the-badge&labelColor=181A1F)](https://www.klipper3d.org/)
-[![Docker: amd64, arm64](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-4C9BE8?style=for-the-badge&logo=docker&logoColor=white&labelColor=181A1F)](#-встановлення-за-десять-хвилин)
-[![AGPL-3.0](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-AGPL--3.0-5FBF8F?style=for-the-badge&labelColor=181A1F)](LICENSE)
+[![Klipper + Moonraker](docs/readme/klipper-moonraker.svg)](https://www.klipper3d.org/)
+[![Docker: amd64, arm64](docs/readme/docker.svg)](#-встановлення-за-десять-хвилин)
+[![AGPL-3.0](docs/readme/licence-uk.svg)](LICENSE)
 
 [📖 Документація](https://obramko.github.io/plastic-barrel/uk/) · [🚀 Встановлення](#-встановлення-за-десять-хвилин) · [🧩 Плагін для OrcaSlicer](https://obramko.github.io/plastic-barrel/uk/getting-started/orcaslicer-plugin) · [🤝 Як долучитися](CONTRIBUTING.md)
 

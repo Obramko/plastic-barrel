@@ -8,9 +8,9 @@
 
 🇬🇧 **English** · 🇺🇦 [Українська](README.uk.md)
 
-[![Klipper + Moonraker](https://img.shields.io/badge/Klipper-Moonraker-D9B064?style=for-the-badge&labelColor=181A1F)](https://www.klipper3d.org/)
-[![Docker: amd64, arm64](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-4C9BE8?style=for-the-badge&logo=docker&logoColor=white&labelColor=181A1F)](#-install-it-in-ten-minutes)
-[![AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-5FBF8F?style=for-the-badge&labelColor=181A1F)](LICENSE)
+[![Klipper + Moonraker](docs/readme/klipper-moonraker.svg)](https://www.klipper3d.org/)
+[![Docker: amd64, arm64](docs/readme/docker.svg)](#-install-it-in-ten-minutes)
+[![AGPL-3.0](docs/readme/licence.svg)](LICENSE)
 
 [📖 Documentation](https://obramko.github.io/plastic-barrel/) · [🚀 Install](#-install-it-in-ten-minutes) · [🧩 OrcaSlicer plugin](https://obramko.github.io/plastic-barrel/getting-started/orcaslicer-plugin) · [🤝 Contributing](CONTRIBUTING.md)
 
