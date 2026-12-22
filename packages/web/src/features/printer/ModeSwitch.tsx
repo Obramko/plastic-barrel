@@ -40,6 +40,7 @@ function useManualByText(): (by: ManualBy) => string {
       case 'home':
         return t`${name} homed the printer`;
       case 'move':
+      case 'force_move':
         return t`${name} moved the head`;
       case 'set_heater':
         return t`${name} set a heater`;

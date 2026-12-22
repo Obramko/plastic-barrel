@@ -2110,6 +2110,41 @@ describe('printer control', () => {
     expect(sim.sentScripts).toEqual([]);
   });
 
+  it('moves an axis that is not homed motor by motor, and leaves it not homed', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addMotion({
+        kinematics: 'corexy',
+        steppers: ['stepper_x', 'stepper_y', 'stepper_z', 'stepper_z1', 'stepper_z2'],
+        forceMove: true,
+      }),
+    );
+    await waitFor(ready, 'ready');
+    expect(adapter?.forceMoveOffer?.()).toEqual({
+      enabled: true,
+      axes: { X: null, Y: null, Z: null },
+    });
+    await adapter?.forceMove?.('Z', 10);
+    await adapter?.forceMove?.('Y', -1);
+    expect(sim.forcedMm).toEqual({
+      stepper_z: 10,
+      stepper_z1: 10,
+      stepper_z2: 10,
+      stepper_x: -1,
+      stepper_y: 1,
+    });
+    expect(sim.toolhead.homedAxes).toBe('');
+  });
+
+  it('sends no forced move to a Klipper that has it switched off, nor during a print', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addMotion({ kinematics: 'cartesian', forceMove: 'off' }),
+    );
+    await waitFor(ready, 'ready');
+    expect(adapter?.forceMoveOffer?.()?.enabled).toBe(false);
+    await expect(adapter?.forceMove?.('Z', 10)).rejects.toThrow(WriteRefusedError);
+    expect(sim.sentScripts).toEqual([]);
+  });
+
   it('babysteps the Z offset and reads it back', async () => {
     const { waitFor } = await connect();
     await waitFor(ready, 'ready');

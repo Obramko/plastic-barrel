@@ -155,12 +155,14 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
     }
     // Ginger stands idle with what its Control tab shows: macros with descriptions, a gantry to
     // level, four bed screws, a part fan and a chamber fan, and the hotend fan Klipper runs by itself.
+    // Nothing is homed, and its config allows moving an axis that is not.
     named.Ginger.addMacros({
       PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
       PARK_AT_DOOR: { description: 'Parks the head by the door' },
       LOAD_FILAMENT: { description: 'Loads filament' },
       UNLOAD_FILAMENT: { description: 'Unloads filament' },
     });
+    named.Ginger.addMotion({ kinematics: 'cartesian', forceMove: true });
     named.Ginger.addLevelling('z_tilt');
     named.Ginger.addScrewsTilt();
     named.Ginger.setScrewProbeMs(1);
