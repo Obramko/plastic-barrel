@@ -85,7 +85,8 @@ only after half a minute; see [Before the bed heats](confirm-starts.md#before-th
 
 **Explain** says in plain words what a stop means and what to look at first. The button is next to
 **Restart firmware** on the printer's page, on the printer's row in **Needs you**, and under a failed print
-in the printer's **History**. Nothing is explained until you press it.
+in the printer's **History**. On a kiosk it stands in **Needs you** only. Nothing is explained until you
+press it.
 
 ![The Why Tom stopped dialog on a phone: the printer lost contact with its control board, Smudge stopped at the same moment, three things to check in order, and Klipper's message at the bottom](../../screenshots/en/explain-stop.png)
 

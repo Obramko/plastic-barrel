@@ -1,6 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { type FarmRuntime, LANGUAGES, type Language } from '@plastic-barrel/core';
-import type { AccountRepository, ChannelRepository, PrintRunRepository } from '@plastic-barrel/db';
+import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { Principal } from '../auth/plugin.ts';
@@ -50,7 +50,6 @@ export function stopExplanationRoutes(
   deps: {
     stopExplanations: StopExplanations;
     farm: Pick<FarmRuntime, 'view'>;
-    runs: Pick<PrintRunRepository, 'get'>;
     channels: ChannelRepository;
     accounts: AccountRepository;
     settings: SettingsService;
@@ -100,7 +99,7 @@ export function stopExplanationRoutes(
   api.get(
     '/api/print-runs/:id/explanation',
     {
-      config: { permission: 'authenticated', kiosk: true },
+      config: { permission: 'authenticated' },
       schema: {
         tags: ['print runs'],
         description:
@@ -112,11 +111,7 @@ export function stopExplanationRoutes(
     },
     async (request, reply) => {
       const reader = await readerOf(request.principal, request.query.language);
-      const run = await deps.runs.get(request.params.id);
-      const explanation =
-        run !== null && sees(reader, run.printerId)
-          ? await deps.stopExplanations.ofRun(run.id, reader)
-          : null;
+      const explanation = await deps.stopExplanations.ofRun(request.params.id, reader);
       return explanation ?? reply.code(404).send(NOT_EXPLAINED);
     },
   );
