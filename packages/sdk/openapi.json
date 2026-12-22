@@ -412227,6 +412227,7 @@
                     "answerParts",
                     "advice",
                     "adviceParts",
+                    "cameras",
                     "pages",
                     "retryAt",
                     "reason"
@@ -412664,6 +412665,90 @@
                         ]
                       },
                       "description": "`advice` again, in lines and with its look. It has no links and no pictures."
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "printer",
+                          "image",
+                          "width",
+                          "height",
+                          "takenAt",
+                          "failure"
+                        ],
+                        "properties": {
+                          "printer": {
+                            "type": "string",
+                            "description": "The name of the printer."
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The picture itself as a `data:` address, the way up the app shows the camera. It never changes: no address gives it again. Null without a picture, see `failure`."
+                          },
+                          "width": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null, as the height, when the picture does not say."
+                          },
+                          "height": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "takenAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "failure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "no_camera"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "no_answer"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "`no_camera`: the printer has no camera that is on, gives pictures and is not hidden in its settings; `no_answer`: the camera gave no picture."
+                          }
+                        }
+                      },
+                      "description": "What the cameras of printers saw as the question was answered, at most two, only when the person asked to see a printer. Say when each was taken, and in words why one shows nothing. It may come with `answer` null. The AI gets none of these pictures."
                     },
                     "pages": {
                       "type": "array",
@@ -414347,6 +414432,7 @@
                     "answerParts",
                     "advice",
                     "adviceParts",
+                    "cameras",
                     "pages",
                     "retryAt",
                     "reason"
@@ -414784,6 +414870,90 @@
                         ]
                       },
                       "description": "`advice` again, in lines and with its look. It has no links and no pictures."
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "printer",
+                          "image",
+                          "width",
+                          "height",
+                          "takenAt",
+                          "failure"
+                        ],
+                        "properties": {
+                          "printer": {
+                            "type": "string",
+                            "description": "The name of the printer."
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The picture itself as a `data:` address, the way up the app shows the camera. It never changes: no address gives it again. Null without a picture, see `failure`."
+                          },
+                          "width": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null, as the height, when the picture does not say."
+                          },
+                          "height": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "takenAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "failure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "no_camera"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "no_answer"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "`no_camera`: the printer has no camera that is on, gives pictures and is not hidden in its settings; `no_answer`: the camera gave no picture."
+                          }
+                        }
+                      },
+                      "description": "What the cameras of printers saw as the question was answered, at most two, only when the person asked to see a printer. Say when each was taken, and in words why one shows nothing. It may come with `answer` null. The AI gets none of these pictures."
                     },
                     "pages": {
                       "type": "array",

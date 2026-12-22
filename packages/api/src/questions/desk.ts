@@ -5,8 +5,11 @@ import {
   APP_PAGES,
   answerPrompt,
   askerBlock,
+  asksForPrinter,
   type Clock,
   Conversations,
+  camerasAsked,
+  camerasFor,
   checkedAdvice,
   checkedAnswer,
   clockAt,
@@ -15,6 +18,7 @@ import {
   type FactBlock,
   type FactContext,
   type FarmPicture,
+  type FarmTopic,
   type Language,
   localDate,
   type Offered,
@@ -26,17 +30,21 @@ import {
   readAnswer,
   readSort,
   type Sorted,
+  saysShow,
   searchSections,
   sortPrompt,
   TextModelError,
   type TextModelFailure,
   type TextPrompt,
+  TOPICS_PER_QUESTION,
   withoutRussian,
 } from '@plastic-barrel/core';
 import type { AiConnectionRepository } from '@plastic-barrel/db';
 import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 import type { Principal, RouteEntry } from '../auth/plugin.ts';
 import { holdsToken } from '../auth/tokens.ts';
+import { CameraUnreachable } from '../mjpeg.ts';
+import { type CameraPrinter, cameraPrinters, type TakeShot } from './cameras.ts';
 import {
   type CollectedText,
   collectFacts,
@@ -55,6 +63,8 @@ import { farmPictures } from './pictures.ts';
 const COLLECT_MS = 10_000;
 /** Different pages of the documentation named under an answer. */
 const PAGES_MAX = 2;
+/** What it takes to look at a camera, as `GET /api/printers/{id}/cameras/{name}/snapshot` asks. */
+const CAMERAS = 'printers.view';
 
 type Connection = NonNullable<Awaited<ReturnType<AiConnectionRepository['connectionFor']>>>;
 
@@ -67,6 +77,18 @@ export interface AnswerPage {
   path: string;
 }
 
+/** What the camera of one printer saw when the question was answered, or why it shows nothing. */
+export interface AnswerCamera {
+  /** The printer's name. */
+  printer: string;
+  /** The picture as a `data:` address, the way up the app shows it. */
+  image: string | null;
+  width: number | null;
+  height: number | null;
+  takenAt: Date | null;
+  failure: 'no_camera' | 'no_answer' | null;
+}
+
 export type QuestionResult =
   | {
       outcome: 'answered';
@@ -75,6 +97,8 @@ export type QuestionResult =
       answerParts: AnswerPart[];
       advice: string | null;
       adviceParts: AnswerPart[];
+      /** Shown to a person who asked to see a printer; their pictures go to no AI. */
+      cameras: AnswerCamera[];
       pages: AnswerPage[];
     }
   | { outcome: 'docs_off'; pages: AnswerPage[] }
@@ -113,6 +137,7 @@ export interface QuestionDeskDeps {
   routes: readonly RouteEntry[];
   facts: FactsDeps;
   subjectFacts: SubjectFacts;
+  takeShot: TakeShot;
   limits: () => Promise<QuestionLimitSettings>;
   /** Whether the farm agreed to photos in questions. */
   allowsPhotos: () => Promise<boolean>;
@@ -227,10 +252,15 @@ export class QuestionDesk {
       subject: subject?.summary ?? null,
       asker: farm === null ? null : person.username,
       photo: asked.photo !== null,
+      cameras: farm !== null && person.permissions.has(CAMERAS),
       language,
       now,
     };
-    const sorted = readSort(await this.#complete(sorter, sortPrompt(sortInput), signal), sortInput);
+    let sorted = readSort(await this.#complete(sorter, sortPrompt(sortInput), signal), sortInput);
+    // Only the wish to see a printer offers its camera: people may be in the picture.
+    const mayAsk = sortInput.cameras && (sorted.camera || saysShow(question));
+    const printers = mayAsk ? await this.#cameraPrinters(to) : [];
+    if (asksForPrinter(printers, question)) sorted = { ...sorted, kind: 'farm', camera: true };
     const { kind } = sorted;
     if (kind === 'off_topic') return { outcome: 'off_topic' };
     // Answered from the documentation alone, without the farm's data.
@@ -246,9 +276,18 @@ export class QuestionDesk {
     // Also for a question about printing: a model may take work at a printer for one, and general
     // advice must not stand in for the buttons the manager has for it.
     const sections = docs !== null && kind !== 'farm' ? this.#sections(sorted, language) : [];
+    const seesCamera = withFacts && !manual && sorted.camera;
     const [facts, kept] = withFacts
-      ? await Promise.all([this.#facts(to, sorted, ctx, manual), this.#kept(to, ctx)])
+      ? await Promise.all([
+          this.#facts(to, sorted, ctx, manual),
+          seesCamera ? [] : this.#kept(to, ctx),
+        ])
       : [[], []];
+    const looks = camerasFor(
+      seesCamera ? printers : [],
+      `${sorted.question} ${question}`,
+      subject?.summary ?? null,
+    );
     const ofFarm = picturesFor(
       kept,
       facts.map(({ text }) => text),
@@ -273,9 +312,10 @@ export class QuestionDesk {
     // The sorted question may be completed from the conversation, so from the farm's data. Another
     // connection than the one that heard it gets the person's own words.
     const wording = answerer.id === sorter.id ? sorted.question : question;
-    const { offered, pages, pictures, ownPictures } = this.#offered(
+    const { offered, pages, pictures, ownPictures, cameras } = this.#offered(
       sections,
       ofFarm,
+      looks.offered,
       asked,
       answerer.id === farm?.id,
     );
@@ -290,6 +330,7 @@ export class QuestionDesk {
       pages,
       pictures,
       farmPictures: ownPictures,
+      cameras: [...cameras].map(([id, { name }]) => ({ id, printer: name })),
     });
     const said = async (to: TextPrompt) =>
       withoutRussian(readAnswer(await this.#complete(answerer, to, signal)), blocks);
@@ -299,9 +340,18 @@ export class QuestionDesk {
     }
     const checked = checkedAnswer(read, blocks, wording, offered);
     const general = checkedAdvice(read, advice);
-    const shown = checked?.text ?? general?.text;
-    if (shown === undefined) return { outcome: 'unknown' };
-    this.#conversations.add(conversation, { question, answer: shown });
+    const seen = await Promise.all(
+      camerasAsked(read.answer, cameras, looks.named).map((printer) => this.#look(printer)),
+    );
+    const shown = [
+      checked?.text ?? general?.text ?? [],
+      seen.map(
+        ({ printer, image }) =>
+          `(${image === null ? 'no picture' : 'the picture'} from the camera of ${printer})`,
+      ),
+    ].flat();
+    if (shown.length === 0) return { outcome: 'unknown' };
+    this.#conversations.add(conversation, { question, answer: shown.join('\n') });
     const used = sections.filter((_, i) => checked?.used.includes(`D${i + 1}`));
     return {
       outcome: 'answered',
@@ -309,6 +359,7 @@ export class QuestionDesk {
       answerParts: checked?.parts ?? [],
       advice: general?.text ?? null,
       adviceParts: general?.parts ?? [],
+      cameras: seen,
       pages: this.#pages(used),
     };
   }
@@ -374,7 +425,8 @@ export class QuestionDesk {
   ): Promise<CollectedText[]> {
     const { person, locationId } = to.asked;
     const facts: FactsFor = { person, ctx, locationId, signal: this.#collecting(to.signal) };
-    const topics = manual ? [] : sorted.topics;
+    const needed: FarmTopic[] = sorted.camera ? ['printers', ...sorted.topics] : sorted.topics;
+    const topics = manual ? [] : [...new Set(needed)].slice(0, TOPICS_PER_QUESTION);
     return [
       ...(to.subject?.blocks ?? []),
       ...(await collectFacts(this.#deps.facts, facts, topics, this.#deps.onError)),
@@ -399,6 +451,37 @@ export class QuestionDesk {
     });
   }
 
+  /** The printers whose cameras the person may look at; none when they cannot be read. */
+  async #cameraPrinters({
+    asked,
+    ctx,
+    signal,
+  }: {
+    asked: AskedQuestion;
+    ctx: FactContext;
+    signal: AbortSignal;
+  }): Promise<CameraPrinter[]> {
+    const { person, locationId } = asked;
+    const to = { person, ctx, locationId, signal: this.#collecting(signal) };
+    return cameraPrinters(this.#deps.facts.readAs, to).catch((error: unknown) => {
+      this.#deps.onError(error, 'the cameras of the farm');
+      return [];
+    });
+  }
+
+  /** What the printer's camera sees now. A camera without a picture leaves the answer as it is. */
+  async #look({ id, name, camera }: CameraPrinter): Promise<AnswerCamera> {
+    const none = { printer: name, image: null, width: null, height: null, takenAt: null };
+    if (camera === null) return { ...none, failure: 'no_camera' };
+    try {
+      const shot = await this.#deps.takeShot(id, camera);
+      return { ...none, ...shot, takenAt: this.#deps.clock.now(), failure: null };
+    } catch (error) {
+      if (!(error instanceof CameraUnreachable)) this.#deps.onError(error, 'a camera');
+      return { ...none, failure: 'no_answer' };
+    }
+  }
+
   /** The sections that fit the question, in the person's language, as many as fit in the prompt. */
   #sections({ question, search }: Sorted, language: Language): DocSection[] {
     let left = FACTS_MAX;
@@ -419,13 +502,14 @@ export class QuestionDesk {
   }
 
   /**
-   * What the answer may link to and show: the sections it gets, their screenshots, pages of the app and
-   * the farm's own pictures of what the facts tell of. The model reads ids and names. A page the person may not open is named too, since which ones
+   * What the answer may link to and show: the sections it gets, their screenshots, pages of the app,
+   * the farm's own pictures of what the facts tell of, and cameras for a person who asks to see one. The model reads ids and names. A page the person may not open is named too, since which ones
    * they may open is nobody's business outside; a link to it is dropped.
    */
   #offered(
     sections: readonly DocSection[],
     ofFarm: readonly FarmPicture[],
+    printers: readonly CameraPrinter[],
     asked: AskedQuestion,
     toFarm: boolean,
   ) {
@@ -463,7 +547,8 @@ export class QuestionDesk {
       links,
       pictures: new Map(all.map((picture, i) => [`P${i + 1}`, picture])),
     };
-    return { offered, pages, pictures, ownPictures };
+    const cameras = new Map(printers.map((one, i) => [`P${all.length + i + 1}`, one]));
+    return { offered, pages, pictures, ownPictures, cameras };
   }
 
   #pages(sections: readonly DocSection[]): AnswerPage[] {
