@@ -21494,6 +21494,10 @@ msgstr "These were not imported:"
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
 
+#: src/features/access/UsersPanel.tsx
+msgid "They sign in with this name. Their history, shifts and chats stay theirs."
+msgstr "They sign in with this name. Their history, shifts and chats stay theirs."
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
