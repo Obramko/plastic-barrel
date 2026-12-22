@@ -16,7 +16,7 @@ export interface FarmPicture {
 const OFFERED_MAX = 20;
 
 /** Whether the line holds the name as whole words. */
-function names(line: string, name: string): boolean {
+export function standsIn(line: string, name: string): boolean {
   const isWord = (letter: string | undefined) => letter !== undefined && /[\p{L}\d]/u.test(letter);
   for (let at = line.indexOf(name); at >= 0; at = line.indexOf(name, at + 1)) {
     if (!isWord(line[at - 1]) && !isWord(line[at + name.length])) return true;
@@ -41,7 +41,7 @@ export function picturesFor(
   for (const picture of pictures) {
     if (offered.has(picture.path)) continue;
     const on = lines.flatMap((line, i) =>
-      picture.names.every((name) => names(line, name)) ? [scores[i] ?? 0] : [],
+      picture.names.every((name) => standsIn(line, name)) ? [scores[i] ?? 0] : [],
     );
     if (on.length > 0) offered.set(picture.path, { picture, score: Math.max(...on) });
   }

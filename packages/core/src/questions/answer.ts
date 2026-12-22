@@ -57,6 +57,8 @@ const PICTURE_RULE = `To show a picture, write its id in square brackets on a li
 
 const FARM_PICTURE_RULE = `When the answer is about one plate, about one part or about what one printer prints, end it with the picture of that, also after a single sentence: its id in square brackets on a line of its own. When the answer names several of them, show none.`;
 
+const CAMERA_RULE = `The person asks to see a printer. End "answer" with the id of its camera in square brackets on a line of its own: the manager puts the picture there, with the time it was taken. Take the printer the question means, two at most, and none when it means none of them. Before that say in one or two short sentences what the printer does now, by the blocks. You do not see the picture: say nothing of what is in it.`;
+
 const ACTION_RULE =
   'The question asks to do something. Start by saying that you only answer and change nothing, then how the person does it in the manager, by the blocks.';
 
@@ -92,12 +94,14 @@ export function answerPrompt(input: {
   pictures?: readonly { id: string; block: string; alt: string }[];
   /** Pictures the farm has of what its data tells of; the model reads only what each shows. */
   farmPictures?: readonly { id: string; about: string }[];
+  /** The printers whose cameras the answer may show. */
+  cameras?: readonly { id: string; printer: string }[];
 }): TextPrompt {
   const blocks = input.blocks.map(
     ({ id, title, text }) =>
       `<block id="${id}" title=${JSON.stringify(inside(title))}>\n${inside(text)}\n</block>`,
   );
-  const { pages = [], pictures = [], farmPictures = [] } = input;
+  const { pages = [], pictures = [], farmPictures = [], cameras = [] } = input;
   const lists = [
     ...(pages.length === 0
       ? []
@@ -118,6 +122,14 @@ export function answerPrompt(input: {
             .map(({ id, about }) => `${id}: ${inside(about)}`)
             .join('\n')}`,
           FARM_PICTURE_RULE,
+        ]),
+    ...(cameras.length === 0
+      ? []
+      : [
+          `Cameras of the farm:\n${cameras
+            .map(({ id, printer }) => `${id}: what the camera of ${inside(printer)} sees now`)
+            .join('\n')}`,
+          CAMERA_RULE,
         ]),
   ];
   const shape = `{"answer":"<text or null>","used":["<ids of blocks>"]${input.advice ? ',"advice":"<text or null>"' : ''}}`;

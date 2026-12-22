@@ -11,6 +11,7 @@ const input: SortInput = {
   subject: null,
   asker: 'whiskers',
   photo: false,
+  cameras: true,
   language: 'uk',
   now: 'Tue 22 Dec 2026, 12:00',
 };
@@ -50,6 +51,11 @@ describe('sortPrompt', () => {
     expect(sortPrompt({ ...input, asker: null }).user).not.toContain('asked by');
   });
 
+  it('asks whether the person wants to see a printer, only when its camera may be shown', () => {
+    expect(sortPrompt(input).user).toContain('"camera":');
+    expect(sortPrompt({ ...input, cameras: false }).user).not.toContain('camera');
+  });
+
   it('says that a photo is attached', () => {
     expect(sortPrompt(input).user).not.toContain('photo');
     const prompt = sortPrompt({ ...input, photo: true });
@@ -80,7 +86,17 @@ describe('readSort', () => {
       topics: ['printers'],
       question: 'What is Luna printing?',
       search: 'Luna',
+      camera: false,
     });
+  });
+
+  it('reads a wish to see a printer, only when its camera may be shown', () => {
+    expect(sorted({ kind: 'farm', camera: true }).camera).toBe(true);
+    for (const camera of [false, 'no', undefined]) {
+      expect(sorted({ kind: 'farm', camera }).camera).toBe(false);
+    }
+    const answer = JSON.stringify({ kind: 'farm', camera: true });
+    expect(readSort(answer, { ...input, cameras: false }).camera).toBe(false);
   });
 
   it('drops topics that were not offered and repeats, and keeps three at most', () => {
@@ -99,6 +115,7 @@ describe('readSort', () => {
       topics: [],
       question: 'And Luna?',
       search: '',
+      camera: false,
     });
     expect(sorted({ kind: 'farm', question: 'x'.repeat(1200) }).question).toHaveLength(1000);
   });

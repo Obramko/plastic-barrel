@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withoutJpegMetadata } from './jpeg.ts';
+import { jpegSize, withoutJpegMetadata } from './jpeg.ts';
 
 const START = [0xff, 0xd8];
 const END = [0xff, 0xd9];
@@ -72,5 +72,23 @@ describe('withoutJpegMetadata', () => {
     ['bytes that are no segment', [...START, 1, 2, 3, 4]],
   ])('refuses %s', (_, bytes) => {
     expect(clean(bytes)).toBeNull();
+  });
+});
+
+describe('jpegSize', () => {
+  const size = (...parts: number[][]) => jpegSize(Uint8Array.from(parts.flat()));
+  const wide = segment(0xc0, [8, 0x02, 0xd0, 0x05, 0x00, 1, 1, 0x11, 0]);
+
+  it('reads the size, past the size of a thumbnail', () => {
+    expect(size(START, JFIF, segment(0xe1, [...START, ...FRAME]), TABLE, wide, SCAN, END)).toEqual({
+      width: 1280,
+      height: 720,
+    });
+  });
+
+  it('knows none of another picture or of a broken one', () => {
+    expect(size([0x89, ...text('PNG'), 1, 2, 3])).toBeNull();
+    expect(size(START, SCAN, END)).toBeNull();
+    expect(size(START, [0xff, 0xc0, 0, 9, 8])).toBeNull();
   });
 });

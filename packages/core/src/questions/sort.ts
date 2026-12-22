@@ -38,6 +38,8 @@ export interface SortInput {
   asker: string | null;
   /** Whether a photo comes with the question; it goes only with the request that answers. */
   photo: boolean;
+  /** Whether the answer may show what a printer's camera sees. */
+  cameras: boolean;
   /** The language of the documentation the search words are for. */
   language: Language;
   /** The local date and time in words. */
@@ -51,6 +53,8 @@ export interface Sorted {
   question: string;
   /** Words to look for in the documentation and in long lists. */
   search: string;
+  /** The person asks to see a printer. */
+  camera: boolean;
 }
 
 /** The name of a language in the prompts. */
@@ -80,6 +84,11 @@ ${KEEP_RULES}
 
 Answer with JSON only, no other text.`;
 
+/** People may be in the picture, so only a plain wish to see the printer counts. */
+const CAMERA_RULE = `"camera" says whether the person asks to see a printer with their own eyes. Decide it first, from their own words:
+- true, with the name of any printer: "show me Luna", "let me look at Luna", "what does Luna's camera see?", "покажи Luna", "дай глянути на Luna"; without a name, about the printer the conversation or the page is about: "show it to me", "покажи його", "покажи камеру". The manager shows the picture, so the kind is "farm" and the topic "printers", never "action" or "off_topic".
+- false: what a printer prints, how it is doing, when it ends; the look of a plate or a part, a queue or a list; how to open or set up a camera; its light.`;
+
 /** The first request of a question: what it is about and what it needs. */
 export function sortPrompt(input: SortInput): TextPrompt {
   const earlier = input.earlier.map(
@@ -106,13 +115,17 @@ ${topics}
 The question, as a JSON string:
 ${JSON.stringify(input.question)}
 ${input.photo ? '\nA photo is attached. Another step sees it; do not call the question "off_topic" for want of it.\n' : ''}
+${input.cameras ? `\n${CAMERA_RULE}\n` : ''}
 Answer in this shape:
-{"kind":"<one kind>","topics":["<at most ${TOPICS_PER_QUESTION} topic names, only those needed>"],"question":"<the question in ${LANGUAGE_NAMES[input.language]}, rewritten so that it is clear without the conversation; names and numbers kept>","search":"<up to 12 words in ${LANGUAGE_NAMES[input.language]} to search the documentation with: the subject, its synonyms and the formal words for slang; for the farm, the names, materials and colours asked about>"}`;
+{${input.cameras ? '"camera":<true or false>,' : ''}"kind":"<one kind>","topics":["<at most ${TOPICS_PER_QUESTION} topic names, only those needed>"],"question":"<the question in ${LANGUAGE_NAMES[input.language]}, rewritten so that it is clear without the conversation; names and numbers kept>","search":"<up to 12 words in ${LANGUAGE_NAMES[input.language]} to search the documentation with: the subject, its synonyms and the formal words for slang; for the farm, the names, materials and colours asked about>"}`;
   return { system: SORT_SYSTEM, user };
 }
 
 /** Reads the answer to `sortPrompt`. Throws `bad_answer` when it names no kind. */
-export function readSort(answer: string, input: Pick<SortInput, 'question' | 'topics'>): Sorted {
+export function readSort(
+  answer: string,
+  input: Pick<SortInput, 'question' | 'topics' | 'cameras'>,
+): Sorted {
   const data = objectInAnswer(answer);
   const kind = QUESTION_KINDS.find((known) => known === data.kind);
   if (kind === undefined) throw new TextModelError('bad_answer', 'The model named no known kind');
@@ -126,5 +139,6 @@ export function readSort(answer: string, input: Pick<SortInput, 'question' | 'to
     topics,
     question: (question === '' ? input.question : question).slice(0, QUESTION_MAX),
     search: typeof data.search === 'string' ? data.search.slice(0, QUESTION_MAX) : '',
+    camera: input.cameras && data.camera === true,
   };
 }
