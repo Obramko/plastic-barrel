@@ -22,7 +22,7 @@ Sending never holds up the farm: a hook listener starts the work and returns.
 
 ## 2. Devices
 
-One row per browser in `push_devices` (migration 0169): its person, the session it was turned on in, the
+One row per browser in `push_devices` (migration 0166): its person, the session it was turned on in, the
 browser's push address (`endpoint`, unique), its two public encryption keys, a name such as "Chrome on
 Android", when it was turned on and when it last took a push. A person has any number of devices.
 
