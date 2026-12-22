@@ -11,6 +11,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { FILAMENT_PROFILES_KEY, linkSuggestionsQuery } from '../production/queries.ts';
 import { RowCreditTick, useRowCandidate } from '../queues/RowCredit.tsx';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
@@ -163,11 +164,49 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const unknownNames = unknownTools.map((tool) => `T${tool.slot}`).join(', ');
   const unknownColours = unknownTools.flatMap((tool) => tool.roles).join(', ');
 
+  // Only a new profile has a proposal, and only a spool that is not linked asks for one.
+  const unlinked = (data?.warnings ?? []).filter((warning) => warning.kind === 'not_linked');
+  const suggested = useQuery({ ...linkSuggestionsQuery(api), enabled: unlinked.length > 0 });
+  const proposals = suggested.isPending
+    ? null
+    : new Map(
+        unlinked.flatMap(({ slot, profileId }) => {
+          const proposal = suggested.data?.find((one) => one.filamentProfileId === profileId);
+          return proposal === undefined ? [] : [[slot, proposal] as const];
+        }),
+      );
+
+  /** What the start saves: a proposal that holds the loaded filament whole, else that filament. */
+  function savedLinks() {
+    const links = new Map<string, string[]>();
+    const slots: number[] = [];
+    for (const { slot, filamentId } of unlinked) {
+      if (!saved.includes(slot)) continue;
+      const proposal = proposals?.get(slot);
+      if (proposal?.filamentIds.includes(filamentId ?? '')) {
+        links.set(proposal.filamentProfileId, proposal.filamentIds);
+      } else slots.push(slot);
+    }
+    if (links.size === 0 && slots.length === 0) return null;
+    return {
+      save: slots.length > 0,
+      ...(slots.length > 0 ? { slots } : {}),
+      ...(links.size > 0
+        ? {
+            links: [...links].map(([filamentProfileId, filamentIds]) => ({
+              filamentProfileId,
+              filamentIds,
+            })),
+          }
+        : {}),
+    };
+  }
+
   async function start() {
     setPending(true);
     setAnswer(null);
     const shared = {
-      spool: saved.length > 0 ? { save: true, slots: saved } : null,
+      spool: savedLinks(),
       overrideBlock: throughBlock,
       power,
       ...(overHeat ? { overrideHeat: true } : {}),
@@ -202,6 +241,9 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
         return;
       }
       void client.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
+      if (shared.spool !== null) {
+        void client.invalidateQueries({ queryKey: FILAMENT_PROFILES_KEY });
+      }
       void client.invalidateQueries({ queryKey: PRINT_START_KEY });
       onClose();
     } catch {
@@ -313,6 +355,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
                 printerName={printerName}
                 preview={data}
                 canMap={canMap}
+                proposals={proposals}
                 saved={saved}
                 onSaveLink={(slot, save) =>
                   setSaved((was) => [...was.filter((one) => one !== slot), ...(save ? [slot] : [])])

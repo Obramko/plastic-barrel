@@ -1908,4 +1908,10 @@ export const LinkSuggestionSchema = Type.Object({
   filamentIds: Type.Array(Type.String(), {
     description: 'That profile’s Spoolman filaments, without those Spoolman no longer lists.',
   }),
+  filaments: Type.Optional(
+    Type.Array(Type.Object({ id: Type.String(), name: Type.String() }), {
+      description:
+        'The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries.',
+    }),
+  ),
 });

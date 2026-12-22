@@ -1,5 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type FarmRuntime, type SchedulerMode, toolsOfSlots } from '@plastic-barrel/core';
+import {
+  type FarmRuntime,
+  linksToSave,
+  type SchedulerMode,
+  toolsOfSlots,
+} from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ChannelRepository,
@@ -16,7 +21,7 @@ import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { headStarts } from '../start-checks.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
-import { FilamentId } from './colours.ts';
+import { ProfileLinks } from './colours.ts';
 
 const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('on')], {
   description:
@@ -36,25 +41,20 @@ const ConfirmBody = Type.Object({
         'For a start that waits because a slot’s filament profile is linked to no filament ' +
         '(`filament_unmapped`): also link the profile the print begins with to the filament loaded, ' +
         'on a printer that keeps a spool per tool each tool’s own, so later starts need no ' +
-        'confirmation. A profile the print changes to at a pause is not linked. Needs ' +
+        'confirmation. When the profile’s `suggestion` holds that filament, all of its filaments ' +
+        'are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs ' +
         '`filaments.map`. Without it the confirmation holds for this start only.',
     }),
   ),
   links: Type.Optional(
-    Type.Array(
-      Type.Object({
-        filamentProfileId: Type.String({ format: 'uuid' }),
-        filamentIds: Type.Array(FilamentId, { minItems: 1, maxItems: 500 }),
-      }),
-      {
-        maxItems: 50,
-        description:
-          'For the same starts: also link these filaments to these profiles, such as the ' +
-          '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
-          '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
-          'answers 400 `invalid_request` and nothing is linked or confirmed.',
-      },
-    ),
+    Type.Array(ProfileLinks, {
+      maxItems: 50,
+      description:
+        'For the same starts: also link these filaments to these profiles, such as the ' +
+        '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
+        '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
+        'answers 400 `invalid_request` and nothing is linked or confirmed.',
+    }),
   ),
 });
 
@@ -70,6 +70,7 @@ const ConfirmAnswer = Type.Object({
       slot: Type.Integer({ minimum: 0 }),
       filamentProfileId: Type.String(),
       filamentId: Type.String(),
+      filamentName: Type.String({ description: 'The maker and the name, as Spoolman has them.' }),
     }),
     { description: 'The links `saveCompatibility` and `links` made; empty without them.' },
   ),
@@ -127,6 +128,8 @@ export interface SchedulerRouteDeps {
   accounts: AccountRepository;
   plates: Pick<PlateRepository, 'version'>;
   colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
+  /** Spoolman filaments by name, in the farm's language. */
+  filamentNames(): Promise<(filamentId: string) => string>;
   decisionLog: Pick<PlayerDecisionRepository, 'list'>;
   /** The scheduler at work; set once the server built it. */
   player: () => Pick<PlayerRuntime, 'last' | 'confirm' | 'waiting'>;
@@ -168,7 +171,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         .code(409)
         .send(fail('nothing_to_confirm', 'Nothing on this printer awaits a start confirmation'));
     }
-    const linked: Array<{ slot: number; filamentProfileId: string; filamentId: string }> = [];
+    const linked: Static<typeof ConfirmAnswer>['linked'] = [];
     if (save || links.length > 0) {
       const version = waiting.awaitsConfirmation.includes('filament_unmapped')
         ? await deps.plates.version(waiting.versionId)
@@ -186,14 +189,20 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           .code(400)
           .send(fail('invalid_request', 'A profile in `links` waits for no links on this start'));
       }
+      let nameOf: ((filamentId: string) => string) | null = null;
       for (const { slot, filamentProfileId } of unmapped) {
         const head = save ? begins.find((one) => one.slot.slot === slot) : undefined;
         const filamentId = head?.holds.spool?.filamentId ?? null;
-        const loaded = filamentId === null ? [] : [filamentId];
-        const filamentIds = [...new Set([...(asked.get(filamentProfileId) ?? []), ...loaded])];
+        // The proposal the person saw: it was worked out when the start began to wait.
+        const proposed = waiting.details?.unmappedSlots.find((one) => one.slot === slot);
+        const filamentIds =
+          asked.get(filamentProfileId) ?? linksToSave(filamentId, proposed?.suggestion ?? null);
         if (filamentIds.length === 0) continue;
         await deps.colours.linkProfile(filamentProfileId, filamentIds);
-        for (const id of filamentIds) linked.push({ slot, filamentProfileId, filamentId: id });
+        nameOf ??= await deps.filamentNames();
+        for (const id of filamentIds) {
+          linked.push({ slot, filamentProfileId, filamentId: id, filamentName: nameOf(id) });
+        }
       }
     }
     await player.confirm(printerId, by);

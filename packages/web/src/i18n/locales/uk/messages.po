@@ -557,11 +557,11 @@ msgstr "змінено: {changed}"
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
 
-#: src/features/scheduler/StartConfirmation.tsx
+#: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Зарядженої котушки серед них немає."
 
-#: src/features/scheduler/StartConfirmation.tsx
+#: src/features/production/LinkProposal.tsx
 msgid "{closest}, the closest earlier profile, prints with {suited}. The spool on {head} is not one of them."
 msgstr "{closest}, найближчий попередній профіль, друкує з {suited}. Котушки на {head} серед них немає."
 
@@ -8405,8 +8405,8 @@ msgstr "філамент {0}"
 
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/LinkProposal.tsx
 #: src/features/production/SuggestedLinks.tsx
-#: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
 
@@ -10800,6 +10800,10 @@ msgstr "Пізніше"
 msgid "later in the row order"
 msgstr "пізніше за порядком рядків"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Later starts with this filament need no confirmation."
+msgstr "Наступні старти з цим філаментом не потребуватимуть підтвердження."
+
 #: src/features/rejects/RejectsView.tsx
 msgid "Latest prints with rejects"
 msgstr "Останні друки з браком"
@@ -11093,6 +11097,10 @@ msgstr "Стилі ліній"
 msgid "Link"
 msgstr "Прив’язати"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link {ownNames}"
+msgstr "Привʼязати {ownNames}"
+
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Link a filament"
@@ -11110,6 +11118,7 @@ msgstr "Прив’язати й друкувати…"
 msgid "Link and start"
 msgstr "Привʼязати й запустити"
 
+#: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Link as {earlier}"
 msgstr "Привʼязати як {earlier}"
@@ -11214,6 +11223,7 @@ msgstr "Прив’язано: {linkedName}"
 msgid "Linking did not finish. Try again."
 msgstr "Прив’язування не завершилося. Спробуйте ще раз."
 
+#: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Links {linkedNames}. Later starts need no confirmation."
 msgstr "Привʼяже {linkedNames}. Наступні старти не потребуватимуть підтвердження."
@@ -24806,6 +24816,7 @@ msgid "What to do"
 msgstr "Що зробити"
 
 #: src/features/printing/SpoolWarnings.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "What to do with the link"
 msgstr "Що зробити з привʼязкою"
 

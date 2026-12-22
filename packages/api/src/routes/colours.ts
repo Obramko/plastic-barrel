@@ -52,6 +52,12 @@ export const FilamentId = Type.String({
   pattern: '^[1-9][0-9]{0,15}$',
   description: "A filament's id in the farm's Spoolman.",
 });
+
+/** Filaments to link to one filament profile, as the confirmation and the start by hand take them. */
+export const ProfileLinks = Type.Object({
+  filamentProfileId: Type.String({ format: 'uuid' }),
+  filamentIds: Type.Array(FilamentId, { minItems: 1, maxItems: 500 }),
+});
 const Material = Type.String({ minLength: 1, maxLength: 60 });
 export const SpoolmanStatusSchema = Type.Union(
   [

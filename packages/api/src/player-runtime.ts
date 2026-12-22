@@ -64,7 +64,7 @@ export interface ConfirmDetails {
     filamentProfileId: string;
     filamentProfileName: string;
     /** The links of the closest earlier profile, for a person to confirm; null without one. */
-    suggestion: LinkSuggestion | null;
+    suggestion: (LinkSuggestion & { filaments: Array<{ id: string; name: string }> }) | null;
   }>;
 }
 

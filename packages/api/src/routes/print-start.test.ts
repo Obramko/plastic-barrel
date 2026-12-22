@@ -392,6 +392,75 @@ describe('start routes', () => {
     expect(answer.json().code).toBe('override_needed');
   });
 
+  describe('links for the filament profiles of the plate', () => {
+    const profile = (name: string) =>
+      farm.t.colours.createProfile({
+        name,
+        printerProfileId: farm.catTower,
+        material: 'PLA',
+      });
+    const linksOf = async (id: string) => (await farm.t.colours.getProfile(id))?.filamentIds;
+    /** A version of the plate whose one filament has the profile. */
+    async function versionOf(name: string, filamentProfileId: string) {
+      const made = await farm.plateOf(name);
+      const version = await farm.t.plates.addVersion(made.id, {
+        yields: { [farm.handle]: 4 },
+        slots: [{ slot: 0, filamentProfileId, grams: 41.3 }],
+        bedTempC: 60,
+        durationS: 3600,
+      });
+      const stored = await farm.t.files.put(
+        Readable.from([Buffer.from(`G1 X4 ; ${name}\n`)]),
+        GCODE_KIND,
+      );
+      await farm.t.database.db.transaction().execute(async (trx) => {
+        await farm.t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
+      });
+      return version.id;
+    }
+
+    it('are saved with the start', async () => {
+      const { id } = await farm.addPrinter('Linker');
+      const fresh = await profile('Tabby PLA 15 December');
+      const versionId = await versionOf('Linked wands', fresh.id);
+      const links = [{ filamentProfileId: fresh.id, filamentIds: ['7', '9'] }];
+      const answer = await start(id, admin, { versionId, spool: { save: false, links } });
+      expect(answer.statusCode, answer.body).toBe(202);
+      expect(await linksOf(fresh.id)).toEqual(['7', '9']);
+    });
+
+    it('answer 400 for a profile with links or of another plate, and nothing starts', async () => {
+      const { id } = await farm.addPrinter('Refuser');
+      const linked = await profile('Tabby PLA 16 December');
+      await farm.t.colours.linkProfile(linked.id, ['7']);
+      const versionId = await versionOf('Refused wands', linked.id);
+      const other = await profile('Tabby PLA 17 December');
+      for (const filamentProfileId of [linked.id, other.id]) {
+        const links = [{ filamentProfileId, filamentIds: ['9'] }];
+        const answer = await start(id, admin, { versionId, spool: { save: false, links } });
+        expect(answer.statusCode).toBe(400);
+        expect(answer.json().code).toBe('invalid_request');
+      }
+      expect(await linksOf(linked.id)).toEqual(['7']);
+      expect(await linksOf(other.id)).toEqual([]);
+      expect(await farm.t.runs.open(id)).toBeNull();
+    });
+
+    it('need filaments.map', async () => {
+      const { id } = await farm.addPrinter('Unmapped');
+      await farm.t.accounts.createRole('only_starts', {
+        labels: { en: 'Only starts' },
+        permissions: ['prints.start'],
+      });
+      await farm.t.createUser('nala', 'mew-mew-mew', ['only_starts']);
+      const session = await farm.t.login('nala', 'mew-mew-mew');
+      const links = [{ filamentProfileId: farm.pla, filamentIds: ['7'] }];
+      const answer = await start(id, session, { spool: { save: false, links } });
+      expect(answer.statusCode).toBe(403);
+      expect(answer.json().code).toBe('override_needed');
+    });
+  });
+
   it('a block in force without an override answers 409', async () => {
     const { id } = await farm.addPrinter('Blocked');
     const created = await send('POST', '/api/print-blocks', admin, {

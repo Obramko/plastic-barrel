@@ -246,6 +246,13 @@ const TEXT = {
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
     confirmNoSpool: 'no known spool',
+    confirmLinksAll: (filaments: string[], from: string) =>
+      `“Save this compatibility” links ${listOf('en', filaments)}, as the profile “${from}” is linked`,
+    confirmOtherFilament: (filaments: string[], from: string) =>
+      `careful: “${from}”, the closest earlier profile, prints with ${listOf('en', filaments)}, and the loaded spool is not one of them`,
+    confirmLinksLoaded: '“Save this compatibility” links the loaded filament alone',
+    confirmedLinkedAnswer: (filaments: string[]) =>
+      `Start confirmed, linked: ${listOf('en', filaments)}.`,
     confirmButton: 'Confirm start',
     confirmOnceButton: 'This time only',
     confirmSaveButton: 'Save this compatibility',
@@ -412,6 +419,13 @@ const TEXT = {
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
     confirmNoSpool: 'невідома котушка',
+    confirmLinksAll: (filaments: string[], from: string) =>
+      `«Зберегти сумісність» пов’яже ${listOf('uk', filaments)}, як у профілі «${from}»`,
+    confirmOtherFilament: (filaments: string[], from: string) =>
+      `увага: найближчий попередній профіль «${from}» друкує ${listOf('uk', filaments)}, заправленої котушки серед них немає`,
+    confirmLinksLoaded: '«Зберегти сумісність» пов’яже лише заправлений філамент',
+    confirmedLinkedAnswer: (filaments: string[]) =>
+      `Старт підтверджено, пов’язано: ${listOf('uk', filaments)}.`,
     confirmButton: 'Підтвердити старт',
     confirmOnceButton: 'Лише цього разу',
     confirmSaveButton: 'Зберегти сумісність',

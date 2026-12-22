@@ -158,6 +158,42 @@ match the printer, the loaded spools meet the row's colour rule (the player neve
 plate version can reach the printer, the printer is in auto, idle, cleared, with no latch, and no print
 block covers the start.
 
+{6.5a} The loaded filament is also compared with the filament profile the plate was sliced for. Until 22
+December only the row's colour rule decided, and a rule names a material only when a person ticks one: on the
+simulator a PLA plate in a row without a rule started by itself on grey PETG, while a row that asked for PLA was
+passed over. Example: "Wand handles x4" is sliced with "Tabby PETG 18 September", which is linked to Tabby
+Black and Tabby Orange.
+
+| On the printer | What the player does |
+|---|---|
+| Tabby Black, linked to the profile | starts the plate |
+| Tabby White, PETG but not linked | takes the plate and waits for a person ({10.4}), who can link Tabby White and start |
+| Grey PLA | does not take the plate and goes on to the next that fits |
+
+**[owner: another material is passed over; the same material without a link waits for a person, also at
+night]** The details are **[my call]**:
+
+- A link wins over the material: a filament someone linked to the profile starts, whatever Spoolman calls it.
+- A profile without any links waits for a person as before (`filament_unmapped`), but another material is
+  passed over there too.
+- Materials are the same when their first words are equal, or when every word of one is in the other: "PLA+",
+  "PLA-CF" and "Silk PLA" all count as PLA, PETG and PET do not. A loaded filament also has the right material
+  when it has that of a filament linked to the profile. In doubt the farm asks a person and does not pass
+  the plate over in silence.
+- The colour rule and the profile are judged on the same filament. A plate the colour rule refuses is passed
+  over, whatever the profile says.
+- A spool the farm does not know, and a filament typed in by hand, are not compared, as they meet every
+  colour rule.
+- The slots compared are those the printer feeds by itself. A slot changed at a pause already waits for a
+  person.
+- When nothing else fits, the printer says "Nothing in Whiskers's queues fits its grey PLA", as for a colour.
+- A waiting printer holds its plate, as for the other reasons of {10.4}, and does not look for a later one.
+- A print a person starts by hand still counts for its row by the colour rule alone.
+- The server's check of a start ({11.3}) asks the same again, for every scheduler: a filament of another
+  material put on after the decision drops the start with `other_material`.
+
+A printer without tracking follows its list: untracked filament design 8.3.
+
 {6.6} Two more conditions look at the whole print, its start and its end alike: the days of the week
 it may print on, every day from start to end ticked in the location's zone, and a window, a start
 and an end either of which may be open, that the print starts and ends inside. No day ticked means any
@@ -351,7 +387,11 @@ they choose. The old "next plate" pick of a person goes. **[owner]**
 
 {10.4} Starts that wait for a person stay as the confirm-start page describes them: after a print block
 that asks for a person, a filament change at a pause, and a spool to confirm. "Change the spool first"
-goes, since the player never plans a swap. **[my call]**
+goes, since the player never plans a swap. **[my call]** A spool to confirm is one of two cases: the plate's
+filament profile is linked to no filament, or it is linked to others than the loaded one ({6.5a}). In the
+second the confirmation offers to link the loaded filament and start, or to start this time only. Another
+spool put on while the start waits begins a new wait, so nobody's confirmation counts for a spool they did
+not see; a spool that is linked starts the plate at once.
 
 {10.5} Heating, homing while heating, the start mesh and the power budget work as today. A start the
 power source cannot take yet waits for a slot and says so.
@@ -874,3 +914,5 @@ the farm overview, the chat bot, presence, printer control, holds and blocks, an
     ({11.7c}).
 41. A split row takes from what the row has left; a row of several parts splits each by the same share,
     rounded up ({11.7d}).
+42. When two material names count as the same, that a link wins over the material, and that a print by hand
+    counts for its row by the colour rule alone ({6.5a}).

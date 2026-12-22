@@ -83,3 +83,15 @@ export function suggestLinks(
     ? null
     : { from: { id: best.id, name: best.name }, filamentIds: best.filamentIds };
 }
+
+/**
+ * What saving the link of a profile without any links: the whole proposal when it holds the loaded
+ * filament, else that filament alone; nothing while the loaded filament is not known.
+ */
+export function linksToSave(
+  loaded: string | null,
+  suggestion: Pick<LinkSuggestion, 'filamentIds'> | null,
+): string[] {
+  if (loaded === null) return [];
+  return suggestion?.filamentIds.includes(loaded) ? suggestion.filamentIds : [loaded];
+}
