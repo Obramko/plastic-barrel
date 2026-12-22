@@ -16,7 +16,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { allPermissions, usePermissionHint } from '../access/permissions.ts';
 import type { PermissionName } from '../access/queries.ts';
-import { secondsUntil, useTimeText } from '../farm/time.ts';
+import { useLastUsed } from './lastUsed.ts';
 
 type Token = paths['/api/tokens']['get']['responses'][200]['content']['application/json'][number];
 type NewToken = Token & { token: string };
@@ -171,23 +171,6 @@ function useRevokeToken(): (token: Token) => Promise<string | null> {
   };
 }
 
-function useLastUsed(): (token: Token, now: Date) => string {
-  const { t } = useLingui();
-  const time = useTimeText();
-  return (token, now) => {
-    if (token.lastUsedAt === null) return t`Never used`;
-    const at = new Date(token.lastUsedAt);
-    const ago = -secondsUntil(at, now);
-    if (ago < 60) return t`Used just now`;
-    if (ago < 24 * 60 * 60) {
-      const duration = time.duration(ago);
-      return t`Used ${duration} ago`;
-    }
-    const date = time.clock(at, now);
-    return t`Used on ${date}`;
-  };
-}
-
 /** API tokens for scripts and extensions (spec 6.4): created with a subset of your rights, shown once. */
 export function TokensPanel({ owned }: { owned: string[] }) {
   const { t } = useLingui();
@@ -264,7 +247,7 @@ export function TokensPanel({ owned }: { owned: string[] }) {
                   <span className="mono break-words text-meta text-muted">
                     {token.permissions.join(', ')}
                   </span>
-                  <span className="text-meta text-muted">{lastUsed(token, now)}</span>
+                  <span className="text-meta text-muted">{lastUsed(token.lastUsedAt, now)}</span>
                 </span>
                 <Button
                   variant="quietDanger"

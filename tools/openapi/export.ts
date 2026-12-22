@@ -45,6 +45,7 @@ const app = await buildApp({
   hooks: createFarmHooks(),
   accounts: unused,
   passwordResets: unused,
+  passkeys: unused,
   kiosks: unused,
   channels: unused,
   quietHours: unused,

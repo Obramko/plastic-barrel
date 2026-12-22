@@ -1601,6 +1601,9 @@ to end.
 {6.3d} Someone who forgot their password sets a new one through a one-time link: from the farm's Telegram bot,
 from an admin, or from a command on the server (`2026-12-22-accounts-design.md`, section 4).
 
+{6.3e} A person can sign in with a passkey instead of a username and password, where the farm's public address
+has HTTPS and a host name (`2026-12-22-accounts-design.md`, section 5). The password stays.
+
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.
 
@@ -1849,8 +1852,6 @@ something needs a person. A browser can only keep the screen on.
 are recorded with a person's name instead of the screen's.
 
 {12.4u} Two-factor sign-in (2FA).
-
-{12.4v} Passkeys: signing in without a username and password.
 
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.
