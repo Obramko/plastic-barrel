@@ -78,3 +78,4 @@ For the people who work with the printers.
 - [Deploying file storage](en/running-the-server/file-storage.md): where files live and how to back them up.
 - [Running a farm on a Raspberry Pi](en/running-the-server/raspberry-pi.md): the settings worth changing on
   one.
+- [Releases](en/releases.md): what each version brings, and what to do before you upgrade to it.

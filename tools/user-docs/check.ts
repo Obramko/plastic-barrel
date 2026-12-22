@@ -88,6 +88,14 @@ async function pages(root: string): Promise<{ english: string[]; ukrainian: stri
   return { english, ukrainian: await filesUnder(root, 'uk', '.md') };
 }
 
+/**
+ * The releases a releases page lists. Its two languages are written together for each release
+ * (tools/release/notes.ts), so they are compared by their releases and have no stamp.
+ */
+function releasesOf(text: string): string {
+  return [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1]).join(', ');
+}
+
 async function checkPage(root: string, page: string, ukrainian: boolean): Promise<Finding[]> {
   const findings: Finding[] = [];
   const error = (message: string) => findings.push({ level: 'error', file: page, message });
@@ -106,6 +114,9 @@ async function checkPage(root: string, page: string, ukrainian: boolean): Promis
     const twin = englishTwin(page);
     if (!existsSync(join(root, twin))) {
       error(`has no English page ${twin}`);
+    } else if (page === 'uk/releases.md') {
+      const english = releasesOf(await readFile(join(root, twin), 'utf8'));
+      if (english !== releasesOf(text)) error(`does not list the releases of ${twin}: ${english}`);
     } else if (fields !== null) {
       const now = gitBlobId(await readFile(join(root, twin)));
       if (!fields.translates) {
