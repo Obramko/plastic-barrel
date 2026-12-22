@@ -40,6 +40,7 @@ function useManualByText(): (by: ManualBy) => string {
       case 'home':
         return t`${name} homed the printer`;
       case 'move':
+      case 'force_move':
         return t`${name} moved the head`;
       case 'set_heater':
         return t`${name} set a heater`;
@@ -61,6 +62,8 @@ function useManualByText(): (by: ManualBy) => string {
         return t`${name} measured the bed mesh`;
       case 'save_config':
         return t`${name} saved the config`;
+      case 'console':
+        return t`${name} sent a command from the console`;
       case 'macro':
         return t`${name} ran a macro`;
       default:

@@ -5,7 +5,7 @@
  * from one run to the next, and it may write only to the simulators on 127.0.0.1.
  */
 import { join } from 'node:path';
-import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
+import { createTestApp, loadPages, type TestApp } from '@plastic-barrel/api/testing';
 import { rectangleBed } from '@plastic-barrel/core';
 import { type SeededCatalog, seedDevelopment } from '@plastic-barrel/db/testing';
 import { MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
@@ -72,6 +72,15 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
     webDist: options.webDist,
     // The farm's plastic-barrel.cfg, which the Klipper config shot shows.
     farmConfig: true,
+    // Questions about the manager are answered from the pages themselves.
+    docsPages: loadPages(join(import.meta.dirname, '..', '..', 'docs', 'user')),
+    // Only a model a shot runs on this computer answers; nothing goes to a provider.
+    aiFetch: (input, init) => {
+      const { hostname } = new URL(input instanceof Request ? input.url : input);
+      return hostname === '127.0.0.1'
+        ? fetch(input, init)
+        : Promise.reject(new Error(`The docs farm asks no AI at ${hostname}`));
+    },
     schemaCompilation: 'at-start',
   });
   const sims: MoonrakerSim[] = [];
@@ -146,12 +155,14 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
     }
     // Ginger stands idle with what its Control tab shows: macros with descriptions, a gantry to
     // level, four bed screws, a part fan and a chamber fan, and the hotend fan Klipper runs by itself.
+    // Nothing is homed, and its config allows moving an axis that is not.
     named.Ginger.addMacros({
       PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
       PARK_AT_DOOR: { description: 'Parks the head by the door' },
       LOAD_FILAMENT: { description: 'Loads filament' },
       UNLOAD_FILAMENT: { description: 'Unloads filament' },
     });
+    named.Ginger.addMotion({ kinematics: 'cartesian', forceMove: true });
     named.Ginger.addLevelling('z_tilt');
     named.Ginger.addScrewsTilt();
     named.Ginger.setScrewProbeMs(1);

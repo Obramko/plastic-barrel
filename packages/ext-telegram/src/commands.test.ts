@@ -22,8 +22,8 @@ describe('setChatMenus', () => {
       { log: () => {} },
     );
     expect(calls).toEqual([
-      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 13 },
-      { chat: { type: 'chat', chat_id: -7 }, status: 'Printer states', count: 5 },
+      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 14 },
+      { chat: { type: 'chat', chat_id: -7 }, status: 'Printer states', count: 6 },
     ]);
   });
 
@@ -54,6 +54,7 @@ describe('commandMenu', () => {
   it('a private chat gets the status, presence, confirmation, quiet and link commands', () => {
     expect(commandMenu('en', 'private').map((entry) => entry.command)).toEqual([
       'status',
+      'ask',
       'leaving',
       'break',
       'staying',
@@ -72,6 +73,7 @@ describe('commandMenu', () => {
   it('a group gets no presence commands, which work only in a private chat', () => {
     expect(commandMenu('en', 'group').map((entry) => entry.command)).toEqual([
       'status',
+      'ask',
       'confirm',
       'link',
       'unlink',
@@ -118,7 +120,7 @@ describe('setCommandMenus', () => {
       'all_group_chats/-',
       'all_group_chats/uk',
     ]);
-    expect(calls[2]?.commands).toEqual(['status', 'confirm', 'link', 'unlink', 'help']);
+    expect(calls[2]?.commands).toEqual(['status', 'ask', 'confirm', 'link', 'unlink', 'help']);
   });
 
   it('logs a refusal and goes on, since the bot works without a menu', async () => {

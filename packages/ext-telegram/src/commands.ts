@@ -9,6 +9,7 @@ export interface MenuCommand {
 
 const DESCRIPTIONS: Record<Language, Record<string, string>> = {
   en: {
+    ask: 'Ask in your own words: /ask what is free now?',
     status: 'Printer states',
     leaving: 'I am leaving the farm: /leaving or /leaving 18:00',
     break: 'I take a break until a time: /break 14:00',
@@ -24,6 +25,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
     help: 'What this bot does',
   },
   uk: {
+    ask: 'Спитати своїми словами: /ask що зараз вільне?',
     status: 'Стан принтерів',
     leaving: 'Я йду з ферми: /leaving або /leaving 18:00',
     break: 'У мене перерва до певного часу: /break 14:00',
@@ -44,6 +46,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
 const COMMANDS = {
   private: [
     'status',
+    'ask',
     'leaving',
     'break',
     'staying',
@@ -57,7 +60,7 @@ const COMMANDS = {
     'unlink',
     'help',
   ],
-  group: ['status', 'confirm', 'link', 'unlink', 'help'],
+  group: ['status', 'ask', 'confirm', 'link', 'unlink', 'help'],
 } as const;
 
 /** The commands a chat of this kind can use, described in the language. */

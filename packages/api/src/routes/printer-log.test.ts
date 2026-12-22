@@ -98,7 +98,13 @@ describe('printer warnings and the error log', () => {
     const response = await log(viewer);
     expect(response.statusCode).toBe(200);
     const entries = response.json();
-    expect(entries).toHaveLength(3);
+    // The three warnings, and the check of a printer seen for the first time.
+    expect(entries.map((entry: { condition: string }) => entry.condition).sort()).toEqual([
+      'driver_overheated',
+      'driver_overheating',
+      'host_overheating',
+      'needs_check',
+    ]);
     expect(entries).toContainEqual({
       id: expect.any(String),
       condition: 'driver_overheated',
@@ -123,7 +129,7 @@ describe('printer warnings and the error log', () => {
     const first = (await log(viewer, '?limit=1')).json();
     expect(first).toHaveLength(1);
     const rest = (await log(viewer, `?limit=10&before=${first[0].id}`)).json();
-    expect(rest).toHaveLength(2);
+    expect(rest).toHaveLength(3);
     expect((await log(viewer, '?limit=0')).statusCode).toBe(400);
     const unknown = await t.app.inject({
       method: 'GET',

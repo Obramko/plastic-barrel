@@ -45,6 +45,7 @@ const KNOWN = [
   'prints.pause',
   'prints.reject',
   'prints.start',
+  'questions.ask',
   'queues.manage',
   'queues.rows',
   'queues.view',

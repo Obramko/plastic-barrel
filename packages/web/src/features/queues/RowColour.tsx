@@ -18,15 +18,15 @@ import { useRuleLine } from './RowLine.tsx';
 /** A row's colour rules while a person edits them, by part. */
 export type RuleDrafts = Record<string, RuleDraft[]>;
 
-/** A rule as a row stores it: the editor's body with its materials always named. */
+/** A rule as a row stores it: the editor's body with its materials and effects always named. */
 function stored(rule: RuleDraft) {
   const body = ruleBody(rule);
-  return { ...body, materials: body.materials ?? null };
+  return { ...body, materials: body.materials ?? null, effects: body.effects ?? null };
 }
 
 /**
- * The rules a row stores for `parts`: a rule that allows any colour of any material says nothing and
- * is left out.
+ * The rules a row stores for `parts`: a rule that allows any colour of any material with any effect
+ * says nothing and is left out.
  */
 export function storedRules(rules: RuleDrafts, parts: readonly string[]) {
   return Object.fromEntries(
@@ -34,7 +34,9 @@ export function storedRules(rules: RuleDrafts, parts: readonly string[]) {
       .filter(([partId]) => parts.includes(partId))
       .map(([partId, list]) => [
         partId,
-        list.filter((rule) => rule.mode !== 'any' || rule.materials !== null).map(stored),
+        list
+          .filter((rule) => rule.mode !== 'any' || rule.materials !== null || rule.effects !== null)
+          .map(stored),
       ]),
   );
 }
@@ -82,6 +84,7 @@ export function RowColour({
       materials: null,
       mode: 'any',
       values: [],
+      effects: null,
     };
 
   return (

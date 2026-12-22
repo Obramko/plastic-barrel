@@ -141,6 +141,10 @@ on and points to an administrator.
 
 The link needs the farm's public address (the setting or `PB_WEB_URL`). Without one the bot says so.
 
+Plain text in a private chat is a question to the AI (ask-the-farm spec), and the link sits in that same chat.
+So the server answers `secret` to a question with a link or a token in it and sends nothing to the AI. This
+holds for the app and for every channel.
+
 ### 4.3 From an administrator
 
 "Password link" in the menu beside the user (`POST /api/users/{id}/password-reset`, `users.manage`). The

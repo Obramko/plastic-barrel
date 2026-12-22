@@ -18,6 +18,7 @@ export type ControlActionName =
   | 'cool_down'
   | 'babystep'
   | 'move'
+  | 'force_move'
   | 'home'
   | 'motors_off'
   | 'load_filament'
@@ -99,13 +100,13 @@ interface Answer {
 
 /**
  * The text of a failed control request: the printer's own answer when it refused the command
- * (`command_failed` carries it as the message), else the code's text.
+ * (`command_failed` carries it in `error`), else the code's text.
  */
 export function controlErrorText(error: unknown): string | null {
   if (typeof error === 'object' && error !== null) {
-    const { code, message } = error as { code?: unknown; message?: unknown };
-    if ((code === 'command_failed' || code === 'resume_failed') && typeof message === 'string') {
-      return message;
+    const { code, error: answer } = error as { code?: unknown; error?: unknown };
+    if ((code === 'command_failed' || code === 'resume_failed') && typeof answer === 'string') {
+      return answer;
     }
   }
   return errorMessage(error);

@@ -1,4 +1,4 @@
-import type { ConditionGroupJson } from '@plastic-barrel/core';
+import type { BuiltinEffect, ConditionGroupJson } from '@plastic-barrel/core';
 import { type ColumnType, type Generated, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 
@@ -221,6 +221,20 @@ export interface NamedColoursTable {
 export interface ColourFilamentsTable {
   filament_id: string;
   named_colour_id: string;
+}
+
+export interface FilamentEffectsTable {
+  id: Generated<string>;
+  builtin: BuiltinEffect | null;
+  name: string | null;
+  other_names: ColumnType<string[], string[] | undefined, string[]>;
+  created_at: Generated<Date>;
+}
+
+export interface EffectFilamentsTable {
+  filament_id: string;
+  /** Null for a filament a person called ordinary. */
+  effect_id: string | null;
 }
 
 export interface FilamentProfilesTable {
@@ -512,6 +526,8 @@ export interface QueueRowColourRulesTable {
   materials: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
+  /** Null for any effect. */
+  effects: ColumnType<string[] | null, string[] | null | undefined, string[] | null>;
 }
 
 export interface OrdersTable {
@@ -547,6 +563,8 @@ export interface OrderColourRulesTable {
   materials: string[] | null;
   mode: 'any' | 'named' | 'hex' | 'filament';
   values: string[];
+  /** Null for any effect. */
+  effects: ColumnType<string[] | null, string[] | null | undefined, string[] | null>;
 }
 
 export interface UsersTable {
@@ -1175,6 +1193,8 @@ export interface Database {
   external_services: ExternalServicesTable;
   named_colours: NamedColoursTable;
   colour_filaments: ColourFilamentsTable;
+  filament_effects: FilamentEffectsTable;
+  effect_filaments: EffectFilamentsTable;
   filament_profiles: FilamentProfilesTable;
   filament_profile_filaments: FilamentProfileFilamentsTable;
   plates: PlatesTable;

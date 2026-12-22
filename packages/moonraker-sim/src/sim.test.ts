@@ -1172,7 +1172,11 @@ describe('MoonrakerSim', () => {
 
       sim.withoutExcludeObject();
       const reply = await gcode(client, 'EXCLUDE_OBJECT_DEFINE RESET=1');
-      expect(reply.error?.message).toBe('Unknown command:"EXCLUDE_OBJECT_DEFINE"');
+      // Klipper answers an unknown command on the console alone.
+      expect(reply.result).toBe('ok');
+      expect(client.notifications.at(-1)?.params).toEqual([
+        '// Unknown command:"EXCLUDE_OBJECT_DEFINE"',
+      ]);
     });
 
     it('forgets what was pending when Klipper restarts, and a SAVE_CONFIG writes it', async () => {
@@ -1217,6 +1221,115 @@ describe('MoonrakerSim', () => {
       const { client } = await subscribed();
       const reply = await gcode(client, 'BED_MESH_PROFILE LOAD=whiskers');
       expect(reply.error?.message).toContain('whiskers');
+    });
+  });
+
+  describe('FORCE_MOVE', () => {
+    async function moving(motion: Parameters<MoonrakerSim['addMotion']>[0]) {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.addMotion(motion);
+      return {
+        sim,
+        client,
+        run: (script: string) => client.call('printer.gcode.script', { script }),
+      };
+    }
+
+    it('turns one motor and leaves it on, with nothing homed and no new position', async () => {
+      const { sim, client, run } = await moving({ kinematics: 'cartesian', forceMove: true });
+      const reply = await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5 ACCEL=100');
+      expect(reply.error).toBeUndefined();
+      await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=-0.5 VELOCITY=5');
+      expect(sim.forcedMm).toEqual({ stepper_z: 9.5 });
+      expect(sim.toolhead).toMatchObject({ homedAxes: '', position: [0, 0, 0, 0] });
+      const { status } = (
+        await client.call('printer.objects.query', { objects: { stepper_enable: null } })
+      ).result as { status: { stepper_enable: { steppers: Record<string, boolean> } } };
+      expect(status.stepper_enable.steppers).toEqual({
+        stepper_x: false,
+        stepper_y: false,
+        stepper_z: true,
+        extruder: false,
+      });
+    });
+
+    it.each([[false], ['off' as const]])(
+      'is unknown when switched off (%s): a console line, no error and no move',
+      async (forceMove) => {
+        const { sim, client, run } = await moving({ kinematics: 'cartesian', forceMove });
+        const reply = await run('FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5');
+        expect(reply.result).toBe('ok');
+        expect(sim.forcedMm).toEqual({});
+        expect(
+          client.notifications
+            .filter((n) => n.method === 'notify_gcode_response')
+            .map((n) => n.params[0]),
+        ).toEqual(['// Unknown command:"FORCE_MOVE"']);
+      },
+    );
+
+    it('refuses a motor it does not have, a missing distance and no speed', async () => {
+      const { run } = await moving({ kinematics: 'corexy', forceMove: true });
+      const error = async (line: string) => (await run(line)).error?.message;
+      expect(await error('FORCE_MOVE STEPPER=stepper_z1 DISTANCE=1 VELOCITY=5')).toContain(
+        "The value 'stepper_z1' is not valid for STEPPER",
+      );
+      expect(await error('FORCE_MOVE STEPPER=stepper_z VELOCITY=5')).toContain('missing DISTANCE');
+      expect(await error('FORCE_MOVE STEPPER=stepper_z DISTANCE=1 VELOCITY=0')).toContain(
+        'VELOCITY must be above',
+      );
+    });
+  });
+
+  describe('the console', () => {
+    async function talking() {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      const store = async (count?: number) =>
+        (
+          (await client.call('server.gcode_store', count === undefined ? {} : { count }))
+            .result as { gcode_store: Array<{ message: string; time: number; type: string }> }
+        ).gcode_store;
+      return {
+        sim,
+        client,
+        store,
+        run: (script: string) => client.call('printer.gcode.script', { script }),
+      };
+    }
+
+    it('keeps the commands of every program and the answers, in order', async () => {
+      const { sim, store, run } = await talking();
+      sim.noteCommand('G28');
+      expect((await run('M118 meow')).result).toBe('ok');
+      const lines = await store();
+      expect(lines.map(({ message, type }) => [type, message])).toEqual([
+        ['command', 'G28'],
+        ['command', 'M118 meow'],
+        ['response', 'echo: meow'],
+      ]);
+      expect(new Set(lines.map((line) => line.time)).size).toBe(3);
+      expect((await store(1)).map((line) => line.message)).toEqual(['echo: meow']);
+    });
+
+    it('fails a command with its message on the console too, and takes an unknown one', async () => {
+      const { store, run } = await talking();
+      expect((await run('PURR')).result).toBe('ok');
+      expect((await run('G1 X10')).error?.message).toContain('Must home axis first');
+      expect((await store()).filter((line) => line.type === 'response')).toEqual([
+        expect.objectContaining({ message: '// Unknown command:"PURR"' }),
+        expect.objectContaining({ message: expect.stringMatching(/^!! Must home axis first/) }),
+      ]);
+    });
+
+    it('lists the commands with a description, macros included', async () => {
+      const { sim, client } = await talking();
+      sim.addMacros({ PET_CAT: {} });
+      const help = (await client.call('printer.gcode.help')).result as Record<string, string>;
+      expect(help.STATUS).toBe('Report the printer status');
+      expect(help.PET_CAT).toBe('G-Code macro');
+      expect(help.G28).toBeUndefined();
     });
   });
 
@@ -1328,7 +1441,10 @@ describe('MoonrakerSim', () => {
       await client.call('server.connection.identify', { api_key: 'cat-key' });
       await client.call('printer.gcode.script', { script: 'G28' });
       const reply = await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
-      expect(reply.error?.message).toMatch(/Unknown command/);
+      expect(reply.result).toBe('ok');
+      expect(client.notifications.at(-1)?.params).toEqual([
+        '// Unknown command:"SCREWS_TILT_CALCULATE"',
+      ]);
     });
   });
 

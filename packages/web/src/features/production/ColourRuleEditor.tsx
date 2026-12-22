@@ -22,7 +22,8 @@ import {
 import { useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
-import { hexOf, makerAndMaterial, SearchBox, Swatch } from './bits.tsx';
+import { CHIP, hexOf, makerAndMaterial, SearchBox, Swatch } from './bits.tsx';
+import { EffectChips } from './EffectChips.tsx';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
 import type { ColourRule, NamedColour, RuleMode } from './queries.ts';
 import { spoolmanFilamentsQuery } from './queries.ts';
@@ -37,10 +38,14 @@ const HEX = /^#?[0-9a-f]{6}$/i;
  * A colour rule while it is edited: `materials` is null for "Any material" and empty while none is
  * chosen yet, which the order cannot be saved with.
  */
-export type RuleDraft = Omit<ColourRule, 'materials'> & { materials: string[] | null };
+export type RuleDraft = Omit<ColourRule, 'materials' | 'effects'> & {
+  materials: string[] | null;
+  /** The effects it takes, `ordinary` among them; null for any. */
+  effects: string[] | null;
+};
 
 export function newRule(roleId: string): RuleDraft {
-  return { roleId, materials: [], mode: 'named', values: [] };
+  return { roleId, materials: [], mode: 'named', values: [], effects: null };
 }
 
 /** The `#rrggbb` form of what the person typed, or null when it is not a colour. */
@@ -65,7 +70,7 @@ export function ruleProblem(rule: RuleDraft): RuleProblem | null {
   return null;
 }
 
-/** The rule the API takes; the exact-filaments mode stores no materials. */
+/** The rule the API takes; the exact-filaments mode stores no materials and no effects. */
 export function ruleBody(rule: RuleDraft): ColourRule {
   return {
     roleId: rule.roleId,
@@ -73,6 +78,7 @@ export function ruleBody(rule: RuleDraft): ColourRule {
     mode: rule.mode,
     values:
       rule.mode === 'hex' ? rule.values.map((value) => normalHex(value) ?? value) : rule.values,
+    effects: rule.mode === 'filament' ? null : rule.effects,
   };
 }
 
@@ -107,7 +113,7 @@ export interface ColourRuleEditorProps {
 
 /**
  * The colour rule of one colour of a part (spec 2.6, decision 8): the materials it needs, how it
- * picks filaments, the values, and a live preview of what it accepts.
+ * picks filaments, the values, the effects, and a live preview of what it accepts.
  */
 export function ColourRuleEditor({
   title,
@@ -199,6 +205,9 @@ export function ColourRuleEditor({
       {rule.mode === 'filament' && (
         <FilamentValues values={rule.values} onChange={(values) => onChange({ ...rule, values })} />
       )}
+      {rule.mode !== 'filament' && (
+        <EffectChips value={rule.effects} onChange={(effects) => onChange({ ...rule, effects })} />
+      )}
       {showProblem && problem !== null && problem !== 'material' && (
         <p role="alert" className="m-0 text-err text-meta">
           {problemText[problem]}
@@ -213,9 +222,6 @@ export function ColourRuleEditor({
     </section>
   );
 }
-
-const CHIP =
-  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-rule px-3 text-text outline-brass-hi data-[selected]:border-brass/60 data-[selected]:bg-brass-tint data-[selected]:text-brass-hi data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1';
 
 /** Materials as chips: several at once, or "Any material", which clears the others. */
 function MaterialChips({
