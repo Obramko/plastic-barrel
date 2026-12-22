@@ -137,6 +137,33 @@ describe('searchSections', () => {
   });
 });
 
+/**
+ * Work at a printer, in people's words with what a model adds to look for, and the section that tells
+ * how: without it the AI falls back on general advice.
+ */
+const AT_PRINTER: ['uk' | 'en', string, string][] = [
+  ['uk', 'як міняти філамент?', 'Поміняйте філамент чи котушку'],
+  ['uk', 'як поміняти котушку на Luna?', 'Поміняйте філамент чи котушку'],
+  ['uk', 'як замінити філамент', 'Поміняйте філамент чи котушку'],
+  ['uk', 'хочу зарядити інший колір, як?', 'Поміняйте філамент чи котушку'],
+  ['uk', 'як міняти філамент? зміна філаменту заміна філаменту', 'Поміняйте філамент чи котушку'],
+  ['uk', 'сопло забилось, як прочистити?', 'Обслуговування'],
+  ['uk', 'як вирівняти стіл?', 'Обслуговування'],
+  ['uk', 'зняв деталі зі столу, шо тепер тиснути?', 'Зніміть його'],
+  ['uk', 'друк на паузі, як продовжити?', 'Призупинити, продовжити, скасувати'],
+  ['en', 'how do I change the filament?', 'Change the filament or the spool'],
+  ['en', 'how do I swap a spool?', 'Change the filament or the spool'],
+  ['en', 'the nozzle is clogged, how do I clean it?', 'Maintenance'],
+  ['en', 'how do I level the bed?', 'Maintenance'],
+];
+
+describe('work at a printer', () => {
+  it.each(AT_PRINTER)('finds its section (%s: %s)', (language, question, heading) => {
+    const found = searchSections(docs(language), question).map((section) => section.heading);
+    expect(found).toContain(heading);
+  });
+});
+
 describe('githubSlug', () => {
   it('makes the anchors of the documentation site', () => {
     for (const { heading } of [...docs('uk'), ...docs('en')]) {

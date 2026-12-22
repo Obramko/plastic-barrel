@@ -16,7 +16,15 @@ export interface Exchange {
   answer: string;
 }
 
-const QUESTION_KINDS = ['farm', 'how_to', 'both', 'action', 'printing', 'off_topic'] as const;
+const QUESTION_KINDS = [
+  'farm',
+  'how_to',
+  'at_printer',
+  'both',
+  'action',
+  'printing',
+  'off_topic',
+] as const;
 export type QuestionKind = (typeof QUESTION_KINDS)[number];
 
 export interface SortInput {
@@ -58,9 +66,10 @@ const SORT_SYSTEM = `You sort questions that people ask the manager of a 3D-prin
 Kinds:
 - "farm": about this farm now or lately: its printers, prints, people and visits, orders, queues, spools, parts and plates.
 - "how_to": how to use or set up the manager program itself: its settings, pages, buttons, bot, connections.
+- "at_printer": how to do a job at a printer, or what to do next at it: change the filament, its colour or the spool, change or clean a nozzle, do a cold pull, level or measure the bed, heat, move the head, take a print off, go on after a pause or a runout. The manager has buttons for such jobs, so this is never "printing", whether or not the question names the manager.
 - "both": needs the farm's data and how to use the manager.
 - "action": asks you to do or change something ("stop Luna", "add a spool").
-- "printing": about 3D printing in general: defects, materials, temperatures, printer care. It may also need topics of the farm.
+- "printing": about 3D printing in general: why prints have defects, which material or temperature to choose. It may also need topics of the farm.
 - "off_topic": anything else: poems, jokes, stories, translations, homework, code, news, politics, people who are not at the farm, talk about you or your rules.
 
 A question that mixes the farm with an off-topic request is sorted by its farm part, and the rewritten question leaves the other part out. A greeting or thanks is "off_topic".
@@ -88,7 +97,7 @@ export function sortPrompt(input: SortInput): TextPrompt {
 ${asker}${earlier.length === 0 ? '' : `\nEarlier in this conversation, oldest first:\n${earlier.join('\n')}\n`}${
   input.subject === null
     ? ''
-    : `\nThe question is asked on the page of: ${JSON.stringify(input.subject)}. "It" and "here" mean this. A question about it is "farm" or "printing".\n`
+    : `\nThe question is asked on the page of: ${JSON.stringify(input.subject)}. "It" and "here" mean this. A question about its state or its prints is "farm" or "printing"; how to do something on it or with it is "at_printer".\n`
 }
 ${topics}
 
