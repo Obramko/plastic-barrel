@@ -27269,7 +27269,7 @@
                                                 "type": "null"
                                               }
                                             ],
-                                            "description": "When a person deleted its files; null while it has them."
+                                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                                           },
                                           "sentByName": {
                                             "anyOf": [
@@ -29572,7 +29572,7 @@
                                             "type": "null"
                                           }
                                         ],
-                                        "description": "When a person deleted its files; null while it has them."
+                                        "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                                       },
                                       "sentByName": {
                                         "anyOf": [
@@ -62261,7 +62261,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "When a person deleted its files; null while it has them."
+                              "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                             },
                             "sentByName": {
                               "anyOf": [
@@ -62620,7 +62620,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When a person deleted its files; null while it has them."
+                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                           },
                           "sentByName": {
                             "anyOf": [
@@ -63389,7 +63389,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When a person deleted its files; null while it has them."
+                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                           },
                           "sentByName": {
                             "anyOf": [
@@ -66555,7 +66555,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When a person deleted its files; null while it has them."
+                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                           },
                           "sentByName": {
                             "anyOf": [
@@ -76067,7 +76067,7 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "When a person deleted its files; null while it has them."
+                                  "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                                 },
                                 "sentByName": {
                                   "anyOf": [
@@ -82134,7 +82134,7 @@
                               "type": "null"
                             }
                           ],
-                          "description": "When a person deleted its files; null while it has them."
+                          "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                         },
                         "sentByName": {
                           "anyOf": [
@@ -251357,6 +251357,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -252159,6 +252162,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -253096,6 +253119,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -254049,6 +254075,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -255589,6 +255635,36 @@
                     "maximum": 19,
                     "description": "The zstd level of new gcode files, from 1 to 19."
                   },
+                  "versionFilesCleanup": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "versionFilesKeep": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 50,
+                    "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                  },
+                  "versionFilesKeepDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
+                  },
                   "serviceFileCleared": {
                     "type": [
                       "string",
@@ -256164,6 +256240,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -256966,6 +257045,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -257903,6 +258002,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -258856,6 +258958,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -260335,6 +260457,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -261137,6 +261262,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -262074,6 +262219,9 @@
                         "fileBackendGcode",
                         "gcodeCompress",
                         "gcodeCompressLevel",
+                        "versionFilesCleanup",
+                        "versionFilesKeep",
+                        "versionFilesKeepDays",
                         "serviceFileCleared",
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
@@ -263027,6 +263175,26 @@
                           "minimum": 1,
                           "maximum": 19,
                           "description": "The zstd level of new gcode files, from 1 to 19."
+                        },
+                        "versionFilesCleanup": {
+                          "type": "string",
+                          "description": "Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "versionFilesKeep": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50,
+                          "description": "The newest versions of each plate whose files `versionFilesCleanup` never deletes."
+                        },
+                        "versionFilesKeepDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3650,
+                          "description": "The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files."
                         },
                         "serviceFileCleared": {
                           "type": "string",
@@ -265287,6 +265455,70 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/files/version-cleanup": {
+      "get": {
+        "summary": "What a cleanup of old plate version files would free",
+        "tags": [
+          "settings"
+        ],
+        "description": "How many plate versions would lose their sliced files if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "keep",
+            "required": false,
+            "description": "Stands in for `versionFilesKeep`; the farm’s own when left out."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "description": "Stands in for `versionFilesKeepDays`; the farm’s own when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "versions",
+                    "plates",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "versions": {
+                      "type": "integer",
+                      "description": "The versions that would lose their files."
+                    },
+                    "plates": {
+                      "type": "integer",
+                      "description": "The plates those versions belong to."
+                    },
+                    "bytes": {
+                      "type": "number",
+                      "description": "The bytes that would leave the storage; a file something else also uses counts as 0."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -427234,7 +427466,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When a person deleted its files; null while it has them."
+                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                           },
                           "sentByName": {
                             "anyOf": [
@@ -428283,7 +428515,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When a person deleted its files; null while it has them."
+                            "description": "When a person or the cleanup of old versions deleted its sliced files; null while it has them."
                           },
                           "sentByName": {
                             "anyOf": [

@@ -123,7 +123,8 @@ The reference farm is 50 printers on a Raspberry Pi. Nothing in the file layer h
 
 ## Settings
 
-In the web app, open Farm settings, then Files. Storage holds the first three, Compression the last two:
+In the web app, open Farm settings, then Files. Storage holds the first three, Compression the next two
+and Old versions the last three:
 
 | Setting in the app | API name | Default |
 |---|---|---|
@@ -132,8 +133,11 @@ In the web app, open Farm settings, then Files. Storage holds the first three, C
 | Free space to keep (MiB) | `fileReserveMiB` | 1024 |
 | Compress sliced files | `gcodeCompress` | on |
 | Compression level, 1 to 19 | `gcodeCompressLevel` | 3 |
+| Delete the sliced files of old plate versions | `versionFilesCleanup` | off |
+| Newest versions of a plate to keep | `versionFilesKeep` | 3 |
+| Days since the last print | `versionFilesKeepDays` | 90 |
 
-A change applies to new files only. Stored files stay where they are. The `database` backend holds objects up to
+A change to storage or compression applies to new files only. Stored files stay where they are. The `database` backend holds objects up to
 16 MiB and always streams them through the server.
 
 When an upload would leave less free space than the reserve, the server answers `507 storage_full` with
@@ -172,6 +176,32 @@ receive, which is made from it.
 An older version of the server cannot read compressed files. Before you downgrade, turn Compress sliced
 files off, press Repack and wait for it to finish. The migration refuses to go back while any file is
 compressed.
+
+## Deleting the files of old versions
+
+Every re-slice adds a version to its plate, and the farm keeps the sliced file of each one. To let the old
+ones go, open Farm settings, Files, Old versions, and turn on **Delete the sliced files of old plate
+versions**. It is off until you do.
+
+![Old versions in the file settings: the switch, the two limits and what the cleanup would free now](../../screenshots/en/old-versions.png)
+
+The farm then checks every hour. It deletes a version's file only when the plate has enough newer versions
+**and** nobody printed the version for the set number of days. Say Wand handles x4 has six versions and the
+limits are 3 and 90. Versions 4, 5 and 6 keep their files. Version 2, printed last week, keeps its file too.
+Versions 1 and 3 lose theirs.
+
+These versions always keep their files:
+
+- the current version of a plate, which is also the one queues print;
+- a version that is printing, waits to be cleared or is being sent to a printer.
+
+**What it would free now** counts the files with the numbers on the page, before you save them or turn the
+switch on. A file that another version also uses frees nothing, so a version can count with no megabytes.
+
+The version itself stays on the plate's page with "File deleted on" and the date. Its counts, picture,
+slicer project and print history stay too, but it cannot print again. To print it, slice it again and send
+the new file. Copies already on printers are not touched. A deleted file cannot be brought back, except from
+a [backup](#backups).
 
 ## One copy of a version's file
 
