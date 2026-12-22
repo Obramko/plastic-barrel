@@ -116,6 +116,8 @@ notLinkedSlots?: Array<{ slot: number; tool: number | null; filamentProfileId: s
 
 `headFit` tests the colour rules and the profile on the same filament and keeps the best answer among those the rules take. `misfitTools` counts `colour` and `other_material`. `startOf` adds `confirms` to `plate.confirm`, which keeps `pause_change`; `filament_unmapped` moves from `decidePlate` to `confirms`, so a profile on the list needs no confirmation without links. `rowsRefusingSpool` reads `meetsRules`. A `Wait` keeps which filaments were loaded and begins again when they change. `saveCompatibility` also links `notLinkedSlots` to their `filamentId`; null, as for a list, links nothing. The check refuses with `other_material`.
 
+From the finished code of "plates on several heads": `headFit` stands beside `headTakes`, which stays the answer for the colour rules alone and is what `meetsRules` asks. `DecidePrinter.takes` is "no misfits", so without `meetsRules` the material rule would reach `rowsRefusingSpool`. The filament of a slot comes from `headStarts(view, slots)`, in `confirmDetails` and in the route's `confirm`. That `confirm` reads the version only for `filament_unmapped` and links only profiles without links; both conditions widen for `filament_not_linked`.
+
 - [ ] End-to-end tests on the simulator with a PLA profile linked to black PLA and grey PETG loaded. These reproduce today's behaviour, so the first and third fail before the change (they start a run now):
   1. a row without a rule: no run, sentence "Nothing in Whiskers's queues fits its grey PETG."; a second row with a PETG plate starts;
   2. a row that asks for PLA: nothing starts, as today;
