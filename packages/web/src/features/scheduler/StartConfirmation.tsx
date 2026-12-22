@@ -45,8 +45,13 @@ export function StartConfirmation({
   const lines = useConfirmationLines()(start);
   const spool = start.loadedSpool;
   // The printer's own spool draws the label; the decision's words stand in until the list loads.
-  const loaded = useQuery(printersQuery(api)).data?.find((p) => p.id === printerId)?.spool ?? null;
-  const live = loaded !== null && spool !== null && loaded.id === spool.spoolId ? loaded : null;
+  const printer = useQuery(printersQuery(api)).data?.find((p) => p.id === printerId);
+  const live =
+    spool === null
+      ? null
+      : ([printer?.spool, ...(printer?.tools ?? []).map((tool) => tool.spool)].find(
+          (loaded) => loaded != null && loaded.id === spool.spoolId,
+        ) ?? null);
 
   const { offered, mismatched } = startLinks(start);
   const me = useMe().data;

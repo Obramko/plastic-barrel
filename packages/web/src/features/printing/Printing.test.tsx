@@ -1086,6 +1086,26 @@ describe('the print dialog', () => {
       expect(await screen.findByText(/T0: About 20 g left/)).toBeInTheDocument();
     });
 
+    it('a plate of one tool shows that tool alone, with its list, and starts at once', async () => {
+      const list = [{ filamentProfileId: 'pla', namedColourIds: [] }];
+      const held = { ...tools[1], spool: null, from: null, untracked: list, empty: false };
+      const { user, fetch } = await toStart({ tools: [held] });
+      expect(await screen.findByText('Not tracked:')).toBeInTheDocument();
+      expect(screen.queryByText('A spool for each tool')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Other spool for T1' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Start printing' }));
+      const printed = () => fetch.calls.filter((call) => call.path.endsWith('/print'));
+      await waitFor(() => expect(printed()).toHaveLength(1));
+      expect(printed()[0]?.body).toMatchObject({ spools: [{ slot: 1, spoolId: null }] });
+    });
+
+    it('an empty tool says so and asks for its spool', async () => {
+      const held = { ...tools[1], spool: null, from: null, untracked: null, empty: true };
+      await toStart({ tools: [held] });
+      expect(await screen.findByText('Empty')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Pick the spool for T1' })).toBeInTheDocument();
+    });
+
     it('a tool without a spool asks first, and the start records it as unknown', async () => {
       const { user, fetch } = await toStart({ tools: unknown });
       await screen.findByText('Spool not known');

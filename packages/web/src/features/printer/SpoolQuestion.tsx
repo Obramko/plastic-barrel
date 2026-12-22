@@ -8,6 +8,7 @@ import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
+import { printerOnTool } from './untracked.ts';
 
 /** The spool picker loads when "Yes" first opens it: the question comes up only after a runout. */
 const SpoolPicker = lazy(() =>
@@ -35,7 +36,7 @@ export interface SpoolQuestionButtonsProps {
  * that ran out is still on. Either answer takes the question away.
  */
 export function SpoolQuestionButtons({
-  printer,
+  printer: whole,
   named = false,
   className,
   yesOnly = false,
@@ -43,6 +44,9 @@ export function SpoolQuestionButtons({
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
+  // On a printer that keeps a spool per tool the question is about one of them.
+  const tool = whole.spoolQuestion?.tool ?? null;
+  const printer = printerOnTool(whole, tool);
   // A filament entered by hand only needs to hear that a full spool is on; a Spoolman spool is picked.
   const manual = printer.spool?.source === 'manual';
   const [picking, setPicking] = useState(false);
@@ -59,7 +63,10 @@ export function SpoolQuestionButtons({
     const params = { path: { id: printer.id } };
     const sent = await (kept
       ? api.POST('/api/printers/{id}/spool-kept', { params })
-      : api.POST('/api/printers/{id}/spool-replaced', { params, body: {} })
+      : api.POST('/api/printers/{id}/spool-replaced', {
+          params,
+          body: tool === null ? {} : { tool },
+        })
     ).catch(() => null);
     setPending(null);
     const view = sent?.data;
@@ -119,6 +126,7 @@ export function SpoolQuestionButtons({
         >
           <UnlinkDialog
             printer={printer}
+            tool={tool}
             isOpen={listing}
             onClose={() => setListing(false)}
             card="untracked"
@@ -133,6 +141,7 @@ export function SpoolQuestionButtons({
             isOpen={picking}
             onClose={() => setPicking(false)}
             printer={{ id: printer.id, name: printer.name }}
+            {...(tool === null ? {} : { tool, spoolId: null })}
             profileId={null}
             mode="change"
             onDone={() => setPicking(false)}
@@ -173,6 +182,7 @@ export function SpoolQuestionButtons({
           isOpen={picking}
           onClose={() => setPicking(false)}
           printer={{ id: printer.id, name: printer.name }}
+          {...(tool === null ? {} : { tool })}
           profileId={null}
           mode="replaced"
           {...(filamentId != null ? { loadedFilamentId: filamentId } : {})}

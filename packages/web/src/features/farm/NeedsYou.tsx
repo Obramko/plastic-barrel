@@ -318,12 +318,14 @@ function AttentionRow({
     },
     runout: () => muted(progress === null ? null : t`Paused at ${progress}%`),
     filament_change: () => muted(change == null ? null : loadText(change)),
-    spool_question: () =>
-      muted(
+    spool_question: () => {
+      const tool = printer.spoolQuestion?.tool ?? null;
+      const question =
         printer.spoolQuestion?.untracked === true
           ? t`The filament ran out. Same filament loaded?`
-          : t`The print went on after a runout. Spool replaced?`,
-      ),
+          : t`The print went on after a runout. Spool replaced?`;
+      return muted(tool === null ? question : `T${tool}: ${question}`);
+    },
     empty: () => muted(t`Empty: choose a spool or say what is loaded`),
     paused: () => muted(progress === null ? null : `${progress}%`),
     overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),

@@ -11,8 +11,6 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
-import { listLines, type UntrackedEntry, useListText } from '../printer/untracked.ts';
-import { filamentProfilesQuery, namedColoursQuery } from '../production/queries.ts';
 import { RowCreditTick, useRowCandidate } from '../queues/RowCredit.tsx';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
@@ -32,6 +30,7 @@ import { SpoolWarnings } from './SpoolWarnings.tsx';
 import { StartOverrides } from './StartOverrides.tsx';
 import { HeatingRefusal } from './StrayHeat.tsx';
 import { ToolSpools } from './ToolSpools.tsx';
+import { UntrackedLine } from './UntrackedLine.tsx';
 
 /** A file on the printer, as the person saw it when they chose it. */
 export interface OnceFile {
@@ -157,7 +156,10 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
     : t`Print ${plateName} on ${printerName}`;
   const spool = data?.spool ?? null;
   const tools = data?.tools ?? [];
-  const unknownTools = tools.filter((tool) => tool.spool === null);
+  // A list says what may be on a tool, and an empty one stops the start with words of its own.
+  const unknownTools = tools.filter(
+    (tool) => tool.spool === null && tool.untracked == null && !tool.empty,
+  );
   const unknownNames = unknownTools.map((tool) => `T${tool.slot}`).join(', ');
   const unknownColours = unknownTools.flatMap((tool) => tool.roles).join(', ');
 
@@ -509,23 +511,5 @@ function FileNote({
         </Trans>
       )}
     </Alert>
-  );
-}
-
-/** "Not tracked:" and the printer's list, in place of a spool (untracked filament design 9.3). */
-function UntrackedLine({ entries }: { entries: UntrackedEntry[] }) {
-  const api = useApi();
-  const profiles = useQuery(filamentProfilesQuery(api));
-  const named = useQuery(namedColoursQuery(api));
-  const listText = useListText();
-  return (
-    <p className="m-0 min-w-0">
-      <span className="font-medium">
-        <Trans>Not tracked:</Trans>
-      </span>{' '}
-      {profiles.data !== undefined &&
-        named.data !== undefined &&
-        listText(listLines(entries, profiles.data, named.data))}
-    </p>
   );
 }

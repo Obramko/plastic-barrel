@@ -9,6 +9,8 @@ import { listLines, useSinceText } from './untracked.ts';
 
 export interface UnlinkedPanelProps {
   printer: PrinterView;
+  /** The tool it speaks of, on a printer that keeps a spool per tool. */
+  tool?: number | null;
   canOperate: boolean;
   /** "Choose a spool": the spool picker, which turns tracking back on. */
   onChoose: () => void;
@@ -20,7 +22,13 @@ export interface UnlinkedPanelProps {
  * The Filament panel's body for a printer that is empty or holds filament without tracking
  * (untracked filament design 6.6, 10.1): since when, the list, and the ways back to a spool.
  */
-export function UnlinkedPanel({ printer, canOperate, onChoose, onList }: UnlinkedPanelProps) {
+export function UnlinkedPanel({
+  printer,
+  tool = null,
+  canOperate,
+  onChoose,
+  onList,
+}: UnlinkedPanelProps) {
   const api = useApi();
   const since = useSinceText();
   const untracked = printer.untracked ?? null;
@@ -70,12 +78,19 @@ export function UnlinkedPanel({ printer, canOperate, onChoose, onList }: Unlinke
       )}
       {untracked === null && (
         <p className="m-0 max-w-prose text-muted">
-          <Trans>Nothing starts here until a spool is chosen or filament is loaded.</Trans>
+          {tool === null ? (
+            <Trans>Nothing starts here until a spool is chosen or filament is loaded.</Trans>
+          ) : (
+            <Trans>
+              No plate that prints with T{tool} starts until you choose a spool or a list.
+            </Trans>
+          )}
         </p>
       )}
       {canOperate && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="brass" onPress={onChoose}>
+          {/* Next to another tool's "Spool replaced", the one brass action of the panel. */}
+          <Button variant={tool === null ? 'brass' : 'plain'} onPress={onChoose}>
             <Trans>Choose a spool</Trans>
           </Button>
           <Button onPress={onList}>

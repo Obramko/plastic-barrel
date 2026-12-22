@@ -55,7 +55,10 @@ function murka(patch: Partial<PrinterView> = {}): PrinterView {
   return printer({ id: MURKA, name: 'Murka', profileId: CAT_PROFILE, spool, ...patch });
 }
 
-function serve(profiles: Array<(typeof PROFILES)[keyof typeof PROFILES]>) {
+function serve(
+  profiles: Array<(typeof PROFILES)[keyof typeof PROFILES]>,
+  spoolman: 'available' | 'unconfigured' = 'available',
+) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me() };
     if (path === '/api/external-services') {
@@ -63,7 +66,7 @@ function serve(profiles: Array<(typeof PROFILES)[keyof typeof PROFILES]>) {
         status: 200,
         body: {
           services: [],
-          spoolman: { status: 'available', readAt: null, filaments: null, spools: null },
+          spoolman: { status: spoolman, readAt: null, filaments: null, spools: null },
           printers: [],
         },
       };
@@ -188,5 +191,83 @@ describe('unlinking a spool (untracked filament design 5, 7)', () => {
     expect(
       await screen.findByRole('button', { name: 'Empty or not tracked…' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('a printer that keeps a spool per tool (untracked filament per head design 2.1)', () => {
+  const held = (tool: number, patch: object = {}) => ({
+    tool,
+    spool: null,
+    untracked: null,
+    untrackedLast: null,
+    empty: null,
+    ...patch,
+  });
+  const since = '2026-12-10T12:20:00.000Z';
+  const list = [{ filamentProfileId: PLA, namedColourIds: [WHITE] }];
+  const untracked = { since, changedAt: since, entries: list };
+  const tool = (name: string) => screen.findByRole('region', { name });
+
+  it('shows what each tool holds, and takes the spool off one of them', async () => {
+    const fetch = await render(
+      murka({ tools: [held(0, { spool }), held(1, { untracked, untrackedLast: list })] }),
+    );
+    const user = userEvent.setup();
+    expect(await within(await tool('T1')).findByText('Cat PLA Basic')).toBeInTheDocument();
+    expect(within(await tool('T1')).queryByRole('button', { name: 'Unlink the spool' })).toBeNull();
+    await user.click(
+      await within(await tool('T0')).findByRole('button', { name: 'Unlink the spool' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Unlink the spool from Murka T0' });
+    expect(within(dialog).getByRole('radio', { name: /T0 is empty/ })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Unlink the spool' }));
+    await waitFor(() => expect(sent(fetch)).toEqual([{ kind: 'empty', tool: 0 }]));
+  });
+
+  it('changes the list of the tool that has one', async () => {
+    const fetch = await render(
+      murka({ tools: [held(0, { spool }), held(1, { untracked, untrackedLast: list })] }),
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await within(await tool('T1')).findByRole('button', { name: 'Change the list' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'What is on Murka T1' });
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'cream' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent(fetch)).toEqual([
+        {
+          kind: 'untracked',
+          tool: 1,
+          entries: [{ filamentProfileId: PLA, namedColourIds: [WHITE, CREAM] }],
+        },
+      ]),
+    );
+  });
+
+  it('asks about the filament of the tool that ran out, and of no other', async () => {
+    await render(
+      murka({
+        tools: [held(0, { spool }), held(1, { untracked, untrackedLast: list })],
+        spoolQuestion: { since, spoolId: null, untracked: true, tool: 1 },
+      }),
+    );
+    const question = 'The filament ran out. Same filament loaded?';
+    expect(await within(await tool('T1')).findByText(question)).toBeInTheDocument();
+    expect(screen.getAllByText(question)).toHaveLength(1);
+    expect(
+      within(await tool('T0')).getByRole('button', { name: 'Spool replaced' }),
+    ).toBeInTheDocument();
+  });
+
+  it('stays one filament on a farm without Spoolman, which keeps it per printer', async () => {
+    const byHand = { ...spool, id: null, filamentId: null, source: 'manual' as const };
+    renderInApp(
+      <SpoolCard printer={murka({ spool: byHand, tools: [held(0), held(1)] })} canOperate />,
+      { fetch: serve([], 'unconfigured'), clock },
+    );
+    expect(await screen.findByText('Entered by hand')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'T1' })).toBeNull();
   });
 });

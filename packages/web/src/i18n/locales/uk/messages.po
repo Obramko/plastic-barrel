@@ -7172,6 +7172,7 @@ msgid "empty"
 msgstr "порожньо"
 
 #: src/features/printing/StartDialog.tsx
+#: src/features/printing/ToolSpools.tsx
 msgid "Empty"
 msgstr "Порожній"
 
@@ -7851,6 +7852,7 @@ msgstr "Менше секунд"
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/printing/ToolSpools.tsx
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Filament"
@@ -12661,6 +12663,14 @@ msgstr "Жодна плита з цієї черги не стартує; при
 msgid "no plate passes its conditions now"
 msgstr "зараз жодна плита не проходить її умов"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "No plate that prints with it starts until you choose a spool or a list for it."
+msgstr "Плити, які друкує цей інструмент, не стартують, доки ви не оберете для нього котушку або список."
+
+#: src/features/printer/UnlinkedPanel.tsx
+msgid "No plate that prints with T{tool} starts until you choose a spool or a list."
+msgstr "Плити, які друкує T{tool}, не стартують, доки ви не оберете котушку або список."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "Плити з такою назвою ще немає."
@@ -13289,7 +13299,7 @@ msgstr "без обліку"
 msgid "Not tracked"
 msgstr "Без обліку"
 
-#: src/features/printing/StartDialog.tsx
+#: src/features/printing/UntrackedLine.tsx
 msgid "Not tracked:"
 msgstr "Без обліку:"
 
@@ -18635,6 +18645,10 @@ msgstr "Вимикає"
 msgid "System"
 msgstr "Система"
 
+#: src/features/printer/UnlinkDialog.tsx
+msgid "T{tool} is empty"
+msgstr "T{tool} порожній"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "T{tool} spool"
@@ -19325,8 +19339,8 @@ msgid "The farm keeps working with the last list it got at {at}: {filamentCount}
 msgstr "Ферма працює з останнім списком, отриманим о {at}: {filamentCount} і {spoolCount}. Нове не читається, доки Spoolman не відповість."
 
 #: src/features/printer/UnlinkDialog.tsx
-msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “Printer is empty”."
-msgstr "Ферма ще не знає профілів філаменту для цього принтера. Спершу завантажте нарізану плиту або оберіть «Принтер порожній»."
+msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
+msgstr "Ферма ще не знає профілів філаменту для цього принтера. Спершу завантажте нарізану плиту або оберіть «{emptyLabel}»."
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -19781,6 +19795,10 @@ msgstr "Найдовше, скільки ви міняєте котушку. Н�
 #: src/app/api.ts
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
 msgstr "Макрос нічого не виміряв. Перевірте, що він запускає SCREWS_TILT_CALCULATE."
+
+#: src/app/api.ts
+msgid "The macro of this tool has no spool_id variable, so it cannot keep a spool. Add the variable to the macro on the printer."
+msgstr "Макрос цього інструмента не має змінної spool_id, тому не може зберігати котушку. Додайте змінну до макроса на принтері."
 
 #: src/features/settings/quirkTexts.ts
 msgid "The mainboard fan stops with the nozzle fan"
@@ -20375,6 +20393,10 @@ msgid "The printer has no such tool."
 msgstr "У принтера немає такого інструмента."
 
 #: src/app/api.ts
+msgid "The printer has no such tool. Nothing changed."
+msgstr "У принтера немає такого інструмента. Нічого не змінено."
+
+#: src/app/api.ts
 msgid "The printer has stopped already."
 msgstr "Принтер уже зупинився."
 
@@ -20602,6 +20624,10 @@ msgstr "У конфігу принтера немає {0}, а примха зм�
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "У локації принтера немає джерел живлення, тож принтер без обмеження. Додайте їх у налаштуваннях ферми, на вкладці «Живлення»."
+
+#: src/app/api.ts
+msgid "The printer’s macro still names the old spool. Clear it on the printer, for example in Fluidd."
+msgstr "Макрос принтера досі вказує стару котушку. Приберіть її на самому принтері, наприклад у Fluidd."
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "The printer's macros"
@@ -21934,8 +21960,8 @@ msgid "This printer is not on this screen."
 msgstr "Цього принтера на цьому екрані немає."
 
 #: src/app/api.ts
-msgid "This printer keeps a spool per tool, so its spool cannot be unlinked here. Nothing changed."
-msgstr "Цей принтер тримає окрему котушку на кожен інструмент, тому тут її не відв’язати. Нічого не змінено."
+msgid "This printer keeps a spool per tool. Choose the tool on the printer’s page. Nothing changed."
+msgstr "Цей принтер тримає окрему котушку на кожен інструмент. Оберіть інструмент на сторінці принтера. Нічого не змінено."
 
 #: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."
