@@ -462,6 +462,12 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
+  password_resets {
+    uuid user_id PK,FK
+    text token_hash
+    timestamptz created_at
+    timestamptz expires_at
+  }
   pauses {
     uuid id PK
     text target_kind
@@ -1110,6 +1116,7 @@ erDiagram
   api_tokens |o--o{ outside_schedulers : "token_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
+  users ||--o{ password_resets : "user_id"
   users |o--o{ pauses : "paused_by_id"
   users |o--o{ person_schedules : "changed_by_id"
   locations ||--o{ person_schedules : "location_id"
@@ -2165,6 +2172,21 @@ A printable piece, such as the handle of a cat wand toy (M2a spec 2.1). Its pict
 - Primary key: `id`
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - Referenced by: [`bom_lines`](#bom_lines)`.part_id`, [`order_colour_rules`](#order_colour_rules)`.part_id`, [`order_made_parts`](#order_made_parts)`.part_id`, [`order_parts`](#order_parts)`.part_id`, [`orders`](#orders)`.part_id`, [`part_roles`](#part_roles)`.part_id`, [`plate_version_objects`](#plate_version_objects)`.part_id`, [`plate_version_parts`](#plate_version_parts)`.part_id`, [`plate_version_roles`](#plate_version_roles)`.part_id`, [`print_run_allocations`](#print_run_allocations)`.part_id`, [`queue_row_colour_rules`](#queue_row_colour_rules)`.part_id`, [`queue_row_targets`](#queue_row_targets)`.part_id`
+
+## password_resets
+
+Links that let a person set a new password without the old one, at most one per user: a new link replaces the one before it. A row goes when its link is used, when the password changes in another way and when the user is blocked.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | Whose password the link sets. Deleting the user deletes the link. |
+| `token_hash` | `text` | no |  | SHA-256 of the token in the link. The token itself is never stored. |
+| `created_at` | `timestamp with time zone` | no |  | When the link was made. |
+| `expires_at` | `timestamp with time zone` | no |  | When the link stops working. |
+
+- Primary key: `user_id`
+- Unique: `token_hash`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## pauses
 
@@ -3328,4 +3350,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

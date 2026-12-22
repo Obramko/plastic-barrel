@@ -20,6 +20,9 @@ const PUBLIC = new Set([
   'GET /api/auth/providers',
   'GET /api/auth/google/start',
   'GET /api/auth/google/callback',
+  // Someone who forgot their password holds a one-time link instead (accounts spec 4.1).
+  'POST /api/auth/password-reset/check',
+  'POST /api/auth/password-reset',
   'GET /api/health',
   'GET /api/openapi.json',
   'GET /api/settings/language',

@@ -1,7 +1,7 @@
 import { Screen } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { Alert } from '../ui/Alert.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -67,6 +67,40 @@ function useGoogleReturn(): ReactNode {
     return t`This account is blocked. Ask whoever looks after the farm to unblock it.`;
   if (reason.signIn === 'failed') return t`Sign in with Google did not finish. Try again.`;
   return null;
+}
+
+/**
+ * What to do about a forgotten password. The same for everyone and asks for no name, so it cannot
+ * tell which accounts exist (accounts spec 4.2).
+ */
+function ForgotPassword() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="quiet"
+        className="-ml-4 self-start"
+        aria-expanded={open}
+        aria-controls={id}
+        onPress={() => setOpen(!open)}
+      >
+        <Trans>Forgot your password?</Trans>
+      </Button>
+      <div id={id} hidden={!open} className="flex flex-col gap-2 text-meta text-muted">
+        <p className="m-0">
+          <Trans>
+            If you use the farm’s Telegram bot, send it{' '}
+            <span className="mono text-text">/password</span> in your own chat with it. It answers
+            with a link for a new password.
+          </Trans>
+        </p>
+        <p className="m-0">
+          <Trans>Otherwise ask whoever looks after the farm to make you a link.</Trans>
+        </p>
+      </div>
+    </div>
+  );
 }
 
 /** The sign-in page (`POST /api/auth/login`). On success the session query switches to the app. */
@@ -141,6 +175,7 @@ export function SignIn({ onKioskMode }: SignInProps) {
             <Button type="submit" variant="brass" isPending={pending} className="w-full">
               {pending ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
             </Button>
+            <ForgotPassword />
           </Form>
           {google && (
             <>
