@@ -3,6 +3,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Camera, FarmRuntime } from '@plastic-barrel/core';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
+import type { AccountChanges } from '../account-changes.ts';
 import { type CameraProxy, FRAME_BOUNDARY } from '../camera-proxy.ts';
 import { fail } from '../errors.ts';
 import { CameraUnreachable } from '../mjpeg.ts';
@@ -73,7 +74,12 @@ export async function relayStream(
  */
 export function cameraRoutes(
   app: FastifyInstance,
-  deps: { farm: FarmRuntime; proxy: CameraProxy },
+  deps: {
+    farm: FarmRuntime;
+    proxy: CameraProxy;
+    /** Ends the stream of someone who lost access while they watch; a test may leave it out. */
+    accountChanges?: AccountChanges;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
@@ -95,6 +101,26 @@ export function cameraRoutes(
       void reply.code(404).send(fail('camera_not_found', 'Camera not found'));
     }
     return found;
+  }
+
+  /** Ends the stream once its viewer may no longer see printers; returns what stops the watch. */
+  function endWithoutAccess(request: FastifyRequest, reply: FastifyReply): () => void {
+    const { accountChanges } = deps;
+    if (accountChanges === undefined) return () => {};
+    const check = () => {
+      app
+        .authenticate(request)
+        .then((principal) => {
+          if (!principal?.permissions.has('printers.view')) reply.raw.destroy();
+        })
+        .catch((error: unknown) =>
+          request.log.warn({ err: error }, 'Could not re-check camera stream access'),
+        );
+    };
+    const stop = accountChanges.onChange(check);
+    // The camera's first frame may take seconds, and access may have gone meanwhile.
+    check();
+    return stop;
   }
 
   function unreachable(reply: FastifyReply, error: unknown) {
@@ -151,7 +177,9 @@ export function cameraRoutes(
         camera.streamFormat === 'mjpeg' ? camera.streamUrl : null,
       );
       if (url === null) return reply;
-      return relayStream(request, reply, deps.proxy, url);
+      return relayStream(request, reply, deps.proxy, url, async () =>
+        endWithoutAccess(request, reply),
+      );
     },
   );
 }

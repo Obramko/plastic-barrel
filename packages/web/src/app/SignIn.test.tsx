@@ -213,6 +213,14 @@ describe('sign-in', () => {
     );
   });
 
+  it('says when the person Google vouched for is blocked', async () => {
+    renderApp(signedOutServer(true), '/?signIn=blocked');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This account is blocked. Ask whoever looks after the farm to unblock it.',
+    );
+  });
+
   it('says to wait after too many attempts through Google', async () => {
     renderApp(signedOutServer(true), '/?signIn=throttled');
 

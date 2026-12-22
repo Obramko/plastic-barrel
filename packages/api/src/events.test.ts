@@ -373,6 +373,21 @@ describe('event stream', () => {
     socket.close();
   });
 
+  it('closes the stream when its person is blocked', async () => {
+    const shadow = await t.createUser('shadow', 'roar-roar', ['viewer']);
+    const session = await t.login('shadow', 'roar-roar');
+    const { socket } = await open({ cookie: `pb_session=${session}` });
+    const closed = new Promise<number>((resolve) => socket.once('close', (code) => resolve(code)));
+    await t.createUser('door-admin', 'boss-boss', ['admin']);
+    const blocked = await t.app.inject({
+      method: 'POST',
+      url: `/api/users/${shadow.id}/block`,
+      cookies: { pb_session: await t.login('door-admin', 'boss-boss') },
+    });
+    expect(blocked.statusCode).toBe(200);
+    expect(await closed).toBe(4401);
+  });
+
   it('closes the stream when its token is revoked', async () => {
     const cookie = await t.login('tiger', 'roar-roar');
     const created = await t.app.inject({

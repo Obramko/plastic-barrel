@@ -2507,6 +2507,10 @@ msgstr "Зелена крапка. Можна йти до принтерів, а
 msgid "A group with nothing in it lets any plate through. Drag ⋮⋮ to move a line."
 msgstr "Порожня група пропускає будь-яку плиту. Перетягніть ⋮⋮, щоб перемістити рядок."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "a group without a name"
+msgstr "група без назви"
+
 #: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
@@ -3226,6 +3230,10 @@ msgstr "Дії"
 #: src/features/queues/ConditionTree.tsx
 msgid "Actions for {label}"
 msgstr "Дії для {label}"
+
+#: src/features/access/UserMenu.tsx
+msgid "Actions for {name}"
+msgstr "Дії для {name}"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Actions for version {number}"
@@ -4626,6 +4634,10 @@ msgstr "Прив’язує до принтера нову повну котуш
 msgid "black"
 msgstr "чорний"
 
+#: src/features/access/UserMenu.tsx
+msgid "Block"
+msgstr "Заблокувати"
+
 #. placeholder {0}: block.note
 #. placeholder {1}: dates.format(new Date(block.endsAt), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', })
 #: src/features/printer/MeasureBed.tsx
@@ -4636,6 +4648,18 @@ msgstr "Блокування «{0}» до {1}."
 #: src/features/printer/MeasureBed.tsx
 msgid "Block “{0}” until it is lifted."
 msgstr "Блокування «{0}», доки його не знімуть."
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "Block {name}?"
+msgstr "Заблокувати {name}?"
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "Block user"
+msgstr "Заблокувати"
+
+#: src/features/access/UsersPanel.tsx
+msgid "Blocked"
+msgstr "Заблоковано"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Blocked: {blockedNames}"
@@ -6365,6 +6389,10 @@ msgstr "Не вдалося завантажити токени."
 msgid "Could not load the users."
 msgstr "Не вдалося завантажити користувачів."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "Could not load their access tokens and group chats. A bot that runs on one of their tokens will stop."
+msgstr "Не вдалося завантажити токени доступу й групові чати цієї людини. Якщо бот працює на одному з її токенів, він зупиниться."
+
 #: src/features/production/bits.tsx
 #: src/features/production/RulePreview.tsx
 msgid "Could not load this. Reload the page."
@@ -6869,6 +6897,7 @@ msgid "Defaults for people"
 msgstr "Типові для людей"
 
 #: src/features/access/RoleMenu.tsx
+#: src/features/access/UserMenu.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PartDetail.tsx
@@ -6896,7 +6925,6 @@ msgstr "Видалити {deletedName}?"
 msgid "Delete {deletingName}?"
 msgstr "Видалити {deletingName}?"
 
-#: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/files/OneOffFiles.tsx
 #: src/features/models/LightsBlock.tsx
@@ -21516,6 +21544,10 @@ msgstr "Сервер не архівував принтер."
 msgid "The server did not bind the print."
 msgstr "Сервер не прив’язав друк."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "The server did not block the user."
+msgstr "Сервер не заблокував користувача."
+
 #: src/features/settings/TelegramBot.tsx
 msgid "The server did not change the bot."
 msgstr "Сервер не змінив бота."
@@ -21730,6 +21762,10 @@ msgstr "Сервер не прийняв вашу відповідь."
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The server did not take your week."
 msgstr "Сервер не прийняв ваш тиждень."
+
+#: src/features/access/UsersPanel.tsx
+msgid "The server did not unblock the user."
+msgstr "Сервер не розблокував користувача."
 
 #: src/features/account/GooglePanel.tsx
 msgid "The server did not unlink Google."
@@ -22084,6 +22120,10 @@ msgstr "Проміжок має закінчуватися після почат
 msgid "The Z offset of this print would go beyond 1 mm."
 msgstr "Зміщення Z цього друку вийшло б за 1 мм."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "Their roles, schedule and history stay, so you can unblock them later."
+msgstr "Ролі, розклад та історія залишаться, тож пізніше людину можна розблокувати."
+
 #. placeholder {0}: binding?.command ?? ''
 #: src/features/control/FilamentDialog.tsx
 msgid "Then {0} runs and the filament comes out."
@@ -22119,6 +22159,10 @@ msgstr "За цією адресою нічого немає. <0>Назад до
 msgid "There is nothing to save to the printer's config."
 msgstr "У конфіг принтера нічого зберігати."
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
+msgstr "Ці токени доступу перестануть працювати. Якщо на одному з них працює бот, він теж зупиниться:"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "These cannot be imported:"
 msgstr "Ці не вдасться імпортувати:"
@@ -22126,6 +22170,10 @@ msgstr "Ці не вдасться імпортувати:"
 #: src/features/settings/texts.ts
 msgid "These choices apply to new files only. Files already stored stay where they are."
 msgstr "Ці вибори діють лише на нові файли. Уже збережені файли лишаються на місці."
+
+#: src/features/access/BlockUserDialog.tsx
+msgid "These group chats keep getting messages. Remove the person from them in the messenger:"
+msgstr "Ці групові чати й далі отримуватимуть повідомлення. Вилучіть людину з них у месенджері:"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
@@ -22139,6 +22187,10 @@ msgstr "Одразу стартують:"
 msgid "These were not imported:"
 msgstr "Ці не імпортовано:"
 
+#: src/features/access/BlockUserDialog.tsx
+msgid "They are signed out everywhere and cannot sign in. Their access tokens and their own chat with the bot stop working, and the farm no longer counts on them for visits."
+msgstr "Усі сеанси людини одразу завершаться, і ввійти вона не зможе. Її токени доступу й власний чат із ботом перестануть працювати, а ферма більше не розраховуватиме на неї для візитів."
+
 #: src/features/access/UsersPanel.tsx
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "Користувач більше не зможе увійти, а його токени доступу й прив’язані чати перестануть працювати."
@@ -22150,6 +22202,10 @@ msgstr "З цим іменем людина входить у систему. Ї
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Те, що робить певний вид принтерів і про що ферма має знати. Примха діє лише там, де ви її позначили. Зміни конфігу Klipper потрапляють у plastic-barrel.cfg на кожному принтері й діють, коли printer.cfg підключає файл і Klipper перезапускається; сторінка принтера показує, як справи на кожному."
+
+#: src/app/SignIn.tsx
+msgid "This account is blocked. Ask whoever looks after the farm to unblock it."
+msgstr "Цей обліковий запис заблоковано. Попросіть того, хто керує фермою, розблокувати його."
 
 #: src/app/api.ts
 msgid "This AI connection no longer exists. Reload the page."
@@ -23012,6 +23068,10 @@ msgstr "Наберіть цей код на кіоску. Він спрацює 
 msgctxt "printer time"
 msgid "Unavailable"
 msgstr "Недоступний"
+
+#: src/features/access/UserMenu.tsx
+msgid "Unblock"
+msgstr "Розблокувати"
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -24493,6 +24553,10 @@ msgstr "Пізніше її можна відновити в розділі «В
 #: src/features/models/CatalogStopMessage.tsx
 msgid "You can try again after {time}."
 msgstr "Спробувати знову можна після {time}."
+
+#: src/app/api.ts
+msgid "You cannot block yourself."
+msgstr "Не можна заблокувати себе."
 
 #: src/app/api.ts
 msgid "You cannot delete yourself."
