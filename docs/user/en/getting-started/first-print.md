@@ -49,6 +49,25 @@ with the same rows when the objects keep their names.
 
 ![Link the file for a file whose objects are named by numbers: the bed with six objects, the three clips picked, and the rows On the bed: 1–3 and Picked on the bed: 4–6](../../screenshots/en/link-file-pick-on-bed.png)
 
+#### Ask an AI which part it is
+
+**Ask AI** appears above the rows when the farm [uses an AI for part suggestions](ai-connections.md) and
+the file has an object the farm does not know. Nothing is sent until you press it. The answer takes up to
+a minute, and you can keep working in the dialog meanwhile. Under each unknown object you then see one of:
+
+- a part of the farm, for an object such as `WAND_GRIP_V3` when the farm has a part "Handle";
+- a name for a new part, close to the way your parts are named;
+- **not a part**, for a calibration tower or a spare part of a printer;
+- **AI has no suggestion**.
+
+These are guesses, and a wrong part counts wrong in the stock and the orders, so check each one. The field
+above a hint stays as it was until you press **Use it**, and you can still change it after that. When the
+AI does not answer, the dialog says why, and **Ask AI** asks again.
+
+![Ask AI in Link the file: hints under three objects, an existing part, a new part whose name is taken already, and not a part](../../screenshots/en/link-file-ask-ai.png)
+
+#### Put the parts into products
+
 Below the parts, **Products** puts them into products. A file with parts that are already in a product
 shows that product, and those parts cannot move. For new parts, press **New product from these parts**
 and type the product's name in **Product**. A name that is not on the list makes a new product, marked

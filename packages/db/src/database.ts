@@ -1088,6 +1088,7 @@ export interface AiConnectionsTable {
 export interface AiUsesTable {
   use: string;
   connection_id: string;
+  sends: Generated<string[]>;
 }
 
 export interface LightDescriptorsTable {
