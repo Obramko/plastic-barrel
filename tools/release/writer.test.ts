@@ -216,6 +216,12 @@ describe('appNames', () => {
     ]);
   });
 
+  it('finds a name in backticks, also at the start of a sentence', () => {
+    expect([...appNames('`Print` starts it.', catalog)]).toEqual([
+      ['Print', 'Друк» or «Друкувати'],
+    ]);
+  });
+
   it('gives every translation of a name', () => {
     expect([...appNames('Press Print.', catalog)]).toEqual([['Print', 'Друк» or «Друкувати']]);
   });
