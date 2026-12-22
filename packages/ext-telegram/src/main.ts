@@ -43,6 +43,8 @@ import { rowsOutbox } from './shift-end-question.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
+/** How long a picture of the documentation may take to come from the farm. */
+const PICTURE_MS = 20_000;
 /**
  * How often the core is asked which visit reminders and next-visit messages are due; one is at most
  * this late.
@@ -136,6 +138,13 @@ const bot = createBot({
     detailsRunAt: (address, messageId) => notifier.detailsRunAt(address, messageId),
   },
   subjectAt: (address, messageId) => notifier.subjectAt(address, messageId),
+  picture: async (path) => {
+    const response = await fetch(new URL(path, config.apiUrl), {
+      signal: AbortSignal.timeout(PICTURE_MS),
+    });
+    if (!response.ok) throw new Error(`The farm answered ${response.status} for a picture`);
+    return new Uint8Array(await response.arrayBuffer());
+  },
   ...(webUrl === null ? {} : { webUrl }),
   record,
   quiet,

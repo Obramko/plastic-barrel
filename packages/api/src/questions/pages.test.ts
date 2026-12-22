@@ -1,7 +1,10 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { searchSections } from '@plastic-barrel/core';
-import { expect, it } from 'vitest';
-import { loadPages, sectionPath } from './pages.ts';
+import { describe, expect, it } from 'vitest';
+import { loadPages, loadScreenshots, sectionPath } from './pages.ts';
 
 const docs = fileURLToPath(new URL('../../../../docs/user', import.meta.url));
 
@@ -21,4 +24,20 @@ it('reads every page of both languages and names where a section is', () => {
 
 it('has no pages without the folder', () => {
   expect(loadPages('/no/such/scratching-post')).toEqual([]);
+});
+
+describe('where the site serves its screenshots', () => {
+  it('is read from the list the build writes, and empty without a site', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'pb-screenshots-'));
+    expect(loadScreenshots(dist).size).toBe(0);
+    writeFileSync(
+      join(dist, 'screenshots.json'),
+      JSON.stringify({ 'en/wand.png': { file: 'assets/wand.x1.png', width: 3, height: 2 } }),
+    );
+    expect(loadScreenshots(dist).get('en/wand.png')).toEqual({
+      path: '/docs/assets/wand.x1.png',
+      width: 3,
+      height: 2,
+    });
+  });
 });

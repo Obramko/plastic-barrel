@@ -33,13 +33,19 @@ let asked: {
 }[] = [];
 /** Which questions the farm answers. */
 let serving: { farm: string | null; docs: string | null; photos: boolean };
+/** The pictures of the documentation the farm's server has. */
+const pictures = new Map<string, Uint8Array>();
 let respond: () => Promise<Response> | Response;
 
+const plain = (text: string | null | undefined): QuestionAnswer['answerParts'] =>
+  text == null ? [] : [{ kind: 'paragraph', spans: [{ text, bold: false, path: null }] }];
 const saying = (over: Partial<QuestionAnswer>) =>
   Response.json({
     outcome: 'answered',
     answer: null,
+    answerParts: plain(over.answer),
     advice: null,
+    adviceParts: plain(over.advice),
     pages: [],
     retryAt: null,
     reason: null,
@@ -126,6 +132,11 @@ beforeAll(async () => {
     client,
     links: new LinkCache(client, 60_000),
     webUrl: 'https://farm.example',
+    picture: async (path) => {
+      const file = pictures.get(path);
+      if (file === undefined) throw new Error(`No picture at ${path}`);
+      return file;
+    },
     subjectAt: (address, messageId) => subjects.get(`${address}/${messageId}`) ?? null,
     onError: (error) => errors.push(error),
   });
@@ -155,11 +166,45 @@ describe('questions in a private chat', () => {
     expect(asked).toEqual([
       { address: String(SOCKS), actor: null, question: 'how do I connect Spoolman?' },
     ]);
-    expect(answer.text).toBe(
-      'Press Add Spoolman.\nConnect Spoolman: https://farm.example/docs/getting-started/spoolman#add',
-    );
+    expect(answer.text).toBe('Press Add Spoolman.\nConnect Spoolman');
+    expect(answer.entities).toEqual([
+      { type: 'text_link', offset: 20, length: 16, url: `https://farm.example${page.path}` },
+    ]);
     expect(answer.replyTo).not.toBeNull();
     expect(answer.silent).toBe(false);
+  });
+
+  it('shows bold words as bold, and sends the pictures after the answer', async () => {
+    const shown = (path: string, alt: string): QuestionAnswer['answerParts'][number] => ({
+      kind: 'picture',
+      picture: { path, alt, width: 3, height: 2 },
+    });
+    pictures.set('/docs/wand.png', Buffer.from('a cat wand'));
+    respond = () =>
+      saying({
+        answer: 'Press <Load>',
+        answerParts: [
+          {
+            kind: 'paragraph',
+            spans: [
+              { text: 'Press ', bold: false, path: null },
+              { text: '<Load>', bold: true, path: null },
+            ],
+          },
+          shown('/docs/gone.png', 'Gone'),
+          shown('/docs/wand.png', 'The wand'),
+        ],
+      });
+    const before = telegram.sent.length;
+    const answer = await reply(SOCKS, 'how do I load it?');
+    expect(answer.text).toBe('Press <Load>');
+    expect(answer.entities).toEqual([{ type: 'bold', offset: 6, length: 6 }]);
+    await vi.waitFor(() => expect(sentTo(SOCKS, before)).toHaveLength(2), 3_000);
+    const photo = sentTo(SOCKS, before)[1];
+    expect(photo).toMatchObject({ text: 'The wand', silent: true });
+    expect(Buffer.from(photo?.photo ?? []).toString()).toBe('a cat wand');
+    // One that did not come is left out, and the answer stands.
+    expect(errors).toHaveLength(1);
   });
 
   it('takes /ask with the question after it, and explains itself without one', async () => {

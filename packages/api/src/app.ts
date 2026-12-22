@@ -158,7 +158,7 @@ import { ProjectService } from './projects.ts';
 import { PushKeys } from './push/keys.ts';
 import { PushNotifier } from './push/push-notifier.ts';
 import { type PushSend, sendPush } from './push/send.ts';
-import { QuestionDesk } from './questions/desk.ts';
+import { QuestionDesk, type QuestionDeskDeps } from './questions/desk.ts';
 import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { detailedSubject } from './questions/subject.ts';
 import { QueueOutlook } from './queue-outlook.ts';
@@ -463,6 +463,8 @@ export interface AppDeps {
   docsDist?: string | null;
   /** The sections of the user documentation that questions search (`loadPages`). */
   docsPages?: readonly DocSection[];
+  /** Where the docs site serves its screenshots, for answers that show one; none unless given. */
+  docsScreenshots?: QuestionDeskDeps['screenshots'];
   /** The facts of the printer or print a question is about; the farm's own by default. */
   subjectFacts?: SubjectFacts;
   /** How long the facts of a question may take to collect; 10 seconds. */
@@ -1801,6 +1803,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       limitMs: aiLimitMs,
       clock: deps.clock,
       pages: deps.docsPages ?? [],
+      screenshots: deps.docsScreenshots ?? new Map(),
       routes: app.routeTable,
       facts: factsDeps,
       subjectFacts:

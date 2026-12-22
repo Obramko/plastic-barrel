@@ -1,10 +1,11 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { APP_PAGES, FakeClock } from '@plastic-barrel/core';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../app/api.ts';
 import { HelpLink } from '../../app/HelpLink.tsx';
 import type { QuestionUses } from '../../app/questions.ts';
+import { createAppRouter } from '../../app/router.tsx';
 import { ME_KEY, signedOut } from '../../app/session.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
@@ -14,10 +15,22 @@ import type { QuestionAnswer, QuestionSubject } from './queries.ts';
 const ASKING: Me = me({ permissions: ['printers.view', 'questions.ask'] });
 const ON: QuestionUses = { farm: 'Whisker mini', docs: 'Whisker mini', photos: false };
 
+type Part = QuestionAnswer['answerParts'][number];
+type Span = Exclude<Part, { kind: 'picture' }>['spans'][number];
+const words = (text: string, more: Partial<Span> = {}): Span => ({
+  text,
+  bold: false,
+  path: null,
+  ...more,
+});
+const plain = (text: string | null | undefined): Part[] =>
+  text == null ? [] : [{ kind: 'paragraph', spans: [words(text)] }];
 const answer = (over: Partial<QuestionAnswer>): QuestionAnswer => ({
   outcome: 'answered',
   answer: null,
+  answerParts: plain(over.answer),
   advice: null,
+  adviceParts: plain(over.advice),
   pages: [],
   retryAt: null,
   reason: null,
@@ -112,6 +125,97 @@ describe('Help in the menu', () => {
       page.path,
     );
     expect(asked).toEqual([{ question: 'how do I connect Spoolman?' }]);
+  });
+});
+
+describe('the look of an answer', () => {
+  const ears = { path: '/docs/assets/ears.x1.png', alt: 'The Ears field', width: 390, height: 844 };
+  const shown: Part[] = [
+    { kind: 'heading', spans: [words('Change the ears')] },
+    {
+      kind: 'step',
+      number: 1,
+      spans: [words('Open '), words('Filaments', { path: '/filaments' })],
+    },
+    { kind: 'picture', picture: ears },
+    {
+      kind: 'step',
+      number: 2,
+      spans: [
+        words('Press '),
+        words('Ears', { bold: true }),
+        words(', see '),
+        words('the page', { path: page.path }),
+      ],
+    },
+    { kind: 'bullet', spans: [words('<b>Left</b>')] },
+  ];
+  async function open() {
+    const user = userEvent.setup();
+    const { fetch } = farm({ replies: [says({ answer: 'As text.', answerParts: shown })] });
+    const { router } = renderInApp(<HelpLink placement="side" me={ASKING} />, {
+      fetch,
+      clock: clock(),
+    });
+    const dialog = await openHelp(user);
+    await user.keyboard('how do I change the ears?{Enter}');
+    await within(dialog).findByRole('heading', { name: 'Change the ears' });
+    return { user, dialog: within(dialog), router };
+  }
+
+  it('has steps with their pictures, bold buttons and links, and nothing the model marked up', async () => {
+    const { dialog } = await open();
+    const [steps, bullets] = dialog.getAllByRole('list');
+    const [first, second] = within(steps as HTMLElement).getAllByRole('listitem');
+    expect(steps?.tagName).toBe('OL');
+    expect(first).toHaveTextContent('Open Filaments');
+    expect(
+      within(first as HTMLElement).getByRole('button', {
+        name: 'Open on the full screen: The Ears field',
+      }),
+    ).toBeInTheDocument();
+    expect(within(second as HTMLElement).getByText('Ears').tagName).toBe('STRONG');
+    const docs = within(second as HTMLElement).getByRole('link', { name: /^the page/ });
+    expect(docs).toHaveAttribute('href', page.path);
+    expect(docs).toHaveAttribute('target', '_blank');
+    expect(bullets).toHaveTextContent('<b>Left</b>');
+    expect(dialog.queryByText('As text.')).not.toBeInTheDocument();
+  });
+
+  it('opens a picture over the whole screen; Escape, the cross and a press beside it close only it', async () => {
+    const { user, dialog } = await open();
+    const small = dialog.getByRole('button', { name: /^Open on the full screen/ });
+    const closed = () =>
+      waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: ears.alt })).not.toBeInTheDocument(),
+      );
+    const enlarge = async () => {
+      await user.click(small);
+      const viewer = await screen.findByRole('dialog', { name: ears.alt });
+      expect(within(viewer).getByRole('img', { name: ears.alt })).toHaveAttribute('src', ears.path);
+      return viewer;
+    };
+    await enlarge();
+    await user.keyboard('{Escape}');
+    await closed();
+    await user.click(within(await enlarge()).getByRole('button', { name: 'Close' }));
+    await closed();
+    await user.click((await enlarge()).parentElement?.parentElement as HTMLElement);
+    await closed();
+    expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument();
+    expect(small).toHaveFocus();
+  });
+
+  it('goes to a page of the app and closes the dialog', async () => {
+    const { user, dialog, router } = await open();
+    await user.click(dialog.getByRole('link', { name: 'Filaments' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/filaments');
+  });
+
+  it('links only to pages the app has', () => {
+    const { routesByPath } = createAppRouter();
+    for (const { path } of APP_PAGES) expect(Object.keys(routesByPath)).toContain(path);
   });
 });
 

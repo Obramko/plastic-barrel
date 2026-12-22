@@ -48,6 +48,12 @@ describe('splitPage', () => {
     const [intro, bowls] = splitPage(PAGE, at);
     expect(intro?.text).toBe('Cats eat twice a day. See the bowls.');
     expect(bowls?.text).toBe('Wash them.\n\n```bash\n# not a heading\n```');
+    expect(bowls?.pictures).toBeUndefined();
+  });
+
+  it('keeps which screenshots a section shows', () => {
+    const page = '# Cats\n\n## Play\n\nPlay.\n\n![A wand: up](../../screenshots/en/wand.png)\n';
+    expect(splitPage(page, at)[0]?.pictures).toEqual([{ file: 'en/wand.png', alt: 'A wand: up' }]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { localDate } from '@plastic-barrel/core';
+import { type AnswerPart, type AnswerPicture, localDate, textLines } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type ChannelLink, pressParams } from './links.ts';
 import { type Language, questionText } from './messages.ts';
@@ -50,8 +50,71 @@ function retryTime(at: Date, now: Date, chat: { language: Language; timeZone: st
   }).format(at);
 }
 
-/** The words of an answer in a chat, or null when questions are switched off. */
-export function questionAnswerText(
+/** Words of a message that look different. Offsets are in UTF-16 code units, as in JavaScript. */
+export type ChatMark = { offset: number; length: number } & (
+  | { kind: 'bold' }
+  | { kind: 'link'; url: string }
+);
+
+/** What the farm says in a chat. The text alone says it all; a chat shows what it can of the rest. */
+export interface ChatAnswer {
+  text: string;
+  marks: ChatMark[];
+  /** Screenshots of the documentation, by their path on the farm's server. */
+  pictures: AnswerPicture[];
+}
+
+const plain = (text: string): ChatAnswer => ({ text, marks: [], pictures: [] });
+
+/** A message built piece by piece with its marks. */
+class Message implements ChatAnswer {
+  text = '';
+  readonly marks: ChatMark[] = [];
+  readonly pictures: AnswerPicture[] = [];
+  readonly #webUrl: string | null;
+  /** A chat makes no link of an address without a dot in its host, such as `http://farm`. */
+  readonly #links: boolean;
+
+  constructor(webUrl: string | undefined) {
+    this.#webUrl = webUrl ?? null;
+    this.#links = webUrl !== undefined && new URL(webUrl).hostname.includes('.');
+  }
+
+  add(text: string, look: { bold?: boolean; path?: string | null } = {}): this {
+    const at = { offset: this.text.length, length: text.length };
+    if (look.bold === true) this.marks.push({ ...at, kind: 'bold' });
+    if (this.#links && look.path != null) {
+      this.marks.push({ ...at, kind: 'link', url: `${this.#webUrl}${look.path}` });
+    }
+    this.text += text;
+    return this;
+  }
+
+  /** Starts a new line, or leaves one empty; nothing at the start of the message. */
+  line(empty = false): this {
+    return this.text === '' ? this : this.add(empty ? '\n\n' : '\n');
+  }
+
+  answer(parts: readonly AnswerPart[]): this {
+    for (const { before, line } of textLines(parts)) {
+      this.add(before);
+      for (const { text, bold, path } of line.spans) {
+        this.add(text, { bold: bold || line.kind === 'heading', path });
+      }
+    }
+    for (const part of parts) if (part.kind === 'picture') this.pictures.push(part.picture);
+    return this;
+  }
+
+  /** A page by its title, with the address beside it where a chat makes no link of it. */
+  page(title: string, path: string): this {
+    this.line().add(title, { path });
+    return this.#links || this.#webUrl === null ? this : this.add(`: ${this.#webUrl}${path}`);
+  }
+}
+
+/** An answer as a chat shows it, or null when questions are switched off. */
+export function answerInChat(
   answer: QuestionAnswer,
   chat: { language: Language; timeZone: string },
   options: {
@@ -61,38 +124,39 @@ export function questionAnswerText(
     /** Said before an answer, and not before a refusal or a failure. */
     opening?: string | undefined;
   },
-): string | null {
+): ChatAnswer | null {
   const t = questionText(chat.language);
-  const { webUrl } = options;
-  const lines = answer.pages.map(({ title, path }) =>
-    webUrl === undefined ? title : `${title}: ${webUrl}${path}`,
-  );
+  const message = new Message(options.webUrl);
   switch (answer.outcome) {
     case 'answered': {
       const label = options.onSubject === true ? t.adviceOnSubject : t.advice;
-      const advice = answer.advice === null ? [] : [`${label}\n${answer.advice}`];
-      const said = [answer.answer, lines.join('\n')].filter((part) => part !== null && part !== '');
-      return [options.opening ?? '', said.join('\n'), ...advice]
-        .filter((part) => part !== '')
-        .join('\n\n');
+      message.add(options.opening ?? '');
+      if (answer.answer !== null) message.line(true).answer(answer.answerParts);
+      for (const { title, path } of answer.pages) message.page(title, path);
+      if (answer.advice !== null) {
+        message.line(true).add(label).line().answer(answer.adviceParts);
+      }
+      return message;
     }
     case 'unknown':
-      return t.unknown;
+      return plain(t.unknown);
     case 'off_topic':
-      return t.offTopic;
+      return plain(t.offTopic);
     case 'farm_off':
-      return t.farmOff;
+      return plain(t.farmOff);
     case 'secret':
-      return t.secret;
+      return plain(t.secret);
     case 'docs_off': {
-      const docs = chat.language === 'uk' ? '/docs/uk/' : '/docs/';
-      const whole = webUrl === undefined ? t.documentation : `${t.documentation}: ${webUrl}${docs}`;
-      return [t.docsOff, ...(lines.length === 0 ? [whole] : lines)].join('\n');
+      message.add(t.docsOff);
+      for (const { title, path } of answer.pages) message.page(title, path);
+      return answer.pages.length > 0
+        ? message
+        : message.page(t.documentation, chat.language === 'uk' ? '/docs/uk/' : '/docs/');
     }
     case 'limit':
-      return t.limit(retryTime(new Date(answer.retryAt ?? options.now), options.now, chat));
+      return plain(t.limit(retryTime(new Date(answer.retryAt ?? options.now), options.now, chat)));
     case 'failed':
-      return t.failed(answer.reason ?? 'unreachable');
+      return plain(t.failed(answer.reason ?? 'unreachable'));
     case 'not_used':
       return null;
   }
@@ -118,11 +182,11 @@ export async function questionReply(
     webUrl?: string;
     now: Date;
   },
-): Promise<string | null> {
+): Promise<ChatAnswer | null> {
   const { channel, chat, sender, question, now, webUrl, photo } = input;
   const subject = input.subject ?? null;
   const t = questionText(chat.language);
-  if (question.length > QUESTION_MAX) return t.tooLong;
+  if (question.length > QUESTION_MAX) return plain(t.tooLong);
   const { data, error, response } = await client.POST(
     '/api/channel-links/{channel}/{address}/questions',
     {
@@ -139,25 +203,25 @@ export async function questionReply(
     return questionReply(client, { ...input, subject: null, opening: undefined });
   }
   if (data !== undefined) {
-    return questionAnswerText(data, chat, {
+    return answerInChat(data, chat, {
       now,
       onSubject: subject !== null,
       opening: input.opening,
       ...(webUrl === undefined ? {} : { webUrl }),
     });
   }
-  if (response.status === 413) return t.photoUnreadable;
+  if (response.status === 413) return plain(t.photoUnreadable);
   switch (error?.code) {
     case 'photos_not_allowed':
-      return t.photosOff;
+      return plain(t.photosOff);
     case 'photos_not_supported':
-      return t.photosNotTaken;
+      return plain(t.photosNotTaken);
     case 'photo_not_jpeg':
-      return t.photoUnreadable;
+      return plain(t.photoUnreadable);
     case 'subject_not_found':
-      return t.subjectGone;
+      return plain(t.subjectGone);
   }
-  if (response.status === 403) return t.mayNotAsk;
-  if (response.status === 404) return t.linkToAsk;
+  if (response.status === 403) return plain(t.mayNotAsk);
+  if (response.status === 404) return plain(t.linkToAsk);
   throw new Error(`The farm answered a question with ${response.status}`);
 }

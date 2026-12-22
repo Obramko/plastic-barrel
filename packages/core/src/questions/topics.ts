@@ -50,4 +50,4 @@ export const TOPICS_PER_QUESTION = 3;
 /** Characters of a person's question. */
 export const QUESTION_MAX = 1000;
 /** Characters of an answer, and of the general advice next to it. */
-export const ANSWER_MAX = 700;
+export const ANSWER_MAX = 1500;

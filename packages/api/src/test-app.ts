@@ -87,7 +87,7 @@ import {
   type TestFiles,
 } from '@plastic-barrel/db/testing';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from './app.ts';
+import { type AppDeps, buildApp } from './app.ts';
 import type { OidcIssuer } from './auth/google.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { FarmBackups } from './backup/farm-backups.ts';
@@ -248,6 +248,7 @@ export interface TestAppOptions {
   /** A built docs site directory to serve at `/docs/`. */
   docsDist?: string;
   docsPages?: readonly DocSection[];
+  docsScreenshots?: AppDeps['docsScreenshots'];
   subjectFacts?: SubjectFacts;
   collectMs?: number;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
@@ -545,6 +546,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     webDist: options.webDist ?? null,
     docsDist: options.docsDist ?? null,
     ...(options.docsPages === undefined ? {} : { docsPages: options.docsPages }),
+    ...(options.docsScreenshots === undefined ? {} : { docsScreenshots: options.docsScreenshots }),
     ...(options.subjectFacts === undefined ? {} : { subjectFacts: options.subjectFacts }),
     ...(options.collectMs === undefined ? {} : { collectMs: options.collectMs }),
     farmConfig: options.farmConfig ?? false,

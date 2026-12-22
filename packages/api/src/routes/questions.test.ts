@@ -79,9 +79,24 @@ const section = (language: 'en' | 'uk', heading: string, anchor: string, text: s
     text,
   }) satisfies DocSection;
 const docsPages = [
-  section('en', '2. Add Spoolman to the farm', 'add', 'Open Farm settings and press Add Spoolman.'),
+  {
+    ...section(
+      'en',
+      '2. Add Spoolman to the farm',
+      'add',
+      'Open Farm settings and press Add Spoolman.',
+    ),
+    pictures: [
+      { file: 'en/spoolman.png', alt: 'The Spoolman section' },
+      { file: 'en/not-built.png', alt: 'A picture the site does not have' },
+    ],
+  },
   section('uk', '2. Додайте Spoolman', 'dodaite', 'Натисніть кнопку «Додати Spoolman».'),
 ];
+
+const docsScreenshots = new Map([
+  ['en/spoolman.png', { path: '/docs/assets/spoolman.x1.png', width: 800, height: 600 }],
+]);
 
 const sort = (kind: string, topics: string[] = [], question = 'What is Luna doing?') => ({
   kind,
@@ -144,6 +159,7 @@ beforeAll(async () => {
     aiLimitMs: 4000,
     collectMs: 1500,
     docsPages,
+    docsScreenshots,
     subjectFacts: async (to) => (ownFacts === null ? null : ownFacts(to)),
   });
   const { t } = farm;
@@ -224,6 +240,10 @@ describe('a question about the farm', () => {
     expect(reply.json()).toEqual({
       outcome: 'answered',
       answer: 'Luna is free.',
+      answerParts: [
+        { kind: 'paragraph', spans: [{ text: 'Luna is free.', bold: false, path: null }] },
+      ],
+      adviceParts: [],
       advice: null,
       pages: [],
       retryAt: null,
@@ -351,6 +371,95 @@ describe('a question about the manager', () => {
     ];
     expect((await ask('add a spool')).json().outcome).toBe('answered');
     expect(asked[1]?.user).toContain('you only answer and change nothing');
+  });
+});
+
+describe('the look of an answer', () => {
+  const words = (text: string, more: object = {}) => ({ text, bold: false, path: null, ...more });
+  const said = [
+    '1. Open [Farm settings](A10).',
+    '2. Press **Add Spoolman**, see [the page](D1).',
+    '[P1]',
+    '[P2]',
+    '3. Read <b>https://mice.example/x</b> or [this](https://mice.example/y).',
+  ].join('\n');
+
+  it('is lines, bold words, links and pictures of the farm, beside the plain text', async () => {
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    const reply = (await ask('how do I add Spoolman?', 'whiskers')).json();
+    expect(reply.answer).toBe(
+      '1. Open Farm settings.\n2. Press Add Spoolman, see the page.\n3. Read <b></b> or this.',
+    );
+    expect(reply.answerParts).toEqual([
+      {
+        kind: 'step',
+        number: 1,
+        spans: [words('Open '), words('Farm settings', { path: '/settings' }), words('.')],
+      },
+      {
+        kind: 'step',
+        number: 2,
+        spans: [
+          words('Press '),
+          words('Add Spoolman', { bold: true }),
+          words(', see '),
+          words('the page', { path: '/docs/getting-started/spoolman#add' }),
+          words('.'),
+        ],
+      },
+      {
+        kind: 'picture',
+        picture: {
+          path: '/docs/assets/spoolman.x1.png',
+          alt: 'The Spoolman section',
+          width: 800,
+          height: 600,
+        },
+      },
+      { kind: 'step', number: 3, spans: [words('Read <b></b> or this.')] },
+    ]);
+    expect(asked[1]?.user).toContain('P1 (D1): The Spoolman section');
+    expect(asked[1]?.user).not.toMatch(/not have|\/docs|\/settings/);
+  });
+
+  it('has no link to a page the person may not open, and tells the model nothing of that', async () => {
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    const reply = (await ask('how do I add Spoolman?', 'felix')).json();
+    expect(reply.answerParts[0].spans).toEqual([words('Open Farm settings.')]);
+    const told = asked[1]?.user;
+    answers = [sort('how_to'), { answer: said, used: ['D1'] }];
+    await ask('how do I add Spoolman?', 'whiskers');
+    expect(asked[3]?.user).toBe(told);
+  });
+
+  it('links to the printer the question is about, whose address stays here', async () => {
+    ownFacts = async () => ({ summary: 'printer Luna, idle', blocks: [] });
+    answers = [
+      sort('at_printer'),
+      { answer: 'Open [its page](A12) and press Add Spoolman.', used: ['D1'] },
+    ];
+    const reply = await ask('how do I change it?', 'socks', { type: 'printer', id: cats.luna });
+    expect(reply.json().answerParts[0].spans[1]).toEqual(
+      words('its page', { path: `/printers/${cats.luna}` }),
+    );
+    expect(asked[1]?.user).not.toContain(cats.luna);
+  });
+
+  it('gives general advice its lines, and no link or picture', async () => {
+    answers = [
+      sort('printing'),
+      { answer: null, used: [], advice: '**Dry** it, [so](D1).\n[P1]\n- Twice' },
+    ];
+    const reply = (await ask('why does it string?')).json();
+    expect(reply).toMatchObject({
+      answer: null,
+      answerParts: [],
+      advice: 'Dry it, so.\n\n- Twice',
+    });
+    expect(reply.adviceParts).toEqual([
+      { kind: 'paragraph', spans: [words('Dry', { bold: true }), words(' it, so.')] },
+      { kind: 'bullet', spans: [words('Twice')] },
+    ]);
   });
 });
 

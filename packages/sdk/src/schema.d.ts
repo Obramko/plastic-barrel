@@ -55185,10 +55185,76 @@ export interface paths {
                         "application/json": {
                             /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
                             outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
-                            /** @description The answer from the farm’s data or its documentation, as plain text. */
+                            /** @description The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else. */
                             answer: string | null;
-                            /** @description General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so. */
+                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer. */
+                            answerParts: ({
+                                kind: "paragraph" | "heading" | "bullet";
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "step";
+                                number: number;
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "picture";
+                                picture: {
+                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    path: string;
+                                    /** @description What the picture shows. */
+                                    alt: string;
+                                    width: number;
+                                    height: number;
+                                };
+                            })[];
+                            /** @description General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so. */
                             advice: string | null;
+                            /** @description `advice` again, in lines and with its look. It has no links and no pictures. */
+                            adviceParts: ({
+                                kind: "paragraph" | "heading" | "bullet";
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "step";
+                                number: number;
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "picture";
+                                picture: {
+                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    path: string;
+                                    /** @description What the picture shows. */
+                                    alt: string;
+                                    width: number;
+                                    height: number;
+                                };
+                            })[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */
                             pages: {
                                 /** @description The title of a page of the documentation. */
@@ -55329,10 +55395,76 @@ export interface paths {
                         "application/json": {
                             /** @description `answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`. */
                             outcome: "answered" | "unknown" | "off_topic" | "farm_off" | "docs_off" | "not_used" | "secret" | "limit" | "failed";
-                            /** @description The answer from the farm’s data or its documentation, as plain text. */
+                            /** @description The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else. */
                             answer: string | null;
-                            /** @description General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so. */
+                            /** @description `answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer. */
+                            answerParts: ({
+                                kind: "paragraph" | "heading" | "bullet";
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "step";
+                                number: number;
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "picture";
+                                picture: {
+                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    path: string;
+                                    /** @description What the picture shows. */
+                                    alt: string;
+                                    width: number;
+                                    height: number;
+                                };
+                            })[];
+                            /** @description General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so. */
                             advice: string | null;
+                            /** @description `advice` again, in lines and with its look. It has no links and no pictures. */
+                            adviceParts: ({
+                                kind: "paragraph" | "heading" | "bullet";
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "step";
+                                number: number;
+                                spans: {
+                                    text: string;
+                                    /** @description The name of a button, a field or a page. */
+                                    bold: boolean;
+                                    /** @description Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link. */
+                                    path: string | null;
+                                }[];
+                            } | {
+                                /** @enum {string} */
+                                kind: "picture";
+                                picture: {
+                                    /** @description The address of a PNG on this server, under `/docs`. */
+                                    path: string;
+                                    /** @description What the picture shows. */
+                                    alt: string;
+                                    width: number;
+                                    height: number;
+                                };
+                            })[];
                             /** @description Where in the documentation the answer is, at most two; with `docs_off`, where to look. */
                             pages: {
                                 /** @description The title of a page of the documentation. */

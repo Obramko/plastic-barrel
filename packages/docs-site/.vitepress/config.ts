@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { REWRITES, siteHref } from '../src/links.ts';
+import { screenshotList } from '../src/screenshots.ts';
 import { sidebarFromContents } from '../src/sidebar.ts';
 import { githubSlug } from '../src/slug.ts';
 
@@ -20,7 +21,10 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: false,
   appearance: 'dark',
-  vite: { resolve: { alias: [{ find: /^vue(?=$|\/)/, replacement: vue }] } },
+  vite: {
+    resolve: { alias: [{ find: /^vue(?=$|\/)/, replacement: vue }] },
+    plugins: [screenshotList(srcDir)],
+  },
   rewrites: REWRITES,
   // The site's data and the map of page bundles go in a file of their own instead of a script in
   // every page, so the pages' inline scripts stay the same few the server's CSP allows by hash.

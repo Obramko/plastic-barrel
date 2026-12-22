@@ -10,6 +10,7 @@ import { type QuestionUses, questionUsesQuery } from '../../app/questions.ts';
 import { Button } from '../../ui/Button.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useAiFailureText } from '../settings/aiFailureText.ts';
+import { AnswerText } from './AnswerText.tsx';
 import { QuestionPhoto } from './QuestionPhoto.tsx';
 import { type Asked, type QuestionAnswer, type QuestionSubject, useQuestions } from './queries.ts';
 
@@ -224,10 +225,10 @@ function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: bool
     case 'answered':
       return (
         <>
-          {answer.answer !== null && said(answer.answer)}
+          {answer.answer !== null && <AnswerText parts={answer.answerParts} />}
           {pages}
           {answer.advice !== null && (
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               <p className="m-0 text-meta text-muted">
                 {onSubject ? (
                   <Trans>General advice from the AI. It may be wrong.</Trans>
@@ -235,7 +236,7 @@ function Answer({ answer, onSubject }: { answer: QuestionAnswer; onSubject: bool
                   <Trans>General advice from the AI, not from your farm’s data</Trans>
                 )}
               </p>
-              {said(answer.advice)}
+              <AnswerText parts={answer.adviceParts} />
             </div>
           )}
         </>

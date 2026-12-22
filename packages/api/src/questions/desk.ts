@@ -1,5 +1,8 @@
 import { textModelFor } from '@plastic-barrel/adapter-ai';
 import {
+  type AnswerPart,
+  type AnswerPicture,
+  APP_PAGES,
   answerPrompt,
   askerBlock,
   type Clock,
@@ -13,6 +16,7 @@ import {
   type FactContext,
   type Language,
   localDate,
+  type Offered,
   type PromptImage,
   type QuestionLimitSettings,
   QuestionLimits,
@@ -61,7 +65,15 @@ export interface AnswerPage {
 }
 
 export type QuestionResult =
-  | { outcome: 'answered'; answer: string | null; advice: string | null; pages: AnswerPage[] }
+  | {
+      outcome: 'answered';
+      answer: string | null;
+      /** The answer with its look: lines, bold words, links and pictures. */
+      answerParts: AnswerPart[];
+      advice: string | null;
+      adviceParts: AnswerPart[];
+      pages: AnswerPage[];
+    }
   | { outcome: 'docs_off'; pages: AnswerPage[] }
   | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' | 'secret' }
   | { outcome: 'limit'; retryAt: Date }
@@ -93,6 +105,8 @@ export interface QuestionDeskDeps {
   collectMs?: number;
   clock: Clock;
   pages: readonly DocSection[];
+  /** Where the documentation's screenshots are served, by file; one that is not here is not shown. */
+  screenshots: ReadonlyMap<string, Omit<AnswerPicture, 'alt'>>;
   routes: readonly RouteEntry[];
   facts: FactsDeps;
   subjectFacts: SubjectFacts;
@@ -249,6 +263,7 @@ export class QuestionDesk {
     // The sorted question may be completed from the conversation, so from the farm's data. Another
     // connection than the one that heard it gets the person's own words.
     const wording = answerer.id === sorter.id ? sorted.question : question;
+    const { offered, pages, pictures } = this.#offered(sections, asked, answerer.id === farm?.id);
     const prompt = answerPrompt({
       question: wording,
       language,
@@ -257,6 +272,8 @@ export class QuestionDesk {
       action: kind === 'action',
       advice,
       photo,
+      pages,
+      pictures,
     });
     const said = async (to: TextPrompt) =>
       withoutRussian(readAnswer(await this.#complete(answerer, to, signal)), blocks);
@@ -264,16 +281,18 @@ export class QuestionDesk {
     if (dropped) {
       ({ read } = await said({ ...prompt, user: `${prompt.user}\n\n${RUSSIAN_AGAIN}` }));
     }
-    const checked = checkedAnswer(read, blocks, wording);
+    const checked = checkedAnswer(read, blocks, wording, offered);
     const general = checkedAdvice(read, advice);
-    const shown = checked?.text ?? general;
-    if (shown === null) return { outcome: 'unknown' };
+    const shown = checked?.text ?? general?.text;
+    if (shown === undefined) return { outcome: 'unknown' };
     this.#conversations.add(conversation, { question, answer: shown });
     const used = sections.filter((_, i) => checked?.used.includes(`D${i + 1}`));
     return {
       outcome: 'answered',
       answer: checked?.text ?? null,
-      advice: general,
+      answerParts: checked?.parts ?? [],
+      advice: general?.text ?? null,
+      adviceParts: general?.parts ?? [],
       pages: this.#pages(used),
     };
   }
@@ -363,6 +382,44 @@ export class QuestionDesk {
     const sections = this.#deps.pages.filter((section) => section.language === language);
     this.#byLanguage.set(language, sections);
     return sections;
+  }
+
+  /**
+   * What the answer may link to and show: the sections it gets, their screenshots, and pages of the
+   * app. The model reads ids and names. A page the person may not open is named too, since which ones
+   * they may open is nobody's business outside; a link to it is dropped.
+   */
+  #offered(sections: readonly DocSection[], asked: AskedQuestion, toFarm: boolean) {
+    const { person, subject, language } = asked;
+    const links = new Map(sections.map((section, i) => [`D${i + 1}`, sectionPath(section)]));
+    const pages: { id: string; name: string }[] = [];
+    const page = (name: string, path: string | null) => {
+      const id = `A${pages.length + 1}`;
+      pages.push({ id, name });
+      if (path !== null) links.set(id, path);
+    };
+    if (sections.length > 0) {
+      for (const { name, path, permissions } of APP_PAGES) {
+        const opens =
+          permissions.length === 0 || permissions.some((p) => person.permissions.has(p));
+        page(name[language], opens ? path : null);
+      }
+    }
+    if (toFarm && subject?.type === 'printer') {
+      page('the page of the printer the question is about', `/printers/${subject.id}`);
+    }
+    const shown = sections.flatMap((section, i) =>
+      (section.pictures ?? []).flatMap(({ file, alt }) => {
+        const at = this.#deps.screenshots.get(file);
+        return at === undefined ? [] : [{ block: `D${i + 1}`, alt, ...at }];
+      }),
+    );
+    const pictures = shown.map(({ block, alt }, i) => ({ id: `P${i + 1}`, block, alt }));
+    const offered: Offered = {
+      links,
+      pictures: new Map(shown.map(({ block: _, ...picture }, i) => [`P${i + 1}`, picture])),
+    };
+    return { offered, pages, pictures };
   }
 
   #pages(sections: readonly DocSection[]): AnswerPage[] {

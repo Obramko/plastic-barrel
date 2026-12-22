@@ -412224,7 +412224,9 @@
                   "required": [
                     "outcome",
                     "answer",
+                    "answerParts",
                     "advice",
+                    "adviceParts",
                     "pages",
                     "retryAt",
                     "reason"
@@ -412298,7 +412300,168 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The answer from the farm’s data or its documentation, as plain text."
+                      "description": "The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else."
+                    },
+                    "answerParts": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "paragraph"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "heading"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bullet"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "number",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "step"
+                                ]
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "picture"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "picture"
+                                ]
+                              },
+                              "picture": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "alt",
+                                  "width",
+                                  "height"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The address of a PNG on this server, under `/docs`."
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "description": "What the picture shows."
+                                  },
+                                  "width": {
+                                    "type": "integer"
+                                  },
+                                  "height": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer."
                     },
                     "advice": {
                       "anyOf": [
@@ -412309,7 +412472,168 @@
                           "type": "null"
                         }
                       ],
-                      "description": "General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so."
+                      "description": "General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so."
+                    },
+                    "adviceParts": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "paragraph"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "heading"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bullet"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "number",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "step"
+                                ]
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "picture"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "picture"
+                                ]
+                              },
+                              "picture": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "alt",
+                                  "width",
+                                  "height"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The address of a PNG on this server, under `/docs`."
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "description": "What the picture shows."
+                                  },
+                                  "width": {
+                                    "type": "integer"
+                                  },
+                                  "height": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "description": "`advice` again, in lines and with its look. It has no links and no pictures."
                     },
                     "pages": {
                       "type": "array",
@@ -413990,7 +414314,9 @@
                   "required": [
                     "outcome",
                     "answer",
+                    "answerParts",
                     "advice",
+                    "adviceParts",
                     "pages",
                     "retryAt",
                     "reason"
@@ -414064,7 +414390,168 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The answer from the farm’s data or its documentation, as plain text."
+                      "description": "The answer from the farm’s data or its documentation, as plain text with line breaks. A client that shows only text needs nothing else."
+                    },
+                    "answerParts": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "paragraph"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "heading"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bullet"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "number",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "step"
+                                ]
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "picture"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "picture"
+                                ]
+                              },
+                              "picture": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "alt",
+                                  "width",
+                                  "height"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The address of a PNG on this server, under `/docs`."
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "description": "What the picture shows."
+                                  },
+                                  "width": {
+                                    "type": "integer"
+                                  },
+                                  "height": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "description": "`answer` again, in lines and with its look: headings, steps, bold words, links and screenshots of the documentation, at most two. Empty without an answer."
                     },
                     "advice": {
                       "anyOf": [
@@ -414075,7 +414562,168 @@
                           "type": "null"
                         }
                       ],
-                      "description": "General advice on 3D printing that rests on no data of the farm. Show it apart from `answer` and say so."
+                      "description": "General advice on 3D printing that rests on no data of the farm, as plain text. Show it apart from `answer` and say so."
+                    },
+                    "adviceParts": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "paragraph"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "heading"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bullet"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "number",
+                              "spans"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "step"
+                                ]
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "spans": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "text",
+                                    "bold",
+                                    "path"
+                                  ],
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "bold": {
+                                      "type": "boolean",
+                                      "description": "The name of a button, a field or a page."
+                                    },
+                                    "path": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Where the words link to on this server: a section of the documentation or a page of the app. Null for words without a link."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "picture"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "picture"
+                                ]
+                              },
+                              "picture": {
+                                "type": "object",
+                                "required": [
+                                  "path",
+                                  "alt",
+                                  "width",
+                                  "height"
+                                ],
+                                "properties": {
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The address of a PNG on this server, under `/docs`."
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "description": "What the picture shows."
+                                  },
+                                  "width": {
+                                    "type": "integer"
+                                  },
+                                  "height": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "description": "`advice` again, in lines and with its look. It has no links and no pictures."
                     },
                     "pages": {
                       "type": "array",
