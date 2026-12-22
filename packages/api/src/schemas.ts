@@ -401,6 +401,9 @@ export const PrinterLogEntry = Type.Object({
       'restart_armed',
       'restart_disarmed',
       'restart_after_print',
+      'klipper_restarted',
+      'needs_check',
+      'offline',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -441,7 +444,10 @@ export const PrinterLogEntry = Type.Object({
       'is free, or taking it back, named in `subject`; `message` is the kind, `klipper` or ' +
       '`firmware`. `restart_after_print` is the farm restarting the printer once it was free, as ' +
       'the person named in `subject` asked; `message` is the kind, and `failed` says the printer ' +
-      'did not take it.',
+      'did not take it. `klipper_restarted` is the moment Klipper ran again after it had stopped, ' +
+      'whoever restarted it. `needs_check` and `offline` are no trouble of their own: the time the ' +
+      'printer waited for a check, its reason in `subject`, and the time the farm could not reach ' +
+      'it, once longer than `linkLossIdleS`; `clearedAt` is null while they last.',
   }),
   subject: Nullable(
     Type.String({
@@ -451,7 +457,7 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
+        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
         'the path of the file under `gcodes`.',
     }),
   ),

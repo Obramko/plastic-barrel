@@ -49,6 +49,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'restart_armed',
   'restart_disarmed',
   'restart_after_print',
+  'klipper_restarted',
 ]);
 
 /** How many log entries the printer page shows. */

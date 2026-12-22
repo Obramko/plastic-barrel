@@ -162,6 +162,7 @@ import * as m0156 from './migrations/0156-ai-connections.ts';
 import * as m0157 from './migrations/0157-ai-key-expiry.ts';
 import * as m0158 from './migrations/0158-ai-use-extras.ts';
 import * as m0159 from './migrations/0159-filament-effects.ts';
+import * as m0160 from './migrations/0160-printer-log-stretches.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -372,6 +373,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0157-ai-key-expiry': m0157,
   '0158-ai-use-extras': m0158,
   '0159-filament-effects': m0159,
+  '0160-printer-log-stretches': m0160,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
