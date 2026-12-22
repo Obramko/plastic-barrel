@@ -14,6 +14,7 @@ import {
   List,
   ListNumbered,
   Locked,
+  MisuseOutline,
   Notification,
   Printer,
   RecentlyViewed,
@@ -45,6 +46,7 @@ type To =
   | '/orders'
   | '/queues'
   | '/needs-details'
+  | '/rejects'
   | '/parts'
   | '/products'
   | '/plates'
@@ -70,6 +72,7 @@ export type AlsoOn =
   | '/orders'
   | '/queues'
   | '/needs-details'
+  | '/rejects'
   | '/parts'
   | '/products'
   | '/plates'
@@ -174,6 +177,7 @@ export function useNavItems(me: Me): {
       icon: DocumentTasks,
       badge: (placement) => <NeedsDetailsBadge placement={placement} />,
     });
+    productionItems.push({ to: '/rejects', label: t`Rejects`, icon: MisuseOutline });
   }
   const catalogItems: NavItem[] = can(me, 'catalog.view')
     ? [

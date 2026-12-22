@@ -4,8 +4,9 @@ import type { Labels } from '@plastic-barrel/core';
  * Every permission the core knows (spec 6). Extensions will add their own later.
  *
  * `users.manage` and `roles.manage` are restricted: whoever holds either can give themselves every
- * other permission, so grant them only to people you would make admins. `lights.manage` is restricted
- * too, because it chooses the addresses the server calls. See docs/api/permissions.md.
+ * other permission, so grant them only to people you would make admins. `passwords.reset` is restricted
+ * for the same reason: it makes links that set the password of anyone with a linked chat, admins
+ * included. `lights.manage` is restricted too, because it chooses the addresses the server calls. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
   'blocks.manage',
@@ -31,6 +32,7 @@ export const PERMISSIONS = [
   'notifications.view',
   'orders.manage',
   'orders.view',
+  'passwords.reset',
   'power.manage',
   'presence.manage',
   'presence.report',
@@ -102,6 +104,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'notifications.view': true,
   'orders.manage': false,
   'orders.view': false,
+  // Never on a kiosk: it sets anyone's password through their chat (accounts spec 4.2).
+  'passwords.reset': false,
   'power.manage': false,
   'presence.manage': false,
   'presence.report': false,

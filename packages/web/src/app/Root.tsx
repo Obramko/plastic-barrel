@@ -1,5 +1,5 @@
 import { Trans } from '@lingui/react/macro';
-import { useRouter } from '@tanstack/react-router';
+import { useRouter, useRouterState } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   forgetKioskDevice,
@@ -8,6 +8,7 @@ import {
 } from '../features/kiosk/kioskDevice.ts';
 import { Button } from '../ui/Button.tsx';
 import { AwaitingRole } from './AwaitingRole.tsx';
+import { RESET_PATH } from './resetPath.ts';
 import { takeReturnPath } from './returnPath.ts';
 import { SignIn } from './SignIn.tsx';
 import { useMe } from './session.ts';
@@ -19,6 +20,11 @@ const Shell = lazy(() => loadShell().then((module) => ({ default: module.Shell }
 const loadKiosk = () => import('../features/kiosk/screens.ts');
 const ConnectScreen = lazy(() => loadKiosk().then((module) => ({ default: module.ConnectScreen })));
 const KioskShell = lazy(() => loadKiosk().then((module) => ({ default: module.KioskShell })));
+
+/** Few people ever open a reset link, so its page loads on its own. */
+const ResetPassword = lazy(() =>
+  import('./ResetPassword.tsx').then((module) => ({ default: module.ResetPassword })),
+);
 
 /** `GET /api/auth/me` decides between the app and the sign-in page; a 401 anywhere comes back here. */
 export function Root() {
@@ -41,6 +47,7 @@ export function Root() {
     const path = takeReturnPath();
     if (path !== null) router.history.replace(path);
   }, [signedIn, router]);
+  const resetting = useRouterState({ select: (state) => state.location.pathname }) === RESET_PATH;
   const loading = (
     <main className="flex min-h-dvh items-center justify-center">
       <p role="status" className="m-0 text-muted">
@@ -49,6 +56,14 @@ export function Root() {
     </main>
   );
 
+  // A reset link works for whoever holds it, whoever is signed in here.
+  if (resetting) {
+    return (
+      <Suspense fallback={loading}>
+        <ResetPassword />
+      </Suspense>
+    );
+  }
   if (me.data === null) {
     if (!kioskDevice) {
       return (

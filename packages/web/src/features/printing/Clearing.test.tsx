@@ -9,6 +9,7 @@ import type { AttentionItem } from '../farm/attention.ts';
 import { NeedsYou } from '../farm/NeedsYou.tsx';
 import { PrinterTile } from '../farm/PrinterTile.tsx';
 import { PRINT_RUNS_KEY, type PrintRun } from './queries.ts';
+import type { RejectReasonView } from './rejectReasons.tsx';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -89,12 +90,25 @@ function run(printerId: string, overrides: Partial<PrintRun> = {}): PrintRun {
   } as PrintRun;
 }
 
+const BED = '00000000-0000-4000-8000-0000000000d1';
+const CHEWED = '00000000-0000-4000-8000-0000000000d2';
+const OLD = '00000000-0000-4000-8000-0000000000d3';
+const reasons: RejectReasonView[] = [
+  { id: BED, key: 'off_bed', name: null, archived: false },
+  { id: CHEWED, key: null, name: 'Chewed by a cat', archived: false },
+  { id: OLD, key: 'stringing', name: null, archived: true },
+];
+
 interface Served {
   user?: Me;
   printers?: PrinterView[];
   runs?: PrintRun[];
   /** While `on` is true the list of waiting runs fails with a server error. */
   listFails?: { on: boolean };
+  /** The farm's reasons for rejects; none by default, so nobody is asked. */
+  reasons?: RejectReasonView[];
+  /** What giving a reason alone answers; the default takes it. */
+  reasonAnswer?: { status: number; body: unknown };
   /** The switch of auto starts; left out, its answer fails and nobody knows who starts next. */
   autoStarts?: 'on' | 'off';
   /** What the clear answers; the default clears everything and repeats nothing. */
@@ -113,6 +127,8 @@ function serve(options: Served = {}) {
       if (options.listFails?.on === true) return { status: 500, body: { error: 'Boom' } };
       return { status: 200, body: options.runs ?? [run(MITTENS)] };
     }
+    if (path === '/api/reject-reasons') return { status: 200, body: options.reasons ?? [] };
+    if (path.endsWith('/reject-reason')) return options.reasonAnswer ?? { status: 200, body: {} };
     if (path === '/api/parts') return { status: 200, body: [] };
     if (path === '/api/scheduler/mode' && options.autoStarts !== undefined) {
       return { status: 200, body: { mode: options.autoStarts, changedAt: null, changedBy: null } };
@@ -187,6 +203,72 @@ describe('clearing a plate with an outcome', () => {
     await waitFor(() =>
       expect(cleared(fetch)).toEqual([
         { printers: [{ id: MITTENS, runId: `run-of-${MITTENS}`, outcome: 'all_rejected' }] },
+      ]),
+    );
+  });
+
+  it('All rejected asks why once the plate is cleared, and one tap answers', async () => {
+    const fetch = serve({ reasons });
+    renderRows(fetch);
+    const user = userEvent.setup();
+    await chooseWay(user, 'All rejected');
+    const dialog = await screen.findByRole('dialog', { name: 'Why were they rejected?' });
+    expect(cleared(fetch)).toHaveLength(1);
+    expect(within(dialog).queryByRole('button', { name: 'Stringing' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Chewed by a cat' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(
+      fetch.calls
+        .filter((call) => call.path.endsWith('/reject-reason'))
+        .map(({ path, body }) => [path, body]),
+    ).toEqual([[`/api/print-runs/run-of-${MITTENS}/reject-reason`, { reasonId: CHEWED }]]);
+  });
+
+  it('the question why can be skipped, and says when the reason was not taken', async () => {
+    const fetch = serve({
+      reasons,
+      reasonAnswer: {
+        status: 400,
+        body: { error: 'x', code: 'reject_reason_not_found', message: 'x' },
+      },
+    });
+    renderRows(fetch);
+    const user = userEvent.setup();
+    await chooseWay(user, 'All rejected');
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Came off the bed' }));
+    expect(await within(dialog).findByText(/no longer on the list/)).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Skip' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('counted rejects take a reason that a second tap takes back', async () => {
+    const fetch = serve({ reasons });
+    renderRows(fetch);
+    const user = userEvent.setup();
+    await chooseWay(user, 'Some rejected…');
+    const dialog = await screen.findByRole('dialog', { name: 'Rejects on Mittens' });
+    const bed = await within(dialog).findByRole('button', { name: 'Came off the bed' });
+    const chewed = within(dialog).getByRole('button', { name: 'Chewed by a cat' });
+    await user.click(bed);
+    await user.click(chewed);
+    expect(bed).toHaveAttribute('aria-pressed', 'false');
+    await user.click(chewed);
+    expect(chewed).toHaveAttribute('aria-pressed', 'false');
+    await user.click(bed);
+    await user.click(within(dialog).getByRole('button', { name: 'Enter later' }));
+    await waitFor(() =>
+      expect(cleared(fetch)).toEqual([
+        {
+          printers: [
+            {
+              id: MITTENS,
+              runId: `run-of-${MITTENS}`,
+              outcome: 'some_rejected',
+              rejectReasonId: BED,
+            },
+          ],
+        },
       ]),
     );
   });

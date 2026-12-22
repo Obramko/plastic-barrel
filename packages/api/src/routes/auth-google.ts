@@ -17,6 +17,7 @@ import {
   usernameFromEmail,
   type VouchedAccount,
 } from '../auth/google.ts';
+import { passkeyHost } from '../auth/passkeys.ts';
 import { startSession } from '../auth/sessions.ts';
 import type { SignInThrottle } from '../auth/sign-in-throttle.ts';
 import { fail } from '../errors.ts';
@@ -95,14 +96,23 @@ export function googleAuthRoutes(
       schema: {
         tags,
         description:
-          'Which ways of signing in the sign-in page offers besides the password. `google` is true once the Google client ID, its secret and the farm’s public address are all set.',
-        response: { 200: Type.Object({ google: Type.Boolean() }) },
+          'Which ways of signing in the sign-in page offers besides the password. `google` is true once the Google client ID, its secret and the farm’s public address are all set. `passkeys` is the one address where a passkey can sign someone in, or null where passkeys cannot work.',
+        response: {
+          200: Type.Object({
+            google: Type.Boolean(),
+            passkeys: Type.Union([Type.String(), Type.Null()]),
+          }),
+        },
       },
     },
     async () => {
       const farm = effectiveSettings(await deps.settings.farm(), {});
       const secret = await deps.secrets.updatedAt('google_client_secret');
-      return { google: farm.googleClientId !== '' && farm.publicUrl !== '' && secret !== null };
+      const at = passkeyHost(farm.publicUrl);
+      return {
+        google: farm.googleClientId !== '' && farm.publicUrl !== '' && secret !== null,
+        passkeys: typeof at === 'string' ? null : at.origin,
+      };
     },
   );
 

@@ -20,6 +20,12 @@ const PUBLIC = new Set([
   'GET /api/auth/providers',
   'GET /api/auth/google/start',
   'GET /api/auth/google/callback',
+  // Signing in with a passkey instead of a password (accounts spec 5.3).
+  'POST /api/auth/passkey/options',
+  'POST /api/auth/passkey',
+  // Someone who forgot their password holds a one-time link instead (accounts spec 4.1).
+  'POST /api/auth/password-reset/check',
+  'POST /api/auth/password-reset',
   'GET /api/health',
   'GET /api/openapi.json',
   'GET /api/settings/language',
@@ -182,10 +188,15 @@ describe('route table', () => {
         'GET /api/visits/forecast',
         // The names of archived printers in the notifications.
         'GET /api/archive/printers',
+        // Why the parts of a print the screen shows were rejected; the list itself is read only.
+        'GET /api/reject-reasons',
+        'PUT /api/print-runs/:id/reject-reason',
         // The spool picker: choosing the spool on a printer, or saying it is empty or untracked.
         'GET /api/spools',
         'GET /api/spoolman/filaments',
         'GET /api/filament-profiles',
+        // The names of the effects in the spool labels, read only.
+        'GET /api/filament-effects',
         'POST /api/spoolman/refresh',
         'PUT /api/printers/:id/filament',
         'PUT /api/printers/:id/loaded',

@@ -103,6 +103,23 @@ In a private chat you can also tell the manager when you are at the farm, with c
 how to link a chat; in a linked chat it lists the commands that work there. [Work from the chat bot](../daily-work/chat-bot.md) describes every command and
 button.
 
+## Let the bot reset passwords
+
+Someone who forgot their password can send `/password` to the bot in their own linked chat. The bot answers
+with a link that sets a new password. It works once, for 15 minutes, and saving the password signs the person
+out everywhere. The bot makes at most three links an hour for one person.
+
+This is off until you turn it on, because it changes what a stolen phone or a stolen token can do: whoever
+gets into a person's Telegram, or gets the bot's token, can then set that person's password. Admins are
+no exception. To turn it on:
+
+1. Set the farm's **Public address**, which the link starts with.
+2. Make a new token as in step 2, and tick `passwords.reset` besides the other three permissions.
+3. Put it into `PB_API_TOKEN` in `.env` and run `docker compose up -d`. Then revoke the old token.
+
+Without that permission the bot answers `/password` by sending the person to an administrator. The Google
+Chat bot has no such command.
+
 ## Quiet hours
 
 Quiet hours keep your phone quiet at night. By default the bot still writes to your private chat, but

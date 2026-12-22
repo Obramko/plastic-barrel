@@ -719,6 +719,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     const clearing = new PlateClearing({
       farm: farm.t.farm,
       runs: farm.t.runs,
+      rejectReasons: { offers: async () => true },
       onHookError: (error) => errors.push(error),
       repeats: {
         afterClear: async (printerId) => {
