@@ -306,6 +306,7 @@ type FarmValues = Pick<
   | 'kioskBackToOverviewMin'
   | 'kioskScreenSaverMin'
   | 'kioskKeepAwake'
+  | 'kioskCameraLight'
 >;
 
 /** "Every kiosk": the farm's kiosk values, which a kiosk follows unless it has its own. */
@@ -434,6 +435,15 @@ function EveryKioskForm({ farm }: { farm: FarmValues }) {
           description={t`Works only when the farm is opened over HTTPS.`}
           value={draft.kioskKeepAwake}
           onChange={(value) => set('kioskKeepAwake', value)}
+          options={ON_OFF.map((id) => ({ id, label: onOff[id] }))}
+        />
+        <SegmentedControl
+          label={t`Light the camera while it is on the screen`}
+          layout="stacked"
+          labelAside={levels('kioskCameraLight')}
+          description={t`Where Auto light is off, no light comes on either way.`}
+          value={draft.kioskCameraLight}
+          onChange={(value) => set('kioskCameraLight', value)}
           options={ON_OFF.map((id) => ({ id, label: onOff[id] }))}
         />
       </InGroupContext.Provider>

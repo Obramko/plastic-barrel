@@ -6,6 +6,7 @@ import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { RunTracker } from './run-tracker.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -19,14 +20,6 @@ const OBJECTS_PATH = 'Cat Café/Wand handles x4 objects.gcode';
 const OBJECTS_FILE = ['handle_1', 'handle_2', 'handle_3', 'handle_4', 'purge_line']
   .map((name) => `EXCLUDE_OBJECT_DEFINE NAME=${name} CENTER=10,10`)
   .join('\n');
-
-async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const stateOf = async (id: string) => (await t.runs.get(id))?.state;
 

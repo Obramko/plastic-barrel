@@ -1,6 +1,7 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 // Archiving takes a printer out of everything the farm runs (printer archive spec): print blocks,
 // camera leases, lights and the scheduler's planned visits. These tests walk those paths once it is archived.
@@ -8,14 +9,6 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 let t: TestApp;
 const sims: MoonrakerSim[] = [];
 let admin: string;
-
-async function until(what: string, condition: () => boolean): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const call = (method: 'GET' | 'POST', url: string, payload?: Record<string, unknown>) =>
   t.app.inject({

@@ -1,4 +1,4 @@
-import { Add, Password, Renew, TrashCan } from '@carbon/icons-react';
+import { Add, Edit, Password, Renew, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { NameDialog } from '../production/NameDialog.tsx';
 import { KeyState } from './AiKeyState.tsx';
 import { useAiFailureText } from './aiFailureText.ts';
 
@@ -207,6 +208,7 @@ function ConnectionCard({
   const [checking, setChecking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [replacing, setReplacing] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const takesKey = preset === undefined || preset.needsKey || preset.editableAddress;
   const provider = usePresetLabel()(preset, connection.preset);
   const model = connection.model;
@@ -247,6 +249,10 @@ function ConnectionCard({
           {!checking && <Renew size={16} aria-hidden="true" />}
           <Trans>Check</Trans>
         </Button>
+        <Button onPress={() => setRenaming(true)}>
+          <Edit size={16} aria-hidden="true" />
+          <Trans>Rename</Trans>
+        </Button>
         {takesKey && (
           <Button onPress={() => setReplacing(true)}>
             <Password size={16} aria-hidden="true" />
@@ -269,6 +275,23 @@ function ConnectionCard({
         isOpen={replacing}
         onClose={() => setReplacing(false)}
         onReplaced={onCheck}
+      />
+      <NameDialog
+        title={t`Rename the connection`}
+        isOpen={renaming}
+        onClose={() => setRenaming(false)}
+        label={t`Name`}
+        submitLabel={t`Rename`}
+        initial={connection.name}
+        onSubmit={async (name) => {
+          const { data, error } = await api.PATCH('/api/settings/ai-connections/{id}', {
+            params: { path: { id: connection.id } },
+            body: { name },
+          });
+          if (data === undefined) return errorMessage(error);
+          await queryClient.invalidateQueries({ queryKey: AI_KEY });
+          return null;
+        }}
       />
       <ConfirmDialog
         title={t`Remove ${connection.name}`}

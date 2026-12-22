@@ -2,7 +2,7 @@ import { ChartLine, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
@@ -155,25 +155,34 @@ function MeasurementsTable({ history }: { history: BedHistory }) {
         </thead>
         <tbody>
           {shown.map((point) => (
-            <tr key={point.id} className="border-rule border-t">
-              <th scope="row" className="mono py-1.5 pr-3 font-normal">
-                {when(point.atMs)}
-              </th>
-              <td className="py-1.5 pr-3">{kindName(point.kind)}</td>
-              <td className="mono py-1.5 pr-3 text-right">{mm.deviation(point.deviationMm)}</td>
-              <td className="mono py-1.5 pr-3 text-right text-muted">
-                {point.limitMm === null ? '—' : mm.limit(point.limitMm)}
-              </td>
-              <td className="py-1.5">
-                {point.over ? (
-                  <OverLimit />
-                ) : (
-                  <span className="sr-only">
-                    <Trans>Within the limit</Trans>
-                  </span>
-                )}
-              </td>
-            </tr>
+            <Fragment key={point.id}>
+              <tr className="border-rule border-t">
+                <th scope="row" className="mono py-1.5 pr-3 font-normal">
+                  {when(point.atMs)}
+                </th>
+                <td className="py-1.5 pr-3">{kindName(point.kind)}</td>
+                <td className="mono py-1.5 pr-3 text-right">{mm.deviation(point.deviationMm)}</td>
+                <td className="mono py-1.5 pr-3 text-right text-muted">
+                  {point.limitMm === null ? '—' : mm.limit(point.limitMm)}
+                </td>
+                <td className="py-1.5">
+                  {point.over ? (
+                    <OverLimit />
+                  ) : (
+                    <span className="sr-only">
+                      <Trans>Within the limit</Trans>
+                    </span>
+                  )}
+                </td>
+              </tr>
+              {point.error !== null && (
+                <tr>
+                  <td colSpan={5} className="break-words pb-1.5 text-muted">
+                    {point.error}
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>

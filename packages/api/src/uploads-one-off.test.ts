@@ -217,8 +217,6 @@ describe('linking a one-off file to a plate', () => {
       slicerPlate: {
         projectName: 'Cat toys',
         plateKey: '#2',
-        target: null,
-        autoVersion: false,
         remember: false,
       },
     });

@@ -76,7 +76,7 @@ async function printed(cat: Cat): Promise<string> {
   expect(started.statusCode).toBe(202);
   const runId: string = started.json().runId;
   await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
-  cat.sim.tick(1000);
+  cat.sim.heatUp();
   await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   cat.sim.finishPrint('complete');
   await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
@@ -294,7 +294,7 @@ describe('clearing from a chat', () => {
     const repeatId: string = response.json().repeat.runId;
     expect(await startedVia(repeatId)).toBe('bot');
     await until('a bed target', () => (view(mittens.id).snapshot.heaters[0]?.target ?? 0) > 0);
-    mittens.sim.tick(1000);
+    mittens.sim.heatUp();
     await until('the repeat', async () => (await farm.t.runs.get(repeatId))?.state === 'printing');
     mittens.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(repeatId))?.state === 'ended');

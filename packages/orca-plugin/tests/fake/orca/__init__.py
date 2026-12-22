@@ -111,12 +111,19 @@ class _Ui:
 
 
 class _Plater:
-    """The 3D view's project: `export_3mf_copy` writes a small 3MF, or fails as told."""
+    """The 3D view's project: `export_3mf_copy` writes a small 3MF, or fails as told;
+    `project_path` is `path`, empty for a project never saved and an error for None."""
 
     def __init__(self):
+        self.path: str | None = ""
         self.fail: str | None = None
         self.hang = False
         self.exports: list[dict] = []
+
+    def project_path(self):
+        if self.path is None:
+            raise RuntimeError("no 3D view")
+        return self.path
 
     def export_3mf_copy(self, path):
         self.exports.append({"path": path, "thread": threading.current_thread().name})

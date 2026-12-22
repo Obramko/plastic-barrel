@@ -2,6 +2,7 @@ import type { BedMeasurement } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
+import { until } from '../test-until.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -35,14 +36,6 @@ afterAll(async () => {
   await t?.close();
   await sim?.stop();
 });
-
-async function until(what: string, condition: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    if (await condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 const call = (
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',

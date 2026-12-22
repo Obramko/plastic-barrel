@@ -85,6 +85,7 @@ import { LogBook } from './log-book.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { SlicerSettingsBackfill } from './slicer-settings-backfill.ts';
 import { closeApp, stopInOrder } from './stop.ts';
+import { StopRequest } from './stop-request.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
 import type { UploadService } from './uploads.ts';
@@ -111,6 +112,7 @@ let lockLost = (error: ServerLockHeldError): void => {
 let lockRetaken = () => console.warn('Took the server lock again after its connection dropped');
 let lockRetryFailed = (error: Error) =>
   console.warn(`Could not take the server lock again yet: ${error.message}`);
+const stopRequest = new StopRequest((why) => void shutdown(why));
 const serverLock = await takeServerLock(config.databaseUrl, {
   lost: (error) => lockLost(error),
   retaken: () => lockRetaken(),
@@ -260,7 +262,7 @@ const app = await buildApp({
     clock: systemClock,
     outcome: restoreOutcome,
     // The restart policy of the compose file starts the server again, and the restore runs then.
-    restart: () => void shutdown('restore'),
+    restart: () => stopRequest.ask('restore'),
   }),
   locations,
   powerSources: new PowerSourceRepository(db),
@@ -326,7 +328,7 @@ warnLostConnection = (error) =>
 // Another server took the lock while this one's connection was down: this one must not go on.
 lockLost = (error) => {
   app.log.error({ holderPid: error.holderPid }, error.message);
-  void shutdown('server lock lost');
+  stopRequest.ask('server lock lost');
 };
 lockRetaken = () => app.log.warn('Took the server lock again after its connection dropped');
 lockRetryFailed = (error) =>
@@ -350,6 +352,9 @@ if (config.allowPublicLightAddresses) {
 }
 for (const warning of replacedVariableWarnings(process.env)) app.log.warn(warning);
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
+// Before the farm starts: from here on only a clean stop leaves the printers without a check.
+process.on('SIGINT', () => stopRequest.ask('SIGINT'));
+process.on('SIGTERM', () => stopRequest.ask('SIGTERM'));
 await farm.start();
 // The one-off files the farm no longer keeps go first, so their files leave with the usual grace.
 const stopFileCleanup = files.startCleanup(
@@ -399,5 +404,4 @@ async function shutdown(signal: string): Promise<void> {
   );
   process.exit(0);
 }
-process.on('SIGINT', () => void shutdown('SIGINT'));
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
+stopRequest.started();

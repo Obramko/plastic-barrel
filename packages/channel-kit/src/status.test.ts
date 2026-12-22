@@ -19,6 +19,7 @@ describe('waitingToStart', () => {
 });
 
 describe('printerStatuses', () => {
+  const NOW = new Date('2026-10-26T12:00:00Z');
   const printer = (id: string, state: string, running: object | null = null) => ({
     id,
     state,
@@ -43,7 +44,7 @@ describe('printerStatuses', () => {
       { printerId: 'luna', state: 'preheating' },
     ];
     expect(
-      printerStatuses(printers, runs).map(({ id, strayHeat, waitsToStart, measuring }) => ({
+      printerStatuses(printers, runs, NOW).map(({ id, strayHeat, waitsToStart, measuring }) => ({
         id,
         strayHeat,
         waitsToStart,
@@ -57,8 +58,21 @@ describe('printerStatuses', () => {
     ]);
   });
 
+  it('calls the heat of a printer’s own preparation no stray heat, until it runs out', () => {
+    const prepared = {
+      ...printer('oscar', 'heating'),
+      preparedUntil: '2026-10-26T12:03:00.000Z',
+    };
+    const stray = (now: string) =>
+      printerStatuses([prepared], [], new Date(now)).map((one) => one.strayHeat);
+    expect(stray('2026-10-26T12:02:59.000Z')).toEqual([false]);
+    expect(stray('2026-10-26T12:03:00.000Z')).toEqual([true]);
+  });
+
   it('calls no heat stray without the runs', () => {
-    expect(printerStatuses([printer('oscar', 'heating')], undefined)[0]?.strayHeat).toBe(false);
+    expect(printerStatuses([printer('oscar', 'heating')], undefined, NOW)[0]?.strayHeat).toBe(
+      false,
+    );
   });
 });
 

@@ -8400,6 +8400,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -8415,7 +8423,8 @@
                         "kioskDisplayPlaces",
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
-                        "kioskKeepAwake"
+                        "kioskKeepAwake",
+                        "kioskCameraLight"
                       ],
                       "properties": {
                         "language": {
@@ -8484,6 +8493,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -8968,6 +8985,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -9070,6 +9099,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -9085,7 +9122,8 @@
                         "kioskDisplayPlaces",
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
-                        "kioskKeepAwake"
+                        "kioskKeepAwake",
+                        "kioskCameraLight"
                       ],
                       "properties": {
                         "language": {
@@ -9154,6 +9192,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -9951,6 +9997,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -9971,7 +10029,8 @@
                     "kioskDisplayPlaces",
                     "kioskBackToOverviewMin",
                     "kioskScreenSaverMin",
-                    "kioskKeepAwake"
+                    "kioskKeepAwake",
+                    "kioskCameraLight"
                   ],
                   "properties": {
                     "kioskSessionDays": {
@@ -10020,6 +10079,14 @@
                     "kioskKeepAwake": {
                       "type": "string",
                       "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                      "enum": [
+                        "on",
+                        "off"
+                      ]
+                    },
+                    "kioskCameraLight": {
+                      "type": "string",
+                      "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                       "enum": [
                         "on",
                         "off"
@@ -32666,6 +32733,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -108088,7 +108167,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it \"Upload and print\" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
+        "description": "Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it \"Upload and print\" without starting anything. A file sent from a slicer plate names it in `slicerPlate`, left out when the slicer gave its project no name: the file then finds and makes no link. For an owner with `files.confirm`, `target`, `autoVersion`, `remember` and `servicePlate` decide where it goes, and they are ignored otherwise. `oneOff` keeps the file as a one-off file instead, for any owner (plain printing 3): with a `printerId` and `prints.start` the farm starts it there at the finish, with the loaded spools and no override, and otherwise it waits among one-off files and the people who start prints are told; `remember` then remembers the choice for the slicer plate unless it is linked to a plate. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.",
         "requestBody": {
           "required": true,
           "content": {
@@ -108153,7 +108232,7 @@
                         "maxLength": 255
                       }
                     },
-                    "description": "The plate of the slicer project the file was sliced from."
+                    "description": "The plate of the slicer project the file was sliced from. Leave it out when the project has no name of its own: a stand-in name would share one link between projects."
                   },
                   "target": {
                     "anyOf": [
@@ -108191,7 +108270,7 @@
                   },
                   "remember": {
                     "type": "boolean",
-                    "description": "With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate."
+                    "description": "With a target: link the slicer plate to it, or move its link there. With `oneOff`: remember the choice for the slicer plate. Ignored without `slicerPlate`."
                   },
                   "servicePlate": {
                     "type": "boolean",
@@ -191975,6 +192054,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -195220,6 +195311,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -198186,6 +198289,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -201495,6 +201610,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -235604,7 +235731,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or `jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, null without reasons; the AI connection’s id for `ai_key_expiring` and `ai_key_rejected`; null for other kinds."
+                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or `jam`, when known; for `filament_change_needed` what to load, as `Cat PLA Pink (ears)`; for `sent_to_repair` the repair reasons joined by commas, as `clogged_nozzle,other`, null without reasons; for `spool_replaced_refused` why the farm could not record it, `no_filament_known`, `no_unused_spool` or `spoolman_unreachable`; the AI connection’s id for `ai_key_expiring` and `ai_key_rejected`; null for other kinds."
                           },
                           {
                             "type": "null"
@@ -249375,6 +249502,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -250465,6 +250593,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -250941,6 +251077,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -251097,6 +251241,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -252333,6 +252478,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -253948,6 +254101,18 @@
                       null
                     ]
                   },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "publicUrl": {
                     "type": [
                       "string",
@@ -254144,6 +254309,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -255234,6 +255400,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -255710,6 +255884,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -255866,6 +256048,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -257102,6 +257285,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -258115,6 +258306,18 @@
                       "off",
                       null
                     ]
+                  },
+                  "kioskCameraLight": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
                   }
                 }
               }
@@ -258276,6 +258479,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -259366,6 +259570,14 @@
                             "off"
                           ]
                         },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "publicUrl": {
                           "type": "string",
                           "maxLength": 200,
@@ -259842,6 +260054,14 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         }
                       }
                     },
@@ -259998,6 +260218,7 @@
                         "kioskBackToOverviewMin",
                         "kioskScreenSaverMin",
                         "kioskKeepAwake",
+                        "kioskCameraLight",
                         "publicUrl",
                         "googleClientId",
                         "googleNewUsers",
@@ -261234,6 +261455,14 @@
                         "kioskKeepAwake": {
                           "type": "string",
                           "description": "Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "kioskCameraLight": {
+                          "type": "string",
+                          "description": "Whether a kiosk lights the camera it shows while it is on the screen: `on` or `off`. Set for the farm and for each kiosk.",
                           "enum": [
                             "on",
                             "off"
@@ -317401,6 +317630,18 @@
                           }
                         ]
                       },
+                      "preparedUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "manualBy": {
                         "anyOf": [
                           {
@@ -319681,6 +319922,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -322915,6 +323168,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -325556,6 +325821,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -333467,6 +333744,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -337382,6 +337671,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -339959,6 +340260,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -342519,6 +342832,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -345091,6 +345416,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -347640,6 +347977,18 @@
                               }
                             },
                             "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "preparedUntil": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                           },
                           {
                             "type": "null"
@@ -350278,6 +350627,18 @@
                                   }
                                 },
                                 "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "preparedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                               },
                               {
                                 "type": "null"
@@ -354891,6 +355252,18 @@
                             }
                           ]
                         },
+                        "preparedUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "manualBy": {
                           "anyOf": [
                             {
@@ -358572,6 +358945,18 @@
                         }
                       ]
                     },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "manualBy": {
                       "anyOf": [
                         {
@@ -362185,6 +362570,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"
@@ -403247,6 +403644,18 @@
                             }
                           },
                           "description": "A person’s pause or cancel that Klipper has not answered after a few seconds: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends. The emergency stop and a firmware restart still go at once. Null or missing when nothing waits."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "preparedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Until when heat with no print behind it is the printer’s own preparation for one: the printer has the quirk \"Starting from the printer’s screen prepares the print\" and said it prepared one. Null or missing without such a preparation."
                         },
                         {
                           "type": "null"

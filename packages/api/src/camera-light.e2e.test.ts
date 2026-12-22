@@ -5,6 +5,7 @@ import { withCameraLight } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
 let t: TestApp;
 let admin: string;
@@ -17,15 +18,6 @@ let wled: Server;
 let wledFailing = false;
 let wledState = { on: false, bri: 255 };
 const wledRequests: string[] = [];
-
-/** Waits, in real time, for something the simulated devices reach over their sockets. */
-async function until(what: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 400; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${what}`);
-}
 
 /** Moves the light timers and the clock in steps, letting the commands reach the devices. */
 async function advance(ms: number, step = 5_000): Promise<void> {

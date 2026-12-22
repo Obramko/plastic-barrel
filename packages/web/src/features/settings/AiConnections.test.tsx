@@ -120,7 +120,18 @@ function open(start: { connections?: Connection[]; usedBy?: string | null } = {}
       };
     }
     if (path === `/api/settings/ai-connections/${HAIKU.id}` && method === 'PATCH') {
-      const change = body as { keyValidUntil?: string | null };
+      const change = body as { keyValidUntil?: string | null; name?: string };
+      if (change.name === 'Taken cat') {
+        return {
+          status: 409,
+          body: { error: 'Taken', code: 'ai_connection_name_taken' },
+        };
+      }
+      if (change.name !== undefined) {
+        const renamed = { ...HAIKU, name: change.name };
+        connections = connections.map((c) => (c.id === HAIKU.id ? renamed : c));
+        return { status: 200, body: renamed };
+      }
       connections = connections.map((connection) =>
         connection.id === HAIKU.id
           ? { ...connection, keyValidUntil: change.keyValidUntil ?? null, keyRejectedAt: null }
@@ -272,6 +283,32 @@ describe('AI connections', () => {
       body: { key: 'sk-new-catnip', keyValidUntil: '2027-06-01' },
     });
     expect(await within(card).findByText('Key valid until Jun 1, 2027')).toBeVisible();
+  });
+
+  it('renames a connection, and says when another one has the name', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ connections: [HAIKU] });
+    const card = await screen.findByRole('article', { name: 'Haiku cat' });
+    await user.click(within(card).getByRole('button', { name: 'Rename' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename the connection' });
+    const name = within(dialog).getByRole('textbox', { name: /Name/ });
+    expect(name).toHaveValue('Haiku cat');
+    await user.clear(name);
+    await user.type(name, 'Taken cat');
+    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(
+      await within(dialog).findByText('Another AI connection already has this name.'),
+    ).toBeVisible();
+    await user.clear(name);
+    await user.type(name, 'Poet cat');
+    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByRole('article', { name: 'Poet cat' })).toBeVisible();
+    expect(fetch.calls).toContainEqual({
+      method: 'PATCH',
+      path: `/api/settings/ai-connections/${HAIKU.id}`,
+      body: { name: 'Poet cat' },
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('offers no key to replace for a connection without one', async () => {
