@@ -17,12 +17,7 @@ export async function tableCounts<DB>(db: Kysely<DB>): Promise<Record<string, nu
  * Tables that may lose rows on the way from the baseline to the candidate, and why. Every other
  * table keeps at least the rows it had: the server may add some at start, never take them away.
  */
-export const EXPECTED_LOSSES: Readonly<Record<string, string>> = {
-  queue_shift_people:
-    'migration 0151 moves the people on shift into the queue conditions and drops the table',
-  stored_file_bytes:
-    'since migration 0150 a marked copy is made from its original when it is read, and its own bytes go',
-};
+export const EXPECTED_LOSSES: Readonly<Record<string, string>> = {};
 
 /** Each table that lost rows, or went, without a reason in `allowed`: "table: before -> after". */
 export function lostRows(

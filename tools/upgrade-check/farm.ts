@@ -10,11 +10,12 @@
  */
 import { createHash } from 'node:crypto';
 import { createMarker } from '@plastic-barrel/core';
+import { MARKED_COPY_RECIPE } from '@plastic-barrel/db';
 
-/** The commit the live farm ran when the check was written, migrations up to 0148. */
-export const BASELINE = '3295489ac40840933fd6d6a52d7c5bf6380005dc';
+/** The commit of release v0.1.0. */
+export const BASELINE = '17da94edf473beb4f6019c6a2dda799f8b544f02';
 /** The last migration of the baseline. */
-export const BASELINE_MIGRATION = '0148-service-file-repair-all-rejected';
+export const BASELINE_MIGRATION = '0169-sensor-tools';
 
 /** Every timestamp counts back from here, so two runs of the script give the same farm. */
 const ANCHOR = Date.parse('2026-12-01T06:00:00Z');
@@ -88,7 +89,7 @@ export interface SeededVersion {
   marked: { sha256: string; size: number };
 }
 
-/** A queue with conditions in the old columns, and the tree migration 0151 must turn them into. */
+/** A queue and the tree of its conditions, which must come through as it is. */
 export interface SeededQueue {
   id: string;
   name: string;
@@ -159,7 +160,7 @@ export function slicedGcode(plateName: string, number: number): Buffer {
   );
 }
 
-/** The marked copy, as the baseline stored it next to the original before 12.4bm. */
+/** The marked copy a printer gets, made from the original when it is read (12.4bm). */
 export function markedCopy(original: Buffer, versionId: string): Buffer {
   const marker = createMarker(versionId);
   return Buffer.concat([...marker.push(original), ...marker.end()]);
@@ -239,7 +240,7 @@ export function busyFarm(): BusyFarm {
   add(`insert into bom_lines (product_id, part_id, quantity) values ${bom.join(', ')}`);
   count('bom_lines', bom.length);
 
-  // Plates, each with two versions whose gcode is stored: the original and its marked copy.
+  // Plates, each with two versions: the stored gcode and its marked copy, which keeps no bytes.
   const plates = Array.from({ length: SIZE.plates }, (_, i) => {
     const part = parts[i % parts.length] as { id: string; name: string };
     return { id: fixedId('plate', i), name: `${part.name} x${(i % 5) + 2}`, part, i };
@@ -251,6 +252,7 @@ export function busyFarm(): BusyFarm {
     [];
   const files: string[] = [];
   const bytesRows: string[] = [];
+  const builtRows: string[] = [];
   const uses: string[] = [];
   const versionRows: string[] = [];
   const yields: string[] = [];
@@ -279,10 +281,12 @@ export function busyFarm(): BusyFarm {
         ['marked', marked],
       ] as const) {
         const hash = sha(bytes);
+        const own = role === 'original';
         files.push(
-          `('${hash}', 'database', ${bytes.length}, 'text/x-gcode', ${at(created)}, ${at(created)}, ${bytes.length})`,
+          `('${hash}', '${own ? 'database' : 'built'}', ${bytes.length}, 'text/x-gcode', ${at(created)}, ${at(created)}, ${own ? bytes.length : 0})`,
         );
-        bytesRows.push(`('${hash}', '\\x${bytes.toString('hex')}'::bytea)`);
+        if (own) bytesRows.push(`('${hash}', '\\x${bytes.toString('hex')}'::bytea)`);
+        else builtRows.push(`('${hash}', '${sha(original)}', '${MARKED_COPY_RECIPE}', '${id}')`);
         uses.push(`('${hash}', 'plate_version', '${id}', '${role}', ${at(created)})`);
       }
     }
@@ -297,6 +301,9 @@ export function busyFarm(): BusyFarm {
   count('stored_files', files.length);
   add(`insert into stored_file_bytes (sha256, bytes) values ${bytesRows.join(',\n    ')}`);
   count('stored_file_bytes', bytesRows.length);
+  add(`insert into built_files (sha256, source_sha256, recipe, argument) values
+    ${builtRows.join(',\n    ')}`);
+  count('built_files', builtRows.length);
   add(`insert into file_usage (sha256, consumer, ref_id, role, created_at) values
     ${uses.join(',\n    ')}`);
   count('file_usage', uses.length);
@@ -334,34 +341,13 @@ export function busyFarm(): BusyFarm {
     product: products[orderN % products.length]?.name ?? '',
   };
 
-  // Queues with conditions in the baseline's columns, and the trees migration 0151 makes of them.
+  // Queues with their conditions.
   const sortedIds = (indexes: number[]) => indexes.map((i) => people[i]?.id ?? '').sort();
   const nightOwls = fixedId('queue', 'night-owls');
   const weekend = fixedId('queue', 'weekend');
   const whiskersOwn = fixedId('queue', 'whiskers-own');
   const windowFrom = new Date(ANCHOR + 24 * HOUR).toISOString();
   const windowTo = new Date(ANCHOR + 40 * 24 * HOUR).toISOString();
-  const nextPosition = (column: string, value: string) =>
-    `(select coalesce(max(position), 0) + 1 from queues where ${column} = ${value})`;
-  add(`insert into queues (id, location_id, name, position, ends, spool_lasts, days, colour)
-    values ('${nightOwls}', (select id from locations where is_default), 'Night owls',
-      ${nextPosition('location_id', '(select id from locations where is_default)')}, 'away', true, '{5,1,3,2,4}', 'series-3')`);
-  add(`insert into queues (id, location_id, name, position, ends, days, window_from, window_to, colour)
-    values ('${weekend}', '${annex}', 'Weekend batch', ${nextPosition('location_id', `'${annex}'`)},
-      'here', '{7,6}', '${windowFrom}', '${windowTo}', '#ff8800')`);
-  add(`insert into queues (id, printer_id, name, position, colour)
-    values ('${whiskersOwn}', '${printers[0]?.id}', 'Whiskers only', ${nextPosition('printer_id', `'${printers[0]?.id}'`)}, 'series-5')`);
-  count('queues', 3);
-  const shift: Array<[string, string, number[]]> = [
-    [nightOwls, 'some_of', [2, 5, 7]],
-    [weekend, 'only', [0, 1]],
-    [weekend, 'none_of', [9]],
-  ];
-  const shiftRows = shift.flatMap(([queue, kind, who]) =>
-    who.map((i) => `('${queue}', '${kind}', '${people[i]?.id}')`),
-  );
-  add(`insert into queue_shift_people (queue_id, kind, user_id) values ${shiftRows.join(', ')}`);
-  count('queue_shift_people', shiftRows.length);
   const and = (...children: unknown[]) => ({ type: 'group', op: 'and', not: false, children });
   const queues: SeededQueue[] = [
     {
@@ -387,6 +373,19 @@ export function busyFarm(): BusyFarm {
     },
     { id: whiskersOwn, name: 'Whiskers only', conditions: and() },
   ];
+  const nextPosition = (column: string, value: string) =>
+    `(select coalesce(max(position), 0) + 1 from queues where ${column} = ${value})`;
+  const tree = (id: string) =>
+    `${text(JSON.stringify(queues.find((queue) => queue.id === id)?.conditions))}::jsonb`;
+  add(`insert into queues (id, location_id, name, position, conditions, colour)
+    values ('${nightOwls}', (select id from locations where is_default), 'Night owls',
+      ${nextPosition('location_id', '(select id from locations where is_default)')}, ${tree(nightOwls)}, 'series-3')`);
+  add(`insert into queues (id, location_id, name, position, conditions, colour)
+    values ('${weekend}', '${annex}', 'Weekend batch', ${nextPosition('location_id', `'${annex}'`)},
+      ${tree(weekend)}, '#ff8800')`);
+  add(`insert into queues (id, printer_id, name, position, conditions, colour)
+    values ('${whiskersOwn}', '${printers[0]?.id}', 'Whiskers only', ${nextPosition('printer_id', `'${printers[0]?.id}'`)}, ${tree(whiskersOwn)}, 'series-5')`);
+  count('queues', queues.length);
 
   // Rows of the queues: the active orders, and two rows a person added by hand.
   const rowOrders = Array.from({ length: 12 }, (_, i) => SIZE.orders - 29 + i * 2).filter(
