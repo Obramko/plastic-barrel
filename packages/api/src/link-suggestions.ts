@@ -1,5 +1,10 @@
-import type { LinkSuggestion, SpoolmanDirectory } from '@plastic-barrel/core';
-import type { ColourRepository } from '@plastic-barrel/db';
+import {
+  effectName,
+  type Language,
+  type LinkSuggestion,
+  type SpoolmanDirectory,
+} from '@plastic-barrel/core';
+import type { ColourRepository, EffectRepository } from '@plastic-barrel/db';
 
 /** What proposing links reads. */
 export interface LinkSuggestionDeps {
@@ -24,4 +29,25 @@ export async function linkSuggestions(
       return filamentIds.length === 0 ? [] : [[id, { ...suggestion, filamentIds }] as const];
     }),
   );
+}
+
+/**
+ * Spoolman filaments by name, for a client without their list: the maker and the name, with an
+ * effect in brackets, or "Filament 12" for one the farm cannot name.
+ */
+export async function filamentNames(
+  deps: {
+    spoolman: LinkSuggestionDeps['spoolman'];
+    effects: Pick<EffectRepository, 'list'>;
+  },
+  language: Language,
+): Promise<(filamentId: string) => string> {
+  const [filaments, effects] = await Promise.all([deps.spoolman.filaments(), deps.effects.list()]);
+  return (filamentId) => {
+    const filament = filaments?.find(({ id }) => id === filamentId);
+    const name = [filament?.vendor, filament?.name].filter(Boolean).join(' ');
+    if (name === '') return `${language === 'uk' ? 'Філамент' : 'Filament'} ${filamentId}`;
+    const effect = effects.find((one) => one.filamentIds.includes(filamentId));
+    return effect === undefined ? name : `${name} (${effectName(effect, language).toLowerCase()})`;
+  };
 }

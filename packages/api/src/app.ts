@@ -129,6 +129,7 @@ import { HistoryImport } from './history-import.ts';
 import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { filamentNames } from './link-suggestions.ts';
 import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
@@ -1961,6 +1962,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const farmZone = async () => effectiveSettings(await settings.farm(), {}).timeZone;
   schedulerRoutes(app, {
     ...deps,
+    filamentNames: async () =>
+      filamentNames(
+        { ...deps, spoolman },
+        effectiveSettings(await deps.settings.farm(), {}).language,
+      ),
     mode: () => schedulerMode.mode(),
     decisionLog: deps.playerDecisions,
     player,

@@ -56,6 +56,34 @@ function reasonsOf(language: Language, decision: Decision): string[] {
   });
 }
 
+/**
+ * What "Save this compatibility" links, in the chat's language, for each profile whose closest
+ * earlier one has links: all of those when the loaded filament is among them, else that filament
+ * alone, with a warning everyone sees. Only the filament a head prints first is on it now, so a later
+ * one of a pause is left out, as the core leaves it out.
+ */
+function linkLines(language: Language, decision: Decision, mayMap: boolean): string[] {
+  const texts = text(language);
+  const start = decision.start;
+  return (start?.unmappedSlots ?? []).flatMap(({ slot, tool = null, suggestion }) => {
+    if (suggestion?.filaments === undefined || slot !== (tool ?? 0)) return [];
+    const head = start?.loadedTools?.find((one) => one.tool === tool);
+    const loaded = (head === undefined ? start?.loadedSpool : head.spool)?.filamentId ?? null;
+    if (loaded === null) return [];
+    const names = suggestion.filaments.map((filament) => filament.name);
+    if (suggestion.filamentIds.includes(loaded)) {
+      return mayMap ? [texts.confirmLinksAll(names, suggestion.from.name)] : [];
+    }
+    return [
+      texts.confirmOtherFilament(names, suggestion.from.name),
+      ...(mayMap ? [texts.confirmLinksLoaded] : []),
+    ];
+  });
+}
+
+/** The longest text Telegram shows as the answer to a press. */
+const NOTICE_MAX = 200;
+
 /** What the bot says: a text and the buttons under it. */
 export interface Reply {
   text: string;
@@ -86,19 +114,27 @@ export class StartConfirmation {
     sender: ChannelLink,
     printerId: string,
     save: boolean,
-  ): Promise<Answer> {
+  ): Promise<Answer & { linked: string[] }> {
     try {
-      const { response, error } = await this.#options.client.POST(
+      const { data, response, error } = await this.#options.client.POST(
         '/api/channel-links/{channel}/{address}/printers/{printerId}/start-confirmation',
         {
           params: pressParams(this.#options.channel, chat, sender, { printerId }),
           body: { saveCompatibility: save },
         },
       );
-      return { ok: response.ok, status: response.status, code: error?.code };
+      return {
+        ok: response.ok,
+        status: response.status,
+        code: error?.code,
+        // A server older than the bot gives no names.
+        linked: [...new Set((data?.linked ?? []).map((link) => link.filamentName))].filter(
+          (name) => name !== undefined,
+        ),
+      };
     } catch (error) {
       this.#options.onError?.(error);
-      return { ok: false, status: 0, code: undefined };
+      return { ok: false, status: 0, code: undefined, linked: [] };
     }
   }
 
@@ -134,7 +170,11 @@ export class StartConfirmation {
       if (start === null) continue;
       const heat = texts.atTime(endTime(language, timeZone, String(start.heatAt), now));
       lines.push(texts.confirmLine(name, start.plateName ?? '?', heat));
-      for (const reason of reasonsOf(language, decision)) lines.push(`  · ${reason}`);
+      const said = [
+        ...reasonsOf(language, decision),
+        ...linkLines(language, decision, mayConfirm && mayMap),
+      ];
+      for (const line of said) lines.push(`  · ${line}`);
       if (this.#options.webUrl !== undefined) {
         lines.push(`  ${this.#options.webUrl}/printers/${decision.printerId}`);
       }
@@ -223,6 +263,9 @@ export class StartConfirmation {
     if (!answer.ok) {
       return { ok: false, notice: this.#refusal(sender.language, answer, save, sender) };
     }
-    return { ok: true, notice: save ? texts.confirmedSavedAnswer : texts.confirmedAnswer };
+    if (!save) return { ok: true, notice: texts.confirmedAnswer };
+    const named = texts.confirmedLinkedAnswer(answer.linked);
+    const fits = answer.linked.length > 0 && named.length <= NOTICE_MAX;
+    return { ok: true, notice: fits ? named : texts.confirmedSavedAnswer };
   }
 }

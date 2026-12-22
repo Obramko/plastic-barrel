@@ -21,7 +21,7 @@ import type {
   QueueRepository,
 } from '@plastic-barrel/db';
 import { colourNamesOf, spoolColourName } from './colour-names.ts';
-import { type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
+import { filamentNames, type LinkSuggestionDeps, linkSuggestions } from './link-suggestions.ts';
 import { untrackedSpool } from './player-input.ts';
 import type { ConfirmDetails, ConfirmSpool } from './player-runtime.ts';
 import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
@@ -186,6 +186,13 @@ export function confirmDetails(deps: {
       });
     }
     const suggestions = unmapped.length === 0 ? null : await linkSuggestions(deps);
+    const nameOf = suggestions === null ? null : await filamentNames(deps, settings.language);
+    const suggestionFor = (profileId: string) => {
+      const suggestion = suggestions?.get(profileId);
+      if (suggestion === undefined || nameOf === null) return null;
+      const filaments = suggestion.filamentIds.map((id) => ({ id, name: nameOf(id) }));
+      return { ...suggestion, filaments };
+    };
     return {
       loadedSpool: spool === null ? null : shown(spool),
       loadedTools: several
@@ -203,7 +210,7 @@ export function confirmDetails(deps: {
         : [],
       unmappedSlots: unmapped.map((slot) => ({
         ...slot,
-        suggestion: suggestions?.get(slot.filamentProfileId) ?? null,
+        suggestion: suggestionFor(slot.filamentProfileId),
       })),
     };
   };

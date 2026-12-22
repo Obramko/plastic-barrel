@@ -66,6 +66,7 @@ const farm = {
   decisions: [] as object[],
   confirmations: [] as Array<{ address: string; actor?: string; printerId: string; save: boolean }>,
   refuse: null as { status: number; code: string } | null,
+  linked: [] as object[],
 };
 
 function json(body: unknown, status = 200): Response {
@@ -105,7 +106,7 @@ async function fakeApi(input: Request | string | URL, init?: RequestInit): Promi
       printerId: match[2] as string,
       save: body.saveCompatibility === true,
     });
-    return json({ decision: null, linked: [] });
+    return json({ decision: null, linked: farm.linked });
   }
   return json({ error: 'Not found', code: 'not_found' }, 404);
 }
@@ -183,6 +184,7 @@ beforeEach(() => {
   ];
   farm.confirmations = [];
   farm.refuse = null;
+  farm.linked = [];
 });
 
 describe('start confirmation in the bot', () => {
@@ -253,6 +255,65 @@ describe('start confirmation in the bot', () => {
     expect((await say(WHISKERS, '/confirm')).text).toContain(
       'на принтері T0: Cat PLA, рожевий; T1: Tabby PETG Grey · №8',
     );
+  });
+
+  describe('with the links of the closest earlier profile', () => {
+    const suggestion = (filaments: Array<{ id: string; name: string }>) => ({
+      from: { id: 'september', name: 'Cat PLA Black 18 September' },
+      filamentIds: filaments.map((one) => one.id),
+      filaments,
+    });
+    const propose = (filaments: Array<{ id: string; name: string }>) => {
+      const [waiting] = farm.decisions as [{ start: { unmappedSlots: Array<object> } }];
+      waiting.start.unmappedSlots = [
+        {
+          slot: 0,
+          tool: null,
+          filamentProfileId: 'pla',
+          filamentProfileName: 'Cat PLA Black',
+          suggestion: suggestion(filaments),
+        },
+      ];
+    };
+    const black = { id: '11', name: 'Tabby Black' };
+    const orange = { id: '12', name: 'Tabby Orange' };
+    const pink = { id: '13', name: 'Tabby Pink' };
+
+    it('says what the button links when the loaded filament is among them', async () => {
+      propose([black, orange]);
+      expect((await say(WHISKERS, '/confirm')).text).toContain(
+        '  · «Зберегти сумісність» пов’яже Tabby Black і Tabby Orange, як у профілі «Cat PLA Black 18 September»',
+      );
+    });
+
+    it('warns when it is not, and says that the button links it alone', async () => {
+      propose([orange, pink]);
+      const { text } = await say(WHISKERS, '/confirm');
+      expect(text).toContain(
+        '  · увага: найближчий попередній профіль «Cat PLA Black 18 September» друкує Tabby Orange і Tabby Pink, заправленої котушки серед них немає',
+      );
+      expect(text).toContain('  · «Зберегти сумісність» пов’яже лише заправлений філамент');
+    });
+
+    it('warns someone who may not link, and says nothing of the button', async () => {
+      propose([orange, pink]);
+      const { text } = await say(SOCKS, '/confirm');
+      expect(text).toContain('увага: найближчий попередній профіль');
+      expect(text).not.toContain('Зберегти сумісність');
+      propose([black, orange]);
+      expect((await say(SOCKS, '/confirm')).text).not.toContain('пов’яже');
+    });
+
+    it('names what was linked, or says that it was saved when the names are too long', async () => {
+      farm.linked = [{ filamentName: 'Tabby Black' }, { filamentName: 'Tabby Orange' }];
+      expect(await press(WHISKERS, confirmButtonData(MITTENS, true))).toBe(
+        'Старт підтверджено, пов’язано: Tabby Black і Tabby Orange.',
+      );
+      farm.linked = Array.from({ length: 20 }, (_, i) => ({ filamentName: `Tabby Shade ${i}` }));
+      expect(await press(WHISKERS, confirmButtonData(MITTENS, true))).toBe(
+        'Старт підтверджено, сумісність збережено.',
+      );
+    });
   });
 
   it('shows only the buttons the chat user may press', async () => {

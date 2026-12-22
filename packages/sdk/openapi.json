@@ -153258,6 +153258,25 @@
                           "type": "string"
                         },
                         "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                      },
+                      "filaments": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                       }
                     }
                   }
@@ -168186,6 +168205,25 @@
                                                       "type": "string"
                                                     },
                                                     "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                  },
+                                                  "filaments": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "required": [
+                                                        "id",
+                                                        "name"
+                                                      ],
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "name": {
+                                                          "type": "string"
+                                                        }
+                                                      }
+                                                    },
+                                                    "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                   }
                                                 }
                                               },
@@ -359411,6 +359449,25 @@
                                                     "type": "string"
                                                   },
                                                   "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                },
+                                                "filaments": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "id",
+                                                      "name"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string"
+                                                      },
+                                                      "name": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                 }
                                               }
                                             },
@@ -400228,6 +400285,25 @@
                                                     "type": "string"
                                                   },
                                                   "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                },
+                                                "filaments": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "id",
+                                                      "name"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string"
+                                                      },
+                                                      "name": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                 }
                                               }
                                             },
@@ -495210,6 +495286,25 @@
                                                     "type": "string"
                                                   },
                                                   "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                },
+                                                "filaments": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "id",
+                                                      "name"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string"
+                                                      },
+                                                      "name": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                 }
                                               }
                                             },
@@ -496408,6 +496503,25 @@
                                                             "type": "string"
                                                           },
                                                           "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                        },
+                                                        "filaments": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                              "id",
+                                                              "name"
+                                                            ],
+                                                            "properties": {
+                                                              "id": {
+                                                                "type": "string"
+                                                              },
+                                                              "name": {
+                                                                "type": "string"
+                                                              }
+                                                            }
+                                                          },
+                                                          "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                         }
                                                       }
                                                     },
@@ -496650,7 +496764,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -497495,6 +497609,25 @@
                                                       "type": "string"
                                                     },
                                                     "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                  },
+                                                  "filaments": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "required": [
+                                                        "id",
+                                                        "name"
+                                                      ],
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "name": {
+                                                          "type": "string"
+                                                        }
+                                                      }
+                                                    },
+                                                    "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                   }
                                                 }
                                               },
@@ -497715,7 +497848,8 @@
                         "required": [
                           "slot",
                           "filamentProfileId",
-                          "filamentId"
+                          "filamentId",
+                          "filamentName"
                         ],
                         "properties": {
                           "slot": {
@@ -497727,6 +497861,10 @@
                           },
                           "filamentId": {
                             "type": "string"
+                          },
+                          "filamentName": {
+                            "type": "string",
+                            "description": "The maker and the name, as Spoolman has them."
                           }
                         }
                       },
@@ -499251,7 +499389,7 @@
                 "properties": {
                   "saveCompatibility": {
                     "type": "boolean",
-                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
+                    "description": "For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only."
                   },
                   "links": {
                     "type": "array",
@@ -500126,6 +500264,25 @@
                                                       "type": "string"
                                                     },
                                                     "description": "That profile’s Spoolman filaments, without those Spoolman no longer lists."
+                                                  },
+                                                  "filaments": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "required": [
+                                                        "id",
+                                                        "name"
+                                                      ],
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "name": {
+                                                          "type": "string"
+                                                        }
+                                                      }
+                                                    },
+                                                    "description": "The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries."
                                                   }
                                                 }
                                               },
@@ -500346,7 +500503,8 @@
                         "required": [
                           "slot",
                           "filamentProfileId",
-                          "filamentId"
+                          "filamentId",
+                          "filamentName"
                         ],
                         "properties": {
                           "slot": {
@@ -500358,6 +500516,10 @@
                           },
                           "filamentId": {
                             "type": "string"
+                          },
+                          "filamentName": {
+                            "type": "string",
+                            "description": "The maker and the name, as Spoolman has them."
                           }
                         }
                       },

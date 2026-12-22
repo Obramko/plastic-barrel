@@ -17264,6 +17264,11 @@ export interface paths {
                             };
                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                             filamentIds: string[];
+                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                            filaments?: {
+                                id: string;
+                                name: string;
+                            }[];
                         }[];
                     };
                 };
@@ -19571,6 +19576,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -47949,6 +47959,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -53468,6 +53483,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -63465,6 +63485,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -63706,6 +63731,11 @@ export interface paths {
                                                 };
                                                 /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                                 filamentIds: string[];
+                                                /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                                filaments?: {
+                                                    id: string;
+                                                    name: string;
+                                                }[];
                                             } | null;
                                         }[];
                                         /** @description The confirmation the start got, or null. */
@@ -63778,7 +63808,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
                         /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
@@ -63944,6 +63974,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -63983,6 +64018,8 @@ export interface paths {
                                 slot: number;
                                 filamentProfileId: string;
                                 filamentId: string;
+                                /** @description The maker and the name, as Spoolman has them. */
+                                filamentName: string;
                             }[];
                         };
                     };
@@ -64090,7 +64127,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
+                        /** @description For a start that waits because a slot’s filament profile is linked to no filament (`filament_unmapped`): also link the profile the print begins with to the filament loaded, on a printer that keeps a spool per tool each tool’s own, so later starts need no confirmation. When the profile’s `suggestion` holds that filament, all of its filaments are linked. A profile named in `links` gets those alone. A profile the print changes to at a pause is not linked. Needs `filaments.map`. Without it the confirmation holds for this start only. */
                         saveCompatibility?: boolean;
                         /** @description For the same starts: also link these filaments to these profiles, such as the `suggestion` of the decision’s `unmappedSlots` that the person saw. Needs `filaments.map`. A profile that is not one of the waiting plate’s without links answers 400 `invalid_request` and nothing is linked or confirmed. */
                         links?: {
@@ -64256,6 +64293,11 @@ export interface paths {
                                             };
                                             /** @description That profile’s Spoolman filaments, without those Spoolman no longer lists. */
                                             filamentIds: string[];
+                                            /** @description The same filaments by name, for a decision that waits for a person. Absent elsewhere and in older log entries. */
+                                            filaments?: {
+                                                id: string;
+                                                name: string;
+                                            }[];
                                         } | null;
                                     }[];
                                     /** @description The confirmation the start got, or null. */
@@ -64295,6 +64337,8 @@ export interface paths {
                                 slot: number;
                                 filamentProfileId: string;
                                 filamentId: string;
+                                /** @description The maker and the name, as Spoolman has them. */
+                                filamentName: string;
                             }[];
                         };
                     };

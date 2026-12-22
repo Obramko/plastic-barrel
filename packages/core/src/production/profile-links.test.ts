@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type LinkCandidate, nameLikeness, suggestLinks } from './profile-links.ts';
+import { type LinkCandidate, linksToSave, nameLikeness, suggestLinks } from './profile-links.ts';
 
 function profile(id: string, name: string, extra: Partial<LinkCandidate> = {}): LinkCandidate {
   return {
@@ -63,6 +63,19 @@ describe('the links proposed for a new profile', () => {
     ).toBeNull();
     expect(suggestLinks(fresh, [profile('case', 'tabby', { material: ' petg ' })])?.from.id).toBe(
       'case',
+    );
+  });
+});
+
+describe('what saving the link of a new profile links', () => {
+  it.each([
+    ['1', ['1', '2'], ['1', '2']],
+    ['3', ['1', '2'], ['3']],
+    ['1', null, ['1']],
+    [null, ['1', '2'], []],
+  ])('%s loaded, %j proposed: %j', (loaded, proposed, linked) => {
+    expect(linksToSave(loaded, proposed === null ? null : { filamentIds: proposed })).toEqual(
+      linked,
     );
   });
 });
