@@ -53,10 +53,12 @@ export function useWaitingRunList(): { runs: Map<string, PrintRun>; loaded: bool
 }
 
 /**
- * What stands behind a printer's heat with no job or run: the printer's own preparation for a print,
- * or nothing (`stray`). Null without such heat, and until the runs are known.
+ * What stands behind a printer's heat with no job or run: a filament change, the printer's own
+ * preparation for a print, or nothing (`stray`). Null without such heat, and until the runs are known.
  */
-export function useHeatWithoutPrint(): (printer: PrinterView) => 'preparation' | 'stray' | null {
+export function useHeatWithoutPrint(): (
+  printer: PrinterView,
+) => ReturnType<typeof heatWithoutPrint> {
   const api = useApi();
   const signedIn = useMe().data != null;
   const clock = useClock();

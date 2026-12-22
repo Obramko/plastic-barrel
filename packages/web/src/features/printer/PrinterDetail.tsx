@@ -21,6 +21,7 @@ import { NextStarterLine } from '../farm/ModeMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
+import { FilamentChangeLine } from '../filament-change/FilamentChangeLine.tsx';
 import { AskAi } from '../help/AskAi.tsx';
 import type { PrintFlowProps } from '../printing/PrintFlow.tsx';
 import { runTarget, TargetLink } from '../printing/RunLink.tsx';
@@ -348,6 +349,7 @@ function PrinterBody({ printer, currentTab, changeTab, run }: PrinterBodyProps) 
           </div>
         </div>
       </div>
+      <FilamentChangeLine printer={printer} />
       <KlipperRestart printer={printer} />
       <ArmedRestartNote printer={printer} />
       {canPrint && printing !== null && (

@@ -12,6 +12,7 @@ import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { PrintActions } from '../control/PrintActions.tsx';
 import { placeText } from '../farm/position.ts';
+import { FilamentChangeLine } from '../filament-change/FilamentChangeLine.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { ModeSwitch } from '../printer/ModeSwitch.tsx';
 import {
@@ -94,6 +95,7 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
           </div>
           <PrintActions printer={printer} size="lg" />
         </div>
+        <FilamentChangeLine printer={printer} size="lg" />
         <LastKnown>
           <Suspense
             fallback={
@@ -129,6 +131,7 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
         )}
         <PrintActions printer={printer} size="lg" />
       </div>
+      <FilamentChangeLine printer={printer} size="lg" />
       <LastKnown>
         {/* By the room of the kiosk's main area (its container, in rem at the kiosk's size): one
             column like a phone; from the desk width, the camera alone on the left, narrower, staying

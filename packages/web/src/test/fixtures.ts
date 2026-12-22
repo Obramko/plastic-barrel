@@ -128,6 +128,27 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
   };
 }
 
+/** A filament change that waits for a person, by default to pull the old filament out. */
+export function filamentChange(
+  overrides: Partial<NonNullable<PrinterView['filamentChange']>> = {},
+): NonNullable<PrinterView['filamentChange']> {
+  return {
+    tool: 0,
+    step: 'pull',
+    failure: null,
+    attempt: 1,
+    tempC: 215,
+    inPause: false,
+    fromAuto: true,
+    spool: null,
+    recorded: false,
+    heatOff: false,
+    startedAt: TEST_NOW.toISOString(),
+    startedBy: { name: 'whiskers' },
+    ...overrides,
+  };
+}
+
 /**
  * A start the player chose for the default printer: "Laser mouse shells" from the location's Day
  * queue, heating at 23:45 and ending at 03:25, the only plate that fits.

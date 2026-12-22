@@ -30,7 +30,7 @@ import { SpoolLabel } from './SpoolLabel.tsx';
 import { labelSpoolOfRow } from './spoolLabel.ts';
 
 /** Spools per group before "Show more", as the server's default. */
-const PAGE = 20;
+export const SPOOL_PAGE = 20;
 
 export interface SpoolPickerProps {
   isOpen: boolean;
@@ -129,7 +129,7 @@ function PickerBody({
   const profile = profiles.data?.find((entry) => entry.id === shownProfileId);
   const startMaterial = profile?.material ?? ALL;
   const values = filters ?? { ...NO_FILTERS, material: startMaterial };
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(SPOOL_PAGE);
   const [otherOpen, setOtherOpen] = useState(false);
   const [picked, setPicked] = useState<SpoolRow | null>(null);
   const [saveLink, setSaveLink] = useState(false);
@@ -160,7 +160,7 @@ function PickerBody({
   const data = list.data;
   const run = data?.run ?? null;
   if (run !== null && run.profileId !== lastRun?.profileId) setLastRun(run);
-  const many = data !== undefined && data.total > PAGE;
+  const many = data !== undefined && data.total > SPOOL_PAGE;
   const everyRow = data === undefined ? [] : [...data.linked.spools, ...data.other.spools];
   const selected =
     picked ?? (data === undefined ? null : firstPick(data, mode, printer.id, spoolId));
@@ -173,7 +173,7 @@ function PickerBody({
 
   function change(nextValues: SpoolFilterValues) {
     setFilters(nextValues);
-    setLimit(PAGE);
+    setLimit(SPOOL_PAGE);
   }
 
   async function use() {
@@ -348,7 +348,7 @@ function PickerBody({
               group={data.linked}
               printerId={printer.id}
               withProfile={shownProfileId !== null}
-              onMore={() => setLimit((value) => value + PAGE)}
+              onMore={() => setLimit((value) => value + SPOOL_PAGE)}
             />
           )}
           {data.other.count > 0 && (
@@ -358,7 +358,7 @@ function PickerBody({
               group={data.other}
               printerId={printer.id}
               withProfile
-              onMore={() => setLimit((value) => value + PAGE)}
+              onMore={() => setLimit((value) => value + SPOOL_PAGE)}
               {...(many ? { folded: !otherOpen, onFold: () => setOtherOpen((open) => !open) } : {})}
             />
           )}
@@ -481,7 +481,8 @@ function firstPick(
   return rows.find((row) => row.printer?.id === printerId) ?? null;
 }
 
-function SpoolmanState({ status }: { status: SpoolList['spoolman'] | undefined }) {
+/** What to know about the farm's Spoolman beside a list of its spools; nothing while it answers. */
+export function SpoolmanState({ status }: { status: SpoolList['spoolman'] | undefined }) {
   if (status === 'unconfigured') {
     return (
       <Alert tone="info">
@@ -509,7 +510,8 @@ function SpoolmanState({ status }: { status: SpoolList['spoolman'] | undefined }
   return null;
 }
 
-function SpoolGroup({
+/** One group of spools to pick from, inside a `RadioGroup` whose values are spool ids. */
+export function SpoolGroup({
   title,
   hint,
   group,
@@ -568,7 +570,7 @@ function SpoolGroup({
           </ul>
           {left > 0 && (
             <Button variant="quiet" onPress={onMore} className="self-start">
-              {t({ message: plural(Math.min(left, PAGE), { other: 'Show # more' }) })}
+              {t({ message: plural(Math.min(left, SPOOL_PAGE), { other: 'Show # more' }) })}
             </Button>
           )}
         </>

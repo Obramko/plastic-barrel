@@ -158,6 +158,11 @@ msgstr "{0, plural, one {# відкрите} few {# відкриті} many {# в
 msgid "{0, plural, one {# plate} other {# plates}}"
 msgstr "{0, plural, one {# плита} few {# плити} many {# плит} other {# плити}}"
 
+#. placeholder {0}: data.found
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "{0, plural, one {# spool found} other {# spools found}}"
+msgstr "{0, plural, one {Знайдено # котушку} few {Знайдено # котушки} many {Знайдено # котушок} other {Знайдено # котушки}}"
+
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
 #: src/features/production/FilamentDensity.tsx
@@ -230,7 +235,7 @@ msgstr "{0, plural, one {Версія {ignoredList} не вказує, який 
 msgid "{0, plural, one {Version {mappingList} says it.} other {Versions {mappingList} say it.}}"
 msgstr "{0, plural, one {Версія {mappingList} це вказує.} few {Версії {mappingList} це вказують.} many {Версії {mappingList} це вказують.} other {Версії {mappingList} це вказують.}}"
 
-#. placeholder {0}: Math.min(left, PAGE)
+#. placeholder {0}: Math.min(left, SPOOL_PAGE)
 #: src/features/spools/SpoolPicker.tsx
 msgid "{0, plural, other {Show # more}}"
 msgstr "{0, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
@@ -303,6 +308,12 @@ msgstr "{0} не привʼязано до {1}"
 #: src/features/printer/MeasureBed.tsx
 msgid "{0} is out of service. Its hotend or bed may be out: the measurement heats the bed and moves the head."
 msgstr "{0} виведений з роботи. Хотенд або стіл можуть бути зняті, а вимірювання гріє стіл і рухає голову."
+
+#. placeholder {0}: holder.name
+#. placeholder {1}: from.id
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "{0} is printing from spool №{1}. Pick another spool."
+msgstr "{0} друкує з котушки №{1}. Виберіть іншу котушку."
 
 #. placeholder {0}: part.left
 #. placeholder {1}: part.target
@@ -3828,6 +3839,7 @@ msgstr "Усе в брак"
 msgid "All settings ({count})"
 msgstr "Усі налаштування ({count})"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "All spools"
 msgstr "Усі котушки"
@@ -4075,6 +4087,14 @@ msgstr "На фермі вже є принтер із назвою {refused}. О
 #: src/features/queues/NextRowPanel.tsx
 msgid "Another row"
 msgstr "Інший рядок"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Another spool"
+msgstr "Інша котушка"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Another spool was put in"
+msgstr "Поставлено іншу котушку"
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "another start was under way"
@@ -4458,6 +4478,7 @@ msgstr "{subject} паркує осі"
 msgid "Babystep, mm"
 msgstr "Крок зміщення, мм"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printing/RepairDialog.tsx
 msgid "Back"
@@ -5243,6 +5264,10 @@ msgstr "Змінити виняток"
 msgid "Change filament"
 msgstr "Змінити філамент"
 
+#: src/features/control/PrintActions.tsx
+msgid "Change filament…"
+msgstr "Замінити філамент…"
+
 #: src/features/queues/bars/TolerancePreview.tsx
 msgid "Change it to see the visits and plates with another tolerance. The farm keeps its own until you save."
 msgstr "Змініть, щоб побачити обходи й плити з іншим допуском. Ферма працює зі своїм, доки ви не збережете."
@@ -5414,6 +5439,11 @@ msgstr "Чат підключено"
 msgid "Check"
 msgstr "Перевірити"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Check"
+msgstr "Перевірка"
+
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Check rejects"
@@ -5521,6 +5551,7 @@ msgstr "Обрати плиту самому"
 msgid "Choose a profile"
 msgstr "Оберіть профіль"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/UnlinkedPanel.tsx
@@ -5593,6 +5624,10 @@ msgstr "Оберіть профіль принтера, для якого нар
 #: src/app/api.ts
 msgid "Choose the queue's colour again."
 msgstr "Виберіть колір черги ще раз."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Choose the spool you put in."
+msgstr "Виберіть котушку, яку ставите."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Choose…"
@@ -6097,6 +6132,11 @@ msgstr "{subject} надсилає команду з консолі"
 msgid "Console messages"
 msgstr "Повідомлення консолі"
 
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgctxt "the filament change"
+msgid "Continue"
+msgstr "Продовжити"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Continues from the day before"
 msgstr "Продовження з попереднього дня"
@@ -6146,6 +6186,7 @@ msgstr "Охолодити"
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Cooler"
 msgstr "Холодніше"
 
@@ -6249,6 +6290,10 @@ msgstr "Виправити {name}"
 #: src/features/access/permissions.ts
 msgid "Correct filament density"
 msgstr "Виправляти густину філаменту"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Correct it"
+msgstr "Виправити"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct the density of {correctingName}?"
@@ -6570,6 +6615,7 @@ msgstr "Не вдалося завантажити налаштування."
 msgid "Could not load the slicer settings."
 msgstr "Не вдалося завантажити налаштування слайсера."
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Could not load the spools."
@@ -6619,6 +6665,10 @@ msgstr "Не вдалося дізнатися, чи прив’язано Googl
 #: src/features/settings/system/BackupSection.tsx
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Could not load which filament the printer needs."
+msgstr "Не вдалося дізнатися, який філамент потрібен принтеру."
 
 #: src/features/push/PushPanel.tsx
 msgid "Could not load your devices."
@@ -6701,6 +6751,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/SlicerLinks.tsx
 #: src/features/help/AskPanel.tsx
@@ -7096,6 +7147,10 @@ msgstr "журнали налагодження та їх експорт"
 msgid "Decide as an outside scheduler"
 msgstr "Вирішувати як зовнішній планувальник"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Decide later"
+msgstr "Вирішу потім"
+
 #: src/app/navItems.tsx
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Decision log"
@@ -7369,6 +7424,10 @@ msgstr "Не турбувати до {until}."
 msgid "Do not disturb until a time"
 msgstr "Не турбувати до певного часу"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Do not pull yet: the printer says when."
+msgstr "Ще не тягніть: екран скаже, коли можна."
+
 #: src/features/printer/RestartAfterPrint.tsx
 msgid "Do not restart"
 msgstr "Не перезапускати"
@@ -7385,6 +7444,10 @@ msgstr "Документація"
 #: src/features/settings/AiConnections.tsx
 msgid "Documentation questions"
 msgstr "Запитання до документації"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Does it run clean?"
+msgstr "Гляньте на сопло: колір чистий?"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
@@ -7408,6 +7471,7 @@ msgstr "готово"
 
 #: src/features/access/ResetLinkDialog.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -7418,6 +7482,7 @@ msgstr "Готово"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgctxt "finish the steps"
 msgid "Done"
 msgstr "Готово"
@@ -7441,6 +7506,10 @@ msgstr "Виконано о {0}"
 #: src/features/control/ScrewsDialog.tsx
 msgid "Done switches the bed off."
 msgstr "«Готово» вимикає стіл."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Done, back to auto"
+msgstr "Готово, повернути в Авто"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
@@ -8359,6 +8428,14 @@ msgstr "Швидше"
 msgid "Features"
 msgstr "Можливості"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Feed more"
+msgstr "Подати ще"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Feeding more filament"
+msgstr "Подає ще філаменту"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Fetching the file from {printerName}…"
 msgstr "Завантажуємо файл із {printerName}…"
@@ -8422,9 +8499,53 @@ msgstr "Філамент {id} у Spoolman"
 msgid "filament change"
 msgstr "заміна філаменту"
 
+#: src/features/farm/states.tsx
+msgid "Filament change"
+msgstr "Заміна філаменту"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "зміна філаменту на паузі"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Filament change on {name}"
+msgstr "Заміна філаменту на {name}"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: finish it"
+msgstr "Заміна філаменту: завершіть її"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: pull the old filament out"
+msgstr "Заміна філаменту: витягніть старий філамент"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: put the new filament in"
+msgstr "Заміна філаменту: вставте новий філамент"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: say what you put in"
+msgstr "Заміна філаменту: скажіть, що ви поставили"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: see whether it runs clean"
+msgstr "Заміна філаменту: гляньте, чи колір чистий"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the new filament did not load"
+msgstr "Заміна філаменту: новий філамент не завантажився"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the old filament did not unload"
+msgstr "Заміна філаменту: старий філамент не вивантажився"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the printer loads the new filament"
+msgstr "Заміна філаменту: принтер завантажує новий філамент"
+
+#: src/features/filament-change/FilamentChangeLine.tsx
+msgid "Filament change: the printer unloads the old filament"
+msgstr "Заміна філаменту: принтер вивантажує старий філамент"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Filament changes at a pause need a plate"
@@ -8968,6 +9089,10 @@ msgstr "Вільне місце на кожному принтері (МіБ)"
 msgid "Free space to keep (MiB)"
 msgstr "Скільки вільного місця залишати (МіБ)"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Free the filament, cut its tip at an angle and push it in until it stops. If the gears hold it, unload it first."
+msgstr "Вивільніть філамент, підріжте кінчик навскіс і просуньте до упору. Якщо його тримають шестерні, спершу вивантажте."
+
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
@@ -9453,6 +9578,10 @@ msgstr "Йти зараз"
 msgid "Go on to print"
 msgstr "Далі до друку"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Go on with the change"
+msgstr "Продовжити заміну"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Перейти до плит"
@@ -9632,6 +9761,7 @@ msgstr "Нагрівачі вимкнено: {subject}"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Heating"
 msgstr "Гріється"
@@ -9661,8 +9791,11 @@ msgid "Heating the bed: {0} of {1} °C"
 msgstr "Нагрів столу: {0} з {1} °C"
 
 #. placeholder {0}: degrees(now)
+#. placeholder {0}: degrees(nowC)
 #. placeholder {1}: degrees(target)
+#. placeholder {1}: degrees(tempC)
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Heating the nozzle: {0} of {1} °C"
 msgstr "Гріє сопло: {0} з {1} °C"
 
@@ -10045,6 +10178,10 @@ msgstr "простій {value}"
 msgid "Idle limit"
 msgstr "Ліміт бездіяльності"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "If it is stuck, unload it once more rather than pull hard."
+msgstr "Якщо застряг, не тягніть силою, а вивантажте ще раз."
+
 #: src/features/help/QuestionPhoto.tsx
 msgid "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
 msgstr "Якщо прикріпити цей кадр, він піде до {goesTo} разом із вашим запитанням. Перевірте, чи немає на ньому людей або чогось особистого."
@@ -10273,6 +10410,10 @@ msgstr "Є на"
 msgid "It cannot print. Its counts and prints stay."
 msgstr "Друкувати її не можна. Кількості й історія друків лишаються."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It did not load, try again"
+msgstr "Не пішло, повторити"
+
 #: src/features/printing/runText.ts
 msgid "it did not start"
 msgstr "друк не почався"
@@ -10310,9 +10451,17 @@ msgstr "Вона йде на кожен робочий принтер профі
 msgid "it is {day}"
 msgstr "це {day}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It is in, load it"
+msgstr "Вставлено, подавати"
+
 #: src/app/api.ts
 msgid "It is not paused any more. Reload the page."
 msgstr "Це вже не на паузі. Оновіть сторінку."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "It is out"
+msgstr "Витягнуто"
 
 #: src/features/printing/RunStatus.tsx
 msgid "It is printing"
@@ -10397,6 +10546,10 @@ msgstr "друк ішов би в проміжку {window}"
 #: src/features/scheduler/decisionText.tsx
 msgid "it would start before {from}"
 msgstr "друк почався б раніше ніж {from}"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Its filament is being changed"
+msgstr "Триває заміна філаменту"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
@@ -10841,6 +10994,10 @@ msgstr "Залиште порожнім, щоб зберегти поточни�
 msgid "Leave empty to keep the saved password. A new address or login needs the password again."
 msgstr "Залиште порожнім, щоб лишити наявний пароль. Для нової адреси чи логіна пароль треба ввести знову."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Leave in manual"
+msgstr "Залишити вручну"
+
 #: src/features/printer/panels.tsx
 msgid "Leave the print on the bed until the hold ends."
 msgstr "Залиште друк на столі до кінця заборони зняття."
@@ -11274,6 +11431,10 @@ msgstr "Вставте {what}"
 msgid "Load {what} for {colours}"
 msgstr "Вставте {what} для: {colours}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Load again"
+msgstr "Завантажити ще раз"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
 msgstr "Відновіть у цю порожню ферму архів, завантажений з іншої. Для відновлення сервер перезапуститься; після цього увійдіть обліковим записом відновленої ферми."
@@ -11504,6 +11665,10 @@ msgstr "Завантаження моделі…"
 msgid "Loading the models of {vendor}…"
 msgstr "Завантажуємо моделі {vendor}…"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Loading the new filament"
+msgstr "Завантажує новий філамент"
+
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Loading the next visit…"
@@ -11646,6 +11811,8 @@ msgstr "Завантаження налаштувань…"
 msgid "Loading the slicer settings…"
 msgstr "Завантажуємо налаштування слайсера…"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Loading the spools…"
@@ -11766,6 +11933,18 @@ msgstr "Найдовша"
 msgid "Longitudinal: {words}"
 msgstr "Поздовжній: {words}"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the nozzle. If the old colour still shows, feed more. If nothing came out, the filament caught on the way."
+msgstr "Якщо ще видно старий колір, подайте ще. Якщо нічого не вийшло, філамент десь застряг."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the printer, then load again or put the filament in anew."
+msgstr "Гляньте на принтер, тоді завантажте ще раз або вставте філамент наново."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Look at the printer, then try again or go on if the filament is out."
+msgstr "Гляньте на принтер, тоді спробуйте ще раз або йдіть далі, якщо філамент уже витягнуто."
+
 #: src/features/help/AskPanel.tsx
 msgid "Look in the documentation"
 msgstr "Пошукати в документації"
@@ -11781,6 +11960,10 @@ msgstr "Шукаємо кольори й ефекти…"
 #: src/features/production/RulePreview.tsx
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Looking up which filament the printer needs…"
+msgstr "Дізнаємося, який філамент потрібен принтеру…"
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
@@ -12129,6 +12312,10 @@ msgstr "Температура попередження для плати MCU (�
 #: src/features/settings/ExternalServices.tsx
 msgid "Meaning"
 msgstr "Що це значить"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Meanwhile, get this spool"
+msgstr "Поки візьміть цю котушку"
 
 #: src/features/control/ControlTab.tsx
 msgid "Measure"
@@ -13211,6 +13398,10 @@ msgstr "Файлу цієї плити нема"
 msgid "No file: cannot print yet"
 msgstr "Без файлу: друкувати ще не можна"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "No free spool of the filament needed. Choose what you put in."
+msgstr "Вільної котушки потрібного філаменту немає. Виберіть, що ставите."
+
 #: src/app/api.ts
 msgid "No Google account is linked to your account."
 msgstr "До вашого акаунта не прив’язано акаунт Google."
@@ -13638,9 +13829,17 @@ msgstr "Без джерела: без обмеження"
 msgid "No space is linked yet."
 msgstr "Жоден простір ще не прив’язано."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "No spool chosen yet."
+msgstr "Котушку ще не вибрано."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "No spool matches the filters."
 msgstr "Жодна котушка не відповідає фільтрам."
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "No spool matches the search."
+msgstr "Жодна котушка не підходить під пошук."
 
 #: src/features/queues/ConditionTree.tsx
 msgid "no spool runs out while nobody is there"
@@ -13717,6 +13916,10 @@ msgstr "Ні, на {0} та сама котушка"
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "Nobody"
 msgstr "Нікого"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Nobody acted for 15 minutes, so the nozzle is off. The printer heats it again when it needs to."
+msgstr "15 хвилин нічого не робили, тож сопло вимкнено. Коли треба буде, принтер нагріє його знову."
 
 #: src/app/api.ts
 msgid "Nobody asks about this spool any more."
@@ -14102,6 +14305,11 @@ msgstr "Не там, куди його поклав би менеджер:"
 msgid "Not written"
 msgstr "Не записано"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "resume the print"
+msgid "Not yet"
+msgstr "Ще ні"
+
 #: src/features/queues/ConditionTree.tsx
 msgid "NOT: turn {label} over"
 msgstr "Заперечити (НЕ): {label}"
@@ -14402,6 +14610,7 @@ msgid "Nozzle temperature while measuring"
 msgstr "Температура сопла під час вимірювання"
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Nozzle temperature, °C"
 msgstr "Температура сопла, °C"
 
@@ -14708,6 +14917,10 @@ msgstr "На фермі зараз"
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
 msgstr "на принтері"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "On the printer now"
+msgstr "Зараз на принтері"
 
 #: src/features/access/permissions.ts
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
@@ -15267,6 +15480,7 @@ msgstr "Інша котушка"
 msgid "Other spool for {name}"
 msgstr "Інша котушка для {name}"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Other spools"
 msgstr "Інші котушки"
@@ -16838,9 +17052,18 @@ msgstr "Публічна адреса"
 msgid "Pull"
 msgstr "Витягти"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Pull out"
+msgstr "Витягти"
+
 #: src/features/settings/ColdPullFields.tsx
 msgid "Pull out at, °C"
 msgstr "Витягувати при, °C"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Pull the old filament out"
+msgstr "Витягніть старий філамент"
 
 #: src/ui/ColourChooser.tsx
 msgid "purple"
@@ -16853,6 +17076,10 @@ msgstr "Протягнути"
 #: src/features/push/PushPanel.tsx
 msgid "Push is not on anywhere yet."
 msgstr "Push ще ніде не ввімкнено."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Push it in until it stops. The printer pulls it in after you press."
+msgstr "Просуньте до упору. Коли натиснете кнопку, принтер затягне його сам."
 
 #: src/features/push/PushPanel.tsx
 msgid "Push notifications"
@@ -16870,6 +17097,15 @@ msgstr "Повернути"
 msgid "put clearing on hold"
 msgstr "заборона зняття"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put in"
+msgstr "Поставити"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
+msgid "Put in"
+msgstr "Вставити"
+
 #: src/features/queues/PlateActions.tsx
 msgid "Put into a queue"
 msgstr "Поставити в чергу"
@@ -16884,6 +17120,10 @@ msgstr "Поставити в чергу"
 msgid "Put into the queue"
 msgstr "Поставити в чергу"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put it in anew"
+msgstr "Вставити наново"
+
 #: src/features/queues/PlateActions.tsx
 msgid "Put next"
 msgstr "Поставити наступною"
@@ -16891,6 +17131,14 @@ msgstr "Поставити наступною"
 #: src/features/access/permissions.ts
 msgid "put plates into the queues of locations, and pause rows, parts and products"
 msgstr "ставити плити в черги локацій і ставити на паузу рядки, деталі й вироби"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put the filament in again"
+msgstr "Вставте філамент ще раз"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Put the new filament in"
+msgstr "Вставте новий філамент"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
@@ -17815,6 +18063,7 @@ msgid "Resume {part} across the farm"
 msgstr "Зняти паузу з {part} на всій фермі"
 
 #: src/features/control/PrintActions.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print"
 msgstr "Продовжити друк"
@@ -18205,6 +18454,10 @@ msgstr "Вкажіть, який це пін."
 msgid "Say which power device it is."
 msgstr "Вкажіть, який це пристрій живлення."
 
+#: src/app/api.ts
+msgid "Say which spool you put in first."
+msgstr "Спершу скажіть, яку котушку ви поставили."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Say which tool each sensor watches. When the sensor of T1 sees no filament, only plates that print with T1 wait. A sensor of the whole printer stops every plate."
 msgstr "Вкажіть, за яким інструментом стежить кожен датчик. Коли датчик T1 не бачить філаменту, чекають лише плити, які друкує T1. Датчик усього принтера зупиняє всі плити."
@@ -18313,6 +18566,7 @@ msgstr "Шукати профілі"
 msgid "Search Spoolman filaments"
 msgstr "Шукати філаменти Spoolman"
 
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/spools/SpoolFilters.tsx
 msgid "Search spools: number, name, colour"
 msgstr "Шукати котушки: номер, назва, колір"
@@ -19201,9 +19455,15 @@ msgstr "котушка"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
+#: src/features/filament-change/ChangeSpoolList.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
+msgid "Spool"
+msgstr "Котушка"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "step of a filament change"
 msgid "Spool"
 msgstr "Котушка"
 
@@ -19238,6 +19498,13 @@ msgstr "Котушка №{0}"
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Spool №{0} comes off {1} and nothing counts its filament any more. Say what is loaded: the scheduler sends plates that fit it."
 msgstr "Котушка №{0} відв’язується від {1}, і її філамент більше ніхто не рахує. Вкажіть, що заправлено: планувальник надсилатиме плити, яким воно підходить."
+
+#. placeholder {0}: from.id
+#. placeholder {1}: holder.name
+#. placeholder {2}: holder.name
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Spool №{0} is on {1} now. {2} is left without a known filament."
+msgstr "Котушка №{0} зараз на {1}. Для {2} ферма не знатиме, який там філамент."
 
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
@@ -19334,6 +19601,14 @@ msgstr "Spoolman отримає {correctingTo} г/см³ замість {correct
 msgid "Spoolman has no filaments."
 msgstr "У Spoolman немає філаментів."
 
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Spoolman has no spools."
+msgstr "У Spoolman немає котушок."
+
+#: src/app/api.ts
+msgid "Spoolman has no such spool. Choose another one."
+msgstr "У Spoolman немає такої котушки. Виберіть іншу."
+
 #: src/app/api.ts
 msgid "Spoolman has no unused spool of this filament left. Add one in Spoolman."
 msgstr "У Spoolman не лишилося невикористаної котушки цього філаменту. Додайте її в Spoolman."
@@ -19386,6 +19661,11 @@ msgstr "Вирізняється серед темних мініатюр пли
 #: src/features/printing/PrinterChooser.tsx
 msgid "Start"
 msgstr "Запустити"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgctxt "a filament change"
+msgid "Start"
+msgstr "Почати"
 
 #: src/features/printing/RunStatus.tsx
 msgctxt "start step"
@@ -19646,6 +19926,14 @@ msgstr "Зупиняти повтор, коли котушки може не в�
 msgid "Stop now"
 msgstr "Зупинити зараз"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Stop the change"
+msgstr "Зупинити заміну"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Stop the filament change?"
+msgstr "Зупинити заміну філаменту?"
+
 #: src/features/printer/MeasureBed.tsx
 msgid "Stop the measurement"
 msgstr "Зупинити вимірювання"
@@ -19707,6 +19995,14 @@ msgstr "Запропоновані кольори й ефекти"
 #: src/features/files/PartHints.tsx
 msgid "Suggests parts for the objects the farm does not know. Asks {connection}."
 msgstr "Підкаже деталі для об’єктів, яких ферма не знає. Питає {connection}."
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Suit the next plate"
+msgstr "Підходять наступній плиті"
+
+#: src/features/filament-change/ChangeSpoolList.tsx
+msgid "Suit the paused print"
+msgstr "Підходять друку на паузі"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
@@ -19821,6 +20117,10 @@ msgstr "Зняти з {0} і взяти"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Прибрати НЕ"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Take this spool"
+msgstr "Взяти цю котушку"
 
 #: src/features/printer/SpoolHistory.tsx
 msgid "Taken from another printer"
@@ -20327,6 +20627,10 @@ msgstr "каталог, замовлення, черги й блокування
 msgid "The change is kept here until you press Save under My week."
 msgstr "Зміна тримається тут, доки ви не натиснете «Зберегти» біля «Мій тиждень»."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The change stops once the printer has finished this."
+msgstr "Заміна зупиниться, щойно принтер це завершить."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "Зміну не збережено."
@@ -20477,6 +20781,10 @@ msgstr "Ферма не знає цього постачальника. Пере
 msgid "The farm does not know this use. Reload the page."
 msgstr "Ферма не знає такого застосування. Перезавантажте сторінку."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm does not know what is loaded."
+msgstr "Ферма не знає, що зараз заправлено."
+
 #: src/features/settings/AiConnections.tsx
 msgid "The farm forgets the connection and its key."
 msgstr "Ферма забуде з’єднання і його ключ."
@@ -20500,6 +20808,10 @@ msgstr "Ферма не має власного пояснення цієї зу
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "У ферми немає групового чату, тож сповіщення ніхто не отримає."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm has no print to take it from. Enter the temperature the filament needs."
+msgstr "Ферма не має друку, з якого її взяти. Введіть температуру, яку потребує філамент."
 
 #: src/features/access/ResetLinkDialog.tsx
 msgid "The farm has no public address, so the link starts with the address you opened it at. It may not open from elsewhere."
@@ -20537,6 +20849,10 @@ msgstr "Ферма працює з останнім списком, отрима
 #: src/features/printer/UnlinkDialog.tsx
 msgid "The farm knows no filament profiles for this printer yet. Upload a sliced plate first, or choose “{emptyLabel}”."
 msgstr "Ферма ще не знає профілів філаменту для цього принтера. Спершу завантажте нарізану плиту або оберіть «{emptyLabel}»."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The farm knows the new filament"
+msgstr "Новий філамент записано"
 
 #: src/app/api.ts
 msgid "The farm needs no visit right now."
@@ -20625,9 +20941,41 @@ msgstr "Значення ферми. Кожен кіоск може мати в�
 msgid "The farm’s: {farmWord}"
 msgstr "У ферми: {farmWord}"
 
+#: src/app/api.ts
+msgid "The filament change has ended already."
+msgstr "Заміна філаменту вже завершилася."
+
+#: src/app/api.ts
+msgid "The filament change has moved on. Look at the step it is at now."
+msgstr "Заміна філаменту вже пішла далі. Гляньте, на якому вона кроці."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The filament did not load"
+msgstr "Філамент не завантажився"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The filament did not unload"
+msgstr "Філамент не вивантажився"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
 msgstr "Філамент має бути в соплі: друк піде одразу."
+
+#: src/features/printing/refusals.ts
+msgid "The filament of {printerName} is being changed."
+msgstr "На {printerName} триває заміна філаменту."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the filament of the printer is being changed"
+msgstr "на принтері триває заміна філаменту"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the filament of the printer was being changed"
+msgstr "на принтері тривала заміна філаменту"
+
+#: src/app/api.ts
+msgid "The filament of this printer is being changed. Finish or stop the change first."
+msgstr "На цьому принтері триває заміна філаменту. Спершу завершіть або зупиніть її."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the filament on the printer is not known"
@@ -21168,6 +21516,10 @@ msgstr "Найновіше вимірювання: найвища точка м�
 msgid "The newest version has no file for printers."
 msgstr "Найновіша версія не має файлу для принтерів."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The next plate needs it: {plateName}."
+msgstr "Потрібна наступній плиті: {plateName}."
+
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "Наступний друк закінчиться о <0>{clock}</0>."
@@ -21179,6 +21531,22 @@ msgstr "Наступне надсилання цієї плити слайсер
 #: src/features/settings/ColdPullFields.tsx
 msgid "The nozzle cools to this before the filament is pulled out. These two apply only without a cold pull macro."
 msgstr "Сопло охолоджується до цієї температури, перш ніж філамент витягують. Обидві температури діють лише без макросу cold pull."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle did not go off. Switch it off under Heat."
+msgstr "Сопло не вимкнулося. Вимкніть його в розділі «Нагріти»."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes back to the heat of the print, and the print stays paused."
+msgstr "Сопло повернеться до температури друку, а друк лишиться на паузі."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes off and the printer is marked as empty: no print starts on it until you say what is loaded."
+msgstr "Сопло вимкнеться, а принтер буде позначено порожнім: друк на ньому не почнеться, доки ви не скажете, що заправлено."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle goes off."
+msgstr "Сопло вимкнеться."
 
 #: src/features/control/FilamentDialog.tsx
 msgid "The nozzle heats to {temp} °C, then the printer runs {command}."
@@ -21199,6 +21567,18 @@ msgstr "Сопло на {cold} °C. Різко витягніть пруток. 
 #: src/features/control/ColdPullDialog.tsx
 msgid "The nozzle is at {hot} °C. Push filament through until it comes out clean, then press Next."
 msgstr "Сопло на {hot} °C. Протискайте пруток, доки з сопла не піде чистий, тоді натисніть «Далі»."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is back at the heat of the print."
+msgstr "Сопло повернуто до температури друку."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is hot, up to {temp} °C."
+msgstr "Сопло гаряче, до {temp} °C."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The nozzle is off."
+msgstr "Сопло вимкнено."
 
 #. placeholder {0}: degrees(target)
 #: src/features/control/FilamentDialog.tsx
@@ -21348,6 +21728,10 @@ msgstr "Пауза має закінчитися пізніше, ніж зара
 #: src/features/control/PrintActions.tsx
 msgid "The pause waits: Klipper is still running a command, such as a bed mesh, and pauses when it ends."
 msgstr "Пауза чекає: Klipper ще виконує команду, наприклад карту столу, і призупинить друк, коли вона завершиться."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The paused print goes on with it."
+msgstr "З нею продовжиться друк на паузі."
 
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
@@ -21544,6 +21928,10 @@ msgstr "Друк продовжився, поки ферма повертала 
 msgid "The print went on while the farm cooled the nozzle back; the farm heated it to {temperature} °C again"
 msgstr "Друк продовжився, поки ферма повертала соплу попередню температуру; ферма знову нагріла його до {temperature} °C"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer answered: {failure}"
+msgstr "Відповідь принтера: {failure}"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
@@ -21604,6 +21992,10 @@ msgstr "Принтер не відповідає, тож тут останні �
 #: src/app/api.ts
 msgid "The printer does not have this macro."
 msgstr "На принтері немає цього макросу."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer finishes what it does first."
+msgstr "Спершу принтер завершить те, що робить."
 
 #: src/features/printer/Cameras.tsx
 msgid "The printer gives no address for this camera."
@@ -21746,6 +22138,10 @@ msgstr "принтер друкує"
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
 msgstr "Принтер друкує. Архівуйте його, коли друк закінчиться."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The printer is working"
+msgstr "Працює принтер"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "The printer keeps its own file. “Link and distribute” opens the choice of printers."
@@ -22091,6 +22487,10 @@ msgstr "Запис друку не знатиме, чим друкував {unkn
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The same filament as now."
+msgstr "Той самий філамент, що й зараз."
 
 #: src/features/production/SuggestedLinks.tsx
 msgid "The same filaments as {earlier}?"
@@ -22574,6 +22974,10 @@ msgstr "Сервер відмовив."
 msgid "The server restarted"
 msgstr "Сервер перезапустився"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "The server restarted meanwhile, so it is not known whether this was finished."
+msgstr "Тим часом сервер перезапустився, тож невідомо, чи це завершено."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The server restarts to restore the farm. This page waits for it."
 msgstr "Сервер перезапускається, щоб відновити ферму. Ця сторінка чекає на нього."
@@ -22885,6 +23289,10 @@ msgstr "Далі вимір над кожним гвинтом."
 msgid "Then homing and a measurement over each screw."
 msgstr "Далі хомінг і вимір над кожним гвинтом."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Then look at the nozzle: the new filament comes out of it."
+msgstr "Далі дивіться на сопло: з нього вийде новий філамент."
+
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
 msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
@@ -23054,6 +23462,10 @@ msgstr "Цієї розсилки вже немає."
 #: src/features/printer/SpoolCard.tsx
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "На цій фермі немає Spoolman, тож скажіть, що заряджено."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "This farm has no Spoolman, so you say what you put in at the end."
+msgstr "На цій фермі немає Spoolman, тож у кінці ви скажете, що поставили."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This farm holds data, and an archive goes into an empty farm only."
@@ -23640,6 +24052,10 @@ msgstr "Час показується в цьому поясі всім, хто 
 msgid "To"
 msgstr "До"
 
+#: src/features/control/PrintActions.tsx
+msgid "To change filament step by step, set the load and unload macros in the printer's maintenance settings."
+msgstr "Щоб замінювати філамент крок за кроком, вкажіть макроси завантаження й вивантаження в налаштуваннях обслуговування принтера."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "Щоб видалити принтер назовсім, спершу заархівуйте його. Кнопка видалення є на його сторінці в архіві."
@@ -23741,6 +24157,7 @@ msgid "Took {0} from {1}: it {2}."
 msgstr "Взяв {0} з черги {1}: {2}."
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Tool"
 msgstr "Інструмент"
 
@@ -23871,6 +24288,7 @@ msgstr "Введіть {name} для підтвердження"
 
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Type it"
 msgstr "Введіть"
 
@@ -23943,6 +24361,10 @@ msgstr "Щоб відв’язати котушку, фермі потрібен
 msgid "Unload"
 msgstr "Вивантажити"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unload again"
+msgstr "Вивантажити ще раз"
+
 #: src/features/control/ControlTab.tsx
 #: src/features/settings/MaintenanceSettings.tsx
 msgctxt "a maintenance action"
@@ -23957,6 +24379,10 @@ msgstr "Вивантажити філамент із {name}"
 msgid "Unload filament…"
 msgstr "Вивантажити філамент…"
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unload first"
+msgstr "Спершу вивантажити"
+
 #: src/features/control/ControlTab.tsx
 msgid "Unload…"
 msgstr "Вивантажити…"
@@ -23964,6 +24390,10 @@ msgstr "Вивантажити…"
 #: src/features/control/FilamentDialog.tsx
 msgid "Unloaded at {at}"
 msgstr "Вивантажено о {at}"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Unloading the old filament"
+msgstr "Вивантажує старий філамент"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Unpacking takes {needed} more disk."
@@ -24672,6 +25102,7 @@ msgstr "Теплий білий"
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
 #: src/features/control/ScrewsDialog.tsx
+#: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Warmer"
 msgstr "Тепліше"
 
@@ -24690,6 +25121,10 @@ msgstr "Стояв: {place}, {location}"
 #: src/features/queues/bars/Legend.tsx
 msgid "was offline"
 msgstr "не на зв’язку"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Watch the nozzle for the old colour."
+msgstr "Дивіться на сопло, чи ще видно старий колір."
 
 #: src/features/printing/RunStatus.tsx
 msgid "We do not know whether {printerName} started"
@@ -24732,6 +25167,10 @@ msgstr "Що і коли"
 #: src/features/settings/FilesSettings.tsx
 msgid "What automatic names carry"
 msgstr "Що додавати до автоматичних назв"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "What did you put in?"
+msgstr "Що ви поставили?"
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "What each group chat gets. Groups do not follow the defaults for people."
@@ -25318,9 +25757,17 @@ msgstr "записувати в Spoolman густину, яку дають ві�
 msgid "Write the whole address with https:// and no slash at the end."
 msgstr "Напишіть повну адресу з https:// і без скісної риски в кінці."
 
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Write this spool down"
+msgstr "Записати котушку"
+
 #: src/features/account/GoogleChatPanel.tsx
 msgid "Write to the farm’s Chat app in a direct message in Google Chat. It answers with a <0>Connect to the farm</0> button that links the chat to this account."
 msgstr "Напишіть Chat-застосунку ферми в особисті повідомлення в Google Chat. Він відповість кнопкою <0>Під’єднатися до ферми</0>, яка прив’яже чат до цього облікового запису."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Writing the spool down…"
+msgstr "Записуємо котушку…"
 
 #: src/app/api.ts
 #: src/features/kiosk/ConnectScreen.tsx
@@ -25346,6 +25793,10 @@ msgstr "жовтий"
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Так"
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Yes, clean"
+msgstr "Так, чистий"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/SpoolQuestion.tsx
@@ -25513,6 +25964,10 @@ msgstr "Ваші пристрої"
 #: src/features/account/GooglePanel.tsx
 msgid "Your Google account is linked."
 msgstr "Ваш акаунт Google прив’язано."
+
+#: src/features/filament-change/FilamentChangeDialog.tsx
+msgid "Your move"
+msgstr "Ваша дія"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Your own address"

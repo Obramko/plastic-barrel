@@ -94,6 +94,26 @@ describe('PrintActions', () => {
     expect(screen.getByText('Printing: not available')).toBeInTheDocument();
   });
 
+  it('greys the guided change on a printer without the macros, with the reason', async () => {
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: CONTROLLER };
+      if (path === `/api/printers/${ID}/control`) {
+        return { status: 200, body: { bindings: { load_filament: null, unload_filament: null } } };
+      }
+      return { status: 404 };
+    });
+    renderInApp(<PrintActions printer={printer()} />, { clock, fetch });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Filament' }));
+    expect(await screen.findByText(/set the load and unload macros/)).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Change filament…' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Load filament…' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+  });
+
   it('shows only the stop to someone who may operate but not control', async () => {
     show(printing(), me());
     expect(await screen.findByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();

@@ -10,10 +10,12 @@ import {
   Ruler,
   TemperatureFrigid,
   TemperatureHot,
+  TouchInteraction,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { otherHeat } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
+import { printerWorks } from '../filament-change/queries.ts';
 import { useHeatWithoutPrint } from '../printing/useOpenRuns.ts';
 import { coolingEnd } from './attention.ts';
 import { useTimeText } from './time.ts';
@@ -81,7 +83,7 @@ export function useCoolingLook(): (until: Date, now: Date) => StateLook {
  * How a printer's state looks now: its technical state, or cooling while its plate cools. A bed
  * measurement says so, and heat with no job or run behind it needs a look: it may be a failed job's,
  * and is no start under way. Neither is heating, which is a print warming up (`otherHeat`). Heat the
- * printer prepared a print with by itself is named as that.
+ * printer prepared a print with by itself is named as that, and a filament change under way as one.
  */
 export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook {
   const { t } = useLingui();
@@ -91,6 +93,15 @@ export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook
   return (printer, now) => {
     const until = coolingEnd(printer, now);
     if (until !== null) return coolingLook(until, now);
+    const change = printer.filamentChange ?? null;
+    if (change !== null && (printer.state === 'idle' || printer.state === 'heating')) {
+      const works = printerWorks(change);
+      return {
+        label: t`Filament change`,
+        icon: works ? InProgress : TouchInteraction,
+        tone: works ? 'text-busy' : 'text-check',
+      };
+    }
     const heat = heatWithoutPrint(printer);
     const other = otherHeat(printer.state, printer.bedLevel.running !== null, heat === 'stray');
     if (other === 'measuring_bed') {

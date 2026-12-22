@@ -86,7 +86,8 @@ export function StrayHeatPanel({ printer }: { printer: PrinterView }) {
   const heat = useHeatWithoutPrint()(printer);
   const heatersOn = useHeatersOn();
   const titleId = useId();
-  if (heat === null) return null;
+  // A filament change has a line of its own, with the way to stop it.
+  if (heat === null || heat === 'filament_change') return null;
   const prepared = heat === 'preparation';
   const tone = prepared ? 'text-busy' : 'text-check';
   return (

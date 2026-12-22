@@ -5,6 +5,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
   fakeFetch,
+  filamentChange,
   me,
   printer,
   printing,
@@ -566,6 +567,12 @@ describe('PrinterTile', () => {
       const preparedUntil = new Date(TEST_NOW.getTime() + 60_000).toISOString();
       const link = await withRuns({ ...hot('standby'), preparedUntil }, []);
       await waitFor(() => expect(link).toHaveAccessibleDescription('Prepared for a print'));
+    });
+
+    it('the heat of a filament change is named so', async () => {
+      const change = filamentChange({ step: 'insert' });
+      const link = await withRuns({ ...hot('standby'), filamentChange: change }, []);
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Filament change'));
     });
 
     it('a print warming up stays Heating', async () => {

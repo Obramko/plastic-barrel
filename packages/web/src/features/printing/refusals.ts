@@ -26,6 +26,7 @@ export function useRefusalText(
     needs_check: t`${printerName} needs a check.`,
     not_cleared: t`The plate of ${printerName} is not cleared.`,
     restart_waiting: t`${printerName} restarts once it is free, and starts nothing before that.`,
+    filament_change_open: t`The filament of ${printerName} is being changed.`,
     no_filament: t`${printerName} has no filament. Load a spool first.`,
     override_needed: t`Your account may not do this.`,
   };

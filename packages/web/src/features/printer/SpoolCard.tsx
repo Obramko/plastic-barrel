@@ -490,12 +490,23 @@ export function ManualFilamentForm({
   printer,
   named,
   runId,
+  onSave,
   onDone,
 }: {
   printer: PrinterView;
   named: NamedColour[];
   /** The run whose next slot this filament is for, when it is not the printer's own (spec 6.1). */
   runId?: string;
+  /**
+   * Takes the filament in place of the printer, for a flow that writes it down itself and has its
+   * own way back; answers why it was not taken, or null.
+   */
+  onSave?: (filament: {
+    material: string;
+    colour: string;
+    remainingG: number | null;
+    initialG: number | null;
+  }) => Promise<string | null>;
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -548,6 +559,13 @@ export function ManualFilamentForm({
       remainingG: unknown ? null : left,
       initialG: full,
     };
+    if (onSave !== undefined) {
+      const problem = await onSave(filament);
+      setPending(false);
+      if (problem === null) onDone();
+      else setError(problem);
+      return;
+    }
     if (runId !== undefined) {
       const answer = await api
         .POST('/api/print-runs/{id}/next-spool', {
@@ -701,9 +719,11 @@ export function ManualFilamentForm({
       {tried && leftError !== null && <Alert tone="error">{leftError}</Alert>}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onDone}>
-          <Trans>Cancel</Trans>
-        </Button>
+        {onSave === undefined && (
+          <Button onPress={onDone}>
+            <Trans>Cancel</Trans>
+          </Button>
+        )}
         <Button type="submit" variant="brass" isPending={pending}>
           <Trans>Save</Trans>
         </Button>
