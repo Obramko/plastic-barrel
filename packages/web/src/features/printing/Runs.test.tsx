@@ -29,6 +29,7 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     state: 'preheating',
     outcome: null,
     reason: null,
+    stopCause: null,
     yields: {},
     rejects: {},
     excludedParts: {},

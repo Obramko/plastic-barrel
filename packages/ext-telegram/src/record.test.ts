@@ -235,6 +235,27 @@ describe('the record of presses and replies', () => {
     expect(press).toMatchObject({ address: String(ANN), user_id: annId, message_id: null });
   });
 
+  it('an explanation of a stop is recorded as a reply', async () => {
+    const { id: noticeId } = await t.notifications.add({
+      kind: 'needs_check',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: 'klipper_error',
+      detail: "Lost communication with MCU 'mcu'",
+      createdAt: t.clock.now(),
+    });
+    const before = telegram.sent.length;
+    const id = telegram.press(ANN, 4242, `pb:ex:${noticeId}`);
+    await until(() => telegram.handled(id));
+    const answer = telegram.sent.slice(before).find((m) => m.chatId === ANN);
+    expect(answer?.text).toContain('Mittens: The printer lost contact with its control board.');
+    await until(async () =>
+      (await messagesTo(String(ANN))).some((m) => m.ref === String(answer?.messageId)),
+    );
+    const row = (await messagesTo(String(ANN))).find((m) => m.ref === String(answer?.messageId));
+    expect(row?.shelf).toBe('reply');
+  });
+
   it('an answer to a command is recorded as a reply', async () => {
     const before = telegram.sent.length;
     telegram.say(ANN, '/help');
@@ -254,6 +275,7 @@ describe('the record of presses and replies', () => {
     expect(pressAction('pb:r:00000000-0000-4000-8000-000000000001')).toBe('clear_repeat');
     expect(pressAction('pb:sp:00000000-0000-4000-8000-000000000001')).toBe('spool_replaced');
     expect(pressAction('pb:cs:00000000-0000-4000-8000-000000000001:o')).toBe('confirm_start');
+    expect(pressAction('pb:ex:00000000-0000-4000-8000-000000000001')).toBe('explain');
     expect(pressAction('pp:2')).toBe('presence_option');
   });
 });
