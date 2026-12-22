@@ -113,6 +113,7 @@ const version = {
   id: VERSION,
   number: 3,
   createdAt: '2026-10-20T10:00:00Z',
+  filesDeletedAt: null,
   durationS: 7800,
   bedTempC: 60,
   yields: {},

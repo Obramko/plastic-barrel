@@ -32,3 +32,4 @@ Context, Decision and Consequences. One page at most.
 | [0021](0021-queue-player-replaces-scheduler.md) | A queue player replaces the scheduler, stock and batches; schedulers sit behind one interface |
 | [0022](0022-no-cla-no-issue-flow.md) | No CLA and no issue-based contributor flow; a CLA comes back only with an outside contributor |
 | [0023](0023-farm-writes-camera-entries.md) | The farm writes its own camera entries, and Fluidd's chosen camera, into a printer's Moonraker |
+| [0024](0024-console-sends-free-gcode.md) | A console sends free G-code through a check of its own; every other line stays a typed step |

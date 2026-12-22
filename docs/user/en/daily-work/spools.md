@@ -47,7 +47,8 @@ filament the manager does not track sends none.
 
 Press **Change filament** and pick the spool that is on the printer now, or enter the new filament by
 hand. A spool that sits on another printer can be taken from it, unless that printer prints from it.
-The printer it was taken from is then empty: see below.
+The printer it was taken from is then empty: see below. The search finds a spool by its name, its colour
+name and its effect, such as "matte".
 
 The list opens with what the manager last read from Spoolman and reads Spoolman again at once, so a
 spool you added there a moment ago shows up. While it reads, the list says **Checking Spoolman for new

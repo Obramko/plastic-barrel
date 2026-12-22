@@ -290,6 +290,36 @@ describe('a run on the printer’s page', () => {
     expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
   });
 
+  it('the history marks the print it was opened at, also one older than the list', async () => {
+    const newest = run({ state: 'ended', outcome: 'complete' });
+    const old = run({
+      id: 'old-run',
+      state: 'ended',
+      outcome: 'error',
+      reason: 'Move out of range',
+    });
+    const listed = serve([], [newest]);
+    const fetch = fakeFetch((_method, path, _body, query) => {
+      if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
+      if (path === '/api/print-runs/old-run') return { status: 200, body: old };
+      if (path !== '/api/print-runs') return { status: 204 };
+      return { status: 200, body: query.get('open') === 'true' ? [] : [newest] };
+    });
+    const { unmount } = renderInApp(<RunHistory printerId={LUNA} at="old-run" />, {
+      fetch,
+      clock: clock(),
+    });
+    const row = (await screen.findByText('Move out of range')).closest('li');
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByText('Finished').closest('li')).not.toHaveAttribute('aria-current');
+    unmount();
+    renderInApp(<RunHistory printerId={LUNA} at={newest.id} />, { fetch: listed, clock: clock() });
+    expect((await screen.findByText('Finished')).closest('li')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
   it('a one-off print in the history says no plate', async () => {
     const once = run({
       versionId: null,

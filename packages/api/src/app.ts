@@ -12,6 +12,7 @@ import {
   ConfigBackups,
   callSafely,
   DEFAULT_FARM_CONFIG_SETTINGS,
+  type DocSection,
   effectiveSettings,
   FarmConfigSync,
   type FarmHooks,
@@ -42,6 +43,7 @@ import {
   type ConfigBackupRepository,
   type CustomerRepository,
   type DistributionRepository,
+  type EffectRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
   type FilamentCurveRepository,
@@ -123,6 +125,7 @@ import { HistoryImport } from './history-import.ts';
 import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
@@ -147,8 +150,11 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { QuestionDesk } from './questions/desk.ts';
+import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
+import { Readers } from './read-as.ts';
 import {
   holdAudience,
   notificationAudiences,
@@ -184,6 +190,7 @@ import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { farewellRoutes } from './routes/farewells.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
+import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { googleSettingsRoutes } from './routes/google-settings.ts';
@@ -192,6 +199,7 @@ import { imageRoutes } from './routes/images.ts';
 import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
 import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
+import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -219,6 +227,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { questionRoutes } from './routes/questions.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { quietHoursRoutes } from './routes/quiet-hours.ts';
@@ -332,12 +341,14 @@ export interface AppDeps {
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
+  /** The effects of filaments, such as matte (filament effects spec). */
+  effects: EffectRepository;
   /** The filament densities the farm wrote to Spoolman (spec 12.3). */
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
   /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
-  farmActions: RunoutReplacementDeps['farmActions'];
+  farmActions: RunoutReplacementDeps['farmActions'] & LocationHistoryDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
   filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -430,6 +441,12 @@ export interface AppDeps {
   webDist?: string | null;
   /** The built docs site to serve at `/docs/`, or null to serve none. */
   docsDist?: string | null;
+  /** The sections of the user documentation that questions search (`loadPages`). */
+  docsPages?: readonly DocSection[];
+  /** The facts of the printer or print a question is about; the farm's own by default. */
+  subjectFacts?: SubjectFacts;
+  /** How long the facts of a question may take to collect; 10 seconds. */
+  collectMs?: number;
   /**
    * The OrcaSlicer plugin the farm serves; read from `packages/orca-plugin` by default, null to serve
    * none.
@@ -864,7 +881,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     docsScripts: deps.docsDist == null ? [] : docsInlineScriptHashes(deps.docsDist),
   });
   refuseReadsWithoutJson(app);
+  const readers = new Readers();
   registerAuth(app, deps.accounts, deps.clock, {
+    readerOf: (request) => readers.of(request),
     cookieSecure: deps.cookieSecure,
     kiosks: {
       findScreen: (hash) => deps.kiosks.findScreen(hash),
@@ -874,6 +893,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
   readRoutes(app);
+  app.decorate('readAs', readers.through(app));
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {
@@ -1246,8 +1266,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     secrets: deps.secrets,
     clock: deps.clock,
   });
+  filamentEffectRoutes(app, { effects: deps.effects, spoolman });
   colourRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     settings,
     settingsRepository: deps.settings,
@@ -1279,6 +1301,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   aiConnectionRoutes(app, ai);
   colourSuggestionRoutes(app, {
     colours: deps.colours,
+    effects: deps.effects,
+    settings,
     spoolman,
     askAi: colourAi(ai),
     servingAi: servingAi(deps.aiConnections, 'colour_suggestions'),
@@ -1307,6 +1331,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     autoStarts,
     schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
   });
+  locationHistoryRoutes(app, {
+    history: async (locationId, from, to) =>
+      locationHistory({ ...deps, presenceAt }, locationId, from, to),
+  });
   pauseRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
@@ -1328,6 +1356,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   spoolListRoutes(app, {
     farm: deps.farm,
     colours: deps.colours,
+    effects: deps.effects,
     spoolman,
     runs: deps.runs,
     plates: deps.plates,
@@ -1675,6 +1704,33 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onServiceFiles?.(serviceFiles);
   printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
+  const factsDeps = {
+    readAs: app.readAs,
+    farmActions: deps.farmActions,
+    accounts: deps.accounts,
+  };
+  questionRoutes(app, {
+    channels: deps.channels,
+    accounts: deps.accounts,
+    settings,
+    desk: new QuestionDesk({
+      connections: deps.aiConnections,
+      keys: aiKeys,
+      fetchFn: aiFetch,
+      limitMs: aiLimitMs,
+      clock: deps.clock,
+      pages: deps.docsPages ?? [],
+      routes: app.routeTable,
+      facts: factsDeps,
+      subjectFacts: deps.subjectFacts ?? subjectFacts(factsDeps),
+      limits: async () => {
+        const farm = effectiveSettings(await settings.farm(), {});
+        return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
+      },
+      onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for a question`),
+      ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
+    }),
+  });
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

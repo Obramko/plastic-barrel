@@ -38,6 +38,7 @@ export const PERMISSIONS = [
   'presence.report',
   'presence.view',
   'printers.archive',
+  'printers.console',
   'printers.control',
   'printers.delete',
   'printers.klipper_config',
@@ -53,6 +54,7 @@ export const PERMISSIONS = [
   'prints.pause',
   'prints.reject',
   'prints.start',
+  'questions.ask',
   'queues.manage',
   'queues.rows',
   'queues.view',
@@ -109,6 +111,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'presence.report': false,
   'presence.view': false,
   'printers.archive': false,
+  // Never on a kiosk: a line of G-code may do anything a printer can (console design, rule 1).
+  'printers.console': false,
   'printers.control': true,
   'printers.delete': false,
   // Never on a kiosk: own Klipper text can keep a printer from starting (F213 design 7.4).
@@ -129,6 +133,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   // The owner's call on clear-to-repair spec 6.2: a worker at the screen can reject and send to repair.
   'prints.reject': true,
   'prints.start': false,
+  // Every question may cost the farm money, and nobody signed in stands behind a screen.
+  'questions.ask': false,
   'queues.manage': false,
   'queues.rows': false,
   'queues.view': false,

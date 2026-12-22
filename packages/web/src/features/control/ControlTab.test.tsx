@@ -31,6 +31,7 @@ const IDLE_ACTIONS = {
   cool_down: null,
   babystep: 'no_print',
   move: null,
+  force_move: null,
   home: null,
   motors_off: null,
   load_filament: null,
@@ -75,11 +76,17 @@ function control(overrides: Partial<ControlView> = {}): ControlView {
     autoFans: ['heater_fan hotend'],
     position: { X: 110, Y: 110, Z: 10 },
     homedAxes: 'xyz',
+    forceMove: { enabled: true, axes: { X: null, Y: null, Z: null } },
     saveSections: [],
     coldPull: { hotC: 250, coldC: 90 },
     screwsTilt: null,
     steps: {
       moveMm: { X: [0.1, 1, 10, 50], Y: [0.1, 1, 10, 50], Z: [0.1, 1, 10] },
+      forceMoveMm: {
+        X: [-10, -1, -0.1, 0.1, 1, 10],
+        Y: [-10, -1, -0.1, 0.1, 1, 10],
+        Z: [-1, -0.1, 0.1, 1, 10],
+      },
       babystepMm: [0.01, 0.025, 0.05],
     },
     ...overrides,
@@ -167,6 +174,89 @@ describe('ControlTab', () => {
     await user.click(screen.getByRole('radio', { name: '50' }));
     expect(screen.getByRole('button', { name: 'Move Z by 50 mm' })).toBeDisabled();
     expect(screen.getByText('Z moves 10 mm at most.')).toBeInTheDocument();
+  });
+
+  it('asks before it moves an axis that is not homed, and moves a homed one at once', async () => {
+    const fetch = show(withHeaters(printer()), control({ position: null, homedAxes: 'x' }));
+    const user = userEvent.setup();
+    expect(await screen.findByText(/Not homed: Y and Z/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Move Z by 10 mm' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Move Z by +10 mm without homing?',
+    });
+    expect(dialog).toHaveTextContent('The nozzle and the bed move apart.');
+    expect(dialog).toHaveTextContent('nothing stops it at the end of its travel');
+    expect(sent(fetch, 'POST', `/api/printers/${ID}/force-move`)).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Move Z by +10 mm' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/api/printers/${ID}/force-move`)[0]?.body).toEqual({
+        axis: 'Z',
+        distanceMm: 10,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Move X by 10 mm' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)[0]?.body).toEqual({
+        axis: 'X',
+        distanceMm: 10,
+      }),
+    );
+  });
+
+  it('on a kiosk leaves the answer to Klipper, as before', async () => {
+    const fetch = fakeFetch((method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: ADMIN };
+      if (path === `/api/printers/${ID}/control`) {
+        return { status: 200, body: control({ position: null, homedAxes: '' }) };
+      }
+      return { status: method === 'POST' ? 204 : 404 };
+    });
+    renderInApp(<ControlTab printer={withHeaters(printer())} kiosk />, { clock, fetch });
+    const arrow = await screen.findByRole('button', { name: 'Move Z by 10 mm' });
+    await userEvent.setup().click(arrow);
+    await waitFor(() => expect(sent(fetch, 'POST', `/api/printers/${ID}/move`)).toHaveLength(1));
+    expect(screen.queryByText(/Not homed/)).not.toBeInTheDocument();
+  });
+
+  it('moves an axis that is not homed 1 mm at most towards the bed', async () => {
+    show(withHeaters(printer()), control({ position: null, homedAxes: '' }));
+    expect(await screen.findByRole('button', { name: 'Move Z by -10 mm' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
+    expect(
+      screen.getByText('Without homing an axis moves 10 mm at most, and Z− 1 mm.'),
+    ).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('radio', { name: '1' }));
+    expect(screen.getByRole('button', { name: 'Move Z by -1 mm' })).toBeEnabled();
+  });
+
+  it('says what to add to the config when Klipper has forced moves switched off', async () => {
+    show(
+      withHeaters(printer()),
+      control({
+        position: null,
+        homedAxes: '',
+        forceMove: { enabled: false, axes: { X: null, Y: null, Z: null } },
+      }),
+    );
+    expect(await screen.findByText(/enable_force_move: True/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeDisabled();
+  });
+
+  it('says why an axis does not move without homing', async () => {
+    show(
+      withHeaters(printer()),
+      control({
+        position: null,
+        homedAxes: '',
+        forceMove: { enabled: true, axes: { X: 'two_heads', Y: 'several_motors', Z: null } },
+      }),
+    );
+    expect(
+      await screen.findByText('X does not move without homing: two heads share it.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move X by 10 mm' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Z by 10 mm' })).toBeEnabled();
   });
 
   it('keeps refused actions in place with their reason while printing', async () => {

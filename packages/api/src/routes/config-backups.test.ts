@@ -33,6 +33,12 @@ function versionsOf(listed: Listed, path: string) {
   return listed.files.find((file) => file.path === path)?.versions ?? [];
 }
 
+/** What the printer's log says of its files; a new printer also waits for a check there. */
+const changesLogged = async () =>
+  ((await get(viewer, `/api/printers/${id}/log`)).json() as Array<{ condition: string }>).filter(
+    (entry) => entry.condition === 'config_changed',
+  );
+
 beforeAll(async () => {
   t = await createTestApp();
   // Every service file is on by default; these tests count what lies on the printer.
@@ -86,7 +92,7 @@ describe('configuration backups', () => {
       'GET /server/files/config/printer.cfg',
     ]);
     // The first copies are no change for the log.
-    const log = (await get(viewer, `/api/printers/${id}/log`)).json();
+    const log = await changesLogged();
     expect(log).toEqual([]);
   });
 
@@ -116,7 +122,7 @@ describe('configuration backups', () => {
     expect(versionsOf(listed, 'printer.cfg')).toHaveLength(2);
     expect(versionsOf(listed, 'macros/purr.cfg')[0]?.removed).toBe(true);
 
-    const log = (await get(viewer, `/api/printers/${id}/log`)).json();
+    const log = await changesLogged();
     expect(log).toEqual([
       {
         id: expect.any(String),

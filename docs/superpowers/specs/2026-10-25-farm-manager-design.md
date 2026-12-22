@@ -1487,7 +1487,9 @@ has no private shortcuts.
 
 {5.3.4} Extensions (channels, an AI bot, camera CV, a maintenance log, an inverter-state reader) use only
 the public API, with scoped API tokens. Built-in extensions run as separate processes from the same
-image. Any of them can be switched off, and the core keeps working without it.
+image. Any of them can be switched off, and the core keeps working without it. Answering questions in
+plain words is part of the server instead of an AI bot: the app and every channel ask it, and permissions,
+limits and provider keys stay in one place (`2026-12-21-ask-the-farm-design.md`).
 
 {5.3.5} Extensions and adapters declare their own permissions (6.2).
 

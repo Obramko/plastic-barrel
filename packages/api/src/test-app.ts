@@ -5,6 +5,7 @@ import {
   BUILTIN_ROLES,
   type CatalogSource,
   createFarmHooks,
+  type DocSection,
   FakeClock,
   FakeScheduler,
   type FarmHooks,
@@ -26,6 +27,7 @@ import {
   DensityCorrectionRepository,
   type DiskBackend,
   DistributionRepository,
+  EffectRepository,
   ExternalServiceRepository,
   FarmActionRepository,
   FarmSecretRepository,
@@ -98,6 +100,7 @@ import type { PlayerRuntime } from './player-runtime.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
+import type { SubjectFacts } from './questions/facts.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { Repeats } from './repeat.ts';
 import type { ServiceFiles } from './service-files.ts';
@@ -116,6 +119,9 @@ const offlineWled: LightDriver = {
  * Every service file switched off, for a farm's settings in a test that counts the files on a
  * printer: in a real farm each one is on until switched off (M2c spec 5.1).
  */
+/** Reads the user documentation as the server does, for a test server that answers from it. */
+export { loadPages } from './questions/pages.ts';
+
 export const SERVICE_FILES_OFF = {
   serviceFileCleared: 'off',
   serviceFileAllRejected: 'off',
@@ -158,6 +164,7 @@ export interface TestApp {
   queues: QueueRepository;
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
+  effects: EffectRepository;
   densityCorrections: DensityCorrectionRepository;
   filamentCurves: FilamentCurveRepository;
   spoolHistory: SpoolHistoryRepository;
@@ -235,6 +242,9 @@ export interface TestAppOptions {
   webDist?: string;
   /** A built docs site directory to serve at `/docs/`. */
   docsDist?: string;
+  docsPages?: readonly DocSection[];
+  subjectFacts?: SubjectFacts;
+  collectMs?: number;
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
   /**
@@ -330,6 +340,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const queues = new QueueRepository(database.db);
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
+  const effects = new EffectRepository(database.db);
   const densityCorrections = new DensityCorrectionRepository(database.db);
   const filamentCurves = new FilamentCurveRepository(database.db);
   const spoolHistory = new SpoolHistoryRepository(database.db);
@@ -426,6 +437,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     queues,
     externalServices,
     colours,
+    effects,
     densityCorrections,
     filamentCurves,
     spoolHistory,
@@ -520,6 +532,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     eventsPace: options.eventsPace ?? { liveMs: 50, shownMs: 50, forecastMs: 500 },
     webDist: options.webDist ?? null,
     docsDist: options.docsDist ?? null,
+    ...(options.docsPages === undefined ? {} : { docsPages: options.docsPages }),
+    ...(options.subjectFacts === undefined ? {} : { subjectFacts: options.subjectFacts }),
+    ...(options.collectMs === undefined ? {} : { collectMs: options.collectMs }),
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined
@@ -560,6 +575,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     queues,
     externalServices,
     colours,
+    effects,
     densityCorrections,
     filamentCurves,
     spoolHistory,
