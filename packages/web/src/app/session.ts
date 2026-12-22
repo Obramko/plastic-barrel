@@ -51,7 +51,7 @@ export function useSignInProviders() {
     queryKey: PROVIDERS_KEY,
     queryFn: async () => {
       const { data } = await api.GET('/api/auth/providers');
-      return data ?? { google: false };
+      return data ?? { google: false, passkeys: null };
     },
     retry: false,
     staleTime: 60_000,

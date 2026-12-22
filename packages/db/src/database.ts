@@ -604,6 +604,20 @@ export interface PasswordResetsTable {
   expires_at: Date;
 }
 
+export interface PasskeysTable {
+  id: Generated<string>;
+  user_id: string;
+  credential_id: string;
+  public_key: Buffer;
+  /** bigint, which the driver reads as a string. */
+  counter: ColumnType<string, number, number>;
+  transports: string[];
+  host: string;
+  name: string;
+  created_at: Date;
+  last_used_at: Date | null;
+}
+
 export interface RolesTable {
   name: string;
   permissions: string[];
@@ -1225,6 +1239,7 @@ export interface Database {
   users: UsersTable;
   user_identities: UserIdentitiesTable;
   password_resets: PasswordResetsTable;
+  passkeys: PasskeysTable;
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;

@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: 44b8b71955fe02dc224192ba6ff58c1ad6435b30
+translates: 740da8218ec0dde2b3c0a707a53b19054d98e65a
 ---
 
 # Ферма в Docker Compose
@@ -116,8 +116,8 @@ nginx віддає звичайний HTTP. Для HTTPS поставте пер
 ## Публічна адреса
 
 Публічна адреса — це адреса, за якою люди відкривають ферму, наприклад `https://farm.catfarm.example`.
-Її використовують вхід через Google, бот Google Chat і посилання в повідомленнях бота Telegram. Задайте її
-один раз, у `.env`:
+Її використовують вхід через Google, [ключі доступу](../getting-started/first-sign-in.md#вхід-із-ключем-доступу),
+бот Google Chat і посилання в повідомленнях бота Telegram. Задайте її один раз, у `.env`:
 
 ```sh
 PB_WEB_URL=https://farm.catfarm.example
