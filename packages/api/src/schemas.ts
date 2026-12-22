@@ -325,6 +325,7 @@ const BedLevel = Type.Object(
           ]),
           phase: Type.Union(
             [
+              Type.Literal('waiting_for_klipper'),
               Type.Literal('waiting_for_power'),
               Type.Literal('homing'),
               Type.Literal('heating'),
@@ -1793,3 +1794,17 @@ export const RuleEffectsIn = Type.Optional(
       'The effects the filament may have: one or more ids of the farm’s effects, and `ordinary` for a filament without one; null for any effect. Left out, a new rule takes any effect and a changed one keeps the effects it had for this colour of the part. An effect the farm does not have answers 400 `unknown_effect`.',
   }),
 );
+
+/** The links the farm proposes for a filament profile without any, and the profile they come from. */
+export const LinkSuggestionSchema = Type.Object({
+  from: Type.Object(
+    { id: Type.String({ format: 'uuid' }), name: Type.String() },
+    {
+      description:
+        'The filament profile they come from: the closest name for the same printer profile and material, the newest of equally close ones.',
+    },
+  ),
+  filamentIds: Type.Array(Type.String(), {
+    description: 'That profile’s Spoolman filaments, without those Spoolman no longer lists.',
+  }),
+});

@@ -446,6 +446,11 @@ msgstr "{0}, {percent}, ends at {ends}"
 msgid "{0}, per core {1}"
 msgstr "{0}, per core {1}"
 
+#. placeholder {0}: run.plateName
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{0}, since {began}, end unknown"
+msgstr "{0}, since {began}, end unknown"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
@@ -539,6 +544,10 @@ msgstr "{changed} changed"
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
+msgstr "{closest}, the closest earlier profile, prints with {suited}. The loaded spool is not one of them."
 
 #. placeholder {0}: Math.round(mesh.bedTemperatureC)
 #: src/features/printer/BedLevelPanel.tsx
@@ -720,6 +729,10 @@ msgstr "{count, plural, one {Import # file} other {Import # files}}"
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {Link # filament} other {Link # filaments}}"
 msgstr "{count, plural, one {Link # filament} other {Link # filaments}}"
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "{count, plural, one {Link this filament} other {Link these # filaments}}"
+msgstr "{count, plural, one {Link this filament} other {Link these # filaments}}"
 
 #: src/features/farm/NeedsYou.tsx
 msgid "{count, plural, one {Mark # print as cleared?} other {Mark # prints as cleared?}}"
@@ -3388,6 +3401,10 @@ msgstr "Add rows to queues"
 msgid "Add Spoolman"
 msgstr "Add Spoolman"
 
+#: src/features/queues/RowDialog.tsx
+msgid "Add the copy"
+msgstr "Add the copy"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Add the kiosk"
 msgstr "Add the kiosk"
@@ -3994,6 +4011,11 @@ msgstr "Archived {archivedOn}"
 msgid "Archived by {subject}"
 msgstr "Archived by {subject}"
 
+#. placeholder {0}: leftOut.map((id) => catalog.plate(id)?.name ?? '').join(', ')
+#: src/features/queues/RowDialog.tsx
+msgid "Archived plates are left out of the copy: {0}."
+msgstr "Archived plates are left out of the copy: {0}."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Archived printer"
 msgstr "Archived printer"
@@ -4561,6 +4583,10 @@ msgstr "Blue"
 #: src/features/printing/CheckWindow.tsx
 msgid "Both need permission to operate printers. The print goes on once both are done."
 msgstr "Both need permission to operate printers. The print goes on once both are done."
+
+#: src/features/queues/RowDialog.tsx
+msgid "Both rows draw on the order’s count, so the order gets no more than it needs."
+msgstr "Both rows draw on the order’s count, so the order gets no more than it needs."
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -5858,6 +5884,11 @@ msgctxt "printer mode"
 msgid "Copy"
 msgstr "Copy"
 
+#. placeholder {0}: rowTitle(copyOf, catalog)
+#: src/features/queues/RowDialog.tsx
+msgid "Copy «{0}»"
+msgstr "Copy «{0}»"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
 msgstr "Copy and mirror are for a printer with two independent heads that print at once. A printer’s own profile is single; it prints the copy and mirror profiles of its nozzle too."
@@ -5898,6 +5929,10 @@ msgstr "Copy token"
 #: src/features/account/TokensPanel.tsx
 msgid "Copy your new token now"
 msgstr "Copy your new token now"
+
+#: src/features/queues/RowLine.tsx
+msgid "Copy…"
+msgstr "Copy…"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Correct"
@@ -5956,6 +5991,10 @@ msgstr "Could not import from {printerName}."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not keep the file as a one-off file."
 msgstr "Could not keep the file as a one-off file."
+
+#: src/features/production/FilamentsView.tsx
+msgid "Could not link the filaments."
+msgstr "Could not link the filaments."
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Could not link the file."
@@ -7428,6 +7467,10 @@ msgstr "End the clearing hold?"
 msgid "End time"
 msgstr "End time"
 
+#: src/features/queues/bars/TimeBars.tsx
+msgid "end unknown"
+msgstr "end unknown"
+
 #: src/features/farm/display.ts
 #: src/features/farm/HoldDialog.tsx
 msgid "Ends"
@@ -7970,6 +8013,8 @@ msgstr "filament {0}"
 
 #: src/features/production/EffectsSection.tsx
 #: src/features/production/FilamentsView.tsx
+#: src/features/production/SuggestedLinks.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
 
@@ -10571,6 +10616,14 @@ msgstr "Link and distribute…"
 msgid "Link and print…"
 msgstr "Link and print…"
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link and start"
+msgstr "Link and start"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Link as {earlier}"
+msgstr "Link as {earlier}"
+
 #: src/features/access/permissions.ts
 msgid "Link chats"
 msgstr "Link chats"
@@ -10670,6 +10723,10 @@ msgstr "Linked: {linkedName}"
 #: src/features/account/GooglePanel.tsx
 msgid "Linking did not finish. Try again."
 msgstr "Linking did not finish. Try again."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "Links {linkedNames}. Later starts need no confirmation."
+msgstr "Links {linkedNames}. Later starts need no confirmation."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
@@ -19496,6 +19553,10 @@ msgstr "The connection keeps its model and the uses that picked it."
 msgid "the connection was removed"
 msgstr "the connection was removed"
 
+#: src/features/queues/RowDialog.tsx
+msgid "The copy has its own count and prints on top of this row."
+msgstr "The copy has its own count and prints on top of this row."
+
 #: src/app/api.ts
 msgid "The counted parts do not fit what the ticked prints made. Check the counts."
 msgstr "The counted parts do not fit what the ticked prints made. Check the counts."
@@ -20964,6 +21025,10 @@ msgstr "The profile is removed from its model. This cannot be undone."
 msgid "The profile is removed. A profile that plates use cannot be deleted."
 msgstr "The profile is removed. A profile that plates use cannot be deleted."
 
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "The profile stays without links."
+msgstr "The profile stays without links."
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The profile’s value: {value}"
@@ -21087,6 +21152,10 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+
+#: src/features/production/SuggestedLinks.tsx
+msgid "The same filaments as {earlier}?"
+msgstr "The same filaments as {earlier}?"
 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
@@ -21869,6 +21938,10 @@ msgstr "These were not imported:"
 msgid "They can no longer sign in, and their access tokens and linked chats stop working."
 msgstr "They can no longer sign in, and their access tokens and linked chats stop working."
 
+#: src/features/access/UsersPanel.tsx
+msgid "They sign in with this name. Their history, shifts and chats stay theirs."
+msgstr "They sign in with this name. Their history, shifts and chats stay theirs."
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
 msgstr "Things one kind of printer does that the farm has to know about. A quirk is on only where you tick it. Changes to Klipper config go into plastic-barrel.cfg on each printer and take effect once printer.cfg includes the file and Klipper restarts; the printer page says where each printer stands."
@@ -22322,6 +22395,7 @@ msgid "This start is no longer unclear. Reload the page."
 msgstr "This start is no longer unclear. Reload the page."
 
 #: src/features/printing/SpoolWarnings.tsx
+#: src/features/scheduler/StartConfirmation.tsx
 msgid "This time only"
 msgstr "This time only"
 
@@ -23388,6 +23462,10 @@ msgid "Waiting for Google"
 msgstr "Waiting for Google"
 
 #: src/features/printer/MeasureBed.tsx
+msgid "Waiting for Klipper to finish starting"
+msgstr "Waiting for Klipper to finish starting"
+
+#: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
@@ -23638,6 +23716,10 @@ msgstr "What to do"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
 msgstr "What to do with the link"
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "What to do with the links"
+msgstr "What to do with the links"
 
 #: src/features/production/OrderForm.tsx
 msgid "What to make"

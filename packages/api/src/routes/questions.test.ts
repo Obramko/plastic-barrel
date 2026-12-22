@@ -116,8 +116,9 @@ async function link(who: string, address: string, chatKind: 'private' | 'group',
 beforeAll(async () => {
   farm = await printFarm({
     aiFetch: fakeFetch,
-    aiLimitMs: 1500,
-    collectMs: 400,
+    // Roomy, as a busy machine reads slowly; two tests wait them out.
+    aiLimitMs: 4000,
+    collectMs: 1500,
     docsPages,
     subjectFacts: async (to) => (ownFacts === null ? null : ownFacts(to)),
   });

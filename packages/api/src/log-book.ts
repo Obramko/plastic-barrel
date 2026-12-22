@@ -86,6 +86,8 @@ export class LogBook implements DebugLog {
   #start = 0;
   #bytes = 0;
   #dropped = 0;
+  /** Names that changed while the book was filling; its older lines still hold them. */
+  readonly #formerNames: KnownName[] = [];
 
   constructor(options: LogBookOptions) {
     this.#clock = options.clock;
@@ -113,6 +115,11 @@ export class LogBook implements DebugLog {
   write(category: DebugCategory, msg: string, fields: Record<string, unknown> = {}): void {
     if (!this.#on.has(category)) return;
     this.#keep(this.#clock.now().toISOString(), 'debug', category, msg, fields);
+  }
+
+  /** Hides a name nobody has any more, as an export hides the names the farm knows. */
+  rememberName(name: KnownName): void {
+    this.#formerNames.push(name);
   }
 
   /** How many entries the book holds. */
@@ -158,10 +165,10 @@ export class LogBook implements DebugLog {
       dropped: this.#dropped,
       limits: this.limits(),
     };
+    const known = [...options.known, ...this.#formerNames];
     const out = [JSON.stringify(header)];
     for (const entry of entries) {
-      const fields =
-        options.people === 'hidden' ? hidePeople(entry.fields, options.known) : entry.fields;
+      const fields = options.people === 'hidden' ? hidePeople(entry.fields, known) : entry.fields;
       out.push(JSON.stringify(fields));
     }
     return `${out.join('\n')}\n`;

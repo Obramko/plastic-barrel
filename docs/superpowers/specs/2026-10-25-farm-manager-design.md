@@ -1591,6 +1591,9 @@ phone, a person changes the password from the phone. With the box ticked the lap
 the phone stays signed in; with it unticked both stay. Changing someone else's password needs
 `users.manage`, on the Access page.
 
+{6.3b} An admin can rename a user (`2026-12-22-accounts-design.md`, section 2). Everything of a person is
+stored by id and follows; a name kept "at the time" of an action stays as it was.
+
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.
 

@@ -22,6 +22,8 @@ export function userRoutes(
     kiosks: KioskRepository;
     identities: IdentityRepository;
     accountChanges: AccountChanges;
+    /** Called after a rename with the name the user had. */
+    renamed: (before: { id: string; username: string }) => Promise<void>;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -83,6 +85,7 @@ export function userRoutes(
         tags: ['users'],
         params: IdParams,
         body: Type.Object({
+          username: Type.Optional(Username),
           password: Type.Optional(NewPassword),
           roles: Type.Optional(RoleNames),
         }),
@@ -92,6 +95,17 @@ export function userRoutes(
     async (request, reply) => {
       if (!(await isPerson(request.params.id))) {
         return reply.code(404).send(fail('user_not_found', 'No such user'));
+      }
+      const before = await deps.accounts.getUser(request.params.id);
+      if (before === null) return reply.code(404).send(fail('user_not_found', 'No such user'));
+      const username = request.body.username?.trim() ?? before.username;
+      if (username === '') {
+        return reply.code(400).send(fail('invalid_request', 'A username cannot be empty'));
+      }
+      const renamed = username !== before.username;
+      // Checked before anything is written, so a taken name leaves the roles as they were too.
+      if (renamed && (await deps.accounts.findUserByUsername(username)) !== null) {
+        return reply.code(400).send(fail('name_taken', 'Username already taken'));
       }
       if (request.body.roles !== undefined) {
         const known = new Set((await deps.accounts.listRoles()).map((role) => role.name));
@@ -107,6 +121,16 @@ export function userRoutes(
             return reply.code(400).send(fail(error.code, error.message));
           throw error;
         }
+      }
+      if (renamed) {
+        try {
+          await deps.accounts.renameUser(before.id, username);
+        } catch (error) {
+          if (error instanceof AccountRuleError)
+            return reply.code(400).send(fail(error.code, error.message));
+          throw error;
+        }
+        await deps.renamed({ id: before.id, username: before.username });
       }
       if (request.body.password !== undefined) {
         await deps.accounts.setPassword(
