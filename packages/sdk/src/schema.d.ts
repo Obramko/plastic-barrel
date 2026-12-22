@@ -971,7 +971,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Blocks a user: they cannot sign in by any way, their sessions end and their API tokens, slicer addresses and private chats with a bot stop at once. Their roles, schedule, chats and history stay, and `POST /api/users/{id}/unblock` gives everything back except the sessions. A group chat they linked keeps working. Blocking someone blocked already changes nothing. 400 `cannot_block_self`, and 400 `last_admin` for the last admin who is not blocked; 404 `user_not_found` for a kiosk. */
+        /** @description Blocks a user: they cannot sign in by any way, their sessions end and their API tokens, slicer addresses, private chats with a bot and push on their devices stop at once. Their roles, schedule, chats and history stay, and `POST /api/users/{id}/unblock` gives everything back except the sessions and push. A group chat they linked keeps working. Blocking someone blocked already changes nothing. 400 `cannot_block_self`, and 400 `last_admin` for the last admin who is not blocked; 404 `user_not_found` for a kiosk. */
         post: {
             parameters: {
                 query?: never;

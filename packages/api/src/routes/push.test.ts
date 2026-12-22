@@ -28,6 +28,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await t.database.db.deleteFrom('push_devices').execute();
+  await t.database.db.deleteFrom('channel_messages').execute();
   whiskers = await t.login('whiskers', 'feather wand');
   socks = await t.login('socks', 'feather wand');
   answer = 'sent';
@@ -54,6 +55,11 @@ const subscription = (endpoint = PHONE) => ({
   auth: 'secret_-',
   name: 'Chrome on Android',
 });
+
+async function adminCookie(): Promise<string> {
+  await t.createUser('boots', 'feather wand', ['admin']);
+  return t.login('boots', 'feather wand');
+}
 
 async function devices(cookie: string) {
   return (await call('GET', '/api/push', cookie)).json().devices;
@@ -103,6 +109,47 @@ describe('push on a person’s devices', () => {
     expect(await devices(await t.login('whiskers', 'feather wand'))).toEqual([]);
   });
 
+  it('ends at once for a person who is blocked, and for nobody else', async () => {
+    const cookie = await adminCookie();
+    const [mina, tom] = await Promise.all(
+      ['mina', 'tom'].map((name) => t.createUser(name, 'feather wand', ['operator'])),
+    );
+    const minas = await t.login('mina', 'feather wand');
+    await call('POST', '/api/push/devices', minas, subscription(`${PHONE}-mina`));
+    const minasLaptop = await t.login('mina', 'feather wand');
+    await call('POST', '/api/push/devices', minasLaptop, subscription(`${PHONE}-laptop`));
+    const toms = await t.login('tom', 'feather wand');
+    await call('POST', '/api/push/devices', toms, subscription(`${PHONE}-tom`));
+    const tell = async (devices: number) => {
+      // The newest mode notification is the one that stays, so no two have the same time.
+      t.clock.advance(1_000);
+      await t.farm.announce('scheduler_mode_changed', 'on', {
+        recipientIds: [mina?.id ?? '', tom?.id ?? ''],
+        toGroupChats: false,
+      });
+      // A new mode also closes the notification of the one before.
+      const shown = () => sent.filter((each) => each.message.type === 'show');
+      await expect.poll(() => shown().length).toBe(devices);
+      return shown()
+        .map((each) => each.endpoint)
+        .sort();
+    };
+    sent.length = 0;
+    expect(await tell(3)).toEqual([`${PHONE}-laptop`, `${PHONE}-mina`, `${PHONE}-tom`]);
+    sent.length = 0;
+
+    expect((await call('POST', `/api/users/${mina?.id}/block`, cookie)).statusCode).toBe(200);
+    const kept = await t.database.db.selectFrom('push_devices').select('user_id').execute();
+    expect(kept).toEqual([{ user_id: tom?.id }]);
+    expect(await tell(1)).toEqual([`${PHONE}-tom`]);
+    const again = await call('POST', '/api/push/devices', minas, subscription(`${PHONE}-mina`));
+    expect(again.statusCode).toBe(401);
+
+    // Their sessions do not come back with the unblock, so neither do the devices.
+    await call('POST', `/api/users/${mina?.id}/unblock`, cookie);
+    expect(await tell(2)).toEqual([`${PHONE}-tom`, `${PHONE}-tom`]);
+  });
+
   it('follows the browser to a new session and a new address, for its own person only', async () => {
     await call('POST', '/api/push/devices', whiskers, subscription());
     const later = await t.login('whiskers', 'feather wand');
@@ -147,6 +194,7 @@ describe('push on a person’s devices', () => {
     await call('POST', '/api/push/devices', whiskers, subscription());
     sent.length = 0;
     const user = await t.accounts.findUserByUsername('whiskers');
+    t.clock.advance(1_000);
     await t.farm.announce('scheduler_mode_changed', 'on', {
       recipientIds: [user?.id ?? ''],
       toGroupChats: false,

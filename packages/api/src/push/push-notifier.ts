@@ -421,6 +421,9 @@ export class PushNotifier {
     let result = await this.#deps.send(keys, device, payload, options);
     if (result === 'failed' && !this.#stopped) {
       await this.#pause(RETRY_MS);
+      // Its person may have signed out or been blocked while it waited.
+      const kept = await this.#deps.devices.ofUser(device.userId);
+      if (!kept.some((each) => each.id === device.id)) return 'gone';
       if (!this.#stopped) result = await this.#deps.send(keys, device, payload, options);
     }
     if (result === 'sent') await this.#deps.devices.markSent(device.id, this.#deps.clock.now());

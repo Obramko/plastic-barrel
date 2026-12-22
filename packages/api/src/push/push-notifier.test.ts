@@ -388,6 +388,18 @@ describe('the push service', () => {
     expect(farm.errors).toHaveLength(1);
   });
 
+  it('is not tried again on a device that went meanwhile, as when its person was blocked', async () => {
+    farm.answers.set(PHONE, ['failed']);
+    const telling = push.tell(notification());
+    await farm.schedule.advance(0);
+    expect(farm.shown()).toContain(PHONE);
+    farm.devices = farm.devices.filter((device) => device.userId !== 'whiskers');
+    await farm.schedule.advance(10_000);
+    await telling;
+    expect(farm.shown().filter((to) => to === PHONE)).toHaveLength(1);
+    expect(farm.errors).toEqual([]);
+  });
+
   it('does not hold the server’s stop up', async () => {
     farm.answers.set(SOCKS, ['failed']);
     const telling = push.tell(notification({ recipientIds: ['socks'] }));

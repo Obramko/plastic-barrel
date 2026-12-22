@@ -107,8 +107,9 @@ one.
 
 When someone leaves or loses a phone, block them instead of deleting them: open the menu beside them and
 press **Block**. They are signed out everywhere at once and cannot sign in with a password or Google. Their
-access tokens and their own chat with the bot stop working, and the farm no longer calls them for visits.
-Their roles, schedule and history stay. To let them back in, open the same menu and press **Unblock**.
+access tokens, their own chat with the bot and push on their devices stop working, and the farm no longer
+calls them for visits. Their roles, schedule and history stay. To let them back in, open the same menu and
+press **Unblock**. They turn push on again themselves after they sign in.
 
 - If the bot runs on an access token of the person you block, the bot stops too. The dialog names their
   tokens. Give the bot a token of someone else first.
