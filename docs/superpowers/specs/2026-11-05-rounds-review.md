@@ -17,7 +17,7 @@ The development database gives the inputs, in the farm's local time:
 
 | Input | Value |
 |---|---|
-| The owner's weekly schedule | Monday to Friday 08:00 to 17:00 |
+| One person's weekly schedule | Monday to Friday 08:00 to 17:00 |
 | Announced change that day | `stay_until` 17:00, a no-op against the schedule |
 | The location's staffed hours (4.1a) | Monday to Friday 08:00 to 20:00, weekends 10:00 to 18:00 |
 | Last visit at the location | 14:15 |
@@ -26,7 +26,7 @@ The development database gives the inputs, in the farm's local time:
 
 The merged presence of that day runs from 08:00 to 20:00, not to 17:00: the staffed hours say that
 "someone" is there until 20:00, and a person's schedule only adds to them (4.1a). So the model believed
-the farm was staffed until 20:00. The owner confirmed the hours are real (Q0 in section 8): the
+the farm was staffed until 20:00. That is how the hours are meant (Q0 in section 8): the
 17:01 print was cleared by whoever those hours stand for, and there was no miss that day. The
 proposal below does not depend on it.
 
@@ -116,7 +116,7 @@ make printers finish together, which is the one thing operators do by hand today
 tie-break is the only pull in that direction, and it is a tie-break on equal cost.
 
 **"There are two models of the same thing, kept apart on purpose, which disagree on screen and
-neither says the useful thing."** True, and the owner's afternoon is the proof. The next visit
+neither says the useful thing."** True, and that afternoon is the proof. The next visit
 (`packages/core/src/visit.ts`, `nextVisits`) and the rounds (`roundsFor`) group the same ready times
 with the same tolerance and the same interval (D2) and come out with different times and different
 idle counts:
@@ -278,7 +278,7 @@ the 21:50 print cleared at 22:00. Proposed: visits at 10:00 (morning shift), 13:
 (the drop-in, taking the 21:50 print). No visit at 08:00 or 21:30, since nothing is ready then; the
 21:50 print is still cleared at 22:00. The example loses the two anchors and keeps every clear time.
 
-### 6.3 The owner's afternoon
+### 6.3 The afternoon of the review
 
 Ready times 16:19 and 17:01, last visit 14:15, interval 30, tolerance 45, shortest clearing time
 15 seconds.
@@ -289,7 +289,7 @@ With the staffed hours as they are in the database (to 20:00): one visit opens a
 and Luna for the walk only. Had a plate been chosen for Mittens that morning, a plate ending at 17:00
 would have cost less than one ending at 16:19; the engine is now pulled toward finishing together.
 
-With the owner's schedule alone (to 17:00): the visit opens at 16:19 and may take ready times up to
+With the person's schedule alone (to 17:00): the visit opens at 16:19 and may take ready times up to
 17:00; Luna at 17:01 is out. The card shows "Next visit 16:19: Mittens", then "Friday 08:00: Luna",
 and the near-miss line "Luna is ready at 17:01, a minute after you leave; staying until 17:05 saves
 15 h". The scheduler counts Luna's 14 h 59 min and would not have chosen that plate at that time.
@@ -353,12 +353,11 @@ the risky one; the simulation (Task 5.11) and the fixture tests guard it.
 Numbered as they are put to the owner. Each has a recommendation; the answer is written under it.
 
 **Q0. The staffed hours.** The preview's location has staffed hours Monday to Friday 08:00 to 20:00
-and weekends 10:00 to 18:00. Are they real, or left over from building the schedule screens? If real,
+and weekends 10:00 to 18:00. Are they meant, or left over from building the schedule screens? If meant,
 the model was right to count someone there until 20:00 on 5 November. If not, they should go, and
-the owner's schedule alone describes the farm.
+the person's schedule alone describes the farm.
 
-Answer (owner, 5 November 2026): real. Someone is there until 20:00, often longer; the hours are
-approximate but true, and the model takes them as the truth. So on 5 November the 17:01 print was
+Answer (owner, 5 November 2026): meant. The model takes the staffed hours of a location as the truth. So on 5 November the 17:01 print was
 taken by whoever the staffed hours stand for, and the model was right to count it cleared then. What
 remained wrong is the screen: a round at 14:45 with nothing to clear, a round named by its first
 printer's ready time, and a visit that counted only what its viewer's schedule could not see.

@@ -11,7 +11,7 @@ Related designs: the main design (`2026-10-25-farm-manager-design.md`), queues a
 
 ## 1. Why
 
-On 1 December a worker cleared a printer whose nozzle had clogged, chose "All rejected", and the scheduler gave
+Someone clears a printer whose nozzle has clogged, chooses "All rejected", and the scheduler gives
 the printer its next plate. For ordinary rejects that is right: a failed plate usually says nothing about the
 printer. But a person who sees the printer is broken needs one step that says "every part is rejected, and the
 printer goes to repair", so the scheduler never hands it another plate.
