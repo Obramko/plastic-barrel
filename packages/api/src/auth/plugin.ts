@@ -217,7 +217,12 @@ export function registerAuth(
   app: FastifyInstance,
   accounts: AccountRepository,
   clock: Clock,
-  options: { kiosks?: KioskAuth; cookieSecure?: boolean } = {},
+  options: {
+    kiosks?: KioskAuth;
+    cookieSecure?: boolean;
+    /** The person a read the server makes to itself runs as; null for every other request. */
+    readerOf?: (request: FastifyRequest) => Principal | null;
+  } = {},
 ): void {
   const kiosks = options.kiosks ?? null;
   app.decorateRequest('principal', null);
@@ -250,7 +255,7 @@ export function registerAuth(
   app.addHook('onRequest', async (request, reply) => {
     const permission = request.routeOptions.config?.permission;
     if (permission === undefined) return; // Not found: Fastify answers 404.
-    request.principal = await app.authenticate(request);
+    request.principal = options.readerOf?.(request) ?? (await app.authenticate(request));
     const until = request.principal?.kiosk?.renewedUntil;
     if (until != null) {
       reply.setCookie(

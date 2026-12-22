@@ -7,6 +7,7 @@ import {
   materialAccepted,
   resolveRule,
 } from './colour-rules.ts';
+import { ORDINARY } from './effects.ts';
 import type { SpoolmanFilament } from './spoolman.ts';
 
 const filament = (
@@ -46,6 +47,7 @@ const world = (overrides: Partial<ColourWorld> = {}): ColourWorld => ({
   ]),
   filaments: FILAMENTS,
   deltaE: 5,
+  effects: new Map(),
   ...overrides,
 });
 const namedOf = (id: string) =>
@@ -56,6 +58,7 @@ const rule = (overrides: Partial<ColourRule>): ColourRule => ({
   materials: null,
   mode: 'any',
   values: [],
+  effects: null,
   ...overrides,
 });
 
@@ -209,5 +212,89 @@ describe('lotMatches', () => {
   it('no rule accepts a mixed lot', () => {
     expect(matches(null, mixed('1', '5'))).toBe(true);
     expect(matches(null, unknown)).toBe(true);
+  });
+});
+
+describe('effects in a rule', () => {
+  const [MATTE, GLOW] = ['matte-id', 'glow-id'];
+  // Filament 1 is not marked, 2 was called ordinary, 3 is matte and 5 glows.
+  const marked = (overrides: Partial<ColourWorld> = {}) =>
+    world({
+      effects: new Map([
+        ['2', ORDINARY],
+        ['3', MATTE],
+        ['5', GLOW],
+      ]),
+      ...overrides,
+    });
+  const lot = (...ids: string[]): LotFilament => ({ kind: 'filaments', filamentIds: ids });
+  const takes = (effects: string[] | null, loaded: LotFilament, w = marked()) =>
+    lotMatches(rule({ effects }), loaded, w, namedOf);
+
+  it.each([
+    [null, true, true],
+    [[ORDINARY], true, false],
+    [[MATTE], false, true],
+    [[ORDINARY, MATTE], true, true],
+  ])(
+    'a rule for %j takes an ordinary filament: %s, a matte one: %s',
+    (effects, ordinary, matte) => {
+      expect(takes(effects, lot('1'))).toBe(ordinary);
+      expect(takes(effects, lot('2'))).toBe(ordinary);
+      expect(takes(effects, lot('3'))).toBe(matte);
+    },
+  );
+
+  it('a lot of several filaments needs the effect on every one', () => {
+    expect(takes([MATTE], lot('1', '3'))).toBe(false);
+    expect(takes([MATTE, ORDINARY], lot('1', '3'))).toBe(true);
+  });
+
+  it('a lot whose filament nobody knows fits only any effect', () => {
+    for (const loaded of [
+      { kind: 'named', namedColourId: BLACK },
+      { kind: 'unknown' },
+    ] satisfies LotFilament[]) {
+      expect(takes([MATTE], loaded)).toBe(false);
+      expect(takes([ORDINARY], loaded)).toBe(false);
+      expect(takes(null, loaded)).toBe(true);
+    }
+  });
+
+  it('judges the effect without the filament list, since marks are the farm’s own', () => {
+    const offline = marked({ filaments: null });
+    expect(takes([MATTE], lot('1'), offline)).toBe(false);
+    expect(takes([MATTE], lot('3'), offline)).toBe(true);
+  });
+
+  it('counts next to the colour', () => {
+    const matteBlack = rule({ mode: 'named', values: [BLACK], effects: [MATTE] });
+    expect(lotMatches(matteBlack, lot('1'), marked(), namedOf)).toBe(false);
+    expect(
+      lotMatches(matteBlack, lot('1'), marked({ effects: new Map([['1', MATTE]]) }), namedOf),
+    ).toBe(true);
+  });
+
+  it('exact filaments have no effect', () => {
+    const exact = rule({ mode: 'filament', values: ['1'], effects: [MATTE] });
+    expect(lotMatches(exact, lot('1'), marked(), namedOf)).toBe(true);
+    expect(resolveRule(exact, marked())).toEqual([['1']]);
+  });
+
+  it('a resolved rule leaves out filaments of other effects', () => {
+    const near = rule({ mode: 'hex', values: ['#000000'], materials: ['PLA', 'PLA Matte'] });
+    const far = marked({ deltaE: 12 });
+    expect(resolveRule({ ...near, effects: [ORDINARY] }, far)).toEqual([['1', '2']]);
+    expect(resolveRule({ ...near, effects: [MATTE] }, far)).toEqual([['3']]);
+    expect(
+      resolveRule(rule({ mode: 'named', values: [PINK, BLACK], effects: [GLOW] }), marked()),
+    ).toEqual([['5'], []]);
+  });
+
+  it('any colour with effects resolves to one group of the filaments that fit', () => {
+    expect(resolveRule(rule({ materials: ['PLA'], effects: [GLOW, ORDINARY] }), marked())).toEqual([
+      ['1', '2', '5', '6'],
+    ]);
+    expect(resolveRule(rule({ materials: ['PLA'] }), marked())).toBeNull();
   });
 });

@@ -46,6 +46,7 @@ export const ERROR_CODES = [
   'printer_unreachable',
   'plate_in_use',
   'stale_clear',
+  'subject_not_found',
   // The scheduler
   'nothing_to_confirm',
   'reject_above_yield',
@@ -186,6 +187,8 @@ export const ERROR_CODES = [
   // Named colours and filament profiles
   'named_colour_not_found',
   'named_colour_in_use',
+  'filament_effect_not_found',
+  'filament_effect_in_use',
   'filament_profile_not_found',
   'filament_profile_in_use',
   'mixed_combination',
@@ -194,6 +197,7 @@ export const ERROR_CODES = [
   'density_changed',
   'density_not_correctable',
   'materials_required',
+  'unknown_effect',
   // Plates
   'plate_not_found',
   'plate_has_versions',

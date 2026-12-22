@@ -22,6 +22,8 @@ function row(n: number, overrides: Partial<SpoolRow> = {}): SpoolRow {
       multiColourHexes: null,
       multiColourKind: null,
       namedColour: colour?.name ?? null,
+      effect: null,
+      ordinary: false,
     },
     remainingG: 1000 - (n % 10) * 50,
     comment: null,
@@ -54,6 +56,17 @@ describe('listSpools', () => {
     expect(list.linked.spools).toHaveLength(20);
     expect(list.other.count).toBe(94);
     expect(list.other.spools).toHaveLength(20);
+  });
+
+  it('finds a spool by its filament’s effect in either language', () => {
+    const glowing = row(1);
+    glowing.filament.effect = { id: 'glow-id', builtin: 'glow', name: null };
+    const found = (search: string) => {
+      const list = listSpools([glowing, row(2)], { ...ALL, search });
+      return [...list.linked.spools, ...list.other.spools].map((spool) => spool.id);
+    };
+    expect(found('світн')).toEqual(['1']);
+    expect(found('glow')).toEqual(['1']);
   });
 
   it('linked spools come first, others say not linked or other material', () => {

@@ -28,6 +28,7 @@ import type {
   ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
+  EffectRepository,
   NotificationRecord,
   NotificationRepository,
   PrintRunRepository,
@@ -275,6 +276,7 @@ export interface VisitMessagesDeps {
   onSite: ShiftResolver;
   visitCalls: VisitCalls;
   colours: Pick<ColourRepository, 'listNamed' | 'namedFilaments'>;
+  effects: Pick<EffectRepository, 'list'>;
   /** The temperature the farm heats a printer's nozzle to for a visit; null when it heats none. */
   heating?: (printerId: string) => number | null;
   /** What a repeat of the printer's last print would meet now; null while repeats cannot tell. */
@@ -377,7 +379,13 @@ async function contentOf(
     return spool === null ? [] : [spool];
   });
   const take =
-    spools.length === 0 ? [] : takeOf(spools, await colourNamesOf(deps.colours), settings);
+    spools.length === 0
+      ? []
+      : takeOf(
+          spools,
+          await colourNamesOf(deps.colours, deps.effects, settings.language),
+          settings,
+        );
   return {
     call,
     plan,

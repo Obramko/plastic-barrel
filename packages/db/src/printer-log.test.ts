@@ -327,4 +327,72 @@ describe('PrinterLogRepository', () => {
     expect(await ids(at('18:00'), at('18:01'), [tiger])).toEqual([second]);
     expect(await ids(at('18:00'), at('18:01'), [])).toEqual([]);
   });
+
+  it('keeps one open entry for what lasts, and closes it once', async () => {
+    const rows = async () =>
+      (await log.list(smudge, { limit: 10 })).map((entry) => [
+        entry.subject,
+        entry.raisedAt,
+        entry.clearedAt,
+      ]);
+    const smudge = (
+      await printers.create({
+        name: 'Smudge',
+        adapter: 'moonraker',
+        baseUrl: 'http://cat.local',
+        apiKey: null,
+      })
+    ).id;
+    await log.setStretch(smudge, 'needs_check', null, at('08:00'));
+    expect(await rows()).toEqual([]);
+    await log.setStretch(smudge, 'needs_check', { subject: 'restart' }, at('09:00'));
+    await log.setStretch(smudge, 'needs_check', { subject: 'restart' }, at('09:30'));
+    expect(await rows()).toEqual([['restart', at('09:00'), null]]);
+    expect((await log.open()).filter((entry) => entry.printerId === smudge)).toEqual([]);
+    await log.setStretch(smudge, 'needs_check', { subject: 'print_failed' }, at('10:00'));
+    await log.setStretch(smudge, 'offline', null, at('10:30'));
+    await log.setStretch(smudge, 'needs_check', null, at('11:00'));
+    await log.setStretch(smudge, 'needs_check', null, at('12:00'));
+    expect(await rows()).toEqual([
+      ['print_failed', at('10:00'), at('11:00')],
+      ['restart', at('09:00'), at('10:00')],
+    ]);
+  });
+
+  it('reads what lasted into a range and the events inside it', async () => {
+    const tiger = (
+      await printers.create({
+        name: 'Patches',
+        adapter: 'moonraker',
+        baseUrl: 'http://cat.local',
+        apiKey: null,
+      })
+    ).id;
+    await log.setStretch(tiger, 'offline', { subject: null }, at('06:00'));
+    await log.setStretch(tiger, 'offline', null, at('07:00'));
+    await log.addEvent(tiger, { condition: 'paused', subject: 'jam' }, at('07:30'), at('09:00'));
+    await log.setStretch(tiger, 'needs_check', { subject: 'restart' }, at('10:00'));
+    expect(await log.stretches([tiger], at('08:00'), at('12:00'))).toEqual([
+      { printerId: tiger, condition: 'paused', subject: 'jam', from: at('07:30'), to: at('09:00') },
+      {
+        printerId: tiger,
+        condition: 'needs_check',
+        subject: 'restart',
+        from: at('10:00'),
+        to: null,
+      },
+    ]);
+    expect(await log.stretches([tiger], at('06:30'), at('07:10'))).toHaveLength(1);
+
+    await log.addEvent(tiger, { condition: 'klipper_restart', subject: 'ann' }, at('08:10'));
+    await log.addEvent(
+      tiger,
+      { condition: 'klipper_restart', subject: 'bob', failed: true },
+      at('08:20'),
+    );
+    await log.addEvent(tiger, { condition: 'homed', subject: 'ann' }, at('08:30'));
+    expect(await log.events([tiger], ['klipper_restart'], at('08:00'), at('09:00'))).toEqual([
+      { printerId: tiger, condition: 'klipper_restart', subject: 'ann', at: at('08:10') },
+    ]);
+  });
 });

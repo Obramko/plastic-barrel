@@ -201,6 +201,10 @@ erDiagram
     uuid started_by FK
     timestamptz created_at
   }
+  effect_filaments {
+    text filament_id PK
+    uuid effect_id FK
+  }
   external_services {
     uuid id PK
     text type
@@ -237,6 +241,13 @@ erDiagram
     double_precision to_density
     timestamptz corrected_at
     text corrected_by
+  }
+  filament_effects {
+    uuid id PK
+    text builtin
+    text name
+    text_array other_names
+    timestamptz created_at
   }
   filament_profile_filaments {
     uuid profile_id PK,FK
@@ -405,6 +416,7 @@ erDiagram
     text_array materials
     text mode
     text_array values
+    text_array effects
   }
   order_made_parts {
     uuid order_id PK,FK
@@ -846,6 +858,7 @@ erDiagram
     text_array materials
     text mode
     text_array values
+    text_array effects
   }
   queue_row_targets {
     uuid row_id PK,FK
@@ -1050,6 +1063,7 @@ erDiagram
   plates ||--o{ distributions : "plate_id"
   users |o--o{ distributions : "started_by"
   plate_versions ||--o{ distributions : "version_id"
+  filament_effects |o--o{ effect_filaments : "effect_id"
   locations ||--o{ farm_actions : "location_id"
   printers |o--o{ farm_actions : "printer_id"
   print_runs |o--o{ farm_actions : "run_id"
@@ -1583,6 +1597,18 @@ A plate version sent to printers ahead of a start (M2b spec 3.3).
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
 - Referenced by: [`distribution_targets`](#distribution_targets)`.distribution_id`
 
+## effect_filaments
+
+What a person said about the effect of a Spoolman filament. A filament without a row is not marked, which colour rules read as ordinary.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `filament_id` | `text` | no |  | The filament's id in the farm's Spoolman. |
+| `effect_id` | `uuid` | yes |  | The effect; null when a person called the filament ordinary, so suggestions leave it alone. Deleting the effect deletes the row. |
+
+- Primary key: `filament_id`
+- `effect_id` → [`filament_effects`](#filament_effects)`.id` (on delete cascade)
+
 ## external_services
 
 Services outside the farm that the server calls, set on Farm settings, External services. The farm has at most one Spoolman: filament and spool ids of two Spoolman instances overlap (M2a plan R2).
@@ -1661,6 +1687,23 @@ A filament density the farm wrote to Spoolman from the filament's used-up spools
 | `corrected_by` | `text` | no |  | The username of the person who pressed Correct, as it was then. |
 
 - Primary key: `id`
+
+## filament_effects
+
+What a filament has besides its colour, such as matte or glow. Colour rules name it; its Spoolman filaments are in effect_filaments.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `builtin` | `text` | yes |  | Which of the effects every farm starts with it is, such as matte; null for one a person added. |
+| `name` | `text` | yes |  | The name a person gave; null shows the built-in name in the reader’s language. |
+| `other_names` | `text[]` | no | `'{}'::text[]` | Other words that mean this effect. Suggestions look for them in filament names. A word belongs to one effect, as a name or here. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When the effect was added. |
+
+- Primary key: `id`
+- Unique: `builtin`
+- Check: `CHECK (((builtin IS NOT NULL) OR (name IS NOT NULL)))`
+- Referenced by: [`effect_filaments`](#effect_filaments)`.effect_id`
 
 ## filament_profile_filaments
 
@@ -2005,6 +2048,7 @@ The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A col
 | `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for "Any material" chosen on purpose, never empty. Null in the filament mode, which takes the chosen filaments' own. |
 | `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
 | `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
+| `effects` | `text[]` | yes |  | The effects a filament may have: ids of filament_effects, and `ordinary` for filaments without one; null for any effect. |
 
 - Primary key: `order_id`, `role_id`
 - `order_id` → [`orders`](#orders)`.id` (on delete no action)
@@ -2648,19 +2692,19 @@ A job from a printer's own history (Moonraker's server.history.list), read once 
 
 ## printer_log
 
-The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, and one per pause of its job, written when the pause ends.
+The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, one per pause of its job, written when the pause ends, and one per time it waited for a check or was off the network.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Log entry id. |
 | `printer_id` | `uuid` | no |  | The printer that reported it. |
-| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job. |
-| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known. Null otherwise. |
+| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job; `needs_check` for the time the printer waited for a check; `offline` for the time the farm could not reach it, once longer than `linkLossIdleS`; `klipper_restarted` for the moment Klipper ran again after it had stopped. |
+| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known; for `needs_check` the reason, such as `print_failed`. Null otherwise. |
 | `severity` | `text` | no |  | `warning` or `critical`; `info` for an entry that is no trouble, such as `config_changed`. |
 | `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; for `light_command`, the device's message when the command failed, which only `lights.manage` may read because it can name pins and addresses; null when there are none. |
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
-| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written; for `paused` that is when the pause ended, and `raised_at` is when it began. |
+| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written, except `needs_check` and `offline`, which stay open while they last; for `paused` that is when the pause ended, and `raised_at` is when it began. |
 | `user_id` | `uuid` | yes |  | The account of the person who acted, for the entries of printer control; null for other entries, or once that account is deleted. |
 | `via` | `text` | yes |  | Where the person acted from: `web`, `kiosk`, `bot` or `api`; null for entries that are not a person’s action. |
 | `failed` | `boolean` | no | `false` | Whether the printer refused the command the entry records; `message` then holds its answer. |
@@ -2877,6 +2921,7 @@ The colour rule of one colour (role) of a part in a row (scheduler rethink spec 
 | `materials` | `text[]` | yes |  | The materials it accepts, compared without regard to case; null for any material, never empty. Null in the filament mode. |
 | `mode` | `text` | no |  | any, named (named colour ids), hex (#rrggbb within colourMatchDeltaE) or filament (Spoolman filament ids). |
 | `values` | `text[]` | no |  | The named colour ids, hex values or filament ids of the mode; empty for any. |
+| `effects` | `text[]` | yes |  | The effects a filament may have: ids of filament_effects, and `ordinary` for filaments without one; null for any effect. |
 
 - Primary key: `row_id`, `role_id`
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
