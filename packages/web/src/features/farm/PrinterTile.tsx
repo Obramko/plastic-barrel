@@ -19,6 +19,7 @@ import {
   pausedWithoutFilament,
   printProgress,
 } from './attention.ts';
+import { FilamentMark, useFilamentWords } from './FilamentMark.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { ModeMark } from './ModeMark.tsx';
 import { PrinterPicture, usePrintPicture } from './PrinterPicture.tsx';
@@ -135,6 +136,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
+  const filamentWords = useFilamentWords()(printer);
   const getting = receivingPercent(useReceiving()[printer.id]);
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = change === null ? look.label : (step?.label ?? look.label);
@@ -205,7 +207,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       <span
         className={`flex h-full min-w-0 flex-1 flex-col ${twoLines || extras ? 'justify-between' : 'justify-center'}`}
       >
-        <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="@container/name flex min-w-0 items-center justify-between gap-2">
           {first}
           {getting !== null && (
             <span className="inline-flex shrink-0 items-center gap-1 text-meta text-muted">
@@ -214,7 +216,10 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
               <span className="mono">{getting}</span>
             </span>
           )}
-          <ModeMark printer={printer} />
+          <span className="inline-flex shrink-0 items-center gap-2">
+            {!outOfService && <FilamentMark printer={printer} heads="fold" />}
+            <ModeMark printer={printer} />
+          </span>
         </span>
         {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
         {named && spool !== null && <SpoolLabel spool={spool} size="tile" left={null} />}
@@ -255,7 +260,12 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       </span>
       {stateId !== undefined && (
         <span id={stateId} className="sr-only">
-          {describedWith(stateText, warnings)}
+          {describedWith(
+            stateText,
+            warnings,
+            // The state has said it already, or is all a printer out of service shows.
+            noFilament || stuck || outOfService ? null : filamentWords,
+          )}
         </span>
       )}
     </>

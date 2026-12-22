@@ -468,7 +468,7 @@ msgid "{0}, since {began}, end unknown"
 msgstr "{0}, з {began}, кінець невідомий"
 
 #. placeholder {0}: printer.name
-#. placeholder {1}: describedWith(status.text, warnings)
+#. placeholder {1}: describedWith(status.text, warnings, status.filamentNote === null ? filamentWords : null)
 #: src/features/farm/PrinterCards.tsx
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -1446,7 +1446,7 @@ msgstr "{name} цього дня"
 msgid "{name} ran a macro"
 msgstr "{name} — запуск макросу"
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/printer/FarmConfigPanel.tsx
 msgid "{name} runs G-code of its own on a runout; the length does not apply to it."
 msgstr "{name} на закінчення філаменту виконує власний G-code; довжина на нього не діє."
 
@@ -7767,11 +7767,6 @@ msgstr "порожньо"
 msgid "Empty"
 msgstr "Порожній"
 
-#: src/features/condition/columns.tsx
-msgctxt "filament sensor"
-msgid "Empty"
-msgstr "Немає філаменту"
-
 #: src/features/power/PrinterPower.tsx
 msgid "Empty follows the location. A source set here wins."
 msgstr "Порожнє — як у локації. Джерело, задане тут, має перевагу."
@@ -8574,11 +8569,6 @@ msgstr "Зміни філаменту на паузі потребують пл�
 msgid "Filament comments, spools, orders and people are not sent."
 msgstr "Коментарі філаментів, котушки, замовлення й люди не надсилаються."
 
-#: src/features/condition/columns.tsx
-msgctxt "filament sensor"
-msgid "Filament in"
-msgstr "Філамент є"
-
 #: src/features/printer/warningText.ts
 msgid "Filament loaded by {subject}"
 msgstr "{subject} заправляє філамент"
@@ -8591,9 +8581,13 @@ msgstr "Датчик руху філаменту"
 msgid "Filament name"
 msgstr "Назва філаменту"
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/farm/FilamentMark.tsx
 msgid "Filament not moving"
 msgstr "Філамент не рухається"
+
+#: src/features/farm/FilamentMark.tsx
+msgid "Filament not moving, nothing prints"
+msgstr "Філамент не рухається, бо нічого не друкується"
 
 #. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
@@ -8603,8 +8597,8 @@ msgstr "Філамент не рухається"
 msgid "Filament on {0}"
 msgstr "Філамент на {0}"
 
+#: src/features/farm/FilamentMark.tsx
 #: src/features/filament-change/SensorLine.tsx
-#: src/features/printer/FilamentSensors.tsx
 msgid "Filament present"
 msgstr "Філамент є"
 
@@ -8622,13 +8616,17 @@ msgid "filament ran out"
 msgstr "закінчився філамент"
 
 #: src/features/condition/columns.tsx
+#: src/features/farm/FilamentMark.tsx
 #: src/features/filament-change/SensorLine.tsx
-#: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
 msgstr "Датчик філаменту"
 
-#: src/features/printer/FilamentSensors.tsx
+#: src/features/farm/FilamentMark.tsx
+msgid "Filament sensor off in Klipper"
+msgstr "Датчик філаменту вимкнено в Klipper"
+
+#: src/features/farm/FilamentMark.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensors"
 msgstr "Датчики філаменту"
@@ -8657,6 +8655,10 @@ msgstr "Тип філаменту"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Filament type: {0}"
 msgstr "Тип філаменту: {0}"
+
+#: src/features/farm/FilamentMark.tsx
+msgid "Filament unknown, the printer does not answer"
+msgstr "Невідомо, чи є філамент: принтер не відповідає"
 
 #: src/features/printer/warningText.ts
 msgid "Filament unloaded by {subject}"
@@ -13375,8 +13377,8 @@ msgstr "Попереду винятків немає."
 msgid "no filament"
 msgstr "немає філаменту"
 
+#: src/features/farm/FilamentMark.tsx
 #: src/features/filament-change/SensorLine.tsx
-#: src/features/printer/FilamentSensors.tsx
 #: src/features/printing/PrinterChooser.tsx
 msgid "No filament"
 msgstr "Немає філаменту"
@@ -13406,6 +13408,10 @@ msgstr "Жоден профіль філаменту не підходить п�
 #: src/features/production/FilamentsView.tsx
 msgid "No filament profiles yet. A sliced file names its profile, and the farm adds it then; you can add one by hand too."
 msgstr "Профілів філаменту ще нема. Нарізаний файл називає свій профіль, і ферма тоді його додає; можна додати й вручну."
+
+#: src/features/farm/FilamentMark.tsx
+msgid "No filament, load some to print"
+msgstr "Немає філаменту, завантажте його, щоб друкувати"
 
 #: src/features/production/FilamentsView.tsx
 msgid "No filaments yet: link one so spools of it count as this colour."
@@ -14744,11 +14750,6 @@ msgstr "Вимкнено"
 
 #: src/features/notification-settings/RoutingTable.tsx
 msgctxt "delivery"
-msgid "Off"
-msgstr "Вимкнено"
-
-#: src/features/condition/columns.tsx
-msgctxt "filament sensor"
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -18724,7 +18725,6 @@ msgid "Sensor"
 msgstr "Датчик"
 
 #: src/features/filament-change/SensorLine.tsx
-#: src/features/printer/FilamentSensors.tsx
 msgid "Sensor off"
 msgstr "Датчик вимкнено"
 
@@ -25564,6 +25564,7 @@ msgstr "Хто буде, з кнопками, щоб сказати про се�
 msgid "Whole farm"
 msgstr "Уся ферма"
 
+#: src/features/farm/FilamentMark.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Whole printer"
 msgstr "Увесь принтер"

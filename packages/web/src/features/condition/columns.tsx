@@ -4,6 +4,8 @@ import type { ConditionColumn } from '@plastic-barrel/core';
 import type { ReactNode } from 'react';
 import { useDates } from '../../app/dates.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { FilamentMark, useFilamentSigns } from '../farm/FilamentMark.tsx';
+import { FILAMENT_STATE_ORDER } from '../farm/filamentSigns.ts';
 import { useCheckReason } from '../farm/states.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { useWarningSummary } from '../farm/WarningMark.tsx';
@@ -58,6 +60,7 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
   const spoolTitle = useSpoolTitle();
   const dates = useDates();
   const status = usePrinterStatus();
+  const signsOf = useFilamentSigns();
   const reason = useCheckReason();
   const warnings = useWarningSummary();
   const n = (value: number, digits = 0) =>
@@ -434,15 +437,16 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
       hint: t`Whether it is on and sees filament`,
       numeric: false,
       cell: ({ printer }) => {
-        const sensor = printer.snapshot.filamentSensors[0];
-        if (sensor === undefined) return <None />;
-        if (!sensor.enabled) return t({ context: 'filament sensor', message: 'Off' });
-        return sensor.filamentDetected
-          ? t({ context: 'filament sensor', message: 'Filament in' })
-          : t({ context: 'filament sensor', message: 'Empty' });
+        if (printer.snapshot.filamentSensors.length === 0) return <None />;
+        return <FilamentMark printer={printer} />;
       },
       short: () => null,
-      sortKey: ({ printer }) => (printer.snapshot.filamentSensors[0]?.enabled ? 1 : 0),
+      // The worst sign of any head counts; printers without a sensor come last.
+      sortKey: ({ printer }) =>
+        Math.min(
+          ...signsOf(printer).map(({ state }) => FILAMENT_STATE_ORDER.indexOf(state)),
+          FILAMENT_STATE_ORDER.length,
+        ),
     },
     {
       id: 'cameras',

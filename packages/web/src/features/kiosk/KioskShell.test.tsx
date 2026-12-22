@@ -145,6 +145,22 @@ describe('the kiosk frame', () => {
     expect(screen.getByRole('link', { name: /Printers/, current: 'page' })).toBeVisible();
   });
 
+  it('shows what the filament sensor sees beside the printer’s name, on its page and in the list', async () => {
+    const snapshot = {
+      ...OREO.snapshot,
+      filamentSensors: [{ name: 'runout', kind: 'switch', enabled: true, filamentDetected: true }],
+    };
+    const fetch = () =>
+      serve('touch', {}, AUTO_OFF, (_method, path) =>
+        path === '/api/printers' ? { status: 200, body: [{ ...OREO, snapshot }] } : null,
+      );
+    const page = open(fetch(), `/printers/${OREO.id}`);
+    expect(await screen.findByRole('button', { name: 'Filament present' })).toBeInTheDocument();
+    page.unmount();
+    open(fetch(), '/printers');
+    expect(await screen.findByTitle('Filament present')).toBeInTheDocument();
+  });
+
   it('an administrator page shows Not on this screen with a way back', async () => {
     open(serve('touch'), '/settings');
     expect(await screen.findByRole('heading', { name: 'Not on this screen' })).toBeVisible();

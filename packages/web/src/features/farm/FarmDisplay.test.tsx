@@ -361,6 +361,44 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['computer', 'large'],
+    ['computer', 'cameras'],
+    ['computer', 'small'],
+    ['computer', 'table'],
+    ['computer', 'tallTable'],
+    ['phone', 'table'],
+  ] as const)(
+    'marks what the filament sensor sees on a %s in the style %s',
+    async (device, style) => {
+      stubDevice(device);
+      const snapshot = {
+        ...ginger.snapshot,
+        filamentSensors: [
+          { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
+        ],
+      };
+      const key = device === 'phone' ? 'displayStylePhone' : 'displayStyleComputer';
+      renderFarm(serve({ printers: [{ ...ginger, snapshot }], settings: { [key]: style } }));
+      expect(await within(await places()).findByTitle('Filament present')).toBeInTheDocument();
+    },
+  );
+
+  it('says what the filament sensor sees in a small card’s name', async () => {
+    const snapshot = {
+      ...ginger.snapshot,
+      filamentSensors: [
+        { name: 'runout', kind: 'switch' as const, enabled: true, filamentDetected: true },
+      ],
+    };
+    renderFarm(
+      serve({ printers: [{ ...ginger, snapshot }], settings: { displayStyleComputer: 'small' } }),
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Ginger: Idle. Filament present' }),
+    ).toBeInTheDocument();
+  });
+
   it('explains the small cards’ icons in a legend that dims the states nobody is in', async () => {
     renderFarm(serve({ settings: { displayStyleComputer: 'small' } }));
     const section = await places();

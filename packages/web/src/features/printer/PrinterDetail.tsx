@@ -16,6 +16,7 @@ import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrintActions } from '../control/PrintActions.tsx';
+import { FilamentMarkButton } from '../farm/FilamentMark.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { NextStarterLine } from '../farm/ModeMark.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
@@ -35,7 +36,6 @@ import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
 import { FarmConfigPanel } from './FarmConfigPanel.tsx';
-import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { OtherPrinters } from './OtherPrinters.tsx';
@@ -164,8 +164,8 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
 }
 
 /**
- * One printer in full (spec 7.5): its state, the check and the plate it waits for, its mode, job,
- * heaters and filament sensors; the prints from the manager on a History tab; its log, host,
+ * One printer in full (spec 7.5): its state and what its filament sensors see, the check and the
+ * plate it waits for, its mode, job and heaters; the prints from the manager on a History tab; its log, host,
  * configuration files and bed level on a System tab.
  */
 export interface PrinterDetailProps {
@@ -267,6 +267,7 @@ export function PrinterDetail({
         <div className="min-w-0 grow">
           <PageHeader
             title={printer.name}
+            mark={<FilamentMarkButton printer={printer} />}
             summary={<StateLine printer={printer} places={places} />}
           />
         </div>
@@ -425,7 +426,6 @@ function PrinterBody({ printer, currentTab, changeTab, run }: PrinterBodyProps) 
               <div className="flex min-w-0 flex-col gap-6">
                 <SpoolCard printer={printer} canOperate={canOperate} />
                 <HeatersPanel printer={printer} />
-                <FilamentSensorsPanel printer={printer} />
                 <FarmConfigPanel printer={printer} />
               </div>
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}

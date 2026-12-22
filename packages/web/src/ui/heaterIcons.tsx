@@ -60,3 +60,63 @@ export function SpoolIcon(props: DrawnIconProps) {
     </Drawn>
   );
 }
+
+/*
+ * What a filament sensor says, as a spool (owner, 2026-12-22): full with its filament leaving it,
+ * bare, bare with an exclamation mark, crossed out, dashed with a question mark. The shape tells the
+ * states apart without the colour. `features/farm/FilamentMark.tsx` draws them everywhere.
+ */
+
+/** A full spool, the filament leaving it: the sensor sees filament. */
+export function SpoolLoadedIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="14" cy="15" r="8.5" strokeWidth="7" />
+      <path d="M14 26.5h16" strokeWidth="3" />
+    </Drawn>
+  );
+}
+
+/** A bare spool: the sensor sees none. */
+export function SpoolEmptyIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="16" cy="16" r="12" />
+      <circle cx="16" cy="16" r="3.5" />
+    </Drawn>
+  );
+}
+
+/** A bare spool and an exclamation mark: none, and the printer needs it. */
+export function SpoolNeededIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="12" cy="16" r="10.5" />
+      <circle cx="12" cy="16" r="3" />
+      <path d="M28.5 7v11" strokeWidth="3" />
+      <path d="M28.5 24.4v.1" strokeWidth="3.6" />
+    </Drawn>
+  );
+}
+
+/** A spool crossed out: the sensor is switched off. */
+export function SpoolOffIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="16" cy="16" r="12" />
+      <circle cx="16" cy="16" r="3.5" />
+      <path d="M4 28L28 4" />
+    </Drawn>
+  );
+}
+
+/** A dashed spool and a question mark: what the sensor sees is not known. */
+export function SpoolUnknownIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="16" cy="16" r="12" strokeDasharray="3.4 4.1" />
+      <path d="M13 13.4a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1-1.4 2" />
+      <path d="M16 21.4v.1" strokeWidth="2.6" />
+    </Drawn>
+  );
+}

@@ -58,6 +58,16 @@ const WHISKERS: NonNullable<PrinterView['spool']> = {
 };
 
 describe('PrinterTile', () => {
+  it('marks what the filament sensor sees and says it in the link’s description', async () => {
+    const base = printer({ mode: 'manual' });
+    const link = await tile({
+      ...base,
+      snapshot: { ...base.snapshot, filamentSensors: [{ name: 'runout', ...EMPTY }] },
+    });
+    expect(within(link).getByTitle('No filament')).toBeInTheDocument();
+    expect(link).toHaveAccessibleDescription('Idle. No filament');
+  });
+
   it('names the loaded spool under the state, by the first line of its label alone', async () => {
     const link = await tile(printer({ spool: WHISKERS }));
     expect(within(link).getByText('Whiskers Red PETG')).toBeInTheDocument();
@@ -627,7 +637,8 @@ describe('PrinterTile', () => {
   it('adds a third line for a pause without filament, with the progress beside the state', async () => {
     const link = await tile(paused(EMPTY));
     expect(link).toHaveAccessibleDescription('Paused, no filament');
-    expect(link).toHaveTextContent(/^MittensPaused64%No filament/);
+    expect(within(link).getByTitle('No filament, load some to print')).toBeInTheDocument();
+    expect(link).toHaveTextContent(/Paused64%No filament/);
     // Three lines fit the same 96 px with less padding above and below.
     expect(link).toHaveClass('h-24', 'py-3');
     expect(link).not.toHaveClass('p-4');
@@ -641,18 +652,24 @@ describe('PrinterTile', () => {
       snapshot: { ...view.snapshot, job: { ...view.snapshot.job, pauseCause: 'runout' } },
     });
     expect(link).toHaveAccessibleDescription('Paused, no filament');
-    expect(link).toHaveTextContent(/^MittensPaused64%No filament/);
+    expect(link).toHaveTextContent(/Paused64%No filament/);
   });
 
   it('keeps any other pause on two lines, as before', async () => {
-    for (const view of [
-      paused({ kind: 'switch' as const, enabled: true, filamentDetected: true }),
+    for (const [view, words] of [
+      [
+        paused({ kind: 'switch' as const, enabled: true, filamentDetected: true }),
+        'Filament present',
+      ],
       // An off sensor's reading says nothing (spec 4.10.7).
-      paused({ kind: 'switch' as const, enabled: false, filamentDetected: false }),
-    ]) {
+      [
+        paused({ kind: 'switch' as const, enabled: false, filamentDetected: false }),
+        'Filament sensor off in Klipper',
+      ],
+    ] as const) {
       const { unmount } = renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock });
       const link = await screen.findByRole('link', { name: view.name });
-      expect(link).toHaveAccessibleDescription('Paused');
+      expect(link).toHaveAccessibleDescription(`Paused. ${words}`);
       expect(link).not.toHaveTextContent('No filament');
       expect(link).not.toHaveTextContent('64%');
       expect(link).toHaveClass('p-4');
@@ -660,21 +677,22 @@ describe('PrinterTile', () => {
     }
   });
 
-  it('shows nothing about the sensor while a print runs on', async () => {
+  it('keeps its two lines while a print runs on past the sensor, whose mark alone asks for filament', async () => {
     const base = printing();
     const link = await tile({
       ...base,
       snapshot: { ...base.snapshot, filamentSensors: [{ name: 'runout', ...EMPTY }] },
     });
-    expect(link).toHaveAccessibleDescription('Printing');
-    expect(link).not.toHaveTextContent('No filament');
+    expect(link).toHaveAccessibleDescription('Printing. No filament, load some to print');
+    expect(within(link).getByTitle('No filament, load some to print')).toBeInTheDocument();
+    expect(screen.queryByText('No filament')).toBeNull();
   });
 
   it('puts a check or out of service before the missing filament', async () => {
     expect(
       await tile(paused(EMPTY, { needsCheck: { reason: 'print_failed' } })),
-    ).toHaveAccessibleDescription('Needs a check');
-    expect(screen.getByRole('link')).not.toHaveTextContent('No filament');
+    ).toHaveAccessibleDescription('Needs a check. No filament, load some to print');
+    expect(screen.queryByText('No filament')).toBeNull();
   });
 
   it('shows a printer out of service as only that, filament or not', async () => {

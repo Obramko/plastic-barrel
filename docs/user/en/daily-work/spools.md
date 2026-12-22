@@ -200,6 +200,28 @@ at a tool change, what the untracked tool uses may be counted against the other 
 If the dialog says **The printer’s macro still names the old spool**, the printer put the spool back by
 itself. Clear it there, for example in Fluidd, and unlink again.
 
+## See whether a printer has filament
+
+A printer with a filament sensor shows a small spool beside its name: on the **Farm** page, at the top of
+its own page and on the [kiosk](kiosk.md). **Printer condition** has it in the **Filament sensor** column.
+
+| The mark | What it says |
+|---|---|
+| A full green spool | **Filament present** |
+| An empty grey spool | **No filament**. Nothing prints, so it can wait |
+| An empty orange spool with an exclamation mark | **No filament, load some to print**: a print stopped on it, or a printer in **Auto** cannot start without it |
+| A crossed-out grey spool | **Filament sensor off in Klipper**, so the farm does not know |
+| A dashed spool with a question mark | **Filament unknown, the printer does not answer** |
+
+A sensor that watches the filament move says **Filament not moving** instead: in orange during a print, in
+grey while nothing prints.
+
+Hover over the mark to read it in words. At the top of the printer's page or on the kiosk, tap it: it also
+names the sensor. A printer without a sensor has no mark.
+
+A printer with several heads has a spool for each, with **T0** or **T1** before it. Where there is no room
+for all of them, the farm shows the one that needs you most.
+
 ## A spool runs out during a print
 
 The printer's filament sensor pauses the print. The printer shows **Paused, no filament**, and the

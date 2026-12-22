@@ -35,9 +35,16 @@ export function useWarningSummary(): (printer: PrinterView) => WarningSummary | 
   };
 }
 
-/** The state of a tile joined with its warnings, for the description of the link that is the tile. */
-export function describedWith(state: string, summary: WarningSummary | null): string {
-  return summary === null ? state : `${state}. ${summary.description}`;
+/**
+ * The state of a tile joined with what its filament sensors see (`useFilamentNote`) and its warnings,
+ * for the description of the link that is the tile.
+ */
+export function describedWith(
+  state: string,
+  summary: WarningSummary | null,
+  filament: string | null = null,
+): string {
+  return [state, filament, summary?.description].filter((part) => part != null).join('. ');
 }
 
 /**

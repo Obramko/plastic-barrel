@@ -25,12 +25,14 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
   change](spools.md#change-the-filament-or-the-spool) counts as **Heating**. These rows show only while a printer is in
   them.
 - **Printers** shows the places and their printers. Tap a printer to open its page. On a small
-  screen a table leaves out the place and the spool, so it fits without scrolling sideways.
+  screen a table leaves out the place and the spool, so it fits without scrolling sideways. The small
+  spool beside a name says [whether the printer has filament](spools.md#see-whether-a-printer-has-filament).
 - **Notifications** lists the farm's notifications.
 
 While auto starts are on, the strip at the top of every tab says **Auto starts: on**.
 
-A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Control**, the print
+A printer's page on the kiosk has the same filament mark beside the name; tap it to read it in words. The
+page also has the printer's camera and heaters, the **Mode** switch, **Control**, the print
 icons with the **Emergency stop** octagon, and under **At the printer** whatever waits there: the
 check, the plate to clear, the filament. On a small screen the camera stays in sight on the left
 while you scroll the rest. Tap the camera to see it full screen.
