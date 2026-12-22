@@ -8,10 +8,13 @@ import {
   type CheckedDeletePath,
   type CheckedUploadPath,
   type ConnectionState,
+  type ConsoleCommandHelp,
+  type ConsoleLine,
   type ControlReadings,
   FARM_CONFIG_FILE,
   type FarmConfigFacts,
   type FarmWebcamWrite,
+  type ForceMoveOffer,
   type GcodeEntry,
   type GcodeFolderFile,
   type HistoryJob,
@@ -48,6 +51,7 @@ import {
   StartRefused,
   StartUnclear,
 } from '@plastic-barrel/core';
+import { type ForceMotion, forceMotionFrom, forceMoveSteps } from './force-move.ts';
 import { readHistorySince } from './history.ts';
 import {
   createLightDriver,
@@ -169,6 +173,8 @@ export const READ_ONLY_METHODS = [
   'printer.objects.subscribe',
   'server.files.metadata',
   'server.temperature_store',
+  'server.gcode_store',
+  'printer.gcode.help',
   'machine.proc_stats',
   'printer.info',
   'machine.system_info',
@@ -479,6 +485,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #fanObjects: string[] = [];
   /** The fans Klipper runs by itself (`heater_fan …`, `controller_fan …`, `temperature_fan …`). */
   #autoFans: string[] = [];
+  /** The motors that move each axis while it is not homed; null until Klipper was ready once. */
+  #forceMotion: ForceMotion | null = null;
   /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
   #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -979,6 +987,53 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'move', axis, distanceMm, feedMmMin: MOVE_FEED_MM_MIN[axis] }]);
   }
 
+  forceMoveOffer(): ForceMoveOffer | null {
+    return this.#forceMotion?.offer ?? null;
+  }
+
+  async forceMove(axis: MoveAxis, distanceMm: number): Promise<void> {
+    const steps =
+      this.#forceMotion === null ? [] : forceMoveSteps(this.#forceMotion, axis, distanceMm);
+    await this.#runSteps(steps);
+  }
+
+  async consoleLines(count: number): Promise<ConsoleLine[]> {
+    const { gcode_store: store } = record(await this.#call('server.gcode_store', { count }));
+    return (Array.isArray(store) ? store : []).flatMap((entry) => {
+      const { message, time, type } = record(entry);
+      if (typeof message !== 'string' || typeof time !== 'number') return [];
+      return [{ time, kind: type === 'command' ? 'command' : 'response', text: message }];
+    });
+  }
+
+  async consoleCommands(): Promise<ConsoleCommandHelp[]> {
+    const help = record(await this.#call('printer.gcode.help'));
+    return Object.entries(help)
+      .map(([name, text]) => ({ name, help: typeof text === 'string' ? text : '' }))
+      .sort((a, b) => (a.name < b.name ? -1 : 1));
+  }
+
+  async sendConsole(line: string): Promise<void> {
+    this.#guard.console(line, this.#guarded());
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call(
+      'printer.gcode.script',
+      { script: line.trim() },
+      { timeoutMs: this.#gcodeTimeoutMs },
+    );
+  }
+
+  async heaterTargets(): Promise<Record<string, number>> {
+    const objects = Object.fromEntries(this.#heaterLimits.map(({ id }) => [id, ['target']]));
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    return Object.fromEntries(
+      Object.entries(status).flatMap(([id, value]) => {
+        const { target } = record(value);
+        return typeof target === 'number' ? [[id, target]] : [];
+      }),
+    );
+  }
+
   async babystep(adjustMm: number): Promise<void> {
     await this.#runSteps([{ kind: 'babystep', adjustMm }]);
   }
@@ -1450,6 +1505,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     return {
       macros: [...objects.macros],
       tools: this.#tools,
+      forceMotion: this.#forceMotion,
       fans: {
         part: this.#fanObjects.includes('fan'),
         generic: this.#fanObjects
@@ -1861,6 +1917,7 @@ class MoonrakerAdapter implements PrinterAdapter {
           : null;
       this.#screwsTilt = screwsTiltConfigFrom(settings.screws_tilt_adjust);
       this.#excludeObject = objects.includes('exclude_object');
+      this.#forceMotion = forceMotionFrom(settings);
       this.#meshArea = meshAreaFrom(settings.bed_mesh);
       const variables = record(settings.save_variables).filename;
       this.#savedVariablesFile = typeof variables === 'string' ? variables : null;

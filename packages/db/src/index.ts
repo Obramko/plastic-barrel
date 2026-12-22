@@ -248,6 +248,8 @@ export {
   type LabelledRun,
   type NewRun,
   OpenRunError,
+  type PastRun,
+  type PastSpool,
   PrintRunRepository,
 } from './print-runs.ts';
 export {
@@ -372,3 +374,8 @@ export {
 } from './slicer-plate-links.ts';
 export { SpoolHistoryRepository } from './spool-history.ts';
 export { type DatabaseSize, SystemStateRepository } from './system.ts';
+export {
+  type VersionCleanupPreview,
+  VersionCleanupRepository,
+  type VersionCleanupRule,
+} from './version-cleanup.ts';

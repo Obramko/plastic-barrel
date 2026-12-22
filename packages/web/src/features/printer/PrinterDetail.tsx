@@ -67,6 +67,14 @@ function preloadControlTab() {
   loadControlTab().catch(() => {});
 }
 
+const loadConsoleTab = () => import('../console/ConsoleTab.tsx');
+const ConsoleTab = lazy(() => loadConsoleTab().then((module) => ({ default: module.ConsoleTab })));
+
+/** Starts loading the Console tab before it opens; on a failure the tab asks again when it opens. */
+function preloadConsoleTab() {
+  loadConsoleTab().catch(() => {});
+}
+
 const loadSystemTab = () => import('./SystemTab.tsx');
 const SystemTab = lazy(() => loadSystemTab().then((module) => ({ default: module.SystemTab })));
 
@@ -166,9 +174,17 @@ export interface PrinterDetailProps {
   onTabChange?: (tab: PrinterTab) => void;
   /** The context of the page it was opened from, for previous, next and the way back. */
   search?: PrinterListSearch;
+  /** The print the History tab opens at. */
+  run?: string;
 }
 
-export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: PrinterDetailProps) {
+export function PrinterDetail({
+  printerId,
+  tab,
+  onTabChange,
+  search = {},
+  run,
+}: PrinterDetailProps) {
   const { t } = useLingui();
   const [ownTab, setOwnTab] = useState<PrinterTab>('overview');
   const currentTab = tab ?? ownTab;
@@ -254,7 +270,9 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           />
         </div>
       </div>
-      {bodyShown && <PrinterBody printer={printer} currentTab={currentTab} changeTab={changeTab} />}
+      {bodyShown && (
+        <PrinterBody printer={printer} currentTab={currentTab} changeTab={changeTab} run={run} />
+      )}
     </>
   );
 }
@@ -263,10 +281,11 @@ interface PrinterBodyProps {
   printer: PrinterView;
   currentTab: PrinterTab;
   changeTab: (tab: PrinterTab) => void;
+  run: string | undefined;
 }
 
 /** Everything below the head: the actions, the mode and the tabs. */
-function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
+function PrinterBody({ printer, currentTab, changeTab, run }: PrinterBodyProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const now = useNow();
@@ -283,6 +302,7 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
     (['printers.control', 'printers.maintain', 'printers.macros'] as const).some((permission) =>
       can(me, permission),
     );
+  const canUseConsole = me != null && can(me, 'printers.console');
   /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
   const [printing, setPrinting] = useState<Pick<
     PrintFlowProps,
@@ -361,6 +381,11 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
               <Trans context="a printer page tab">Control</Trans>
             </Tab>
           )}
+          {canUseConsole && (
+            <Tab id="console" className={PAGE_TAB_CLASS} onHoverStart={preloadConsoleTab}>
+              <Trans context="a printer page tab">Console</Trans>
+            </Tab>
+          )}
           <Tab id="history" className={PAGE_TAB_CLASS}>
             <Trans>History</Trans>
           </Tab>
@@ -427,9 +452,16 @@ function PrinterBody({ printer, currentTab, changeTab }: PrinterBodyProps) {
               </Suspense>
             </TabPanel>
           )}
+          {canUseConsole && (
+            <TabPanel id="console" className={PAGE_TAB_PANEL_CLASS}>
+              <Suspense fallback={<TabLoading />}>
+                <ConsoleTab printer={printer} />
+              </Suspense>
+            </TabPanel>
+          )}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
             <Suspense fallback={<TabLoading />}>
-              <RunHistory printerId={printer.id} />
+              <RunHistory printerId={printer.id} {...(run === undefined ? {} : { at: run })} />
               <SpoolHistory printerId={printer.id} />
             </Suspense>
           </TabPanel>

@@ -108,6 +108,10 @@ export const User = Type.Object({
     description:
       'When signing in with Google created this user, who has no role yet; null once any role is given, and for every user an admin created.',
   }),
+  blockedAt: Type.Union([DateTime, Type.Null()], {
+    description:
+      'When someone blocked the user, who then has no permissions and cannot sign in; null while they are not blocked.',
+  }),
   googleEmail: Type.Union([Type.String(), Type.Null()], {
     description: 'The address of the Google account linked to the user; null when none is.',
   }),
@@ -387,6 +391,8 @@ export const PrinterLogEntry = Type.Object({
       'object_excluded',
       'homed',
       'moved',
+      'force_moved',
+      'console',
       'motors_off',
       'babystep',
       'filament_loaded',
@@ -401,6 +407,9 @@ export const PrinterLogEntry = Type.Object({
       'restart_armed',
       'restart_disarmed',
       'restart_after_print',
+      'klipper_restarted',
+      'needs_check',
+      'offline',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -433,7 +442,10 @@ export const PrinterLogEntry = Type.Object({
       '`subject`; `message` says what was sent (such as `X +10` for a move, the macro for ' +
       '`macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one ' +
       'person within a minute extend one entry. A command the printer refused has `failed` and ' +
-      'its answer in `message`. `screws_measured` is a bed screw measurement: `message` lists the ' +
+      'its answer in `message`. `force_moved` is the same for an axis moved while it was not homed. ' +
+      '`console` is a line of G-code a person sent from the console, in `message`, with the ' +
+      'printer’s answer after it when it refused the line. ' +
+      '`screws_measured` is a bed screw measurement: `message` lists the ' +
       'screws out of tolerance with their turns and ends with the bed temperature (`front right CW ' +
       '01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base ' +
       'screw in mm. ' +
@@ -441,7 +453,10 @@ export const PrinterLogEntry = Type.Object({
       'is free, or taking it back, named in `subject`; `message` is the kind, `klipper` or ' +
       '`firmware`. `restart_after_print` is the farm restarting the printer once it was free, as ' +
       'the person named in `subject` asked; `message` is the kind, and `failed` says the printer ' +
-      'did not take it.',
+      'did not take it. `klipper_restarted` is the moment Klipper ran again after it had stopped, ' +
+      'whoever restarted it. `needs_check` and `offline` are no trouble of their own: the time the ' +
+      'printer waited for a check, its reason in `subject`, and the time the farm could not reach ' +
+      'it, once longer than `linkLossIdleS`; `clearedAt` is null while they last.',
   }),
   subject: Nullable(
     Type.String({
@@ -451,7 +466,7 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
+        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
         'the path of the file under `gcodes`.',
     }),
   ),

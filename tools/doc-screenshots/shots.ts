@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import type { Page } from 'playwright-core';
 import {
   type Account,
@@ -178,6 +180,135 @@ async function earlierProfile(farm: DocsFarm): Promise<void> {
   await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
     filamentIds: ['1', '2'],
   });
+}
+
+/**
+ * A week behind the queues of `catQueues`, for the time bars: every printer printed each day, a
+ * print of Tom failed and waited the morning for a check, one of Luna was cancelled, one of Ginger
+ * paused for a new spool, and Smudge was off the network for a day and a half.
+ */
+async function catWeek(farm: DocsFarm): Promise<void> {
+  await catQueues(farm, { player: true });
+  const { t, catalog, printerIds } = farm;
+  const midnight = new Date(farm.now());
+  midnight.setUTCHours(0, 0, 0, 0);
+  /** A moment `daysAgo` days before today, at an hour of that day. */
+  const at = (daysAgo: number, hour: number) =>
+    new Date(midnight.getTime() + (hour - daysAgo * 24) * 3600_000);
+  const users = (await farm.send('admin', 'GET', '/api/users')) as Array<{ id: string }>;
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ rows: Array<{ id: string; plateIds: string[] }> }>;
+  const rows = queues.flatMap((queue) => queue.rows);
+  type Name = keyof typeof printerIds;
+  const print = async (
+    printer: Name,
+    plate: 'handles' | 'clips' | 'mice',
+    [from, to, cleared]: [Date, Date, Date],
+    how: { outcome?: 'complete' | 'cancelled' | 'error'; reason?: string; rejected?: number } = {},
+  ) => {
+    const plateId = catalog.plates[plate];
+    const version = (await t.plates.get(plateId))?.versions.at(-1);
+    if (version === undefined) throw new Error(`The plate ${plate} has no version`);
+    const outcome = how.outcome ?? 'complete';
+    const part = Object.keys(version.yields)[0] ?? '';
+    const run = await t.runs.create({
+      printerId: printerIds[printer],
+      printerName: printer,
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: `${plate}.gcode`,
+      state: 'printing',
+      yields: version.yields,
+      allocation: [],
+      slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: from,
+      rowId: rows.find((row) => row.plateIds.includes(plateId))?.id ?? null,
+      ended: { outcome, at: to, printedS: (to.getTime() - from.getTime()) / 1000 },
+    });
+    await t.database.db
+      .updateTable('print_runs')
+      .set({
+        settled_at: cleared,
+        reason: how.reason ?? null,
+        rejects: JSON.stringify(how.rejected === undefined ? {} : { [part]: how.rejected }),
+      })
+      .where('id', '=', run.id)
+      .execute();
+    await t.farmActions.record({
+      kind: 'plate_cleared',
+      printerId: printerIds[printer],
+      printerName: printer,
+      locationId: farm.locationId,
+      runId: run.id,
+      userId: users[0]?.id ?? null,
+      via: 'web',
+      at: cleared,
+    });
+    return run.id;
+  };
+  const names = Object.keys(printerIds) as Name[];
+  for (const [index, name] of names.entries()) {
+    for (let day = 7; day >= 1; day--) {
+      const late = index * 0.4;
+      if (name === 'Smudge' && (day === 4 || day === 3)) continue;
+      if (name === 'Tom' && day === 3) {
+        await print(name, 'mice', [at(3, 0), at(3, 3.5), at(3, 11.8)], {
+          outcome: 'error',
+          reason: 'Move out of range: 221.400 118.200 12.400',
+          rejected: 4,
+        });
+        await t.printerLog.setStretch(
+          printerIds.Tom,
+          'needs_check',
+          { subject: 'print_failed' },
+          at(3, 3.5),
+        );
+        await t.printerLog.setStretch(printerIds.Tom, 'needs_check', null, at(3, 11.7));
+        await t.printerLog.addEvent(
+          printerIds.Tom,
+          { condition: 'klipper_restart', subject: 'whiskers' },
+          at(3, 11.5),
+        );
+      } else {
+        await print(name, 'mice', [at(day, late), at(day, 7 + late), at(day, 8.4 + late / 2)]);
+      }
+      if (name === 'Luna' && day === 2) {
+        await print(name, 'clips', [at(2, 12.5), at(2, 14), at(2, 14.4)], {
+          outcome: 'cancelled',
+          reason: 'cancelled',
+        });
+      } else {
+        const clips = await print(
+          name,
+          'clips',
+          [at(day, 12.3 + late), at(day, 16 + late), at(day, 17.5)],
+          name === 'Ginger' && day === 5 ? { rejected: 2 } : {},
+        );
+        if (name === 'Ginger' && day === 2) {
+          await t.printerLog.addEvent(
+            printerIds.Ginger,
+            { condition: 'paused', subject: 'runout' },
+            at(2, 13.2),
+            at(2, 14),
+          );
+          await t.runs.recordSpoolChange(clips, {
+            slot: 0,
+            at: at(2, 13.9),
+            spoolId: '14',
+            filamentId: '1',
+            manual: null,
+          });
+        }
+      }
+    }
+  }
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', { subject: null }, at(4, 2));
+  await t.printerLog.setStretch(printerIds.Smudge, 'offline', null, at(3, 14));
 }
 
 /**
@@ -637,6 +768,41 @@ async function threeHandleVersions(farm: DocsFarm): Promise<void> {
   }
 }
 
+/** Six versions of "Wand handles x4" made 200 days ago, each with moves of its own, for Old versions. */
+async function sixOldVersions(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const plate = await t.plates.get(catalog.plates.handles);
+  const first = plate?.versions[0];
+  if (first === undefined) throw new Error('The wand handles have no version');
+  let seed = 1;
+  const number = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647) * 220;
+  };
+  for (let made = 2; made <= 6; made += 1) {
+    const version = await t.plates.addVersion(catalog.plates.handles, {
+      yields: first.yields,
+      slots: first.slots,
+      durationS: 7200,
+      bedTempC: first.bedTempC,
+    });
+    const moves = Array.from(
+      { length: 200_000 },
+      () => `G1 X${number().toFixed(3)} Y${number().toFixed(3)} E0.04\n`,
+    );
+    const file = await t.files.put(Readable.from([Buffer.from(moves.join(''))]), GCODE_KIND);
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.attach(trx, version.id, 'original', file.sha256);
+      await t.plateFiles.attach(trx, version.id, 'marked', file.sha256);
+    });
+  }
+  await t.database.db
+    .updateTable('plate_versions')
+    .set({ created_at: new Date(farm.now().getTime() - 200 * 24 * 3600_000) })
+    .where('plate_id', '=', catalog.plates.handles)
+    .execute();
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -1034,6 +1200,12 @@ function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   };
 }
 
+/** Opens Old versions in the file settings and waits until the files are counted. */
+const openOldVersions: NonNullable<Shot['prepare']> = async (_farm, page) => {
+  await page.getByRole('button', { name: /^(Old versions|Старі версії)$/ }).click();
+  await page.getByText(/^\d.*(files of|файли) \d/).waitFor();
+};
+
 /** Presses the button whose name matches, in either language, and waits for its dialog. */
 function press(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -1343,6 +1515,38 @@ export const shots: readonly Shot[] = [
     viewport: 'phone',
     prepare: async (_farm, page) => {
       await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+    },
+  },
+  {
+    name: 'force-move-dialog',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    prepare: async (farm, page) => {
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+      await press(/^(Move Z by 10 mm|Зсунути Z на 10 мм)$/)(farm, page);
+    },
+  },
+  {
+    name: 'printer-console',
+    route: '/printers/{Ginger}?tab=console',
+    viewport: 'desktop',
+    height: 960,
+    prepare: async (farm, page) => {
+      const { Ginger } = farm.sims;
+      Ginger?.clearGcodeStore();
+      Ginger?.noteCommand('SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60');
+      Ginger?.noteCommand('STATUS');
+      Ginger?.emitConsole('// Klipper state: Ready');
+      Ginger?.noteCommand('G1 X400');
+      Ginger?.emitConsole('!! Must home axis first: 400.000 0.000 0.000 [0.000]');
+      Ginger?.noteCommand('PID_CALIBRATE HEATER=extruder TARGET=220');
+      Ginger?.emitConsole(
+        '// PID parameters: pid_Kp=22.140 pid_Ki=1.143 pid_Kd=107.241\n// The SAVE_CONFIG command will update the printer config file\n// with these parameters and restart the printer.',
+      );
+      await page.getByText('pid_Kp').waitFor();
+      await page.getByRole('button', { name: /^STATUS/ }).waitFor();
     },
   },
   {
@@ -1997,6 +2201,22 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // The week before today: a failed, a cancelled and a paused print, a check and a printer offline.
+    name: 'print-schedule-past',
+    route: '/print-schedule',
+    viewport: 'desktop',
+    setUp: catWeek,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="week"])').click();
+      const earlier = page.getByRole('button', { name: /^(Earlier|Раніше)$/ });
+      await earlier.click();
+      // The strip has come to its start: the week before is all there is.
+      await until('the first week to show', () => earlier.isDisabled());
+      await page.getByRole('button', { name: /Move out of range/ }).click();
+      await page.getByRole('dialog').waitFor();
+    },
+  },
+  {
     name: 'print-tab-next',
     route: '/printers/{Ginger}?tab=print',
     viewport: 'phone',
@@ -2255,6 +2475,13 @@ export const shots: readonly Shot[] = [
         .getByRole('status')
         .waitFor();
     },
+  },
+  {
+    name: 'old-versions',
+    route: '/settings?tab=files',
+    viewport: 'desktop',
+    setUp: sixOldVersions,
+    prepare: openOldVersions,
   },
   {
     name: 'visit-lights-setting',

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../../test/fixtures.ts';
 import { renderInApp } from '../../../test/render.tsx';
 import type { Queue, QueueRow } from '../queries.ts';
+import { type HistoryData, PIECE_MS } from './history.ts';
 import { PrintSchedule } from './PrintSchedule.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -133,10 +134,25 @@ const BARS = {
   queues: QUEUES,
 };
 
+/** The pieces of the past the time bars asked for, by their start. */
+const asked: string[] = [];
+
 /** The tolerances the time bars were asked to preview, in the order they were asked. */
 const previews: string[] = [];
 
-function serve(permissions: string[], bars: typeof BARS = BARS) {
+const NO_HISTORY: HistoryData = {
+  from: BARS.from,
+  to: BARS.now,
+  oldestAt: null,
+  settled: true,
+  runs: [],
+  checks: [],
+  offline: [],
+  restarts: [],
+  presence: [],
+};
+
+function serve(permissions: string[], bars: typeof BARS = BARS, history: HistoryData = NO_HISTORY) {
   let tolerance = 45;
   return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
@@ -169,6 +185,10 @@ function serve(permissions: string[], bars: typeof BARS = BARS) {
         ],
       };
     }
+    if (path === `/api/locations/${CAT_ROOM}/history`) {
+      asked.push(query.get('from') ?? '');
+      return { status: 200, body: history };
+    }
     if (path === `/api/locations/${CAT_ROOM}/queues`) return { status: 200, body: QUEUES };
     if (path === `/api/locations/${CAT_ROOM}/time-bars`) return { status: 200, body: bars };
     if (path === '/api/parts') {
@@ -190,6 +210,7 @@ const ROWS = ['printers.view', ...PRODUCTION_VIEWS, 'queues.rows'];
 
 afterEach(() => {
   previews.length = 0;
+  asked.length = 0;
   localStorage.clear();
   vi.restoreAllMocks();
 });
@@ -431,5 +452,333 @@ describe('the print schedule', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
     expect(within(sheet).queryByRole('button', { name: 'Raise priority' })).toBeNull();
     expect(within(sheet).getByRole('button', { name: 'Open the row' })).toBeInTheDocument();
+  });
+});
+
+/** A print of 25 October, the day before the bars' today. */
+function past(id: string, change: Partial<HistoryData['runs'][number]> = {}) {
+  return {
+    printerId: 'tom',
+    runId: id,
+    plateName: 'Laser mouse shell',
+    rowId: null,
+    startedAt: '2026-10-25T08:00:00.000Z',
+    printed: true,
+    endedAt: '2026-10-25T10:00:00.000Z',
+    outcome: 'complete' as const,
+    reason: null,
+    cancelledBy: null,
+    slicedS: 7200,
+    pauses: [],
+    spoolChanges: [],
+    clearedAt: '2026-10-25T10:30:00.000Z',
+    clearedBy: 'barsik',
+    waiting: false,
+    parts: { good: 4, total: 4 },
+    ...change,
+  };
+}
+
+describe('the past on the time bars (print history spec)', () => {
+  const HISTORY: HistoryData = {
+    ...NO_HISTORY,
+    oldestAt: '2026-10-03T07:30:00.000Z',
+    runs: [
+      past('done', {
+        spoolChanges: [
+          {
+            slot: 0,
+            at: '2026-10-25T09:12:00.000Z',
+            from: { spoolId: '9', filamentId: '3', manual: null },
+            to: { spoolId: '14', filamentId: '3', manual: null },
+          },
+        ],
+      }),
+      past('failed', {
+        startedAt: '2026-10-25T11:00:00.000Z',
+        endedAt: '2026-10-25T12:00:00.000Z',
+        outcome: 'error',
+        reason: 'Move out of range',
+        parts: { good: 0, total: 4 },
+      }),
+      past('cancelled', {
+        startedAt: '2026-10-25T15:00:00.000Z',
+        endedAt: '2026-10-25T16:00:00.000Z',
+        outcome: 'cancelled',
+        reason: 'cancelled',
+        cancelledBy: 'bob',
+        waiting: true,
+        clearedAt: null,
+        clearedBy: null,
+        parts: null,
+      }),
+    ],
+    checks: [
+      {
+        printerId: 'tom',
+        from: '2026-10-25T12:00:00.000Z',
+        to: '2026-10-25T14:00:00.000Z',
+        reason: 'print_failed',
+        by: 'barsik',
+      },
+    ],
+    offline: [
+      { printerId: 'mittens', from: '2026-10-23T10:00:00.000Z', to: '2026-10-25T09:00:00.000Z' },
+    ],
+    restarts: [{ printerId: 'tom', at: '2026-10-25T13:55:00.000Z', by: null }],
+    presence: [{ from: '2026-10-25T08:00:00.000Z', to: '2026-10-25T18:00:00.000Z' }],
+  };
+
+  /** A screen 1200 px wide, which jsdom does not lay out; a scroll goes there at once. */
+  function onScreen() {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+    Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) {
+      if (typeof options !== 'object') return;
+      this.scrollLeft = Math.max(0, options.left ?? 0);
+      fireEvent.scroll(this);
+    } as Element['scrollTo'];
+  }
+
+  async function week(history = HISTORY, bars = BARS) {
+    onScreen();
+    localStorage.setItem('pb.queues.show', 'week');
+    const fetch = serve(ROWS, bars, history);
+    renderInApp(<PrintSchedule />, { clock, fetch });
+    const region = await screen.findByRole('region', { name: 'Time bars' });
+    return { fetch, region, user: userEvent.setup() };
+  }
+
+  it('an ended print says how it ended, in the colour of its end', async () => {
+    const { region } = await week();
+    const failed = await within(region).findByRole('button', {
+      name: 'Failed: Laser mouse shell, 11:00–12:00, Move out of range',
+    });
+    expect(failed).toHaveClass('bg-err');
+    expect(
+      within(region).getByRole('button', {
+        name: 'Cancelled: Laser mouse shell, 15:00–16:00, cancelled by bob',
+      }),
+    ).toHaveClass('bg-muted');
+    expect(
+      within(region).getByRole('button', { name: 'Printed: Laser mouse shell, 08:00–10:00' }),
+    ).toHaveClass('bg-rule');
+  });
+
+  it('marks a spool change, a check, a time offline and a restart, each in one line', async () => {
+    const { region } = await week();
+    for (const name of [
+      '09:12 spool: №14 instead of №9',
+      'waited for a check 12:00–14:00: Print failed, checked by barsik',
+      'offline Fri, Oct 23, 10:00 – Sun, Oct 25, 09:00',
+      'Klipper restarted at 13:55',
+    ]) {
+      expect(await within(region).findByRole('img', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('the legend names only what is on the screen', async () => {
+    const { region, user } = await week();
+    expect(await within(region).findByText('failed')).toBeInTheDocument();
+    expect(within(region).getByText('forecast')).toBeInTheDocument();
+    for (const word of ['cancelled', 'waited for a check', 'was offline', 'Klipper restart']) {
+      expect(within(region).getByText(word)).toBeInTheDocument();
+    }
+    expect(within(region).queryByText('bed measurement')).toBeNull();
+    await user.click(within(region).getByRole('button', { name: 'Later' }));
+    await waitFor(() => expect(within(region).queryByText('failed')).toBeNull());
+    expect(within(region).queryByText('forecast')).toBeNull();
+  });
+
+  it('goes back to the first print and no further, loading what comes on the screen', async () => {
+    const { region, user } = await week();
+    const earlier = within(region).getByRole('button', { name: 'Earlier' });
+    await waitFor(() => expect(earlier).toBeEnabled());
+    const pieces = new Set(asked);
+    expect(asked).toHaveLength(pieces.size);
+    for (let press = 0; press < 6 && !earlier.hasAttribute('disabled'); press++) {
+      await user.click(earlier);
+    }
+    expect(earlier).toBeDisabled();
+    expect(within(region).getByText(/^Sat, Oct 3 –/)).toBeInTheDocument();
+    const first = Math.floor(Date.parse('2026-10-03T00:00:00Z') / PIECE_MS) * PIECE_MS;
+    await waitFor(() => expect(asked).toContain(new Date(first).toISOString()));
+    // A settled piece is not asked for again, and none before the first print is.
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked.every((from) => Date.parse(from) >= first)).toBe(true);
+    await user.click(within(region).getByRole('button', { name: 'Today' }));
+    expect(within(region).getByRole('button', { name: 'Today' })).toBeDisabled();
+  });
+
+  it('a location that never printed starts today', async () => {
+    const { region } = await week(NO_HISTORY);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(within(region).getByRole('button', { name: 'Earlier' })).toBeDisabled();
+  });
+
+  it('a print that ended today is drawn once, with how it ended', async () => {
+    const [going] = BARS.runs;
+    if (going === undefined) throw new Error('no run');
+    const ended = { ...going, ended: true, endsAt: '2026-10-26T20:40:00.000Z' };
+    const { region } = await week(
+      {
+        ...HISTORY,
+        runs: [
+          past('run-1', {
+            printerId: 'whiskers',
+            plateName: ended.plateName,
+            startedAt: ended.startedAt,
+            endedAt: ended.endsAt,
+            outcome: 'error',
+          }),
+        ],
+      },
+      { ...BARS, runs: [ended] },
+    );
+    await within(region).findByRole('button', { name: /^Failed: Wand handles x10/ });
+    expect(within(region).queryByRole('img', { name: /^Printed: Wand handles x10/ })).toBeNull();
+  });
+
+  it('says when the past could not be read, and still shows the forecast', async () => {
+    onScreen();
+    const working = serve(ROWS);
+    renderInApp(<PrintSchedule />, {
+      clock,
+      fetch: Object.assign(
+        (input: Parameters<typeof working>[0], init?: Parameters<typeof working>[1]) => {
+          const url = input instanceof Request ? input.url : String(input);
+          return url.includes('/history')
+            ? Promise.resolve(new Response('{}', { status: 500 }))
+            : working(input, init);
+        },
+        { calls: working.calls },
+      ) as typeof working,
+    });
+    expect(
+      await screen.findByText('Could not load the past.', {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Wand handles x24, Night/ })).toBeInTheDocument();
+  });
+
+  /** Opens a plate of the past and gives the lines of what it says. */
+  async function openPast(change: Partial<HistoryData['runs'][number]>, rest = {}) {
+    const run = past('one', { rowId: 'post', ...change });
+    const { region, user } = await week({
+      ...NO_HISTORY,
+      oldestAt: run.startedAt,
+      runs: [run],
+      ...rest,
+    });
+    await user.click(await within(region).findByRole('button', { name: /Laser mouse shell/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Laser mouse shell' });
+    const lines = within(sheet)
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+    return { sheet, lines };
+  }
+
+  const spool = (spoolId: string) => ({ spoolId, filamentId: '3', manual: null });
+
+  it('a plate of the past tells everything about its print, one line per event', async () => {
+    const { sheet, lines } = await openPast(
+      {
+        startedAt: '2026-10-24T22:00:00.000Z',
+        endedAt: '2026-10-25T03:30:00.000Z',
+        outcome: 'error',
+        reason: 'Move out of range',
+        slicedS: 33_000,
+        pauses: [
+          { from: '2026-10-25T00:40:00.000Z', to: '2026-10-25T01:15:00.000Z', cause: 'runout' },
+        ],
+        spoolChanges: [
+          { slot: 0, at: '2026-10-25T01:12:00.000Z', from: spool('9'), to: spool('14') },
+        ],
+        clearedAt: '2026-10-25T11:50:00.000Z',
+        parts: { good: 0, total: 4 },
+      },
+      {
+        checks: [
+          {
+            printerId: 'tom',
+            from: '2026-10-25T03:30:00.000Z',
+            to: '2026-10-25T12:00:00.000Z',
+            reason: 'print_failed',
+            by: 'barsik',
+          },
+          {
+            printerId: 'tom',
+            from: '2026-10-25T18:00:00.000Z',
+            to: '2026-10-25T19:00:00.000Z',
+            reason: 'restart',
+            by: null,
+          },
+        ],
+      },
+    );
+    expect(
+      within(sheet).getByText(/^Tom · queue «Night» · row «Scratching post base»$/),
+    ).toBeVisible();
+    expect(lines).toEqual([
+      'Failed at 03:30: Move out of range',
+      'printed 22:00–03:30, 5 hr 30 min of 9 hr 10 min',
+      'paused 00:40–01:15: filament ran out',
+      '01:12 spool: №14 instead of №9',
+      'waited for a check 03:30–12:00: Print failed, checked by barsik',
+      'cleared by barsik at 11:50: 0 of 4 good',
+    ]);
+    expect(within(sheet).getByRole('link', { name: 'Open the print' })).toHaveAttribute(
+      'href',
+      '/printers/tom?tab=history&run=one',
+    );
+  });
+
+  it('a line appears only when the event happened', async () => {
+    const { sheet, lines } = await openPast({
+      rowId: null,
+      outcome: 'cancelled',
+      reason: 'cancelled',
+      cancelledBy: 'bob',
+      slicedS: null,
+      waiting: true,
+      clearedAt: null,
+      clearedBy: null,
+      parts: null,
+    });
+    expect(within(sheet).getByText('Tom')).toBeVisible();
+    expect(lines).toEqual([
+      'Cancelled by bob at 10:00',
+      'printed 08:00–10:00, 2 hr 0 min',
+      'waits for clearing',
+    ]);
+  });
+
+  it('a start that never printed says so and gives no printing time', async () => {
+    const { lines } = await openPast({
+      printed: false,
+      outcome: 'error',
+      reason: 'it did not start',
+      clearedAt: null,
+      clearedBy: null,
+      parts: null,
+    });
+    expect(lines).toEqual(['Did not start at 10:00: it did not start']);
+  });
+
+  it('of many pauses the first three are listed and the rest counted', async () => {
+    const { lines } = await openPast({
+      pauses: [10, 20, 30, 40, 50].map((minute) => ({
+        from: `2026-10-25T08:${minute}:00.000Z`,
+        to: `2026-10-25T08:${minute + 2}:00.000Z`,
+        cause: null,
+      })),
+    });
+    expect(lines).toEqual([
+      'Finished at 10:00',
+      'printed 08:00–10:00, 2 hr 0 min of 2 hr 0 min',
+      'paused 08:10–08:12',
+      'paused 08:20–08:22',
+      'paused 08:30–08:32',
+      'and 2 more pauses',
+      'cleared by barsik at 10:30: 4 of 4 good',
+    ]);
   });
 });

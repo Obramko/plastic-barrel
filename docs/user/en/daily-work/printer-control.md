@@ -141,6 +141,34 @@ of 0.1, 1, 10 or 50 mm and press an arrow; Z moves 10 mm at most. Moves wait whi
 homing and motors off wait during a pause, since the nozzle would come down on the print or the head would
 lose its place.
 
+#### Move an axis that is not homed
+
+After a power cut the nozzle may sit on the part or against the bed, and homing would drag it across.
+Klipper no longer knows where the axes are, so a normal move is refused too. Lift the nozzle first: pick a
+step and press **Z+**.
+
+An arrow of an axis that is not homed asks before it moves: "Move Z by +10 mm without homing?" Look at the
+printer before you confirm. Klipper doesn't know where the axis is, so nothing stops it at the end of its
+travel. The step is 10 mm at most, and 1 mm towards the bed (**Z−**). The axis moves slowly and still isn't
+homed afterwards: once the way is clear, press **Home all axes**.
+
+![The question before Ginger's Z axis moves by 10 mm without homing: the nozzle and the bed move apart, and nothing stops the axis at the end of its travel](../../screenshots/en/force-move-dialog.png)
+
+It works only while the printer has no print, running or paused, and never from a kiosk. Klipper must
+allow it: when the arrows are grey, the tab shows what to add to the printer's config. Add it to
+`printer.cfg` yourself and restart Klipper; the manager doesn't edit that file.
+
+```
+[force_move]
+enable_force_move: True
+```
+
+Some axes don't move this way on some printers, and the tab says why: two heads share the axis, or several
+motors pull its belt together. Z works on cartesian and CoreXY printers, with any number of Z motors. The
+motors take turns of half a millimetre, so the bed stays nearly level.
+
+#### Z offset
+
 **Z offset during a print** shifts the nozzle by 0.01, 0.025 or 0.05 mm with **Closer to the bed** and
 **Further from the bed**, during a print or a pause. One print's offset stays within 1 mm either way. The
 offset lasts until the print ends; save it afterwards with **Save to config**.
@@ -312,8 +340,10 @@ on top. The manager records what was done there under the kiosk's name.
 | Pause and resume a print | `prints.pause` | operators, admins, kiosks |
 | Cancel a print, exclude an object of it | `prints.cancel` | operators, admins, kiosks |
 | Heat, fans, home, move, motors off, Z offset | `printers.control` | operators, admins, kiosks |
+| Move an axis that is not homed | `printers.control` | operators, admins; a kiosk never |
 | Load and unload filament, cold pull, level, bed screws, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
+| Use the [console](printer-console.md) | `printers.console` | admins; a kiosk never |
 | Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
 | Restart Klipper or the firmware, now or after the print | `printers.operate` | operators, admins; a kiosk never |
 | Measure the bed under fixed conditions | `printers.measure` | operators, admins; a kiosk never |
@@ -326,9 +356,15 @@ on and **Back to auto** under the reminder about manual (see [Work from the chat
 
 Every action except a heater's target lands in the **Printer log** on the printer's **System** tab, with who
 did it: "Axes homed by Bob", "Macro run by Bob", "Object excluded by Bob" with the object's name. Moves, Z offset steps and fan speeds by one person within a
-minute make one entry. A command the printer refused is logged too, with the printer's answer. A bed screw
+minute make one entry. A move of an axis that was not homed reads "Axis moved without homing by Bob". A command the printer refused is logged too, with the printer's answer. A bed screw
 measurement reads "Bed screws measured by Bob", with the screws to turn and the bed temperature:
 "front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C".
+
+The log also keeps, from when until when, what stopped the printer from printing: "Waiting for a check:
+Print failed" until someone confirms the check, and "Offline" while the farm could not reach the
+printer. A loss no longer than **Lost connection without a check, idle printer (seconds)** is left
+out. "Klipper restarted" with
+no name is a restart nobody asked for in the manager, for example one from the printer's own screen.
 
 ## Set up the macros
 

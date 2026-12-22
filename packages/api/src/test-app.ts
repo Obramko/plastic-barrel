@@ -74,6 +74,7 @@ import {
   SpoolHistoryRepository,
   SystemStateRepository,
   type UserRecord,
+  VersionCleanupRepository,
 } from '@plastic-barrel/db';
 import {
   createTestDatabase,
@@ -105,6 +106,7 @@ import type { ServiceFiles } from './service-files.ts';
 import type { ShiftEndQuestions } from './shift-end-questions.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
+import { VersionFileCleanup } from './version-file-cleanup.ts';
 
 /** A WLED controller that is always off and takes every command, so a test calls no address. */
 const offlineWled: LightDriver = {
@@ -148,6 +150,7 @@ export interface TestApp {
   plates: PlateRepository;
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
+  versionCleanup: VersionFileCleanup;
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
   slicerLinks: SlicerPlateLinkRepository;
@@ -316,6 +319,11 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const plates = new PlateRepository(database.db);
   const uploads = new PlateUploadRepository(database.db, storage.files);
   const plateFiles = new PlateFileRepository(database.db, storage.files);
+  const versionCleanup = new VersionFileCleanup({
+    versions: new VersionCleanupRepository(database.db, storage.files, plateFiles),
+    settings,
+    clock,
+  });
   const versionSettings = new PlateVersionSettingsRepository(database.db);
   const versionProjects = new PlateVersionProjectRepository(database.db, plateFiles, storage.files);
   const slicerLinks = new SlicerPlateLinkRepository(database.db);
@@ -412,6 +420,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plates,
     uploads,
     plateFiles,
+    versionCleanup,
     versionSettings,
     versionProjects,
     slicerLinks,
@@ -548,6 +557,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plates,
     uploads,
     plateFiles,
+    versionCleanup,
     versionSettings,
     versionProjects,
     slicerLinks,

@@ -492,17 +492,16 @@ export async function visitMessages(
   const out: VisitMessageOut[] = [];
   for (const link of await deps.channels.listLinks(channel)) {
     if (!link.notify) continue;
-    const user = await deps.accounts.getUser(link.userId);
-    if (
-      user === null ||
-      !user.permissions.includes('printers.view') ||
-      !user.permissions.includes('notifications.view')
-    ) {
+    const group = link.chatKind === 'group';
+    // A group goes by the roles of whoever linked it, also once that person is blocked.
+    const permissions = group
+      ? await deps.accounts.rolePermissions(link.userId)
+      : ((await deps.accounts.getUser(link.userId))?.permissions ?? []);
+    if (!permissions.includes('printers.view') || !permissions.includes('notifications.view')) {
       continue;
     }
-    const group = link.chatKind === 'group';
     const settings = group ? farmSettings : await deps.settings.effective(link.userId);
-    const canAnswer = group || user.permissions.includes('printers.operate');
+    const canAnswer = group || permissions.includes('printers.operate');
     for (const location of locations) {
       const content = contents.get(location.id) as LocationContent;
       const { call } = content;

@@ -3,13 +3,22 @@ import {
   type AxisLimits,
   babystepRefusal,
   type Clock,
+  type ConsoleLine,
+  type ConsoleRefusal,
   type ControlAction,
   type ControlActor,
   type ControlRefusal,
+  consoleCommand,
+  consoleRefusal,
   controlRefusal,
   controlState,
+  EMERGENCY_COMMAND,
+  emergencyStopRefusal,
   type FarmRuntime,
+  type ForceMoveOffer,
   isBuiltInCommand,
+  isConsoleQuestion,
+  isForceMoveStep,
   isPrintAction,
   type LevelCommand,
   type MacroBinding,
@@ -30,6 +39,7 @@ import {
   type ScrewState,
   type ScrewsTiltConfig,
   screwsVerdict,
+  worksDuringPrint,
 } from '@plastic-barrel/core';
 import type { HeaterVia } from '@plastic-barrel/db';
 import type { HeaterActor, HeaterWrites } from './heat-watch.ts';
@@ -44,12 +54,17 @@ import {
 /** Why a control action did not go: the codes of `ControlRefusal` and a few of the API's own. */
 export type ControlRefusalCode =
   | ControlRefusal
+  | ConsoleRefusal
+  | 'already_shut_down'
   | Extract<StartConflictCode, 'action_in_progress' | 'action_waiting' | 'stop_in_progress'>
   | 'printer_not_found'
   | 'not_supported'
   | 'unknown_heater'
   | 'not_a_step'
   | 'too_far'
+  | 'axis_homed'
+  | 'force_move_off'
+  | 'force_move_unavailable'
   | 'no_binding'
   | 'macro_missing'
   | 'macro_not_allowed'
@@ -87,6 +102,7 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   exclude_object: 'object_excluded',
   home: 'homed',
   move: 'moved',
+  force_move: 'force_moved',
   motors_off: 'motors_off',
   babystep: 'babystep',
   load_filament: 'filament_loaded',
@@ -98,6 +114,7 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   save_config: 'config_saved',
   macro: 'macro',
   set_fan: 'fan_set',
+  console: 'console',
 };
 
 /** The maintenance actions, in the order `GET …/control` lists their bindings. */
@@ -150,6 +167,32 @@ const ANSWER_MS = 5_000;
 
 /** What a pause or a cancel answers: done, or still waiting for Klipper and going later. */
 export type QueuedAnswer = 'done' | 'waiting';
+
+/** How many lines the console opens with. */
+export const CONSOLE_LINES = 500;
+/** How many lines it first asks for when it already shows some; more only when these fall short. */
+const CONSOLE_NEW_LINES = 50;
+
+/** What `GET …/console` answers. */
+export interface ConsoleOverview {
+  /** The lines after the one asked from, oldest first. */
+  lines: ConsoleLine[];
+  /** Whether `lines` replace what the reader has: the line asked from is gone, or none was named. */
+  reset: boolean;
+  /** Whether the printer's Moonraker answered; without it `lines` is empty and `reset` false. */
+  online: boolean;
+  /** The command of the console Klipper runs now, who sent it and when; null when none. */
+  running: ConsoleRun | null;
+  /** Why the printer takes no line at all now; null when it takes one. */
+  refusal: ControlRefusalCode | null;
+}
+
+/** A command of the console under way. */
+export interface ConsoleRun {
+  line: string;
+  by: string | null;
+  since: Date;
+}
 
 /** Why an action stopped waiting for Klipper, by the halt's reason. */
 const HALTED: Record<string, string> = {
@@ -245,6 +288,8 @@ export interface ControlOverview {
   position: { X: number; Y: number; Z: number } | null;
   /** The axes Klipper has homed, such as `xyz`; empty when none or unknown. */
   homedAxes: string;
+  /** Which axes move while they are not homed; null while the printer cannot be asked. */
+  forceMove: ForceMoveOffer | null;
   /** The config sections a save would write, such as `bed_mesh default`. */
   saveSections: string[];
   /** The temperatures of a guided cold pull (spec 6.5). */
@@ -273,6 +318,8 @@ export interface PrinterControlDeps {
     ): Promise<T>;
     holds(printerId: string): boolean;
     conflict(printerId: string): StartConflict | null;
+    /** Halts the printer past its lock and Klipper's queue. */
+    emergencyStop(printerId: string, by: string | null): Promise<void>;
   };
   printerLog: {
     addEvent(
@@ -396,6 +443,9 @@ export class PrinterControl {
     }
   >();
 
+  /** The console commands under way, by printer. */
+  readonly #consoleRuns = new Map<string, ConsoleRun>();
+
   constructor(deps: PrinterControlDeps) {
     this.#deps = deps;
   }
@@ -448,6 +498,7 @@ export class PrinterControl {
       autoFans: adapter?.controlObjects?.().autoFans ?? [],
       position: readings?.position ?? null,
       homedAxes: readings?.homedAxes ?? '',
+      forceMove: online ? (adapter?.forceMoveOffer?.() ?? null) : null,
       saveSections: readings?.saveSections ?? [],
       coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
       screwsTilt,
@@ -761,6 +812,46 @@ export class PrinterControl {
   }
 
   /**
+   * Moves an axis that is not homed (Klipper's `FORCE_MOVE`): nothing stops it at the end of its
+   * travel, and it is still not homed afterwards. Klipper is asked which axes are homed right before,
+   * since a homed one has the ordinary move and would lose its place. Without the command in the
+   * printer's config the answer is `force_move_off`: Klipper itself would say "ok" and move nothing.
+   */
+  forceMove(
+    printerId: string,
+    axis: MoveAxis,
+    distanceMm: number,
+    actor: ControlActor,
+  ): Promise<void> {
+    return this.#act(printerId, 'force_move', actor, async (adapter) => {
+      if (!isForceMoveStep(axis, distanceMm)) {
+        throw new ControlRefused('not_a_step', `${signed(distanceMm)} mm is not a step on ${axis}`);
+      }
+      const offer = adapter.forceMoveOffer?.() ?? null;
+      if (offer === null) throw new ControlRefused('not_supported');
+      if (!offer.enabled) {
+        throw new ControlRefused('force_move_off', 'enable_force_move is not set in [force_move]');
+      }
+      const block = offer.axes[axis];
+      if (block !== null) throw new ControlRefused('force_move_unavailable', `${axis}: ${block}`);
+      try {
+        const { homedAxes } = await this.#need(adapter.controlReadings?.bind(adapter))();
+        if (homedAxes.includes(axis.toLowerCase())) throw new ControlRefused('axis_homed');
+        await this.#need(adapter.forceMove?.bind(adapter))(axis, distanceMm);
+      } catch (error) {
+        if (error instanceof ControlRefused) throw error;
+        await this.#log(printerId, 'force_move', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      await this.#merge(printerId, 'force_move', actor, (previous) => {
+        const moves = movesOf(previous?.message ?? null);
+        moves.set(axis, (moves.get(axis) ?? 0) + distanceMm);
+        return { message: movesText(moves), value: null };
+      });
+    });
+  }
+
+  /**
    * Motors off. A printer with no job also takes it from a person who may only switch stray heat
    * and motors off (`printers.operate`, spec 10.3): `takeFromScheduler` false leaves its mode.
    */
@@ -969,6 +1060,140 @@ export class PrinterControl {
     });
   }
 
+  /**
+   * What the printer's console says after the line of `since`, or its last lines when none is named
+   * or Moonraker no longer has it (console design, rule 2).
+   */
+  async console(printerId: string, since: number | null): Promise<ConsoleOverview> {
+    const view = this.#view(printerId);
+    const conflict = this.#deps.printStarts.conflict(printerId);
+    const state = {
+      running: this.#consoleRuns.get(printerId) ?? null,
+      refusal:
+        controlRefusal({ ...this.#controlView(view), startInProgress: false }, 'console') ??
+        (conflict === null ? null : lockRefusal(conflict)),
+    };
+    const adapter = this.#deps.farm.adapter(printerId);
+    const read = async (count: number) => (await adapter?.consoleLines?.(count)) ?? [];
+    try {
+      if (since !== null) {
+        for (const count of [CONSOLE_NEW_LINES, CONSOLE_LINES]) {
+          const lines = await read(count);
+          const last = lines.findLastIndex((line) => line.time === since);
+          if (last >= 0) {
+            return { lines: lines.slice(last + 1), reset: false, online: true, ...state };
+          }
+        }
+      }
+      return { lines: await read(CONSOLE_LINES), reset: true, online: true, ...state };
+    } catch {
+      return { lines: [], reset: false, online: false, ...state };
+    }
+  }
+
+  /** The commands the printer describes, each with whether the console sends it during a print. */
+  async consoleCommands(
+    printerId: string,
+  ): Promise<Array<{ name: string; help: string; duringPrint: boolean }>> {
+    this.#view(printerId);
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter === null) throw new ControlRefused('printer_not_found');
+    try {
+      const [commands, macros] = await Promise.all([
+        this.#need(adapter.consoleCommands?.bind(adapter))(),
+        this.#macroNames(adapter),
+      ]);
+      return commands.map((command) => ({
+        ...command,
+        duringPrint: worksDuringPrint(command.name.toUpperCase(), macros),
+      }));
+    } catch (error) {
+      if (error instanceof ControlRefused) throw error;
+      throw new ControlFailed(messageOf(error));
+    }
+  }
+
+  /**
+   * Sends one line a person typed at the console. Resolves `done` once Klipper ran it, or `running`
+   * when it has not within `ANSWER_MS`: the command then keeps the printer until it ends, and
+   * `console` shows it. A failure after that is on the console and in the printer log. `M112` goes as
+   * the emergency stop, past everything. A question leaves an auto printer in auto.
+   */
+  async sendConsole(
+    printerId: string,
+    input: string,
+    actor: ControlActor,
+  ): Promise<'done' | 'running'> {
+    const line = input.trim();
+    const { snapshot, needsCheck } = this.#view(printerId);
+    if (consoleCommand(line) === EMERGENCY_COMMAND) {
+      const refusal = emergencyStopRefusal(snapshot);
+      if (refusal !== null) throw new ControlRefused(refusal);
+      try {
+        await this.#deps.printStarts.emergencyStop(printerId, actor.name);
+      } catch (error) {
+        throw new ControlFailed(messageOf(error));
+      }
+      return 'done';
+    }
+    const unavailable = controlRefusal({ snapshot, needsCheck, startInProgress: false }, 'console');
+    if (unavailable !== null) throw new ControlRefused(unavailable);
+    const adapter = this.#deps.farm.adapter(printerId);
+    if (adapter === null) throw new ControlRefused('printer_not_found');
+    const macros = await this.#macroNames(adapter).catch((error: unknown) => {
+      throw new ControlFailed(messageOf(error));
+    });
+    // Before the lock, so a line that never goes leaves the printer's mode alone. The write guard
+    // checks the same against the job as it is when the line goes.
+    const refusal = consoleRefusal(line, { job: snapshot.job.state, macros });
+    if (refusal !== null) throw new ControlRefused(refusal);
+    const question = isConsoleQuestion(line, macros);
+    return new Promise((resolve, reject) => {
+      const run = async () => {
+        const before = this.#view(printerId);
+        const cancelTimer = this.#deps.schedule.after(ANSWER_MS, () => resolve('running'));
+        this.#consoleRuns.set(printerId, { line, by: actor.name, since: this.#deps.clock.now() });
+        try {
+          await this.#send(
+            printerId,
+            'console',
+            actor,
+            line,
+            () => this.#need(adapter.sendConsole?.bind(adapter))(line),
+            (answer) => `${line}: ${answer}`,
+          );
+        } finally {
+          cancelTimer();
+          this.#consoleRuns.delete(printerId);
+          if (!question) await this.#recordChangedHeat(adapter, before, actor);
+        }
+      };
+      this.#act(printerId, 'console', actor, run, !question).then(() => resolve('done'), reject);
+    });
+  }
+
+  async #macroNames(adapter: PrinterAdapter): Promise<string[]> {
+    return ((await adapter.macros?.()) ?? []).map((macro) => macro.name);
+  }
+
+  /**
+   * Records the heater targets a console command changed as set by this person: the farm cannot tell
+   * from a line what it heats, so it asks the printer afterwards.
+   */
+  async #recordChangedHeat(
+    adapter: PrinterAdapter,
+    before: PrinterView,
+    actor: ControlActor,
+  ): Promise<void> {
+    // A Klipper that restarts or was stopped has no targets, and its heaters are off.
+    const targets = (await adapter.heaterTargets?.().catch(() => null)) ?? {};
+    const writes = before.snapshot.heaters.flatMap(({ id, target }) => {
+      const targetC = targets[id];
+      return targetC === undefined || targetC === target ? [] : [{ heater: id, targetC }];
+    });
+    if (writes.length > 0) await this.#recordHeat(before, writes, actor);
+  }
+
   async #runBinding(
     adapter: PrinterAdapter,
     binding: ResolvedBinding,
@@ -1046,6 +1271,7 @@ export class PrinterControl {
     actor: ControlActor,
     message: string | null,
     command: () => Promise<void>,
+    failed: (answer: string) => string = (answer) => answer,
   ): Promise<void> {
     const halt = this.#lock.getStore()?.halt;
     try {
@@ -1053,7 +1279,7 @@ export class PrinterControl {
     } catch (error) {
       if (error instanceof ControlRefused) throw error;
       const failure = halt?.aborted === true ? haltedFailure(halt.reason) : error;
-      await this.#log(printerId, action, actor, messageOf(failure), null, true);
+      await this.#log(printerId, action, actor, failed(messageOf(failure)), null, true);
       throw new ControlFailed(messageOf(failure));
     }
     await this.#log(printerId, action, actor, message, null, false);
@@ -1090,7 +1316,7 @@ export class PrinterControl {
   /** Extends the person's entry of the last minute, or writes a new one (spec 9.3). */
   async #merge(
     printerId: string,
-    action: 'move' | 'babystep' | 'set_fan',
+    action: 'move' | 'force_move' | 'babystep' | 'set_fan',
     actor: ControlActor,
     next: (previous: { message: string | null; value: number | null } | null) => {
       message: string | null;

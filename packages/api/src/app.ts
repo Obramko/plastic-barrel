@@ -124,6 +124,7 @@ import { HistoryImport } from './history-import.ts';
 import { Imagined } from './imagined.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
@@ -198,6 +199,7 @@ import { imageRoutes } from './routes/images.ts';
 import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
 import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
+import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -255,6 +257,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
+import { versionFileCleanupRoutes } from './routes/version-file-cleanup.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { planInForce, visitMessageRoutes } from './routes/visit-messages.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
@@ -285,6 +288,7 @@ import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
+import type { VersionFileCleanup } from './version-file-cleanup.ts';
 import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
@@ -320,6 +324,7 @@ export interface AppDeps {
   uploads: PlateUploadRepository;
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
+  versionCleanup: VersionFileCleanup;
   /** The slicer settings of plate versions (plate version slicer settings design). */
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
@@ -342,7 +347,7 @@ export interface AppDeps {
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
   /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
-  farmActions: RunoutReplacementDeps['farmActions'];
+  farmActions: RunoutReplacementDeps['farmActions'] & LocationHistoryDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
   filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -1131,15 +1136,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
     log: app.log,
   });
+  /** Presence is kept in memory with names, and only of people who may operate printers. */
+  const presenceOfAccountsChanged = async () => {
+    for (const location of deps.farm.locations()) {
+      await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
+    }
+  };
   userRoutes(app, {
     ...deps,
     accountChanges,
     renamed: async ({ id, username }) => {
       logBook.rememberName(nameOfUser({ id, username }));
-      // Presence is kept in memory with names.
-      for (const location of deps.farm.locations()) {
-        await announcePresence({ hooks: deps.hooks, log: app.log }, location.id, null);
-      }
+      await presenceOfAccountsChanged();
+    },
+    blockChanged: async ({ id, blocked }) => {
+      // Whoever is blocked on their way to a visit no longer comes, so others are called again.
+      if (blocked) await deps.farm.cancelOnMyWay(id);
+      await presenceOfAccountsChanged();
     },
   });
   kioskRoutes(app, {
@@ -1307,6 +1320,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     autoStarts,
     schedulerKnown: async (id) => (await deps.outsideSchedulers.get(id)) !== null,
   });
+  locationHistoryRoutes(app, {
+    history: async (locationId, from, to) =>
+      locationHistory({ ...deps, presenceAt }, locationId, from, to),
+  });
   pauseRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
@@ -1349,7 +1366,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   cameraLeaseRoutes(app, { lights });
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());
-  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy });
+  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy, accountChanges });
   const cameraFeeds = startCameraFeeds({
     store: deps.cameraFeeds,
     farm: deps.farm,
@@ -1419,6 +1436,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   app.addHook('onClose', () => repack.stop());
   fileRepackRoutes(app, { service: repack });
+  versionFileCleanupRoutes(app, { service: deps.versionCleanup });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.

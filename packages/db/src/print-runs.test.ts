@@ -526,6 +526,68 @@ describe('PrintRunRepository', () => {
     expect(await runs.since([], morning)).toEqual([]);
   });
 
+  it('past: the ended runs whose print or wait to be cleared reaches into a range', async () => {
+    const whiskers = await printer('Whiskers 22');
+    const day = (time: string) => new Date(`2026-11-05T${time}:00Z`);
+    const ended = async (from: Date, to: Date, settled: Date | null, change = {}) => {
+      const run = await runs.create(newRun(whiskers, { state: 'printing', at: from, ...change }));
+      await runs.setState(run.id, 'ended', to, { outcome: 'complete' });
+      await test.db
+        .updateTable('print_runs')
+        .set({ settled_at: settled })
+        .where('id', '=', run.id)
+        .execute();
+      return run.id;
+    };
+    const early = new Date('2026-11-03T08:00:00Z');
+    const before = await ended(early, new Date('2026-11-03T09:00:00Z'), day('00:30'));
+    // Nobody cleared it, but another print came after it: it waits no more.
+    await ended(new Date('2026-11-04T08:00:00Z'), new Date('2026-11-04T09:00:00Z'), null);
+    const changed = await ended(day('08:00'), day('12:00'), day('13:00'), {
+      slots: [{ slot: 0, spoolId: '9', filamentId: '3', manual: null }],
+    });
+    for (const [time, spoolId] of [
+      ['09:00', '14'],
+      ['10:00', '15'],
+    ] as const) {
+      await runs.recordSpoolChange(changed, {
+        slot: 0,
+        at: day(time),
+        spoolId,
+        filamentId: '3',
+        manual: null,
+      });
+    }
+    const waits = await ended(day('14:00'), day('15:00'), null, { versionId: null });
+    await runs.create(newRun(whiskers, { state: 'printing', at: day('16:00') }));
+
+    const past = await runs.past([whiskers], day('00:00'), new Date('2026-11-06T00:00:00Z'));
+    expect(past.map((run) => [run.id, run.waiting])).toEqual([
+      [before, false],
+      [changed, false],
+      [waits, true],
+    ]);
+    expect(past[1]).toMatchObject({
+      plateName: expect.any(String),
+      startedAt: day('08:00'),
+      printed: true,
+      endedAt: day('12:00'),
+      yielded: 4,
+      rejected: 0,
+      counted: true,
+      spoolChanges: [
+        { slot: 0, at: day('09:00'), from: { spoolId: '9' }, to: { spoolId: '14' } },
+        { slot: 0, at: day('10:00'), from: { spoolId: '14' }, to: { spoolId: '15' } },
+      ],
+    });
+    expect(past[2]).toMatchObject({ plateName: null, slicedS: null, counted: false });
+    // The plate that waits reaches into every later range.
+    const later = await runs.past([whiskers], clock.now(), new Date('2026-12-01T00:00:00Z'));
+    expect(later.map((run) => run.id)).toEqual([waits]);
+    expect(await runs.oldestAt([whiskers])).toEqual(early);
+    expect(await runs.oldestAt([await printer('Whiskers 23')])).toBeNull();
+  });
+
   it('a new run has no rejects, no excluded objects and no details', async () => {
     const luna = await printer('Luna 13');
     const created = await runs.create(newRun(luna));
