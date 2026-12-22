@@ -170,20 +170,19 @@ that no plate passed them.
 
 ## The time bars
 
-The **Print schedule** page shows the forecast as time bars. It sits under **Calendar** in the menu,
+The **Print schedule** page shows what the farm printed and what it will print as time bars. It sits under **Calendar** in the menu,
 and under **More** on a phone. **Day**, **Week** and **Month** at the top set the scale, and the device
-keeps the choice. Each printer has a band, and the plates the player would start
-stand on it, from today 00:00 to the end of the forecast.
+keeps the choice. Each printer has a band with its plates, from the first print at the location to the
+end of the forecast. The page opens at now; the past loads as you go back to it.
 
 ![The time bars for a day: the legend, Today, the visit tolerance, and a band for each of Ginger, Luna, Smudge and Tom with wand handles and feather clips from Day and laser mice from Night](../../screenshots/en/print-schedule.png)
 
-- A plate of the forecast has a dashed edge. A plate that prints now fills with colour as it goes. A
-  plate printed earlier is grey.
+- A plate of the forecast has a dashed edge. A plate that prints now fills with colour as it goes.
 - A pause shows as a lilac stretch inside its plate: a print that paused for a filament runout and went
   on is still one plate from its first start. Hover over the pause, or tap the plate, for its time and
   why the print paused, when the printer said: the filament ran out or got stuck, or a planned change.
 - A coloured stripe on the left of a plate names its queue, in the queue's colour.
-- A dotted line after a plate is the time it waits to be cleared.
+- A dotted line after a plate is the time it waits, or waited, to be cleared.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
   is at the farm.
 - A printer in **Manual** keeps its band, marked **by hand**. A print block is hatched.
@@ -200,10 +199,25 @@ stand on it, from today 00:00 to the end of the forecast.
   moment, so the bars show the first fitting plate of the queue. An outside scheduler is asked about the
   first two days ahead; after that its queues are always in list order.
 
-While auto starts are off the bars show the prints of today and no forecast.
+While auto starts are off the bars show what was printed and no forecast.
 
 **←**, **Today** and **→** move along the strip; **Today** puts now a quarter of the way across. Zoom
 with the buttons under the bars, with Ctrl and the mouse wheel on a computer, or with a pinch on a phone.
+The legend names the marks on the part you see, so it changes as you move.
+
+### What happened before now
+
+Go back with **←** to see how the plates ended and why a printer stood still:
+
+![A week of the time bars: grey plates, a red one of Tom that failed with a hatched wait for a check after it, a light one of Luna that was cancelled, a spool change on Ginger, and Smudge offline for a day and a half](../../screenshots/en/print-schedule-past.png)
+
+- A grey plate finished, a light one was cancelled and a red one failed. Hover over it for its times and
+  why it ended.
+- A red dot on the corner of a plate means that some of its parts were rejects at clearing.
+- A light pin across a plate is a spool change. Hover over it for the time and both spools.
+- Orange stripes are the time a printer waited for a check, and grey stripes the time it was offline. The
+  farm keeps both only since the version that put them on the bars, so older weeks show none.
+- A small round arrow under the plates is a restart of Klipper.
 
 The bars only show the forecast; the list is what the player follows. To change the order from the bars:
 
