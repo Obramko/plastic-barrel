@@ -67,6 +67,10 @@ without the quirk still stop a repeat and the queues: the printer then waits unt
 heaters off. With the quirk, Klipper also forgets a preparation no print used after three minutes, so
 the next print homes, wipes and measures the bed again.
 
+For those three minutes the farm shows Ginger as **Prepared for a print** instead of **Heaters on, no
+print**. While the preparation still runs, before the line, the farm can't tell it from other heat and says
+**Heaters on, no print**. **Turn the heaters off** on the printer's page works in both cases.
+
 Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
 with the permission enters the numbers later. The menu shows only for a print the manager started and
 that ended well. A print started on the printer itself has a plain **Cleared**.

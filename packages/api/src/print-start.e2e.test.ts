@@ -40,7 +40,7 @@ const reasonOf = async (runId: string) => (await farm.t.runs.get(runId))?.reason
 
 async function heatUp(sim: MoonrakerSim, id: string): Promise<void> {
   await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-  sim.tick(1000);
+  sim.heatUp();
 }
 
 /** How many timers the farm's schedule has had set; `waitingForBed` looks at the ones after it. */
@@ -369,7 +369,7 @@ describe('the start sequence', () => {
     await until('Blip away', () => view(id).snapshot.connection !== 'online');
     await until('Blip back', () => view(id).snapshot.klippy === 'ready');
     expect((await farm.t.runs.get(runId))?.state).toBe('preheating');
-    sim.tick(1000);
+    sim.heatUp();
     await runState(runId, 'printing');
     expect(await notifications(id)).toEqual([]);
   });
@@ -460,8 +460,8 @@ describe('the start sequence', () => {
       },
     });
     expect(created.statusCode).toBe(201);
-    stopped.sim.tick(1000);
-    through.sim.tick(1000);
+    stopped.sim.heatUp();
+    through.sim.heatUp();
     await runState(stoppedRun, 'ended');
     expect(await reasonOf(stoppedRun)).toContain('neighbours sleep');
     expect(stopped.sim.printStarts).toEqual([]);
@@ -480,7 +480,7 @@ describe('the start sequence', () => {
     const runId = await farm.t.printStarts.start(request(id));
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
     sim.files.put('Wand handles x4.gcode', new Uint8Array(3));
-    sim.tick(1000);
+    sim.heatUp();
     await runState(runId, 'ended');
     expect(await reasonOf(runId)).toBe('file_changed');
     expect(sim.printStarts).toEqual([]);

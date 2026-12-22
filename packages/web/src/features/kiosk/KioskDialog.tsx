@@ -44,6 +44,7 @@ const NO_OWN: Own = {
   kioskBackToOverviewMin: null,
   kioskScreenSaverMin: null,
   kioskKeepAwake: null,
+  kioskCameraLight: null,
 };
 /** The value of a choice that follows the farm. */
 const FARM = '';
@@ -412,6 +413,19 @@ function OwnSettings({
             }
             options={[
               farmOption(onOff[farm.kioskKeepAwake]),
+              ...ON_OFF.map((id) => ({ id, label: onOff[id] })),
+            ]}
+          />
+          <Select
+            label={t`Light the camera while it is on the screen`}
+            layout="stacked"
+            labelSize="small"
+            value={values.kioskCameraLight ?? FARM}
+            onChange={(value) =>
+              onChange('kioskCameraLight', ON_OFF.find((s) => s === value) ?? null)
+            }
+            options={[
+              farmOption(onOff[farm.kioskCameraLight]),
               ...ON_OFF.map((id) => ({ id, label: onOff[id] })),
             ]}
           />

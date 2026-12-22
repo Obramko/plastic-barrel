@@ -71,6 +71,21 @@ describe('the heater curve', () => {
     expect((await bed(client)).temperature).toBe(23);
   });
 
+  it('heatUp brings the heaters to their targets and leaves a running job where it was', async () => {
+    const { sim, client } = await setup();
+    await client.call('printer.gcode.script', {
+      script: 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
+    });
+    sim.files.put('Wand handles x4.gcode', new Uint8Array(4));
+    sim.startPrint('Wand handles x4.gcode');
+    sim.heatUp();
+    expect((await bed(client)).temperature).toBe(60);
+    expect((await printStats(client)).state).toBe('printing');
+    // The same wait as a long tick would run the job to its end.
+    sim.tick(1000);
+    expect((await printStats(client)).state).toBe('complete');
+  });
+
   it('a target above max_temp is refused as Klipper does', async () => {
     const { client } = await setup();
     const answer = await client.call('printer.gcode.script', {

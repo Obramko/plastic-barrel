@@ -1,4 +1,4 @@
-import { type Clock, strayHeat } from '@plastic-barrel/core';
+import { type Clock, heatWithoutPrint } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { VisitForecast } from './events-client.ts';
 import type { ChannelLink } from './links.ts';
@@ -25,7 +25,7 @@ export async function statusReply(
   ]);
   if (data === undefined) return text(language).apiDown;
   const now = clock.now().toISOString();
-  const printers = printerStatuses(data, runs.data);
+  const printers = printerStatuses(data, runs.data, clock.now());
   // Without the mode the status goes out without its first line.
   const mode = scheduler.data?.mode ?? null;
   const status = statusText(language, link.timeZone, printers, now, mode);
@@ -85,7 +85,7 @@ async function peopleOf(
 }
 
 /** What `printerStatuses` reads of a printer from `GET /api/printers`. */
-type ListedPrinter = Parameters<typeof strayHeat>[0] & {
+type ListedPrinter = Parameters<typeof heatWithoutPrint>[0] & {
   id: string;
   bedLevel: { running: unknown };
 };
@@ -93,17 +93,18 @@ type ListedPrinter = Parameters<typeof strayHeat>[0] & {
 /**
  * The printers of `GET /api/printers` with what `statusText` counts apart: stray heat, a start
  * under way and a bed measurement, from the open runs. Without the runs no heat can be told apart
- * from a start's, so none of it is stray.
+ * from a start's, so none of it is stray. A printer's own preparation for a print is no stray heat.
  */
 export function printerStatuses<P extends ListedPrinter>(
   printers: readonly P[],
   runs: ReadonlyArray<{ printerId: string | null; state: string }> | undefined,
+  now: Date,
 ): Array<P & { strayHeat: boolean; waitsToStart: boolean; measuring: boolean }> {
   const open = runs === undefined ? null : new Set(runs.map((run) => run.printerId));
   const starting = waitingToStart(runs);
   return printers.map((printer) => ({
     ...printer,
-    strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
+    strayHeat: open !== null && heatWithoutPrint(printer, open.has(printer.id), now) === 'stray',
     waitsToStart: starting.has(printer.id),
     measuring: printer.bedLevel.running !== null,
   }));

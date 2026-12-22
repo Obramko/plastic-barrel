@@ -20,6 +20,7 @@ import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useHoldEnd } from '../../app/hold.ts';
+import { can, useMe } from '../../app/session.ts';
 import { useRepairNoticeText } from '../printing/repairReasons.tsx';
 import { useRepeatReasons } from './repeatReasons.ts';
 
@@ -107,6 +108,11 @@ export function useKindLook(): (kind: string) => KindLook {
     spool_replaced_question: {
       text: t`The print went on after a runout. Spool replaced?`,
       icon: Renew,
+      tone: 'text-check',
+    },
+    spool_replaced_refused: {
+      text: t`“Spool replaced” was not recorded`,
+      icon: MisuseOutline,
       tone: 'text-check',
     },
     manual_left: {
@@ -361,6 +367,8 @@ export function useNotificationText(): (
   const modeText = useModeText();
   const repairText = useRepairNoticeText();
   const aiKeyText = useAiKeyText();
+  const me = useMe().data;
+  const mayChangeSettings = me != null && can(me, 'settings.manage');
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -398,12 +406,19 @@ export function useNotificationText(): (
     paused_hot_nozzle: t`Paused for a long time, the nozzle is still hot`,
     nozzle_reset_while_printing: t`The print went on while the farm cooled the nozzle back; the farm heated it again`,
   };
+  const spoolRefusals: Record<string, string> = {
+    no_filament_known: t`“Spool replaced” was not recorded: the farm does not know which filament was on the printer`,
+    no_unused_spool: t`“Spool replaced” was not recorded: Spoolman has no new spool of this filament`,
+    spoolman_unreachable: t`“Spool replaced” was not recorded: Spoolman did not answer`,
+  };
   const pauses: Record<string, string> = {
     runout: t`Print paused: out of filament`,
     jam: t`Print paused: filament stuck`,
   };
   const limits: Record<string, string> = {
-    anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
+    anonymous: mayChangeSettings
+      ? t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`
+      : t`GitHub limited the printer database import. A GitHub token raises the limit; someone who manages the farm settings can add one.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
   // A location whose printers all dropped together, and their return, with the printers' names.
@@ -436,7 +451,9 @@ export function useNotificationText(): (
               ? pauses[reason]
               : kind === 'filament_change_needed'
                 ? t`Load ${reason}`
-                : undefined) ??
+                : kind === 'spool_replaced_refused'
+                  ? spoolRefusals[reason]
+                  : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
 }

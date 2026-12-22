@@ -116,16 +116,23 @@ Below them are two boxes, both ticked:
 Press **Send** or Enter to send; **Cancel** or Escape stops the send before anything leaves OrcaSlicer.
 
 The next time you send plate 1 of "Cat wand", the window has the linked plate chosen and hides **Remember**
-until you pick another plate. Enter sends it. Different projects can arrive under one name, such as `print`,
-so a new project can find the link of an older one. When the manager knows the objects as parts the linked plate does
-not print, it proposes a plate by the objects for this send; the link stays until you move it. To try a variant without touching the linked plate, pick
-**New plate**, name it "Wand handles x4 hollow" and untick **Remember**: the next send goes to "Wand
+until you pick another plate. Enter sends it. Two projects can have the same name, so a new project can find
+the link of an older one. When the manager knows the objects as parts the linked plate does not print, it
+proposes a plate by the objects for this send; the link stays until you move it. To try a variant without
+touching the linked plate, pick **New plate**, name it "Wand handles x4 hollow" and untick **Remember**: the next send goes to "Wand
 handles x4" again.
 
 A plate you named in OrcaSlicer is known by its name, so "Feather clips" keeps its link when you move it to
 another place in the project. A renamed project or plate has no link yet, and the window asks again. The
 link lives in the manager, so everyone who slices the same project file for the same printer profile
 shares it.
+
+Save a new project before you send it from OrcaSlicer's AppImage on Linux. A project you never saved goes by
+the name of its first object, and the AppImage loses that name when it has letters outside the English
+alphabet, such as "Котяча вудка". The file then arrives as `print.gcode`, or under a number such as
+`12345.4.gcode` when you press **Print** in OrcaSlicer. The manager cannot tell such projects apart, so the
+window shows no linked plate and hides **Remember for this slicer plate**. It still proposes a plate by the
+objects. A saved project keeps its name in any alphabet.
 
 **Service plate, no parts** makes the new plate a service plate: a plate whose print yields no parts, such
 as a nozzle wipe or a bed levelling pattern. The manager makes it at once when the file was sliced for

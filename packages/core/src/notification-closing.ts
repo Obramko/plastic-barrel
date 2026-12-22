@@ -62,7 +62,8 @@ const BLOCK_KINDS: ReadonlySet<NotificationKind> = new Set([
  * itself once someone who confirms files has looked at its plate (`version_seen`), and a
  * distribution that failed once no printer of it is left failed after it was tried again
  * (`retried`). "Spool replaced?" closes on a spool change (`spool_replaced`) or on "No"
- * (`spool_kept`), never by printer state. An AI key notice closes when the server's watch of the
+ * (`spool_kept`), never by printer state; a "spool replaced" the farm refused closes once the printer
+ * holds another spool (`spool_replaced`) or is refused for another reason (`reminded_again`). An AI key notice closes when the server's watch of the
  * keys says so.
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
@@ -83,6 +84,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'plate_version_added',
   'distribution_failed',
   'spool_replaced_question',
+  'spool_replaced_refused',
   'manual_left',
   'scheduler_mode_changed',
   'sent_to_repair',

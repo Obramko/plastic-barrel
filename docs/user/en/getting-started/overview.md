@@ -15,7 +15,7 @@ idle for hours.
 
 These pages come with the manager: **Help** at the bottom of its menu opens them in a new tab. Your own
 server serves them at `/docs`, in the language you use the manager in, so they open without internet
-access too.
+access too. The **?** beside the title of a page, such as **Queues**, opens the page about it.
 
 ## A day on the farm
 
