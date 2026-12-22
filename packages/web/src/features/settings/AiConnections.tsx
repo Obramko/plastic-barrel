@@ -56,21 +56,55 @@ function usePresetLabel() {
     preset === undefined ? fallback : preset.id === 'custom' ? t`Your own address` : preset.label;
 }
 
+interface UseTexts {
+  label: string;
+  /** What the farm does while no connection serves the use. */
+  off: string;
+  when: string;
+  /** What it always sends. */
+  sends: string[];
+  /** What it may send besides, by the extra's name. */
+  extras: Record<string, string>;
+  notSent: string;
+}
+
 /** What a use is called and what it sends, in the words of the opt-in (colour suggestions spec, "Uses"). */
 function useUseTexts() {
   const { t } = useLingui();
-  return (use: string) =>
-    use === 'colour_suggestions'
-      ? {
+  return (use: string): UseTexts => {
+    switch (use) {
+      case 'colour_suggestions':
+        return {
           label: t`Colour suggestions`,
+          off: t`The built-in matcher only. Nothing leaves the farm.`,
           when: t`each time someone presses “Suggest colours”`,
           sends: [
             t`the farm’s colour names, their other names and hex values;`,
             t`the maker, name, material and colours of each filament without a colour name.`,
           ],
+          extras: {},
           notSent: t`Filament comments, spools, orders and people are not sent.`,
-        }
-      : { label: use, when: '', sends: [], notSent: '' };
+        };
+      case 'part_suggestions':
+        return {
+          label: t`Part suggestions`,
+          off: t`The farm proposes the parts it knows. Nothing leaves the farm.`,
+          when: t`each time someone presses “Ask AI” while linking a file`,
+          sends: [
+            t`the names of the file’s objects the farm does not know;`,
+            t`the names of the farm’s parts.`,
+          ],
+          extras: {
+            file_name: t`The name of the file`,
+            product_names: t`The products each part belongs to`,
+            confirmed_objects: t`Object names already linked to parts or marked as not a part`,
+          },
+          notSent: t`The file itself, its picture, orders, printers and people are not sent.`,
+        };
+      default:
+        return { label: use, off: '', when: '', sends: [], extras: {}, notSent: '' };
+    }
+  };
 }
 
 /**
@@ -123,7 +157,7 @@ export function AiConnections() {
         </div>
         {connections.length === 0 ? (
           <p className="m-0 text-muted">
-            <Trans>No AI connections. Colour suggestions use the built-in matcher only.</Trans>
+            <Trans>No AI connections. The farm makes its suggestions by itself.</Trans>
           </p>
         ) : (
           connections.map((connection) => (
@@ -335,19 +369,27 @@ function UsePicker({
   const queryClient = useQueryClient();
   const texts = useUseTexts()(use.use);
   const [asking, setAsking] = useState<Connection | null>(null);
+  const [allowed, setAllowed] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const needsImages = use.needs.includes('images');
 
   async function save(connectionId: string | null): Promise<string | null> {
     const { response, error: failure } = await api.PUT('/api/settings/ai-uses/{use}', {
       params: { path: { use: use.use } },
-      body: { connectionId },
+      body: { connectionId, ...(connectionId === null ? {} : { sends: [...allowed] }) },
     });
     if (!response.ok) return errorMessage(failure) ?? t`The server did not save the choice.`;
     await queryClient.invalidateQueries({ queryKey: AI_KEY });
     return null;
   }
 
+  /** Opens what the use sends: everything ticked for a use turned on now, else what was allowed. */
+  const ask = (connectionId: string) => {
+    setAllowed(use.connectionId === null ? use.extras : use.sends);
+    setAsking(connections.find((connection) => connection.id === connectionId) ?? null);
+  };
+
+  const label = texts.label;
   const presetLabel = usePresetLabel();
   const preset = presets.find((entry) => entry.id === asking?.preset);
   const provider = presetLabel(preset, asking?.preset ?? '');
@@ -367,27 +409,36 @@ function UsePicker({
             isDisabled: needsImages && !connection.acceptsImages,
           })),
         ]}
-        description={
-          use.connectionId === null ? (
-            <Trans>The built-in matcher only. Nothing leaves the farm.</Trans>
-          ) : undefined
-        }
+        description={use.connectionId === null && texts.off !== '' ? texts.off : undefined}
         onChange={(value) => {
           setError(null);
           if (value === NOT_USED) {
             void save(null).then(setError);
             return;
           }
-          setAsking(connections.find((connection) => connection.id === value) ?? null);
+          ask(value);
         }}
       />
+      {use.extras.length > 0 && use.connectionId !== null && (
+        <Button
+          variant="quiet"
+          className="self-start"
+          onPress={() => use.connectionId !== null && ask(use.connectionId)}
+        >
+          <Trans>What is sent</Trans>
+        </Button>
+      )}
       {error !== null && <Alert tone="error">{error}</Alert>}
       <ConfirmDialog
-        title={t`Use ${asking?.name ?? ''} for ${texts.label}`}
+        title={
+          asking !== null && asking.id === use.connectionId
+            ? t`What ${label} send`
+            : t`Use ${asking?.name ?? ''} for ${label}`
+        }
         isOpen={asking !== null}
         onClose={() => setAsking(null)}
         tone="brass"
-        confirmLabel={t`Turn on`}
+        confirmLabel={asking !== null && asking.id === use.connectionId ? t`Save` : t`Turn on`}
         onConfirm={() => (asking === null ? Promise.resolve(null) : save(asking.id))}
       >
         <div className="flex flex-col gap-2">
@@ -401,6 +452,26 @@ function UsePicker({
               <li key={line}>{line}</li>
             ))}
           </ul>
+          {use.extras.length > 0 && (
+            <div className="flex flex-col">
+              <p className="m-0">
+                <Trans>Also sent, if ticked. More makes the suggestions better:</Trans>
+              </p>
+              {use.extras.map((extra) => (
+                <Checkbox
+                  key={extra}
+                  isSelected={allowed.includes(extra)}
+                  onChange={(on) =>
+                    setAllowed((current) =>
+                      use.extras.filter((name) => (name === extra ? on : current.includes(name))),
+                    )
+                  }
+                >
+                  {texts.extras[extra] ?? extra}
+                </Checkbox>
+              ))}
+            </div>
+          )}
           <p className="m-0 text-muted">{texts.notSent}</p>
           {preset?.trainingWarning === true && (
             <Alert tone="warning">

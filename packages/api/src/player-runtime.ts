@@ -7,6 +7,7 @@ import {
   type FarmHooks,
   type FarmScheduler,
   farmDecide,
+  type LinkSuggestion,
   listOrderFor,
   type NothingDecision,
   type OutsideAnswer,
@@ -47,7 +48,13 @@ export interface ConfirmDetails {
     /** The spool's label on one line, as the farm's settings say (spool label design). */
     label: string;
   } | null;
-  unmappedSlots: Array<{ slot: number; filamentProfileId: string; filamentProfileName: string }>;
+  unmappedSlots: Array<{
+    slot: number;
+    filamentProfileId: string;
+    filamentProfileName: string;
+    /** The links of the closest earlier profile, for a person to confirm; null without one. */
+    suggestion: LinkSuggestion | null;
+  }>;
 }
 
 /** A decision with what the farm did with it. */

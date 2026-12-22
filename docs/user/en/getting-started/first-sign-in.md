@@ -100,6 +100,11 @@ their first sign-in with Google. That account has no roles: it shows **Waiting f
 and the menu shows how many people wait. Press the pencil beside the name, tick the **Roles** and press
 **Save**. The **Access** page also shows each person's linked Google address under their name.
 
+To give someone another name, press the pencil beside them, change the **Username** and press **Save**.
+They stay signed in, and their history, shifts and linked chats stay theirs. Next time they sign in with
+the new name. Records that say who did something at that moment, such as who set a print block, keep the old
+one.
+
 Adding people needs `users.manage`. It is as strong as being an admin, because whoever has it can give
 themselves any role, so keep it to admins.
 

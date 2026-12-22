@@ -7,6 +7,8 @@ import {
   type PrinterLogCondition,
   REPAIR_REASONS,
   type RepairReason,
+  STOP_CAUSES,
+  type StopCause,
   WARNING_CONDITIONS,
   type WarningCondition,
 } from '@plastic-barrel/core';
@@ -280,6 +282,8 @@ const WarningFields = {
   raisedAt: DateTime,
 };
 
+export const StopCauseSchema = Type.Unsafe<StopCause>({ type: 'string', enum: [...STOP_CAUSES] });
+
 const BedSummary = Type.Object(
   {
     at: DateTime,
@@ -325,6 +329,7 @@ const BedLevel = Type.Object(
           ]),
           phase: Type.Union(
             [
+              Type.Literal('waiting_for_klipper'),
               Type.Literal('waiting_for_power'),
               Type.Literal('homing'),
               Type.Literal('heating'),
@@ -1289,6 +1294,10 @@ export const Notification = Type.Object({
       }),
     ),
   ),
+  stopCause: Type.Union([StopCauseSchema, Type.Null()], {
+    description:
+      'Why the printer stopped, when the notification carries Klipper’s words and the farm can explain them (`GET /api/channel-links/{channel}/{address}/notifications/{id}/explanation`); null otherwise.',
+  }),
   recipientIds: Nullable(
     Type.Array(Type.String(), {
       description:
@@ -1773,4 +1782,18 @@ export const ConditionsJson = Type.Unsafe<ConditionGroupJson>({
   type: 'object',
   additionalProperties: true,
   description: CONDITIONS_SHAPE,
+});
+
+/** The links the farm proposes for a filament profile without any, and the profile they come from. */
+export const LinkSuggestionSchema = Type.Object({
+  from: Type.Object(
+    { id: Type.String({ format: 'uuid' }), name: Type.String() },
+    {
+      description:
+        'The filament profile they come from: the closest name for the same printer profile and material, the newest of equally close ones.',
+    },
+  ),
+  filamentIds: Type.Array(Type.String(), {
+    description: 'That profile’s Spoolman filaments, without those Spoolman no longer lists.',
+  }),
 });

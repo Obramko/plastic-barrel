@@ -27,6 +27,7 @@ erDiagram
   ai_uses {
     text use PK
     uuid connection_id FK
+    text_array sends
   }
   api_tokens {
     uuid id PK
@@ -1222,6 +1223,7 @@ Which AI connection a place in the farm asks. A use with no row is not used.
 |---|---|---|---|---|
 | `use` | `text` | no |  | The use, such as `colour_suggestions`. |
 | `connection_id` | `uuid` | no |  | The connection it asks; removing the connection makes the use not used again. |
+| `sends` | `text[]` | no | `'{}'::text[]` | What the farm allowed the use to send besides what it always needs, such as `file_name` or `product_names` for `part_suggestions`. Empty: only the necessary. |
 
 - Primary key: `use`
 - `connection_id` → [`ai_connections`](#ai_connections)`.id` (on delete cascade)

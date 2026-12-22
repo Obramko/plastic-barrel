@@ -528,6 +528,101 @@ describe('pauses and splits (rethink spec 11.7)', () => {
     expect(names).toEqual(['Manual', 'The rest']);
   });
 
+  /** The farm with the Day queue's handle row changed, and the rows it was asked to add. */
+  function withHandles(change: Partial<QueueRow>, plates?: unknown[]) {
+    const base = serve(rows);
+    const queues = QUEUES.map((one) =>
+      one.id === 'day'
+        ? { ...one, rows: one.rows.map((r) => (r.id === 'handles' ? { ...r, ...change } : r)) }
+        : one,
+    );
+    const posted: Array<{ path: string; body: unknown }> = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/locations/${CAT_ROOM}/queues`) return Response.json(queues);
+      if (path === '/api/plates' && plates !== undefined) return Response.json(plates);
+      if (request.method === 'POST' && path.endsWith('/rows')) {
+        posted.push({ path, body: await request.json() });
+        return Response.json(row('new', 1, HANDLES_X10, HANDLE), { status: 201 });
+      }
+      return base(input, init);
+    }) as typeof globalThis.fetch;
+    return { fetch, posted };
+  }
+
+  async function openCopy(user: ReturnType<typeof userEvent.setup>) {
+    const day = await screen.findByRole('region', { name: 'Day' });
+    await within(day).findByText('Wand handle');
+    await user.click(within(day).getAllByRole('button', { name: 'Row actions' })[0] as HTMLElement);
+    await user.click(screen.getByRole('menuitem', { name: 'Copy…' }));
+    return screen.findByRole('dialog', { name: 'Copy «Wand handle»' });
+  }
+
+  const PINK = {
+    [HANDLE]: [{ roleId: 'body', mode: 'hex' as const, values: ['#ff88aa'], materials: ['PLA'] }],
+  };
+
+  it('copies a row with its plates, target and colours, by default last in the same queue', async () => {
+    const user = userEvent.setup();
+    const { fetch, posted } = withHandles({ rules: PINK });
+    renderInApp(<QueuesView />, { clock, fetch });
+    const dialog = await openCopy(user);
+    expect(
+      within(dialog).getByText('The copy has its own count and prints on top of this row.'),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Add the copy' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({
+      path: '/api/queues/day/rows',
+      body: {
+        orderId: null,
+        plateIds: [HANDLES_X10],
+        targets: { [HANDLE]: 66 },
+        rules: PINK,
+        group: { newAt: expect.any(Number) },
+      },
+    });
+  });
+
+  it('copies a row of an order into another queue as a row of the same order', async () => {
+    const user = userEvent.setup();
+    const { fetch, posted } = withHandles({ orderId: 'wands', targets: { [HANDLE]: 20 } });
+    renderInApp(<QueuesView />, { clock, fetch });
+    const dialog = await openCopy(user);
+    expect(
+      within(dialog).getByText(
+        'Both rows draw on the order’s count, so the order gets no more than it needs.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /^Day.*Queue|Queue.*Day/ }));
+    await user.click(await screen.findByRole('option', { name: 'Night' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add the copy' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({
+      path: '/api/queues/night/rows',
+      body: { orderId: 'wands', plateIds: [HANDLES_X10], targets: { [HANDLE]: 20 } },
+    });
+  });
+
+  it('leaves an archived plate out of a copy and says so', async () => {
+    const user = userEvent.setup();
+    const old = '00000000-0000-4000-8000-0000000000f9';
+    const { fetch, posted } = withHandles({ plateIds: [old, HANDLES_X10] }, [
+      { ...plate(old, 'Handles ×8', HANDLE, 8), archived: true },
+      plate(HANDLES_X10, 'Handles ×10', HANDLE, 10),
+      plate(CLIPS_X24, 'Clips ×24', CLIP, 24),
+    ]);
+    renderInApp(<QueuesView />, { clock, fetch });
+    const dialog = await openCopy(user);
+    expect(
+      within(dialog).getByText('Archived plates are left out of the copy: Handles ×8.'),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Add the copy' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ body: { plateIds: [HANDLES_X10] } });
+  });
+
   it('shows a paused part on its rows, and splits a row into another queue', async () => {
     const user = userEvent.setup();
     const pause = {

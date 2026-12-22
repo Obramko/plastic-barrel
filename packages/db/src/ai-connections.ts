@@ -1,4 +1,4 @@
-import { AI_USES, type AiUse, type AiUseId } from '@plastic-barrel/core';
+import { AI_USES, type AiUse, type AiUseExtra, type AiUseId } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { AiConnectionsTable, Database } from './database.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
@@ -195,8 +195,21 @@ export class AiConnectionRepository {
     return new Map(rows.map((row) => [row.use, row.connection_id]));
   }
 
-  /** Picks a connection for a use, or none. A use that needs images picks only one that takes them. */
-  async setUse(use: AiUseId, connectionId: string | null): Promise<void> {
+  /** What the farm allowed each picked use to send besides the necessary. */
+  async useSends(): Promise<Map<string, AiUseExtra[]>> {
+    const rows = await this.#db.selectFrom('ai_uses').selectAll().execute();
+    return new Map(rows.map((row) => [row.use, this.#sendsOf(row)]));
+  }
+
+  /**
+   * Picks a connection for a use, or none. A use that needs images picks only one that takes them.
+   * `sends` is what it may send besides the necessary; left out, a use keeps what it had.
+   */
+  async setUse(
+    use: AiUseId,
+    connectionId: string | null,
+    sends?: readonly AiUseExtra[],
+  ): Promise<void> {
     if (connectionId === null) {
       await this.#db.deleteFrom('ai_uses').where('use', '=', use).execute();
       return;
@@ -211,24 +224,33 @@ export class AiConnectionRepository {
     if (needsImages && !row.accepts_images) {
       throw new AiConnectionError('needs_images', 'This use needs a model that takes pictures.');
     }
+    const allowed = sends === undefined ? {} : { sends: [...sends] };
     await this.#db
       .insertInto('ai_uses')
-      .values({ use, connection_id: connectionId })
-      .onConflict((oc) => oc.column('use').doUpdateSet({ connection_id: connectionId }))
+      .values({ use, connection_id: connectionId, ...allowed })
+      .onConflict((oc) => oc.column('use').doUpdateSet({ connection_id: connectionId, ...allowed }))
       .execute();
   }
 
   /** The connection a use picked, with what it takes to reach it; null when the use is not used. */
   async connectionFor(
     use: AiUseId,
-  ): Promise<(AiConnection & { config: AiConnectionSecrets }) | null> {
+  ): Promise<(AiConnection & { config: AiConnectionSecrets; sends: AiUseExtra[] }) | null> {
     const row = await this.#db
       .selectFrom('ai_uses')
       .innerJoin('ai_connections', 'ai_connections.id', 'ai_uses.connection_id')
-      .select(COLUMNS)
+      .select([...COLUMNS, 'ai_uses.use', 'ai_uses.sends'])
       .where('ai_uses.use', '=', use)
       .executeTakeFirst();
-    return row === undefined ? null : { ...connectionOf(row), config: this.#secretsOf(row) };
+    return row === undefined
+      ? null
+      : { ...connectionOf(row), config: this.#secretsOf(row), sends: this.#sendsOf(row) };
+  }
+
+  /** The use's own extras the row allows; one it no longer has is not sent. */
+  #sendsOf(row: { use: string; sends: string[] }): AiUseExtra[] {
+    const extras = this.#uses.find((use) => use.id === row.use)?.extras ?? [];
+    return extras.filter((extra) => row.sends.includes(extra));
   }
 
   /** A new key starts with no rejection and the date given with it; no key has no date. */

@@ -182,6 +182,7 @@ export function pressAction(data: string): string {
     sb: 'rejects_back',
     sn: 'rejects_label',
     cs: 'confirm_start',
+    ex: 'explain',
   };
   const parts = data.split(':');
   if (parts[0] === 'pb') return clear[parts[1] ?? ''] ?? 'unknown';

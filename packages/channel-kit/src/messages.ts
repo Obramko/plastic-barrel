@@ -157,6 +157,9 @@ const TEXT = {
     spoolReplacedButton: 'Spool replaced',
     switchOffButton: 'Switch off',
     backToAutoButton: 'Back to auto',
+    explainButton: 'Explain',
+    stopGone: 'This stop is no longer in the log.',
+    whatToCheck: 'What to check:',
     switchedOffAnswer: 'Switched off.',
     backToAutoAnswer: 'Back in auto.',
     mayNotDoThat: 'You may not do that.',
@@ -327,6 +330,9 @@ const TEXT = {
     spoolReplacedButton: 'Котушку замінено',
     switchOffButton: 'Вимкнути',
     backToAutoButton: 'Повернути в авто',
+    explainButton: 'Пояснити',
+    stopGone: 'Цієї зупинки вже немає в журналі.',
+    whatToCheck: 'Що перевірити:',
     switchedOffAnswer: 'Вимкнено.',
     backToAutoAnswer: 'Знову в режимі «Авто».',
     mayNotDoThat: 'Вам не можна цього робити.',
@@ -1043,6 +1049,26 @@ const KLIPPER_STOPPED: Record<Language, (words: string) => string> = {
   en: (words) => `Klipper stopped: ${words}`,
   uk: (words) => `Klipper зупинився: ${words}`,
 };
+
+/** A stop explained (`GET …/notifications/{id}/explanation`), as plain text for a chat. */
+export function explanationText(
+  language: Language,
+  explanation: {
+    printerName: string;
+    what: string;
+    together: { sentence: string } | null;
+    checks: readonly string[];
+  },
+): string {
+  const { printerName, what, together, checks } = explanation;
+  return [
+    `${printerName}: ${what}`,
+    ...(together === null ? [] : [together.sentence]),
+    '',
+    text(language).whatToCheck,
+    ...checks.map((check, index) => `${index + 1}. ${check}`),
+  ].join('\n');
+}
 
 /** What a `printer_warning` is about, by its condition (spec 4.13). */
 /** Why a print paused, after the line of `print_paused`. */

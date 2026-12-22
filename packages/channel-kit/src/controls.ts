@@ -23,6 +23,8 @@ export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
 /** "Switch off" under a left-on warning and "Back to auto" under a printer left in manual. */
 export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
 export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
+/** "Explain" under a stop the farm knows; the id is the notification's. */
+export const EXPLAIN_DATA = new RegExp(`^pb:ex:(${ID})$`);
 
 /**
  * Counting rejects part by part (owner, 02.12): `pb:s:<run id>:<part index>:<count>` gives a part
@@ -99,6 +101,7 @@ export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId
 export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
 export const switchOffButtonData = (printerId: string): string => `pb:off:${printerId}`;
 export const autoButtonData = (printerId: string): string => `pb:auto:${printerId}`;
+export const explainButtonData = (notificationId: string): string => `pb:ex:${notificationId}`;
 
 /**
  * A button under a message: what it says and the data a press sends back. Each channel draws it in
@@ -137,10 +140,18 @@ export interface Done {
 /**
  * The buttons of one plate or spool under a sent message. `id` is the run a clear or the numbers
  * of its rejects (`details`) name, or the printer a spool change or "Spool replaced?"
- * (`spool_question`) names.
+ * (`spool_question`) names, or the notification for `explain`.
  */
 export interface Control {
-  kind: 'clear' | 'details' | 'spool' | 'spool_question' | 'same_filament' | 'switch_off' | 'auto';
+  kind:
+    | 'clear'
+    | 'details'
+    | 'spool'
+    | 'spool_question'
+    | 'same_filament'
+    | 'switch_off'
+    | 'auto'
+    | 'explain';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -171,6 +182,9 @@ export function controlRows(language: Language, control: Control, named: boolean
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
+  }
+  if (control.kind === 'explain') {
+    return [[{ text: label(texts.explainButton), data: explainButtonData(control.id) }]];
   }
   // Without tracking only "Yes" fits a chat: changing the list or choosing a spool is the app's.
   if (control.kind === 'same_filament') {

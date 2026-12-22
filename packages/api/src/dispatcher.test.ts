@@ -9,7 +9,14 @@ import {
 import { GCODE_KIND, MARKED_COPY_RECIPE } from '@plastic-barrel/db';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { KLIPPER_SETTLE_MS, type MoonrakerDispatcher, PrinterAwayError } from './dispatcher.ts';
+import {
+  KLIPPER_SETTLE_MAX_MS,
+  KLIPPER_SETTLE_MS,
+  klipperSettleMs,
+  type MoonrakerDispatcher,
+  PrinterAwayError,
+  STARTUP_GCODE_MARGIN_MS,
+} from './dispatcher.ts';
 import { fixture, type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
@@ -67,6 +74,22 @@ afterEach(async () => {
 
 afterAll(async () => {
   await farm?.close();
+});
+
+describe('klipperSettleMs', () => {
+  it('holds the heat until the last start-up G-code has had time to run', () => {
+    expect(klipperSettleMs(45)).toBe(45_000 + STARTUP_GCODE_MARGIN_MS);
+  });
+
+  it('holds it 30 seconds at least, and as long when the config is not known', () => {
+    expect(klipperSettleMs(5)).toBe(KLIPPER_SETTLE_MS);
+    expect(klipperSettleMs(0)).toBe(KLIPPER_SETTLE_MS);
+    expect(klipperSettleMs(null)).toBe(KLIPPER_SETTLE_MS);
+  });
+
+  it('never holds it longer than five minutes', () => {
+    expect(klipperSettleMs(3600)).toBe(KLIPPER_SETTLE_MAX_MS);
+  });
 });
 
 describe('a run the dispatcher opens', () => {

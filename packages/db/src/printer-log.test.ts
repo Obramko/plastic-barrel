@@ -285,4 +285,46 @@ describe('PrinterLogRepository', () => {
     const any = await log.list(mittens, { limit: 5, condition: 'screws_measured' });
     expect(any.map((entry) => entry.failed)).toEqual([true, false]);
   });
+
+  it('gives one entry of a printer, and the stops between two times', async () => {
+    const [luna, tiger] = (await Promise.all(
+      ['Luna', 'Tiger'].map(
+        async (name) =>
+          (
+            await printers.create({
+              name,
+              adapter: 'moonraker',
+              baseUrl: 'http://cat.local',
+              apiKey: null,
+            })
+          ).id,
+      ),
+    )) as [string, string];
+    const stop = (condition: 'klipper_shutdown' | 'klipper_error', message: string | null) => ({
+      condition,
+      subject: null,
+      severity: 'critical' as const,
+      message,
+      value: null,
+    });
+    // Closed at once: an open warning of one kind stands once per printer.
+    const add = async (printerId: string, warning: PrinterWarning, time: string) => {
+      const id = await log.add(printerId, warning, at(time));
+      await log.clear(id, at(time));
+      return id;
+    };
+    const first = await add(luna, stop('klipper_shutdown', 'Lost'), '18:00');
+    const second = await add(tiger, stop('klipper_error', 'Lost too'), '18:01');
+    await add(tiger, stop('klipper_error', null), '18:01');
+    await add(tiger, hotDriver, '18:01');
+    await add(tiger, stop('klipper_shutdown', 'Later'), '18:02');
+
+    expect(await log.get(luna, first)).toMatchObject({ id: first, message: 'Lost' });
+    expect(await log.get(tiger, first)).toBeNull();
+    const ids = async (...args: Parameters<typeof log.stops>) =>
+      (await log.stops(...args)).map((entry) => entry.id);
+    expect(await ids(at('18:00'), at('18:01'))).toEqual([first, second]);
+    expect(await ids(at('18:00'), at('18:01'), [tiger])).toEqual([second]);
+    expect(await ids(at('18:00'), at('18:01'), [])).toEqual([]);
+  });
 });

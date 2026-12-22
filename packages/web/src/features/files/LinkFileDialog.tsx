@@ -50,6 +50,7 @@ import {
   proposalPicks,
   removePick,
 } from './objectGroups.ts';
+import { AskPartAi, type PartHint, PartHintLine, usePartHints } from './PartHints.tsx';
 import { PlateCombo, type PlateSection } from './PlateCombo.tsx';
 import { PlateNameChoice, usePlateName } from './PlateNameChoice.tsx';
 import { ProductCards } from './ProductCards.tsx';
@@ -371,6 +372,20 @@ function LinkForm({
       }
       return { ...d, groups: groupChoices };
     });
+  const hints = usePartHints(detail.id);
+  const askable =
+    detail.partSuggestionsBy != null &&
+    proposal.objectMap.some((entry) => entry.newPartName !== null);
+  /** What taking a hint would make of a row: a new part another row makes already is that row's. */
+  const hinted = (key: string, hint: PartHint): Partial<GroupChoice> => {
+    if (hint.kind === 'part') return { value: hint.partId ?? NONE };
+    if (hint.kind !== 'new_part') return { value: NONE };
+    const newName = hint.newPartName ?? '';
+    const twin = Object.entries(draft.groups).find(
+      ([other, choice]) => other !== key && choice.value === NEW && same(choice.newName, newName),
+    );
+    return twin === undefined ? { value: NEW, newName } : { value: `${AS}${twin[0]}` };
+  };
   const setSlot = (index: number, change: Partial<SlotDraft>) =>
     setDraft((d) => ({
       ...d,
@@ -864,6 +879,7 @@ function LinkForm({
                 <Heading>
                   <Trans>Which part is each object</Trans>
                 </Heading>
+                {askable && <AskPartAi hints={hints} connection={detail.partSuggestionsBy ?? ''} />}
                 <div className="flex flex-col gap-4 desk:flex-row desk:items-start desk:gap-6">
                   {onTheBed && groups.length > 0 && (
                     <div className="flex w-full max-w-72 flex-col gap-3 self-center desk:self-start desk:shrink-0">
@@ -960,9 +976,12 @@ function LinkForm({
                               },
                             ],
                       );
+                      const aiHint = askable ? hints.hintFor(group.names) : null;
+                      const offered = aiHint === null ? null : hinted(group.key, aiHint);
                       return (
                         <div
                           key={group.key}
+                          data-object-row
                           className="grid gap-2 border-rule border-b py-2 desk:grid-cols-[1fr_auto_1.6fr] desk:items-start"
                         >
                           <div className="flex flex-col pt-2">
@@ -1017,6 +1036,20 @@ function LinkForm({
                                 value={choice.newName}
                                 onChange={(newName) => setGroup(group.key, { newName })}
                                 isRequired
+                              />
+                            )}
+                            {aiHint !== null && offered !== null && (
+                              <PartHintLine
+                                hint={aiHint}
+                                partName={
+                                  candidates.parts.find((part) => part.id === aiHint.partId)?.name
+                                }
+                                object={group.label}
+                                taken={
+                                  offered.value === choice.value &&
+                                  (offered.newName ?? choice.newName) === choice.newName
+                                }
+                                onUse={() => setGroup(group.key, offered)}
                               />
                             )}
                             {groups.length === 0 && choice.value !== NONE && (

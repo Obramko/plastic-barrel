@@ -520,6 +520,23 @@ function screwPosition(value: unknown): { x: number; y: number } | null {
 }
 
 /**
+ * The longest `initial_duration` of the `[delayed_gcode]` sections in `configfile.settings`: how many
+ * seconds after Klipper is ready the last of them runs by itself. 0 without one, null when Klipper
+ * told no settings.
+ */
+export function startupGcodeSecondsFrom(settings: Record<string, unknown>): number | null {
+  const sections = Object.entries(settings);
+  if (sections.length === 0) return null;
+  return sections.reduce((longest, [name, section]) => {
+    if (!name.startsWith('delayed_gcode ')) return longest;
+    const seconds = fields(section).initial_duration;
+    return typeof seconds === 'number' && Number.isFinite(seconds)
+      ? Math.max(longest, seconds)
+      : longest;
+  }, 0);
+}
+
+/**
  * The rectangle of `configfile.settings.bed_mesh`, from `mesh_min` to `mesh_max`. Null without the
  * section, on a round bed (`mesh_radius`) and for anything that is no rectangle of numbers.
  */

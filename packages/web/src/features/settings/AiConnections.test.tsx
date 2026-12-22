@@ -69,6 +69,9 @@ type Connection = {
   keyRejectedAt?: string | null;
 };
 
+type PartUse = { connectionId: string | null; sends: string[] };
+const PART_EXTRAS = ['file_name', 'product_names', 'confirmed_objects'];
+
 /** A model at a provider that takes a key. */
 const HAIKU: Connection = {
   id: 'c-haiku',
@@ -84,9 +87,12 @@ const HAIKU: Connection = {
   keyRejectedAt: null,
 };
 
-function open(start: { connections?: Connection[]; usedBy?: string | null } = {}) {
+function open(
+  start: { connections?: Connection[]; usedBy?: string | null; parts?: PartUse | null } = {},
+) {
   let connections = start.connections ?? [WHISKER];
   let usedBy = start.usedBy ?? null;
+  let parts = start.parts ?? null;
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/settings/ai-presets') return { status: 200, body: PRESETS };
     if (path === '/api/settings/ai-connections' && method === 'GET') {
@@ -95,8 +101,23 @@ function open(start: { connections?: Connection[]; usedBy?: string | null } = {}
     if (path === '/api/settings/ai-uses' && method === 'GET') {
       return {
         status: 200,
-        body: [{ use: 'colour_suggestions', needs: ['text'], connectionId: usedBy }],
+        body: [
+          {
+            use: 'colour_suggestions',
+            needs: ['text'],
+            connectionId: usedBy,
+            extras: [],
+            sends: [],
+          },
+          ...(parts === null
+            ? []
+            : [{ use: 'part_suggestions', needs: ['text'], extras: PART_EXTRAS, ...parts }]),
+        ],
       };
+    }
+    if (path === '/api/settings/ai-uses/part_suggestions' && method === 'PUT') {
+      parts = { sends: [], ...(body as { connectionId: string | null }) };
+      return { status: 204 };
     }
     if (path === '/api/settings/ai-uses/colour_suggestions' && method === 'PUT') {
       usedBy = (body as { connectionId: string | null }).connectionId;
@@ -156,9 +177,7 @@ describe('AI connections', () => {
     const user = userEvent.setup();
     open({ connections: [] });
     expect(
-      await screen.findByText(
-        'No AI connections. Colour suggestions use the built-in matcher only.',
-      ),
+      await screen.findByText('No AI connections. The farm makes its suggestions by itself.'),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Add' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add an AI connection' });
@@ -225,8 +244,42 @@ describe('AI connections', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/ai-uses/colour_suggestions',
-        body: { connectionId: WHISKER.id },
+        body: { connectionId: WHISKER.id, sends: [] },
       }),
+    );
+  });
+
+  it('lets the farm choose what part suggestions send, before Turn on and later', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ usedBy: WHISKER.id, parts: { connectionId: null, sends: [] } });
+    const puts = () => fetch.calls.filter((call) => call.method === 'PUT').map((call) => call.body);
+    await user.click(await screen.findByRole('button', { name: /Not used/ }));
+    await user.click(await screen.findByRole('option', { name: 'Whisker mini' }));
+    const ask = await screen.findByRole('dialog', {
+      name: 'Use Whisker mini for Part suggestions',
+    });
+    expect(ask).toHaveTextContent('the names of the farm’s parts');
+    const box = (within_: HTMLElement, name: RegExp) =>
+      within(within_).getByRole('checkbox', { name });
+    for (const name of [/name of the file/, /products/, /already linked/]) {
+      expect(box(ask, name)).toBeChecked();
+    }
+    await user.click(box(ask, /products/));
+    await user.click(within(ask).getByRole('button', { name: 'Turn on' }));
+    await waitFor(() =>
+      expect(puts()).toEqual([
+        { connectionId: WHISKER.id, sends: ['file_name', 'confirmed_objects'] },
+      ]),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'What is sent' }));
+    const again = await screen.findByRole('dialog', { name: 'What Part suggestions send' });
+    expect(box(again, /products/)).not.toBeChecked();
+    expect(box(again, /name of the file/)).toBeChecked();
+    await user.click(box(again, /name of the file/));
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(puts().at(-1)).toEqual({ connectionId: WHISKER.id, sends: ['confirmed_objects'] }),
     );
   });
 
@@ -239,9 +292,7 @@ describe('AI connections', () => {
     expect(ask).toHaveTextContent('Colour suggestions will not use AI any more.');
     await user.click(within(ask).getByRole('button', { name: 'Remove' }));
     expect(
-      await screen.findByText(
-        'No AI connections. Colour suggestions use the built-in matcher only.',
-      ),
+      await screen.findByText('No AI connections. The farm makes its suggestions by itself.'),
     ).toBeVisible();
   });
 

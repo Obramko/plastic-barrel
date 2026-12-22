@@ -76,10 +76,12 @@ export * from './settings.ts';
 export * from './spool-history.ts';
 export * from './spool-label.ts';
 export * from './spools.ts';
+export * from './stops/index.ts';
 export * from './temperatures.ts';
 export {
   afterClearingHold,
   dueReminder,
+  leftOutByBlock,
   type NearMiss,
   nearMisses,
   nextVisits,
