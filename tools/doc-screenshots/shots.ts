@@ -5,6 +5,8 @@
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { GCODE_KIND } from '@plastic-barrel/db';
 import type { Page } from 'playwright-core';
 import {
   type Account,
@@ -159,6 +161,25 @@ async function catQueues(farm: DocsFarm, options: { player?: boolean } = {}): Pr
   }
 }
 
+/** The profile the catalog's plates use, under the name of an earlier calibration, with its links. */
+async function earlierProfile(farm: DocsFarm): Promise<void> {
+  const profiles = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+    name: string;
+    printerProfileId: string;
+    material: string;
+  }>;
+  const black = profiles.find((profile) => profile.name === 'Cat PLA Basic');
+  if (black === undefined) throw new Error('The docs farm has no profile Cat PLA Basic');
+  const { id } = (await farm.send('admin', 'POST', '/api/filament-profiles', {
+    name: 'Cat PLA Basic 18 September',
+    printerProfileId: black.printerProfileId,
+    material: black.material,
+  })) as { id: string };
+  await farm.send('admin', 'POST', `/api/filament-profiles/${id}/filaments`, {
+    filamentIds: ['1', '2'],
+  });
+}
+
 /**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
@@ -304,6 +325,18 @@ async function addWhiskerMini(farm: DocsFarm): Promise<string> {
     .where('id', '=', id)
     .execute();
   return id;
+}
+
+/** Opens what the farm asks before it uses "Whisker mini" for a use of the AI section. */
+function turnOn(use: 'colour_suggestions' | 'part_suggestions') {
+  return async (_farm: DocsFarm, page: Page) => {
+    await page
+      .getByRole('button', { name: /Not used|Не використовується/ })
+      .nth(use === 'colour_suggestions' ? 0 : 1)
+      .click();
+    await page.getByRole('option', { name: 'Whisker mini' }).click();
+    await page.getByRole('dialog').waitFor();
+  };
 }
 
 /**
@@ -488,6 +521,41 @@ async function threeHandleVersions(farm: DocsFarm): Promise<void> {
   }
 }
 
+/** Six versions of "Wand handles x4" made 200 days ago, each with moves of its own, for Old versions. */
+async function sixOldVersions(farm: DocsFarm): Promise<void> {
+  const { t, catalog } = farm;
+  const plate = await t.plates.get(catalog.plates.handles);
+  const first = plate?.versions[0];
+  if (first === undefined) throw new Error('The wand handles have no version');
+  let seed = 1;
+  const number = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647) * 220;
+  };
+  for (let made = 2; made <= 6; made += 1) {
+    const version = await t.plates.addVersion(catalog.plates.handles, {
+      yields: first.yields,
+      slots: first.slots,
+      durationS: 7200,
+      bedTempC: first.bedTempC,
+    });
+    const moves = Array.from(
+      { length: 200_000 },
+      () => `G1 X${number().toFixed(3)} Y${number().toFixed(3)} E0.04\n`,
+    );
+    const file = await t.files.put(Readable.from([Buffer.from(moves.join(''))]), GCODE_KIND);
+    await t.database.db.transaction().execute(async (trx) => {
+      await t.plateFiles.attach(trx, version.id, 'original', file.sha256);
+      await t.plateFiles.attach(trx, version.id, 'marked', file.sha256);
+    });
+  }
+  await t.database.db
+    .updateTable('plate_versions')
+    .set({ created_at: new Date(farm.now().getTime() - 200 * 24 * 3600_000) })
+    .where('plate_id', '=', catalog.plates.handles)
+    .execute();
+}
+
 /** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
 async function linkCatWand(farm: DocsFarm): Promise<void> {
   const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
@@ -576,6 +644,28 @@ async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
     },
   );
 }
+
+/** The wand handles' gcode with other objects on its bed, as `EXCLUDE_OBJECT_DEFINE` lines. */
+function withObjects(defines: readonly string[], note: string): Uint8Array {
+  const text = Buffer.from(fixtureGcode('orca-wand-handles-one-slot.gcode', note))
+    .toString('latin1')
+    .split('\n')
+    .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
+    .flatMap((line, index, lines) =>
+      index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
+        ? [...defines, line]
+        : [line],
+    )
+    .join('\n');
+  return new TextEncoder().encode(text);
+}
+
+/** Objects no plate of the docs farm holds, as an exporter names them. */
+const UNKNOWN_OBJECTS = [
+  'WAND_GRIP_V3.stl_id_0_copy_0',
+  'MOUSE_LID_FINAL.stl_id_1_copy_0',
+  'temp_tower.stl_id_2_copy_0',
+] as const;
 
 /** Uploads a gcode as the browser does, as the admin, and answers the waiting upload. */
 async function uploadFromBrowser(farm: DocsFarm, name: string, gcode: Uint8Array): Promise<string> {
@@ -863,6 +953,12 @@ function openMenu(name: RegExp): NonNullable<Shot['prepare']> {
   };
 }
 
+/** Opens Old versions in the file settings and waits until the files are counted. */
+const openOldVersions: NonNullable<Shot['prepare']> = async (_farm, page) => {
+  await page.getByRole('button', { name: /^(Old versions|Старі версії)$/ }).click();
+  await page.getByText(/^\d.*(files of|файли) \d/).waitFor();
+};
+
 /** Presses the button whose name matches, in either language, and waits for its dialog. */
 function press(name: RegExp): NonNullable<Shot['prepare']> {
   return async (_farm, page) => {
@@ -1003,6 +1099,25 @@ async function openRepairDialog(farm: DocsFarm, page: Page): Promise<void> {
   await dialog.getByRole('textbox').fill(uk ? 'Тріснув обдув' : 'Cracked fan duct');
 }
 
+/** Tom's Klipper loses its board, and Smudge's does a second later, as when a power strip goes off. */
+async function klipperStopsOnTom(farm: DocsFarm): Promise<void> {
+  for (const name of ['Tom', 'Smudge'] as const) {
+    farm.sims[name].setKlippy('shutdown', "Lost communication with MCU 'mcu'");
+    await until(`${name}'s Klipper to stop`, () => {
+      return farm.t.farm.view(farm.printerIds[name])?.state === 'error';
+    });
+  }
+}
+
+/** Presses "Explain" on Tom's page. */
+async function explainTom(_farm: DocsFarm, page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /^(Explain why|Пояснити, чому)/ })
+    .first()
+    .click();
+  await page.getByRole('heading', { name: /^(What to check|Що перевірити)$/ }).waitFor();
+}
+
 export const shots: readonly Shot[] = [
   { name: 'farm-overview', route: '/', viewport: 'desktop' },
   {
@@ -1052,6 +1167,10 @@ export const shots: readonly Shot[] = [
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/colour_suggestions', {
         connectionId: whisker,
       });
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: whisker,
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
+      });
     },
     prepare: async (_farm, page) => {
       await page.getByRole('article').nth(1).waitFor();
@@ -1078,11 +1197,18 @@ export const shots: readonly Shot[] = [
     setUp: async (farm) => {
       await addWhiskerMini(farm);
     },
-    prepare: async (_farm, page) => {
-      await page.getByRole('button', { name: /Not used|Не використовується/ }).click();
-      await page.getByRole('option', { name: 'Whisker mini' }).click();
-      await page.getByRole('dialog').waitFor();
+    prepare: turnOn('colour_suggestions'),
+  },
+  {
+    name: 'ai-turn-on-parts',
+    route: '/settings?tab=external-services&section=ai',
+    viewport: 'desktop',
+    height: 1100,
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await addWhiskerMini(farm);
     },
+    prepare: turnOn('part_suggestions'),
   },
   {
     name: 'printer-control',
@@ -1569,6 +1695,16 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // Tom's Klipper stopped, and the operator asked why.
+    name: 'explain-stop',
+    route: '/printers/{Tom}',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: klipperStopsOnTom,
+    prepare: explainTom,
+  },
+  {
     // Tom is a K1C with Helper Script; its model has the board fan quirk ticked (F184).
     name: 'printer-klipper-config',
     route: '/printers/{Tom}',
@@ -1787,6 +1923,22 @@ export const shots: readonly Shot[] = [
     setUp: (farm) => catQueues(farm, { player: true }),
   },
   {
+    // A new filament profile: the dialog proposes the links of the closest earlier one.
+    name: 'confirm-start-links',
+    route: '/',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await earlierProfile(farm);
+      await catQueues(farm, { player: true });
+    },
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /(the start on|старт на) Ginger$/ }).click();
+      await page.getByRole('dialog').getByRole('radio').first().waitFor({ state: 'attached' });
+    },
+  },
+  {
     name: 'printer-next-print',
     route: '/printers/{Ginger}',
     viewport: 'phone',
@@ -1848,19 +2000,11 @@ export const shots: readonly Shot[] = [
         const y = 60 + index * 40;
         return `EXCLUDE_OBJECT_DEFINE NAME=object_${index + 4} CENTER=160,${y + 10} POLYGON=[[150,${y}],[170,${y}],[170,${y + 20}],[150,${y + 20}]]`;
       });
-      const text = Buffer.from(
-        fixtureGcode('orca-wand-handles-one-slot.gcode', 'named by numbers for the docs'),
-      )
-        .toString('latin1')
-        .split('\n')
-        .filter((line) => !line.startsWith('EXCLUDE_OBJECT_DEFINE'))
-        .flatMap((line, index, lines) =>
-          index === lines.findIndex((one) => one.startsWith('EXCLUDE_OBJECT_START'))
-            ? [...handles, ...clips, line]
-            : [line],
-        )
-        .join('\n');
-      await uploadFromBrowser(farm, 'Wand and clips.gcode', new TextEncoder().encode(text));
+      await uploadFromBrowser(
+        farm,
+        'Wand and clips.gcode',
+        withObjects([...handles, ...clips], 'named by numbers for the docs'),
+      );
     },
     prepare: async (farm, page) => {
       await press(/^(Link…|Прив’язати…)$/)(farm, page);
@@ -1869,6 +2013,55 @@ export const shots: readonly Shot[] = [
       }
       await page.getByRole('button', { name: /^(Give them a row|Окремим рядком)$/ }).click();
       await page.getByText(/^(Picked on the bed|Вибрано на столі): 4–6$/).waitFor();
+    },
+  },
+
+  {
+    // Three objects the farm does not know, each with a hint; the lid's is taken already. The
+    // answer is made up here, so nothing asks a provider.
+    name: 'link-file-ask-ai',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 2200,
+    crop: '[role="dialog"] section:has(> h3:text-matches("^(Which part is each object|Яка деталь який об’єкт)$"))',
+    setUp: async (farm) => {
+      await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
+        connectionId: await addWhiskerMini(farm),
+        sends: ['file_name', 'product_names', 'confirmed_objects'],
+      });
+      const objects = UNKNOWN_OBJECTS.map((name, index) => {
+        const x = 40 + index * 45;
+        return `EXCLUDE_OBJECT_DEFINE NAME=${name} CENTER=${x + 15},110 POLYGON=[[${x},80],[${x + 30},80],[${x + 30},140],[${x},140]]`;
+      });
+      await uploadFromBrowser(farm, 'Wand and mouse.gcode', withObjects(objects, 'names to guess'));
+    },
+    prepare: async (farm, page) => {
+      const uk = (await page.evaluate("localStorage.getItem('pb.locale')")) === 'uk';
+      const [grip, lid, tower] = UNKNOWN_OBJECTS;
+      const hint = { partId: null, newPartName: null };
+      await page.route('**/part-suggestions', (route) =>
+        route.fulfill({
+          json: {
+            ai: { state: 'answered', connection: 'Whisker mini', reason: null },
+            suggestions: [
+              { ...hint, objects: [grip], kind: 'part', partId: farm.catalog.parts.handle },
+              {
+                ...hint,
+                objects: [lid],
+                kind: 'new_part',
+                newPartName: uk ? 'Кришка мишки' : 'Mouse lid',
+              },
+              { ...hint, objects: [tower], kind: 'not_a_part' },
+            ],
+          },
+        }),
+      );
+      await press(/^(Link…|Прив’язати…)$/)(farm, page);
+      await page.getByRole('button', { name: /^(Ask AI|Спитати ШІ)$/ }).click();
+      await page
+        .getByRole('button', { name: /^(Use it for|Взяти для)/ })
+        .nth(1)
+        .click();
     },
   },
 
@@ -1961,6 +2154,13 @@ export const shots: readonly Shot[] = [
         .getByRole('status')
         .waitFor();
     },
+  },
+  {
+    name: 'old-versions',
+    route: '/settings?tab=files',
+    viewport: 'desktop',
+    setUp: sixOldVersions,
+    prepare: openOldVersions,
   },
   {
     name: 'visit-lights-setting',

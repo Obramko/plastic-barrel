@@ -5,13 +5,18 @@ description: How to give the farm a model at an AI provider, what it sends there
 
 # Connect an AI
 
-The manager can ask a language model at an AI provider for help. For now it asks in one place: colour
-suggestions on the **Filaments** page, where the model reads filament names such as "Feather Olive" or
-the same name in another language, which a colour word or a hex value cannot. At the end of this page
-the farm has a connection to a model, and colour suggestions use it.
+The manager can ask a language model at an AI provider for help. It asks in two places:
+
+- **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
+  Olive" or the same name in another language, which a colour word or a hex value cannot.
+- **Part suggestions** in **Link the file**: the model guesses which part an object is when the farm
+  has not seen its name before.
+
+At the end of this page the farm has a connection to a model, and the uses you picked it for ask it.
 
 A farm can skip this page. Without an AI the manager suggests colours from the colour words in a
-filament's name and from its hex value, and nothing leaves the farm.
+filament's name and from its hex value, proposes the parts people linked before, and sends nothing to
+an AI provider.
 
 ## What is sent, and when
 
@@ -21,7 +26,24 @@ the following each time someone presses **Suggest colours**:
 - the farm's colour names, their other names and hex values;
 - the maker, name, material and colours of each filament without a colour name.
 
-Filament comments, spools, orders and people are not sent. The free models of some providers (Kilo,
+Filament comments, spools, orders and people are not sent.
+
+For part suggestions, it sends the following each time someone presses **Ask AI** while linking a file:
+
+- the names of the file's objects the farm does not know, and how many there are of each;
+- the names of the farm's parts.
+
+You decide about three more things, each with its own tick box:
+
+- **The name of the file**. It helps when the exporter called every object `Model`.
+- **The products each part belongs to**. They tell one "Body" from another.
+- **Object names already linked to parts or marked as not a part**. They show the model how your farm
+  names its parts.
+
+The file itself, its picture, orders, printers and people are not sent. Names go as they are, so a file
+named after a customer carries that name; untick **The name of the file** if yours do.
+
+The free models of some providers (Kilo,
 OpenRouter, Google Gemini) may use requests for training; the manager says so before you turn one on.
 
 ## 1. Add a connection
@@ -55,16 +77,20 @@ You need the `settings.manage` permission; admins have it.
 - **an answer the farm cannot read**: the model answered something other than what was asked; try
   another model.
 
-## 2. Pick it for colour suggestions
+## 2. Pick what it is used for
 
-Under **What they are used for**, choose the connection in **Colour suggestions**. The farm shows what it
-will send and to whom, with the training warning when it applies. Press **Turn on**.
+Under **What they are used for**, choose the connection in **Colour suggestions**, in **Part
+suggestions** or in both. The farm shows what it will send and to whom, with the training warning when it
+applies. For part suggestions, untick what you do not want to send. Press **Turn on**.
 
-![The AI section: a connection that works and is used for colour suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
+![The AI section: a connection that works and is used for colour and part suggestions, and one whose key expires soon](../../screenshots/en/ai-connections.png)
 
 ![What the farm asks before it uses a connection for colour suggestions](../../screenshots/en/ai-turn-on.png)
 
-To stop, choose **Not used**: colour suggestions go back to the built-in matcher.
+![What the farm asks before it uses a connection for part suggestions, with a tick box for each thing you may leave out](../../screenshots/en/ai-turn-on-parts.png)
+
+**What is sent** under **Part suggestions** opens the same tick boxes later. To stop, choose **Not used**:
+colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**.
 
 ## When a key expires
 
@@ -78,8 +104,8 @@ provider when a key ends, so it goes by the date in **Key valid until**.
   as **Check**. When the provider rejects the key, the card says **Key does not work since Mar 14** in
   red, and a notification comes, whether or not a date was entered. A provider that is down or busy
   does not count: that usually passes by the next day.
-- Colour suggestions tell the farm the same. A key rejected while someone asks for them is reported
-  at once, and an answer shows that the key works.
+- Colour and part suggestions tell the farm the same. A key rejected while someone asks for them is
+  reported at once, and an answer shows that the key works.
 
 The notifications go only to the people with `settings.manage`, in the app; chats never get them. They
 name the connection and the uses that depend on it, and lead to the **AI** section.
@@ -103,5 +129,6 @@ using AI.
 
 ## Next
 
-[Give filaments colour names](spoolman.md#3-give-filaments-colour-names) with the AI's help, or
+[Give filaments colour names](spoolman.md#3-give-filaments-colour-names) or
+[link a file to its parts](first-print.md#ask-an-ai-which-part-it-is) with the AI's help, or
 [set up the Telegram bot](telegram-bot.md).

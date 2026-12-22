@@ -187,6 +187,21 @@ export class AccountRepository {
     });
   }
 
+  /**
+   * Gives the user another username. Everything of theirs is stored by id, so it all stays theirs.
+   * Throws `name_taken` when another user has the name; the unique index decides between two at once.
+   */
+  async renameUser(userId: string, username: string): Promise<void> {
+    try {
+      await this.#db.updateTable('users').set({ username }).where('id', '=', userId).execute();
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new AccountRuleError('name_taken', 'Username already taken');
+      }
+      throw error;
+    }
+  }
+
   async setPassword(userId: string, passwordHash: string): Promise<void> {
     await this.#db
       .updateTable('users')
@@ -539,6 +554,11 @@ function toToken(row: {
     createdAt: row.created_at,
     lastUsedAt: row.last_used_at,
   };
+}
+
+/** PostgreSQL's refusal of a second row with the same unique value. */
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
 
 /** The `system_state` key of the record of delivered built-in roles. */

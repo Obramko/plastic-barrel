@@ -80,6 +80,7 @@ export function QueueSection({
   last,
   onAddPrint,
   onEditRow,
+  onCopyRow,
   onChangeQueue,
   onMoveQueue,
 }: {
@@ -94,6 +95,7 @@ export function QueueSection({
   last: boolean;
   onAddPrint: () => void;
   onEditRow: (row: QueueRow) => void;
+  onCopyRow: (row: QueueRow) => void;
   onChangeQueue: () => void;
   onMoveQueue: (way: 'up' | 'down') => void;
 }) {
@@ -142,6 +144,7 @@ export function QueueSection({
 
   async function rowAction(row: QueueRow, action: RowAction) {
     if (action === 'edit') return onEditRow(row);
+    if (action === 'copy') return onCopyRow(row);
     if (action === 'remove') return setRemoving(row);
     if (action === 'split') return setSplitting(row);
     if (action === 'add-elsewhere') return setAdding(row);

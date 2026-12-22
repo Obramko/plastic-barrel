@@ -8,13 +8,14 @@ import type {
   PlayerDecisionRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import Type from 'typebox';
+import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import type { PlayerRuntime } from '../player-runtime.ts';
 import { DecisionSchema, decisionOut, storedDecisionOut } from '../scheduler-decisions.ts';
 import type { NextDecision } from '../scheduler-next.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
+import { FilamentId } from './colours.ts';
 
 const ModeSchema = Type.Union([Type.Literal('off'), Type.Literal('on')], {
   description:
@@ -37,7 +38,28 @@ const ConfirmBody = Type.Object({
         'holds for this start only.',
     }),
   ),
+  links: Type.Optional(
+    Type.Array(
+      Type.Object({
+        filamentProfileId: Type.String({ format: 'uuid' }),
+        filamentIds: Type.Array(FilamentId, { minItems: 1, maxItems: 500 }),
+      }),
+      {
+        maxItems: 50,
+        description:
+          'For the same starts: also link these filaments to these profiles, such as the ' +
+          '`suggestion` of the decision’s `unmappedSlots` that the person saw. Needs ' +
+          '`filaments.map`. A profile that is not one of the waiting plate’s without links ' +
+          'answers 400 `invalid_request` and nothing is linked or confirmed.',
+      },
+    ),
+  ),
 });
+
+/** Whether a confirmation also links filaments to profiles, which needs `filaments.map`. */
+function savesLinks(body: Static<typeof ConfirmBody>): boolean {
+  return body.saveCompatibility === true || (body.links ?? []).length > 0;
+}
 
 const ConfirmAnswer = Type.Object({
   ...DecisionAnswer.properties,
@@ -47,13 +69,13 @@ const ConfirmAnswer = Type.Object({
       filamentProfileId: Type.String(),
       filamentId: Type.String(),
     }),
-    { description: 'The links `saveCompatibility` made; empty without it.' },
+    { description: 'The links `saveCompatibility` and `links` made; empty without them.' },
   ),
 });
 
 const CONFIRM_REFUSALS =
   '404 `printer_not_found`; 409 `nothing_to_confirm` when no start waits on the printer; 403 ' +
-  '`missing_permission` for `saveCompatibility` without `filaments.map`.';
+  '`missing_permission` for `saveCompatibility` or `links` without `filaments.map`.';
 
 const NextSchema = Type.Object({
   ...DecisionSchema.properties,
@@ -120,9 +142,17 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
 
   /**
    * Confirms the start that waits on the printer (spec 10.4). With `save`, each slot's filament
-   * profile that is linked to no filament is linked to the filament loaded now.
+   * profile that is linked to no filament is linked to the filament loaded now; `links` are linked
+   * as given.
    */
-  async function confirm(printerId: string, reply: FastifyReply, by: string | null, save: boolean) {
+  async function confirm(
+    printerId: string,
+    reply: FastifyReply,
+    by: string | null,
+    body: Static<typeof ConfirmBody>,
+  ) {
+    const save = body.saveCompatibility === true;
+    const links = body.links ?? [];
     const view = deps.farm.view(printerId);
     if (view === null) {
       return reply.code(404).send(fail('printer_not_found', 'No such printer'));
@@ -138,13 +168,28 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
     }
     const linked: Array<{ slot: number; filamentProfileId: string; filamentId: string }> = [];
     const filamentId = view.spool?.filamentId ?? null;
-    if (save && filamentId !== null && waiting.awaitsConfirmation.includes('filament_unmapped')) {
-      const version = await deps.plates.version(waiting.versionId);
+    if (save || links.length > 0) {
+      const version = waiting.awaitsConfirmation.includes('filament_unmapped')
+        ? await deps.plates.version(waiting.versionId)
+        : null;
+      const unmapped: Array<{ slot: number; filamentProfileId: string }> = [];
       for (const slot of version?.slots ?? []) {
         const profile = await deps.colours.getProfile(slot.filamentProfileId);
-        if (profile === null || profile.filamentIds.length > 0) continue;
-        await deps.colours.linkProfile(slot.filamentProfileId, [filamentId]);
-        linked.push({ slot: slot.slot, filamentProfileId: slot.filamentProfileId, filamentId });
+        if (profile?.filamentIds.length === 0) unmapped.push(slot);
+      }
+      const asked = new Map(links.map((one) => [one.filamentProfileId, one.filamentIds]));
+      const known = new Set(unmapped.map((slot) => slot.filamentProfileId));
+      if (![...asked.keys()].every((id) => known.has(id))) {
+        return reply
+          .code(400)
+          .send(fail('invalid_request', 'A profile in `links` waits for no links on this start'));
+      }
+      for (const { slot, filamentProfileId } of unmapped) {
+        const loaded = save && filamentId !== null ? [filamentId] : [];
+        const filamentIds = [...new Set([...(asked.get(filamentProfileId) ?? []), ...loaded])];
+        if (filamentIds.length === 0) continue;
+        await deps.colours.linkProfile(filamentProfileId, filamentIds);
+        for (const id of filamentIds) linked.push({ slot, filamentProfileId, filamentId: id });
       }
     }
     await player.confirm(printerId, by);
@@ -274,18 +319,23 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
           CONFIRM_REFUSALS,
         params: IdParams,
         body: ConfirmBody,
-        response: { 200: ConfirmAnswer, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+        response: {
+          200: ConfirmAnswer,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
       const { principal } = request;
-      const save = request.body.saveCompatibility === true;
-      if (save && principal?.permissions.has('filaments.map') !== true) {
+      if (savesLinks(request.body) && principal?.permissions.has('filaments.map') !== true) {
         return reply
           .code(403)
           .send(fail('missing_permission', 'Saving the compatibility needs filaments.map'));
       }
-      return confirm(request.params.id, reply, principal?.userId ?? null, save);
+      return confirm(request.params.id, reply, principal?.userId ?? null, request.body);
     },
   );
 
@@ -298,7 +348,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         description:
           'A channel extension confirms a reserved start for a linked private chat: the chat’s ' +
           'user does what `POST /api/printers/{id}/start-confirmation` does, with their own ' +
-          'permissions (`printers.operate`, and `filaments.map` for `saveCompatibility`). 404 ' +
+          'permissions (`printers.operate`, and `filaments.map` for `saveCompatibility` or `links`). 404 ' +
           '`link_not_found` for a chat that is not a linked private chat (a group is not one ' +
           `person). ${CONFIRM_REFUSALS}`,
         params: Type.Object({
@@ -307,7 +357,13 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         }),
         querystring: ActorQuery,
         body: ConfirmBody,
-        response: { 200: ConfirmAnswer, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+        response: {
+          200: ConfirmAnswer,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
@@ -319,13 +375,12 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         request.query.actor,
       );
       if (user === null) return reply;
-      const save = request.body.saveCompatibility === true;
-      if (save && !user.permissions.includes('filaments.map')) {
+      if (savesLinks(request.body) && !user.permissions.includes('filaments.map')) {
         return reply
           .code(403)
           .send(fail('missing_permission', 'The chat’s user lacks filaments.map'));
       }
-      return confirm(request.params.printerId, reply, user.userId, save);
+      return confirm(request.params.printerId, reply, user.userId, request.body);
     },
   );
 }

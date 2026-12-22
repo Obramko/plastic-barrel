@@ -29,6 +29,7 @@ const atChange = (change: Partial<PrintRun> = {}): PrintRun => ({
   state: 'paused',
   outcome: null,
   reason: null,
+  stopCause: null,
   yields: {},
   rejects: {},
   excludedParts: {},

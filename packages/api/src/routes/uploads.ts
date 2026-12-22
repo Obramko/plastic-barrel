@@ -384,6 +384,10 @@ const UploadDetail = Type.Intersect([
           'The link of the slicer plate the file came from, for the profile it was sent through; null when it has none.',
       },
     ),
+    partSuggestionsBy: Type.Union([Type.String(), Type.Null()], {
+      description:
+        'The name of the AI connection that `POST /api/uploads/{id}/part-suggestions` asks; null while the farm uses none for it.',
+    }),
   }),
 ]);
 
@@ -644,6 +648,8 @@ interface UploadRouteDeps {
   files: FileStore;
   settings: SettingsRepository;
   slicerLinks: Pick<SlicerPlateLinkRepository, 'find'>;
+  /** The name of the AI connection that serves part suggestions, or null. */
+  servingPartAi: () => Promise<string | null>;
 }
 
 /** An upload as the API shows it. */
@@ -941,6 +947,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
         candidates,
         slicerLink:
           link === null ? null : { id: link.id, plateId: link.plateId, plateName: link.plateName },
+        partSuggestionsBy: await deps.servingPartAi(),
       };
     },
   );

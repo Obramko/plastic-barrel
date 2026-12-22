@@ -111,9 +111,32 @@ describe('AiConnectionRepository', () => {
     expect(await connections.remove(created.id)).toBe(false);
   });
 
+  it('sends only what the farm allowed, and keeps it when the connection changes', async () => {
+    const one = await connections.create({ ...tabby, name: 'Burmese' }, now);
+    const other = await connections.create({ ...tabby, name: 'Korat' }, now);
+    const sends = async () => (await connections.connectionFor('part_suggestions'))?.sends;
+    await connections.setUse('part_suggestions', one.id);
+    expect(await sends()).toEqual([]);
+    await connections.setUse('part_suggestions', one.id, ['product_names']);
+    await connections.setUse('part_suggestions', other.id);
+    expect(await sends()).toEqual(['product_names']);
+    expect(await connections.useSends()).toEqual(
+      new Map([['part_suggestions', ['product_names']]]),
+    );
+    await connections.setUse('part_suggestions', other.id, []);
+    expect(await sends()).toEqual([]);
+    // What a use no longer knows is not sent, whatever the row says.
+    await test.db
+      .updateTable('ai_uses')
+      .set({ sends: ['whiskers', 'file_name'] })
+      .execute();
+    expect(await sends()).toEqual(['file_name']);
+    await connections.setUse('part_suggestions', null);
+  });
+
   it('refuses a connection without images for a use that needs them', async () => {
     const withPhotos = new AiConnectionRepository(test.db, randomBytes(32), [
-      { id: 'colour_suggestions', needs: ['text', 'images'] },
+      { id: 'colour_suggestions', needs: ['text', 'images'], extras: [] },
     ]);
     const blind = await withPhotos.create({ ...tabby, name: 'Blind cat', key: null }, now);
     await expect(withPhotos.setUse('colour_suggestions', blind.id)).rejects.toMatchObject({

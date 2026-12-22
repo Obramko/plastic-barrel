@@ -60,7 +60,7 @@ function UserForm({
   const queryClient = useQueryClient();
   const editing = target.kind === 'edit' ? target.user : null;
   const offered = rolesState.data ?? [];
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(editing?.username ?? '');
   const [password, setPassword] = useState('');
   const [roles, setRoles] = useState<string[]>(editing?.roles ?? []);
   // A role the user holds that the list does not show is kept, never dropped by an edit.
@@ -75,7 +75,10 @@ function UserForm({
   const waitingForRoles = rolesState.data === undefined && editing === null;
   const formRef = useRef<HTMLFormElement>(null);
   const unsaved = useUnsavedChanges({
-    isDirty: username !== '' || password !== '' || !sameSet(roles, editing?.roles ?? []),
+    isDirty:
+      username !== (editing?.username ?? '') ||
+      password !== '' ||
+      !sameSet(roles, editing?.roles ?? []),
     onSave: save,
     formRef,
   });
@@ -94,6 +97,7 @@ function UserForm({
           : await api.PATCH('/api/users/{id}', {
               params: { path: { id: editing.id } },
               body: {
+                ...(username.trim() === editing.username ? {} : { username: username.trim() }),
                 ...(sameSet(chosen, editing.roles) ? {} : { roles: chosen }),
                 ...(password === '' ? {} : { password }),
               },
@@ -125,19 +129,20 @@ function UserForm({
           void save().then((saved) => saved && onDone());
         }}
       >
-        {editing === null && (
-          <TextField
-            label={t`Username`}
-            name="username"
-            autoComplete="off"
-            autoFocus
-            isRequired
-            maxLength={64}
-            value={username}
-            onChange={setUsername}
-            validate={(value) => (value.trim() === '' ? t`Enter a username.` : null)}
-          />
-        )}
+        <TextField
+          label={t`Username`}
+          name="username"
+          autoComplete="off"
+          autoFocus={editing === null}
+          isRequired
+          maxLength={64}
+          {...(editing !== null && {
+            description: t`They sign in with this name. Their history, shifts and chats stay theirs.`,
+          })}
+          value={username}
+          onChange={setUsername}
+          validate={(value) => (value.trim() === '' ? t`Enter a username.` : null)}
+        />
         <TextField
           label={editing === null ? t`Password` : t`New password`}
           name="password"

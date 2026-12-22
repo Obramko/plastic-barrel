@@ -39,6 +39,7 @@ import { type DecisionOut, decisionOut } from './scheduler-decisions.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
 import type { SettingsService } from './settings.ts';
+import { notifiedCause } from './stop-explanations.ts';
 import type { VisitStartsDeps } from './visit-forecast-starts.ts';
 
 /** At most one message per printer (and one visit) and client in this window; the latest wins. */
@@ -838,7 +839,8 @@ export async function registerEvents(
     stopWatchingRequests?.();
     stopWatchingImagined?.();
   });
-  deps.hooks.notification.tapPromise(TAP, async (notification) => {
+  deps.hooks.notification.tapPromise(TAP, async (raised) => {
+    const notification = { ...raised, stopCause: notifiedCause(raised) };
     for (const client of clients) {
       if (!client.principal.permissions.has('notifications.view')) continue;
       if (!reaches(notification, client.principal)) continue;
@@ -863,7 +865,11 @@ export async function registerEvents(
 
   // A Now notification is sent once more (notifications plan R17): the same streams that got it.
   deps.hooks.notificationRepeat.tapPromise(TAP, async ({ notification, privateChatIds }) => {
-    const message = { type: 'notification_repeat', notification, privateChatIds };
+    const message = {
+      type: 'notification_repeat',
+      notification: { ...notification, stopCause: notifiedCause(notification) },
+      privateChatIds,
+    };
     for (const client of clients) {
       if (!client.principal.permissions.has('notifications.view')) continue;
       if (!reaches(notification, client.principal)) continue;
