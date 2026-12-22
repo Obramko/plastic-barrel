@@ -11,8 +11,8 @@ need a person at the printer first, so the scheduler picks the plate and waits:
 - **after a print block** that asks for a person when it ends;
 - **filament change at a pause**: the plate changes filament during the print, so someone has to be
   there;
-- **spool to confirm**: the plate's filament profile is linked to no filament yet, so the manager cannot
-  tell whether the loaded spool is right.
+- **spool to confirm**: the plate's filament profile is linked to no filament yet, or it is linked to
+  others than the one loaded, so the manager cannot tell whether the loaded spool is right.
 
 A start you make by hand never waits: you are the person.
 
@@ -34,6 +34,10 @@ You need `printers.operate`; operators, dispatchers and admins have it, and so d
   one alone, with a warning. The answer to the press names what was linked. On a plate for several tools
   each tool's profile goes by the filament on that tool. An untracked tool, or a filament that comes
   later at a pause, stays without a link.
+
+For a filament that [the profile is not linked to](#a-filament-the-profile-is-not-linked-to) the bot has
+the same two buttons, and saving links the loaded filament alone. When the profile is missing from the
+list of an untracked printer, there is only **Confirm start**.
 
 The printer's **Next print** panel says **Waits for a start confirmation**, and the decision log records
 the start as **Waits for a person** with the reason.
@@ -64,6 +68,28 @@ linked to the file's profile.
 The same proposal is on the **Filaments** page, under **Filament profiles**: a profile without links asks
 **The same filaments as** the earlier profile and lists them, and one button links them all. For other
 filaments, use **Link filaments**. The farm never links anything by itself.
+
+### A filament the profile is not linked to
+
+"Tabby PETG 18 September" is linked to black and orange, and the printer holds white PETG. The material is
+right, but nobody has said yet that this filament prints with this profile, so the start waits. The dialog
+names the filament and the profile. People with `filaments.map` get two choices:
+
+- **Link** and the filament's name adds it to the profile. Press **Link and start**; later starts with
+  this filament need no confirmation.
+- **This time only** starts this print and changes no links. The next such plate asks again.
+
+The printer keeps the plate while it waits, also at night, and does not look for another. Put on a linked
+filament and the plate starts without a question. Any other spool you put on begins the wait again, so a
+confirmation given for the spool before it does not count.
+
+A printer whose spool is not tracked goes by [its list](spools.md#unlinking-a-spool). When the plate's
+profile is not on the list, but one of the same material is, the start waits and the dialog has only
+**Confirm start**: the farm does not know which filament to link. Add the profile to the list and such
+plates start by themselves.
+
+A filament of another material never waits here: the scheduler
+[passes the plate over](scheduler.md#how-the-player-picks-a-plate).
 
 ## Before the bed heats
 

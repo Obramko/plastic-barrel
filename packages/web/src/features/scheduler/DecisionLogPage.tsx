@@ -45,6 +45,8 @@ function useDroppedText(): (code: string | null) => string {
         return t`a restart waited for the printer`;
       case 'no_filament':
         return t`the printer had no filament`;
+      case 'other_material':
+        return t`the printer held another material`;
       case 'print_blocked':
         return t`a print block`;
       default:

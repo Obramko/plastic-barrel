@@ -10,6 +10,8 @@ export interface StartLinks {
   mismatched: Array<Suggestion & { tool: number | null }>;
   /** The loaded filament of each of those profiles, for a person who links it alone. */
   loadedOnly: Array<{ filamentProfileId: string; filamentIds: string[] }>;
+  /** The loaded filament of each profile that is linked to others only, with its name. */
+  notLinked: Array<{ filamentProfileId: string; filamentIds: string[]; filamentName: string }>;
 }
 
 /**
@@ -36,5 +38,11 @@ export function startLinks(start: StartDecision): StartLinks {
     }
     offered.set(filamentProfileId, { filamentProfileId, ...suggestion });
   }
-  return { offered: [...offered.values()], mismatched, loadedOnly };
+  const notLinked = (start.notLinkedSlots ?? []).flatMap(
+    ({ filamentProfileId, filamentId, filamentName }) =>
+      filamentId === null || filamentName === null
+        ? []
+        : [{ filamentProfileId, filamentIds: [filamentId], filamentName }],
+  );
+  return { offered: [...offered.values()], mismatched, loadedOnly, notLinked };
 }

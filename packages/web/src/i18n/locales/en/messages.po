@@ -945,6 +945,10 @@ msgstr "{farmStyle}, {farmPlaces}"
 msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
 msgstr "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{filamentName} is not linked to the filament profile {profile}; a person confirms the spool."
+msgstr "{filamentName} is not linked to the filament profile {profile}; a person confirms the spool."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "{filaments, plural, one {# filament} other {# filaments}}"
 msgstr "{filaments, plural, one {# filament} other {# filaments}}"
@@ -20646,6 +20650,14 @@ msgid "the filament on the printer is not known"
 msgstr "the filament on the printer is not known"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "The filament profile {profile} is not on the list of filaments of {head}; a person confirms the start. Add it to the list to start such plates without a question."
+msgstr "The filament profile {profile} is not on the list of filaments of {head}; a person confirms the start. Add it to the list to start such plates without a question."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
+msgstr "The filament profile {profile} is not on the printer’s list of filaments; a person confirms the start. Add it to the list to start such plates without a question."
+
+#: src/features/scheduler/decisionText.tsx
 msgid "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
 msgstr "The filament profile {profiles} has no compatible filaments yet; a person confirms the spool."
 
@@ -20991,6 +21003,10 @@ msgstr "the loaded filament is not known"
 #: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "the loaded filament is not linked to the plate’s filament"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
+msgstr "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "The location has no staffed hours to take."
@@ -21681,6 +21697,10 @@ msgstr "The printer has this file loaded, so it stays as it is."
 msgid "The printer heated up by itself for a file started on its screen."
 msgstr "The printer heated up by itself for a file started on its screen."
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "the printer held another material"
+msgstr "the printer held another material"
+
 #: src/features/control/ScrewsDialog.tsx
 msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
 msgstr "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
@@ -21959,6 +21979,10 @@ msgstr "The profile is removed. A profile that plates use cannot be deleted."
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "The profile stays without links."
 msgstr "The profile stays without links."
+
+#: src/features/scheduler/StartConfirmation.tsx
+msgid "The profile’s links stay as they are."
+msgstr "The profile’s links stay as they are."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx

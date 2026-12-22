@@ -245,6 +245,11 @@ const TEXT = {
     confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
+    confirmNotLinked: (filament: string, profile: string) =>
+      `the loaded filament ${filament} is not linked to the profile “${profile}”`,
+    confirmNotOnList: (profile: string, tool: number | null) =>
+      `the profile “${profile}” is not on the list of filaments of ${tool === null ? 'the printer' : `T${tool}`}; add it there to start such plates without a question`,
+    confirmNotLinkedPlain: 'the loaded filament is not linked to the plate’s filament profile',
     confirmNoSpool: 'no known spool',
     confirmLinksAll: (filaments: string[], from: string) =>
       `“Save this compatibility” links ${listOf('en', filaments)}, as the profile “${from}” is linked`,
@@ -418,6 +423,11 @@ const TEXT = {
     confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
     confirmUnmapped: (profiles: string[], spool: string) =>
       `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
+    confirmNotLinked: (filament: string, profile: string) =>
+      `заправлений філамент ${filament} не пов’язаний із профілем «${profile}»`,
+    confirmNotOnList: (profile: string, tool: number | null) =>
+      `профілю «${profile}» немає у списку філаментів ${tool === null ? 'принтера' : `T${tool}`}; додайте його туди, щоб такі плити стартували без питань`,
+    confirmNotLinkedPlain: 'заправлений філамент не пов’язаний із профілем філаменту плити',
     confirmNoSpool: 'невідома котушка',
     confirmLinksAll: (filaments: string[], from: string) =>
       `«Зберегти сумісність» пов’яже ${listOf('uk', filaments)}, як у профілі «${from}»`,

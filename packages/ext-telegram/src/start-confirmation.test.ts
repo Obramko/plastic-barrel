@@ -316,6 +316,55 @@ describe('start confirmation in the bot', () => {
     });
   });
 
+  describe('of a filament that is not linked to the profile', () => {
+    const notLinked = (filamentId: string | null, extra: object = {}) => {
+      farm.decisions = [
+        start(MITTENS, 'Wand handles x4', ['filament_not_linked'], {
+          notLinkedSlots: [
+            {
+              slot: 0,
+              tool: null,
+              filamentProfileId: 'petg',
+              filamentProfileName: 'Tabby PETG 18 September',
+              filamentId,
+              filamentName: filamentId === null ? null : 'Tabby White',
+              ...extra,
+            },
+          ],
+        }),
+      ];
+    };
+
+    it('names it, says what saving links, and gives both buttons', async () => {
+      notLinked('4');
+      const message = await say(WHISKERS, '/confirm');
+      expect(message.text).toContain(
+        'заправлений філамент Tabby White не пов’язаний із профілем «Tabby PETG 18 September»',
+      );
+      expect(message.text).toContain('«Зберегти сумісність» пов’яже лише заправлений філамент');
+      expect(labels(message)).toEqual(['Mittens: Лише цього разу', 'Mittens: Зберегти сумісність']);
+    });
+
+    it('offers no link to a user without filaments.map', async () => {
+      notLinked('4');
+      const message = await say(SOCKS, '/confirm');
+      expect(message.text).toContain('Tabby White');
+      expect(message.text).not.toContain('Зберегти сумісність');
+      expect(labels(message)).toEqual(['Mittens: Лише цього разу']);
+    });
+
+    it('of a printer without tracking names its list, and only confirms', async () => {
+      notLinked(null);
+      const message = await say(WHISKERS, '/confirm');
+      expect(message.text).toContain(
+        'профілю «Tabby PETG 18 September» немає у списку філаментів принтера; додайте його туди, щоб такі плити стартували без питань',
+      );
+      expect(labels(message)).toEqual(['Mittens: Підтвердити старт']);
+      notLinked(null, { tool: 1 });
+      expect((await say(WHISKERS, '/confirm')).text).toContain('немає у списку філаментів T1;');
+    });
+  });
+
   it('shows only the buttons the chat user may press', async () => {
     expect(labels(await say(SOCKS, '/confirm'))).toEqual([
       'Luna: Підтвердити старт',

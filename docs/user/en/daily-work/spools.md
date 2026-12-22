@@ -86,8 +86,10 @@ The dialog asks what is on the printer now:
   it.
 - **Spool not tracked**: a leftover the farm does not count. Add the filament profiles from the slicer
   that the filament fits: pick the material first, then the profile. Under each profile tick the
-  colours it may be; no ticks means any colour. A plate whose colours fit any line of the list may
-  start. The dialog remembers the list for next time.
+  colours it may be; no ticks means any colour. A plate starts by itself when a line of the list suits
+  its colours and names its filament profile, or one that shares a linked filament with it. When a line
+  has only the material right, the start [waits for a person](confirm-starts.md#a-filament-the-profile-is-not-linked-to).
+  A plate of another material is passed over. The dialog remembers the list for next time.
 
 ![The dialog Unlink the spool from Luna: Printer is empty, Spool not tracked chosen, Cat PLA Basic with black ticked and pink not, Add a profile, Cancel and Unlink the spool](../../screenshots/en/spool-unlink.png)
 

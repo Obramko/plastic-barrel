@@ -40,8 +40,10 @@ When a printer in **Auto** is free and cleared:
    and takes the first queue with a plate that passes its conditions.
 2. In that queue it takes the highest group with a row that still needs parts and a plate that fits the
    printer. A plate fits when it is for the printer's profile, has the tags the plate asks for, and the
-   loaded spool meets the row's colour rule. A plate that prints with several tools is checked tool by
-   tool, each against its own filament. The player never plans a spool change.
+   loaded spool meets the row's colour rule and is of the material the plate was sliced for. With grey
+   PLA loaded, a PETG plate is passed over even in a row that takes any colour. A plate that prints with
+   several tools is checked tool by tool, each against its own filament. The player never plans a spool
+   change.
 3. Among the plates of that group it prefers the one that ends in a visit already planned, so one trip
    clears several printers. When several plates end in planned visits, it takes the one the printer
    waits least for: a plate that ends before the visit waits for it, and one that ends after the
@@ -97,7 +99,7 @@ whenever the queues, the presence or a print block change.
 ### Starts that wait for a person
 
 A few starts need someone at the printer first: after a print block that asks for a person, a plate with
-a filament change at a pause, and a spool whose filament is linked to no filament profile yet. The player
+a filament change at a pause, and a spool whose filament is not linked to the plate's filament profile. The player
 picks the plate and waits: the printer's **Next print** panel says **Waits for a start confirmation**,
 and the **Farm** page lists it under **Confirm start**. See
 [Confirm a start](confirm-starts.md).
