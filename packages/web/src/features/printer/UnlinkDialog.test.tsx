@@ -13,6 +13,7 @@ const CAT_PROFILE = '00000000-0000-4000-8000-000000000301';
 const PLA = '00000000-0000-4000-8000-000000000311';
 const PETG = '00000000-0000-4000-8000-000000000312';
 const WHITE = '00000000-0000-4000-8000-000000000321';
+const OLD = '00000000-0000-4000-8000-00000000c0de';
 const CREAM = '00000000-0000-4000-8000-000000000322';
 
 const spool: NonNullable<PrinterView['spool']> = {
@@ -49,6 +50,7 @@ const PROFILES = {
 const NAMED = [
   { id: WHITE, name: 'white', hex: '#f5f5f0', filamentIds: ['f-white'] },
   { id: CREAM, name: 'cream', hex: '#efe0b0', filamentIds: ['f-cream'] },
+  { id: OLD, name: 'rust', hex: '#aa5522', filamentIds: [], deleted: true },
 ];
 
 function murka(patch: Partial<PrinterView> = {}): PrinterView {
@@ -156,6 +158,28 @@ describe('unlinking a spool (untracked filament design 5, 7)', () => {
     expect(
       await within(dialog).findByRole('button', { name: /Filament profile/ }),
     ).toHaveTextContent('Tabby PETG');
+  });
+
+  it('leaves a deleted colour out of the list it opens with', async () => {
+    const last = [{ filamentProfileId: PLA, namedColourIds: [WHITE, OLD] }];
+    const fetch = await render(murka({ untrackedLast: last }));
+    const { user, dialog } = await openUnlink();
+    await user.click(within(dialog).getByRole('radio', { name: /Spool not tracked/ }));
+    expect(await within(dialog).findByRole('checkbox', { name: 'white' })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Unlink the spool' }));
+    await waitFor(() =>
+      expect(sent(fetch)).toEqual([
+        { kind: 'untracked', entries: [{ filamentProfileId: PLA, namedColourIds: [WHITE] }] },
+      ]),
+    );
+  });
+
+  it('a list that names a deleted colour says so, not "any colour"', async () => {
+    const at = TEST_NOW.toISOString();
+    const entries = [{ filamentProfileId: PLA, namedColourIds: [OLD] }];
+    await render(murka({ spool: null, untracked: { since: at, changedAt: at, entries } }));
+    expect(await screen.findByText('rust (deleted)')).toBeInTheDocument();
+    expect(screen.queryByText('any colour')).toBeNull();
   });
 
   it('a printer without tracking shows since when, its list and "Change the list"', async () => {

@@ -2,18 +2,26 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   BUILTIN_EFFECTS,
   type BuiltinEffect,
-  type FilamentEffect,
   markReader,
-  PRESET_COLOURS,
-  type QueuePreset,
   type SpoolmanDirectory,
 } from '@plastic-barrel/core';
-import { CatalogRuleError, EffectInUseError, type EffectRepository } from '@plastic-barrel/db';
+import {
+  CatalogRuleError,
+  type EffectRepository,
+  NamedByRuleError,
+  type StoredEffect,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { DisplayName, ErrorBody, IdParams } from '../schemas.ts';
-import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
+import {
+  type CatalogSubject,
+  Deleted,
+  IncludeDeleted,
+  namedByRuleBody,
+  sendCatalogRuleError,
+} from './catalog-rules.ts';
 
 const subject: CatalogSubject = {
   notFound: 'filament_effect_not_found',
@@ -54,34 +62,7 @@ export const EffectSchema = Type.Object({
     description: 'Other words that mean this effect; suggestions look for them in filament names.',
   }),
   filamentIds: Type.Array(Type.String(), { description: 'Its Spoolman filaments.' }),
-});
-
-const EffectInUseBody = Type.Object({
-  error: Type.String(),
-  code: Type.Literal('filament_effect_in_use'),
-  usage: Type.Object(
-    {
-      order: Type.Union([
-        Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
-        Type.Null(),
-      ]),
-      queue: Type.Union([
-        Type.Object({
-          id: Type.String({ format: 'uuid' }),
-          name: Type.Union([Type.String(), Type.Null()]),
-          preset: Type.Union([
-            Type.Unsafe<QueuePreset>({ type: 'string', enum: Object.keys(PRESET_COLOURS) }),
-            Type.Null(),
-          ]),
-        }),
-        Type.Null(),
-      ]),
-    },
-    {
-      description:
-        'Where a colour rule names the effect: the first order, or the queue of a row outside orders.',
-    },
-  ),
+  deleted: Deleted,
 });
 
 const OtherNames = Type.Array(Type.String({ maxLength: 100 }), {
@@ -90,13 +71,14 @@ const OtherNames = Type.Array(Type.String({ maxLength: 100 }), {
     'Other words that mean this effect. A word another effect has as its name or other name answers 409 `name_taken`.',
 });
 
-export function effectOut(effect: FilamentEffect) {
+export function effectOut(effect: StoredEffect) {
   return {
     id: effect.id,
     builtin: effect.builtin,
     name: effect.name,
     otherNames: effect.otherNames,
     filamentIds: effect.filamentIds,
+    deleted: effect.deleted,
   };
 }
 
@@ -128,10 +110,12 @@ export function filamentEffectRoutes(
       schema: {
         tags,
         description: 'Every effect of the farm by name, with its Spoolman filaments.',
+        querystring: IncludeDeleted,
         response: { 200: Type.Array(EffectSchema) },
       },
     },
-    async () => (await deps.effects.list()).map(effectOut),
+    async (request) =>
+      (await deps.effects.list({ deleted: request.query.includeDeleted === true })).map(effectOut),
   );
 
   api.post(
@@ -141,7 +125,7 @@ export function filamentEffectRoutes(
       schema: {
         tags,
         description:
-          'Adds an effect. A word belongs to one effect, as its name or another name, without regard to case, and none is called Ordinary (409 `name_taken`).',
+          'Adds an effect. A word belongs to one effect, as its name or another name, without regard to case, and none is called Ordinary (409 `name_taken`). The name of a deleted effect brings that effect back under its id, without its filaments.',
         body: Type.Object({ name: DisplayName, otherNames: Type.Optional(OtherNames) }),
         response: { 201: EffectSchema, 409: ErrorBody },
       },
@@ -181,9 +165,13 @@ export function filamentEffectRoutes(
       schema: {
         tags,
         description:
-          'Deletes an effect; its filaments are then not marked. One that a colour rule of an order or a queue row names answers 409 `filament_effect_in_use` with `usage`: the order, or the queue.',
+          'Deletes an effect; its filaments are then not marked. Finished and cancelled orders that name it keep its name. One that a colour rule of an active or paused order or of a queue row with parts to make names answers 409 `filament_effect_in_use` with `usage`: the order, or the queue.',
         params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody, 409: EffectInUseBody },
+        response: {
+          204: Type.Null(),
+          404: ErrorBody,
+          409: namedByRuleBody('filament_effect_in_use'),
+        },
       },
     },
     async (request, reply) =>
@@ -191,7 +179,7 @@ export function filamentEffectRoutes(
         try {
           await deps.effects.delete(request.params.id);
         } catch (error) {
-          if (!(error instanceof EffectInUseError)) throw error;
+          if (!(error instanceof NamedByRuleError)) throw error;
           return reply
             .code(409)
             .send({ error: error.message, code: 'filament_effect_in_use', usage: error.usage });

@@ -1,4 +1,5 @@
 import { notificationDelivery } from '@plastic-barrel/core';
+import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { isDanger, keepsDayThread, wantsReply } from './day-thread.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { ChannelLink } from './links.ts';
@@ -47,4 +48,40 @@ export function groupsFor(
     return { groups: following, own: true };
   }
   return { groups, own: false };
+}
+
+/** Reads the name of a location by its id; null when the farm has no such location. */
+export type LocationName = (locationId: string) => Promise<string | null>;
+
+/** How long danger waits for the name of its location before it goes out without one. */
+const NAME_WAIT_MS = 3_000;
+
+export function locationNameOf(client: ReturnType<typeof createPlasticBarrelClient>): LocationName {
+  return async (locationId) => {
+    const { data } = await client.GET('/api/locations', {
+      signal: AbortSignal.timeout(NAME_WAIT_MS),
+    });
+    return data?.find((location) => location.id === locationId)?.name ?? null;
+  };
+}
+
+/**
+ * The location to name in front of danger for a group that follows another one, which gets it only
+ * because no group at that location would hear (group chat location spec 3); null for every other
+ * chat and notification. A name that cannot be read is left out: danger goes out all the same.
+ */
+export async function otherPlace(
+  link: ChannelLink,
+  event: FarmEvent,
+  nameOf: LocationName | undefined,
+): Promise<string | null> {
+  if (link.chatKind !== 'group' || !isDanger(event) || followsLocationOf(link, event)) return null;
+  const [locationId] = event.locationIds ?? [];
+  if (locationId === undefined || nameOf === undefined) return null;
+  return nameOf(locationId).catch(() => null);
+}
+
+/** "Workshop: Mittens: …": a line of danger at another location; the line itself without one. */
+export function atPlace(place: string | null | undefined, line: string): string {
+  return place == null ? line : `${place}: ${line}`;
 }

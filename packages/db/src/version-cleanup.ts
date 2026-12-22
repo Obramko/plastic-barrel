@@ -3,7 +3,7 @@ import type { Database } from './database.ts';
 import type { FileStore } from './files/store.ts';
 import type { PlateFileRepository } from './plate-files.ts';
 
-/** Which versions lose their sliced files (version file cleanup spec 2). */
+/** Which versions lose their files (version file cleanup spec 2). */
 export interface VersionCleanupRule {
   /** The newest versions of each plate that always keep theirs. */
   keep: number;
@@ -19,10 +19,15 @@ export interface VersionCleanupPreview {
   bytes: number;
 }
 
-/** The sliced files; the picture and the slicer project stay with the version. */
+/** The sliced files: what a version prints from. */
 const SLICED = ['original', 'marked'] as const;
+/** What a cleanup deletes; the picture stays with the version. */
+const CLEANED = [...SLICED, 'project'] as const;
 
-/** Deletes the sliced files of old plate versions, and says beforehand what that frees (12.4ba). */
+/**
+ * Deletes the sliced files and slicer projects of old plate versions, and says beforehand what that
+ * frees (12.4ba).
+ */
 export class VersionCleanupRepository {
   readonly #db: Kysely<Database>;
   readonly #files: Pick<FileStore, 'purge'>;
@@ -47,10 +52,10 @@ export class VersionCleanupRepository {
       where f.backend <> 'built'
         and exists (select 1 from plate_version_files v
           where v.sha256 = f.sha256 and v.version_id = any(${ids}::uuid[])
-            and v.role = any(${[...SLICED]}::text[]))
+            and v.role = any(${[...CLEANED]}::text[]))
         and not exists (select 1 from file_usage u
           where u.sha256 = f.sha256
-            and not (u.consumer = 'plate_version' and u.role = any(${[...SLICED]}::text[])
+            and not (u.consumer = 'plate_version' and u.role = any(${[...CLEANED]}::text[])
               and u.ref_id = any(${ids}::text[])))`.execute(this.#db);
     return {
       versions: old.length,
@@ -77,11 +82,13 @@ export class VersionCleanupRepository {
           .executeTakeFirst();
         const held: string[] = [];
         for (const { id } of await this.#old(trx, rule, plateId)) {
-          for (const role of SLICED)
+          for (const role of CLEANED)
             held.push(...(await this.#versionFiles.release(trx, id, role)));
+          await trx.deleteFrom('plate_version_projects').where('version_id', '=', id).execute();
           await trx
             .updateTable('plate_versions')
-            .set({ files_deleted_at: at })
+            // A version whose sliced files went earlier keeps that day.
+            .set({ files_deleted_at: sql`coalesce(files_deleted_at, ${at})` })
             .where('id', '=', id)
             .execute();
           cleaned += 1;
@@ -93,7 +100,11 @@ export class VersionCleanupRepository {
     return cleaned;
   }
 
-  /** The versions the rule names now. The current one is as `currentVersion` in core finds it. */
+  /**
+   * The versions the rule names now. The current one is as `currentVersion` in core finds it. A
+   * version whose sliced files are gone already is named for its project; one a person added since
+   * then counts from the day it was added.
+   */
   async #old(
     db: Kysely<Database>,
     { keep, before }: VersionCleanupRule,
@@ -104,7 +115,13 @@ export class VersionCleanupRepository {
         select v.id, v.plate_id, v.created_at,
           row_number() over (partition by v.plate_id order by v.number desc) as place,
           exists (select 1 from plate_version_files f
-            where f.version_id = v.id and f.role = any(${[...SLICED]}::text[])) as has_file,
+            where f.version_id = v.id and f.role = any(${[...SLICED]}::text[]))
+          or (v.files_deleted_at is not null
+            and exists (select 1 from plate_version_files f
+              where f.version_id = v.id and f.role = 'project')
+            and not exists (select 1 from plate_version_projects p
+              where p.version_id = v.id and p.attached_at > v.files_deleted_at
+                and p.attached_at >= ${before})) as has_file,
           v.id = first_value(v.id) over (partition by v.plate_id order by
             (v.duration_s is not null and v.bed_temp_c is not null and exists (
               select 1 from plate_version_files f where f.version_id = v.id and f.role = 'marked'

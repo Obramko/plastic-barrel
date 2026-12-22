@@ -24,13 +24,13 @@ import {
   ruleBody,
   ruleProblem,
 } from './ColourRuleEditor.tsx';
+import { useShownColours } from './deleted.ts';
 import { NameDialog } from './NameDialog.tsx';
 import { PartSelect } from './PartSelect.tsx';
 import {
   customersQuery,
   filamentProfilesQuery,
   type Margin,
-  namedColoursQuery,
   ORDERS_KEY,
   type Order,
   orderQuery,
@@ -133,7 +133,7 @@ function OrderFormView({
   const addCustomers = me != null && can(me, 'catalog.manage');
   const [addingCustomer, setAddingCustomer] = useState(false);
   const customers = useQuery(customersQuery(api));
-  const named = useQuery(namedColoursQuery(api));
+  const named = useShownColours();
   const profiles = useQuery(filamentProfilesQuery(api));
 
   const activeProducts = products.filter((product) => !product.archived);
@@ -487,7 +487,7 @@ function OrderFormView({
               rule={ruleOf(block)}
               onChange={(rule) => setRules({ ...rules, [block.key]: rule })}
               materials={materials}
-              named={named.data ?? []}
+              named={named ?? []}
               distance={{
                 value: deltaE,
                 farm: farmDeltaE,

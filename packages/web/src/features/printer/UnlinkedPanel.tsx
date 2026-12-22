@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { hexOf, Swatch } from '../production/bits.tsx';
-import { filamentProfilesQuery, namedColoursQuery } from '../production/queries.ts';
+import { useShownColours } from '../production/deleted.ts';
+import { filamentProfilesQuery } from '../production/queries.ts';
 import { listLines, useSinceText } from './untracked.ts';
 
 export interface UnlinkedPanelProps {
@@ -33,12 +34,12 @@ export function UnlinkedPanel({
   const since = useSinceText();
   const untracked = printer.untracked ?? null;
   const profiles = useQuery({ ...filamentProfilesQuery(api), enabled: untracked !== null });
-  const named = useQuery({ ...namedColoursQuery(api), enabled: untracked !== null });
+  const named = useShownColours(untracked !== null);
   // Until the names are in, a line would read "any colour" for a list that names colours.
   const lines =
-    untracked === null || profiles.data === undefined || named.data === undefined
+    untracked === null || profiles.data === undefined || named === undefined
       ? []
-      : listLines(untracked.entries, profiles.data, named.data);
+      : listLines(untracked.entries, profiles.data, named);
   const at = untracked?.since ?? printer.empty?.since ?? null;
   return (
     <div className="flex flex-col items-start gap-3">

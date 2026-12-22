@@ -182,7 +182,11 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `unknown_part` | 400 | A BOM line names a part that does not exist. |
 | `unknown_customer` | 400 | A product names a customer that does not exist. |
 | `named_colour_not_found` | 404 | No named colour with that id. |
-| `named_colour_in_use` | 409 | A named colour cannot be deleted while an order's colour rule names it. |
+| `named_colour_in_use` | 409 | A named colour cannot be deleted while the colour rule of an active or paused order, or of a queue row with parts to make, names it. The body also carries `usage`: the `order`, or the `queue` of a row outside orders. |
+| `unknown_colour` | 400 | A colour rule names a named colour the farm does not have or has deleted. |
+| `filament_effect_not_found` | 404 | No filament effect with that id. |
+| `filament_effect_in_use` | 409 | A filament effect cannot be deleted while the colour rule of an active or paused order, or of a queue row with parts to make, names it. The body also carries `usage`, as for `named_colour_in_use`. |
+| `unknown_effect` | 400 | A colour rule names an effect the farm does not have or has deleted. |
 | `filament_profile_not_found` | 404 | No filament profile with that id. |
 | `filament_profile_in_use` | 409 | A filament profile cannot be deleted while a plate version has a slot of it. The body also carries `usage`: `plateVersions` and the `plates` those versions belong to. |
 | `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |

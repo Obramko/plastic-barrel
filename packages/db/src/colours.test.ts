@@ -102,6 +102,7 @@ describe('named colours', () => {
       hex: '#000000',
       otherNames: [],
       filamentIds: [],
+      deleted: false,
     });
     expect(await codeOf(colours.createNamed({ name: 'Black', hex: null }))).toBe('name_taken');
     const renamed = await colours.renameNamed(black.id, { name: 'jet black', hex: null });

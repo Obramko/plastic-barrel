@@ -115,9 +115,12 @@ describe('the Files settings', () => {
     const { fetch } = open();
     await user.click(await screen.findByRole('button', { name: 'Old versions' }));
     const cleanup = screen.getByRole('switch', {
-      name: 'Delete the sliced files of old plate versions',
+      name: 'Delete the files of old plate versions',
     });
     expect(cleanup).not.toBeChecked();
+    expect(
+      screen.getByText(/slicer project are deleted.*cannot make the version again/),
+    ).toBeVisible();
     const freed = screen.getByRole('region', { name: 'What it would free now' });
     expect(
       await within(freed).findByText('With these numbers there is nothing to delete.'),

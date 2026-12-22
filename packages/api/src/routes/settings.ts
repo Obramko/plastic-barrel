@@ -841,7 +841,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('versionFilesCleanup'),
     description:
-      'Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.',
+      'Whether the farm deletes the sliced files and slicer projects of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.',
   },
   versionFilesKeep: {
     type: 'integer',

@@ -113,6 +113,7 @@ describe('named colours', () => {
       hex: '#000000',
       otherNames: [],
       filamentIds: [],
+      deleted: false,
     });
     black = created.json().id;
     const linked = await send('PUT', `/api/named-colours/${black}/filaments/1`, operator);
@@ -155,6 +156,49 @@ describe('named colours', () => {
     expect(unlinked.json().filamentIds).toEqual([]);
     expect((await send('DELETE', `/api/named-colours/${black}`, admin)).statusCode).toBe(204);
     expect((await send('DELETE', `/api/named-colours/${black}`, admin)).statusCode).toBe(404);
+  });
+
+  it('says which order or queue keeps a colour, and keeps the name of a deleted one', async () => {
+    const ginger = await send('POST', '/api/named-colours', admin, { name: 'ginger', hex: '#f80' });
+    const { id } = ginger.json();
+    const part = await t.parts.create('Laser mouse tail');
+    const roleId = part.roles[0]?.id;
+    const order = (values: string[]) =>
+      send('POST', '/api/orders', admin, {
+        name: 'Ginger tails',
+        target: { kind: 'part', partId: part.id, count: 2 },
+        deadline: null,
+        customerId: null,
+        parts: [
+          {
+            partId: part.id,
+            margin: null,
+            rules: [{ roleId, materials: null, mode: 'named', values }],
+          },
+        ],
+      });
+    const made = await order([id]);
+    expect(made.statusCode, made.body).toBe(201);
+    const refused = await send('DELETE', `/api/named-colours/${id}`, admin);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      code: 'named_colour_in_use',
+      usage: { order: { id: made.json().id, name: 'Ginger tails' }, queue: null },
+    });
+
+    await send('POST', `/api/orders/${made.json().id}/cancel`, admin);
+    expect((await send('DELETE', `/api/named-colours/${id}`, admin)).statusCode).toBe(204);
+    const list = async (query: string) =>
+      (await send('GET', `/api/named-colours${query}`, operator)).json() as { id: string }[];
+    expect((await list('')).some((colour) => colour.id === id)).toBe(false);
+    expect((await list('?includeDeleted=true')).find((colour) => colour.id === id)).toMatchObject({
+      name: 'ginger',
+      deleted: true,
+    });
+
+    const unknown = await order([id]);
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().code).toBe('unknown_colour');
   });
 });
 

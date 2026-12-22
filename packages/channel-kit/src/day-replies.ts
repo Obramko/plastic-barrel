@@ -8,7 +8,13 @@ import {
   wantsReply,
 } from './day-thread.ts';
 import type { FarmEvent } from './events-client.ts';
-import { followsLocationOf, groupsFor } from './group-chats.ts';
+import {
+  atPlace,
+  followsLocationOf,
+  groupsFor,
+  type LocationName,
+  otherPlace,
+} from './group-chats.ts';
 import type { ChannelLink, LinkCache } from './links.ts';
 import { dayText, endTime, notificationLine, text } from './messages.ts';
 import { type ParsedPresence, type PresenceChange, presenceTrace } from './presence.ts';
@@ -45,6 +51,8 @@ export interface DayRepliesOptions<Ref extends MessageRef> {
     ): Promise<{ people: DayPerson[]; actors: ReadonlyMap<string, string> } | null>;
     nextVisitAt(address: string): string | null;
   };
+  /** Names the location of danger for a group of another one; without it the name is left out. */
+  locationName?: LocationName;
   clock: Clock;
   record?: ChannelRecord;
   /** Sends a reply into the group's day thread, or as a message of its own before it opens. */
@@ -129,7 +137,8 @@ export class DayReplies<Ref extends MessageRef> {
       const cause = `${event.printerId ?? ''}|${event.kind}|${event.reason ?? ''}`;
       if (told.some((reply) => reply.causes.includes(cause))) continue;
       try {
-        const line = notificationLine(
+        const place = await otherPlace(space, event, this.#options.locationName);
+        const said = notificationLine(
           space.language,
           event.kind,
           event.printerName,
@@ -137,6 +146,7 @@ export class DayReplies<Ref extends MessageRef> {
           event.bed ?? null,
           event.upload ?? null,
         );
+        const line = atPlace(place, said);
         const joined = told.at(-1);
         const edit = this.#options.edit;
         if (edit !== undefined && joined !== undefined && now - joined.at < NOW_JOIN_S * 1000) {
