@@ -325,6 +325,7 @@ const BedLevel = Type.Object(
           ]),
           phase: Type.Union(
             [
+              Type.Literal('waiting_for_klipper'),
               Type.Literal('waiting_for_power'),
               Type.Literal('homing'),
               Type.Literal('heating'),

@@ -227,6 +227,22 @@ describe('the print schedule', () => {
     ).toBeInTheDocument();
   });
 
+  it('a print with no end known says so instead of ending now', async () => {
+    const [run] = BARS.runs;
+    if (run === undefined) throw new Error('no run');
+    const bars = { ...BARS, runs: [{ ...run, pauses: [], endsAt: null, clearedAt: null }] };
+    renderInApp(<PrintSchedule />, {
+      clock,
+      fetch: serve(ROWS, bars as unknown as typeof BARS),
+    });
+    expect(
+      await screen.findByRole('img', {
+        name: 'Printing: Wand handles x10, since 19:30, end unknown',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('end unknown')).toBeInTheDocument();
+  });
+
   it('a device that showed the list on the old Queues page opens at Day', async () => {
     localStorage.setItem('pb.queues.show', 'list');
     renderInApp(<PrintSchedule />, { clock, fetch: serve(ROWS) });

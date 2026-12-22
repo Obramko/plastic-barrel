@@ -33252,6 +33252,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -192561,6 +192567,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -195812,6 +195824,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -198787,6 +198805,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -202102,6 +202126,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -318113,6 +318143,12 @@
                                       {
                                         "type": "string",
                                         "enum": [
+                                          "waiting_for_klipper"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
                                           "waiting_for_power"
                                         ]
                                       },
@@ -320402,6 +320438,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -323639,6 +323681,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -326289,6 +326337,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -334203,6 +334257,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -338124,6 +338184,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -340707,6 +340773,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -343276,6 +343348,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -345851,6 +345929,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -348409,6 +348493,12 @@
                                   },
                                   "phase": {
                                     "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "waiting_for_klipper"
+                                        ]
+                                      },
                                       {
                                         "type": "string",
                                         "enum": [
@@ -351053,6 +351143,12 @@
                                       },
                                       "phase": {
                                         "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "waiting_for_klipper"
+                                            ]
+                                          },
                                           {
                                             "type": "string",
                                             "enum": [
@@ -355669,6 +355765,12 @@
                                         {
                                           "type": "string",
                                           "enum": [
+                                            "waiting_for_klipper"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
                                             "waiting_for_power"
                                           ]
                                         },
@@ -359356,6 +359458,12 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "waiting_for_power"
                                       ]
                                     },
@@ -362978,6 +363086,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [
@@ -404046,6 +404160,12 @@
                                 },
                                 "phase": {
                                   "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "waiting_for_klipper"
+                                      ]
+                                    },
                                     {
                                       "type": "string",
                                       "enum": [

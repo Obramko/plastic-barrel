@@ -437,6 +437,11 @@ msgstr "{0}, {percent}, ends at {ends}"
 msgid "{0}, per core {1}"
 msgstr "{0}, per core {1}"
 
+#. placeholder {0}: run.plateName
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{0}, since {began}, end unknown"
+msgstr "{0}, since {began}, end unknown"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: describedWith(status.text, warnings)
 #: src/features/farm/PrinterCards.tsx
@@ -7286,6 +7291,10 @@ msgstr "End the clearing hold?"
 #: src/features/farm/HoldDialog.tsx
 msgid "End time"
 msgstr "End time"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "end unknown"
+msgstr "end unknown"
 
 #: src/features/farm/display.ts
 #: src/features/farm/HoldDialog.tsx
@@ -22998,6 +23007,10 @@ msgstr "Waiting for a role"
 #: src/features/settings/GoogleChatSettings.tsx
 msgid "Waiting for Google"
 msgstr "Waiting for Google"
+
+#: src/features/printer/MeasureBed.tsx
+msgid "Waiting for Klipper to finish starting"
+msgstr "Waiting for Klipper to finish starting"
 
 #: src/features/printer/MeasureBed.tsx
 #: src/features/printing/useOpenRuns.ts

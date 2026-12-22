@@ -64,6 +64,8 @@ export interface ForecastInput extends DecideInput {
   held?: ReadonlyMap<string, HeldPrinter>;
   /** Printers busy until a moment without needing a person, such as a bed measurement that runs. */
   busyUntil?: ReadonlyMap<string, Date>;
+  /** Printers busy with no end known: they start nothing in the whole forecast. */
+  endUnknown?: ReadonlySet<string>;
   /**
    * When each printer's controlled bed measurements fall due (bed level 6.1, 6.5): the player
    * puts a due or forced one in front of a plate, or runs it on a printer with nothing to print,
@@ -250,8 +252,8 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
   const waiting = new Map(input.waiting);
   const also = new Map((input.alsoReady ?? []).map((entry) => [entry.id, entry]));
   const held = new Map(input.held ?? []);
-  /** Printers a paused print of unknown end keeps for the rest of the forecast. */
-  const kept = new Set<string>();
+  /** Printers a print of unknown end keeps for the rest of the forecast. */
+  const kept = new Set(input.endUnknown ?? []);
   const freeAt = new Map(input.busyUntil ?? []);
   const schedules = new Map(input.measurements ?? []);
   const measurements: PlannedMeasurement[] = [];
