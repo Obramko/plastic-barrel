@@ -286,6 +286,62 @@ describe('a filament sensor that watches one head', () => {
   });
 });
 
+// Before anything prints these plates by hand: see the note on the bodies above.
+describe('the player and a plate that both heads print', () => {
+  /** The run the player started, which prints `versionId`. */
+  async function started(versionId: string) {
+    await until('the start', async () => (await farm.t.runs.open(twins.id)) !== null);
+    const run = await farm.t.runs.open(twins.id);
+    expect(run?.versionId).toBe(versionId);
+    return run?.id ?? '';
+  }
+
+  it('starts nothing while T1 is empty, and neither does a person', async () => {
+    await load({ kind: 'empty', tool: 1 });
+    await queue(mice);
+    await until('a decision', async () => (await decision())?.nothing?.why === 'colour');
+    const { nothing, sentence } = await decision();
+    expect(nothing.emptyTools).toEqual([1]);
+    expect(sentence).toBe("Nothing in Twins's queues can print: T1 is empty.");
+    expect((await print({ versionId: mice })).json().code).toBe('no_filament');
+    expect(await farm.t.runs.open(twins.id)).toBeNull();
+  });
+
+  it('names T1 alone when its filament is the wrong one', async () => {
+    await send('PUT', `/api/printers/${twins.id}/filament`, { spoolId: '3', tool: 1 });
+    const ears = (await farm.t.parts.get(mouse))?.roles[1]?.id ?? '';
+    const petg = { roleId: ears, materials: ['PETG'], mode: 'any', values: [], effects: null };
+    await queue(mice, { [mouse]: [petg as ColourRule] });
+    await until('a decision', async () => (await decision())?.nothing?.why === 'colour');
+    const { nothing, sentence } = await decision();
+    expect(nothing.emptyTools).toBeUndefined();
+    expect(sentence).toMatch(/fits its T1 .*PLA\.$/);
+    expect(sentence).not.toContain('T0');
+  });
+
+  it('starts it with the spool of each head', async () => {
+    await queue(mice);
+    expect(await spoolsOf(await started(mice))).toEqual([
+      [0, '1'],
+      [1, '2'],
+    ]);
+  });
+
+  it('starts it from the list of a head without tracking, with no spool for that head', async () => {
+    const both: Array<[string, number]> = [
+      [pink, 30],
+      [grey, 12],
+    ];
+    const kittens = await plateOf('Two-colour kittens x4', both, mouse, [0, 1]);
+    await listed(pink, 0);
+    await queue(kittens);
+    expect(await spoolsOf(await started(kittens))).toEqual([
+      [0, null],
+      [1, '2'],
+    ]);
+  });
+});
+
 describe('"Repeat" of a plate that both heads print', () => {
   it('starts it again and records the spool of each head', async () => {
     await printed({ versionId: mice });

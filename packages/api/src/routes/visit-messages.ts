@@ -172,6 +172,21 @@ const VisitMessageSchema = Type.Object({
       reasons: Type.Array(
         Type.Unsafe<RepeatObstacle>({ type: 'string', enum: [...REPEAT_OBSTACLES] }),
       ),
+      tools: Type.Optional(
+        Type.Array(
+          Type.Object({
+            tool: Type.Integer({ minimum: 0 }),
+            reasons: Type.Array(
+              Type.Unsafe<RepeatObstacle>({ type: 'string', enum: [...REPEAT_OBSTACLES] }),
+            ),
+          }),
+          {
+            description:
+              'The heads the reasons are about, on a printer that keeps a spool per tool; absent ' +
+              'when they are about none. `reasons` holds each of them once.',
+          },
+        ),
+      ),
     }),
     {
       description:
@@ -179,7 +194,8 @@ const VisitMessageSchema = Type.Object({
         'person can act on before going (notifications design 5.6): `spool_unknown` (no spool ' +
         'known on the printer), `not_on_list` (the plate’s filament profile is not on the list ' +
         'of a printer without tracking), `colour_refused` (the order refuses the colour), `no_version` ' +
-        '(the print has no plate version) and `several_tools` (a person picks the spools). ' +
+        '(the print has no plate version) and `several_tools` (a plate for several tools on a ' +
+        'printer that keeps one spool, so a person picks the spools). ' +
         'Passing reasons such as heating, a print block or power are left out.',
     },
   ),
@@ -401,7 +417,11 @@ async function contentOf(
 
 /** What a visit message says about "Cleared, repeat" (notifications design 5.6, plan R20). */
 export interface RepeatLines {
-  repeatObstacles: Array<{ printer: { id: string; name: string }; reasons: RepeatObstacle[] }>;
+  repeatObstacles: Array<{
+    printer: { id: string; name: string };
+    reasons: RepeatObstacle[];
+    tools?: NonNullable<RepeatOutlook['tools']>;
+  }>;
   runoutAdvice: Array<{
     printer: { id: string; name: string };
     advice: 'change_now' | 'leave_it';
@@ -425,7 +445,11 @@ export function repeatLinesOf(
     const outlook = outlooks.get(id) ?? null;
     if (action !== 'clear' || outlook === null) continue;
     if (outlook.obstacles.length > 0) {
-      lines.repeatObstacles.push({ printer: { id, name }, reasons: outlook.obstacles });
+      lines.repeatObstacles.push({
+        printer: { id, name },
+        reasons: outlook.obstacles,
+        ...(outlook.tools === undefined ? {} : { tools: outlook.tools }),
+      });
     }
     const advised = outlook.runouts.filter((runout) => runout.advice !== 'none');
     const first = advised.toSorted((a, b) => a.from.getTime() - b.from.getTime())[0];

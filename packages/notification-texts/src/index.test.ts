@@ -301,6 +301,20 @@ describe('notificationLine', () => {
     expect(notificationLine('en', 'repeat_not_started', 'Luna', 'several_tools,no_version')).toBe(
       'Luna: the repeat did not start: the plate prints with several tools, so the spools are picked in the start dialog, the last print has no plate version to repeat',
     );
+    // A code about one head names it (untracked filament per head design 10.6).
+    expect(
+      notificationLine(
+        'en',
+        'repeat_not_started',
+        'Luna',
+        'print_blocked,not_on_list@1,no_filament@0',
+      ),
+    ).toBe(
+      'Luna: the repeat did not start: a print block is in force, T1: the plate’s filament profile is not on the printer’s list, T0: no filament',
+    );
+    expect(notificationLine('uk', 'repeat_not_started', 'Luna', 'spool_unknown@1')).toBe(
+      'Luna: повтор друку не почався: T1: невідомо, який філамент завантажено',
+    );
     // A code from a newer server is left out, and with no known code the plain line stands.
     expect(notificationLine('en', 'repeat_not_started', 'Luna', 'cat_on_the_bed')).toBe(
       'Luna: the repeat did not start',

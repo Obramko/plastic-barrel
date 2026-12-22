@@ -643,7 +643,7 @@ export function printerRoutes(
           '(a start refusal, `needs_check`, `not_cleared`, `restart_waiting`, `print_blocked`, ' +
           '`spool_unknown` when no spool is known on the printer, `not_on_list` when the printer ' +
           'has filament without tracking and the plate’s profile is not on its list, ' +
-          '`several_tools` for a plate that ' +
+          '`several_tools` for a plate for several tools on a printer that keeps one spool, which ' +
           'needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, ' +
           '`may_run_short`, which stops a repeat only when the runout advice is to change the spool ' +
           'first); a repeat never overrides a block or a warning, and with no free power ' +
