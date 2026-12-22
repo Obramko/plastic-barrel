@@ -75,6 +75,10 @@ msgstr "«{title}» moved in {name}."
 msgid "(opens in a new tab)"
 msgstr "(opens in a new tab)"
 
+#: src/features/help/AskPanel.tsx
+msgid "(with a photo)"
+msgstr "(with a photo)"
+
 #. placeholder {0}: leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
@@ -2840,6 +2844,10 @@ msgstr "A person starts the next print here."
 msgid "A person who manages the settings can save it."
 msgstr "A person who manages the settings can save it."
 
+#: src/features/settings/AiConnections.tsx
+msgid "A photo a person attaches, or a picture from the printer’s camera that a person has looked at and attached. People or the room may be in it."
+msgstr "A photo a person attaches, or a picture from the printer’s camera that a person has looked at and attached. People or the room may be in it."
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "A photo of this printer."
 msgstr "A photo of this printer."
@@ -3233,6 +3241,10 @@ msgstr "A warning appears when the printer’s computer or its control board get
 msgid "About {left} g left, the plate needs {needed} g: a spool change during the print."
 msgstr "About {left} g left, the plate needs {needed} g: a spool change during the print."
 
+#: src/features/printer/PrinterDetail.tsx
+msgid "About {printerName}"
+msgstr "About {printerName}"
+
 #: src/features/settings/RepackPanel.tsx
 msgid "About {time} left"
 msgstr "About {time} left"
@@ -3240,6 +3252,10 @@ msgstr "About {time} left"
 #: src/features/settings/system/BackupSection.tsx
 msgid "About the archive"
 msgstr "About the archive"
+
+#: src/features/printing/RunHistory.tsx
+msgid "About the print {name}"
+msgstr "About the print {name}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
@@ -3482,6 +3498,10 @@ msgstr "Add part"
 #: src/features/account/PasskeysPanel.tsx
 msgid "Add passkey"
 msgstr "Add passkey"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Add photo"
+msgstr "Add photo"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -3794,6 +3814,10 @@ msgstr "All the order’s rows go into this group, with equal priority."
 msgid "Allow new users to sign in"
 msgstr "Allow new users to sign in"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Allow photos in questions"
+msgstr "Allow photos in questions"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "Allowed macros"
 msgstr "Allowed macros"
@@ -3834,6 +3858,10 @@ msgstr "Also prints mirror plates of this model."
 #: src/features/settings/texts.ts
 msgid "Also send each finished print on its own"
 msgstr "Also send each finished print on its own"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Also send the printer’s log"
+msgstr "Also send the printer’s log"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Also sent, if ticked. More makes the suggestions better:"
@@ -4231,13 +4259,30 @@ msgstr "Ask"
 msgid "Ask about the farm or how to do something"
 msgstr "Ask about the farm or how to do something"
 
+#: src/features/help/AskAiDialog.tsx
+msgid "Ask about this print"
+msgstr "Ask about this print"
+
+#: src/features/help/AskAiDialog.tsx
+msgid "Ask about this printer"
+msgstr "Ask about this printer"
+
 #: src/features/files/PartHints.tsx
+#: src/features/help/AskAi.tsx
 msgid "Ask AI"
 msgstr "Ask AI"
+
+#: src/features/help/AskAi.tsx
+msgid "Ask AI: {title}"
+msgstr "Ask AI: {title}"
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
 msgstr "Ask someone who manages the farm settings to replace or remove it."
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Ask the AI a follow-up question"
+msgstr "Ask the AI a follow-up question"
 
 #: src/features/access/permissions.ts
 msgid "ask the bot and Help questions in plain words; each may cost money at the AI provider"
@@ -4300,9 +4345,17 @@ msgstr "At the printer"
 msgid "Attach anyway"
 msgstr "Attach anyway"
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "Attach this picture"
+msgstr "Attach this picture"
+
 #: src/features/files/VersionProject.tsx
 msgid "Attach this project anyway?"
 msgstr "Attach this project anyway?"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Attached to the question"
+msgstr "Attached to the question"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
@@ -6880,8 +6933,8 @@ msgid "Customers"
 msgstr "Customers"
 
 #: src/features/settings/AiConnections.tsx
-msgid "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
-msgstr "Customers, email addresses, passwords and keys, comments of spools and camera pictures are not sent. Names of orders are sent as you wrote them."
+msgid "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
+msgstr "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
 
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
@@ -7228,6 +7281,7 @@ msgid "Did not start"
 msgstr "Did not start"
 
 #: src/features/files/FilesNeedingAttention.tsx
+#: src/features/help/QuestionPhoto.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Discard"
 msgstr "Discard"
@@ -7487,12 +7541,12 @@ msgid "Each set of parts becomes a row. Its ticked plates become its variants. T
 msgstr "Each set of parts becomes a row. Its ticked plates become its variants. The colour comes from the order."
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone asks how to use the manager"
-msgstr "each time someone asks how to use the manager"
+msgid "each time someone asks a question in the app or the bot"
+msgstr "each time someone asks a question in the app or the bot"
 
 #: src/features/settings/AiConnections.tsx
-msgid "each time someone asks the bot or Help a question"
-msgstr "each time someone asks the bot or Help a question"
+msgid "each time someone asks how to use the manager"
+msgstr "each time someone asks how to use the manager"
 
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Ask AI” while linking a file"
@@ -8738,6 +8792,14 @@ msgstr "For <0>{username}</0>. Saving it signs you out everywhere."
 msgid "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 msgstr "For a print that makes no parts, such as a pass that cleans the bed. The plate stays a service plate for good."
 
+#: src/features/settings/AiConnections.tsx
+msgid "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
+msgstr "for a question asked at a print also: its plate, how it went and ended, the filament loaded, its rejected parts and spool changes; the slicer and its version, the profiles and the settings that shape it: nozzle, layers, walls, temperatures, speeds, flow, retraction, infill, fan, supports and brim."
+
+#: src/features/settings/AiConnections.tsx
+msgid "for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;"
+msgstr "for a question asked at a printer or a print: Klipper’s message, the farm’s explanation of the stop with the printers that stopped at the same time, and the printer’s recent log entries in the farm;"
+
 #: src/app/SignIn.tsx
 msgid "For a shared screen at the farm"
 msgstr "For a shared screen at the farm"
@@ -9160,6 +9222,10 @@ msgstr "General"
 #: src/features/help/AskPanel.tsx
 msgid "General advice from the AI, not from your farm’s data"
 msgstr "General advice from the AI, not from your farm’s data"
+
+#: src/features/help/AskPanel.tsx
+msgid "General advice from the AI. It may be wrong."
+msgstr "General advice from the AI. It may be wrong."
 
 #: src/features/notification-settings/FarmSections.tsx
 msgid "General notification settings"
@@ -9926,6 +9992,10 @@ msgstr "idle {value}"
 msgid "Idle limit"
 msgstr "Idle limit"
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
+msgstr "If you attach this picture, it goes to {goesTo} with your question. Check that nobody and nothing private is in it."
+
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "If you leave without saving, the changes are lost."
@@ -10588,7 +10658,7 @@ msgstr "Klipper stopped with an error"
 msgid "Klipper stopped with an error."
 msgstr "Klipper stopped with an error."
 
-#: src/features/stops/StopExplanationDialog.tsx
+#: src/features/stops/KlipperMessage.tsx
 msgid "Klipper’s message"
 msgstr "Klipper’s message"
 
@@ -13986,8 +14056,8 @@ msgid "Note, shown to everyone"
 msgstr "Note, shown to everyone"
 
 #: src/features/settings/AiConnections.tsx
-msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
-msgstr "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written."
+msgid "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
+msgstr "notes on clearing holds, print blocks and repairs, and error messages of printers, as they are written;"
 
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Nothing counts grams; no warnings about the spool running out."
@@ -15653,10 +15723,15 @@ msgstr "Photo"
 msgid "Photo of {name}"
 msgstr "Photo of {name}"
 
+#: src/app/api.ts
+msgid "Photos in questions are switched off on this farm."
+msgstr "Photos in questions are switched off on this farm."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "Pick a colour here, or leave them for the table."
 msgstr "Pick a colour here, or leave them for the table."
 
+#: src/features/help/QuestionPhoto.tsx
 #: src/ui/PictureUpload.tsx
 msgid "Pick a PNG, JPEG or WebP picture."
 msgstr "Pick a PNG, JPEG or WebP picture."
@@ -15735,6 +15810,14 @@ msgstr "picture"
 #: src/features/production/PartDetail.tsx
 msgid "Picture"
 msgstr "Picture"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Picture from {name}"
+msgstr "Picture from {name}"
+
+#: src/features/help/QuestionPhoto.tsx
+msgid "Picture from the camera"
+msgstr "Picture from the camera"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Picture from the file"
@@ -17293,6 +17376,7 @@ msgstr "Remove the link"
 msgid "Remove the link of {name}"
 msgstr "Remove the link of {name}"
 
+#: src/features/help/QuestionPhoto.tsx
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Remove the photo"
@@ -20162,6 +20246,10 @@ msgstr "The browser’s push service did not take the first message, so push sta
 msgid "The built-in matcher only. Nothing leaves the farm."
 msgstr "The built-in matcher only. Nothing leaves the farm."
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "The camera gave no picture. Try again in a moment."
+msgstr "The camera gave no picture. Try again in a moment."
+
 #: src/app/api.ts
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "The camera light lost track of this page. It starts again by itself."
@@ -20243,6 +20331,10 @@ msgstr "The colours together take at most {MAX_TEXT} characters."
 #: src/features/queues/ConditionTree.tsx
 msgid "the conditions"
 msgstr "the conditions"
+
+#: src/features/settings/AiConnections.tsx
+msgid "The connection chosen above does not take images, so none can be sent."
+msgstr "The connection chosen above does not take images, so none can be sent."
 
 #: src/features/settings/AiConnections.tsx
 msgid "The connection keeps its model and the uses that picked it."
@@ -20346,6 +20438,10 @@ msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
 msgid "The farm has no explanation for this stop."
 msgstr "The farm has no explanation for this stop."
 
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "The farm has no explanation of its own for this stop, so the AI is asked."
+msgstr "The farm has no explanation of its own for this stop, so the AI is asked."
+
 #: src/features/farm/NoGroupChatWarning.tsx
 msgid "The farm has no group chat, so nobody will be told."
 msgstr "The farm has no group chat, so nobody will be told."
@@ -20414,6 +20510,10 @@ msgstr "The farm proposes the parts it knows. Nothing leaves the farm."
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
+
+#: src/app/api.ts
+msgid "The farm’s AI connection does not take photos."
+msgstr "The farm’s AI connection does not take photos."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "The farm’s bot asks to connect this chat to your account, {username}:"
@@ -21185,6 +21285,14 @@ msgstr "The pause waits: Klipper is still running a command, such as a bed mesh,
 #: src/features/settings/SpaceSettingsDialog.tsx
 msgid "The people on shift"
 msgstr "The people on shift"
+
+#: src/app/api.ts
+msgid "The photo could not be read. Pick another one."
+msgstr "The photo could not be read. Pick another one."
+
+#: src/app/api.ts
+msgid "The photo is larger than 3 MB. Pick a smaller one."
+msgstr "The photo is larger than 3 MB. Pick a smaller one."
 
 #: src/ui/PictureUpload.tsx
 msgid "The picture is larger than 5 MB. Pick a smaller one."
@@ -24623,6 +24731,10 @@ msgstr "What made the printer wait for a check"
 msgid "What reaches a person’s chats and devices until they change it under What and when. Group chats have their own settings."
 msgstr "What reaches a person’s chats and devices until they change it under What and when. Group chats have their own settings."
 
+#: src/features/help/QuestionPhoto.tsx
+msgid "What the camera sees now"
+msgstr "What the camera sees now"
+
 #: src/features/locations/DayModeField.tsx
 msgid "What the modes mean"
 msgstr "What the modes mean"
@@ -24723,6 +24835,10 @@ msgstr "When quiet hours end: what finished, what failed and why, how many plate
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
 msgstr "When quiet hours start: what prints through the night, what finishes before morning and stands until then, which printers are free with nothing to do."
+
+#: src/features/settings/AiConnections.tsx
+msgid "When someone asks about a printer that stopped: up to 80 lines from the end of Klipper’s log. The farm removes the printer’s configuration, commands, addresses, file names and keys, but text a macro wrote may remain."
+msgstr "When someone asks about a printer that stopped: up to 80 lines from the end of Klipper’s log. The farm removes the printer’s configuration, commands, addresses, file names and keys, but text a macro wrote may remain."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"
@@ -24932,6 +25048,10 @@ msgstr "Why {printerName} stopped"
 #: src/features/condition/columns.tsx
 msgid "Why check"
 msgstr "Why check"
+
+#: src/features/stops/StopExplanationDialog.tsx
+msgid "Why did this printer stop, and what should I check?"
+msgstr "Why did this printer stop, and what should I check?"
 
 #: src/features/printing/rejectReasons.tsx
 msgid "Why they were rejected <0>· optional</0>"

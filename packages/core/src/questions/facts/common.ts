@@ -9,12 +9,21 @@ export interface FactContext {
   timeZone: string;
   /** Words of the question: a list too long to send whole keeps the lines that hold them. */
   search: string;
+  /** Takes what must not leave the farm out of a printer's own words; they stay as they are without it. */
+  clean?: (words: string) => string;
 }
 
 /** Characters of one fact text. */
 export const FACTS_MAX = 12_000;
 
 const MIN_MS = 60_000;
+
+/** How a print ended, in words. */
+export const OUTCOMES: Record<string, string> = {
+  complete: 'finished',
+  cancelled: 'cancelled',
+  error: 'failed',
+};
 
 /** "45 min", "2 h 10 min", "3 days 4 h". */
 export function lasting(ms: number): string {

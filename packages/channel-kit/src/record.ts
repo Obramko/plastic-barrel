@@ -183,6 +183,7 @@ export function pressAction(data: string): string {
     sn: 'rejects_label',
     cs: 'confirm_start',
     ex: 'explain',
+    ask: 'ask_stop',
   };
   const parts = data.split(':');
   if (parts[0] === 'pb') return clear[parts[1] ?? ''] ?? 'unknown';

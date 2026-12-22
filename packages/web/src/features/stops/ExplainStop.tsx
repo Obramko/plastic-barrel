@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { recogniseStop } from '@plastic-barrel/core';
 import { lazy, useEffect, useState } from 'react';
 import type { PrinterView } from '../../app/api.ts';
+import { useMayAskAbout } from '../../app/questions.ts';
 import { Button } from '../../ui/Button.tsx';
 import { LazyDialog } from '../../ui/LazyDialog.tsx';
 
@@ -12,14 +13,18 @@ const StopExplanationDialog = lazy(() =>
   })),
 );
 
-/** What is explained: a Klipper stop in a printer's log, or a print that failed. */
+/**
+ * What is explained: a Klipper stop in a printer's log, a print that failed, or a stop the farm has
+ * no text for, which the AI is asked about.
+ */
 export type StopSubject =
   | { type: 'log'; printerId: string; entryId: string }
-  | { type: 'run'; id: string };
+  | { type: 'run'; id: string }
+  | { type: 'unknown'; printerId: string; entryId: string; message: string | null };
 
 /**
  * "Explain": opens why a printer stopped, in plain words. Nothing is asked before the press. Show it
- * only for a stop the farm can explain: a run's `stopCause`, or `explainableStop` for a printer.
+ * only for a stop someone can explain: a run's `stopCause`, or `useExplainableStop` for a printer.
  */
 export function ExplainStop({
   subject,
@@ -70,12 +75,20 @@ export function ExplainStop({
   );
 }
 
-/** The stop a printer stands in, when the farm can explain it. */
-export function explainableStop(printer: PrinterView): StopSubject | null {
-  const stop = printer.warnings.find(
-    ({ condition, message }) =>
-      (condition === 'klipper_shutdown' || condition === 'klipper_error') &&
-      recogniseStop(message) !== null,
-  );
-  return stop === undefined ? null : { type: 'log', printerId: printer.id, entryId: stop.id };
+const STOPS: ReadonlySet<string> = new Set(['klipper_shutdown', 'klipper_error']);
+
+/** The warning about the stop a printer stands in, one the farm can explain first. */
+export function stopWarning(printer: PrinterView): PrinterView['warnings'][number] | undefined {
+  const stops = printer.warnings.filter(({ condition }) => STOPS.has(condition));
+  return stops.find(({ message }) => recogniseStop(message) !== null) ?? stops[0];
+}
+
+/** The stop a printer stands in, when the farm can explain it or the person may ask the AI. */
+export function useExplainableStop(printer: PrinterView): StopSubject | null {
+  const mayAsk = useMayAskAbout();
+  const stop = stopWarning(printer);
+  if (stop === undefined) return null;
+  const { id: entryId, message } = stop;
+  if (recogniseStop(message) !== null) return { type: 'log', printerId: printer.id, entryId };
+  return mayAsk ? { type: 'unknown', printerId: printer.id, entryId, message } : null;
 }

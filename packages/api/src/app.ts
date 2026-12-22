@@ -159,6 +159,7 @@ import { PushNotifier } from './push/push-notifier.ts';
 import { type PushSend, sendPush } from './push/send.ts';
 import { QuestionDesk } from './questions/desk.ts';
 import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
+import { detailedSubject } from './questions/subject.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
 import { Readers } from './read-as.ts';
@@ -1786,6 +1787,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     farmActions: deps.farmActions,
     accounts: deps.accounts,
   };
+  const notRead = (error: unknown, what: string) =>
+    app.log.warn({ error }, `Could not read ${what} for a question`);
   questionRoutes(app, {
     channels: deps.channels,
     accounts: deps.accounts,
@@ -1799,12 +1802,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       pages: deps.docsPages ?? [],
       routes: app.routeTable,
       facts: factsDeps,
-      subjectFacts: deps.subjectFacts ?? subjectFacts(factsDeps),
+      subjectFacts:
+        deps.subjectFacts ??
+        detailedSubject(subjectFacts(factsDeps), {
+          ...factsDeps,
+          farm: deps.farm,
+          printers: deps.printers,
+          runs: deps.runs,
+          sendsLog: async () =>
+            effectiveSettings(await settings.farm(), {}).questionsSendLog === 'on',
+          onError: notRead,
+        }),
       limits: async () => {
         const farm = effectiveSettings(await settings.farm(), {});
         return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
       },
-      onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for a question`),
+      allowsPhotos: async () =>
+        effectiveSettings(await settings.farm(), {}).questionsAllowPhotos === 'on',
+      onError: notRead,
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),
   });

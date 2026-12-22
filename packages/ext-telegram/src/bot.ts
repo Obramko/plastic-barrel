@@ -6,6 +6,7 @@ import {
   type PresenceNoted,
   pressOnMyWay,
   pressVisit,
+  type QuestionSubject,
   statusReply,
   text,
   VISIT_DATA,
@@ -19,7 +20,7 @@ import { commandMenu, removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { addPasswordCommand } from './password-command.ts';
 import { addPresenceCommands } from './presence-commands.ts';
-import { addQuestions } from './questions.ts';
+import { addQuestions, MessageSubjects } from './questions.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
 import { addShiftEndAnswers } from './shift-end-question.ts';
@@ -46,6 +47,8 @@ export interface BotDeps {
   webUrl?: string;
   /** Where every press and every answer the bot sends is reported (notifications plan R2). */
   record?: ChannelRecord;
+  /** What a message the bot sent is about, for a question in reply to it. */
+  subjectAt?: (address: string, messageId: number) => QuestionSubject | null;
   /** Called after someone answered the question until when, so its message is edited. */
   onShiftEndAnswer?: () => Promise<void> | void;
   /**
@@ -75,7 +78,7 @@ export interface BotDeps {
  *
  * /password, which sends a one-time link for a new password, is in `password-command.ts`.
  *
- * Questions in plain words (/ask, a mention in a group, free text in a private chat) are in
+ * Questions in plain words (/ask, a mention in a group, free text or a photo in a private chat) are in
  * `questions.ts`.
  *
  * Presence commands (/leaving, /staying, /skip, /coming, /dropby) are in `presence-commands.ts`.
@@ -232,7 +235,9 @@ export function createBot(deps: BotDeps): Bot {
     if (result.ok) await deps.onOnMyWayChange?.();
   });
 
+  const subjects = new MessageSubjects((...message) => deps.subjectAt?.(...message) ?? null);
   addClearButtons(bot, {
+    subjects,
     client: deps.client,
     links: deps.links,
     buttons: deps.buttons,
@@ -278,13 +283,16 @@ export function createBot(deps: BotDeps): Bot {
     links: deps.links,
     clock: deps.clock ?? systemClock,
     help,
+    fileUrl: (path) =>
+      `${deps.apiRoot ?? 'https://api.telegram.org'}/file/bot${deps.token}/${path}`,
+    subjects,
     ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
     ...(deps.onError === undefined ? {} : { onError: deps.onError }),
   });
 
   // Any other text is a question, or gets the help text in a private chat; people in a group talk to
-  // each other, so there only a mention of the bot is for it. Photos, stickers, voice, video and documents get nothing,
-  // linked chat or not: a group shares them all day, and a command in a caption is not a command.
+  // each other, so there only a mention of the bot is for it. Stickers, voice, video and documents get
+  // nothing, linked chat or not, and photos only what `questions.ts` says: a group shares them all day.
   bot.on('message:text', (ctx) => {
     const until = awaitingCode.get(address(ctx));
     if (until === undefined) return questions.typed(ctx);
