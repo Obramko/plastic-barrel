@@ -165,6 +165,7 @@ import * as m0159 from './migrations/0159-filament-effects.ts';
 import * as m0160 from './migrations/0160-printer-log-stretches.ts';
 import * as m0161 from './migrations/0161-blocked-users.ts';
 import * as m0162 from './migrations/0162-password-resets.ts';
+import * as m0163 from './migrations/0163-reject-reasons.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -378,6 +379,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0160-printer-log-stretches': m0160,
   '0161-blocked-users': m0161,
   '0162-password-resets': m0162,
+  '0163-reject-reasons': m0163,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

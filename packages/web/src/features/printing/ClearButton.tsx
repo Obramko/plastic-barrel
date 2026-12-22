@@ -49,7 +49,7 @@ export interface ClearButtonProps {
 /**
  * "Cleared" with a menu beside it for what became of the parts (M2c spec 4): all rejected, some
  * rejected (a dialog counts them) and cleared with the print repeated. A plain press clears with
- * every part good. The menu offers only what applies: nothing for a print that made no parts, no
+ * every part good; "All rejected" clears first and then asks why (reject reasons spec 3). The menu offers only what applies: nothing for a print that made no parts, no
  * repeat without a plate version, a printer waiting for a check, or the permission to start. A
  * person without `prints.reject` gets only "Some rejected", which gives no numbers.
  * "Repair, all rejected…" sits at the bottom, under a rule, for whoever may reject, after a failed
@@ -158,7 +158,9 @@ export function ClearButton({
       return null;
     }
     const refused = await clearing.clear([plateRequest(printer.id, run, way)]);
-    return refused === null ? null : problemText(refused.code, name);
+    if (refused !== null) return problemText(refused.code, name);
+    if (way === 'all_rejected' && run !== undefined) host.askReason({ name }, run);
+    return null;
   }
 
   function go(way: Way) {

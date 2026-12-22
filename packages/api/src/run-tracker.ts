@@ -198,8 +198,10 @@ export class RunTracker {
     });
     hooks.plateCleared.tapPromise(TAP, async ({ printers, by }) => {
       await Promise.all(
-        printers.map(({ id, outcome, runId }) =>
-          this.#enqueue(id, () => this.#settle(id, outcome, runId ?? null, by)),
+        printers.map(({ id, outcome, runId, rejectReasonId }) =>
+          this.#enqueue(id, () =>
+            this.#settle(id, outcome, runId ?? null, by, rejectReasonId ?? null),
+          ),
         ),
       );
     });
@@ -736,11 +738,13 @@ export class RunTracker {
     outcome: ClearOutcome,
     runId: string | null,
     by: string | null,
+    rejectReasonId: string | null = null,
   ): Promise<void> {
     const { runs } = this.#deps;
     const onPlate = runId ?? (await runs.waitingRun(printerId))?.id ?? null;
     for (const run of await runs.unsettled(printerId)) {
-      await this.#settleRun(run, run.id === onPlate ? outcome : 'good', by);
+      if (run.id === onPlate) await this.#settleRun(run, outcome, by, null, rejectReasonId);
+      else await this.#settleRun(run, 'good', by);
     }
   }
 
@@ -755,6 +759,7 @@ export class RunTracker {
     outcome: ClearOutcome,
     by: string | null,
     mark: RunDetails | null = null,
+    rejectReasonId: string | null = null,
   ): Promise<void> {
     const { runs, clock, onHookError } = this.#deps;
     let run = first;
@@ -775,7 +780,13 @@ export class RunTracker {
       const keeps = outcome === 'good' || outcome === 'repeat';
       const carried = keeps && run.details === 'check_rejects' ? 'check_rejects' : null;
       details = said ?? (lines.length === 0 ? null : (mark ?? carried));
-      return delivered ? { rejects, details } : {};
+      if (!delivered) return {};
+      const rejected = Object.keys(rejects).length > 0 || details === 'needs_details';
+      return {
+        rejects,
+        details,
+        ...(rejectReasonId === null || !rejected ? {} : { rejectReasonId }),
+      };
     });
     if (!settled) return;
     // Each run that waits for numbers has a notification of its own, which a chat answers for that

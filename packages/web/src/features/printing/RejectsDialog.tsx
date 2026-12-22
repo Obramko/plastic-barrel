@@ -9,10 +9,14 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import type { PrintRun } from './queries.ts';
+import { RejectReasonPicker } from './rejectReasons.tsx';
 import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 
-/** What the dialog hands back: the numbers a person counted, or the wish to count later. */
-export type RejectsAnswer = { rejects: Record<string, number> } | 'some_rejected';
+/** What the dialog hands back: the numbers a person counted, or null to count later, and why. */
+export interface RejectsAnswer {
+  rejects: Record<string, number> | null;
+  reasonId: string | null;
+}
 
 /**
  * A stepper for each part a run made, from what the printer skipped up to what the run made, with
@@ -101,6 +105,7 @@ export function RejectsDialog({ printerName, run, onClose, onSubmit }: RejectsDi
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(made.map(([partId, count]) => [partId, skippedOf(run, partId, count)])),
   );
+  const [reasonId, setReasonId] = useState<string | null>(null);
   const [pending, setPending] = useState<'confirm' | 'later' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const total = made.reduce((sum, [, count]) => sum + count, 0);
@@ -109,12 +114,12 @@ export function RejectsDialog({ printerName, run, onClose, onSubmit }: RejectsDi
   const plateName = run.plate?.name;
   const versionNumber = run.plate?.versionNumber;
 
-  async function submit(answer: RejectsAnswer, how: 'confirm' | 'later') {
+  async function submit(rejects: RejectsAnswer['rejects'], how: 'confirm' | 'later') {
     setPending(how);
     setProblem(null);
     let refused: string | null;
     try {
-      refused = await onSubmit(answer);
+      refused = await onSubmit({ rejects, reasonId });
     } catch {
       refused = t`Could not reach the server. Try again in a moment.`;
     }
@@ -132,6 +137,7 @@ export function RejectsDialog({ printerName, run, onClose, onSubmit }: RejectsDi
         <Trans>How many parts of each kind are rejected? The rest go on.</Trans>
       </p>
       <RejectSteppers run={run} counts={counts} onChange={setCounts} />
+      <RejectReasonPicker value={reasonId} onChange={setReasonId} />
       <p className="m-0 border-rule border-t pt-3 text-muted" aria-live="polite">
         {rejected === 0
           ? t({
@@ -148,7 +154,7 @@ export function RejectsDialog({ printerName, run, onClose, onSubmit }: RejectsDi
           variant="plain"
           isPending={pending === 'later'}
           isDisabled={pending === 'confirm'}
-          onPress={() => void submit('some_rejected', 'later')}
+          onPress={() => void submit(null, 'later')}
         >
           <Trans>Enter later</Trans>
         </Button>
@@ -162,7 +168,7 @@ export function RejectsDialog({ printerName, run, onClose, onSubmit }: RejectsDi
             isDisabled={pending === 'later'}
             onPress={() =>
               void submit(
-                { rejects: Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0)) },
+                Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0)),
                 'confirm',
               )
             }
