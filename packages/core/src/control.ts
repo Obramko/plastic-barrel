@@ -94,6 +94,7 @@ export const CONTROL_ACTIONS = [
   'save_config',
   'macro',
   'exclude_object',
+  'console',
 ] as const;
 export type ControlAction = (typeof CONTROL_ACTIONS)[number];
 
@@ -155,6 +156,8 @@ const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
   save_config: ['idle'],
   macro: ['idle'],
   exclude_object: ['printing', 'paused'],
+  // What goes during a print is decided line by line (`consoleRefusal`).
+  console: ['printing', 'paused', 'idle'],
 };
 
 /**
