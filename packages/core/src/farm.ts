@@ -127,6 +127,7 @@ import {
   type ManualByControl,
   markEmpty,
   type NeedsCheckReason,
+  ownPauseCause,
   type PauseCause,
   PREPARATION_HEAT_MS,
   type PrinterMode,
@@ -3776,7 +3777,8 @@ export class FarmRuntime {
   }
 
   async #onSnapshot(entry: Entry, reported: PrinterSnapshot): Promise<void> {
-    const { snapshot, raise } = this.#withoutServiceJob(entry, reported);
+    const { snapshot: shown, raise } = this.#withoutServiceJob(entry, reported);
+    const snapshot = ownPauseCause(shown, sensedEntry(entry));
     if (raise !== null) {
       // Not awaited: acting on a plate runs on this printer's queue, which this snapshot holds.
       void callSafely(

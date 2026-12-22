@@ -284,6 +284,34 @@ describe('a filament sensor that watches one head', () => {
     expect(await repeat()).toMatchObject({ started: false, reasons: ['no_filament'] });
     await patch({ right: 1 });
   });
+
+  it('a pause while T0 prints is no runout for the empty T1', async () => {
+    await patch({ right: 1 });
+    await right(false);
+    expect((await print({ versionId: bodies })).statusCode).toBe(202);
+    await until('printing', () => {
+      if ((view().snapshot.heaters[0]?.target ?? 0) > 0) twins.sim.heatUp();
+      return view().state === 'printing';
+    });
+    const pauseAndCause = async () => {
+      twins.sim.pausePrint();
+      await until('the pause', () => view().state === 'paused');
+      const { pauseCause, snapshot } = view();
+      twins.sim.resumePrint();
+      await until('it to go on', () => view().state === 'printing');
+      return [pauseCause, snapshot.job.pauseCause];
+    };
+    expect(await pauseAndCause()).toEqual([null, null]);
+    await patch({});
+    expect(await pauseAndCause()).toEqual(['runout', 'runout']);
+  });
+
+  it('a sensor given to a head the printer lost does not stop a change of another', async () => {
+    await farm.t.printers.update(twins.id, { sensorTools: { gone: 5 } });
+    const set = await patch({ gone: 5, right: 1 });
+    expect([set.statusCode, set.json().sensorTools]).toEqual([200, { gone: 5, right: 1 }]);
+    expect((await patch({ gone: 5, right: 5 })).json().code).toBe('no_such_tool');
+  });
 });
 
 // Before anything prints these plates by hand: see the note on the bodies above.
@@ -418,6 +446,16 @@ describe('"Repeat" of a plate that both heads print', () => {
     });
   });
 
+  it('a plate that T1 prints alone records no spool for T0', async () => {
+    const first = await printed({ versionId: ears });
+    const alone = [
+      [0, null],
+      [1, '2'],
+    ];
+    expect(await spoolsOf(first)).toEqual(alone);
+    expect(await spoolsOf((await repeat()).runId)).toEqual(alone);
+  });
+
   it('an empty head stops the plates that use it and no other', async () => {
     await printed({ versionId: ears });
     await load({ kind: 'empty', tool: 0 });
@@ -490,6 +528,21 @@ describe('a print of a two-head file started at the printer', () => {
 
   it('keeps the spool of the head that prints while another is active', async () => {
     const run = await startedAtPrinter({ versionId: bodies });
+    twins.sim.setActiveSpool(1);
+    await until('spool 1 active', () => view().spool?.id === '1');
+    await finish();
+    const ended = await farm.t.runs.get(run?.id ?? '');
+    expect(ended?.slots.map(({ spoolId }) => spoolId)).toEqual(['1']);
+    expect(ended?.spoolChanges).toEqual([]);
+  });
+
+  it('a one-off file that T0 prints keeps its spool while T1 is active', async () => {
+    const bytes = readFileSync(
+      new URL('../../core/src/printing/fixtures/orca-wand-handles-one-slot.gcode', import.meta.url),
+    );
+    const uploadId = await farm.oneOffOf('Cat bell.gcode', bytes, { profileId });
+    const run = await startedAtPrinter({ uploadId });
+    expect(run?.uploadId).toBe(uploadId);
     twins.sim.setActiveSpool(1);
     await until('spool 1 active', () => view().spool?.id === '1');
     await finish();

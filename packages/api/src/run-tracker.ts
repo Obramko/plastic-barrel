@@ -721,13 +721,18 @@ export class RunTracker {
     if (spool === null || spool.source !== 'spoolman' || run.slots.length === 0) return;
     if (spool.id === null) return;
     const holder = view.tools?.find((head) => head.spool?.id === spool.id)?.tool;
-    const read =
+    const stored =
       run.versionId === null || (run.slots.length < 2 && holder === undefined)
         ? null
         : await this.#deps.plates.version(run.versionId);
+    const upload =
+      holder === undefined || run.versionId !== null || run.uploadId == null
+        ? null
+        : await this.#deps.uploads.get(run.uploadId);
+    const read = upload === null ? stored : await oneOffReading(this.#deps, upload);
     const heads = holder === undefined || read === null ? [] : headsForSlots(view, read.slots);
     if (heads.length > 0 && !heads.some(({ tool }) => tool === holder)) return;
-    const version = run.slots.length < 2 ? null : read;
+    const version = run.slots.length < 2 ? null : stored;
     const printerId = view.id;
     const last = this.#activeSpools.get(printerId);
     const seen = last?.runId === run.id ? last.spoolId : undefined;

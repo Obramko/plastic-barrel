@@ -377,9 +377,11 @@ export function printerRoutes(
       const existing = await deps.printers.get(request.params.id);
       if (existing === null) return reply.code(404).send(NotFound);
       const { filesFromPrinterId, sensorTools = {} } = request.body;
-      if (
-        Object.values(sensorTools).some((tool) => existing.tools.every((on) => on.tool !== tool))
-      ) {
+      // A choice kept for a sensor or a tool the printer no longer lists is not asked about again.
+      const changed = Object.entries(sensorTools).filter(
+        ([sensor, tool]) => existing.sensorTools[sensor] !== tool,
+      );
+      if (changed.some(([, tool]) => existing.tools.every((on) => on.tool !== tool))) {
         return reply.code(409).send(fail('no_such_tool', 'The printer has no such tool'));
       }
       // A run keeps the folder its file lies in: the busy check and its last check look there.

@@ -196,13 +196,17 @@ export function startChecks(deps: StartCheckDeps) {
     );
   }
 
-  /** The spools a start records per tool: what a person confirmed, else what the printer keeps. */
+  /**
+   * The spools a start records per tool: what a person confirmed, else what the printer keeps for a
+   * tool the file prints with. A slot it uses no filament of records none.
+   */
   async function toolSlots(
     view: PrinterView,
     version: PlateVersion,
     asked: Array<{ slot: number; spoolId: string | null }> = [],
   ): Promise<{ slots: RunSlot[]; replaced: string[] }> {
     const kept = await toolSpools(view, version);
+    const used = new Set(toolsOfSlots(version.slots).map(({ slot }) => slot.slot));
     const replaced = kept.flatMap(({ slot, spool: filled, from }) => {
       const answer = asked.find((candidate) => candidate.slot === slot);
       const swapped = answer !== undefined && answer.spoolId !== filled?.id;
@@ -213,7 +217,9 @@ export function startChecks(deps: StartCheckDeps) {
         const answer = asked.find((candidate) => candidate.slot === slot);
         const spool =
           answer === undefined
-            ? filled
+            ? used.has(slot)
+              ? filled
+              : null
             : answer.spoolId === null
               ? null
               : await stockSpool(answer.spoolId);

@@ -93,6 +93,11 @@ export interface JobSnapshot {
   estimatedTotalS: number | null;
   /** Null while the job is not paused or the readings do not show why. */
   pauseCause: PauseCause | null;
+  /**
+   * The names of the filament sensors `pauseCause` comes from; missing when it is null or the printer
+   * does not name them. The farm judges the cause by those of the head that prints (`ownPauseCause`).
+   */
+  ranOut?: string[];
   /** What Klipper said about the job, such as why it stopped, in its own words; null when nothing. */
   message: string | null;
   /**
@@ -670,6 +675,24 @@ export function sensorsOf(
   });
 }
 
+/**
+ * A snapshot whose job is paused for want of filament only by the sensors of the head that prints and
+ * of the whole printer (untracked filament per head design 11.2): another head may stand empty while
+ * a person pauses the print.
+ */
+export function ownPauseCause(snapshot: PrinterSnapshot, heads: SensorHeads): PrinterSnapshot {
+  const { pauseCause, ranOut } = snapshot.job;
+  if (pauseCause === null || ranOut === undefined) return snapshot;
+  const own = sensorsOf({ ...heads, snapshot }, [snapshot.activeTool ?? 0]).filter(({ name }) =>
+    ranOut.includes(name),
+  );
+  const jam = own.every(({ kind }) => kind === 'motion');
+  const cause = own.length === 0 ? null : jam ? 'jam' : 'runout';
+  return cause === pauseCause
+    ? snapshot
+    : { ...snapshot, job: { ...snapshot.job, pauseCause: cause } };
+}
+
 /** What the switched-on switch sensors read: filament, none, or nothing to say. */
 export function sensorReading(sensors: readonly FilamentSensorReading[]): 'loaded' | 'none' | null {
   const switches = sensors.filter((sensor) => sensor.kind === 'switch' && sensor.enabled);
@@ -703,7 +726,10 @@ function foldFilamentOut(
   heads: SensorHeads,
 ): PrinterRuntime {
   const tool = runtime.filamentOutTool;
-  const reading = sensorReading(sensorsOf({ ...heads, snapshot }, tool === null ? [] : [tool]));
+  const own = sensorsOf({ ...heads, snapshot }, tool === null ? [] : [tool]);
+  // The sensor that would end it may have been given to another head meanwhile; then all of them do.
+  const watched = own.some(({ kind }) => kind === 'switch');
+  const reading = sensorReading(watched ? own : snapshot.filamentSensors);
   let next = runtime;
   const mark = next.emptied;
   if (mark !== null) {

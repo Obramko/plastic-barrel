@@ -168,6 +168,8 @@ describe('toSnapshot', () => {
     expect(job('paused', ranOut).pauseCause).toBe('runout');
     expect(job('printing', ranOut).pauseCause).toBeNull();
     expect(job('paused', new Set()).pauseCause).toBeNull();
+    expect(job('paused', ranOut).ranOut).toEqual(['runout']);
+    expect(job('printing', ranOut).ranOut).toBeUndefined();
   });
 
   it('a pause from a motion sensor alone is a jam; a switch sensor that ran out makes it a runout', () => {
