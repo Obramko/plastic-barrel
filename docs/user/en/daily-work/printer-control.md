@@ -192,10 +192,11 @@ Each row says what it runs and has its button.
   temperature from the last print on this printer, which you can change. On a printer with several tools,
   pick the **Tool** first. Press **Load**: the nozzle heats, then the printer runs its macro. The nozzle
   stays hot afterwards; switch it off under heat. Both work during a pause too, for a filament change.
-- **Cold pull** without a macro of its own has **Start…**, which leads you through four steps: **Heat** to
-  250 °C, push the filament through and press **Next**, wait while it cools to 90 °C, pull. **Stop**,
-  **Done** or closing the dialog switches the nozzle off. Change the two temperatures before **Heat**; the
-dialog starts from the printer's **Cold pull** settings under **Maintenance**.
+- **Cold pull** cleans a clogged nozzle. Without a macro of its own it has **Start…**, which leads you
+  through four steps: **Heat** to 250 °C, push the filament through and press **Next**, wait while it cools
+  to 90 °C, pull. **Stop**, **Done** or closing the dialog switches the nozzle off. Change the two
+  temperatures before **Heat**; the dialog starts from the printer's **Cold pull** settings under
+  **Maintenance**.
   With a macro bound to the cold pull, the row has **Run** instead.
 
   ![The cold pull dialog on Ginger at step 1 of 4, with the hot and cold temperatures and Heat](../../screenshots/en/cold-pull-dialog.png)

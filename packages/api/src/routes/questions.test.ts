@@ -354,6 +354,56 @@ describe('a question about the manager', () => {
   });
 });
 
+describe('a question about work at a printer', () => {
+  const steps = { answer: 'Press Add Spoolman.', used: ['D1'], advice: 'Keep the nozzle hot.' };
+
+  it('is answered from the documentation, with advice beside it and none of the farm’s data', async () => {
+    answers = [sort('at_printer', ['printers'], 'How do I change the spool on Luna?'), steps];
+    expect((await ask('how do I change the spool?')).json()).toMatchObject({
+      outcome: 'answered',
+      answer: 'Press Add Spoolman.',
+      advice: 'Keep the nozzle hot.',
+      pages: [{ path: '/docs/getting-started/spoolman#add' }],
+    });
+    expect(asked[1]?.model).toBe('docs-model');
+    expect(asked[1]?.user).toContain('press Add Spoolman');
+    expect(asked[1]?.user).toContain('never replaces');
+    expect(asked[1]?.user).not.toMatch(/Luna|Tiger|socks/);
+  });
+
+  it('points to the documentation when its questions are off, and gives no advice instead', async () => {
+    await use('docs_questions', null);
+    answers = [sort('at_printer')];
+    const reply = (await ask('how do I change the spool?')).json();
+    expect(reply).toMatchObject({ outcome: 'docs_off', answer: null, advice: null });
+    expect(reply.pages[0]?.path).toBe('/docs/getting-started/spoolman#add');
+    expect(asked).toHaveLength(1);
+  });
+
+  it('gets the documentation also when it is taken for one about printing', async () => {
+    answers = [sort('printing'), steps];
+    expect((await ask('how do I change the spool?')).json()).toMatchObject({
+      answer: 'Press Add Spoolman.',
+      pages: [{ path: '/docs/getting-started/spoolman#add' }],
+    });
+    expect(asked[1]?.model).toBe('farm-model');
+    expect(asked[1]?.user).toContain('press Add Spoolman');
+  });
+
+  it('asked on the printer’s page, brings the printer only to the farm’s connection', async () => {
+    ownFacts = async () => ({
+      summary: 'printer Luna, idle',
+      blocks: [{ title: 'Luna', text: 'Black yarn is loaded.' }],
+    });
+    answers = [sort('at_printer'), { ...steps, used: ['D1'] }];
+    const reply = await ask('how do I change it?', 'socks', { type: 'printer', id: cats.luna });
+    expect(reply.json()).toMatchObject({ answer: 'Press Add Spoolman.' });
+    expect(asked[1]?.model).toBe('farm-model');
+    expect(asked[1]?.user).toContain('Black yarn');
+    expect(asked[1]?.user).toContain('press Add Spoolman');
+  });
+});
+
 describe('a question that holds a secret', () => {
   it('never reaches the AI, from the app or a chat, and does not count', async () => {
     const { value } = newToken();
@@ -435,6 +485,13 @@ describe('general advice', () => {
       advice: 'Dry the PETG at 65 °C.',
     });
     expect(asked[1]?.model).toBe('farm-model');
+  });
+
+  it('comes without the documentation when its questions are off', async () => {
+    await use('docs_questions', null);
+    answers = [sort('printing'), { answer: null, used: [], advice: 'Dry the filament.' }];
+    expect((await ask('why does PETG string?')).json().advice).toBe('Dry the filament.');
+    expect(asked[1]?.user).not.toContain('Add Spoolman');
   });
 
   it('comes from the documentation’s connection when the farm’s questions are off', async () => {

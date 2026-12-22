@@ -60,6 +60,13 @@ describe('sortPrompt', () => {
   it('names the subject the question is asked about', () => {
     expect(sortPrompt({ ...input, subject: 'Luna, printing' }).user).toContain('"Luna, printing"');
   });
+
+  it('keeps work at a printer apart from printing in general, also on a printer’s page', () => {
+    const { system, user } = sortPrompt({ ...input, subject: 'Luna, printing' });
+    expect(system).toMatch(/"at_printer": .*filament.*nozzle.*bed/);
+    expect(system).not.toMatch(/"printing": .*printer care/);
+    expect(user).toMatch(/on it or with it is "at_printer"/);
+  });
 });
 
 describe('readSort', () => {

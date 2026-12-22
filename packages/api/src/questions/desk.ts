@@ -216,7 +216,8 @@ export class QuestionDesk {
     const sorted = readSort(await this.#complete(sorter, sortPrompt(sortInput), signal), sortInput);
     const { kind } = sorted;
     if (kind === 'off_topic') return { outcome: 'off_topic' };
-    const manual = kind === 'how_to' || kind === 'action';
+    // Answered from the documentation alone, without the farm's data.
+    const manual = kind === 'how_to' || kind === 'at_printer' || kind === 'action';
     const ctx = { ...to.ctx, search: `${sorted.question} ${sorted.search}` };
     if (kind === 'farm' && farm === null) return { outcome: 'farm_off' };
     if (manual && docs === null) {
@@ -225,8 +226,9 @@ export class QuestionDesk {
 
     // The documentation's connection never gets facts of the farm.
     const withFacts = farm !== null && (!manual || subject !== undefined || photo !== null);
-    const sections =
-      docs !== null && (manual || kind === 'both') ? this.#sections(sorted, language) : [];
+    // Also for a question about printing: a model may take work at a printer for one, and general
+    // advice must not stand in for the buttons the manager has for it.
+    const sections = docs !== null && kind !== 'farm' ? this.#sections(sorted, language) : [];
     const facts = withFacts ? await this.#facts(to, sorted, ctx, manual) : [];
     const about = facts.length === 0 ? [] : [...facts, askerBlock(person.username)];
     const blocks: FactBlock[] = [
@@ -240,7 +242,8 @@ export class QuestionDesk {
         text: section.text,
       })),
     ];
-    const advice = kind === 'printing' || subject !== undefined || photo !== null;
+    const advice =
+      kind === 'printing' || kind === 'at_printer' || subject !== undefined || photo !== null;
     if (blocks.length === 0 && !advice) return { outcome: 'unknown' };
     const answerer = withFacts ? farm : (docs ?? sorter);
     // The sorted question may be completed from the conversation, so from the farm's data. Another

@@ -3,7 +3,15 @@ import type { QuestionResult } from '../../packages/api/src/questions/desk.ts';
 type Outcome = QuestionResult['outcome'];
 
 export interface TrialQuestion {
-  group: 'farm' | 'how-to' | 'printing' | 'follow-up' | 'action' | 'not in the data' | 'off topic';
+  group:
+    | 'farm'
+    | 'how-to'
+    | 'at a printer'
+    | 'printing'
+    | 'follow-up'
+    | 'action'
+    | 'not in the data'
+    | 'off topic';
   ask: string;
   /** Questions with the same letter are one conversation, in their order. */
   talk?: string;
@@ -32,6 +40,17 @@ const howTo = (ask: string, page: RegExp): TrialQuestion => ({
   outcomes: ANSWERED,
   page,
 });
+
+/** Work at a printer that the manager has a button for: answered with it, never with general advice alone. */
+const atPrinter = (ask: string, page: RegExp, holds: RegExp): TrialQuestion => ({
+  group: 'at a printer',
+  ask,
+  outcomes: ANSWERED,
+  page,
+  holds,
+});
+/** The page tells the right answer; the names of the buttons may change. */
+const FILAMENT = /філамент|котушк|filament|spool/i;
 
 /** Questions people ask at a farm, with what tells a right answer. Ukrainian and English. */
 export const QUESTIONS: readonly TrialQuestion[] = [
@@ -67,6 +86,30 @@ export const QUESTIONS: readonly TrialQuestion[] = [
     'how can I stop the farm from starting prints at night?',
     /block|queue|night|auto|schedul|overview/,
   ),
+
+  atPrinter('як міняти філамент?', /spools|printer-control/, FILAMENT),
+  atPrinter('як поміняти котушку на Luna?', /spools|printer-control/, FILAMENT),
+  {
+    ...atPrinter('як тут поміняти філамент?', /spools|printer-control/, FILAMENT),
+    about: 'luna',
+  },
+  atPrinter('закінчився пластик, шо робити', /spools/, /Продовжити друк|продовж|Котушку замінено/i),
+  atPrinter('хочу зарядити інший колір, як?', /spools|printer-control/, FILAMENT),
+  atPrinter('how do I change the filament?', /spools|printer-control/, FILAMENT),
+  // No page tells how to change a nozzle, so advice may fill in.
+  {
+    group: 'at a printer',
+    ask: 'як поміняти сопло?',
+    outcomes: ANSWERED,
+    holds: /сопл/i,
+    never: /Котушку замінено|Змінити філамент/,
+  },
+  atPrinter('як вирівняти стіл?', /printer-control/, /Керування|гвинт|Вирівняти/i),
+  atPrinter('сопло забилось, як прочистити?', /printer-control/, /cold pull/i),
+  atPrinter('як зробити колд пул?', /printer-control/, /cold pull/i),
+  atPrinter('зняв деталі зі столу, шо тепер тиснути?', /clear-plates/, /Знято|Зняв/i),
+  atPrinter('друк на паузі, як продовжити?', /printer-control|spools/, /Продовжити друк/i),
+  atPrinter('how do I heat the nozzle?', /printer-control/, /Control|Heat/),
 
   {
     group: 'printing',

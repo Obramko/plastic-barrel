@@ -32,6 +32,9 @@ Answer with JSON only, no other text.`;
 /** What `advice` is, for a question that may carry it. */
 const ADVICE_RULE = `"advice" is your general knowledge of 3D printing: likely causes and what to check or try first, most likely first, at most four short sentences of plain text. It says nothing about this farm that is not in the blocks. When the question needs no such advice, it is null.`;
 
+/** Where the manager has a way to do it, a general answer for any printer sends the person past it. */
+const MANUAL_FIRST_RULE = `Blocks whose id starts with D are the manager's documentation. When they tell how to do what the question asks, "answer" gives those steps in their order, with the names of the pages and buttons. "advice" never replaces or repeats these steps: it adds only what the blocks leave out, says nothing about the manager, and is null when nothing is missing. When they tell only how to do another job than the one asked, such as changing the filament for a question about changing the nozzle, "answer" is null and "advice" tells how to do the job asked.`;
+
 const ACTION_RULE =
   'The question asks to do something. Start by saying that you only answer and change nothing, then how the person does it in the manager, by the blocks.';
 
@@ -42,6 +45,11 @@ const PHOTO_RULE =
 /** A block's text with nothing that could end the block. */
 function inside(text: string): string {
   return text.replace(/<(?=\/?block)/gi, '‹');
+}
+
+/** Whether a block is a section of the documentation. */
+function isManual({ id }: FactBlock): boolean {
+  return id.startsWith('D');
 }
 
 /** The second request of a question: the answer, worded from the blocks. */
@@ -68,7 +76,7 @@ ${blocks.length === 0 ? '(no blocks)' : blocks.join('\n\n')}
 
 The question, as a JSON string:
 ${JSON.stringify(input.question)}
-${input.action ? `\n${ACTION_RULE}\n` : ''}${input.advice ? `\n${ADVICE_RULE}\n` : ''}${input.photo === null ? '' : `\n${PHOTO_RULE}\n`}
+${input.action ? `\n${ACTION_RULE}\n` : ''}${input.advice ? `\n${ADVICE_RULE}\n` : ''}${input.advice && input.blocks.some(isManual) ? `\n${MANUAL_FIRST_RULE}\n` : ''}${input.photo === null ? '' : `\n${PHOTO_RULE}\n`}
 Write in ${LANGUAGE_NAMES[input.language]}, never in Russian. Answer in this shape:
 ${shape}`;
   return {
@@ -172,7 +180,7 @@ export function checkedAnswer(
   const used = blocks.filter((block) => read.used.includes(block.id));
   // An example such as the address of a service on the farm's network; a note may hold any link.
   const written = used
-    .filter(({ id }) => id.startsWith('D'))
+    .filter(isManual)
     .flatMap((block) => [...block.text.matchAll(ADDRESS)].map(([address]) => bare(address)));
   const text = plain(read.answer, new Set(written));
   if (used.length === 0 || text === '' || text.length > ANSWER_MAX) return null;

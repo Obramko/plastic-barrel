@@ -84,6 +84,25 @@ describe('checkedAnswer', () => {
   });
 });
 
+describe('answerPrompt', () => {
+  const prompt = (ids: string[], advice: boolean) =>
+    answerPrompt({
+      question: 'How do I change the filament?',
+      language: 'en',
+      now: 'Tuesday 2026-12-22, 14:00',
+      blocks: ids.map((id) => ({ id, title: 'Spools', text: 'Press Unload.' })),
+      action: false,
+      advice,
+      photo: null,
+    }).user;
+
+  it('puts the steps of the documentation before general advice', () => {
+    expect(prompt(['F1', 'D1'], true)).toContain('never replaces');
+    expect(prompt(['F1'], true)).not.toContain('never replaces');
+    expect(prompt(['D1'], false)).not.toContain('never replaces');
+  });
+});
+
 describe('withoutRussian', () => {
   it('drops the part of an answer that is in Russian, and says that it did', () => {
     const russian = 'Tiger печатает ещё час.';

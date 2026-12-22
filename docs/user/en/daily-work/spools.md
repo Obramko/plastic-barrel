@@ -28,6 +28,28 @@ A printer the manager knows nothing about shows that it **has no known filament*
 - Without Spoolman: press **Enter the filament** and fill in the **Material**, the **Colour** and how
   much is **Left on the spool**. Tick **I do not know how much is left** if you cannot weigh it.
 
+## Change the filament or the spool
+
+A filament change has three parts: unload the old filament, load the new one, and tell the manager which
+spool is on. Do it this way on a printer that is not printing; for a paused print, see
+[below](#you-change-the-spool-while-a-print-is-paused).
+
+1. Open the printer's page. Press **Filament** (the spool icon under the printer's name), then **Unload
+   filament…**. Check the nozzle temperature and press **Unload**. The nozzle heats and the filament
+   comes out.
+2. Swap the spools. Press **Filament** again, then **Load filament…**. Set the nozzle temperature for the
+   new filament, press **Load**, and feed the filament in once the nozzle is hot.
+3. Tell the manager about the new spool in the **Filament** panel. Press **Spool replaced** for a new
+   spool of the same filament, or **Change filament** for another material or colour. Until you do, the
+   manager plans with the old spool.
+4. The nozzle stays hot. Press **Switch heaters off** on the **Control** tab. If the printer was in
+   **Auto**, loading switched it to **Manual**: return it to **Auto**.
+
+On a printer with several tools, pick the **Tool** before you unload and load. If the printer has nothing
+set to run for loading, change the filament at the printer itself and go on from step 3. The two buttons
+are also on the **Control** tab, under [Maintenance](printer-control.md#maintenance); they need the
+`printers.maintain` permission, which operators, kiosks and admins have.
+
 ## You put on a new spool of the same filament
 
 Press **Spool replaced**.

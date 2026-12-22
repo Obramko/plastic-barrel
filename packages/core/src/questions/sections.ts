@@ -146,6 +146,11 @@ function indexed(sections: readonly DocSection[]): Indexed[] {
   return made;
 }
 
+/** The words of a question itself; headings such as "How a spool is shown" hold them too. */
+const QUESTION_WORDS = new Set(
+  words('як що шо де чи це тут мені можна треба робити how what where do does can the is it to my'),
+);
+
 /** The sections that fit `query` best (BM25 over cut words), best first; none when no word is known. */
 export function searchSections(
   sections: readonly DocSection[],
@@ -154,7 +159,8 @@ export function searchSections(
 ): DocSection[] {
   const index = indexed(sections);
   const average = index.reduce((sum, entry) => sum + entry.length, 0) / Math.max(1, index.length);
-  const wanted = [...new Set(words(query))].map((word) => {
+  const asked = [...new Set(words(query))].filter((word) => !QUESTION_WORDS.has(word));
+  const wanted = asked.map((word) => {
     const holding = index.filter((entry) => entry.counts.has(word)).length;
     return { word, weight: rarity(holding, index.length) };
   });

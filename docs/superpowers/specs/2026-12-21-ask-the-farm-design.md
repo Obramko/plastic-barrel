@@ -65,7 +65,7 @@ question ──► limit ──► 1. sort (AI) ──► collect facts / find p
 The first request holds the question, up to three earlier questions and answers of the conversation, the
 list of topics the person may ask about, and the current local date and time. It asks for JSON:
 
-- `kind`: `farm`, `how_to`, `both`, `action`, `printing` or `off_topic`;
+- `kind`: `farm`, `how_to`, `at_printer`, `both`, `action`, `printing` or `off_topic`;
 - `topics`: which of the farm's topics are needed, at most three;
 - `question`: the question rewritten so that it stands alone ("And Luna?" becomes "What is Luna
   printing?");
@@ -161,8 +161,21 @@ both.
 
 The bot and **Help** give such advice too, with no printer named: "why does PETG string?" is a fair question.
 **[owner]** The first request sorts it as `printing`, a kind of its own that may also name topics of the
-farm. Only a `printing` question and one with a subject may carry advice; from any other kind the farm drops
-it. Advice rests on no block, so against misuse it has the sorting, the rules of the prompt and its length.
+farm. Only a `printing` question, an `at_printer` one and one with a subject may carry advice; from any other
+kind the farm drops it. Advice rests on no block, so against misuse it has the sorting, the rules of the prompt and its length.
+
+### Work at a printer
+
+"How do I change the filament?" is about any printer and about the buttons the manager has for it. A general
+answer sends the person past those buttons, so the documentation comes first. **[owner]**, 22 December 2026
+
+- The first request sorts such a question as `at_printer`: the filament, the nozzle, a cold pull, the level of
+  the bed, a plate, a paused print. It goes where `how_to` goes, with the same sections and without the
+  farm's data.
+- It may carry advice, which adds only what the sections leave out. With documentation questions off it gets
+  the link to the pages and no advice.
+- A `printing` question gets sections of the documentation too, while documentation questions are on, since a
+  model may sort work at a printer as `printing`.
 
 ### Pictures
 
@@ -175,7 +188,7 @@ Two new AI uses: `farm_questions` and `docs_questions`. **[owner]** Both need te
 
 | Farm questions | Documentation questions | What happens |
 |---|---|---|
-| on | on | the farm's connection sorts; `farm` and `both` are answered by the farm's connection, `how_to` and `action` by the documentation's |
+| on | on | the farm's connection sorts; `farm` and `both` are answered by the farm's connection, `how_to`, `at_printer` and `action` by the documentation's |
 | on | off | how-to questions get a fixed sentence with a link to the documentation |
 | off | on | the documentation's connection sorts, with no topics offered; a question about the farm gets a fixed sentence that such questions are switched off |
 | off | off | nothing changes from today: the bot answers free text with its help, **Help** opens the documentation |
