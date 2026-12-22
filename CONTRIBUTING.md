@@ -284,18 +284,33 @@ merged since the last release to `CHANGELOG.md` and sets the version in `package
 pull request's title as its line; other types stay out. Before `1.0.0` a `feat` or a breaking change raises
 the minor version and a `fix` the patch.
 
+A model (Claude Haiku) then writes what the release brings, for a farm owner, in English and Ukrainian. The
+text goes into the same pull request, on the pages `docs/user/en/releases.md` and `docs/user/uk/releases.md`,
+and a comment shows how the GitHub release will look and which pull requests the text leaves out:
+
+- Read it before merging. To change it, edit the two pages on the release branch, right before the merge: the
+  next `feat` or `fix` on `main` replaces the branch, and the text is written again.
+- The model reads the titles and descriptions of the pull requests, so describe what a person on the farm
+  notices. Something they have to do before the upgrade belongs in the description, and the title then has a
+  `!` (`feat!: ...`).
+- Without the key, or when the model gives no usable text, the pages list the changes as `CHANGELOG.md` does,
+  and the run and the comment say why.
+- To try the text without a release: Actions > Release > Run workflow with "trial" on. The notes appear in the
+  run's summary. `tools/release/notes.ts` does the same on your machine, also with another model.
+
 Merging that pull request makes the release:
 
-1. release-please tags the merge commit `v0.2.0` and creates the GitHub release with the same notes.
+1. release-please tags the merge commit `v0.2.0` and creates the GitHub release.
 2. `images.yml` builds `plastic-barrel` and `plastic-barrel-nginx` for `linux/amd64` and `linux/arm64`,
    each on a runner of its own architecture, and pushes them to `ghcr.io/<owner>/` with the tags `0.2.0`,
    `0.2` and `latest`.
 3. The release gets two files for people who install without the code: `docker-compose.yml` with the
    images pinned to `0.2.0` and its `build:` lines removed (`tools/release/compose-asset.ts`), and
    `env.example`.
-4. The notes get a "Database migrations" section: the migrations added since the previous release, each
-   with the first sentence of its comment (`tools/release/migrations.ts`). Write that sentence for a farm
-   owner.
+4. The release gets its text (`tools/release/body.ts`): both languages and the full list of changes, folded,
+   how to upgrade, and a "Database migrations" section with the migrations added since the previous release,
+   each with the first sentence of its comment (`tools/release/migrations.ts`). Write that sentence for a
+   farm owner.
 
 Before merging the release pull request, run the upgrade check: Actions > Upgrade check > Run workflow, or
 `pnpm upgrade:check` on a machine with Docker. It also runs on a pull request that changes the
@@ -310,7 +325,8 @@ The release pull request is opened with the workflow's own token, and GitHub run
 pre-release gets only its own image tag, and no GitHub release is made.
 
 What the repository needs once, in its settings: Actions may create pull requests (Settings, Actions,
-General), and both container packages give this repository's Actions write access (the package's
+General), the Actions secret `ANTHROPIC_API_KEY` holds a Claude API key (Settings, Secrets and variables,
+Actions), and both container packages give this repository's Actions write access (the package's
 settings, Manage Actions access).
 
 ## AI disclosure

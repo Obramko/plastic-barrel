@@ -1,6 +1,6 @@
 # Release notes written by a model
 
-Status: planned. The owner answered the design questions on 22 December 2026; section 7 lists what was
+Status: built. The owner answered the design questions on 22 December 2026; section 7 lists what was
 decided without them.
 
 ## 1. Goal
@@ -27,7 +27,7 @@ The queue now prefers a printer that already has the right filament.
 
 - Add `PB_CAMERA_URL` to `.env` if the camera runs on another computer. ([#161](...))
 
-### 🧵 Queue and filament
+### 🗓️ Queue and starts
 
 #### ✨ New
 
@@ -39,7 +39,8 @@ The queue now prefers a printer that already has the right filament.
 - A copied row keeps its colours. ([#160](...))
 ```
 
-An empty group is left out. The GitHub release holds, in this order:
+An empty group is left out. The parts of the farm are a fixed list in `tools/release/pages.ts`, so every
+release has the same headings in the same order. The GitHub release holds, in this order:
 
 1. one line in both languages when the release needs an action before the upgrade;
 2. the English text, folded under "🇬🇧 English";
@@ -72,8 +73,8 @@ changed description would make release-please rewrite the branch on every push.
 ## 4. How the text stays true
 
 The model gets the title and description of each `feat`, `fix`, `perf` and `revert` pull request, without plan
-numbers and checklists. It answers with JSON: a headline, what to do before the upgrade, and groups of items,
-each naming its pull requests. Code writes the Markdown.
+numbers and checklists. It answers with JSON: a headline, what to do before the upgrade, and items, each with
+its part of the farm and its pull requests. Code writes the Markdown.
 
 - An item names at least one pull request, and every number belongs to the release.
 - "New" or "Fixed" comes from the type in the pull request's title. The model does not choose it.
@@ -85,7 +86,8 @@ each naming its pull requests. Code writes the Markdown.
 - `NO_RUSSIAN_RULE` is in both prompts and `inRussian` checks both answers.
 
 An answer that breaks a rule is asked for once more, with the reasons. A dash that is still there becomes a
-hyphen. The pull requests the text leaves out are named in the workflow's summary.
+hyphen. The comment names the pull requests
+the text leaves out.
 
 ## 5. When the model fails
 
