@@ -19,6 +19,13 @@ import {
   validateConditions,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
+import {
+  effectsExist,
+  type RuleInput,
+  ruleColumns,
+  ruleOf,
+  settledRules,
+} from './colour-rule-rows.ts';
 import type { Database, QueuesTable } from './database.ts';
 import { readOrders } from './orders.ts';
 import { runPartCounts } from './run-counts.ts';
@@ -37,7 +44,7 @@ export interface RowInput {
    */
   targets: Record<string, number | null>;
   /** Colour rules by part id; a part without rules accepts any filament of the plate's material. */
-  rules: Record<string, ColourRule[]>;
+  rules: Record<string, RuleInput[]>;
 }
 
 /** A new queue a person adds; it goes last among the queues of its owner. */
@@ -218,12 +225,7 @@ async function readRows(db: Db, rows: Selectable<Database['queue_rows']>[]): Pro
     const rowRules: Record<string, ColourRule[]> = {};
     for (const rule of rules.filter((r) => r.row_id === row.id)) {
       const list = rowRules[rule.part_id] ?? [];
-      list.push({
-        roleId: rule.role_id,
-        materials: rule.materials,
-        mode: rule.mode,
-        values: rule.values,
-      });
+      list.push(ruleOf(rule));
       rowRules[rule.part_id] = list;
     }
     return {
@@ -338,6 +340,7 @@ async function writeRowParts(
   trx: Transaction<Database>,
   rowId: string,
   input: Partial<RowInput>,
+  storedRules: Record<string, ColourRule[]> = {},
 ): Promise<void> {
   if (input.plateIds !== undefined) {
     await trx.deleteFrom('queue_row_variants').where('row_id', '=', rowId).execute();
@@ -363,16 +366,22 @@ async function writeRowParts(
   }
   if (input.rules !== undefined) {
     await trx.deleteFrom('queue_row_colour_rules').where('row_id', '=', rowId).execute();
-    const lines = Object.entries(input.rules).flatMap(([partId, rules]) =>
-      rules.map((rule) => ({
-        row_id: rowId,
-        part_id: partId,
-        role_id: rule.roleId,
-        materials: rule.mode === 'filament' ? null : rule.materials,
-        mode: rule.mode,
-        values: rule.values,
-      })),
+    const settled = Object.entries(input.rules).flatMap(([partId, rules]) =>
+      settledRules(rules, storedRules[partId] ?? []).map((rule) => ({ partId, rule })),
     );
+    if (
+      !(await effectsExist(
+        trx,
+        settled.map(({ rule }) => rule),
+      ))
+    ) {
+      throw new QueueRuleError('unknown_effect', 'A rule names an effect the farm does not have');
+    }
+    const lines = settled.map(({ partId, rule }) => ({
+      row_id: rowId,
+      part_id: partId,
+      ...ruleColumns(rule),
+    }));
     if (lines.length > 0) await trx.insertInto('queue_row_colour_rules').values(lines).execute();
   }
 }
@@ -658,7 +667,7 @@ export class QueueRepository {
             .where('id', '=', id)
             .execute();
         }
-        await writeRowParts(trx, id, input);
+        await writeRowParts(trx, id, input, current.rules);
       }),
     );
     return this.row(id);

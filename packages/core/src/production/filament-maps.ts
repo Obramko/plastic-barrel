@@ -1,3 +1,4 @@
+import { effectNames, type FilamentMark } from './effects.ts';
 import type { SpoolmanFilament } from './spoolman.ts';
 
 /** Whether a filament suits a filament profile by the profile's links (M2a spec 2.4). */
@@ -30,12 +31,13 @@ export function materialKey(material: string): string {
   return material.trim().toLowerCase();
 }
 
-/** A Spoolman filament with the named colour it belongs to, if any. */
-export type NamedFilament = SpoolmanFilament & { namedColour: { id: string; name: string } | null };
+/** A Spoolman filament with the named colour it belongs to, if any, and its effect. */
+export type NamedFilament = SpoolmanFilament &
+  FilamentMark & { namedColour: { id: string; name: string } | null };
 
 /** How a list of Spoolman filaments is narrowed (M2a spec section 6). */
 export interface FilamentQuery {
-  /** Part of the name, the maker, the material or the named colour, without regard to case. */
+  /** Part of the name, maker, material, named colour or effect, without regard to case. */
   search?: string;
   /** Compared trimmed and without regard to case. */
   material?: string;
@@ -48,19 +50,24 @@ export interface FilamentQuery {
 }
 
 /**
- * The filaments that match the query, each with its named colour, in Spoolman's id order.
- * `namedOf` gives the named colour of a filament id.
+ * The filaments that match the query, each with its named colour and effect, in Spoolman's id order.
+ * `namedOf` gives the named colour of a filament id, `markOf` its effect.
  */
 export function filterFilaments(
   filaments: readonly SpoolmanFilament[],
   namedOf: (filamentId: string) => { id: string; name: string } | null,
+  markOf: (filamentId: string) => FilamentMark,
   query: FilamentQuery,
 ): NamedFilament[] {
   const search = query.search?.trim().toLowerCase() ?? '';
   const material = query.material === undefined ? null : materialKey(query.material);
   const maker = query.maker?.trim().toLowerCase() ?? '';
   return filaments
-    .map((filament) => ({ ...filament, namedColour: namedOf(filament.id) }))
+    .map((filament) => ({
+      ...filament,
+      namedColour: namedOf(filament.id),
+      ...markOf(filament.id),
+    }))
     .filter((filament) => {
       if (query.exclude?.has(filament.id) === true) return false;
       if (material !== null && material !== '' && materialKey(filament.material) !== material) {
@@ -82,6 +89,7 @@ export function filterFilaments(
         filament.vendor ?? '',
         filament.material,
         filament.namedColour?.name ?? '',
+        ...effectNames(filament.effect),
       ].some((text) => text.toLowerCase().includes(search));
     })
     .sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id));

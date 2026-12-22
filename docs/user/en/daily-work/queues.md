@@ -164,7 +164,8 @@ A row is one thing to print. It holds:
   "Wand handles x10" sliced for a bigger bed. The order of the variants breaks a tie between them;
 - how many parts it makes, not how many plates: a target of its own, or the count of the order it is
   from (see below);
-- a colour rule, by default **any colour of the plate's material**;
+- a colour rule, by default **any colour of the plate's material**. It may also ask for effects, such as
+  matte: a printer with an ordinary black spool then skips a row for matte black;
 - a group number, its priority in the queue.
 
 Rows that share a number form a group with equal priority. A printer takes whichever row of the group
@@ -294,7 +295,7 @@ everything it has.
 
 You want what a row already does once more: the same plates in the same colours, but in Night, or 20 more
 handles after the first 66. In the row's menu, **Copy…** opens a new row filled in with the plates, the
-numbers and the colours of this one. Change what should differ, choose the queue, which may be the same
+numbers, the colours and the effects of this one. Change what should differ, choose the queue, which may be the same
 one, and press **Add the copy**. The row you copied stays as it is.
 
 - A copy of a row outside orders has its own count: a row of 66 handles and its copy make 132.

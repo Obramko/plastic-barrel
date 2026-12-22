@@ -3,6 +3,7 @@ import {
   compatibility,
   type FarmRuntime,
   listSpools,
+  markReader,
   materialKey,
   nextChangeSlot,
   printingSlot,
@@ -13,6 +14,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
+  EffectRepository,
   OrderRepository,
   PlateRepository,
   PrintRunRepository,
@@ -87,6 +89,7 @@ export function spoolListRoutes(
   deps: {
     farm: FarmRuntime;
     colours: ColourRepository;
+    effects: Pick<EffectRepository, 'list' | 'marks'>;
     spoolman: SpoolmanDirectory & Pick<ServerSpoolmanDirectory, 'refresh'>;
     runs: Pick<PrintRunRepository, 'get'>;
     plates: Pick<PlateRepository, 'version'>;
@@ -102,7 +105,7 @@ export function spoolListRoutes(
       schema: {
         tags: ['filaments'],
         description:
-          "The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name and the named colour; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for \"Spool replaced\") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list. With `runId`, a print run that is paused, the list is for the slot the spool goes to: the one the filament change it waits at leads to, else the one printing now; that slot's filament profile stands in for a `profileId` left out, and `run` says which slot it is. `compatibleOnly` keeps the spools of filaments linked to the profile (a profile without links keeps every spool); `orderColoursOnly` keeps those the colour rules of the run's orders take for the parts that slot prints. Both narrow nothing while the run is not paused, and `run` is then null. 404 `not_found` for an unknown run.",
+          "The farm's spools that are not archived, for the spool picker. With `profileId`, spools of filaments linked to that filament profile come first and the others say `not_linked` or `other_material`; `material` starts as the profile's own when it is left out, and an empty `material` means every material. `search` matches the spool number, the filament name, the named colour and the effect in every language; `colour` is a named colour's name; `state` is `all`, `new` or `started`. Started spools come first, the ones with less left first; with `firstOf` (a filament id, for \"Spool replaced\") unused spools of that filament come before everything. Each group returns at most `limit` spools (20) and its full count. Answers 200 while Spoolman is down, with the last list. With `runId`, a print run that is paused, the list is for the slot the spool goes to: the one the filament change it waits at leads to, else the one printing now; that slot's filament profile stands in for a `profileId` left out, and `run` says which slot it is. `compatibleOnly` keeps the spools of filaments linked to the profile (a profile without links keeps every spool); `orderColoursOnly` keeps those the colour rules of the run's orders take for the parts that slot prints. Both narrow nothing while the run is not paused, and `run` is then null. 404 `not_found` for an unknown run.",
         querystring: Type.Object({
           profileId: Type.Optional(Type.String({ format: 'uuid' })),
           search: Type.Optional(Type.String({ maxLength: 100 })),
@@ -175,6 +178,7 @@ export function spoolListRoutes(
       for (const [colourId, ids] of await deps.colours.namedFilaments()) {
         for (const id of ids) namedOf.set(id, names.get(colourId) ?? '');
       }
+      const markOf = markReader(await deps.effects.list(), await deps.effects.marks());
       const onPrinter = new Map<string, { id: string; name: string; printing: boolean }>();
       for (const view of deps.farm.views()) {
         if (view.spool?.source !== 'spoolman' || view.spool.id === null) continue;
@@ -201,7 +205,11 @@ export function spoolListRoutes(
         return [
           {
             id: spool.id,
-            filament: { ...filament, namedColour: namedOf.get(filament.id) ?? null },
+            filament: {
+              ...filament,
+              namedColour: namedOf.get(filament.id) ?? null,
+              ...markOf(filament.id),
+            },
             remainingG: spool.remainingG,
             comment: spool.comment ?? null,
             state: spool.usedG > 0 ? 'started' : 'new',

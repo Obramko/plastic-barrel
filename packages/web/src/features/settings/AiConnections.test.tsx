@@ -236,6 +236,8 @@ describe('AI connections', () => {
       name: 'Use Whisker mini for Colour suggestions',
     });
     expect(ask).toHaveTextContent('Sent to Kilo each time someone presses');
+    expect(ask).toHaveTextContent('the farm’s effects and their other names');
+    expect(ask).toHaveTextContent('each filament without a colour name or an effect mark');
     expect(ask).toHaveTextContent('Filament comments, spools, orders and people are not sent.');
     expect(within(ask).getByText(/may use requests for training/)).toBeVisible();
     expect(fetch.calls.some((call) => call.method === 'PUT')).toBe(false);

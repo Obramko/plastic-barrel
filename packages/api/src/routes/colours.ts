@@ -5,6 +5,7 @@ import {
   effectiveSettings,
   type FilamentProfile,
   filterFilaments,
+  markReader,
   materialAccepted,
   type NamedColour,
   parseHex,
@@ -14,6 +15,7 @@ import {
 import {
   CatalogRuleError,
   type ColourRepository,
+  type EffectRepository,
   FilamentProfileInUseError,
   type SettingsRepository,
 } from '@plastic-barrel/db';
@@ -21,9 +23,10 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { linkSuggestions } from '../link-suggestions.ts';
-import { DisplayName, ErrorBody, IdParams, LinkSuggestionSchema } from '../schemas.ts';
+import { DisplayName, ErrorBody, IdParams, LinkSuggestionSchema, RuleEffects } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
+import { FilamentMarkSchema } from './filament-effects.ts';
 
 const namedSubject: CatalogSubject = {
   notFound: 'named_colour_not_found',
@@ -96,6 +99,7 @@ export const SpoolmanFilamentSchema = Type.Object({
     Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
     Type.Null(),
   ]),
+  ...FilamentMarkSchema.properties,
 });
 
 export function namedOut(colour: NamedColour) {
@@ -151,6 +155,7 @@ export function colourRoutes(
   app: FastifyInstance,
   deps: {
     colours: ColourRepository;
+    effects: Pick<EffectRepository, 'list' | 'marks'>;
     spoolman: SpoolmanDirectory;
     settings: SettingsService;
     settingsRepository: SettingsRepository;
@@ -503,7 +508,7 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          "The farm's Spoolman filaments, each with its named colour, narrowed on the server: `search` matches the name, the maker, the material and the named colour; `material` and `maker` without regard to case; `colour` is a named colour's id or `none`; `notLinkedTo` leaves out filaments already linked to that filament profile. `total` counts every filament before narrowing. Answers 200 while Spoolman is down, with the last list.",
+          "The farm's Spoolman filaments, each with its named colour and effect, narrowed on the server: `search` matches the name, the maker, the material, the named colour and the effect in every language; `material` and `maker` without regard to case; `colour` is a named colour's id or `none`; `notLinkedTo` leaves out filaments already linked to that filament profile. `total` counts every filament before narrowing. Answers 200 while Spoolman is down, with the last list.",
         querystring: Type.Object({
           search: Type.Optional(Type.String({ maxLength: 100 })),
           material: Type.Optional(Type.String({ maxLength: 60 })),
@@ -527,6 +532,7 @@ export function colourRoutes(
       for (const [colourId, ids] of await deps.colours.namedFilaments()) {
         for (const id of ids) owner.set(id, { id: colourId, name: names.get(colourId) ?? '' });
       }
+      const markOf = markReader(await deps.effects.list(), await deps.effects.marks());
       const { notLinkedTo, ...query } = request.query;
       const linked =
         notLinkedTo === undefined
@@ -535,7 +541,7 @@ export function colourRoutes(
       return {
         spoolman: deps.spoolman.status(),
         total: filaments.length,
-        filaments: filterFilaments(filaments, (id) => owner.get(id) ?? null, {
+        filaments: filterFilaments(filaments, (id) => owner.get(id) ?? null, markOf, {
           ...query,
           ...(linked === undefined ? {} : { exclude: linked }),
         }),
@@ -559,13 +565,14 @@ export function colourRoutes(
       schema: {
         tags,
         description:
-          'What a colour rule accepts before it is saved (M2a spec 2.6): per value, the farm\'s Spoolman filaments it takes and their spools on hand. `materials` is required: a list of one or more, or null for "Any material" (400 `materials_required` when it is missing or empty); the `filament` mode ignores it. `deltaE` overrides the farm\'s `colourMatchDeltaE`. An `any` rule lists every filament of its materials as one group with a null value. A filament a named colour holds that Spoolman no longer lists stays, with `inSpoolman` false. Answers 200 while Spoolman is down or missing; `hex` then finds nothing.',
+          'What a colour rule accepts before it is saved (M2a spec 2.6): per value, the farm\'s Spoolman filaments it takes and their spools on hand. `materials` is required: a list of one or more, or null for "Any material" (400 `materials_required` when it is missing or empty); the `filament` mode ignores it. `effects` keeps only filaments of these effects; left out, any. `deltaE` overrides the farm\'s `colourMatchDeltaE`. An `any` rule lists every filament of its materials as one group with a null value. A filament a named colour holds that Spoolman no longer lists stays, with `inSpoolman` false. Answers 200 while Spoolman is down or missing; `hex` then finds nothing.',
         body: Type.Object({
           materials: Type.Optional(
             Type.Union([Type.Array(Material, { maxItems: 20 }), Type.Null()]),
           ),
           mode: ColourMode,
           values: Type.Array(Type.String({ minLength: 1, maxLength: 60 }), { maxItems: 100 }),
+          effects: Type.Optional(RuleEffects),
           deltaE: Type.Optional(Type.Number({ minimum: 0.5, maximum: 30 })),
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
         }),
@@ -614,7 +621,8 @@ export function colourRoutes(
       const materials = body.mode === 'filament' ? null : (body.materials ?? null);
       const values =
         body.mode === 'hex' ? body.values.map((value) => parseHex(value) ?? value) : body.values;
-      const rule: ColourRule = { roleId: '', materials, mode: body.mode, values };
+      const effects = body.effects ?? null;
+      const rule: ColourRule = { roleId: '', materials, mode: body.mode, values, effects };
       const filaments = await deps.spoolman.filaments();
       const spools = (await deps.spoolman.spools()) ?? [];
       const own =
@@ -627,7 +635,12 @@ export function colourRoutes(
             ).colourMatchDeltaE;
       const deltaE =
         body.deltaE ?? own ?? effectiveSettings(await deps.settings.farm(), {}).colourMatchDeltaE;
-      const world = { namedFilaments: await deps.colours.namedFilaments(), filaments, deltaE };
+      const world = {
+        namedFilaments: await deps.colours.namedFilaments(),
+        filaments,
+        deltaE,
+        effects: await deps.effects.marks(),
+      };
       const byId = new Map((filaments ?? []).map((filament) => [filament.id, filament]));
       const groups = resolveRule(rule, world) ?? [
         (filaments ?? [])

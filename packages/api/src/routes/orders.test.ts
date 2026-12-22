@@ -152,6 +152,43 @@ describe('order routes', () => {
     }
   });
 
+  it('a rule without effects takes any, and names only the farm’s effects', async () => {
+    const effects = await t.effects.list();
+    const matte = effects.find((effect) => effect.builtin === 'matte')?.id;
+    const rule = {
+      roleId: seeded.roles.body,
+      materials: null,
+      mode: 'any',
+      values: [],
+    };
+    const mice = (rules: unknown[]) => ({
+      ...handleOrder({ name: 'Matte mice' }),
+      target: { kind: 'part', partId: seeded.parts.mouse, count: 2 },
+      parts: [{ partId: seeded.parts.mouse, margin: null, rules }],
+    });
+    const plain = await send('POST', '/api/orders', admin, mice([rule]));
+    expect(plain.json().parts[0].rules).toEqual([{ ...rule, effects: null }]);
+    const id = plain.json().id;
+    const asked = { ...rule, effects: [matte, 'ordinary'] };
+    const parts = (rules: unknown[]) => ({ parts: mice(rules).parts });
+    const changed = await send('PATCH', `/api/orders/${id}`, admin, parts([asked]));
+    expect(changed.json().parts[0].rules).toEqual([asked]);
+    const kept = await send('PATCH', `/api/orders/${id}`, admin, parts([rule]));
+    expect(kept.json().parts[0].rules).toEqual([asked]);
+
+    const empty = await send('POST', '/api/orders', admin, mice([{ ...rule, effects: [] }]));
+    expect(empty.statusCode).toBe(400);
+    const unknown = await send(
+      'POST',
+      '/api/orders',
+      admin,
+      mice([{ ...rule, effects: ['00000000-0000-4000-8000-00000000cafe'] }]),
+    );
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().code).toBe('unknown_effect');
+    await send('POST', `/api/orders/${id}/cancel`, admin);
+  });
+
   it('the order’s own colourMatchDeltaE wins over the farm’s in the preview', async () => {
     const put = await send('PUT', `/api/orders/${orderId}/settings`, admin, {
       colourMatchDeltaE: 12,

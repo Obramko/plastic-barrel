@@ -117,10 +117,11 @@ function keyOf(word: string): string {
   return word.trim().toLocaleLowerCase();
 }
 
-function wordIn(text: string, word: string): boolean {
+/** Where `word` stands in the text as a whole word, without regard to case; -1 when it does not. */
+export function wordAt(text: string, word: string): number {
   const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (escaped === '') return false;
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+  if (escaped === '') return -1;
+  return text.search(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu'));
 }
 
 function distance(candidate: Candidate, hex: string): number {
@@ -150,7 +151,7 @@ function candidatesOf(
 
 function wordSignal(filament: SpoolmanFilament, allowed: Candidate[]): SuggestionSignal | null {
   const matches = allowed.flatMap((candidate) => {
-    const word = candidate.words.find((entry) => wordIn(filament.name, entry));
+    const word = candidate.words.find((entry) => wordAt(filament.name, entry) >= 0);
     return word === undefined ? [] : [{ candidate, word }];
   });
   const [only] = matches;
