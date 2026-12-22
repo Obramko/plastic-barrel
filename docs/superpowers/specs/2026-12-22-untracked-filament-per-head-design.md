@@ -244,6 +244,11 @@ there when the printer comes back online.
 - it ends the "Empty" mark of its head once it has read none and then filament;
 - when a print goes on after a runout and ends, the head it ran out on needs filament, and only that head;
 - a paused print is "Paused, no filament" by the sensors of the active head and those of the whole printer.
+  The farm judges the cause of a pause the same way, so an empty T1 does not make a runout of a pause a
+  person asked for while T0 prints.
+
+A runout that no sensor watches any more, because the choice changed after it, ends when all sensors of
+the printer read filament.
 
 A start with no plate chosen yet is refused for want of filament when no head has any.
 

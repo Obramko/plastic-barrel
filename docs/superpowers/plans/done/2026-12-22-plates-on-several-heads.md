@@ -99,11 +99,11 @@ export function misfitSpool(printer: Pick<DecidePrinter, 'spool' | 'heads'>, mis
 
 `headsForSlots` groups `toolsOfSlots` by tool, in tool order. Without `tools`, or without slots, it answers one entry with the printer itself. A tool the printer does not list holds the printer's own filament, as `loadedOn` answers.
 
-- [ ] Tests, `headsForSlots`: slots 0 and 1 give T0 and T1 with their own slot; `[0 g, 12 g]` gives T1 alone; two pause slots give T0 with both; a printer without tools gives one entry with `tool: null` and all slots.
-- [ ] Tests, walk: `judge` collects `misfits` of every refused plate that fits the printer's profile, over all queues passed over, sorted and without repeats; a printer whose fixture has no `misfits` keeps today's decision object.
-- [ ] Tests, sentences: misfits `[1]` with orange PLA on T1 gives "Nothing in Tiger's queues fits its T1 orange PLA."; T1 empty gives "Nothing in Tiger's queues can print: T1 is empty."; T0 not fitting and T1 empty gives "Nothing in Tiger's queues fits its T0 white PLA, and T1 is empty."; without misfits the sentence stays "fits its white PLA".
-- [ ] Run them, see them fail, implement, run `nice -n 19 pnpm exec vitest run packages/core/src/tool-spools.test.ts packages/core/src/player --maxWorkers=1` and the core typecheck.
-- [ ] Commit `feat: decisions name the heads that do not fit`.
+- [x] Tests, `headsForSlots`: slots 0 and 1 give T0 and T1 with their own slot; `[0 g, 12 g]` gives T1 alone; two pause slots give T0 with both; a printer without tools gives one entry with `tool: null` and all slots.
+- [x] Tests, walk: `judge` collects `misfits` of every refused plate that fits the printer's profile, over all queues passed over, sorted and without repeats; a printer whose fixture has no `misfits` keeps today's decision object.
+- [x] Tests, sentences: misfits `[1]` with orange PLA on T1 gives "Nothing in Tiger's queues fits its T1 orange PLA."; T1 empty gives "Nothing in Tiger's queues can print: T1 is empty."; T0 not fitting and T1 empty gives "Nothing in Tiger's queues fits its T0 white PLA, and T1 is empty."; without misfits the sentence stays "fits its white PLA".
+- [x] Run them, see them fail, implement, run `nice -n 19 pnpm exec vitest run packages/core/src/tool-spools.test.ts packages/core/src/player --maxWorkers=1` and the core typecheck.
+- [x] Commit `feat: decisions name the heads that do not fit`.
 
 `spoolsOnTools` moves from `player-input.ts` into `misfitSpool`, which keeps its form: `material` "T0 Tabby PLA (white); T1 orange PLA", `colour` null.
 
@@ -126,12 +126,12 @@ export function headRunouts(printer: SchedulerPrinter, slots: PlateUse, fullSpoo
 
 `HeadContext` holds the profiles, `namedOf` and the colour world that `takes` uses today. `untrackedLots` and `takesRules` move here unchanged. `takes` becomes "no misfits"; `misfits` and `heads` are set only on a printer with tools. `DecidePrinter.runout` answers `Span[]` in place of one span or null, and `spoolLasts` in `queue-conditions.ts` holds when every span lies in a presence window; other readers of `runout` take the first. `filamentFor` goes away. A plate for several tools on a printer without tools keeps today's answer, because its one entry judges every rule.
 
-- [ ] Tests, `misfitTools`, for a plate with role `body` on slot 0 (white) and `ears` on slot 1 (orange): both spools right gives `[]`; swapped gives `[0, 1]`; T1 white gives `[1]`; T0 with the list "Tabby PLA, white" and T1 orange gives `[]`; T0 with the list "Tabby PLA, red" gives `[0]`; T0 empty gives `[0]`; T0 with nothing known gives `[]`; a rule for a role the plate does not print changes nothing.
-- [ ] Tests, one head: a one-slot plate and a two-slot pause plate give the same answers as `takesRules` with every rule.
-- [ ] Tests, `headRunouts`: 30 g on T0 with 20 g left and 12 g on T1 with 2 g left gives both, T1's first when it begins first; T1 not tracked gives T0's alone; both lasting gives `[]`; a one-slot plate gives exactly `runoutPeriod` with the plate's grams.
-- [ ] Tests, `spoolLasts`: T0 out at 19:00 with people and T1 at 02:00 with nobody does not hold; both within presence holds; `[]` holds.
-- [ ] Replace the test "a plate for both tools waits until both are tracked" of `player-input.test.ts`, and check that `free-printers.ts` passes the narrowed spool and `emptyTools` through `misfitSpool`.
-- [ ] Run, implement, run, api typecheck. Commit `feat: the player judges a plate head by head`.
+- [x] Tests, `misfitTools`, for a plate with role `body` on slot 0 (white) and `ears` on slot 1 (orange): both spools right gives `[]`; swapped gives `[0, 1]`; T1 white gives `[1]`; T0 with the list "Tabby PLA, white" and T1 orange gives `[]`; T0 with the list "Tabby PLA, red" gives `[0]`; T0 empty gives `[0]`; T0 with nothing known gives `[]`; a rule for a role the plate does not print changes nothing.
+- [x] Tests, one head: a one-slot plate and a two-slot pause plate give the same answers as `takesRules` with every rule.
+- [x] Tests, `headRunouts`: 30 g on T0 with 20 g left and 12 g on T1 with 2 g left gives both, T1's first when it begins first; T1 not tracked gives T0's alone; both lasting gives `[]`; a one-slot plate gives exactly `runoutPeriod` with the plate's grams.
+- [x] Tests, `spoolLasts`: T0 out at 19:00 with people and T1 at 02:00 with nobody does not hold; both within presence holds; `[]` holds.
+- [x] Replace the test "a plate for both tools waits until both are tracked" of `player-input.test.ts`, and check that `free-printers.ts` passes the narrowed spool and `emptyTools` through `misfitSpool`.
+- [x] Run, implement, run, api typecheck. Commit `feat: the player judges a plate head by head`.
 
 ### Task 3: "Repeat", one-off starts and the history, head by head (api)
 
@@ -148,11 +148,11 @@ export function filamentReasons(printer: PrinterView, version: Pick<PlateVersion
 
 `RepeatResult`, `OneOffStartResult` and `RepeatOutlook` get `tools?: Array<{ tool: number; reasons: string[] }>`; `reasons` keeps the plain codes without repeats. `filamentReasons` holds the rules both callers copy today and answers `several_tools` only for several used tools on a printer without tool macros. An empty head adds nothing: `startHurdles` says `no_filament`, and the caller puts it in `tools` under that head. A short spool stops a repeat unless each short slot has a runout whose advice is `leave_it`. Every start without a dialog records its slots with `toolSlots` when `startsPerTool` or `severalTools` holds, as the start by hand does.
 
-- [ ] Tests, `filamentReasons`: both heads right gives no reasons; T1's filament not linked gives `[{ tool: 1, reasons: ['not_linked'] }]`; T0 not tracked with the profile on its list and T1 tracked gives none; off the list gives `not_on_list` for 0; T0 unknown gives `spool_unknown` for 0; T1 short gives `shortSlots: [1]`; `[0 g, 12 g]` with T0 empty judges T1 alone; two tools without tool macros give `several_tools`.
-- [ ] Tests, `repeat.test.ts`: "a plate for several tools never repeats in one tap" stays for its printer without tool macros and says so in its name. Add: one short head advised `leave_it` and the other `change_now` stops with `may_run_short`; the notification's reason is `not_on_list@1`.
-- [ ] Tests, `run-tracker.test.ts`: a known two-head file started at the printer with T1 active records spool 1 for slot 0 and spool 2 for slot 1; a head without tracking records none; an unknown file records the active spool; a job that has already ended records none.
-- [ ] Tests, picker: `spoolFits` is false when any head's spool does not suit its slot, null when none is known.
-- [ ] Run, implement, run, typecheck. Commit `feat: repeat a plate that several heads print`.
+- [x] Tests, `filamentReasons`: both heads right gives no reasons; T1's filament not linked gives `[{ tool: 1, reasons: ['not_linked'] }]`; T0 not tracked with the profile on its list and T1 tracked gives none; off the list gives `not_on_list` for 0; T0 unknown gives `spool_unknown` for 0; T1 short gives `shortSlots: [1]`; `[0 g, 12 g]` with T0 empty judges T1 alone; two tools without tool macros give `several_tools`.
+- [x] Tests, `repeat.test.ts`: "a plate for several tools never repeats in one tap" stays for its printer without tool macros and says so in its name. Add: one short head advised `leave_it` and the other `change_now` stops with `may_run_short`; the notification's reason is `not_on_list@1`.
+- [x] Tests, `run-tracker.test.ts`: a known two-head file started at the printer with T1 active records spool 1 for slot 0 and spool 2 for slot 1; a head without tracking records none; an unknown file records the active spool; a job that has already ended records none.
+- [x] Tests, picker: `spoolFits` is false when any head's spool does not suit its slot, null when none is known.
+- [x] Run, implement, run, typecheck. Commit `feat: repeat a plate that several heads print`.
 
 ### Task 4: Confirming a start slot by slot (api)
 
@@ -160,10 +160,10 @@ export function filamentReasons(printer: PrinterView, version: Pick<PlateVersion
 
 **Interfaces:** `ConfirmDetails` gets `loadedTools: Array<{ tool: number; spool: ConfirmDetails['loadedSpool']; untracked: string | null }>` (empty unless several heads print the plate) and `unmappedSlots[].tool: number | null`. In the API both are optional, for stored decisions. `DecisionSchema.nothing` gets optional `emptyTools: number[]`.
 
-- [ ] Tests: `saveCompatibility` on a two-head plate links slot 0's profile to T0's filament and slot 1's to T1's; on a plate only T1 prints with T0 active it links T1's; a head without tracking links nothing; one profile on both slots gets both filaments.
-- [ ] Tests: on a one-head printer a plate with white first and orange at a pause, both unlinked, links only the white slot's profile; an explicit entry in `links` for the orange profile still links it.
-- [ ] Tests: `loadedTools` names both heads, with the list's words for one without tracking; a slot with 0 g neither waits for a confirmation nor is listed; a stored decision without the new fields passes the schema.
-- [ ] Run, implement, run, typecheck. Commit `fix: link a profile to the filament on its own head`.
+- [x] Tests: `saveCompatibility` on a two-head plate links slot 0's profile to T0's filament and slot 1's to T1's; on a plate only T1 prints with T0 active it links T1's; a head without tracking links nothing; one profile on both slots gets both filaments.
+- [x] Tests: on a one-head printer a plate with white first and orange at a pause, both unlinked, links only the white slot's profile; an explicit entry in `links` for the orange profile still links it.
+- [x] Tests: `loadedTools` names both heads, with the list's words for one without tracking; a slot with 0 g neither waits for a confirmation nor is listed; a stored decision without the new fields passes the schema.
+- [x] Run, implement, run, typecheck. Commit `fix: link a profile to the filament on its own head`.
 
 ### Task 5: The running-out warning looks at every head (api)
 
@@ -171,8 +171,8 @@ export function filamentReasons(printer: PrinterView, version: Pick<PlateVersion
 
 `#estimate` runs for each used head of `headsForSlots` that is tracked and returns the note with the smallest `fromS`; its `tool` is that head. The record that later measures the miss (`followed.check`) stays with the active head. `seen` includes the spools of all heads. A printer without tools keeps today's estimate.
 
-- [ ] Tests: with T0 printing and T1's spool short, the note names tool 1; both short gives the earlier; T0 not tracked and active still warns about T1; changing T1's spool during T0's part ends the note; the check is still written for the active head.
-- [ ] Run, implement, run. Commit `feat: warn about the head whose spool runs out first`.
+- [x] Tests: with T0 printing and T1's spool short, the note names tool 1; both short gives the earlier; T0 not tracked and active still warns about T1; changing T1's spool during T0's part ends the note; the check is still written for the active head.
+- [x] Run, implement, run. Commit `feat: warn about the head whose spool runs out first`.
 
 ### Task 6: A filament sensor belongs to a head
 
@@ -187,18 +187,18 @@ export function sensorsOf(printer: Pick<PrinterView, 'snapshot' | 'sensorTools'>
 
 `viewOnTool` and `viewForSlots` narrow `snapshot.filamentSensors` with it, so `startHurdles` stays as it is and every caller that passes slots gets the answer per head. For a view without slots a head's sensor counts only when no head has filament. `SchedulerPrinter.tools[].empty` is also set while the head's sensor reads none, so `misfitTools` and `emptyTools` follow. "Load filament" for such a head has no mark to count from and shows no time. `foldFilamentOut` reads each head's own sensors for its mark; `filament_out_tool` is the active tool when that tool has a sensor of its own, else null, and null means the whole printer. `pausedWithoutFilament` reads `sensorsOf` the active tool.
 
-- [ ] Tests, core: T1's sensor reads none and is given to T1: a plate for T0 has no hurdle, one for T1 or for both has `no_filament`; the same sensor without a head refuses all three; both heads' sensors reading none refuses a view without slots.
-- [ ] Tests, core: an "Empty" mark on T1 ends when its sensor reads none and then filament, and T0's sensor does not end it; a runout on T0 that printed on is cleared by T0's sensor while T1's still reads none, and plates for T1 are not refused meanwhile.
-- [ ] Tests, api: `PATCH` stores the map and the view shows it after a restart; tool 5 answers 409 `no_such_tool`; without the right to edit printers 403.
-- [ ] Tests, web: the choice shows for a printer with two heads and two sensors, not for one head; T0 paused by a person while T1's sensor reads none is "Paused", not "Paused, no filament".
-- [ ] Read `docs/design/style-guide.md`; a row per sensor with the buttons "Whole printer", "T0", "T1" (a list on a phone), in the general section of the printer's settings. The panel on the printer page shows the head beside the sensor's name.
-- [ ] Run, implement, run, `pnpm docs:schema`, typecheck. Commit `feat: say which head a filament sensor watches`.
+- [x] Tests, core: T1's sensor reads none and is given to T1: a plate for T0 has no hurdle, one for T1 or for both has `no_filament`; the same sensor without a head refuses all three; both heads' sensors reading none refuses a view without slots.
+- [x] Tests, core: an "Empty" mark on T1 ends when its sensor reads none and then filament, and T0's sensor does not end it; a runout on T0 that printed on is cleared by T0's sensor while T1's still reads none, and plates for T1 are not refused meanwhile.
+- [x] Tests, api: `PATCH` stores the map and the view shows it after a restart; tool 5 answers 409 `no_such_tool`; without the right to edit printers 403.
+- [x] Tests, web: the choice shows for a printer with two heads and two sensors, not for one head; T0 paused by a person while T1's sensor reads none is "Paused", not "Paused, no filament".
+- [x] Read `docs/design/style-guide.md`; a row per sensor with the buttons "Whole printer", "T0", "T1" (a list on a phone), in the general section of the printer's settings. The panel on the printer page shows the head beside the sensor's name.
+- [x] Run, implement, run, `pnpm docs:schema`, typecheck. Commit `feat: say which head a filament sensor watches`.
 
 ### Task 7: End to end, API and message texts
 
 **Files:** Modify `packages/api/src/untracked-tools.e2e.test.ts`, `routes/visit-messages.ts`, `routes/dispatcher-messages.ts`, `packages/channel-kit/src/{start-confirmation,visit-messages,dispatcher-messages,messages}.ts`, `packages/notification-texts/src/index.ts` with their tests, `packages/sdk/openapi.json` and `schema.d.ts` (generated), route descriptions that mention `several_tools`.
 
-- [ ] End-to-end tests on Twins, two simulated heads, with a two-colour plate in the queue:
+- [x] End-to-end tests on Twins, two simulated heads, with a two-colour plate in the queue:
   1. both heads tracked and right: the player starts it and the run records spools 1 and 2;
   2. T0 not tracked with a list that suits: the player starts it, and the run records no spool for slot 0 and spool 2 for slot 1;
   3. T1 empty: nothing starts, `emptyTools` is `[1]`, the server's check of a decision made before answers `no_filament`;
@@ -209,8 +209,8 @@ export function sensorsOf(printer: Pick<PrinterView, 'snapshot' | 'sensorTools'>
   8. T1's sensor, given to T1, reads none: the plate T0 prints starts, the two-colour plate does not.
 
   The simulator has one filament sensor today; Twins gets a second.
-- [ ] Texts, English and Ukrainian: `not_on_list@1` reads "T1: the plate’s filament profile is not on the printer’s list"; codes without a head read as before; `/confirm` lists what is on each head; the visit message reads "Luna (T1: no spool known)"; a free printer's reason names an empty head.
-- [ ] `pnpm api:generate`, typecheck of api, channel-kit, notification-texts and both bots. Commit `feat: messages name the head`.
+- [x] Texts, English and Ukrainian: `not_on_list@1` reads "T1: the plate’s filament profile is not on the printer’s list"; codes without a head read as before; `/confirm` lists what is on each head; the visit message reads "Luna (T1: no spool known)"; a free printer's reason names an empty head.
+- [x] `pnpm api:generate`, typecheck of api, channel-kit, notification-texts and both bots. Commit `feat: messages name the head`.
 
 ### Task 8: Web
 
@@ -218,13 +218,13 @@ export function sensorsOf(printer: Pick<PrinterView, 'snapshot' | 'sensorTools'>
 
 **Interfaces:** `attentionList(printers, now, atChange?, lacking?: ReadonlyMap<string, readonly number[]>)`, where `lacking` holds the `emptyTools` of each printer's decision from `useSchedulerNext`. Such a printer, idle in auto, has the reason `empty`, since the earliest mark of those heads. `useRepeatReasons` reads `code@tool`.
 
-- [ ] Tests: the confirmation shows "T0" and "T1" lines, and a mismatch is found against the slot's own head; `attentionList` lists a printer with one empty head only when `lacking` names it, and never in manual; "Nothing in its queues fits its T1 orange PLA." and "T1 is empty: choose a spool or say what is loaded."; the notice after "Cleared, repeat" names the head.
-- [ ] Read `docs/design/style-guide.md`, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`.
-- [ ] Render the confirmation and "Needs you" at 1440 and 390 px in both languages and go through the guide's Review section. Commit `feat: the web names the head that stops a plate`.
+- [x] Tests: the confirmation shows "T0" and "T1" lines, and a mismatch is found against the slot's own head; `attentionList` lists a printer with one empty head only when `lacking` names it, and never in manual; "Nothing in its queues fits its T1 orange PLA." and "T1 is empty: choose a spool or say what is loaded."; the notice after "Cleared, repeat" names the head.
+- [x] Read `docs/design/style-guide.md`, implement, `pnpm i18n:extract`, Ukrainian messages, `pnpm i18n:check`.
+- [x] Render the confirmation and "Needs you" at 1440 and 390 px in both languages and go through the guide's Review section. Commit `feat: the web names the head that stops a plate`.
 
 ### Task 9: Documentation and pull request
 
-- [ ] `docs/user/en/daily-work/spools.md`, "A printer with several tools": the bullet that such a plate does not start by itself becomes what 10.2, 10.3 and 10.6 say. The sentence that a sensor does not end **Empty** on a tool becomes the setting of section 11, and `docs/user/en/getting-started/printers.md` describes it. Add a sentence to `scheduler.md` (a plate for several tools is checked tool by tool), `confirm-starts.md` (the loaded spool per tool) and `clear-plates.md` (the reason names the tool). Then the Ukrainian pages, `pnpm docs:user --stamp` for each, `pnpm docs:user --check`. Retake only a shot that shows a changed line.
-- [ ] In the M2b spec 6.2, one line that points to section 10. Tick this plan and move it to `plans/done/`.
-- [ ] Run the touched tests once more, rebase on `origin/main`, one pull request with the disclosure and the closing line. Do not merge.
-- [ ] Report what was decided without the owner and what no real printer has checked: whether the `T<n>` macros of a real IDEX printer switch the active spool during such a plate, and the grams per head that follow from it; and how two real filament sensors behave when one head is empty.
+- [x] `docs/user/en/daily-work/spools.md`, "A printer with several tools": the bullet that such a plate does not start by itself becomes what 10.2, 10.3 and 10.6 say. The sentence that a sensor does not end **Empty** on a tool becomes the setting of section 11, and `docs/user/en/getting-started/printers.md` describes it. Add a sentence to `scheduler.md` (a plate for several tools is checked tool by tool), `confirm-starts.md` (the loaded spool per tool) and `clear-plates.md` (the reason names the tool). Then the Ukrainian pages, `pnpm docs:user --stamp` for each, `pnpm docs:user --check`. Retake only a shot that shows a changed line.
+- [x] In the M2b spec 6.2, one line that points to section 10. Tick this plan and move it to `plans/done/`.
+- [x] Run the touched tests once more, rebase on `origin/main`, one pull request with the disclosure and the closing line. Do not merge.
+- [x] Report what was decided without the owner and what no real printer has checked: whether the `T<n>` macros of a real IDEX printer switch the active spool during such a plate, and the grams per head that follow from it; and how two real filament sensors behave when one head is empty.
