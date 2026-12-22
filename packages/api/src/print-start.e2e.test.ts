@@ -176,15 +176,18 @@ describe('the start sequence', () => {
     await farm.t.farm.announcePowerChanged(source.id);
     const first = await farm.addPrinter('Tiger', { powerSourceId: source.id });
     const second = await farm.addPrinter('Socks', { powerSourceId: source.id });
-    first.sim.delay('printer.print.start', 2000);
     const firstRun = await farm.t.printStarts.start(request(first.id));
     await runState(firstRun, 'preheating');
     const secondRun = await farm.t.printStarts.start(request(second.id));
     await runState(secondRun, 'waiting_for_power');
+    // The first print stays short of its start until the second bed heats, however slow the machine is.
+    farm.t.hooks.beforeStart.tapPromise('the other bed first', async ({ printer }) => {
+      if (printer.id === first.id) await runState(secondRun, 'preheating');
+      return undefined;
+    });
     await heatUp(first.sim, first.id);
-    await runState(secondRun, 'preheating');
-    expect((await farm.t.runs.get(firstRun))?.state).not.toBe('printing');
     await runState(firstRun, 'printing');
+    expect((await farm.t.runs.get(secondRun))?.state).toBe('preheating');
     await farm.t.printStarts.cancel(secondRun, whiskers);
   });
 
