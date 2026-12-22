@@ -3726,7 +3726,7 @@ export interface paths {
                                         }[];
                                         /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                         hasFile: boolean;
-                                        /** @description When a person deleted its files; null while it has them. */
+                                        /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                         filesDeletedAt: string | null;
                                         /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                         sentByName: string | null;
@@ -4071,7 +4071,7 @@ export interface paths {
                                     }[];
                                     /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                     hasFile: boolean;
-                                    /** @description When a person deleted its files; null while it has them. */
+                                    /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                     filesDeletedAt: string | null;
                                     /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                     sentByName: string | null;
@@ -8457,7 +8457,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
@@ -8567,7 +8567,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
@@ -8757,7 +8757,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
@@ -9060,7 +9060,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
@@ -10150,7 +10150,7 @@ export interface paths {
                                     }[];
                                     /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                     hasFile: boolean;
-                                    /** @description When a person deleted its files; null while it has them. */
+                                    /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                     filesDeletedAt: string | null;
                                     /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                     sentByName: string | null;
@@ -10759,7 +10759,7 @@ export interface paths {
                             }[];
                             /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                             hasFile: boolean;
-                            /** @description When a person deleted its files; null while it has them. */
+                            /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                             filesDeletedAt: string | null;
                             /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                             sentByName: string | null;
@@ -31514,6 +31514,15 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
+                                /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
@@ -32236,6 +32245,15 @@ export interface paths {
                                 gcodeCompress: "on" | "off";
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
+                                /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
                                 /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -32790,6 +32808,15 @@ export interface paths {
                         /** @description The zstd level of new gcode files, from 1 to 19. */
                         gcodeCompressLevel?: number | null;
                         /**
+                         * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                         * @enum {string|null}
+                         */
+                        versionFilesCleanup?: "on" | "off" | null;
+                        /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                        versionFilesKeep?: number | null;
+                        /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                        versionFilesKeepDays?: number | null;
+                        /**
                          * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
@@ -33285,6 +33312,15 @@ export interface paths {
                                 gcodeCompress: "on" | "off";
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
+                                /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
                                 /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -34008,6 +34044,15 @@ export interface paths {
                                 gcodeCompress: "on" | "off";
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
+                                /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
                                 /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -34735,6 +34780,15 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
+                                /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
@@ -35458,6 +35512,15 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
+                                 * @description Whether the farm deletes the sliced files of old plate versions by itself, every hour. A version keeps its files while it is among the newest `versionFilesKeep` of its plate, while its last print (or its making) is less than `versionFilesKeepDays` days ago, while it is current, and while a print or a send uses it. `GET /api/files/version-cleanup` says what it would free.
+                                 * @enum {string}
+                                 */
+                                versionFilesCleanup: "on" | "off";
+                                /** @description The newest versions of each plate whose files `versionFilesCleanup` never deletes. */
+                                versionFilesKeep: number;
+                                /** @description The days since a version’s last print, or since it was made when it never printed, before `versionFilesCleanup` may delete its files. */
+                                versionFilesKeepDays: number;
+                                /**
                                  * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
@@ -35938,6 +36001,57 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/version-cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a cleanup of old plate version files would free
+         * @description How many plate versions would lose their sliced files if the cleanup ran now, and the bytes that would leave the storage. It deletes nothing and answers with `versionFilesCleanup` on or off; with it on, the cleanup runs every hour. The current version of a plate, one a person marked as current and one a print or a send still uses always keep their files.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Stands in for `versionFilesKeep`; the farm’s own when left out. */
+                    keep?: number;
+                    /** @description Stands in for `versionFilesKeepDays`; the farm’s own when left out. */
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The versions that would lose their files. */
+                            versions: number;
+                            /** @description The plates those versions belong to. */
+                            plates: number;
+                            /** @description The bytes that would leave the storage; a file something else also uses counts as 0. */
+                            bytes: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -57389,7 +57503,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
@@ -57536,7 +57650,7 @@ export interface paths {
                                 }[];
                                 /** @description Whether it has its file for printers (the marked copy); one without never prints. */
                                 hasFile: boolean;
-                                /** @description When a person deleted its files; null while it has them. */
+                                /** @description When a person or the cleanup of old versions deleted its sliced files; null while it has them. */
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;

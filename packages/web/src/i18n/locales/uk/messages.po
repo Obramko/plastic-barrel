@@ -2091,6 +2091,10 @@ msgstr "Сопло {variant} мм"
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# версії плити} few {# версіях плит} many {# версіях плит} other {# версії плити}}"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
+msgstr "{versions, plural, one {{freed}: файл # версії.} few {{freed}: файли # версій.} many {{freed}: файли # версій.} other {{freed}: файли # версії.}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
 msgstr "{waiting, plural, one {# потребує уваги} few {# потребують уваги} many {# потребують уваги} other {# потребує уваги}}"
@@ -2268,6 +2272,10 @@ msgstr "По 2 з кожного боку"
 msgid "3 hours"
 msgstr "3 години"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "3 keeps the files of versions 4, 5 and 6 of a plate that has six."
+msgstr "Якщо у плити шість версій, 3 залишає файли версій 4, 5 і 6."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "30 days"
@@ -2342,12 +2350,14 @@ msgstr "Кого згадувати у відповіді про небезпе�
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day less"
 msgstr "На день менше"
 
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day more"
 msgstr "На день більше"
 
@@ -3075,6 +3085,14 @@ msgstr "Версія дійшла не до всіх принтерів"
 msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 msgstr "Версія зберігається щоразу, коли файл змінюється. Файли конфігурації можуть містити секрети, як-от ключі API."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version less"
+msgstr "На версію менше"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version more"
+msgstr "На версію більше"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "З’являється попередження, коли комп’ютер принтера або його плата керування гарячіші за цю межу."
@@ -3703,6 +3721,10 @@ msgstr "На годину більше"
 #: src/features/settings/texts.ts
 msgid "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
 msgstr "Принтер без друку, що повернеться раніше з тим самим файлом і без перезапуску свого комп’ютера, перевіряти не треба. Із 120 принтер на слабкому Wi-Fi, що зник на 90 секунд, повертається як був. 0 — перевірка після кожної втрати."
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "An older version printed within these days keeps its file. One that never printed counts from the day it was made."
+msgstr "Старша версія, яку друкували за ці дні, зберігає файл. Для версії, яку не друкували жодного разу, дні рахуються від її створення."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
@@ -5835,6 +5857,10 @@ msgstr "Не вдалося перевірити цей принтер."
 msgid "Could not compare the versions."
 msgstr "Не вдалося порівняти версії."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Could not count the files."
+msgstr "Не вдалося порахувати файли."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Could not delete the file."
 msgstr "Не вдалося видалити файл."
@@ -6368,6 +6394,10 @@ msgstr "Порахуйте купу деталей із позначених д�
 msgid "count them"
 msgstr "порахувати"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Counting the files…"
+msgstr "Рахуємо файли…"
+
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
 msgstr "Підраховуємо…"
@@ -6572,6 +6602,10 @@ msgstr "Дні проміжку {number}"
 msgid "Days of the week"
 msgstr "Дні тижня"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Days since the last print"
+msgstr "Днів від останнього друку"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Скільки днів без зв’язку, перш ніж екран доведеться підключати знову."
@@ -6749,6 +6783,10 @@ msgstr "Видалити чергу"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Видалити чергу «{0}»?"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the sliced files of old plate versions"
+msgstr "Видаляти нарізані файли старих версій плит"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -7969,8 +8007,8 @@ msgid "File attached"
 msgstr "Файл є"
 
 #: src/features/production/PlateDetail.tsx
-msgid "File deleted"
-msgstr "Файл видалено"
+msgid "File deleted on {day}"
+msgstr "Файл видалено {day}"
 
 #: src/features/printing/PlateTitle.tsx
 msgid "File of {name}"
@@ -9585,6 +9623,10 @@ msgstr "Іде на обхід"
 #: src/features/files/VersionFiles.tsx
 msgid "Is on"
 msgstr "Є на"
+
+#: src/features/production/PlateDetail.tsx
+msgid "It cannot print. Its counts and prints stay."
+msgstr "Друкувати її не можна. Кількості й історія друків лишаються."
 
 #: src/features/printing/runText.ts
 msgid "it did not start"
@@ -12121,6 +12163,10 @@ msgctxt "files sorted"
 msgid "Newest"
 msgstr "Нові"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Newest versions of a plate to keep"
+msgstr "Скільки найновіших версій плити зберігати"
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "Next"
 msgstr "Далі"
@@ -13707,6 +13753,11 @@ msgstr "Не на зв’язку"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Old farm entry, does not work"
 msgstr "Старий запис ферми, не працює"
+
+#: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Old versions"
+msgstr "Старі версії"
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Older decisions"
@@ -19202,6 +19253,10 @@ msgstr "Ферма вже має Spoolman. Номери філаментів і 
 msgid "The farm cannot tell which printer profile this file is for."
 msgstr "Ферма не може визначити, для якого профілю принтера цей файл."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+msgstr "Ферма перевіряє щогодини й видаляє файл, лише коли він виходить за обидві межі нижче. Версія лишається з кількостями, картинкою, проєктом слайсера й історією друків, але друкувати її вже не можна. Поточна версія завжди зберігає файл. Видалений файл не повернути."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."
@@ -23199,6 +23254,10 @@ msgstr "Що він уміє"
 msgid "What it printed still counts for its order."
 msgstr "Те, що він надрукував, і далі зараховується його замовленню."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "What it would free now"
+msgstr "Скільки звільниться зараз"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "What its queues hold for it is paused."
 msgstr "Те, що в його чергах для нього є, на паузі."
@@ -23532,6 +23591,10 @@ msgstr "З початком першої зміни"
 #: src/features/settings/system/BackupSection.tsx
 msgid "With the key"
 msgstr "З ключем"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "With these numbers there is nothing to delete."
+msgstr "З такими числами видаляти нічого."
 
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"

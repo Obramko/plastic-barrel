@@ -2091,6 +2091,10 @@ msgstr "{variant} mm nozzle"
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# plate version} other {# plate versions}}"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
+msgstr "{versions, plural, one {{freed}: the file of # version.} other {{freed}: the files of # versions.}}"
+
 #: src/features/condition/ConditionPage.tsx
 msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
 msgstr "{waiting, plural, one {# needs attention} other {# need attention}}"
@@ -2268,6 +2272,10 @@ msgstr "2 on each side"
 msgid "3 hours"
 msgstr "3 hours"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "3 keeps the files of versions 4, 5 and 6 of a plate that has six."
+msgstr "3 keeps the files of versions 4, 5 and 6 of a plate that has six."
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 msgid "30 days"
@@ -2342,12 +2350,14 @@ msgstr "A danger reply mentions"
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day less"
 msgstr "A day less"
 
 #: src/features/notification-settings/FarmSections.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
 msgid "A day more"
 msgstr "A day more"
 
@@ -3075,6 +3085,14 @@ msgstr "A version did not reach every printer"
 msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 msgstr "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version less"
+msgstr "A version less"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "A version more"
+msgstr "A version more"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A warning appears when the printer’s computer or its control board gets hotter than this."
 msgstr "A warning appears when the printer’s computer or its control board gets hotter than this."
@@ -3703,6 +3721,10 @@ msgstr "An hour more"
 #: src/features/settings/texts.ts
 msgid "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
 msgstr "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "An older version printed within these days keeps its file. One that never printed counts from the day it was made."
+msgstr "An older version printed within these days keeps its file. One that never printed counts from the day it was made."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
@@ -5835,6 +5857,10 @@ msgstr "Could not check this printer."
 msgid "Could not compare the versions."
 msgstr "Could not compare the versions."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Could not count the files."
+msgstr "Could not count the files."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "Could not delete the file."
 msgstr "Could not delete the file."
@@ -6368,6 +6394,10 @@ msgstr "Count the pile of parts from the ticked prints and enter one number for 
 msgid "count them"
 msgstr "count them"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Counting the files…"
+msgstr "Counting the files…"
+
 #: src/features/printing/Recount.tsx
 msgid "Counting…"
 msgstr "Counting…"
@@ -6572,6 +6602,10 @@ msgstr "Days of stretch {number}"
 msgid "Days of the week"
 msgstr "Days of the week"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Days since the last print"
+msgstr "Days since the last print"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Days without contact before the screen has to be connected again."
@@ -6749,6 +6783,10 @@ msgstr "Delete the queue"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Delete the queue {0}?"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Delete the sliced files of old plate versions"
+msgstr "Delete the sliced files of old plate versions"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -7969,8 +8007,8 @@ msgid "File attached"
 msgstr "File attached"
 
 #: src/features/production/PlateDetail.tsx
-msgid "File deleted"
-msgstr "File deleted"
+msgid "File deleted on {day}"
+msgstr "File deleted on {day}"
 
 #: src/features/printing/PlateTitle.tsx
 msgid "File of {name}"
@@ -9585,6 +9623,10 @@ msgstr "Is going"
 #: src/features/files/VersionFiles.tsx
 msgid "Is on"
 msgstr "Is on"
+
+#: src/features/production/PlateDetail.tsx
+msgid "It cannot print. Its counts and prints stay."
+msgstr "It cannot print. Its counts and prints stay."
 
 #: src/features/printing/runText.ts
 msgid "it did not start"
@@ -12121,6 +12163,10 @@ msgctxt "files sorted"
 msgid "Newest"
 msgstr "Newest"
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Newest versions of a plate to keep"
+msgstr "Newest versions of a plate to keep"
+
 #: src/features/control/ColdPullDialog.tsx
 msgid "Next"
 msgstr "Next"
@@ -13707,6 +13753,11 @@ msgstr "Offline"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Old farm entry, does not work"
 msgstr "Old farm entry, does not work"
+
+#: src/features/settings/FilesSettings.tsx
+#: src/features/settings/OldVersionsFields.tsx
+msgid "Old versions"
+msgstr "Old versions"
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "Older decisions"
@@ -19202,6 +19253,10 @@ msgstr "The farm already has a Spoolman. Filament and spool numbers of two Spool
 msgid "The farm cannot tell which printer profile this file is for."
 msgstr "The farm cannot tell which printer profile this file is for."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+msgstr "The farm checks every hour and deletes a file only when it is past both limits below. The version stays with its counts, picture, slicer project and print history, but it cannot print again. The current version always keeps its file. A deleted file cannot be brought back."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
@@ -23199,6 +23254,10 @@ msgstr "What it can do"
 msgid "What it printed still counts for its order."
 msgstr "What it printed still counts for its order."
 
+#: src/features/settings/OldVersionsFields.tsx
+msgid "What it would free now"
+msgstr "What it would free now"
+
 #: src/features/scheduler/decisionText.tsx
 msgid "What its queues hold for it is paused."
 msgstr "What its queues hold for it is paused."
@@ -23532,6 +23591,10 @@ msgstr "With the first person on shift"
 #: src/features/settings/system/BackupSection.tsx
 msgid "With the key"
 msgstr "With the key"
+
+#: src/features/settings/OldVersionsFields.tsx
+msgid "With these numbers there is nothing to delete."
+msgstr "With these numbers there is nothing to delete."
 
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
