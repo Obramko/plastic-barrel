@@ -2142,6 +2142,8 @@ export const shots: readonly Shot[] = [
       await earlier.click();
       // The strip has come to its start: the week before is all there is.
       await until('the first week to show', () => earlier.isDisabled());
+      await page.getByRole('button', { name: /Move out of range/ }).click();
+      await page.getByRole('dialog').waitFor();
     },
   },
   {

@@ -28,6 +28,7 @@ import { type Past, type PastRun, PIECE_MS, useHistory } from './history.ts';
 import { Legend, type LegendMark } from './Legend.tsx';
 import { dropMove, earlierMove, laterMove, type Move, undoMove } from './moves.ts';
 import { PastBand } from './PastBand.tsx';
+import { type OpenedPast, PastSheet } from './PastSheet.tsx';
 import { type OpenedPlate, PlateSheet } from './PlateSheet.tsx';
 import { usePastText } from './pastText.ts';
 import { type PlannedStart, type TimeBarsData, timeBarsQuery } from './queries.ts';
@@ -122,7 +123,9 @@ export function TimeBars({
   const placed = useRef(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragged = useRef(false);
-  const [opened, setOpened] = useState<{ plate: OpenedPlate; trigger: HTMLElement } | null>(null);
+  const [opened, setOpened] = useState<
+    (({ plate: OpenedPlate } | { past: OpenedPast }) & { trigger: HTMLElement }) | null
+  >(null);
   const [done, setDone] = useState<Done | null>(null);
   const [pending, setPending] = useState(false);
   const latest = useRef<TimeBarsData | undefined>(undefined);
@@ -591,10 +594,36 @@ export function TimeBars({
   const mark = (name: LegendMark, shown: boolean) => {
     if (shown) marks.add(name);
   };
+  const queueOfRow = (rowId: string | null) => {
+    const row = rowId === null ? undefined : rowOf.get(rowId);
+    return row === undefined ? undefined : queueOf.get(row.queueId);
+  };
   const seenQueues = new Set<string>();
   const queueSeen = (rowId: string | null) => {
-    const queueId = rowId === null ? undefined : rowOf.get(rowId)?.queueId;
-    if (queueId !== undefined) seenQueues.add(queueId);
+    const queue = queueOfRow(rowId);
+    if (queue !== undefined) seenQueues.add(queue.id);
+  };
+  const openPast = (run: PastRun, printerName: string, trigger: HTMLElement) => {
+    const queue = queueOfRow(run.rowId);
+    const row = queue?.rows.find((one) => one.id === run.rowId);
+    setOpened({
+      past: {
+        run,
+        printerName,
+        place:
+          queue === undefined || row === undefined
+            ? null
+            : { queue: queueName(queue), row: rowTitle(row, catalog) },
+        // The printer asks for a check a moment after the print ended, so a minute is allowed.
+        checks: history.past.checks.filter(
+          (check) =>
+            check.printerId === run.printerId &&
+            check.from >= run.startedAt &&
+            Date.parse(check.from) <= Date.parse(pastEnd(run)) + 60_000,
+        ),
+      },
+      trigger,
+    });
   };
   for (const run of past.runs) {
     mark('waits', run.endedAt < pastEnd(run) && seen(run.endedAt, pastEnd(run)));
@@ -654,26 +683,39 @@ export function TimeBars({
     return t`«${title}» goes in front of «${target}» in ${name}.`;
   })();
 
-  const sheet =
-    opened === null ? null : (
-      <PlateSheet
-        opened={opened.plate}
-        catalog={catalog}
-        zone={zone}
-        canMove={mayMove(opened.plate.queue)}
-        pending={pending}
-        onMove={(move) => {
-          const { queue, row } = opened.plate;
-          setOpened(null);
-          void moveRow(move, queue, row);
-        }}
-        onOpenRow={() => {
-          const { queue, row } = opened.plate;
-          setOpened(null);
-          onOpenRow(queue, row);
-        }}
-      />
-    );
+  const dialog = (() => {
+    if (opened === null) return null;
+    if ('past' in opened) {
+      const { run } = opened.past;
+      return {
+        title: run.plateName,
+        queue: queueOfRow(run.rowId),
+        body: <PastSheet opened={opened.past} now={data.now} text={text} />,
+      };
+    }
+    const { plate } = opened;
+    return {
+      title: plate.start.plateName,
+      queue: plate.queue,
+      body: (
+        <PlateSheet
+          opened={plate}
+          catalog={catalog}
+          zone={zone}
+          canMove={mayMove(plate.queue)}
+          pending={pending}
+          onMove={(move) => {
+            setOpened(null);
+            void moveRow(move, plate.queue, plate.row);
+          }}
+          onOpenRow={() => {
+            setOpened(null);
+            onOpenRow(plate.queue, plate.row);
+          }}
+        />
+      ),
+    };
+  })();
 
   return (
     <section className="flex flex-col gap-4" aria-label={t`Time bars`}>
@@ -865,10 +907,8 @@ export function TimeBars({
                     now={data.now}
                     x={x}
                     text={text}
-                    stripe={(run) => {
-                      const row = run.rowId === null ? undefined : rowOf.get(run.rowId);
-                      return queueColour(row === undefined ? undefined : queueOf.get(row.queueId));
-                    }}
+                    stripe={(run) => queueColour(queueOfRow(run.rowId))}
+                    onOpen={(run, trigger) => openPast(run, printer.name, trigger)}
                     nextStart={(after) =>
                       (begun.get(printer.id) ?? [])
                         .map((run) => run.startedAt)
@@ -1060,13 +1100,10 @@ export function TimeBars({
         </span>
       </div>
       {opened !== null &&
+        dialog !== null &&
         (device === 'phone' ? (
-          <Modal
-            title={opened.plate.start.plateName}
-            isOpen
-            onOpenChange={(open) => !open && setOpened(null)}
-          >
-            {sheet}
+          <Modal title={dialog.title} isOpen onOpenChange={(open) => !open && setOpened(null)}>
+            {dialog.body}
           </Modal>
         ) : (
           <Popover
@@ -1076,19 +1113,16 @@ export function TimeBars({
             placement="bottom"
             className="surface w-96 p-4 shadow-surface"
           >
-            <Dialog
-              aria-label={opened.plate.start.plateName}
-              className="flex flex-col gap-3 outline-none"
-            >
+            <Dialog aria-label={dialog.title} className="flex flex-col gap-3 outline-none">
               <span className="flex items-center gap-2 font-semibold text-heading">
                 <span
                   aria-hidden="true"
                   className="inline-block h-5 w-1 rounded-full"
-                  style={queueColour(opened.plate.queue)}
+                  style={queueColour(dialog.queue)}
                 />
-                {opened.plate.start.plateName}
+                {dialog.title}
               </span>
-              {sheet}
+              {dialog.body}
             </Dialog>
           </Popover>
         ))}

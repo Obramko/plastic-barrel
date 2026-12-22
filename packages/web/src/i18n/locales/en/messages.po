@@ -966,6 +966,10 @@ msgstr "{gives} per print · {0}"
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "{good} of {total} are good, {rejected} rejected."
 
+#: src/features/queues/bars/PastSheet.tsx
+msgid "{good} of {total} good"
+msgstr "{good} of {total} good"
+
 #: src/features/printing/StartDialog.tsx
 msgid "{grams} g"
 msgstr "{grams} g"
@@ -1192,6 +1196,14 @@ msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "{moreChanges, plural, one {and # more spool change} other {and # more spool changes}}"
+msgstr "{moreChanges, plural, one {and # more spool change} other {and # more spool changes}}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
+msgstr "{morePauses, plural, one {and # more pause} other {and # more pauses}}"
 
 #: src/features/condition/TimeBar.tsx
 msgctxt "printer time"
@@ -1671,6 +1683,10 @@ msgstr "{printer} · {from} – {to}"
 #: src/features/queues/bars/PlateSheet.tsx
 msgid "{printer} · {from} – {to} · cleared at {cleared}"
 msgstr "{printer} · {from} – {to} · cleared at {cleared}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "{printerName} · queue «{queue}» · row «{row}»"
+msgstr "{printerName} · queue «{queue}» · row «{row}»"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{printerName} cannot be asked for its files right now."
@@ -2223,6 +2239,26 @@ msgstr "<0>{printing}</0> printing"
 #: src/features/queues/RowLine.tsx
 msgid "<0>{printing}</0> printing here"
 msgstr "<0>{printing}</0> printing here"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "<0>Cancelled</0> at {at}"
+msgstr "<0>Cancelled</0> at {at}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "<0>Cancelled</0> by {by} at {at}"
+msgstr "<0>Cancelled</0> by {by} at {at}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "<0>Did not start</0> at {at}"
+msgstr "<0>Did not start</0> at {at}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "<0>Failed</0> at {at}"
+msgstr "<0>Failed</0> at {at}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "<0>Finished</0> at {at}"
+msgstr "<0>Finished</0> at {at}"
 
 #: src/features/locations/DayModeField.tsx
 msgid "<0>Someone is always there.</0> Someone is at the location during these hours, even when nobody set their own hours. People’s own hours add to them."
@@ -5428,6 +5464,14 @@ msgstr "Clear the search"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Cleared"
 msgstr "Cleared"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "cleared at {at}"
+msgstr "cleared at {at}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "cleared by {by} at {at}"
+msgstr "cleared by {by} at {at}"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Cleared, all rejected"
@@ -14574,6 +14618,10 @@ msgstr "Open the Password tab"
 msgid "Open the plate"
 msgstr "Open the plate"
 
+#: src/features/queues/bars/PastSheet.tsx
+msgid "Open the print"
+msgstr "Open the print"
+
 #: src/features/queues/bars/PlateSheet.tsx
 msgid "Open the row"
 msgstr "Open the row"
@@ -15845,6 +15893,14 @@ msgstr "printed {printed}"
 #: src/features/printing/RejectsDialog.tsx
 msgid "printed {printed}, for {where}"
 msgstr "printed {printed}, for {where}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "printed {span}, {printed}"
+msgstr "printed {span}, {printed}"
+
+#: src/features/queues/bars/PastSheet.tsx
+msgid "printed {span}, {printed} of {sliced}"
+msgstr "printed {span}, {printed} of {sliced}"
 
 #: src/features/files/OneOffFiles.tsx
 msgid "Printed without a plate or parts. The farm keeps them until you delete them."
@@ -23691,6 +23747,7 @@ msgid "Waits for a start confirmation"
 msgstr "Waits for a start confirmation"
 
 #: src/features/queues/bars/Legend.tsx
+#: src/features/queues/bars/PastSheet.tsx
 msgid "waits for clearing"
 msgstr "waits for clearing"
 
