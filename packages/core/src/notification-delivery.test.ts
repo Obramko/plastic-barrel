@@ -187,6 +187,7 @@ describe('review focus 1: nobody’s messages change', () => {
     ['printer_warning', 'spoolman_mismatch'],
     ['printer_warning', null],
     ['spool_replaced_question', null],
+    ['spool_replaced_refused', 'no_unused_spool'],
     ['visit_declined', null],
     ['run_needs_details', null],
     ['print_start_failed', 'refused'],

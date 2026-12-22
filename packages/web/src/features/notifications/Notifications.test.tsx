@@ -862,6 +862,22 @@ describe('notifications', () => {
     expect(unknown).not.toHaveTextContent('Print paused:');
   });
 
+  it('says why “spool replaced” was not recorded', async () => {
+    const refused = (id: number, printerName: string, reason: string) =>
+      notification({ id: idFor(7, id), kind: 'spool_replaced_refused', printerName, reason });
+    renderNotifications(
+      serve([refused(0, 'Luna', 'no_unused_spool'), refused(1, 'Socks', 'cat_on_the_spool')]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByRole('link', { name: /^Luna/ })).toHaveTextContent(
+      '“Spool replaced” was not recorded: Spoolman has no new spool of this filament',
+    );
+    // A reason from a newer server leaves the plain text.
+    expect(within(list).getByRole('link', { name: /^Socks/ })).toHaveTextContent(
+      /“Spool replaced” was not recorded(?!:)/,
+    );
+  });
+
   const repeat = (id: number, printerName: string, reason: string | null) =>
     notification({ id: idFor(6, id), kind: 'repeat_not_started', printerName, reason });
 
