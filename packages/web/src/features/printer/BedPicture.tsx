@@ -25,7 +25,10 @@ function Seen({ printer }: { printer: PrinterView }) {
       });
       const takenAt = answer.response.headers.get('last-modified');
       if (answer.data === undefined || takenAt === null) return null;
-      return { blob: answer.data as unknown as Blob, takenAt: new Date(takenAt) };
+      const blob = answer.data as unknown as Blob;
+      // Its size first, so that it shows as large as it may and nothing jumps when it loads.
+      const { width, height } = await createImageBitmap(blob);
+      return { blob, width, height, takenAt: new Date(takenAt) };
     },
     // The next held start on this printer has a picture of its own.
     gcTime: 0,
@@ -42,10 +45,11 @@ function Seen({ printer }: { printer: PrinterView }) {
     };
   }, [blob]);
   if (data == null || src === null) return null;
+  const { width, height } = data;
   const text = caption(printer.name, data.takenAt);
   return (
     <figure className="m-0 flex flex-col gap-1">
-      <PictureViewer picture={{ src, alt: text, width: null, height: null }} />
+      <PictureViewer picture={{ src, alt: text, width, height }} />
       <figcaption className="text-meta text-muted">{text}</figcaption>
     </figure>
   );

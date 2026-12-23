@@ -155,7 +155,7 @@ export function StartSettingsFields(
           { id: 'on', label: t`On` },
           { id: 'off', label: t`Off` },
         ]}
-        description={t`Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks under AI connections. Turn it off where the camera does not see the bed well.`}
+        description={t`Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks in the farm settings, under External services, AI. Turn it off where the camera does not see the bed well.`}
         labelAside={<SettingLevels setting="cameraBedCheck" editing={level} />}
       />
     </>

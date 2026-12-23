@@ -805,12 +805,12 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
   /**
    * The buttons for the notifications in a message: clearing under "print finished", "Rejects…"
    * under "say how many parts were rejected", "Spool replaced" under a runout, "Yes" and "No"
-   * under "Spool replaced?", "Switch off" under a left-on warning and "Back to auto" under a
-   * printer left in manual, and "The bed is empty, print" under a start the camera held. A private chat gets them when its user may operate printers (the
-   * repeat when they may start prints too, and the farm does not start the printer's next print
-   * itself), "Rejects…" when its user may report rejects, and "Explain" under a stop the farm
-   * knows when its user sees printers; a group chat always, since whoever presses is judged on
-   * their own permissions.
+   * under "Spool replaced?", "Switch off" under a left-on warning, "Back to auto" under a
+   * printer left in manual, and "The bed is empty, print" under a start the camera held. A private
+   * chat gets them when its user may operate printers (the repeat when they may start prints too,
+   * and the farm does not start the printer's next print itself), "Rejects…" when its user may
+   * report rejects, and "Explain" under a stop the farm knows when its user sees printers; a group
+   * chat always, since whoever presses is judged on their own permissions.
    */
   async #controlsFor(link: ChannelLink, events: FarmEvent[]): Promise<Control[]> {
     const group = link.chatKind === 'group';

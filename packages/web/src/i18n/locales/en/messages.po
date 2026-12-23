@@ -4906,8 +4906,8 @@ msgid "Before printing on {printerName}"
 msgstr "Before printing on {printerName}"
 
 #: src/features/settings/OwnSettingsFields.tsx
-msgid "Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks under AI connections. Turn it off where the camera does not see the bed well."
-msgstr "Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks under AI connections. Turn it off where the camera does not see the bed well."
+msgid "Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks in the farm settings, under External services, AI. Turn it off where the camera does not see the bed well."
+msgstr "Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks in the farm settings, under External services, AI. Turn it off where the camera does not see the bed well."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Below the camera"

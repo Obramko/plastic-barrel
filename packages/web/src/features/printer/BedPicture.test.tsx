@@ -29,6 +29,7 @@ const asked = (fetch: ReturnType<typeof open>) => fetch.calls.some(({ path }) =>
 
 describe('BedPicture', () => {
   beforeEach(() => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1280, height: 720 }));
     vi.stubGlobal(
       'URL',
       Object.assign(URL, { createObjectURL: () => 'blob:bed', revokeObjectURL: () => {} }),
