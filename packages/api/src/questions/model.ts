@@ -14,32 +14,42 @@ export interface AskModelDeps {
 }
 
 /**
- * Asks a model for JSON: the only place a person's words reach a provider from. How the key fared is
- * recorded as a check would record it, so a rejected one is told of at once.
+ * Works with the model of a connection. How the key fared is recorded as a check would record it, so a
+ * rejected one is told of at once.
  */
-export async function askModel(
+export async function withModel<T>(
   deps: AskModelDeps,
   connection: AiConnectionInUse,
-  prompt: TextPrompt,
-  signal: AbortSignal,
-  onUsage?: (tokens: { input: number; output: number }) => void,
-): Promise<string> {
+  work: () => Promise<T>,
+): Promise<T> {
   // The person gets the answer even when the key's state cannot be written.
   const record = (outcome: CheckOutcome) =>
     deps.keys
       .recordCheck(connection.id, outcome)
       .catch((error: unknown) => deps.onError(error, 'the state of the AI key'));
   try {
-    const model = textModelFor(connection.config, deps.fetchFn);
-    const text = await model.complete(prompt, {
-      json: true,
-      signal,
-      ...(onUsage === undefined ? {} : { onUsage }),
-    });
+    const done = await work();
     await record({ ok: true });
-    return text;
+    return done;
   } catch (error) {
     if (error instanceof TextModelError) await record({ ok: false, failure: error.failure });
     throw error;
   }
+}
+
+/** Asks a model for JSON with one request. */
+export function askModel(
+  deps: AskModelDeps,
+  connection: AiConnectionInUse,
+  prompt: TextPrompt,
+  signal: AbortSignal,
+  onUsage?: (tokens: { input: number; output: number }) => void,
+): Promise<string> {
+  return withModel(deps, connection, () =>
+    textModelFor(connection.config, deps.fetchFn).complete(prompt, {
+      json: true,
+      signal,
+      ...(onUsage === undefined ? {} : { onUsage }),
+    }),
+  );
 }

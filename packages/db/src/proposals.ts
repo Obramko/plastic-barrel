@@ -158,17 +158,6 @@ export class ProposalRepository {
     return rows.map(toProposal);
   }
 
-  /** How many proposals the farm made in a mode after `since`. */
-  async countSince(mode: ProposalMode, since: Date): Promise<number> {
-    const { count } = await this.#db
-      .selectFrom('proposals')
-      .select((eb) => eb.fn.countAll<string>().as('count'))
-      .where('mode', '=', mode)
-      .where('created_at', '>', since)
-      .executeTakeFirstOrThrow();
-    return Number(count);
-  }
-
   /** Deletes the proposals made before a time that never ran. */
   async prune(before: Date): Promise<void> {
     await this.#db

@@ -313,7 +313,8 @@ export class QuestionDesk {
         subject: subject?.summary ?? null,
         now,
         language,
-        signal,
+        timeZone: to.ctx.timeZone,
+        signal: asked.signal,
         elsewhere: docs !== null && chat.mayAsk,
       });
       if (!isQuestion) {

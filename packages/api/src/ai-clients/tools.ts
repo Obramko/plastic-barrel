@@ -67,7 +67,7 @@ export const FARM_TOOLS: readonly FarmTool[] = [
     name: 'list_queues',
     title: 'Print queues',
     description:
-      'The print queues in the order they are tried: their rows, what is made, printing and left, and when each queue is expected to end.',
+      'The print queues in the order they are tried: their rows, what is made, printing and left, when each queue is expected to end, and what is paused and until when.',
     part: 'production',
     topic: 'queues',
     input: 'search',
@@ -83,9 +83,9 @@ export const FARM_TOOLS: readonly FarmTool[] = [
   },
   {
     name: 'list_orders',
-    title: 'Active orders',
+    title: 'Active and paused orders',
     description:
-      'The active orders: whose they are, what is made, printing and left, its dates, when each is expected to be done and whether it will be late.',
+      'The active and the paused orders: whose they are, what is made, printing and left, its dates, when each is expected to be done and whether it will be late.',
     part: 'orders',
     topic: 'orders',
     input: 'search',
@@ -127,6 +127,28 @@ export const FARM_TOOLS: readonly FarmTool[] = [
     input: 'query',
   },
 ];
+
+/** The longest word or question a tool takes. */
+export const TOOL_INPUT_MAX = 200;
+
+const word = (description: string) => ({ type: 'string', maxLength: TOOL_INPUT_MAX, description });
+const schemaOf = (properties: Record<string, object>, required: string[] = []) => ({
+  type: 'object' as const,
+  properties,
+  required,
+});
+
+/** The JSON schema of what each kind of tool takes. */
+export const TOOL_INPUTS: Readonly<Record<FarmTool['input'], ReturnType<typeof schemaOf>>> = {
+  none: schemaOf({}),
+  search: schemaOf({
+    search: word(
+      'Words to look for, such as a name. When the list is too long, the lines with them come first.',
+    ),
+  }),
+  printer: schemaOf({ printer: word('The name of the printer') }, ['printer']),
+  query: schemaOf({ query: word('What to look for, in English or Ukrainian') }, ['query']),
+};
 
 /** The tools for these parts, without those whose topic the person may not read. */
 export function toolsFor(parts: readonly AccessPart[], topics: readonly FarmTopic[]): FarmTool[] {

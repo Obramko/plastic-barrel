@@ -69,7 +69,7 @@ Answer with JSON only, no other text.`;
 
 const quoted = (names: readonly string[]) => names.map((name) => JSON.stringify(name)).join(', ');
 
-const namesText = (lists: readonly NameList[]) =>
+export const namesText = (lists: readonly NameList[]) =>
   lists
     .filter(({ names }) => names.length > 0)
     .map(({ title, names }) => `${title}: ${quoted(names)}`)

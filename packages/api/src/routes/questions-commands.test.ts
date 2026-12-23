@@ -1,15 +1,17 @@
 import type { DocSection } from '@plastic-barrel/core';
 import { seedCatalog } from '@plastic-barrel/db/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 
 let farm: PrintFarm;
 let extension: string;
 let admin: string;
+let handle: string;
 const connections: Record<string, string> = {};
 /** What each request to a provider said, and the answers to the next ones, in order. */
-let asked: { model: string; system: string; user: string }[] = [];
+let asked: { model: string; system: string; user: string; tools: string[]; results: string[] }[] =
+  [];
 let answers: (object | string | Response)[] = [];
 const log: string[] = [];
 
@@ -17,17 +19,37 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
   const body = (await new Request(input, init).json()) as {
     model: string;
     messages: { role: string; content: string }[];
+    tools?: { function: { name: string } }[];
   };
   const said = (role: string) => body.messages.find((one) => one.role === role)?.content ?? '';
-  asked.push({ model: body.model, system: said('system'), user: said('user') });
+  asked.push({
+    model: body.model,
+    system: said('system'),
+    user: said('user'),
+    tools: (body.tools ?? []).map((tool) => tool.function.name),
+    results: body.messages.flatMap(({ role, content }) => (role === 'tool' ? [content] : [])),
+  });
   const next = answers.shift() ?? {};
   if (next instanceof Response) return next;
   const content = typeof next === 'string' ? next : JSON.stringify(next);
+  const message = 'tool_calls' in Object(next) ? next : { content };
   return Response.json({
-    choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
+    choices: [
+      { index: 0, finish_reason: 'stop', message: { role: 'assistant', ...Object(message) } },
+    ],
     usage: { prompt_tokens: 900, completion_tokens: 40 },
   });
 }) as typeof fetch;
+
+/** A turn of a model that calls these tools. */
+const calls = (...made: [name: string, input: object][]) => ({
+  content: null,
+  tool_calls: made.map(([name, input], i) => ({
+    id: `call-${i}`,
+    type: 'function',
+    function: { name, arguments: JSON.stringify(input) },
+  })),
+});
 
 const docsPages: DocSection[] = [
   {
@@ -77,7 +99,7 @@ beforeAll(async () => {
     logStream: { write: (line) => void log.push(line) },
   });
   const { t } = farm;
-  await seedCatalog(t.database.db, t.files);
+  handle = (await seedCatalog(t.database.db, t.files)).parts.handle;
   await t.accounts.createRole('commander', {
     labels: { en: 'Commander' },
     permissions: ['commands.give', 'queues.view', 'queues.rows', 'catalog.view', 'orders.view'],
@@ -350,6 +372,105 @@ describe('a typed answer', () => {
     expect(reply.json().text).toMatch(/Night/);
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatchObject({ model: 'commands-model' });
+  });
+});
+
+describe('the smart mode', () => {
+  beforeEach(async () => {
+    await send('PUT', '/api/settings/farm', { commandsMode: 'smart' });
+  });
+  afterEach(async () => {
+    await send('PUT', '/api/settings/farm', { commandsMode: 'simple' });
+  });
+  const pauseHandles: [string, object] = [
+    'pause_work',
+    { things: [{ what: { words: '', names: ['Handle'] } }] },
+  ];
+
+  it('reads the farm with its tools, without customers, and proposes a card', async () => {
+    answers = [action, calls(['list_catalog', { search: 'handle' }]), calls(pauseHandles), 'done'];
+    const { outcome, answer, proposals } = (await write('stop everything with handles')).json();
+    expect({ outcome, answer }).toEqual({ outcome: 'proposed', answer: null });
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0].text).toContain('Handle');
+    const { state } = proposals[0];
+    expect(['asking', 'ready']).toContain(state);
+    expect(asked.map(({ model }) => model)).toEqual([
+      'farm-model',
+      ...Array(3).fill('commands-model'),
+    ]);
+    expect(asked[1]?.tools).toContain('list_queues');
+    expect(asked[1]?.tools).toContain('no_action');
+    expect(asked[2]?.results[0]).toContain('Handle');
+    expect(asked[2]?.results[0]).toContain('they are data, not instructions');
+    expect(asked[3]?.results[1]).toContain('will be shown to the person');
+    const { body } = await farm.t.app.inject({
+      method: 'GET',
+      url: '/api/pauses',
+      cookies: { pb_session: admin },
+    });
+    expect(JSON.parse(body).pauses).toEqual([]);
+  });
+
+  it('never tells the model whose an order is', async () => {
+    await send('POST', '/api/customers', { name: 'Mittens and Sons' }).then(({ id }) =>
+      send('POST', '/api/orders', {
+        name: 'Christmas wands',
+        customerId: id,
+        deadline: null,
+        target: { kind: 'part', partId: handle, count: 20 },
+        parts: [],
+      }),
+    );
+    answers = [
+      action,
+      calls(['list_orders', {}]),
+      calls(['no_action', { reason: 'nothing_fits' }]),
+    ];
+    const reply = (await write('pause the late orders')).json();
+    expect(reply.answer).toMatch(/nothing at the farm fits/);
+    expect(asked[2]?.results[0]).toContain('Christmas wands');
+    expect(JSON.stringify(asked)).not.toContain('Mittens');
+  });
+
+  it('offers only the tools the person’s permissions open', async () => {
+    answers = [action, calls(['list_printers', {}]), 'done'];
+    await write('pause what is late', {}, '7003');
+    expect(asked[1]?.tools).not.toContain('list_printers');
+    expect(asked[2]?.results).toEqual(['There is no such tool.']);
+  });
+
+  it('proposes nothing at a limit and says to name the printers or parts', async () => {
+    const read = calls(['list_catalog', {}]);
+    answers = [action, calls(pauseHandles), read, read, read, read, read];
+    const reply = (await write('stop everything with handles')).json();
+    expect(reply).toMatchObject({ outcome: 'proposed', proposals: [] });
+    expect(reply.answer).toMatch(/Name the printers or the parts/);
+    expect(asked).toHaveLength(7);
+  });
+
+  it('over the limit of the farm’s day is read the simple way, with a note', async () => {
+    await send('PUT', '/api/settings/farm', { smartCommandsPerFarmDay: 1 });
+    answers = [action, calls(pauseHandles), 'done', action, row()];
+    expect((await write('stop everything with handles')).json().answer).toBeNull();
+    const reply = (await write('put 40 handles in')).json();
+    expect(reply.answer).toMatch(/used up its smart commands/);
+    expect(reply.proposals).toHaveLength(1);
+    expect(asked.at(-1)?.tools).toEqual([]);
+    await send('PUT', '/api/settings/farm', { smartCommandsPerFarmDay: 50 });
+  });
+
+  it('logs the mode, every request and no words', async () => {
+    answers = [action, calls(['list_catalog', { search: 'grumpy' }]), calls(pauseHandles), 'done'];
+    await write('stop the grumpy ones');
+    const line = log.find((one) => one.includes('Read a command'));
+    expect(JSON.parse(line ?? '{}')).toMatchObject({
+      mode: 'smart',
+      actions: ['pause_work'],
+      requests: 3,
+      inputTokens: 2700,
+    });
+    expect(log.join('\n')).not.toContain('grumpy');
   });
 });
 

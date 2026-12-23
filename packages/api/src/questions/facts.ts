@@ -19,6 +19,7 @@ import {
   printerLine,
   printersText,
   type QueueFacts,
+  type QueuesInput,
   queuesText,
   type SpoolsInput,
   spoolsText,
@@ -206,27 +207,37 @@ class Collector {
   }
 
   async #orders(): Promise<string> {
-    const [orders, forecast, partNames, productNames, customerNames] = await Promise.all([
+    const [active, paused, forecast, partNames, productNames, customerNames] = await Promise.all([
       this.#read<OrdersInput['orders']>('/api/orders?state=active'),
+      this.#read<OrdersInput['orders']>('/api/orders?state=paused'),
       this.#maybe<OrdersInput['forecast']>('/api/orders/forecast'),
       this.#names('/api/parts'),
       this.#names('/api/products'),
       this.#to.customers === true ? this.#names('/api/customers') : new Map<string, string>(),
     ]);
     return ordersText(
-      { orders, forecast: forecast ?? [], partNames, productNames, customerNames },
+      {
+        orders: [...active, ...paused],
+        forecast: forecast ?? [],
+        partNames,
+        productNames,
+        customerNames,
+      },
       this.#to.ctx,
     );
   }
 
   async #queues(): Promise<string> {
-    const [locations, printers, plateNames, partNames, orderNames] = await Promise.all([
-      this.#locations(),
-      this.#maybe<{ id: string; name: string; location: { id: string } }[]>('/api/printers'),
-      this.#names('/api/plates'),
-      this.#names('/api/parts'),
-      this.#names('/api/orders'),
-    ]);
+    const [locations, printers, plateNames, partNames, orderNames, productNames, paused] =
+      await Promise.all([
+        this.#locations(),
+        this.#maybe<{ id: string; name: string; location: { id: string } }[]>('/api/printers'),
+        this.#names('/api/plates'),
+        this.#names('/api/parts'),
+        this.#names('/api/orders'),
+        this.#names('/api/products'),
+        this.#maybe<Pick<QueuesInput, 'pauses'>>('/api/pauses'),
+      ]);
     const owners = await Promise.all(
       locations.map(async ({ id, name }) => ({
         name,
@@ -249,7 +260,15 @@ class Collector {
       own.push(...(await Promise.all(batch)));
     }
     return queuesText(
-      { owners: [...owners, ...own], plateNames, partNames, orderNames, people },
+      {
+        owners: [...owners, ...own],
+        plateNames,
+        partNames,
+        orderNames,
+        people,
+        productNames,
+        pauses: paused?.pauses ?? [],
+      },
       this.#to.ctx,
     );
   }

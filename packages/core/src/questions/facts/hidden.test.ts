@@ -100,6 +100,7 @@ const queues: QueuesInput = {
       kind: 'location',
       queues: [
         {
+          id: 'q1',
           preset: 'day',
           name: null,
           conditions: {
@@ -112,7 +113,7 @@ const queues: QueuesInput = {
             ],
           },
           teams: [{ id: 't1', name: 'Night cats', userIds: ['u1'] }],
-          rows: [{ orderId: 'o1', plateIds: ['a'], progress: {}, done: false }],
+          rows: [{ id: 'r1', orderId: 'o1', plateIds: ['a'], progress: {}, done: false }],
         },
       ],
     },
@@ -121,6 +122,8 @@ const queues: QueuesInput = {
   partNames: new Map(),
   orderNames: new Map([['o1', 'Christmas wands']]),
   people: new Map([['u1', 'whiskers']]),
+  productNames: new Map([['w', 'Cat wand toy']]),
+  pauses: [],
 };
 
 const history: HistoryInput = {
@@ -152,6 +155,7 @@ const orders: OrdersInput = {
       id: 'o1',
       name: 'Christmas wands',
       customerId: 'c1',
+      state: 'active',
       deadline: null,
       dates: [{ deadline: null, quantity: 20, made: 0, covered: false }],
       target: { kind: 'part', partId: 'h', count: 20 },
@@ -163,6 +167,46 @@ const orders: OrdersInput = {
   productNames: new Map(),
   customerNames: new Map([['c1', 'Mittens and Sons']]),
 };
+
+describe('what is paused', () => {
+  it('stands with the queue and the row, and the parts and products after them', () => {
+    const text = queuesText(
+      {
+        ...queues,
+        partNames: new Map([['h', 'Handle']]),
+        pauses: [
+          { kind: 'queue', targetId: 'q1', until: '2026-12-23T16:00:00Z' },
+          { kind: 'row', targetId: 'r1', until: null },
+          { kind: 'part', targetId: 'h', until: null },
+          { kind: 'product', targetId: 'w', until: '2026-12-23T16:00:00Z' },
+          { kind: 'part', targetId: 'gone', until: null },
+        ],
+      },
+      without(),
+    );
+    expect(text).toMatch(/^Queue "Day" of location Cat house: PAUSED until .*; takes/m);
+    expect(text).toMatch(
+      /^- row 1 in Day of location Cat house: PAUSED until someone resumes it; /m,
+    );
+    expect(text).toMatch(/^- part "Handle": PAUSED until someone resumes it, in every queue$/m);
+    expect(text).toMatch(/^- product "Cat wand toy": PAUSED until .*, in every queue$/m);
+    expect(text).not.toContain('gone');
+    expect(queuesText(queues, without())).not.toContain('PAUSED');
+  });
+
+  it('lists the paused orders after the active ones', () => {
+    const [order] = orders.orders;
+    if (order === undefined) throw new Error('no order');
+    const paused = { ...order, id: 'o2', name: 'Easter wands', state: 'paused' as const };
+    const text = ordersText({ ...orders, orders: [order, paused] }, without());
+    expect(text).toMatch(/^1 active orders, 1 paused:/);
+    expect(text).toMatch(/^- PAUSED order "Easter wands" for /m);
+    expect(ordersText({ ...orders, orders: [paused] }, without())).toMatch(
+      /^There is no active order; 1 paused:/,
+    );
+    expect(ordersText(orders, without())).toMatch(/^1 active orders:/);
+  });
+});
 
 describe('facts without people', () => {
   it('names nobody around the printers, and the plate of a next start alone', () => {

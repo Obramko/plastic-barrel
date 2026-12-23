@@ -666,25 +666,34 @@ async function startDeliveryLog(
   app.addHook('onClose', () => log.stop());
 }
 
-/** The farm for the AI clients people connect: `/mcp`, their connections, and a daily clean-up. */
-async function startAiClients(
+/** What an AI may read of the farm, one that people connect or the bot's own. */
+function farmTools(
   app: FastifyInstance,
   deps: AppDeps,
   settings: SettingsService,
   facts: FactsDeps,
-): Promise<void> {
-  const { aiClients: clients, accounts, clock } = deps;
-  const access = new AiClientAccess({ clients, accounts, settings, routes: app.routeTable, clock });
-  const tools = new FarmTools({
+): FarmTools {
+  return new FarmTools({
     facts,
     farm: deps.farm,
     printers: deps.printers,
     runs: deps.runs,
     pages: deps.docsPages ?? [],
     siteUrl: async () => effectiveSettings(await settings.farm(), {}).publicUrl.replace(/\/+$/, ''),
-    clock,
-    onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI client`),
+    clock: deps.clock,
+    onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI`),
   });
+}
+
+/** The farm for the AI clients people connect: `/mcp`, their connections, and a daily clean-up. */
+async function startAiClients(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+  tools: FarmTools,
+): Promise<void> {
+  const { aiClients: clients, accounts, clock } = deps;
+  const access = new AiClientAccess({ clients, accounts, settings, routes: app.routeTable, clock });
   mcpRoutes(app, { access, tools, clock });
   const documents = new ClientDocuments({
     clock,
@@ -1943,6 +1952,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const notRead = (error: unknown, what: string) =>
     app.log.warn({ error }, `Could not read ${what} for a question`);
+  const tools = farmTools(app, deps, settings, factsDeps);
   const commandReader = new CommandReader({
     connections: deps.aiConnections,
     keys: aiKeys,
@@ -1951,6 +1961,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     readAs: app.readAs,
     propose: (...asked) => commandDesk.propose(...asked),
+    tools,
+    routes: app.routeTable,
+    limitMs: aiLimitMs,
     clock: deps.clock,
     log: (entry) => app.log.info(entry, 'Read a command'),
     onError: notRead,
@@ -2005,7 +2018,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),
   });
-  await startAiClients(app, deps, settings, factsDeps);
+  await startAiClients(app, deps, settings, tools);
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

@@ -87,13 +87,6 @@ describe('ProposalRepository', () => {
     expect(await proposals.news('telegram', at(5000))).toEqual([]);
   });
 
-  it('counts the commands of the last day in a mode', async () => {
-    await proposals.create(pause({ mode: 'smart' }), NOW);
-    await proposals.create(pause({ mode: 'smart' }), at(-2 * DAY));
-    await proposals.create(pause(), NOW);
-    expect(await proposals.countSince('smart', at(-DAY))).toBe(1);
-  });
-
   it('keeps what ran and forgets the rest after a week', async () => {
     const ran = await proposals.create(pause(), at(-30 * DAY));
     await proposals.advance(

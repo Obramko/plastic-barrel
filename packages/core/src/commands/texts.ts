@@ -73,6 +73,12 @@ export interface CommandTexts {
   privately: string;
   /** The AI did not answer. */
   notNow: string;
+  /** Nothing at the farm is what the person named. */
+  nothingFits: string;
+  /** The smart mode ran out of steps or time. */
+  tooMuch: string;
+  /** The farm's smart commands of the day are used up, so the simple mode answers. */
+  simpleToday: string;
   whichPrinter(words: string): string;
   noPrinter(words: string): string;
   prints: {
@@ -288,6 +294,11 @@ const TEXTS: Record<Language, CommandTexts> = {
     privately: 'I take commands only in a private chat. Write to me there.',
     notNow:
       'The AI does not answer, so I cannot read commands now. In the app: Queues, Orders, or the page of the printer.',
+    nothingFits: 'I looked, and nothing at the farm fits this.',
+    tooMuch:
+      'I did not manage to work this out, so I propose nothing. Name the printers or the parts, for example “pause Tiger and Luna”.',
+    simpleToday:
+      'The farm has used up its smart commands for 24 hours, so I read this the simple way: only what you name.',
     whichPrinter: (words) => `Which printer is “${words}”?`,
     noPrinter: (words) => `I know no printer “${words}”. Which one is it?`,
     prints: {
@@ -452,6 +463,11 @@ const TEXTS: Record<Language, CommandTexts> = {
     privately: 'Команди я приймаю лише в приватному чаті. Напишіть мені туди.',
     notNow:
       'ШІ не відповідає, тож зараз я не можу читати команди. У застосунку: «Черги», «Замовлення» або сторінка принтера.',
+    nothingFits: 'Пошукав, але на фермі нічого такого немає.',
+    tooMuch:
+      'Не зміг розібратися з цим, тож нічого не пропоную. Назвіть принтери або деталі, наприклад «постав Tiger і Luna на паузу».',
+    simpleToday:
+      'Розумні команди ферми на 24 години вичерпано, тож читаю просто: лише те, що ви назвали.',
     whichPrinter: (words) => `Який принтер «${words}»?`,
     noPrinter: (words) => `Не знаю принтера «${words}». Який це?`,
     prints: {
