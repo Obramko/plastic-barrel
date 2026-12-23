@@ -659,6 +659,28 @@ export interface AiClientTokensTable {
   used_at: Date | null;
 }
 
+export interface ProposalsTable {
+  id: Generated<string>;
+  revision: Generated<number>;
+  state: 'asking' | 'ready' | 'running' | 'waiting' | 'done' | 'failed' | 'cancelled' | 'expired';
+  action: string;
+  mode: 'simple' | 'smart';
+  input: Json;
+  view: Json;
+  outcome: NullableJson;
+  user_id: string;
+  channel: string;
+  address: string;
+  language: string;
+  created_at: Date;
+  changed_at: Date;
+  expires_at: Date;
+  ran_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  undone_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  remind_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  news_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+}
+
 export interface PasskeysTable {
   id: Generated<string>;
   user_id: string;
@@ -1398,6 +1420,7 @@ export interface Database {
   on_my_way: OnMyWayTable;
   ai_client_connections: AiClientConnectionsTable;
   ai_client_tokens: AiClientTokensTable;
+  proposals: ProposalsTable;
   filament_changes: FilamentChangesTable;
   quiet_hours: QuietHoursTable;
   push_devices: PushDevicesTable;

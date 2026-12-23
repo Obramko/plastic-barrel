@@ -937,6 +937,27 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
+  proposals {
+    uuid id PK
+    integer revision
+    text state
+    text action
+    text mode
+    jsonb input
+    jsonb view
+    jsonb outcome
+    uuid user_id FK
+    text channel
+    text address
+    text language
+    timestamptz created_at
+    timestamptz changed_at
+    timestamptz expires_at
+    timestamptz ran_at
+    timestamptz undone_at
+    timestamptz remind_at
+    timestamptz news_at
+  }
   push_devices {
     uuid id PK
     uuid user_id FK
@@ -1312,6 +1333,7 @@ erDiagram
   users |o--o{ printers : "repair_by_user_id"
   users |o--o{ printers : "restart_after_print_by_user_id"
   customers |o--o{ products : "customer_id"
+  users ||--o{ proposals : "user_id"
   sessions ||--o{ push_devices : "session_id"
   users ||--o{ push_devices : "user_id"
   parts ||--o{ queue_row_colour_rules : "part_id"
@@ -3214,6 +3236,37 @@ A kit of parts, such as the cat wand toy made of a handle and two feather clips 
 - `customer_id` → [`customers`](#customers)`.id` (on delete no action)
 - Referenced by: [`bom_lines`](#bom_lines)`.product_id`, [`orders`](#orders)`.product_id`
 
+## proposals
+
+What a person asked the farm for in plain words, as the farm understood it. Nothing happens before they press its button. One that never ran is deleted after 7 days.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Primary key; the buttons of the message carry it. |
+| `revision` | `integer` | no | `0` | Grows with every change, so that a button of an older message does nothing and two presses run it once. |
+| `state` | `text` | no |  | `asking` a question, `ready` for its button, `running`, `waiting` for Klipper to take a command, `done`, `failed`, `cancelled` by the person, `expired`. |
+| `action` | `text` | no |  | What it does, such as `pause_print` or `add_to_queue`. |
+| `mode` | `text` | no |  | How the words were understood: `simple` with one request to a model, `smart` with the farm’s tools. |
+| `input` | `jsonb` | no |  | The checked input of the action: ids and numbers. The person’s message is never stored. |
+| `view` | `jsonb` | no |  | The question or the card the person sees now, with its choices. |
+| `outcome` | `jsonb` | yes |  | What the action did, as its undo needs it; null before it ran. |
+| `user_id` | `uuid` | no |  | The person who asked; only they can answer it, and it acts with their permissions. |
+| `channel` | `text` | no |  | The channel of the chat, such as `telegram`. |
+| `address` | `text` | no |  | The chat in that channel. |
+| `language` | `text` | no |  | The language of its texts. |
+| `created_at` | `timestamp with time zone` | no |  | When the person asked. |
+| `changed_at` | `timestamp with time zone` | no |  | When it last changed. |
+| `expires_at` | `timestamp with time zone` | no |  | Until when its buttons work before it runs. |
+| `ran_at` | `timestamp with time zone` | yes |  | When the button was pressed and it ran; null before. |
+| `undone_at` | `timestamp with time zone` | yes |  | When the person undid it; null when they did not. |
+| `remind_at` | `timestamp with time zone` | yes |  | When to ask once more about a print paused to be cancelled; null when there is nothing to remind of. |
+| `news_at` | `timestamp with time zone` | yes |  | When it changed without an answer of the person, so that the chat shows it; null when it never did. |
+
+- Primary key: `id`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((mode = ANY (ARRAY['simple'::text, 'smart'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['asking'::text, 'ready'::text, 'running'::text, 'waiting'::text, 'done'::text, 'failed'::text, 'cancelled'::text, 'expired'::text])))`
+
 ## push_devices
 
 The browsers people turned push notifications on in. A device goes with the session it belongs to, so signing out ends its notifications.
@@ -3725,4 +3778,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`proposals`](#proposals)`.user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

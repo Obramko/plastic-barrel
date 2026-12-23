@@ -336,6 +336,14 @@ export {
   ProductRepository,
 } from './products.ts';
 export {
+  type NewProposal,
+  type Proposal,
+  type ProposalChange,
+  type ProposalMode,
+  ProposalRepository,
+  type ProposalState,
+} from './proposals.ts';
+export {
   type NewPushDevice,
   type PushDevice,
   PushDeviceRepository,
