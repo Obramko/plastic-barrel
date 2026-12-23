@@ -228,11 +228,16 @@ describe('the page that asks whether an AI client may read the farm', () => {
     expect(leave).not.toHaveBeenCalled();
   });
 
-  it('takes a client that asked wrongly back to where it hears of it', async () => {
+  it('sends nobody on for a client that asked wrongly until they press', async () => {
+    const user = userEvent.setup();
     const back = 'https://claude.ai/api/mcp/auth_callback?error=invalid_request';
     open({ checks: [page('refused', back)] });
-    await waitFor(() => expect(leave).toHaveBeenCalledWith(back));
+    expect(await screen.findByRole('heading', { name: 'This request is not valid' })).toBeVisible();
+    expect(screen.getByRole('main')).toHaveTextContent(/claude\.ai .*nothing was connected/);
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    expect(leave).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Go to claude.ai' }));
+    expect(leave).toHaveBeenCalledExactlyOnceWith(back);
   });
 
   it('asks to sign in first and keeps the whole request', async () => {

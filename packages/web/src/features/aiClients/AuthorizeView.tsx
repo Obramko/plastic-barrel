@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { NotFoundPage } from '../../pages/NotFoundPage.tsx';
@@ -155,13 +155,26 @@ function Ask({ request, client, offered }: { request: Request; client: Client; o
   );
 }
 
-/** Sends the browser back to a client that asked wrongly; it says there what is wrong. */
-function SendBack({ to }: { to: string }) {
-  useEffect(() => leaveFor(to), [to]);
+/**
+ * A request the client got wrong. The client may hear of it, but only once the person presses: anyone
+ * can publish a client, and a link to the farm must not lead to someone else's site by itself.
+ */
+function AskedWrongly({ to }: { to: string }) {
+  const host = new URL(to).hostname;
   return (
-    <p role="status" className="m-0 text-muted">
-      <Trans>Going back to the program that asked…</Trans>
-    </p>
+    <Card title={<Trans>This request is not valid</Trans>}>
+      <p className="wrap-anywhere m-0 text-muted">
+        <Trans>
+          {host} asked in a way the farm cannot answer, so nothing was connected. If someone sent
+          you this link, close the page.
+        </Trans>
+      </p>
+      <Button className="max-w-full self-end py-2" onPress={() => leaveFor(to)}>
+        <span className="wrap-anywhere min-w-0 whitespace-normal">
+          <Trans>Go to {host}</Trans>
+        </span>
+      </Button>
+    </Card>
   );
 }
 
@@ -195,7 +208,7 @@ function CheckedRequest({ query }: { query: string }) {
   }
   const { outcome, client, parts, redirectTo } = checked.data;
   if (client !== null) return <Ask request={request} client={client} offered={parts} />;
-  if (redirectTo !== null) return <SendBack to={redirectTo} />;
+  if (redirectTo !== null) return <AskedWrongly to={redirectTo} />;
   if (outcome === 'client_unreadable') {
     return (
       <Card

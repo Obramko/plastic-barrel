@@ -215,7 +215,8 @@ export function aiClientRoutes(
             ),
             parts: Type.Array(Part, { description: 'The parts you may let it see.' }),
             redirectTo: Type.Union([Type.String(), Type.Null()], {
-              description: 'Where to send the browser; only with `refused`.',
+              description:
+                'Where the client hears what was wrong; only with `refused`. Send the browser there only when the person asks for it.',
             }),
           }),
           403: ErrorBody,

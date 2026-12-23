@@ -1075,6 +1075,10 @@ msgid "{hidden, plural, one {The material starts as the profile’s own. # spool
 msgstr "{hidden, plural, one {Матеріал спочатку такий, як у профілю. # котушку інших матеріалів він ховає.} few {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.} many {Матеріал спочатку такий, як у профілю. # котушок інших матеріалів він ховає.} other {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.}}"
 
 #: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+msgstr "{host} просить доступ так, що ферма не може відповісти, тож нічого не підключено. Якщо це посилання вам хтось надіслав, закрийте сторінку."
+
+#: src/features/aiClients/AuthorizeView.tsx
 msgid "{host} could not be checked"
 msgstr "Не вдалося перевірити {host}"
 
@@ -9812,6 +9816,10 @@ msgstr "Далі до друку"
 msgid "Go on with the change"
 msgstr "Продовжити заміну"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Go to {host}"
+msgstr "Перейти на {host}"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Перейти до плит"
@@ -9823,10 +9831,6 @@ msgstr "Перейти до входу"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
 msgstr "На огляд"
-
-#: src/features/aiClients/AuthorizeView.tsx
-msgid "Going back to the program that asked…"
-msgstr "Повертаємося до програми, яка просила доступ…"
 
 #: src/features/blocks/scope.ts
 msgid "Gone"

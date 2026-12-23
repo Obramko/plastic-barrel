@@ -57155,7 +57155,7 @@ export interface paths {
                             } | null;
                             /** @description The parts you may let it see. */
                             parts: ("printers" | "production" | "orders" | "customers" | "people" | "stock")[];
-                            /** @description Where to send the browser; only with `refused`. */
+                            /** @description Where the client hears what was wrong; only with `refused`. Send the browser there only when the person asks for it. */
                             redirectTo: string | null;
                         };
                     };

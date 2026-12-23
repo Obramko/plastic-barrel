@@ -1075,6 +1075,10 @@ msgid "{hidden, plural, one {The material starts as the profile’s own. # spool
 msgstr "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
 
 #: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+msgstr "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+
+#: src/features/aiClients/AuthorizeView.tsx
 msgid "{host} could not be checked"
 msgstr "{host} could not be checked"
 
@@ -9812,6 +9816,10 @@ msgstr "Go on to print"
 msgid "Go on with the change"
 msgstr "Go on with the change"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Go to {host}"
+msgstr "Go to {host}"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Go to plates"
@@ -9823,10 +9831,6 @@ msgstr "Go to sign-in"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Go to the overview"
 msgstr "Go to the overview"
-
-#: src/features/aiClients/AuthorizeView.tsx
-msgid "Going back to the program that asked…"
-msgstr "Going back to the program that asked…"
 
 #: src/features/blocks/scope.ts
 msgid "Gone"

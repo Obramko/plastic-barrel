@@ -95,7 +95,7 @@ you no longer use it. Tokens from the **Tokens** tab do not work here.
 | **Queues and print history** | what is queued, and the prints of the last 7 days |
 | **Orders** | active orders, how much is made, the deadline and the forecast |
 | **Customers** | whose order it is; only together with **Orders** |
-| **People of the farm** | logins, planned visits, who is at the farm and when |
+| **People of the farm** | logins, names of teams, planned visits, who is at the farm and when |
 | **Spools and catalog** | filament left, parts, products and plates |
 
 You are offered only the parts you may see yourself. If you lose a permission, your clients lose that part at
@@ -138,8 +138,8 @@ when it was connected and last used.
   [AI clients behind a sign-in gate](../running-the-server/docker-compose.md#ai-clients-behind-a-sign-in-gate).
 - **"claude.ai could not be checked."** The farm reads a page of the client on the internet to learn who asks.
   Check that the server reaches the internet, then press **Try again**.
-- **"This request is not valid."** The request did not come from the client it names. Start again in Claude, not
-  from a link.
+- **"This request is not valid."** The request did not come from the client it names, or the client asked in a way
+  the farm cannot answer. Start again in Claude, not from a link.
 - **"Your account cannot connect AI clients."** Ask an admin for the `ai.connect` permission.
 - **The answers are too short.** A long list is cut, and the client is told so. Ask about one printer, order or
   filament by name.
