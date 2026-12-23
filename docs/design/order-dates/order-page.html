@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--ground:#121110;--field:#100f0d;--rule:#2f2b26;--edge:#7a7268;--text:#efebe4;--muted:#b0a99e;--faint:#958e83;--brass:#d9b064;--brass-hi:#e6c381}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:0.875rem/1.25rem "Geist",system-ui,sans-serif;padding:24px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+h2{font-size:1.25rem;line-height:1.75rem;margin:0 0 4px;font-weight:600}
+.lead{color:var(--muted);margin:0 0 20px;min-height:2.5rem}
+.rec{color:var(--brass-hi)}
+h3{font-size:1.25rem;line-height:1.75rem;margin:0 0 16px;font-weight:600}
+.sec{border-top:1px solid var(--rule);padding-top:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-weight:500;margin-bottom:6px}
+.in{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;background:var(--field);border-radius:6px;box-shadow:inset 0 0 0 1px var(--edge)}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.f{color:var(--faint)}.m{color:var(--muted)}
+.hint{font-size:.75rem;line-height:1rem;color:var(--muted);margin-top:6px}
+.part{display:grid;grid-template-columns:1fr auto 1.35fr 44px;gap:12px;align-items:center;margin-top:12px}
+.part:first-of-type{margin-top:0}
+.x{height:44px;display:grid;place-items:center;color:var(--muted);font-size:1.1rem}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--edge);font-weight:500;margin-top:12px}
+.diff{outline:2px dashed var(--brass);outline-offset:10px;border-radius:4px;margin-top:24px}
+.sum{margin:14px 0 0}
+.sub{font-weight:500;margin-bottom:8px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:44px 48px}
+.st h2{font-size:1rem;line-height:1.5rem}.st .lead{min-height:0;margin-bottom:14px}
+.warn{color:#f29452;font-weight:500}.err{color:#f27474;font-weight:500}.ok{color:#5ec796;font-weight:500}
+.dash{box-shadow:inset 0 0 0 1px var(--rule)}
+.dates{margin-top:18px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:#1c1a17;color:var(--muted);font-size:.75rem}
+.chip.b{color:var(--brass-hi);background:rgb(217 176 100/.13)}
+.title{font-size:1.75rem;line-height:2.25rem;font-weight:600;margin:0 0 8px}
+.bar{height:8px;border-radius:4px;background:var(--rule);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--brass)}
+table{width:100%;border-collapse:collapse}th{font-weight:500;color:var(--muted);text-align:left;font-size:.75rem;padding:8px 8px;border-bottom:1px solid var(--rule)}
+td{padding:10px 8px;border-bottom:1px solid var(--rule)}.r{text-align:right}
+.busy{color:#64b4e6}.done{color:#5ec796}.hi{color:var(--brass-hi);font-weight:600}
+.box{outline:2px dashed var(--brass);outline-offset:8px;border-radius:4px}
+.page{display:flex;flex-direction:column;gap:22px;border-top:1px solid var(--rule);padding-top:20px}
+.meta{font-size:.75rem;line-height:1rem}
+</style></head><body>
+<div class="cols"><div><h2>А · рядок на кожну дату <span class="rec">(раджу)</span></h2><p class="lead">Видно, яка дата під загрозою і якої деталі до неї бракує.</p><div class="page"><div><h1 class="title">Котячі вудки для крамниці</h1><span style="display:flex;gap:8px;align-items:center"><span class="chip b">Активне</span><span class="chip">Крамниця «Мурчик»</span></span></div>
+<div style="font-weight:600">40 із 1000 комплектів зроблено</div>
+<div class="box"><h3 style="margin-bottom:4px">Дати</h3><div style="display:grid;grid-template-columns:88px 1fr 92px;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)"><span style="font-weight:500">28 грудня</span><span class="bar"><i style="width:40.0%"></i></span><span class="mono r">40 із 100</span><span></span><span class="meta" style="grid-column:2/4"><span class="warn">⚠ Запізниться: за прогнозом буде готове 29 груд.</span></span></div><div style="display:grid;grid-template-columns:88px 1fr 92px;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)"><span style="font-weight:500">31 січня</span><span class="bar"><i style="width:0.0%"></i></span><span class="mono r">0 із 900</span><span></span><span class="meta" style="grid-column:2/4"><span class="m">Встигає: за прогнозом буде готове 24 січ.</span></span></div></div>
+<div><h3 style="margin-bottom:8px">Деталі</h3><table><tr><th>Деталь</th><th class="r">Потрібно</th><th class="r">Зроблено</th><th class="r">Друкує</th><th class="r">Лишилося</th><th class="r hi">Бракує до 28 груд.</th></tr><tr><td style="font-weight:500">Держак</td><td class="r mono">1000</td><td class="r mono">200</td><td class="r mono m">0</td><td class="r mono ">800</td><td class="r mono done">0</td></tr><tr><td style="font-weight:500">Затискач для пірʼя</td><td class="r mono">1000</td><td class="r mono">40</td><td class="r mono busy">24</td><td class="r mono ">936</td><td class="r mono hi">36</td></tr></table></div></div></div><div><h2>Б · одна смуга на все замовлення</h2><p class="lead">Коротше. Дати стоять рисками на смузі, деталі рахуються лише до кінця замовлення.</p><div class="page"><div><h1 class="title">Котячі вудки для крамниці</h1><span style="display:flex;gap:8px;align-items:center"><span class="chip b">Активне</span><span class="chip">Дедлайн 31 січ.</span><span class="chip">Крамниця «Мурчик»</span></span></div>
+<div class="box"><div style="font-weight:600;margin-bottom:10px">40 із 1000 комплектів зроблено</div><div class="bar"><i style="width:4%"></i><b style="position:absolute;left:10%;top:-4px;width:2px;height:16px;background:var(--text)"></b><b style="position:absolute;right:0;top:-4px;width:2px;height:16px;background:var(--text)"></b></div>
+<div class="meta m" style="position:relative;height:16px;margin-top:8px"><span style="position:absolute;left:10%">100 до 28 груд.</span><span style="position:absolute;right:0">1000 до 31 січ.</span></div>
+<div class="meta" style="margin-top:10px"><span class="warn">⚠ 28 груд. запізниться: за прогнозом буде готове 29 груд.</span></div></div>
+<div><h3 style="margin-bottom:8px">Деталі</h3><table><tr><th>Деталь</th><th class="r">Потрібно</th><th class="r">Зроблено</th><th class="r">Друкує</th><th class="r">Лишилося</th></tr><tr><td style="font-weight:500">Держак</td><td class="r mono">1000</td><td class="r mono">200</td><td class="r mono m">0</td><td class="r mono hi">800</td></tr><tr><td style="font-weight:500">Затискач для пірʼя</td><td class="r mono">1000</td><td class="r mono">40</td><td class="r mono busy">24</td><td class="r mono hi">936</td></tr></table></div></div></div></div>
+</body></html>

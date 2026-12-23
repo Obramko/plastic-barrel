@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--field:#100f0d;--surface:#1c1a17;--rule:#2f2b26;--edge:#7a7268;--text:#efebe4;--muted:#b0a99e;--brass:#d9b064;--on:#24190a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--text);font:0.875rem/1.25rem "Geist",system-ui,sans-serif;padding:20px 20px 24px;width:390px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.25rem;line-height:1.75rem;margin:0;font-weight:600}
+.l{font-weight:500;margin-bottom:6px}
+.in{height:44px;display:flex;align-items:center;padding:0 12px;background:var(--field);border-radius:6px;box-shadow:inset 0 0 0 1px var(--edge)}
+.new{outline:2px dashed var(--brass);outline-offset:8px;border-radius:4px}
+.o{display:flex;gap:12px;padding:10px 0}
+.d{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--edge);background:var(--field)}
+.d.on{box-shadow:inset 0 0 0 6px var(--brass)}
+.m{color:var(--muted);font-size:.75rem;line-height:1rem;margin-top:2px}
+.sw{width:28px;height:28px;border-radius:6px;background:#6aa7de}
+.f{display:flex;gap:8px;border-top:1px solid var(--rule);padding-top:16px;justify-content:flex-end}
+.b{height:44px;display:flex;align-items:center;padding:0 18px;border-radius:6px;font-weight:600;box-shadow:inset 0 0 0 1px var(--edge)}
+.b.p{background:var(--brass);color:var(--on);box-shadow:none}
+</style></head><body>
+<h1>Черга «Ніч»</h1>
+<div><div class="l">Назва</div><div class="in">Ніч</div></div>
+<div><div class="l">Колір</div><div class="sw"></div></div>
+<div class="new"><div class="l" style="margin-bottom:2px">Що брати з групи першим</div><div class="m" style="margin-bottom:6px">Коли в групі є кілька рядків з одного замовлення, черга вирішує, який друкувати першим. На інші замовлення й порядок груп це не впливає.</div>
+<div class="o"><span class="d"></span><div>Як у локації<div class="m">Зараз там: спершу деталь, якої бракує.</div></div></div>
+<div class="o"><span class="d"></span><div>Спершу деталь, якої бракує<div class="m">Навіть якщо принтер потім довше простоїть.</div></div></div>
+<div class="o"><span class="d on"></span><div>Менший простій<div class="m">Плита, після якої принтер менше чекає на людину.</div></div></div>
+</div>
+<div><div class="l">Умови</div><div class="in">Готова, коли людей немає</div></div>
+<div class="f"><span class="b">Скасувати</span><span class="b p">Зберегти</span></div>
+</body></html>
