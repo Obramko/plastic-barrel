@@ -90,6 +90,11 @@ export type GcodeStep =
    * quotes: Klipper splits extended parameters as a shell does, so a name with spaces stays whole.
    */
   | { kind: 'exclude_object'; name: string }
+  /**
+   * Ends the repeats of a file that prints its plate again and again after the pass under way
+   * (Klipper's `[sdcard_loop]`); only while a job prints or is paused.
+   */
+  | { kind: 'end_repeats' }
   /** Writes the Z offset into the probe's or the endstop's position, for a later `save_config`. */
   | { kind: 'apply_z_offset'; source: 'probe' | 'endstop' }
   /** Saves what Klipper holds for the configuration and restarts it; only while the job is idle. */
@@ -187,6 +192,8 @@ export function stepLine(step: GcodeStep): string {
       return `SET_GCODE_OFFSET Z_ADJUST=${lightNumber(step.adjustMm)} MOVE=1`;
     case 'exclude_object':
       return `EXCLUDE_OBJECT NAME="${step.name}"`;
+    case 'end_repeats':
+      return END_REPEATS_LINE;
     case 'apply_z_offset':
       return step.source === 'probe' ? 'Z_OFFSET_APPLY_PROBE' : 'Z_OFFSET_APPLY_ENDSTOP';
     case 'save_config':
@@ -427,6 +434,7 @@ const MESH_LOAD_LINE = new RegExp(`^BED_MESH_PROFILE LOAD=${NAME}$`);
 /** The object a measurement defines over the mesh area; a print file defines its own after it. */
 const MESH_AREA_OBJECT = 'PLASTIC_BARREL_BED';
 const OBJECTS_RESET_LINE = 'EXCLUDE_OBJECT_DEFINE RESET=1';
+const END_REPEATS_LINE = 'SDCARD_LOOP_DESIST';
 const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
 const PART_FAN_LINE = /^M106 S(\d{1,3})$/;
 /** One object by a quoted name with nothing that could end the quotes, the line or start a comment. */
@@ -549,6 +557,12 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
   }
   if (line.startsWith('EXCLUDE_OBJECT')) {
     if (!EXCLUDE_LINE.test(line)) refuse(`Not the exclusion of one object: ${line}`);
+    return true;
+  }
+  if (line === END_REPEATS_LINE) {
+    if (printer.job !== 'printing' && printer.job !== 'paused') {
+      refuse('Repeats end only while a file prints');
+    }
     return true;
   }
   const babystep = BABYSTEP_LINE.exec(line);
