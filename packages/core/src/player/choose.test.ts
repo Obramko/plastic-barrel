@@ -312,3 +312,58 @@ describe('the longest variant of a row while people are here (rethink spec 7.3d)
     ]);
   });
 });
+
+describe('a tie with rows of several orders (order dates spec)', () => {
+  const plates = ['Handles', 'Clips', 'Posts', 'Mice', 'Feathers'].map((id) =>
+    plate(id, 2, { [id]: 1 }),
+  );
+  const of = (id: string, orderId: string | null, made: number) => ({
+    ...row('Day', [id], 1, { orderId }),
+    targets: { [id]: null },
+    progress: {
+      [id]: {
+        target: null,
+        made: 0,
+        printing: 0,
+        left: 100 - made,
+        ...(orderId === null
+          ? {}
+          : { order: { needed: 100, made, printing: 0, left: 100 - made } }),
+      },
+    },
+  });
+
+  it('chooses the same whatever order the candidates come in', () => {
+    const tom = printer('Tom', { queueIds: ['Day'] });
+    const rows = [
+      of('Handles', 'wands', 50),
+      of('Posts', null, 0),
+      of('Mice', 'mice', 10),
+      of('Clips', 'wands', 20),
+      of('Feathers', 'wands', 20),
+    ];
+    const farm = input(at('10:00'), [tom], [queue('Day', rows)], {
+      plates,
+      orders: { wands: 'active', mice: 'active' },
+    });
+    const found = candidatesOf(tom, farm, new Map()).candidates;
+    expect(found).toHaveLength(5);
+    for (const pool of permutations(found)) {
+      const choice = chooseOne(pool, location());
+      expect(choice.chosen.plateId).toBe('Clips');
+      expect(choice.others.map((other) => [other.plateId, other.why])).toEqual([
+        ['Handles', 'more_kits_made'],
+        ['Posts', 'later_in_order'],
+        ['Mice', 'later_in_order'],
+        ['Feathers', 'later_in_order'],
+      ]);
+    }
+  });
+});
+
+function permutations<T>(list: T[]): T[][] {
+  if (list.length <= 1) return [list];
+  return list.flatMap((one, index) =>
+    permutations(list.filter((_, other) => other !== index)).map((rest) => [one, ...rest]),
+  );
+}

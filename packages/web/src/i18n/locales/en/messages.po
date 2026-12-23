@@ -8295,6 +8295,10 @@ msgid "ends after today’s presence"
 msgstr "ends after today’s presence"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}"
+msgstr "ends at {ends}"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "ends at {ends} with {others}, in the visit at {visit}"
 
@@ -8341,6 +8345,10 @@ msgstr "ends at {ends}, the longest while people are here"
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
 msgstr "ends at {ends}, the only plate that fits"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the part its order has the fewest kits of"
+msgstr "ends at {ends}, the part its order has the fewest kits of"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "ends before today’s presence ends"
@@ -11006,6 +11014,10 @@ msgstr "its own queue"
 msgid "its own tool"
 msgstr "its own tool"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "its part has more kits made"
+msgstr "its part has more kits made"
+
 #: src/features/queues/RowDialog.tsx
 msgid "Its prints count for no order."
 msgstr "Its prints count for no order."
@@ -12598,6 +12610,10 @@ msgstr "make, change and delete the teams that queue conditions name in place of
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Maker"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "makes what the order lacks for {day} and {why}"
+msgstr "makes what the order lacks for {day} and {why}"
 
 #: src/features/access/permissions.ts
 msgid "Manage debug logs"
@@ -14753,6 +14769,10 @@ msgstr "Not more than from this queue"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Not more than: {0}"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "not needed for the nearest date"
+msgstr "not needed for the nearest date"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"

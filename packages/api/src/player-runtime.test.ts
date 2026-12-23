@@ -57,6 +57,7 @@ function start(change: Partial<StartDecision> = {}): StartDecision {
     visitAt: null,
     withPrinterIds: [],
     others: [],
+    lackingBy: null,
     measurementFirst: null,
     awaitsConfirmation: [],
     passedOver: [],

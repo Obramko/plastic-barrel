@@ -8295,6 +8295,10 @@ msgid "ends after today’s presence"
 msgstr "закінчиться після сьогоднішньої присутності"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}"
+msgstr "закінчиться о {ends}"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "закінчиться о {ends}, в обхід о {visit}, як і {others}"
 
@@ -8341,6 +8345,10 @@ msgstr "закінчиться о {ends}; найдовша, поки люди н
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
 msgstr "закінчиться о {ends}; єдина плита, що підходить"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the part its order has the fewest kits of"
+msgstr "закінчиться о {ends}; цієї деталі в замовленні зроблено найменше"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "ends before today’s presence ends"
@@ -11006,6 +11014,10 @@ msgstr "власна черга принтера"
 msgid "its own tool"
 msgstr "свій інструмент"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "its part has more kits made"
+msgstr "її деталі зроблено більше"
+
 #: src/features/queues/RowDialog.tsx
 msgid "Its prints count for no order."
 msgstr "Його друк не йде в жодне замовлення."
@@ -12598,6 +12610,10 @@ msgstr "створювати, змінювати й видаляти коман�
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Виробник"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "makes what the order lacks for {day} and {why}"
+msgstr "друкує те, чого замовленню бракує до {day}; {why}"
 
 #: src/features/access/permissions.ts
 msgid "Manage debug logs"
@@ -14753,6 +14769,10 @@ msgstr "Не більше з цієї черги"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Не більше: {0}"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "not needed for the nearest date"
+msgstr "не потрібна до найближчої дати"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"

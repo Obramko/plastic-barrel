@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { at, input, KITTEN, MIN, PLATES, printer, queue, row, TABBY } from './fixtures.ts';
+import {
+  at,
+  datedRow,
+  input,
+  KITTEN,
+  MIN,
+  PLATES,
+  printer,
+  queue,
+  row,
+  TABBY,
+} from './fixtures.ts';
 import type { DecideInput, DecidePrinter, PlannedVisitTime } from './model.ts';
 import { decide } from './player.ts';
 
@@ -27,7 +38,7 @@ const CATS = [
 const QUEUES = ['Manual', 'Day', 'Night', 'The rest'];
 
 /** A farm in which some printers are copies of others: same kind, other names. */
-function farm(seed: number): DecideInput {
+function farm(seed: number, dated = false): DecideInput {
   const next = random(seed);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
   const kinds = Array.from({ length: 1 + Math.floor(next() * 3) }, (_, index) => {
@@ -49,12 +60,20 @@ function farm(seed: number): DecideInput {
   const queues = QUEUES.map((name) =>
     queue(
       name,
-      Array.from({ length: Math.floor(next() * 4) }, () =>
-        row(name, [pick(plateIds), pick(plateIds)], pick([2, 6, 10, 24, 30]), {
+      Array.from({ length: Math.floor(next() * 4) }, () => {
+        const change = {
           group: 1 + Math.floor(next() * 2),
           rules: next() < 0.2 ? { [plateIds[0] ?? '']: [] } : {},
-        }),
-      ),
+        };
+        const variants = [pick(plateIds), pick(plateIds)];
+        const left = pick([2, 6, 10, 24, 30]);
+        if (!dated) return row(name, variants, left, change);
+        const dates = [
+          { deadline: at('21:59', 4), needed: 40 },
+          { deadline: null, needed: 60 },
+        ];
+        return datedRow(name, variants, 'wands', { made: 60 - left, dates }, change);
+      }),
       { ends: name === 'Day' ? 'here' : name === 'Night' ? 'away' : 'any' },
     ),
   );
@@ -70,7 +89,7 @@ function farm(seed: number): DecideInput {
             printerIds: ['someone'],
           },
         ];
-  return input(now, printers, queues, { location: { visits } });
+  return input(now, printers, queues, { location: { visits }, orders: { wands: 'active' } });
 }
 
 describe('printers that are alike count once (rethink spec 7.6a)', () => {
@@ -89,5 +108,16 @@ describe('printers that are alike count once (rethink spec 7.6a)', () => {
     // The farms exercise the shortcut: many starts, and printers that share a kind.
     expect(starts).toBeGreaterThan(300);
     expect(shared).toBeGreaterThan(150);
+  });
+
+  it('it does so with an order of several dates', () => {
+    let forDate = 0;
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const snapshot = farm(seed, true);
+      const plain = decide(snapshot, { alike: false });
+      expect(decide(snapshot), `seed ${seed}`).toEqual(plain);
+      forDate += plain.filter((one) => one.kind === 'start' && one.lackingBy !== null).length;
+    }
+    expect(forDate).toBeGreaterThan(20);
   });
 });

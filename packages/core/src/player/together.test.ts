@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Queue } from '../queues.ts';
-import { at, BASE, input, KITTEN, MIN, PLATES, plate, printer, queue, row } from './fixtures.ts';
+import {
+  at,
+  BASE,
+  datedRow,
+  input,
+  KITTEN,
+  MIN,
+  PLATES,
+  plate,
+  printer,
+  queue,
+  row,
+} from './fixtures.ts';
 import type {
   DecideInput,
   DecideLocation,
@@ -439,5 +451,35 @@ describe('whom a cleared printer waits for (rethink spec 7.3a)', () => {
 
   it('not for a printer at another location', () => {
     expect(waitsFor([{ ...MURKA, locationId: 'attic' }])).toEqual([]);
+  });
+});
+
+describe('an order with dates in the wait for a visit (order dates spec)', () => {
+  const dates = [
+    { deadline: at('21:59', 4), needed: 100 },
+    { deadline: null, needed: 1000 },
+  ];
+  const rows = (made: number) => [
+    datedRow('Day', ['Wand handles x10'], 'wands', { made: 200, dates }),
+    datedRow('Day', ['Feather clips x24'], 'wands', { made, dates }),
+  ];
+  const waits = (made: number, groupPick?: DecideInput['groupPick']) => {
+    const farm = snapshot(at('10:01'), [cat('Whiskers', at('10:00'))], { clearing: [MURKA] }, [
+      queue('Day', rows(made)),
+    ]);
+    return waitsTogether({
+      ...farm,
+      orders: new Map([['wands', 'active']]),
+      ...(groupPick === undefined ? {} : { groupPick }),
+    });
+  };
+
+  it('a printer left with one plate for the nearest date has nothing to wait for', () => {
+    expect(waits(0)).toEqual([]);
+  });
+
+  it('it waits when the date is covered, and in a queue that puts idle time first', () => {
+    expect(waits(100)).toHaveLength(1);
+    expect(waits(0, new Map([['Day', 'least_idle']]))).toHaveLength(1);
   });
 });

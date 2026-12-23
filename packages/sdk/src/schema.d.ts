@@ -19892,7 +19892,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -19901,8 +19901,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
@@ -49223,7 +49225,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -49232,8 +49234,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
@@ -55462,7 +55466,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -55471,8 +55475,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
@@ -67100,7 +67106,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -67109,8 +67115,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
@@ -67368,7 +67376,7 @@ export interface paths {
                                             id: string;
                                             name: string;
                                         }[];
-                                        /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                        /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                         others: {
                                             /** @description An id; uuids on a running farm. */
                                             rowId: string;
@@ -67377,8 +67385,10 @@ export interface paths {
                                             plateName: string | null;
                                             /** Format: date-time */
                                             readyAt: string;
-                                            why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                            why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                         }[];
+                                        /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                        lackingBy?: string | null;
                                         /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                         measurementFirst: {
                                             /** Format: date-time */
@@ -67635,7 +67645,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -67644,8 +67654,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */
@@ -67978,7 +67990,7 @@ export interface paths {
                                         id: string;
                                         name: string;
                                     }[];
-                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). */
+                                    /** @description The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share. */
                                     others: {
                                         /** @description An id; uuids on a running farm. */
                                         rowId: string;
@@ -67987,8 +67999,10 @@ export interface paths {
                                         plateName: string | null;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people";
+                                        why: "misses_visit" | "farther_from_visit" | "not_in_common_end" | "later_in_order" | "shorter" | "ends_without_people" | "not_for_date" | "more_kits_made";
                                     }[];
+                                    /** @description The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates. */
+                                    lackingBy?: string | null;
                                     /** @description A bed measurement in front of the plate (spec 10.6); null when none. */
                                     measurementFirst: {
                                         /** Format: date-time */

@@ -125,6 +125,7 @@ function judge(
           group,
           plateId,
           versionId: plate.versionId ?? '',
+          yields: plate.yields,
           printAt,
           endsAt,
           readyAt,

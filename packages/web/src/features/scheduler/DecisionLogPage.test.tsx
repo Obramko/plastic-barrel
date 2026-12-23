@@ -145,6 +145,53 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(item).toHaveTextContent('Lost: Laser mouse x8, ends without people');
   });
 
+  it('a start for the nearest date of its order names the date and what it dropped (order dates spec)', async () => {
+    const other = (plateName: string, why: 'not_for_date' | 'more_kits_made') => ({
+      rowId: 'row-handles',
+      plateId: `plate-${plateName}`,
+      plateName,
+      readyAt: '2026-10-27T01:00:00.000Z',
+      why,
+    });
+    const start = (others: ReturnType<typeof other>[], lackingBy: string | null) =>
+      entry({
+        id: others[0]?.why ?? '',
+        decision: schedulerDecision({
+          passedOver: [],
+          start: schedulerStart({ others, lackingBy }),
+        }),
+      });
+    const entries = [
+      start([other('Wand handles x10', 'not_for_date')], '2026-12-28T21:59:00.000Z'),
+      start([other('Wand handles x6', 'more_kits_made')], null),
+    ];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    const items = await screen.findAllByRole('listitem');
+    await waitFor(() =>
+      expect(items[0]).toHaveTextContent(
+        'Took Laser mouse shells from Day: it makes what the order lacks for December 28 and ends at 03:25.',
+      ),
+    );
+    expect(items[1]).toHaveTextContent(
+      'it ends at 03:25, the part its order has the fewest kits of.',
+    );
+    const user = userEvent.setup();
+    for (const item of items) {
+      await user.click(within(item as HTMLElement).getByRole('button', { name: 'Why' }));
+    }
+    expect(items[0]).toHaveTextContent('Lost: Wand handles x10, not needed for the nearest date');
+    expect(items[1]).toHaveTextContent('Lost: Wand handles x6, its part has more kits made');
+  });
+
   it('a queue its conditions held back says why and opens to ticks and crosses', async () => {
     const barsik = '00000000-0000-4000-8000-0000000000b1';
     const murka = '00000000-0000-4000-8000-0000000000b2';

@@ -456,6 +456,29 @@ describe('rows', () => {
     expect(counted.done).toBe(false);
   });
 
+  it('the counter of an order with several dates says what each needs, one date says nothing', async () => {
+    const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
+      values ('Cat wands', ${seeded.parts.handle}, 40, 'active') returning id`.execute(test.db);
+    const orderId = order.rows[0]?.id ?? '';
+    const queueId = await day();
+    const row = await queues.addRow(queueId, { ...handles(40), orderId }, { newAt: 1 });
+    const counter = async () => (await queues.row(row.id)).progress[seeded.parts.handle]?.order;
+    expect(await counter()).toEqual({ needed: 40, made: 0, printing: 0, left: 40 });
+    const deadline = new Date('2026-12-28T21:59:00Z');
+    await sql`insert into order_dates (order_id, deadline, quantity)
+      values (${orderId}, ${deadline}, 10)`.execute(test.db);
+    expect(await counter()).toEqual({
+      needed: 40,
+      made: 0,
+      printing: 0,
+      left: 40,
+      dates: [
+        { deadline, needed: 10 },
+        { deadline: null, needed: 40 },
+      ],
+    });
+  });
+
   it('rows of one order in Day and Night read the same order counter, each its own share', async () => {
     const order = await sql<{ id: string }>`insert into orders (name, part_id, quantity, state)
       values ('Cat wands', ${seeded.parts.handle}, 40, 'active') returning id`.execute(test.db);

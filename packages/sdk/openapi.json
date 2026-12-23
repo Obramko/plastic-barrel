@@ -173069,12 +173069,36 @@
                                                 "enum": [
                                                   "ends_without_people"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "not_for_date"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "more_kits_made"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                    },
+                                    "lackingBy": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [
@@ -373219,12 +373243,36 @@
                                               "enum": [
                                                 "ends_without_people"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "not_for_date"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "more_kits_made"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                  },
+                                  "lackingBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -419122,12 +419170,36 @@
                                               "enum": [
                                                 "ends_without_people"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "not_for_date"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "more_kits_made"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                  },
+                                  "lackingBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -532860,12 +532932,36 @@
                                               "enum": [
                                                 "ends_without_people"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "not_for_date"
+                                              ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "more_kits_made"
+                                              ]
                                             }
                                           ]
                                         }
                                       }
                                     },
-                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                    "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                  },
+                                  "lackingBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                   },
                                   "measurementFirst": {
                                     "anyOf": [
@@ -534182,12 +534278,36 @@
                                                       "enum": [
                                                         "ends_without_people"
                                                       ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "not_for_date"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "more_kits_made"
+                                                      ]
                                                     }
                                                   ]
                                                 }
                                               }
                                             },
-                                            "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                            "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                          },
+                                          "lackingBy": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "date-time"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                           },
                                           "measurementFirst": {
                                             "anyOf": [
@@ -535397,12 +535517,36 @@
                                                 "enum": [
                                                   "ends_without_people"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "not_for_date"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "more_kits_made"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                    },
+                                    "lackingBy": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [
@@ -538205,12 +538349,36 @@
                                                 "enum": [
                                                   "ends_without_people"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "not_for_date"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "more_kits_made"
+                                                ]
                                               }
                                             ]
                                           }
                                         }
                                       },
-                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d)."
+                                      "description": "The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part has fewer kits in the order they share."
+                                    },
+                                    "lackingBy": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The date the order lacks parts for, when that dropped other plates of the order from the choice; null otherwise. Absent in log entries from before orders had several dates."
                                     },
                                     "measurementFirst": {
                                       "anyOf": [

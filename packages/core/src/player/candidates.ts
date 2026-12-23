@@ -25,6 +25,8 @@ export interface Candidate {
   group: number;
   plateId: string;
   versionId: string;
+  /** Parts its plate gives, by part id. */
+  yields: Record<string, number>;
   /** When the print begins: after heating, or when the block the printer is under ends. */
   printAt: Date;
   endsAt: Date;

@@ -9,6 +9,7 @@ import {
   type DecideInput,
   type DecidePrinter,
   plateRefusal,
+  type QueueRow,
   queueCandidates,
   writeOutTeams,
 } from '@plastic-barrel/core';
@@ -114,6 +115,19 @@ const ProgressSchema = Type.Object({
     ),
   ),
 });
+
+/** Progress as a request tells it: the dates of an order are the player's own rule. */
+function withoutDates(
+  progress: QueueRow['progress'],
+): Record<string, Static<typeof ProgressSchema>> {
+  return Object.fromEntries(
+    Object.entries(progress).map(([partId, part]) => {
+      if (part.order === undefined) return [partId, part];
+      const { dates: _, ...order } = part.order;
+      return [partId, { ...part, order }];
+    }),
+  );
+}
 
 const QueueSchema = Type.Object({
   id: Id,
@@ -322,7 +336,7 @@ export async function requestInputOut(
         position: row.position,
         plateIds: row.plateIds,
         targets: row.targets,
-        progress: row.progress,
+        progress: withoutDates(row.progress),
         done: row.done,
       })),
     })),

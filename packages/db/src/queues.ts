@@ -225,7 +225,7 @@ export async function readRows(
       order.target.kind === 'product' ? order.target.productId : null,
     ]),
   );
-  /** Each order's counter by part (shared order counter spec 5.2). */
+  /** Each order's counter by part (shared order counter spec 5.2), with its dates when several. */
   const countersOf = new Map(
     orders.map((order) => [
       order.id,
@@ -237,6 +237,14 @@ export async function readRows(
             made: need.made,
             printing: need.printing,
             left: need.left,
+            ...(order.dates.length < 2
+              ? {}
+              : {
+                  dates: order.dates.map(({ deadline, parts }) => ({
+                    deadline,
+                    needed: parts[need.partId]?.needed ?? 0,
+                  })),
+                }),
           },
         ]),
       ),
