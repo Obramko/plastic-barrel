@@ -21,6 +21,8 @@ let tiger: { id: string; sim: MoonrakerSim };
 /** What the farm asked a model to read, and what it answers. */
 let read: string[] = [];
 let reads: { count: number | null; names: string[] } | null = null;
+/** What the farm's routes answer to an act instead of doing it. */
+let refuses: { status: number; body: object } | null = null;
 
 const who = () => ({ userId: socks, ...CHAT });
 const named = (words: string) => ({ words, names: [] });
@@ -139,7 +141,7 @@ beforeAll(async () => {
     accounts: t.accounts,
     settings: new SettingsService(t.settings, t.clock),
     readAs: t.app.readAs,
-    actAs: t.app.actAs,
+    actAs: async (person, request) => refuses ?? t.app.actAs(person, request),
     clock: t.clock,
     onError: (error) => {
       throw error;
@@ -158,6 +160,7 @@ afterAll(async () => {
 beforeEach(async () => {
   read = [];
   reads = null;
+  refuses = null;
   if (job() === 'printing' || job() === 'paused') tiger.sim.finishPrint('complete');
   await until('no print', () => job() !== 'printing' && job() !== 'paused');
   const by = { userId: null, via: 'web' as const };
@@ -352,6 +355,92 @@ describe('cancelling a print', () => {
 
     expect(await press(again, 'Cancel the print')).toMatchObject({ state: 'done', rows: [] });
     await until('cancelled', () => job() === 'cancelled');
+  });
+});
+
+describe('a started cancel', () => {
+  const started = async () => {
+    await print();
+    const card = await press(await propose(cancel), 'Pause');
+    await until('paused', () => job() === 'paused');
+    return card;
+  };
+  const goesOnElsewhere = async () => {
+    tiger.sim.resumePrint();
+    await until('printing', () => job() === 'printing');
+    farm.t.clock.advance(MINUTE);
+  };
+
+  it('does not cancel a print that somebody went on with', async () => {
+    const card = await started();
+    await goesOnElsewhere();
+    const next = await press(card, 'Cancel the print');
+    expect(next.state).toBe('ready');
+    expect(next.text).toMatch(/^This changed meanwhile, look once more\.\nPause Tiger first\?/);
+    expect(job()).toBe('printing');
+  });
+
+  it('does not ask again about a print that goes on', async () => {
+    const card = await started();
+    await goesOnElsewhere();
+    const from = farm.t.clock.now();
+    farm.t.clock.advance(30 * MINUTE);
+    await desk.tick();
+    expect(await desk.news('telegram', from)).toMatchObject([
+      { id: card.id, state: 'expired', text: 'This is out of date. Write it once more.', rows: [] },
+    ]);
+  });
+
+  it('gives a new card at a pause that is not its own', async () => {
+    const card = await started();
+    await goesOnElsewhere();
+    tiger.sim.pausePrint();
+    await until('paused again', () => job() === 'paused');
+    const next = await press(card, 'Cancel the print');
+    expect(next.state).toBe('ready');
+    expect(next.text).toMatch(/^This changed meanwhile, look once more\.\nTiger is paused/);
+    expect(job()).toBe('paused');
+  });
+
+  it('keeps its buttons and its reminder when the printer refuses for a moment', async () => {
+    const card = await started();
+    const from = farm.t.clock.now();
+    refuses = { status: 409, body: { code: 'action_in_progress', error: 'busy' } };
+    const kept = await press(card, 'Cancel the print');
+    expect(kept).toMatchObject({ state: 'ready' });
+    expect(kept.text).toBe(
+      'Tiger is paused. What next?\nTiger: another action is under way there.',
+    );
+    expect(labels(kept)).toEqual(labels(card));
+    refuses = null;
+    farm.t.clock.advance(30 * MINUTE);
+    await desk.tick();
+    expect(await desk.news('telegram', from)).toHaveLength(2);
+  });
+
+  it('waits with its reminder until the printer is back', async () => {
+    const luna = await farm.addPrinter('Luna');
+    luna.sim.files.put('bells.gcode', new Uint8Array(1));
+    luna.sim.startPrint('bells.gcode');
+    const luna_ = () => farm.t.farm.view(luna.id)?.snapshot;
+    await until('Luna prints', () => luna_()?.job.state === 'printing');
+    const ask = await propose({ action: 'cancel_print', printers: [named('Luna')] });
+    const card = await press(ask, 'Pause');
+    await until('paused', () => luna_()?.job.state === 'paused');
+    const from = farm.t.clock.now();
+    await luna.sim.stop();
+    await until('offline', () => luna_()?.connection !== 'online');
+    farm.t.clock.advance(30 * MINUTE);
+    await desk.tick();
+    expect(await desk.news('telegram', from)).toEqual([]);
+    const kept = await press(card, 'Cancel the print');
+    expect(kept.state).toBe('ready');
+    expect(kept.text).toMatch(/\nLuna: the farm cannot reach it now\.$/);
+    expect(labels(kept)).toEqual(labels(card));
+    // A day after, its buttons are over, and it says so.
+    farm.t.clock.advance(24 * 60 * MINUTE);
+    await desk.tick();
+    expect(await desk.news('telegram', from)).toMatchObject([{ id: card.id, state: 'expired' }]);
   });
 });
 

@@ -1184,6 +1184,17 @@ export const PrinterView = Type.Object({
     ),
   ),
   waitingSince: Nullable(DateTime),
+  pausedSince: Type.Optional(
+    Nullable(
+      Type.Unsafe<Date>({
+        type: 'string',
+        format: 'date-time',
+        description:
+          'When the farm saw the print go into the pause it is in, which tells one pause from the ' +
+          'next; null when it is not paused.',
+      }),
+    ),
+  ),
   queuedAction: Type.Optional(
     Nullable(
       Type.Object(

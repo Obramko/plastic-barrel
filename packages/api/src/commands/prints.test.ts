@@ -65,6 +65,29 @@ describe('pausing prints', () => {
     await until('printing', () => job('Tiger') === 'printing');
   });
 
+  it('goes on only from the pause it made, and names the printers it left', async () => {
+    await print('Tiger', 'wand-handles.gcode');
+    await print('Luna', 'ball.gcode');
+    const input = await pausePrint.start(draft('pause_print', 'Tiger', 'Luna'), ctx());
+    const { outcome } = await pausePrint.run(input, 'run', ctx());
+    await until('paused', () => job('Tiger') === 'paused' && job('Luna') === 'paused');
+    // Somebody went on with it, and later it was paused for another reason.
+    cat('Tiger').sim.resumePrint();
+    await until('printing', () => job('Tiger') === 'printing');
+    farm.t.clock.advance(5 * 60_000);
+    cat('Tiger').sim.pausePrint();
+    await until('paused again', () => job('Tiger') === 'paused');
+
+    expect(await pausePrint.undo?.(outcome, ctx())).toMatchObject({
+      state: 'done',
+      text: 'Luna prints on.\nThat pause is over already: Tiger.',
+    });
+    await until('Luna prints', () => job('Luna') === 'printing');
+    expect(job('Tiger')).toBe('paused');
+    expect(await pausePrint.undo?.(outcome, ctx())).toMatchObject({ state: 'failed' });
+    expect(job('Tiger')).toBe('paused');
+  });
+
   it('gives a new card when another print began meanwhile', async () => {
     await print('Tiger', 'first.gcode');
     const input = await pausePrint.start(draft('pause_print', 'Tiger'), ctx());

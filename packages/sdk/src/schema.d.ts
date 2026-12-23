@@ -5725,6 +5725,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -22835,6 +22836,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23000,6 +23003,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23216,6 +23221,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23395,6 +23402,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23557,6 +23566,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23723,6 +23734,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -23889,6 +23902,8 @@ export interface paths {
                                 count: number;
                             };
                             state: "active" | "paused" | "done" | "cancelled";
+                            /** @description When the pause the order is in began, which tells one pause from the next; null when it is not paused. */
+                            pausedAt?: string | null;
                             parts: {
                                 /** Format: uuid */
                                 partId: string;
@@ -27219,6 +27234,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -27735,6 +27751,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -28246,6 +28263,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -28782,6 +28800,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -50068,6 +50087,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -50530,6 +50550,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -51038,6 +51059,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -51583,6 +51605,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -52574,6 +52597,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -53105,6 +53129,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -53585,6 +53610,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -54068,6 +54094,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -54551,6 +54578,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -55032,6 +55060,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -55534,6 +55563,7 @@ export interface paths {
                                     tool?: number | null;
                                 } | null;
                                 waitingSince: string | null;
+                                pausedSince?: string | null;
                                 queuedAction?: {
                                     action: "pause" | "cancel";
                                     /** Format: date-time */
@@ -56318,6 +56348,7 @@ export interface paths {
                                     tool?: number | null;
                                 } | null;
                                 waitingSince: string | null;
+                                pausedSince?: string | null;
                                 queuedAction?: {
                                     action: "pause" | "cancel";
                                     /** Format: date-time */
@@ -56876,6 +56907,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -57414,6 +57446,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */
@@ -64001,6 +64034,7 @@ export interface paths {
                                 tool?: number | null;
                             } | null;
                             waitingSince: string | null;
+                            pausedSince?: string | null;
                             queuedAction?: {
                                 action: "pause" | "cancel";
                                 /** Format: date-time */

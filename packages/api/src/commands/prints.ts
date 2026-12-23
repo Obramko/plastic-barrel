@@ -24,8 +24,8 @@ interface PrintsInput {
   printers: Picked[];
   /** What else the one name means: the work with that name, as an answer. */
   work?: { words: string; id: string; label: string } | null;
-  /** The print a started cancel paused. */
-  paused?: string;
+  /** The print a started cancel paused, and by when the farm must have seen that pause. */
+  paused?: { print: string; by: string };
 }
 
 interface PrintsOutcome {
@@ -39,8 +39,13 @@ interface PrintsOutcome {
     print: string;
     state: 'done' | 'waiting' | 'failed';
     text: string;
+    /** By when the farm must have seen the pause this made; a later one is another pause. */
+    by: string;
   }[];
 }
+
+/** How long the farm may take to see a pause the printer took. */
+const SEEN_MS = 30_000;
 
 /** How long a started cancel leaves a print paused before the bot asks about it once more. */
 const REMIND_MS = 30 * 60_000;
@@ -75,6 +80,12 @@ function samePrint(a: string | undefined, b: string): boolean {
   const [printerB, runB, ...fileB] = b.split('/');
   if (printerA !== printerB) return false;
   return runA !== '' && runB !== '' ? runA === runB : fileA.join('/') === fileB.join('/');
+}
+
+/** Whether a printer stands in the pause seen by `by`; one that was just made may not show yet. */
+function samePause({ snapshot, pausedSince }: BookPrinter, by: string, now: Date): boolean {
+  if (snapshot.job.state !== 'paused') return now.toISOString() <= by;
+  return pausedSince == null || pausedSince <= by;
 }
 
 /** Whether two cards are about the same prints in the same state. */
@@ -177,12 +188,13 @@ async function send(
   const { prints } = ctx.texts;
   const done = { pause: prints.paused, resume: prints.resumed, cancel: prints.cancelled }[action];
   const printers: PrintsOutcome['printers'] = [];
+  const by = new Date(ctx.now.getTime() + SEEN_MS).toISOString();
   for (const { printer, print } of targets) {
     const { id, name } = printer;
     const url = `/api/printers/${id}/${ROUTES[action]}`;
     const { status, body } = await ctx.act({ method: 'POST', url });
     const say = (state: 'done' | 'waiting' | 'failed', text: string) =>
-      printers.push({ id, name, print, state, text });
+      printers.push({ id, name, print, state, text, by });
     if (status === 204) say('done', done(name));
     else if (status === 202) say('waiting', prints.waits(name));
     else say('failed', whyNot(name, body, ctx));
@@ -202,8 +214,10 @@ function resultOf(outcome: PrintsOutcome, ctx: CommandContext): RunResult {
   const text = printers.map((one) => one.text).join('\n');
   if (states.has('waiting')) return { state: 'waiting', text, outcome };
   if (!states.has('done')) return { state: 'failed', text, outcome };
-  if (toCancel) {
-    return { state: 'again', text, outcome, patch: { paused: printers[0]?.print ?? '' } };
+  const [first] = printers;
+  if (toCancel && first !== undefined) {
+    const { print, by } = first;
+    return { state: 'again', text, outcome, patch: { paused: { print, by } } };
   }
   const undo = action === 'pause' ? { undo: ctx.texts.prints.resume } : {};
   return { state: 'done', text, outcome, ...undo };
@@ -231,7 +245,8 @@ async function settle(stored: unknown, ctx: CommandContext): Promise<RunResult |
       }
       const same = samePrint(one.print, printKey(printer, runOn(printer, runs)));
       if (pausing && same && state === 'paused') {
-        return { ...one, state: 'done' as const, text: prints.paused(one.name) };
+        const by = ctx.now.toISOString();
+        return { ...one, state: 'done' as const, text: prints.paused(one.name), by };
       }
       if (same && (state === 'printing' || state === 'paused')) return one;
       if (printer.snapshot.connection !== 'online') return one;
@@ -347,26 +362,26 @@ function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, Pri
   };
 }
 
-/** Goes on with the prints a pause stopped. */
+/** Goes on with the prints a pause stopped, as long as that same pause lasts. */
 async function undo(stored: unknown, ctx: CommandContext): Promise<RunResult> {
-  const { printers } = stored as PrintsOutcome;
-  const all = await ctx.book.printers();
-  const runs = await ctx.book.openRuns();
-  const targets = printers
-    .filter(({ id, print, state }) => {
-      const printer = all.find((one) => one.id === id);
-      return (
-        state === 'done' &&
-        printer !== undefined &&
-        samePrint(print, printKey(printer, runOn(printer, runs)))
-      );
-    })
+  const { pauseOver } = ctx.texts;
+  const paused = (stored as PrintsOutcome).printers.filter(({ state }) => state === 'done');
+  const [all, runs] = await Promise.all([ctx.book.printers(), ctx.book.openRuns()]);
+  const lasts = ({ id, print, by }: (typeof paused)[number]) => {
+    const printer = all.find((one) => one.id === id);
+    return (
+      printer !== undefined &&
+      samePrint(print, printKey(printer, runOn(printer, runs))) &&
+      samePause(printer, by, ctx.now)
+    );
+  };
+  const over = paused.filter((one) => !lasts(one)).map(({ name }) => name);
+  const targets = paused
+    .filter(lasts)
     .map(({ id, name, print }) => ({ printer: { id, name }, print }));
-  if (targets.length === 0) {
-    const text = printers.map(({ name }) => ctx.texts.prints.ended(name)).join('\n');
-    return { state: 'failed', text, outcome: stored };
-  }
-  return resultOf(await send('resume', targets, false, ctx), ctx);
+  if (targets.length === 0) return { state: 'failed', text: pauseOver(over), outcome: stored };
+  const result = resultOf(await send('resume', targets, false, ctx), ctx);
+  return over.length === 0 ? result : { ...result, text: `${result.text}\n${pauseOver(over)}` };
 }
 
 export const pausePrint = togetherWith('pause');
@@ -390,18 +405,30 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
     if (target === undefined) return { kind: 'refuse', text: prints.oneCancel };
     const { printer, run } = target;
     const why = refusal('cancel', printer, run, ctx);
-    if (why !== null) return { kind: 'refuse', text: prints.refused(printer.name, why) };
+    if (why !== null) {
+      return {
+        kind: 'refuse',
+        text: prints.refused(printer.name, why),
+        passing: why !== 'no_print',
+      };
+    }
     const print = printKey(printer, run);
-    if (printer.snapshot.job.state === 'paused' || samePrint(input.paused, print)) {
+    const { paused } = input;
+    // The pause this cancel made; somebody may have gone on with the print since, or paused it anew.
+    const own =
+      paused !== undefined &&
+      samePrint(paused.print, print) &&
+      samePause(printer, paused.by, ctx.now);
+    if (printer.snapshot.job.state === 'paused' || own) {
       return {
         kind: 'card',
         text: prints.pausedNow(printer.name),
-        same: JSON.stringify([print, 'paused']),
+        same: JSON.stringify([print, 'paused', ...(own ? [] : [printer.pausedSince ?? ''])]),
         rows: [
           [{ label: prints.goOn, do: { do: 'run', how: 'resume' } }],
           [{ label: prints.cancel, danger: true, do: { do: 'run', how: 'cancel' } }],
         ],
-        ...(samePrint(input.paused, print) ? { remindMs: REMIND_MS } : {}),
+        ...(own ? { remindMs: REMIND_MS } : {}),
       };
     }
     return (
@@ -420,6 +447,8 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
       printer,
       print: printKey(printer, run),
     }));
-    return resultOf(await send(action, targets, action === 'pause', ctx), ctx);
+    const result = resultOf(await send(action, targets, action === 'pause', ctx), ctx);
+    // The print still stands, so its person can answer once more.
+    return action !== 'pause' && result.state === 'failed' ? { ...result, state: 'kept' } : result;
   },
 };

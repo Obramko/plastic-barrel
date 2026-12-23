@@ -170,12 +170,13 @@ async function targetsOf(
 ): Promise<{ targets: Target[]; missing: string[] }> {
   const { book, texts } = ctx;
   const [pauses, queues, items] = await Promise.all([book.pauses(), queuesOf(book), itemsOf(ctx)]);
-  const paused = new Set((await book.orders('paused')).map(({ id }) => id));
+  const paused = new Map((await book.orders('paused')).map((order) => [order.id, order.pausedAt]));
   const targets = new Map<string, Target>();
   const missing: string[] = [];
   const add = (kind: Target['kind'], id: string, text: string, needs: CommandPermission) => {
     const pause = pauses.find((one) => one.kind === kind && one.targetId === id);
-    const pausedAt = kind === 'order' ? (paused.has(id) ? '' : null) : (pause?.at ?? null);
+    const orderAt = paused.has(id) ? (paused.get(id) ?? '') : null;
+    const pausedAt = kind === 'order' ? orderAt : (pause?.at ?? null);
     const pausedUntil = pause?.until ?? null;
     targets.set(idOf(kind, id), { kind, id, text, needs, pausedAt, pausedUntil });
   };
@@ -238,21 +239,32 @@ const already = (target: Target, until: Date | null) =>
   target.pausedAt !== null &&
   (target.kind === 'order' || target.pausedUntil === (until?.toISOString() ?? null));
 
-/** Lets the targets go on; one that is no longer paused as it was stays as it is. */
-async function letGo(wanted: WorkOutcome['targets'], ctx: CommandContext): Promise<RunResult> {
-  const { movedOn, work } = ctx.texts;
+/** Lets the targets go on, and names those of another pause and those the farm refused. */
+async function letGo(
+  wanted: WorkOutcome['targets'],
+  ctx: CommandContext,
+  over: WorkOutcome['targets'] = [],
+): Promise<RunResult> {
+  const { movedOn, notDone, pauseOver, work } = ctx.texts;
   const gone: WorkOutcome['targets'] = [];
+  const kept: WorkOutcome['targets'] = [];
   for (const target of wanted) {
     const { status } = await ctx.act(
       target.kind === 'order'
         ? { method: 'POST', url: `/api/orders/${target.id}/resume` }
         : { method: 'DELETE', url: `/api/pauses/${target.kind}/${target.id}` },
     );
-    if (status < 300) gone.push(target);
+    (status < 300 ? gone : kept).push(target);
   }
   const outcome: WorkOutcome = { targets: gone };
-  if (gone.length === 0) return { state: 'failed', text: movedOn, outcome };
-  return { state: 'done', text: work.resumed(textsOf(gone)), outcome };
+  const ended = over.length === 0 ? [] : [pauseOver(textsOf(over))];
+  if (gone.length === 0) {
+    const text = kept.length === 0 && over.length > 0 ? ended.join('') : movedOn;
+    return { state: 'failed', text, outcome };
+  }
+  const refused = kept.length === 0 ? [] : [notDone(textsOf(kept))];
+  const text = [work.resumed(textsOf(gone)), ...refused, ...ended].join('\n');
+  return { state: 'done', text, outcome };
 }
 
 const typed = async (input: WorkInput, answer: number | Named, ctx: CommandContext) => {
@@ -310,10 +322,11 @@ export const pauseWork: ActionHandler<PauseDraft, WorkInput> = {
   },
 
   async run(input, _how, ctx) {
-    const { movedOn, prints, work } = ctx.texts;
+    const { movedOn, notDone, prints, work } = ctx.texts;
     const until = untilOf(input.until, ctx);
     const { targets } = await targetsOf(input, ctx);
     const done: WorkOutcome['targets'] = [];
+    const refused: Target[] = [];
     for (const target of targets.filter((one) => !already(one, until))) {
       const { kind, id, text } = target;
       const { status, body } = await ctx.act(
@@ -325,24 +338,34 @@ export const pauseWork: ActionHandler<PauseDraft, WorkInput> = {
               body: { until: until?.toISOString() ?? null },
             },
       );
-      const pausedAt = kind === 'order' ? '' : (body as { at: string } | null)?.at;
-      if (status < 300) done.push({ kind, id, text, pausedAt: pausedAt ?? '' });
+      const { at, pausedAt } = (body ?? {}) as { at?: string; pausedAt?: string };
+      if (status < 300) done.push({ kind, id, text, pausedAt: at ?? pausedAt ?? '' });
+      else refused.push(target);
     }
     const outcome: WorkOutcome = { targets: done };
     if (done.length === 0) return { state: 'failed', text: movedOn, outcome };
     const timed = done.some(({ kind }) => kind !== 'order') && until !== null;
-    const text = work.paused(textsOf(done), timed ? dayAndTime(until, ctx) : null);
-    return { state: 'done', text, outcome, undo: prints.resume };
+    const lines = [work.paused(textsOf(done), timed ? dayAndTime(until, ctx) : null)];
+    if (refused.length > 0) lines.push(notDone(textsOf(refused)));
+    return { state: 'done', text: lines.join('\n'), outcome, undo: prints.resume };
   },
 
   async undo(stored, ctx) {
-    const pauses = await ctx.book.pauses();
-    const same = (stored as WorkOutcome).targets.filter(
-      ({ kind, id, pausedAt }) =>
-        kind === 'order' ||
-        pauses.some((one) => one.kind === kind && one.targetId === id && one.at === pausedAt),
+    const { targets } = stored as WorkOutcome;
+    const ofOrders = targets.some(({ kind }) => kind === 'order');
+    const [pauses, orders] = await Promise.all([
+      ctx.book.pauses(),
+      ofOrders ? ctx.book.orders('paused') : [],
+    ]);
+    const lasts = ({ kind, id, pausedAt }: (typeof targets)[number]) =>
+      kind === 'order'
+        ? orders.some((one) => one.id === id && one.pausedAt === pausedAt)
+        : pauses.some((one) => one.kind === kind && one.targetId === id && one.at === pausedAt);
+    return letGo(
+      targets.filter(lasts),
+      ctx,
+      targets.filter((one) => !lasts(one)),
     );
-    return letGo(same, ctx);
   },
 };
 

@@ -576,6 +576,7 @@ export interface OrdersTable {
   part_id: string | null;
   quantity: number;
   state: 'active' | 'paused' | 'done' | 'cancelled';
+  paused_at: Date | null;
   created_at: Generated<Date>;
   created_by: string | null;
 }

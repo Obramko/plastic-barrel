@@ -135,6 +135,38 @@ describe('pausing work', () => {
     expect(await state()).toBe('paused');
     await pauseWork.undo?.(result.outcome, ctx());
     expect(await state()).toBe('active');
+
+    // A pause somebody set later is another one, so the old button leaves it.
+    t.clock.advance(60_000);
+    await send('POST', `/api/orders/${order.id}/pause`);
+    expect(await pauseWork.undo?.(result.outcome, ctx())).toMatchObject({
+      state: 'failed',
+      text: 'That pause is over already: the order “Holiday toys”.',
+    });
+    expect(await state()).toBe('paused');
+  });
+
+  it('names what the farm refused to pause or to let go', async () => {
+    const both = [thing('handle'), thing('feather clip a')];
+    const refusing = (id: string) => {
+      const at = ctx();
+      const act: typeof at.act = async (request) =>
+        request.url.endsWith(id) ? { status: 409, body: {} } : at.act(request);
+      return { ...at, act };
+    };
+    const { handle } = seeded.parts;
+    const input = await pauseWork.start(pausing(null, ...both), ctx());
+    const paused = await pauseWork.run(input, 'run', refusing(handle));
+    expect(paused).toMatchObject({ state: 'done' });
+    expect(paused.text).toMatch(
+      /^Paused: Feather clip A[^\n]*\.\nThis did not work, something at the farm changed: Handle in every queue\.$/,
+    );
+    await pauseWork.run(input, 'run', ctx());
+    const all = await resumeWork.start(resuming(...both), ctx());
+    const gone = await resumeWork.run(all, 'run', refusing(handle));
+    expect(gone.text).toMatch(
+      /^Goes on: Feather clip A[^\n]*\.\nThis did not work, .*: Handle in every queue\.$/,
+    );
   });
 
   it('asks what a word means when several things have it', async () => {

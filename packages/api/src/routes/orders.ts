@@ -119,6 +119,12 @@ const OrderSchema = Type.Object({
     Type.Literal('done'),
     Type.Literal('cancelled'),
   ]),
+  pausedAt: Type.Optional(
+    Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+      description:
+        'When the pause the order is in began, which tells one pause from the next; null when it is not paused.',
+    }),
+  ),
   parts: Type.Array(
     Type.Object({
       partId: Type.String({ format: 'uuid' }),
@@ -284,6 +290,7 @@ function orderOut(order: OrderWithNeeds, places: OrderRowPlace[] = []) {
     customerId: order.customerId,
     target: order.target,
     state: order.state,
+    pausedAt: order.pausedAt?.toISOString() ?? null,
     parts: order.parts,
     createdAt: order.createdAt.toISOString(),
     needs: order.needs.map((need) => ({

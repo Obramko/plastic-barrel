@@ -38,6 +38,10 @@ export interface CommandTexts {
   presets: Record<QueuePreset, string>;
   /** Something changed between the card and the press, so the app refused. */
   movedOn: string;
+  /** The same about some of the things a command named. */
+  notDone(what: readonly string[]): string;
+  /** The pause a button would end is not the one in force any more. */
+  pauseOver(what: readonly string[]): string;
   /** What the card took from words instead of digits. */
   fromWords(count: number): string;
   /** What the card took from a text the person forwarded. */
@@ -266,6 +270,8 @@ const TEXTS: Record<Language, CommandTexts> = {
     change: 'Change…',
     presets: { manual: 'Manual', day: 'Day', night: 'Night', rest: 'The rest' },
     movedOn: 'This did not work: something at the farm changed meanwhile. Write it once more.',
+    notDone: (what) => `This did not work, something at the farm changed: ${what.join(', ')}.`,
+    pauseOver: (what) => `That pause is over already: ${what.join(', ')}.`,
     fromWords: (count) => `I understood the number from words: ${count}`,
     fromForwarded: (what) => `From the forwarded text: ${what}`,
     unknown: (words, question) => `The farm has no “${words}”. ${question}`,
@@ -435,6 +441,8 @@ const TEXTS: Record<Language, CommandTexts> = {
     change: 'Змінити…',
     presets: { manual: 'Ручна', day: 'День', night: 'Ніч', rest: 'Решта' },
     movedOn: 'Не вийшло: на фермі тим часом щось змінилося. Напишіть ще раз.',
+    notDone: (what) => `Не вийшло, на фермі щось змінилося: ${what.join(', ')}.`,
+    pauseOver: (what) => `Та пауза вже закінчилася: ${what.join(', ')}.`,
     fromWords: (count) => `Кількість зрозумів зі слів: ${count}`,
     fromForwarded: (what) => `З пересланого тексту: ${what}`,
     unknown: (words, question) => `На фермі немає «${words}». ${question}`,

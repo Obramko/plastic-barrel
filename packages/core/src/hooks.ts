@@ -270,6 +270,11 @@ export interface PrinterView {
    */
   waitingSince: Date | null;
   /**
+   * When the farm saw the print go into the pause it is in, which tells one pause from the next; null
+   * or missing when it is not paused.
+   */
+  pausedSince?: Date | null;
+  /**
    * A person's pause or cancel that Klipper has not answered after a few seconds, with when it was
    * sent: it waits behind the command Klipper runs, such as a bed mesh, and goes when that ends
    * (F188). The emergency stop and a firmware restart still go at once. Null or missing when nothing

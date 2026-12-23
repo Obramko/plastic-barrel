@@ -489,6 +489,7 @@ erDiagram
     text state
     timestamptz created_at
     uuid created_by FK
+    timestamptz paused_at
   }
   outside_schedulers {
     text id PK
@@ -2364,6 +2365,7 @@ An order for a number of kits of a product or of one part (M2a spec 2.6, schedul
 | `state` | `text` | no |  | active, paused (asks for nothing), done (every part made) or cancelled. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the order was made; older orders go first among equals. |
 | `created_by` | `uuid` | yes |  | Who made it; null when that account is gone. |
+| `paused_at` | `timestamp with time zone` | yes |  | When the pause the order is in began; null when it is not paused, or was paused before the farm kept this. |
 
 - Primary key: `id`
 - `created_by` → [`users`](#users)`.id` (on delete set null)

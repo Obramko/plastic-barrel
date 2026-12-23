@@ -24,6 +24,8 @@ export interface BookPrinter {
     heaters: { id: string; target: number }[];
   };
   endsAt: string | null;
+  /** When the pause it is in began. */
+  pausedSince?: string | null;
 }
 
 /** An open run from `GET /api/print-runs?open=true`. */
@@ -81,6 +83,8 @@ export type OrderState = 'active' | 'paused' | 'done' | 'cancelled';
 
 export interface BookOrder extends BookNamed {
   state: OrderState;
+  /** When the pause it is in began. */
+  pausedAt?: string | null;
   createdAt: string;
   parts: { partId: string; rules: ColourRule[] }[];
   needs: {

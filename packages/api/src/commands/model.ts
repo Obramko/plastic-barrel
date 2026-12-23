@@ -57,11 +57,19 @@ export type Resolution =
       /** Reminds once of a card nobody answered. */
       remindMs?: number;
     }
-  | { kind: 'refuse'; text: string };
+  | {
+      kind: 'refuse';
+      text: string;
+      /** It may be possible again in a moment, so a card already shown keeps its buttons. */
+      passing?: boolean;
+    };
 
 export interface RunResult {
-  /** `waiting` until the printer takes it; `again` goes on with another card after `patch`. */
-  state: 'done' | 'waiting' | 'failed' | 'again';
+  /**
+   * `waiting` until the printer takes it; `again` goes on with another card after `patch`; `kept`
+   * when nothing was done and the same card may be answered once more.
+   */
+  state: 'done' | 'waiting' | 'failed' | 'again' | 'kept';
   text: string;
   /** What was done, for `undo` and `settle`. */
   outcome: unknown;

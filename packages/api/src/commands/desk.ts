@@ -395,14 +395,23 @@ export class CommandDesk {
   /** Does what the card says, if the farm is still as it says. */
   async #run(proposal: Proposal, how: string, ctx: CommandContext): Promise<ProposalView> {
     const found = await this.#look(proposal.action, proposal.input as object, ctx);
+    if (found.kind === 'refuse' && found.passing === true) {
+      return this.#advance(proposal, this.#kept(proposal, found.text));
+    }
     if (!this.#stillHolds(proposal, found)) {
       const above = found.kind === 'refuse' ? null : ctx.texts.changed;
       return this.#advance(proposal, this.#shown(found, ctx, above));
     }
     return this.#claimed(proposal, ctx, async (claimed) => {
       const result = await handlerOf(claimed).run(claimed.input as object, how, ctx);
+      if (result.state === 'kept') return this.#kept(proposal, result.text);
       return this.#came(claimed, result, ctx);
     });
+  }
+
+  /** The card as it was, with its buttons and its reminder, and why nothing was done. */
+  #kept({ state, view, remindAt }: Proposal, note: string): ProposalChange {
+    return { state, view: { ...(view as StoredView), note }, remindAt };
   }
 
   /** Whether what would happen now is what the card says. */
@@ -450,7 +459,7 @@ export class CommandDesk {
   /** What an act came to: its result, or the next card. */
   async #came(proposal: Proposal, result: RunResult, ctx: CommandContext): Promise<ProposalChange> {
     const { outcome, text, undo = null } = result;
-    if (result.state !== 'again') {
+    if (result.state !== 'again' && result.state !== 'kept') {
       return { state: result.state, outcome, view: { ...plain(text), undo } };
     }
     const input = { ...(proposal.input as object), ...result.patch };
@@ -514,14 +523,18 @@ export class CommandDesk {
     const ctx = await this.#context(proposal.userId, languageOf(proposal));
     if (ctx === null || proposal.state !== 'ready') return;
     const found = await this.#look(proposal.action, proposal.input as object, ctx);
-    const still = this.#stillHolds(proposal, found);
+    const over = this.#isOver(proposal);
+    // The next look may tell: the printer is away or busy now.
+    if (!over && found.kind === 'refuse' && found.passing === true) return;
+    const still = !over && this.#stillHolds(proposal, found);
     const { state } = await this.#advance(
       proposal,
       { state: 'expired', view: plain(still ? ctx.texts.askedAgain : ctx.texts.outOfDate) },
       true,
     );
     if (!still || state !== 'expired') return;
-    const { action, mode, input, view, userId, channel, address, language, expiresAt } = proposal;
+    const { action, mode, input, userId, channel, address, language, expiresAt } = proposal;
+    const view = { ...viewOf(proposal), note: null };
     const again = await proposals.create(
       { action, mode, input, view, state: 'ready', userId, channel, address, language, expiresAt },
       ctx.now,
