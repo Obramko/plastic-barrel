@@ -2058,6 +2058,7 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       expect(store.notifications).toEqual([]);
       expect(farm.view('a')?.waitingSince).toEqual(since);
+      expect(farm.view('a')?.pausedSince).toEqual(since);
     });
 
     describe('across a restart', () => {

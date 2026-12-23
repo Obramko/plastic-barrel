@@ -169,6 +169,7 @@ export async function readOrders(
           ? { kind: 'product', productId: row.product_id, kits: row.quantity }
           : { kind: 'part', partId: row.part_id ?? '', count: row.quantity },
       state: row.state,
+      pausedAt: row.paused_at,
       parts: orderParts,
       made: madeOf(
         frozen.filter((entry) => entry.order_id === row.id),
@@ -425,7 +426,10 @@ export class OrderRepository {
         throw new OrderRuleError('not_active', `The order is ${order.state}`);
       await trx
         .updateTable('orders')
-        .set({ state: paused ? 'paused' : 'active' })
+        .set({
+          state: paused ? 'paused' : 'active',
+          paused_at: paused ? this.#clock.now() : null,
+        })
         .where('id', '=', id)
         .execute();
       if (!paused) await settleState(trx, id);
@@ -440,7 +444,11 @@ export class OrderRepository {
       if (order.state === 'cancelled' || order.state === 'done') {
         throw new OrderRuleError('not_active', `The order is ${order.state}`);
       }
-      await trx.updateTable('orders').set({ state: 'cancelled' }).where('id', '=', id).execute();
+      await trx
+        .updateTable('orders')
+        .set({ state: 'cancelled', paused_at: null })
+        .where('id', '=', id)
+        .execute();
     });
     return this.#getOrThrow(id);
   }

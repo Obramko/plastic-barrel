@@ -4463,6 +4463,7 @@ export class FarmRuntime {
       ),
       farmConfig: entry.farmConfig,
       waitingSince: entry.waitingSince,
+      pausedSince: entry.runtime.pause?.since ?? null,
       queuedAction: entry.queuedAction,
       filamentChange: this.#filamentChanges.get(entry.printer.id) ?? null,
       preparedUntil:

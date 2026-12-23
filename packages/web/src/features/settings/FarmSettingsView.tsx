@@ -20,6 +20,7 @@ import { NOTIFICATION_GENERAL_KEYS } from '../notification-settings/sections.ts'
 import { CameraAccessField } from './CameraAccessField.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import {
+  COMMAND_SETTING_KEYS,
   FARM_MAINTENANCE_KEYS,
   FILES_TAB_KEYS,
   GOOGLE_SETTING_KEYS,
@@ -105,6 +106,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...FILES_TAB_KEYS,
   ...POWER_TAB_KEYS,
   ...GOOGLE_SETTING_KEYS,
+  ...COMMAND_SETTING_KEYS,
   ...QUESTION_CONSENT_KEYS,
   ...QUESTION_LIMIT_KEYS,
 ]);

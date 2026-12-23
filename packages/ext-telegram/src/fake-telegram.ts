@@ -11,6 +11,21 @@ export type ChatType = 'private' | 'group' | 'channel';
 export interface SentButton {
   text: string;
   data: string;
+  /** Its colour (`style`), when the bot gave one. */
+  style?: string;
+}
+
+/** What people do with a message besides writing it. */
+export interface SaidOptions {
+  fromId?: number;
+  /** The message it replies to. */
+  replyTo?: number;
+  /** What that message says, when a person wrote or forwarded it; the bot's own go without. */
+  repliedText?: string;
+  /** The part of it the person marked to quote. */
+  quote?: string;
+  /** Whether it was forwarded from somebody else. */
+  forwarded?: boolean;
 }
 
 interface SentMessage {
@@ -54,8 +69,12 @@ function rowsOf(markup: unknown): SentButton[][] {
   const rows = (markup as { inline_keyboard?: unknown[][] } | undefined)?.inline_keyboard ?? [];
   return rows.map((row) =>
     row.map((button) => {
-      const { text, callback_data } = button as { text: string; callback_data: string };
-      return { text, data: callback_data };
+      const { text, callback_data, style } = button as {
+        text: string;
+        callback_data: string;
+        style?: string;
+      };
+      return { text, data: callback_data, ...(style === undefined ? {} : { style }) };
     }),
   );
 }
@@ -63,6 +82,30 @@ function rowsOf(markup: unknown): SentButton[][] {
 /** The buttons of an `inline_keyboard` reply markup, flat. */
 function buttonsOf(markup: unknown): SentButton[] {
   return rowsOf(markup).flat();
+}
+
+/** The fields of a message that say what it replies to and that it was forwarded. */
+function besides(chatId: number, options: SaidOptions): Record<string, unknown> {
+  const { replyTo, repliedText, quote, forwarded } = options;
+  const date = 1_790_000_000;
+  const isBot = repliedText === undefined;
+  return {
+    ...(replyTo === undefined
+      ? {}
+      : {
+          reply_to_message: {
+            message_id: replyTo,
+            date,
+            chat: { id: chatId },
+            from: { id: isBot ? 1 : chatId, is_bot: isBot, first_name: 'Cat' },
+            ...(repliedText === undefined ? {} : { text: repliedText }),
+          },
+        }),
+    ...(quote === undefined ? {} : { quote: { text: quote, position: 0, is_manual: true } }),
+    ...(forwarded === true
+      ? { forward_origin: { type: 'hidden_user', sender_user_name: 'A cat', date } }
+      : {}),
+  };
 }
 
 /**
@@ -153,7 +196,7 @@ export class FakeTelegram {
     text: string,
     languageCode = 'en',
     chatType: 'private' | 'group' = 'private',
-    { fromId, replyTo }: { fromId?: number; replyTo?: number } = {},
+    options: SaidOptions = {},
   ): void {
     const command = text.startsWith('/') ? (text.split(' ')[0] ?? text) : null;
     const mentions = [...text.matchAll(/(?<![\w/])@cat_bot\b/gi)].map(({ index, 0: name }) => ({
@@ -172,14 +215,10 @@ export class FakeTelegram {
       {
         text,
         ...(entities.length === 0 ? {} : { entities }),
-        ...(replyTo === undefined
-          ? {}
-          : {
-              reply_to_message: { message_id: replyTo, date: 1_790_000_000, chat: { id: chatId } },
-            }),
+        ...besides(chatId, options),
       },
       'message',
-      fromId,
+      options.fromId,
     );
   }
 
@@ -214,11 +253,12 @@ export class FakeTelegram {
       chatType?: ChatType;
       fromId?: number;
       replyTo?: number;
+      forwarded?: boolean;
       /** The album the message is a part of. */
       album?: string;
     } = {},
   ): void {
-    const { caption, chatType = 'private', fromId, replyTo, album } = options;
+    const { caption, chatType = 'private', fromId, album } = options;
     const file = { file_id: `${kind}-file`, file_unique_id: `${kind}-unique` };
     const media = {
       photo: {
@@ -255,11 +295,7 @@ export class FakeTelegram {
           ? {}
           : { caption_entities: [{ offset: 0, length: command.length, type: 'bot_command' }] }),
         ...(album === undefined ? {} : { media_group_id: album }),
-        ...(replyTo === undefined
-          ? {}
-          : {
-              reply_to_message: { message_id: replyTo, date: 1_790_000_000, chat: { id: chatId } },
-            }),
+        ...besides(chatId, options),
       },
       'message',
       fromId,

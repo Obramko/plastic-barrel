@@ -1502,6 +1502,11 @@ limits and provider keys stay in one place (`2026-12-21-ask-the-farm-design.md`)
 signs it in itself; the person ticks what it sees, and it changes nothing. The feature is off by default
 (`2026-12-23-mcp-server-design.md`).
 
+{5.3.4b} People tell the farm what to do in the private chat with the Telegram bot, in plain words. A model only
+proposes; the farm looks the names up in its own data, asks what is unclear and does it after the person presses the
+button, through the app's own routes and with that person's permissions (ADR 0028,
+`2026-12-23-bot-commands-design.md`).
+
 {5.3.5} Extensions and adapters declare their own permissions (6.2).
 
 ### 5.4 External services

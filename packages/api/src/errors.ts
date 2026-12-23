@@ -271,6 +271,7 @@ export const ERROR_CODES = [
   'bad_window',
   'bad_condition',
   'pause_not_found',
+  'proposal_not_found',
   // Teams
   'team_not_found',
   'team_exists',

@@ -43,6 +43,8 @@ export interface Principal {
   roles: string[];
   permissions: Set<string>;
   via: 'session' | 'token';
+  /** Set when the person asked for it in a chat, so that logs say so. */
+  actsVia?: 'bot';
   /** The API token's name when the request came with a token, else null. */
   tokenName: string | null;
   /** The API token's id when the request came with a token, else null. */

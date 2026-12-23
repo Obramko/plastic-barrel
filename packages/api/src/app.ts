@@ -81,6 +81,7 @@ import {
   type PrinterStatsRepository,
   type PrintRunRepository,
   type ProductRepository,
+  type ProposalRepository,
   type PushDeviceRepository,
   type QueueRepository,
   type QuietHoursRepository,
@@ -119,6 +120,8 @@ import {
   googleTokenMinter,
 } from './channel-credentials.ts';
 import { PlateClearing } from './clearing.ts';
+import { CommandDesk } from './commands/desk.ts';
+import { CommandReader } from './commands/reader.ts';
 import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -252,6 +255,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { proposalRoutes } from './routes/proposals.ts';
 import { pushRoutes } from './routes/push.ts';
 import { questionRoutes } from './routes/questions.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
@@ -439,6 +443,8 @@ export interface AppDeps {
   notifications: NotificationRepository;
   /** What channels sent and what people pressed in them (notifications plan R2). */
   channelRecord: ChannelMessageRepository;
+  /** What people asked the farm for in plain words (bot commands spec). */
+  proposals: ProposalRepository;
   /** The browsers people turned push notifications on in (Web Push spec). */
   pushDevices: PushDeviceRepository;
   /** Sends a push message; calls the browser's push service by default, a fake one in tests. */
@@ -660,25 +666,34 @@ async function startDeliveryLog(
   app.addHook('onClose', () => log.stop());
 }
 
-/** The farm for the AI clients people connect: `/mcp`, their connections, and a daily clean-up. */
-async function startAiClients(
+/** What an AI may read of the farm, one that people connect or the bot's own. */
+function farmTools(
   app: FastifyInstance,
   deps: AppDeps,
   settings: SettingsService,
   facts: FactsDeps,
-): Promise<void> {
-  const { aiClients: clients, accounts, clock } = deps;
-  const access = new AiClientAccess({ clients, accounts, settings, routes: app.routeTable, clock });
-  const tools = new FarmTools({
+): FarmTools {
+  return new FarmTools({
     facts,
     farm: deps.farm,
     printers: deps.printers,
     runs: deps.runs,
     pages: deps.docsPages ?? [],
     siteUrl: async () => effectiveSettings(await settings.farm(), {}).publicUrl.replace(/\/+$/, ''),
-    clock,
-    onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI client`),
+    clock: deps.clock,
+    onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI`),
   });
+}
+
+/** The farm for the AI clients people connect: `/mcp`, their connections, and a daily clean-up. */
+async function startAiClients(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+  tools: FarmTools,
+): Promise<void> {
+  const { aiClients: clients, accounts, clock } = deps;
+  const access = new AiClientAccess({ clients, accounts, settings, routes: app.routeTable, clock });
   mcpRoutes(app, { access, tools, clock });
   const documents = new ClientDocuments({
     clock,
@@ -1069,6 +1084,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   readRoutes(app);
   app.decorate('readAs', readers.through(app));
+  app.decorate('actAs', readers.acting(app));
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {
@@ -1487,6 +1503,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', () => aiKeys.stop());
   const ai = {
     connections: deps.aiConnections,
+    settings,
     fetchFn: aiFetch,
     limitMs: aiLimitMs,
     clock: deps.clock,
@@ -1936,6 +1953,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const notRead = (error: unknown, what: string) =>
     app.log.warn({ error }, `Could not read ${what} for a question`);
+  const tools = farmTools(app, deps, settings, factsDeps);
+  const commandReader = new CommandReader({
+    connections: deps.aiConnections,
+    keys: aiKeys,
+    fetchFn: aiFetch,
+    accounts: deps.accounts,
+    settings,
+    readAs: app.readAs,
+    propose: (...asked) => commandDesk.propose(...asked),
+    tools,
+    routes: app.routeTable,
+    limitMs: aiLimitMs,
+    clock: deps.clock,
+    log: (entry) => app.log.info(entry, 'Read a command'),
+    onError: notRead,
+  });
+  const commandDesk = new CommandDesk({
+    proposals: deps.proposals,
+    accounts: deps.accounts,
+    settings,
+    readAs: app.readAs,
+    actAs: app.actAs,
+    clock: deps.clock,
+    onError: (error) => app.log.warn({ error }, 'Could not finish what a person asked for'),
+    readAnswer: (text, question, ctx) => commandReader.readAnswer(text, question, ctx),
+  });
+  proposalRoutes(app, { ...deps, desk: commandDesk });
+  await commandDesk.start();
+  app.addHook('onClose', () => commandDesk.stop());
   questionRoutes(app, {
     channels: deps.channels,
     accounts: deps.accounts,
@@ -1962,6 +2008,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           onError: notRead,
         }),
       takeShot: cameraShots({ proxy: cameraProxy, light: answerLight(lights) }),
+      commands: commandReader,
       limits: async () => {
         const farm = effectiveSettings(await settings.farm(), {});
         return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
@@ -1972,7 +2019,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),
   });
-  await startAiClients(app, deps, settings, factsDeps);
+  await startAiClients(app, deps, settings, tools);
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

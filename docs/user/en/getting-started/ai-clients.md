@@ -92,8 +92,8 @@ you no longer use it. Tokens from the **Tokens** tab do not work here.
 | Part | What is in it |
 |---|---|
 | **Printers** | their state, what they print and until when, why one stopped, what starts next |
-| **Queues and print history** | what is queued, and the prints of the last 7 days |
-| **Orders** | active orders, how much is made, the deadline and the forecast |
+| **Queues and print history** | what is queued and what is paused, and the prints of the last 7 days |
+| **Orders** | active and paused orders, how much is made, the deadline and the forecast |
 | **Customers** | whose order it is; only together with **Orders** |
 | **People of the farm** | logins, names of teams, planned visits, who is at the farm and when |
 | **Spools and catalog** | filament left, parts, products and plates |

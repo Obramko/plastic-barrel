@@ -1,4 +1,3 @@
-import { textModelFor } from '@plastic-barrel/adapter-ai';
 import {
   type AnswerPart,
   type AnswerPicture,
@@ -40,9 +39,11 @@ import {
   withoutRussian,
 } from '@plastic-barrel/core';
 import type { AiConnectionRepository } from '@plastic-barrel/db';
-import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
+import type { AiKeyWatch } from '../ai-key-watch.ts';
 import type { Principal, RouteEntry } from '../auth/plugin.ts';
 import { holdsToken } from '../auth/tokens.ts';
+import type { ProposalView } from '../commands/desk.ts';
+import type { CommandReader } from '../commands/reader.ts';
 import { CameraUnreachable } from '../mjpeg.ts';
 import { type CameraPrinter, cameraPrinters, type TakeShot } from './cameras.ts';
 import {
@@ -56,6 +57,7 @@ import {
   UNREAD,
   within,
 } from './facts.ts';
+import { askModel, type AiConnectionInUse as Connection } from './model.ts';
 import { sectionPath } from './pages.ts';
 import { farmPictures } from './pictures.ts';
 
@@ -65,8 +67,6 @@ const COLLECT_MS = 10_000;
 const PAGES_MAX = 2;
 /** What it takes to look at a camera, as `GET /api/printers/{id}/cameras/{name}/snapshot` asks. */
 const CAMERAS = 'printers.view';
-
-type Connection = NonNullable<Awaited<ReturnType<AiConnectionRepository['connectionFor']>>>;
 
 export interface AnswerPage {
   /** The page's title. */
@@ -103,6 +103,15 @@ export type QuestionResult =
     }
   | { outcome: 'docs_off'; pages: AnswerPage[] }
   | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' | 'secret' }
+  /** A command: what the farm proposes to do, or in `text` why it proposes nothing. */
+  | {
+      outcome: 'proposed';
+      text: string | null;
+      proposals: ProposalView[];
+      needsForwarded: boolean;
+    }
+  /** It is a question, and the person may only give commands. */
+  | { outcome: 'may_not_ask' }
   | { outcome: 'limit'; retryAt: Date }
   | { outcome: 'failed'; reason: TextModelFailure };
 
@@ -119,7 +128,22 @@ export interface AskedQuestion {
   subject: QuestionSubject | null;
   /** A photo the person attached, without its metadata; it is kept nowhere. */
   photo: PromptImage | null;
+  /** The chat it was written in, where commands can be given; null in the app. */
+  chat: AskedChat | null;
+  /** A text of somebody else the person forwarded with it. */
+  forwarded: string | null;
   signal: AbortSignal;
+}
+
+export interface AskedChat {
+  channel: string;
+  address: string;
+  group: boolean;
+  /** The person's own permissions, also those a group's answer may not use. */
+  mayAsk: boolean;
+  mayCommand: boolean;
+  /** The chat shows proposals, and the message has words of the person's own. */
+  takesCommands: boolean;
 }
 
 export interface QuestionDeskDeps {
@@ -138,6 +162,7 @@ export interface QuestionDeskDeps {
   facts: FactsDeps;
   subjectFacts: SubjectFacts;
   takeShot: TakeShot;
+  commands: Pick<CommandReader, 'connection' | 'give'>;
   limits: () => Promise<QuestionLimitSettings>;
   /** Whether the farm agreed to photos in questions. */
   allowsPhotos: () => Promise<boolean>;
@@ -193,11 +218,17 @@ export class QuestionDesk {
   /** The answer, or null when the person may not see the subject or it does not exist. */
   async ask(asked: AskedQuestion): Promise<QuestionResult | null> {
     const { farm, docs } = await this.serving();
-    const sorter = farm ?? docs;
+    const { chat } = asked;
+    const commands = chat?.takesCommands === true ? await this.#deps.commands.connection() : null;
+    if (chat !== null && !chat.mayAsk && (commands === null || !chat.mayCommand)) {
+      return { outcome: 'may_not_ask' };
+    }
+    const sorter = farm ?? docs ?? commands;
     if (sorter === null) return { outcome: 'not_used' };
     // People paste the bot's own message with a password link in it; no provider may read that. A
     // photo's caption is the question; what is in the picture itself cannot be checked.
-    if (holdsToken(asked.question)) return { outcome: 'secret' };
+    if (holdsToken(asked.question) || holdsToken(asked.forwarded ?? ''))
+      return { outcome: 'secret' };
     // What a subject brings, and a photo, may go to the connection for the farm's data only.
     if ((asked.subject !== null || asked.photo !== null) && farm === null)
       return { outcome: 'farm_off' };
@@ -217,7 +248,7 @@ export class QuestionDesk {
     const limit = this.#limits.take(userId, limits);
     if (!limit.ok) return { outcome: 'limit', retryAt: limit.retryAt };
     try {
-      return await this.#answer({ asked, ctx, farm, docs, sorter, subject, signal });
+      return await this.#answer({ asked, ctx, farm, docs, commands, sorter, subject, signal });
     } catch (error) {
       if (error instanceof TextModelError) return { outcome: 'failed', reason: error.failure };
       throw error;
@@ -229,12 +260,13 @@ export class QuestionDesk {
     ctx: FactContext;
     farm: Connection | null;
     docs: Connection | null;
+    commands: Connection | null;
     sorter: Connection;
     subject: { summary: string; blocks: CollectedText[] } | undefined;
     signal: AbortSignal;
   }): Promise<QuestionResult> {
-    const { asked, farm, docs, sorter, subject, signal } = to;
-    const { question, language, person, photo } = asked;
+    const { asked, farm, docs, commands, sorter, subject, signal } = to;
+    const { question, language, person, photo, chat, forwarded } = asked;
     const now = this.#nowInWords(to.ctx);
     // A conversation stays with the connection that heard it, so answers from the farm's data never
     // reach the documentation's connection when the farm's is switched off in the middle.
@@ -242,21 +274,27 @@ export class QuestionDesk {
       person.userId,
       asked.place,
       asked.subject,
-      farm === null ? 'docs' : farm.id,
+      farm !== null ? farm.id : docs !== null ? 'docs' : sorter.id,
     ]);
+    const earlier = this.#conversations.earlier(conversation);
     const topics = farm === null ? [] : offeredTopics(this.#deps.routes, person.permissions);
     const sortInput = {
       question,
-      earlier: this.#conversations.earlier(conversation),
+      earlier,
       topics,
       subject: subject?.summary ?? null,
       asker: farm === null ? null : person.username,
       photo: asked.photo !== null,
       cameras: farm !== null && person.permissions.has(CAMERAS),
+      commands: commands !== null,
+      forwarded: commands !== null && forwarded !== null,
       language,
       now,
     };
-    let sorted = readSort(await this.#complete(sorter, sortPrompt(sortInput), signal), sortInput);
+    let sorted = readSort(
+      await askModel(this.#deps, sorter, sortPrompt(sortInput), signal),
+      sortInput,
+    );
     // Only the wish to see a printer offers its camera: people may be in the picture.
     const mayAsk = sortInput.cameras && (sorted.camera || saysShow(question));
     const printers = mayAsk ? await this.#cameraPrinters(to) : [];
@@ -265,6 +303,40 @@ export class QuestionDesk {
       sorted = { ...sorted, kind: 'farm', camera: true, question };
     }
     const { kind } = sorted;
+    if (kind === 'action' && commands !== null && chat !== null) {
+      const {
+        text,
+        proposals,
+        question: isQuestion,
+        needsForwarded,
+      } = await this.#deps.commands.give({
+        userId: person.userId,
+        chat,
+        message: question,
+        forwarded,
+        // Another connection than the one that heard the conversation gets none of it.
+        earlier: commands.id === sorter.id ? earlier : [],
+        subject: subject?.summary ?? null,
+        now,
+        language,
+        timeZone: to.ctx.timeZone,
+        signal: asked.signal,
+        elsewhere: docs !== null && chat.mayAsk,
+      });
+      if (!isQuestion) {
+        const shown = [text ?? [], proposals.map((one) => one.text)].flat().join('\n');
+        // What was proposed is of the farm's data, so the documentation's connection never hears it.
+        if (farm !== null || docs === null) {
+          this.#conversations.add(conversation, { question, answer: shown });
+        }
+        return { outcome: 'proposed', text, proposals, needsForwarded };
+      }
+    }
+    if (chat !== null && !chat.mayAsk) return { outcome: 'may_not_ask' };
+    // The connection for commands sorts when it is the only one; it answers no question.
+    if (farm === null && docs === null) {
+      return { outcome: kind === 'off_topic' ? 'off_topic' : 'farm_off' };
+    }
     if (kind === 'off_topic') return { outcome: 'off_topic' };
     // Answered from the documentation alone, without the farm's data.
     const manual = kind === 'how_to' || kind === 'at_printer' || kind === 'action';
@@ -328,6 +400,7 @@ export class QuestionDesk {
       now,
       blocks,
       action: kind === 'action',
+      commands: commands !== null,
       advice,
       photo,
       pages,
@@ -336,7 +409,7 @@ export class QuestionDesk {
       cameras: [...cameras].map(([id, { name }]) => ({ id, printer: name })),
     });
     const said = async (to: TextPrompt) =>
-      withoutRussian(readAnswer(await this.#complete(answerer, to, signal)), blocks);
+      withoutRussian(readAnswer(await askModel(this.#deps, answerer, to, signal)), blocks);
     let { read, dropped } = await said(prompt);
     if (dropped) {
       ({ read } = await said({ ...prompt, user: `${prompt.user}\n\n${RUSSIAN_AGAIN}` }));
@@ -365,31 +438,6 @@ export class QuestionDesk {
       cameras: seen,
       pages: this.#pages(used),
     };
-  }
-
-  /**
-   * Asks the model: the only place a question reaches a provider from. How the key fared is recorded
-   * as a check would record it, so a rejected one is told of at once.
-   */
-  async #complete(
-    connection: Connection,
-    prompt: TextPrompt,
-    signal: AbortSignal,
-  ): Promise<string> {
-    // The person gets the answer even when the key's state cannot be written.
-    const record = (outcome: CheckOutcome) =>
-      this.#deps.keys
-        .recordCheck(connection.id, outcome)
-        .catch((error: unknown) => this.#deps.onError(error, 'the state of the AI key'));
-    try {
-      const model = textModelFor(connection.config, this.#deps.fetchFn);
-      const text = await model.complete(prompt, { json: true, signal });
-      await record({ ok: true });
-      return text;
-    } catch (error) {
-      if (error instanceof TextModelError) await record({ ok: false, failure: error.failure });
-      throw error;
-    }
   }
 
   #collecting(signal: AbortSignal): AbortSignal {

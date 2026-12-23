@@ -66,10 +66,14 @@ const farmFetch: typeof fetch = async (input, init) => {
   const { pathname, searchParams } = new URL(request.url);
   if (pathname === '/api/questions') return Response.json(serving);
   if (!pathname.endsWith('/questions')) return fetch(request);
+  const { takesProposals: _, ...body } = (await request.json()) as {
+    question: string;
+    takesProposals?: boolean;
+  };
   asked.push({
     address: decodeURIComponent(pathname.split('/').at(-2) ?? ''),
     actor: searchParams.get('actor'),
-    ...((await request.json()) as { question: string }),
+    ...body,
   });
   return respond();
 };

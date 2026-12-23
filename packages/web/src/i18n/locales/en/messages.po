@@ -1298,6 +1298,10 @@ msgstr "{model} at {provider}, checked {checkedAt}"
 msgid "{model} at {provider}, not checked yet"
 msgstr "{model} at {provider}, not checked yet"
 
+#: src/features/settings/AiConnections.tsx
+msgid "{model} did not pass the check for the Smart mode, so commands stay on Simple: {why}"
+msgstr "{model} did not pass the check for the Smart mode, so commands stay on Simple: {why}"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# model} other {# models}}"
@@ -5688,6 +5692,10 @@ msgstr "chat bots"
 msgid "Chat connected"
 msgstr "Chat connected"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Cheap. Does what the message names: “pause Tiger”. Fine with small models, such as Claude Haiku 5.5."
+msgstr "Cheap. Does what the message names: “pause Tiger”. Fine with small models, such as Claude Haiku 5.5."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/settings/AiConnections.tsx
 msgid "Check"
@@ -5735,6 +5743,15 @@ msgstr "Checked on colour suggestions: {checkedModels}"
 #: src/features/walk/SlideActions.tsx
 msgid "Checked, ready to run"
 msgstr "Checked, ready to run"
+
+#. placeholder {0}: checked.join(', ')
+#: src/features/settings/AiConnections.tsx
+msgid "Checked: {0}."
+msgstr "Checked: {0}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Checking {model}…"
+msgstr "Checking {model}…"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Checking Spoolman for new spools…"
@@ -6238,6 +6255,15 @@ msgstr "Coming up"
 msgctxt "before a command on the console"
 msgid "Command:"
 msgstr "Command:"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Commands in the bot"
+msgstr "Commands in the bot"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Commands in the Smart mode cost the most. Over this number the farm reads them the simple way."
+msgstr "Commands in the Smart mode cost the most. Over this number the farm reads them the simple way."
 
 #: src/features/console/ConsoleTab.tsx
 msgid "Commands of this printer"
@@ -7374,6 +7400,10 @@ msgid "Customers"
 msgstr "Customers"
 
 #: src/features/settings/AiConnections.tsx
+msgid "Customers of the farm, email addresses, passwords and keys are not sent. A forwarded text is sent as it is written, with everything its author put into it."
+msgstr "Customers of the farm, email addresses, passwords and keys are not sent. A forwarded text is sent as it is written, with everything its author put into it."
+
+#: src/features/settings/AiConnections.tsx
 msgid "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
 msgstr "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
 
@@ -8042,6 +8072,10 @@ msgstr "each time someone presses “Ask AI” while linking a file"
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Suggest colours and effects”"
 msgstr "each time someone presses “Suggest colours and effects”"
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone writes a command to the bot"
+msgstr "each time someone writes a command to the bot"
 
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
@@ -9888,6 +9922,10 @@ msgstr "GitHub refused the farm’s GitHub token. Someone who manages the farm s
 msgid "GitHub token"
 msgstr "GitHub token"
 
+#: src/features/access/permissions.ts
+msgid "Give commands to the bot"
+msgstr "Give commands to the bot"
+
 #: src/features/calendar/PeopleView.tsx
 msgid "Give someone a week"
 msgstr "Give someone a week"
@@ -10376,6 +10414,10 @@ msgstr "How bright a light that can dim shines when the manager turns it on."
 msgid "How close"
 msgstr "How close"
 
+#: src/features/settings/AiConnections.tsx
+msgid "How commands are understood"
+msgstr "How commands are understood"
+
 #: src/features/settings/texts.ts
 msgid "How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade."
 msgstr "How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade."
@@ -10779,6 +10821,10 @@ msgstr "In the printer profile for {profileName}, set Printer agent to Plastic B
 msgid "In the project"
 msgstr "In the project"
 
+#: src/features/settings/AiConnections.tsx
+msgid "in the Smart mode also what the model looks up: printers and what they print, queues, orders, spools, the catalog, the last prints, holds and repairs, with their notes and the logins of people in them."
+msgstr "in the Smart mode also what the model looks up: printers and what they print, queues, orders, spools, the catalog, the last prints, holds and repairs, with their notes and the logins of people in them."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
 msgstr "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
@@ -10856,6 +10902,10 @@ msgstr "Is going"
 #: src/features/files/VersionFiles.tsx
 msgid "Is on"
 msgstr "Is on"
+
+#: src/features/settings/AiConnections.tsx
+msgid "it answers, but does not call tools."
+msgstr "it answers, but does not call tools."
 
 #: src/features/aiClients/AiClientsPanel.tsx
 msgid "It can no longer read the farm. What it has read so far stays with it."
@@ -12479,6 +12529,10 @@ msgstr "Looking up the filaments…"
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Looking up which filament the printer needs…"
 msgstr "Looking up which filament the printer needs…"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Looks around the farm first: “pause everything that prints PETG”. Much more expensive. Use it only with a strong model, such as Claude Sonnet 5.6 or Claude Opus 5.6."
+msgstr "Looks around the farm first: “pause everything that prints PETG”. Much more expensive. Use it only with a strong model, such as Claude Sonnet 5.6 or Claude Opus 5.6."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
@@ -14519,9 +14573,21 @@ msgstr "nobody but {listed} is here when a plate is ready at {ready}"
 msgid "Nobody can ask about the farm. Nothing leaves it."
 msgstr "Nobody can ask about the farm. Nothing leaves it."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody can give the farm commands in the bot. Nothing leaves it."
+msgstr "Nobody can give the farm commands in the bot. Nothing leaves it."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
 msgstr "Nobody comes until {swap}: a pause of about {idle}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody has checked {model} for the Simple mode. It may misread commands; nothing happens until a person presses the button."
+msgstr "Nobody has checked {model} for the Simple mode. It may misread commands; nothing happens until a person presses the button."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody has checked {model} for the Smart mode. It may misread commands; nothing happens until a person presses the button."
+msgstr "Nobody has checked {model} for the Smart mode. It may misread commands; nothing happens until a person presses the button."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Nobody has visited yet"
@@ -15548,6 +15614,14 @@ msgstr "Once the print ends and the printer is free, Klipper reloads its configu
 #: src/features/settings/system/BackupSection.tsx
 msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
 msgstr "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
+
+#: src/features/settings/AiConnections.tsx
+msgid "One command less"
+msgstr "One command less"
+
+#: src/features/settings/AiConnections.tsx
+msgid "One command more"
+msgstr "One command more"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
@@ -19902,6 +19976,10 @@ msgstr "Signs in as {username}"
 msgid "Silent"
 msgstr "Silent"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Simple"
+msgstr "Simple"
+
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/scheduler/queries.ts
 msgid "Simple player"
@@ -20069,6 +20147,14 @@ msgstr "Slower"
 #: src/features/production/PlateBrowser.tsx
 msgid "Small cards"
 msgstr "Small cards"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Smart"
+msgstr "Smart"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Smart commands the whole farm may give in 24 hours"
+msgstr "Smart commands the whole farm may give in 24 hours"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Soak height (mm)"
@@ -21054,6 +21140,10 @@ msgstr "Tell dispatchers of free printers after (minutes)"
 msgid "Tell people"
 msgstr "Tell people"
 
+#: src/features/access/permissions.ts
+msgid "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
+msgstr "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell the group chats too"
 msgstr "Tell the group chats too"
@@ -21496,6 +21586,10 @@ msgstr "The change stops once the printer has finished this."
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "The change was not saved."
+
+#: src/app/api.ts
+msgid "The chat no longer has this. Write it once more."
+msgstr "The chat no longer has this. Write it once more."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "The chat will get what you may see, and its buttons will act as you."
@@ -22364,6 +22458,10 @@ msgstr "The MCU board is overheating: {temperature} °C"
 msgid "The measurement did not start."
 msgstr "The measurement did not start."
 
+#: src/features/settings/AiConnections.tsx
+msgid "the message, a text forwarded with it, and up to three earlier messages with their answers if this connection got them;"
+msgstr "the message, a text forwarded with it, and up to three earlier messages with their answers if this connection got them;"
+
 #: src/features/settings/GroupPickField.tsx
 msgid "The missing part first"
 msgstr "The missing part first"
@@ -22392,6 +22490,10 @@ msgstr "The month before"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "The name of the file"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;"
+msgstr "the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;"
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of the farm’s parts."
@@ -26527,6 +26629,10 @@ msgstr "Which program or computer uses it, such as Workshop laptop."
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
 msgstr "Which slot prints which colour of the part"
+
+#: src/features/settings/AiConnections.tsx
+msgid "while both kinds of questions are off, every other message to the bot, to tell commands from the rest;"
+msgstr "while both kinds of questions are off, every other message to the bot, to tell commands from the rest;"
 
 #: src/features/settings/MySettings.tsx
 msgid "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."

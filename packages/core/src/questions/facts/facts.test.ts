@@ -337,6 +337,7 @@ describe('ordersText', () => {
           {
             id: 'o1',
             name: 'Christmas wands',
+            state: 'active',
             deadline: '2026-12-24T10:00:00Z',
             dates: [{ deadline: '2026-12-24T10:00:00Z', quantity: 20, made: 12, covered: false }],
             target: { kind: 'product', productId: 'p1', kits: 20 },
@@ -364,6 +365,7 @@ describe('ordersText', () => {
             {
               id: 'o1',
               name: 'Christmas wands',
+              state: 'active',
               deadline,
               dates: [{ deadline, quantity: 20, made: 12, covered: false }],
               target: { kind: 'product', productId: 'p1', kits: 20 },
@@ -388,6 +390,7 @@ describe('ordersText', () => {
           {
             id: 'o1',
             name: 'Christmas wands',
+            state: 'active',
             deadline: null,
             dates: [
               { deadline: '2026-12-22T10:00:00Z', quantity: 5, made: 5, covered: true },
@@ -420,6 +423,36 @@ describe('ordersText', () => {
       /by Thu 24 Dec 12:00[^;,]*, 7 of 10 made, about done Fri 25 Dec 12:00[^;,]*, late;/,
     );
     expect(text).toMatch(/without a deadline, 0 of 5 made, about done Sat 26 Dec 12:00/);
+  });
+
+  it('tells the dates of a paused order and foresees nothing for it', () => {
+    const text = ordersText(
+      {
+        orders: [
+          {
+            id: 'o1',
+            name: 'Christmas wands',
+            state: 'paused',
+            deadline: '2026-12-26T10:00:00Z',
+            dates: [
+              { deadline: '2026-12-24T10:00:00Z', quantity: 10, made: 7, covered: false },
+              { deadline: '2026-12-26T10:00:00Z', quantity: 5, made: 0, covered: false },
+            ],
+            target: { kind: 'part', partId: 'h', count: 15 },
+            needs: [],
+          },
+        ],
+        forecast: [],
+        partNames: new Map([['h', 'Handle']]),
+        productNames: new Map(),
+      },
+      ctx,
+    );
+    expect(text).toContain('There is no active order; 1 paused:');
+    expect(text).toContain(
+      'PAUSED order "Christmas wands" for 15 × Handle; nearest deadline Thu 24',
+    );
+    expect(text).toMatch(/7 of 10 made; by Sat 26 Dec 12:00[^;,]*, 0 of 5 made$/m);
   });
 });
 
@@ -462,6 +495,8 @@ describe('queuesText', () => {
         partNames: new Map([['h', 'Handle']]),
         orderNames: new Map([['o1', 'Christmas wands']]),
         people: new Map(),
+        productNames: new Map(),
+        pauses: [],
       },
       ctx,
     );

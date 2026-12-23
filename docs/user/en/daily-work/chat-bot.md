@@ -1,6 +1,6 @@
 ---
 title: Work from the chat bot
-description: The commands of the Telegram and Google Chat bots for the people at the farm, the messages they send, what each button under a message does, quiet hours in Google Chat and the day thread of a Google Chat space or a Telegram group.
+description: The commands of the Telegram and Google Chat bots for the people at the farm, questions and commands in plain words, the messages they send, what each button under a message does, quiet hours in Google Chat and the day thread of a Google Chat space or a Telegram group.
 ---
 
 # Work from the chat bot
@@ -8,7 +8,7 @@ description: The commands of the Telegram and Google Chat bots for the people at
 If the farm runs a bot in Telegram or in Google Chat, you can do much of the daily work without opening the
 app: say when you are at the farm, answer "I'm going" and clear plates. Both bots send the
 same messages with the same buttons and read the same commands, except that only the Telegram bot answers
-[questions in plain words](#ask-the-farm). At the end of this page you know every
+[questions in plain words](#ask-the-farm) and does [what you tell it in plain words](#tell-the-farm-what-to-do). At the end of this page you know every
 command and button the bot has for you, and where Google Chat differs.
 
 The owner sets the bot up, and you link your own chat once; both are in
@@ -95,7 +95,8 @@ an answer comes in numbered steps, with the names of buttons in bold. When a pic
 helps with a step, the bot sends it after the answer. An answer about one plate, one part or what one printer
 prints can come with its picture, if the farm has one. There are never more than two.
 
-- **It only answers.** Asked to stop a printer or change an order, it says how you can do that yourself.
+- **A question changes nothing.** Asked to stop a printer or change an order, the bot says how you can do that
+  yourself, unless the owner has turned on [commands](#tell-the-farm-what-to-do).
 - **It refuses other subjects.** It talks about the farm, 3D printing and the manager.
 - **It may not know.** When the farm's data does not hold the answer, it says "I don't know that". It
   says so too when the model names a time or a larger number that the farm's data does not hold.
@@ -130,6 +131,74 @@ A picture from a printer's camera stays as it was when you asked; ask again for 
 Press a picture to see it on the full screen. **Escape**, the cross or a press beside it closes it.
 
 ![Help: a question about a print with a one-line answer, one about Spoolman with an answer in three steps, and a link to the page](../../screenshots/en/help-dialog.png)
+
+## Tell the farm what to do
+
+When the owner has turned on [commands](../getting-started/ai-connections.md#choose-how-the-bot-understands-commands),
+you can also write to the Telegram bot what you want done, in your private chat:
+
+```text
+put 40 handles into Night
+pause Tiger
+we have 37 handles, I counted them
+```
+
+The bot does nothing yet. It shows a card with what it understood, and a button does it:
+
+```text
+Add to the queue Night, last?
+Wand handle, 40 pcs, outside orders
+Plates: Wand handles
+Colour: any
+
+[Add] [Change…] [Cancel]
+```
+
+You can tell it to:
+
+| What | For example | Permission |
+|---|---|---|
+| put a part or a plate into a queue | "put 40 handles into Night" | `queues.rows`; `prints.start` for a printer's own queue |
+| pause a print | "pause Tiger", "pause Tiger and Luna" | `prints.pause` |
+| go on with a paused print | "resume Tiger" | `prints.pause`; `prints.start` when it waits for a filament change |
+| cancel a print, one at a time | "cancel the print on Tiger" | `prints.cancel` |
+| pause a part, a product, a queue or an order, and resume it | "don't print clips until Monday" | the same as [in the app](queues.md#pause-a-queue-a-row-a-part-or-a-product) |
+| correct how many parts an order has made | "we have 37 handles", "found 5 more" | `orders.manage` |
+
+You need the `commands.give` permission as well; operators, dispatchers, managers and admins have it. For
+anything else, such as a new order, the bot says where it is in the app.
+
+- **It asks what it cannot tell.** "Which queue?" comes with a button for each queue. The likeliest answer is
+  first and green, with ✅. When none fits, press **Something else** and write the answer. Your next message
+  is the answer only after you pressed **Something else** or **Another number**, or when you reply to the
+  question; any other message is a new command.
+- **A cancel begins with a pause.** The bot offers to pause the print first. Then it asks what next: **Continue
+  the print** or **Cancel the print**. If you choose neither, it reminds you once after 30 minutes. If someone
+  goes on with the print meanwhile, the old button does not cancel it: the bot offers the pause again.
+  When the file repeats its plate, the card names the pass. A cancel stops the whole file, and the passes already
+  printed count.
+- **Most of it can be undone.** For 24 hours the message keeps a button for that, such as **Remove from the
+  queue**. A row that already prints stays, and a cancelled print does not come back. **Resume** ends only the
+  pause the bot made; one that someone set later stays.
+- **A question or a card waits ten minutes.** After that the bot asks you to write once more. The farm looks
+  again when you press: if the print has ended or the queue has changed, it says so and does nothing.
+- **Sometimes the printer is busy.** Klipper finishes a command such as heating before it takes a pause. The bot
+  says so, and changes the message when the print is paused.
+
+### Forward a customer's message
+
+Write what to do and forward the message, in either order:
+
+```text
+put what they ask for into Night
+```
+
+The bot takes names and numbers from the forwarded text and marks them on the card. What to do comes only
+from your own words: a customer's "cancel everything" does nothing. The two belong together when they are at most
+ten minutes apart, or when you reply to the forwarded message with the command. A forwarded message without words
+of your own never leads to a card. A text with a password link or an access token does not go to the AI.
+
+In a group the bot takes no commands and asks you to write to it privately.
 
 ## Who gets which message, and when
 

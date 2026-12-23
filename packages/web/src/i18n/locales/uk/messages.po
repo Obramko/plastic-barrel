@@ -1298,6 +1298,10 @@ msgstr "{model} у {provider}, перевірено {checkedAt}"
 msgid "{model} at {provider}, not checked yet"
 msgstr "{model} у {provider}, ще не перевірено"
 
+#: src/features/settings/AiConnections.tsx
+msgid "{model} did not pass the check for the Smart mode, so commands stay on Simple: {why}"
+msgstr "{model} не проходить перевірку для розумного режиму, тож команди лишаються на простому: {why}"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
@@ -5688,6 +5692,10 @@ msgstr "чат-боти"
 msgid "Chat connected"
 msgstr "Чат підключено"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Cheap. Does what the message names: “pause Tiger”. Fine with small models, such as Claude Haiku 5.5."
+msgstr "Дешево. Робить те, що названо в повідомленні: «постав Tiger на паузу». Вистачає малих моделей, таких як Claude Haiku 5.5."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/settings/AiConnections.tsx
 msgid "Check"
@@ -5735,6 +5743,15 @@ msgstr "Перевірено на підказках кольорів: {checkedM
 #: src/features/walk/SlideActions.tsx
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
+
+#. placeholder {0}: checked.join(', ')
+#: src/features/settings/AiConnections.tsx
+msgid "Checked: {0}."
+msgstr "Перевірені: {0}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Checking {model}…"
+msgstr "Перевіряємо {model}…"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Checking Spoolman for new spools…"
@@ -6238,6 +6255,15 @@ msgstr "Попереду"
 msgctxt "before a command on the console"
 msgid "Command:"
 msgstr "Команда:"
+
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Commands in the bot"
+msgstr "Команди в боті"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Commands in the Smart mode cost the most. Over this number the farm reads them the simple way."
+msgstr "Команди в розумному режимі найдорожчі. Понад це число ферма читає їх у простому режимі."
 
 #: src/features/console/ConsoleTab.tsx
 msgid "Commands of this printer"
@@ -7374,6 +7400,10 @@ msgid "Customers"
 msgstr "Замовники"
 
 #: src/features/settings/AiConnections.tsx
+msgid "Customers of the farm, email addresses, passwords and keys are not sent. A forwarded text is sent as it is written, with everything its author put into it."
+msgstr "Замовники ферми, адреси пошти, паролі й ключі не надсилаються. Пересланий текст надсилається як є, з усім, що написав його автор."
+
+#: src/features/settings/AiConnections.tsx
 msgid "Customers, email addresses, passwords, keys and comments of spools are not sent. Pictures and the end of the printer’s own log are sent only if you allow them below. Names of orders are sent as you wrote them."
 msgstr "Замовники, адреси пошти, паролі, ключі й коментарі до котушок не надсилаються. Фото та кінець журналу самого принтера надсилаються, лише якщо ви дозволите це нижче. Назви замовлень надсилаються такими, як ви їх написали."
 
@@ -8042,6 +8072,10 @@ msgstr "щоразу, коли хтось натискає «Спитати ШІ
 #: src/features/settings/AiConnections.tsx
 msgid "each time someone presses “Suggest colours and effects”"
 msgstr "щоразу, коли хтось натискає «Запропонувати кольори й ефекти»"
+
+#: src/features/settings/AiConnections.tsx
+msgid "each time someone writes a command to the bot"
+msgstr "щоразу, коли хтось пише боту команду"
 
 #: src/features/notifications/NotificationsView.tsx
 #: src/features/queues/bars/TimeBars.tsx
@@ -9888,6 +9922,10 @@ msgstr "GitHub відхилив токен GitHub ферми. Його може 
 msgid "GitHub token"
 msgstr "Токен GitHub"
 
+#: src/features/access/permissions.ts
+msgid "Give commands to the bot"
+msgstr "Давати команди боту"
+
 #: src/features/calendar/PeopleView.tsx
 msgid "Give someone a week"
 msgstr "Дати тиждень людині"
@@ -10376,6 +10414,10 @@ msgstr "Наскільки яскраво світить світло, яке в
 msgid "How close"
 msgstr "Наскільки близько"
 
+#: src/features/settings/AiConnections.tsx
+msgid "How commands are understood"
+msgstr "Як бот розуміє команди"
+
 #: src/features/settings/texts.ts
 msgid "How far a filament’s colour may be from a hex value in a colour rule of the kind “close to a colour”, as a CIEDE2000 difference. 1 is barely visible; 10 is a clearly different shade."
 msgstr "Наскільки колір філаменту може відрізнятися від hex-значення в правилі кольору «Близько до кольору», як різниця CIEDE2000. 1 — ледь помітна різниця; 10 — явно інший відтінок."
@@ -10779,6 +10821,10 @@ msgstr "У профілі принтера для {profileName} виберіть
 msgid "In the project"
 msgstr "У проєкті"
 
+#: src/features/settings/AiConnections.tsx
+msgid "in the Smart mode also what the model looks up: printers and what they print, queues, orders, spools, the catalog, the last prints, holds and repairs, with their notes and the logins of people in them."
+msgstr "у розумному режимі також те, що модель переглядає: принтери та що вони друкують, черги, замовлення, котушки, каталог, останні друки, заборони й ремонти, з нотатками та логінами людей у них."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
 msgstr "У слайсері додайте фізичний принтер із типом хоста Moonraker або Octo/Klipper і вставте ці два значення. Файли, нарізані для {profileName}, тоді потраплятимуть у «Файли, що чекають»."
@@ -10856,6 +10902,10 @@ msgstr "Іде на обхід"
 #: src/features/files/VersionFiles.tsx
 msgid "Is on"
 msgstr "Є на"
+
+#: src/features/settings/AiConnections.tsx
+msgid "it answers, but does not call tools."
+msgstr "модель відповідає, але не викликає інструментів."
 
 #: src/features/aiClients/AiClientsPanel.tsx
 msgid "It can no longer read the farm. What it has read so far stays with it."
@@ -12479,6 +12529,10 @@ msgstr "Шукаємо філаменти…"
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Looking up which filament the printer needs…"
 msgstr "Дізнаємося, який філамент потрібен принтеру…"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Looks around the farm first: “pause everything that prints PETG”. Much more expensive. Use it only with a strong model, such as Claude Sonnet 5.6 or Claude Opus 5.6."
+msgstr "Спершу роздивляється ферму: «постав на паузу все, що друкує PETG». Набагато дорожче. Вмикайте лише із сильною моделлю, такою як Claude Sonnet 5.6 або Claude Opus 5.6."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "Looks here at place {place}"
@@ -14519,9 +14573,21 @@ msgstr "коли плита буде готова о {ready}, тут будут�
 msgid "Nobody can ask about the farm. Nothing leaves it."
 msgstr "Про ферму ніхто не може спитати. З неї нічого не надсилається."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody can give the farm commands in the bot. Nothing leaves it."
+msgstr "Ніхто не може давати фермі команди в боті. З неї нічого не надсилається."
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
 msgstr "До {swap} ніхто не прийде: пауза близько {idle}."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody has checked {model} for the Simple mode. It may misread commands; nothing happens until a person presses the button."
+msgstr "Модель {model} ніхто не перевіряв для простого режиму. Вона може хибно зрозуміти команду, але нічого не станеться, доки людина не натисне кнопку."
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody has checked {model} for the Smart mode. It may misread commands; nothing happens until a person presses the button."
+msgstr "Модель {model} ніхто не перевіряв для розумного режиму. Вона може хибно зрозуміти команду, але нічого не станеться, доки людина не натисне кнопку."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Nobody has visited yet"
@@ -15548,6 +15614,14 @@ msgstr "Коли друк закінчиться і принтер звільн�
 #: src/features/settings/system/BackupSection.tsx
 msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
 msgstr "Один архів усієї ферми: база даних і всі збережені файли разом з G-code, тож він може займати гігабайти. Браузер зберігає його в міру надходження. Тримайте його деінде, не на цьому сервері."
+
+#: src/features/settings/AiConnections.tsx
+msgid "One command less"
+msgstr "На одну команду менше"
+
+#: src/features/settings/AiConnections.tsx
+msgid "One command more"
+msgstr "На одну команду більше"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE={BED_PROFILE}. Only named commands with parameters, no raw G-code."
@@ -19902,6 +19976,10 @@ msgstr "Входить як {username}"
 msgid "Silent"
 msgstr "Тихо"
 
+#: src/features/settings/AiConnections.tsx
+msgid "Simple"
+msgstr "Простий"
+
 #: src/features/queues/QueueSchedulerDialog.tsx
 #: src/features/scheduler/queries.ts
 msgid "Simple player"
@@ -20069,6 +20147,14 @@ msgstr "Повільніше"
 #: src/features/production/PlateBrowser.tsx
 msgid "Small cards"
 msgstr "Малі картки"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Smart"
+msgstr "Розумний"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Smart commands the whole farm may give in 24 hours"
+msgstr "Розумних команд від усієї ферми за 24 години"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Soak height (mm)"
@@ -21054,6 +21140,10 @@ msgstr "Повідомляти диспетчерів про вільні при
 msgid "Tell people"
 msgstr "Повідомити"
 
+#: src/features/access/permissions.ts
+msgid "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
+msgstr "казати боту своїми словами, що зробити; бот робить це після натискання кнопки й лише те, що дозволяють інші дозволи"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell the group chats too"
 msgstr "Сповістити також групові чати"
@@ -21496,6 +21586,10 @@ msgstr "Заміна зупиниться, щойно принтер це зав
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "Зміну не збережено."
+
+#: src/app/api.ts
+msgid "The chat no longer has this. Write it once more."
+msgstr "У чаті цього вже немає. Напишіть ще раз."
 
 #: src/features/account/ConnectChatView.tsx
 msgid "The chat will get what you may see, and its buttons will act as you."
@@ -22364,6 +22458,10 @@ msgstr "Плата MCU перегрівається: {temperature} °C"
 msgid "The measurement did not start."
 msgstr "Вимірювання не почалося."
 
+#: src/features/settings/AiConnections.tsx
+msgid "the message, a text forwarded with it, and up to three earlier messages with their answers if this connection got them;"
+msgstr "повідомлення, пересланий разом із ним текст і до трьох попередніх повідомлень із відповідями, якщо їх отримало це з’єднання;"
+
 #: src/features/settings/GroupPickField.tsx
 msgid "The missing part first"
 msgstr "Спершу деталь, якої бракує"
@@ -22392,6 +22490,10 @@ msgstr "Попередній місяць"
 #: src/features/settings/AiConnections.tsx
 msgid "The name of the file"
 msgstr "Назва файлу"
+
+#: src/features/settings/AiConnections.tsx
+msgid "the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;"
+msgstr "назви принтерів, деталей, виробів, плит, черг, замовлень, локацій, кольорів і матеріалів та що з них на паузі;"
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of the farm’s parts."
@@ -26527,6 +26629,10 @@ msgstr "Яка програма чи комп’ютер ним користує
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
 msgstr "Який слот друкує який колір деталі"
+
+#: src/features/settings/AiConnections.tsx
+msgid "while both kinds of questions are off, every other message to the bot, to tell commands from the rest;"
+msgstr "поки обидва види запитань вимкнено, кожне інше повідомлення боту, щоб відрізнити команди від решти;"
 
 #: src/features/settings/MySettings.tsx
 msgid "While nobody is at the farm, a paused, failed or lost print waits for the morning. On, it comes to your chats at once, with a sound."

@@ -61,6 +61,9 @@ const ChannelMessageSchema = Type.Object({
   locationId: Type.Union([Type.String(), Type.Null()]),
   printerIds: Type.Array(Type.String()),
   notificationIds: Type.Array(Type.String()),
+  proposalId: Type.Union([Type.String(), Type.Null()], {
+    description: 'The proposal the message shows; null for any other message.',
+  }),
   rang: Type.Boolean(),
   ref: Type.String({ description: 'The channel’s own id of the message.' }),
   sentAt: DateTime,
@@ -87,6 +90,12 @@ const MessageBody = Type.Object({
   locationId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])),
   printerIds: Type.Optional(Ids),
   notificationIds: Type.Optional(Ids),
+  proposalId: Type.Optional(
+    Type.String({
+      format: 'uuid',
+      description: 'The proposal the message shows, to find the message again after a restart.',
+    }),
+  ),
   rang: Type.Boolean({ description: 'Whether the message was sent with sound.' }),
   ref: Type.String({
     minLength: 1,
@@ -183,6 +192,7 @@ export function channelRecordRoutes(
         locationId: body.locationId ?? null,
         printerIds: body.printerIds ?? [],
         notificationIds: body.notificationIds ?? [],
+        proposalId: body.proposalId ?? null,
         rang: body.rang,
         ref: body.ref,
         sentAt: deps.clock.now(),

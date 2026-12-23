@@ -118,6 +118,8 @@ export interface Order {
   customerId: string | null;
   target: OrderTarget;
   state: OrderState;
+  /** When the pause it is in began; null or missing when it is not paused. */
+  pausedAt?: Date | null;
   parts: OrderPart[];
   /**
    * Good parts the order has made, by part id (scheduler rethink spec 9.2): what was frozen from its

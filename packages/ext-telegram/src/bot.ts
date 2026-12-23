@@ -20,6 +20,7 @@ import { commandMenu, removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { addPasswordCommand } from './password-command.ts';
 import { addPresenceCommands } from './presence-commands.ts';
+import { addProposals, ProposalMessages } from './proposals.ts';
 import { addQuestions, MessageSubjects } from './questions.ts';
 import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
@@ -51,6 +52,10 @@ export interface BotDeps {
   record?: ChannelRecord;
   /** What a message the bot sent is about, for a question in reply to it. */
   subjectAt?: (address: string, messageId: number) => QuestionSubject | null;
+  /** The messages with what the farm proposed, shared with whoever keeps them up to date. */
+  proposals?: ProposalMessages;
+  /** How long to wait for more forwarded messages after one; a second by default. */
+  forwardsSettleMs?: number;
   /** Called after someone answered the question until when, so its message is edited. */
   onShiftEndAnswer?: () => Promise<void> | void;
   /**
@@ -82,6 +87,9 @@ export interface BotDeps {
  *
  * Questions in plain words (/ask, a mention in a group, free text or a photo in a private chat) are in
  * `questions.ts`.
+ *
+ * What the farm proposes to someone who wrote a command in plain words is in `proposals.ts`. A
+ * message a linked person forwards to a private chat is never a command, whatever it says.
  *
  * Presence commands (/leaving, /staying, /skip, /coming, /dropby) are in `presence-commands.ts`.
  *
@@ -147,6 +155,17 @@ export function createBot(deps: BotDeps): Bot {
     return ctx.reply(response.status === 400 ? texts.badCode : texts.apiDown);
   };
 
+  // /link without a code asks for it; the next message in the chat is the code.
+  const awaitingCode = new Map<string, number>();
+
+  // Somebody else's words, before anything reads them as this person's. A chat without a link may
+  // get its code forwarded.
+  bot.on(['message:text', 'message:caption'], async (ctx, next) => {
+    if (ctx.chat.type !== 'private' || ctx.message.forward_origin === undefined) return next();
+    if (awaitingCode.has(address(ctx)) || (await linkOf(ctx)) === null) return next();
+    return questions.forwarded(ctx);
+  });
+
   // A deep link `https://t.me/<bot>?start=CODE` arrives as `/start CODE` (spec 4.8.4b), so a code
   // after /start links the chat exactly like /link CODE.
   bot.command('start', (ctx) => {
@@ -155,8 +174,6 @@ export function createBot(deps: BotDeps): Bot {
   });
   bot.command('help', help);
 
-  // /link without a code asks for it; the next message in the chat is the code.
-  const awaitingCode = new Map<string, number>();
   bot.command('link', async (ctx) => {
     const code = ctx.match.trim();
     if (code !== '') return link(ctx, code);
@@ -280,6 +297,18 @@ export function createBot(deps: BotDeps): Bot {
     ...(deps.onPresenceNoted === undefined ? {} : { onNoted: deps.onPresenceNoted }),
   });
 
+  const proposals =
+    deps.proposals ??
+    new ProposalMessages({
+      client: deps.client,
+      links: deps.links,
+      clock: deps.clock ?? systemClock,
+      api: () => bot.api,
+      ...(deps.record === undefined ? {} : { record: deps.record }),
+      ...(deps.onError === undefined ? {} : { onError: deps.onError }),
+    });
+  addProposals(bot, { links: deps.links, proposals, onError: deps.onError });
+
   const questions = addQuestions(bot, {
     client: deps.client,
     links: deps.links,
@@ -288,6 +317,8 @@ export function createBot(deps: BotDeps): Bot {
     fileUrl: (path) =>
       `${deps.apiRoot ?? 'https://api.telegram.org'}/file/bot${deps.token}/${path}`,
     subjects,
+    proposals,
+    forwardsSettleMs: deps.forwardsSettleMs,
     ...(deps.picture === undefined ? {} : { picture: deps.picture }),
     ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
     ...(deps.onError === undefined ? {} : { onError: deps.onError }),

@@ -15,10 +15,11 @@ const NO_END = {
 };
 
 export interface OrdersInput {
-  /** `GET /api/orders?state=active`. */
+  /** `GET /api/orders` with the states active and paused. */
   orders: readonly {
     id: string;
     name: string;
+    state: 'active' | 'paused';
     customerId?: string | null;
     deadline: string | null;
     /** Every date of the order in time order; the last one may have no deadline. */
@@ -51,7 +52,7 @@ export interface OrdersInput {
   customerNames?: ReadonlyMap<string, string>;
 }
 
-/** Active orders with their parts, in the farm's order. */
+/** Active orders with their parts, in the farm's order, and the paused ones after them. */
 export function ordersText(input: OrdersInput, ctx: FactContext): string {
   const part = (id: string) => input.partNames.get(id) ?? 'a part';
   const lines = input.orders.map((order) => {
@@ -85,7 +86,7 @@ export function ordersText(input: OrdersInput, ctx: FactContext): string {
         ? undefined
         : input.customerNames?.get(order.customerId);
     const whose = customer === undefined ? '' : ` customer "${line(customer, 120)}",`;
-    return `- order "${line(order.name, 120)}" for${whose} ${what}; ${[
+    return `- ${order.state === 'paused' ? 'PAUSED ' : ''}order "${line(order.name, 120)}" for${whose} ${what}; ${[
       deadline === null
         ? 'no deadline'
         : `${split ? 'nearest deadline' : 'deadline'} ${when(deadline, ctx)}`,
@@ -98,11 +99,15 @@ export function ordersText(input: OrdersInput, ctx: FactContext): string {
       ...parts,
     ].join('; ')}`;
   });
+  const paused = input.orders.filter(({ state }) => state === 'paused').length;
+  const active = input.orders.length - paused;
+  const alsoPaused = (sign: string, end: string) =>
+    paused === 0 ? end : `${sign} ${paused} paused:`;
   return cutLines(
     [
-      input.orders.length === 0
-        ? 'There is no active order.'
-        : `${input.orders.length} active orders:`,
+      active === 0
+        ? `There is no active order${alsoPaused(';', '.')}`
+        : `${active} active orders${alsoPaused(',', ':')}`,
     ],
     lines,
     ctx.search,

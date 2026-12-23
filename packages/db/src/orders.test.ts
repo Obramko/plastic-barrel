@@ -244,9 +244,15 @@ describe('orders in the database', () => {
       },
       null,
     );
-    expect((await orders.setPaused(order.id, true)).state).toBe('paused');
+    expect(await orders.setPaused(order.id, true)).toMatchObject({
+      state: 'paused',
+      pausedAt: new Date('2026-11-04T10:00:00Z'),
+    });
     expect(await codeOf(orders.setPaused(order.id, true))).toBe('not_active');
-    expect((await orders.setPaused(order.id, false)).state).toBe('active');
+    expect(await orders.setPaused(order.id, false)).toMatchObject({
+      state: 'active',
+      pausedAt: null,
+    });
     expect((await orders.cancel(order.id)).state).toBe('cancelled');
     expect(await codeOf(orders.cancel(order.id))).toBe('not_active');
   });

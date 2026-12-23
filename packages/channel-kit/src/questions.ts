@@ -2,11 +2,12 @@ import { type AnswerPart, type AnswerPicture, localDate, textLines } from '@plas
 import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type ChannelLink, pressParams } from './links.ts';
 import { type Language, questionText } from './messages.ts';
+import type { Proposal } from './proposals.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
 /** The longest question the farm takes. */
-const QUESTION_MAX = 1000;
+export const QUESTION_MAX = 1000;
 
 /** The printer or the print a question is about. */
 export type QuestionSubject = NonNullable<
@@ -70,6 +71,10 @@ export interface ChatAnswer {
   pictures: AnswerPicture[];
   /** What cameras saw. The text is empty when the answer is only these. */
   cameras: ChatPhoto[];
+  /** To a command: what the farm proposes, and whether it misses a text the person can forward. */
+  command?: { proposals: Proposal[]; needsForwarded: boolean };
+  /** The farm read nothing of it: there was a password or a token in what the person sent. */
+  secret?: true;
 }
 
 /** A photo the farm sent with its answer. */
@@ -182,7 +187,7 @@ export function answerInChat(
     case 'farm_off':
       return plain(t.farmOff);
     case 'secret':
-      return plain(t.secret);
+      return { ...plain(t.secret), secret: true };
     case 'docs_off': {
       message.add(t.docsOff);
       for (const { title, path } of answer.pages) message.page(title, path);
@@ -214,6 +219,14 @@ export async function questionReply(
     subject?: QuestionSubject | null;
     /** A JPEG that goes with the question. */
     photo?: Uint8Array;
+    /** A text of somebody else that goes with it: data for the question, and never a request. */
+    forwarded?: string | null;
+    /** The question itself is such a text, with no words of the person. */
+    onlyForwarded?: boolean;
+    /** The chat shows proposals with their buttons, so a message may be a command. */
+    takesProposals?: boolean;
+    /** Aborted when nobody waits for the answer any more. */
+    signal?: AbortSignal;
     /** Said before an answer about the subject. */
     opening?: string | undefined;
     webUrl?: string;
@@ -222,6 +235,7 @@ export async function questionReply(
 ): Promise<ChatAnswer | null> {
   const { channel, chat, sender, question, now, webUrl, photo } = input;
   const subject = input.subject ?? null;
+  const forwarded = input.forwarded ?? null;
   const t = questionText(chat.language);
   if (question.length > QUESTION_MAX) return plain(t.tooLong);
   const { data, error, response } = await client.POST(
@@ -232,15 +246,23 @@ export async function questionReply(
         question,
         ...(subject === null ? {} : { subject }),
         ...(photo === undefined ? {} : { photo: Buffer.from(photo).toString('base64') }),
+        ...(forwarded === null ? {} : { forwarded }),
+        ...(input.onlyForwarded === true ? { onlyForwarded: true } : {}),
+        ...(input.takesProposals === true ? { takesProposals: true } : {}),
       },
+      ...(input.signal === undefined ? {} : { signal: input.signal }),
     },
   );
   if (data?.outcome === 'farm_off' && subject !== null && photo === undefined) {
     // Only the farm's data has a subject; how to use the manager is answered without one.
     return questionReply(client, { ...input, subject: null, opening: undefined });
   }
+  if (data?.outcome === 'proposed') {
+    const { proposals, needsForwarded } = data;
+    return { ...plain(data.answer ?? ''), command: { proposals, needsForwarded } };
+  }
   if (data !== undefined) {
-    return answerInChat(data, chat, {
+    return answerInChat({ ...data, outcome: data.outcome }, chat, {
       now,
       onSubject: subject !== null,
       opening: input.opening,

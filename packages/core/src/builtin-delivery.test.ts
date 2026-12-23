@@ -106,6 +106,7 @@ describe('the camera light permissions', () => {
         name: 'operator',
         permissions: [
           'catalog.view',
+          'commands.give',
           'filaments.map',
           'files.confirm',
           'files.distribute',

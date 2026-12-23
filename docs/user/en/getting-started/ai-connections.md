@@ -5,7 +5,7 @@ description: How to give the farm a model at an AI provider, what it sends there
 
 # Connect an AI
 
-The manager can ask a language model at an AI provider for help. It asks in four places:
+The manager can ask a language model at an AI provider for help. It asks in five places:
 
 - **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
   Olive" or the same name in another language, which a colour word or a hex value cannot, and names
@@ -16,6 +16,8 @@ The manager can ask a language model at an AI provider for help. It asks in four
   PETG next?", and get a short answer from what the manager knows right now.
 - **Documentation questions**: the same people ask how to do something and get an answer from these pages,
   with a link to the page.
+- **Commands in the bot**: people tell the Telegram bot what to do, such as "pause Tiger", and the bot does it
+  after they press a button (see [Tell the farm what to do](../daily-work/chat-bot.md#tell-the-farm-what-to-do)).
 
 The AI never answers in Russian. The farm forbids it in every request and checks what comes back: an answer
 in Russian is asked for once more, and if it is Russian again, the farm says that it does not know.
@@ -92,6 +94,19 @@ For **documentation questions**, each time someone asks how to use the manager: 
 the documentation. While farm questions are off, up to three earlier questions with their answers go too.
 Nothing else about the farm is sent.
 
+For **commands in the bot**, each time someone writes a command:
+
+- the message, a text forwarded with it, and up to three earlier messages with their answers if this connection
+  got them;
+- the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of
+  them are paused;
+- in the **Smart** mode also what the model looks up: printers and what they print, queues, orders, spools, the
+  catalog, the last prints, holds and repairs, with their notes and the logins of people in them;
+- while both kinds of questions are off, every other message to the bot, to tell commands from the rest.
+
+The farm's customers are not sent, but a forwarded text goes as it is written, with everything its author put
+into it. The farm holds back only a text with a password link or an access token.
+
 The free models of some providers (Kilo,
 OpenRouter, Google Gemini) may use requests for training; the manager says so before you turn one on.
 
@@ -129,11 +144,11 @@ You need the `settings.manage` permission; admins have it.
 ## 2. Pick what it is used for
 
 Under **What they are used for**, choose the connection for each use you want: **Colour suggestions**,
-**Part suggestions**, **Farm questions** or **Documentation questions**. The farm shows what it will send
+**Part suggestions**, **Farm questions**, **Documentation questions** or **Commands in the bot**. The farm shows what it will send
 and to whom, with the training warning when it applies. For part suggestions, untick what you do not want to
 send. Press **Turn on**.
 
-![The AI section: two connections, one with a key that expires soon, and under them the uses, with the two checkboxes of Farm questions](../../screenshots/en/ai-connections.png)
+![The AI section: two connections, one with a key that expires soon, and under them the uses, with the two checkboxes of Farm questions and the two modes of Commands in the bot](../../screenshots/en/ai-connections.png)
 
 ![What the farm asks before it uses a connection for colour suggestions](../../screenshots/en/ai-turn-on.png)
 
@@ -146,7 +161,22 @@ if you want them. Each works as soon as you tick it. Photos also need a connecti
 colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**. With
 farm questions off, a question about the farm is told so. With documentation questions off, a question about
 how to do something gets a link to these pages. With both off, **Help** opens the documentation and the bot
-answers free text with its list of commands.
+answers free text with its list of commands. With **Commands in the bot** off, the bot answers a command with
+where to do it in the app.
+
+### Choose how the bot understands commands
+
+Under **Commands in the bot**, once it is on, pick the mode under **How commands are understood**:
+
+- **Simple** does what the message names: "pause Tiger". After the request that sorts
+  every message it takes one more, and a small model is enough.
+- **Smart** looks around the farm first: "pause everything that prints PETG". It makes up to six requests with
+  much longer texts, so it costs many times more. Use it only with a strong model. When you turn it on, the farm
+  checks that the model can call tools; if it cannot, commands stay on **Simple**.
+
+In both modes the model only proposes. The farm finds the printer, the queue or the order in its own data,
+asks when several fit, and does nothing before a person presses the button. The `commands.give` permission says
+who may give commands.
 
 ## 3. Set the question limits
 
@@ -154,9 +184,11 @@ A question costs up to two requests to the model, and most providers charge for 
 under the uses, keeps that in check:
 
 - **Questions a person may ask in an hour**: 20 at first, in the bot and in Help together;
-- **Questions the whole farm may ask in 24 hours**: 200 at first.
+- **Questions the whole farm may ask in 24 hours**: 200 at first;
+- **Smart commands the whole farm may give in 24 hours**: 50 at first. Over it, the farm reads commands the
+  simple way and says so.
 
-Change them and press **Save the limits**. At a limit people read when they can ask again. A question the
+A command counts as a question too. Change the limits and press **Save the limits**. At a limit people read when they can ask again. A question the
 model refused as off topic counts too. The counts start over when the server restarts.
 
 The `questions.ask` permission says who may ask. The built-in roles have it, apart from the kiosk's; to take

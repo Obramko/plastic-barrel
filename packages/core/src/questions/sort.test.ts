@@ -32,6 +32,19 @@ describe('sortPrompt', () => {
     expect(user).toContain('Ukrainian');
   });
 
+  it('takes a report of a count for a command only where commands are given', () => {
+    expect(sortPrompt(input).user).not.toContain('report of parts');
+    expect(sortPrompt({ ...input, commands: true }).user).toContain('report of parts');
+    expect(sortPrompt({ ...input, commands: true }).user).toContain('not to print something');
+  });
+
+  it('says that a text was forwarded, never what is in it', () => {
+    const { user } = sortPrompt({ ...input, forwarded: true });
+    expect(user).toContain('forwarded a text');
+    expect(user).toContain("only the person's own words decide the kind");
+    expect(sortPrompt(input).user).not.toContain('forwarded');
+  });
+
   it('rewrites the question in the person’s language, never in Russian', () => {
     const { system, user } = sortPrompt(input);
     expect(user).toContain('"question":"<the question in Ukrainian,');

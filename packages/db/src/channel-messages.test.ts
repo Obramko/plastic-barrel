@@ -60,6 +60,7 @@ describe('ChannelMessageRepository', () => {
       locationId: farm,
       printerIds: [MITTENS],
       notificationIds: [NOTICE],
+      proposalId: null,
       rang: true,
       ref: '102',
       sentAt: at('10:00:00'),

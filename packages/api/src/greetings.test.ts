@@ -39,6 +39,7 @@ function message(
     locationId,
     printerIds: [],
     notificationIds: [],
+    proposalId: null,
     rang: state === 'time_to_go',
     ref: sent,
     sentAt: at(sent),

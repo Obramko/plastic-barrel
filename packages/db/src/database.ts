@@ -576,6 +576,7 @@ export interface OrdersTable {
   part_id: string | null;
   quantity: number;
   state: 'active' | 'paused' | 'done' | 'cancelled';
+  paused_at: Date | null;
   created_at: Generated<Date>;
   created_by: string | null;
 }
@@ -657,6 +658,28 @@ export interface AiClientTokensTable {
   kind: 'access' | 'refresh' | 'static';
   expires_at: Date | null;
   used_at: Date | null;
+}
+
+export interface ProposalsTable {
+  id: Generated<string>;
+  revision: Generated<number>;
+  state: 'asking' | 'ready' | 'running' | 'waiting' | 'done' | 'failed' | 'cancelled' | 'expired';
+  action: string;
+  mode: 'simple' | 'smart';
+  input: Json;
+  view: Json;
+  outcome: NullableJson;
+  user_id: string;
+  channel: string;
+  address: string;
+  language: string;
+  created_at: Date;
+  changed_at: Date;
+  expires_at: Date;
+  ran_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  undone_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  remind_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  news_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
 }
 
 export interface PasskeysTable {
@@ -1068,6 +1091,7 @@ export interface ChannelMessagesTable {
   location_id: string | null;
   printer_ids: Generated<string[]>;
   notification_ids: Generated<string[]>;
+  proposal_id: string | null;
   rang: boolean;
   ref: string;
   sent_at: Date;
@@ -1398,6 +1422,7 @@ export interface Database {
   on_my_way: OnMyWayTable;
   ai_client_connections: AiClientConnectionsTable;
   ai_client_tokens: AiClientTokensTable;
+  proposals: ProposalsTable;
   filament_changes: FilamentChangesTable;
   quiet_hours: QuietHoursTable;
   push_devices: PushDevicesTable;

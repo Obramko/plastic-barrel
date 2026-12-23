@@ -184,6 +184,7 @@ export function pressAction(data: string): string {
     cs: 'confirm_start',
     ex: 'explain',
     ask: 'ask_stop',
+    do: 'proposal',
   };
   const parts = data.split(':');
   if (parts[0] === 'pb') return clear[parts[1] ?? ''] ?? 'unknown';

@@ -212,6 +212,81 @@ describe('AI connection settings', () => {
   });
 });
 
+describe('commands in the bot', () => {
+  const mode = async () =>
+    (await send('GET', '/api/settings', admin)).json().farm.commandsMode as string;
+  const setMode = (commandsMode: string) =>
+    send('PUT', '/api/settings/farm', admin, { commandsMode });
+  const use = (connectionId: string | null) =>
+    send('PUT', '/api/settings/ai-uses/commands', admin, { connectionId });
+
+  it('is off and simple until someone chooses', async () => {
+    const uses = (await send('GET', '/api/settings/ai-uses', admin)).json();
+    expect(uses).toContainEqual({
+      use: 'commands',
+      needs: ['text'],
+      connectionId: null,
+      extras: [],
+      sends: [],
+    });
+    expect(await mode()).toBe('simple');
+  });
+
+  it('names the models that passed the trial of each mode', async () => {
+    const [preset] = (await send('GET', '/api/settings/ai-presets', admin)).json();
+    expect(preset.commandModels).toEqual({
+      simple: expect.any(Array),
+      smart: expect.any(Array),
+    });
+  });
+
+  it('checks that a model can call tools, and says why it cannot', async () => {
+    const { id } = await addConnection('Tools cat');
+    const check = async () =>
+      (await send('POST', `/api/settings/ai-connections/${id}/check-tools`, admin)).json();
+    const says = (message: object) => () =>
+      json(200, { choices: [{ index: 0, finish_reason: 'stop', message }] });
+    const call = { id: 'c1', type: 'function', function: { name: 'ready', arguments: '{}' } };
+    provider = says({ role: 'assistant', content: null, tool_calls: [call] });
+    expect(await check()).toMatchObject({ ok: true, reason: null, message: null });
+    provider = says({ role: 'assistant', content: 'Ready!' });
+    expect(await check()).toEqual({
+      ok: false,
+      ms: null,
+      reason: 'bad_answer',
+      message: 'The AI did not call the tool it was asked to call.',
+    });
+    provider = () => json(401, { error: { message: 'no such key' } });
+    expect(await check()).toMatchObject({ ok: false, reason: 'key_rejected' });
+    const gone = '00000000-0000-4000-8000-000000000000';
+    const url = `/api/settings/ai-connections/${gone}/check-tools`;
+    expect((await send('POST', url, admin)).statusCode).toBe(404);
+    expect((await send('POST', url, operator)).statusCode).toBe(403);
+  });
+
+  it('goes back to the simple mode with another connection or another model', async () => {
+    const first = await addConnection('First cat');
+    const second = await addConnection('Second cat');
+    const change = (id: string, body: Record<string, unknown>) =>
+      send('PATCH', `/api/settings/ai-connections/${id}`, admin, body);
+    await use(first.id);
+    await setMode('smart');
+    await use(first.id);
+    await change(first.id, { name: 'Renamed cat' });
+    await change(first.id, { model: 'tabby-1' });
+    await change(second.id, { model: 'tabby-3' });
+    expect(await mode()).toBe('smart');
+    await use(second.id);
+    expect(await mode()).toBe('simple');
+    await setMode('smart');
+    await change(second.id, { model: 'tabby-4' });
+    expect(await mode()).toBe('simple');
+    await setMode('smart');
+    await use(null);
+    expect(await mode()).toBe('simple');
+  });
+});
+
 describe('the AI signal of colour suggestions', () => {
   it('asks nothing while the use has no connection', async () => {
     const uses = await send('GET', '/api/settings/ai-uses', admin);

@@ -317,6 +317,9 @@ Pausing a location's queue needs `queues.manage`; a printer's own queue, `prints
 products need `queues.rows`. An order is paused on its own page, and its rows say **Order paused: the
 row is skipped**.
 
+You can also write "pause the handles until Monday" to the Telegram bot; see
+[Tell the farm what to do](chat-bot.md#tell-the-farm-what-to-do).
+
 ## Split a row
 
 A row of 100 spare handles outside orders sits in Night, and 20 are needed now. In the row's menu,

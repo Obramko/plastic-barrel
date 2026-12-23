@@ -316,6 +316,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   bad_team: msg`A team needs a name and from 1 to 100 people.`,
   unknown_team: msg`A condition names a team that was deleted since. Take it out and save again.`,
   pause_not_found: msg`It is not paused any more. Reload the page.`,
+  proposal_not_found: msg`The chat no longer has this. Write it once more.`,
   scheduler_taken: msg`Another API token already answers for this scheduler.`,
   scheduler_not_found: msg`That scheduler is no longer registered. Reload the page.`,
   unknown_scheduler: msg`That scheduler is not registered. Reload the page.`,

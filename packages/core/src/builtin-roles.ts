@@ -45,6 +45,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'catalog.manage',
       'catalog.view',
       'clearing.hold',
+      'commands.give',
       'filaments.density',
       'filaments.map',
       'files.confirm',
@@ -91,6 +92,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     labels: { en: 'Operator', uk: 'Оператор' },
     permissions: [
       'catalog.view',
+      'commands.give',
       'filaments.map',
       'files.confirm',
       'files.distribute',
@@ -125,6 +127,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     labels: { en: 'Dispatcher', uk: 'Диспетчер' },
     permissions: [
       'catalog.view',
+      'commands.give',
       'filaments.map',
       'files.confirm',
       'files.distribute',

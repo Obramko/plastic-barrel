@@ -36,3 +36,4 @@ Context, Decision and Consequences. One page at most.
 | [0025](0025-console-checks-nothing.md) | The console sends whatever a person types, unchecked, as Fluidd's does |
 | [0026](0026-the-farm-signs-ai-clients-in.md) | The farm is the authorization server for AI clients and takes no registrations |
 | [0027](0027-settings-on-a-queue.md) | A queue holds settings of its own: farm, location, queue |
+| [0028](0028-an-ai-proposes-and-a-button-does-it.md) | A model only proposes a change; the farm looks it up, asks, and does it after a person's press |

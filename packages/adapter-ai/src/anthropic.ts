@@ -1,5 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { type TextModel, TextModelError, type TextPrompt } from '@plastic-barrel/core';
+import {
+  type TextModel,
+  TextModelError,
+  type TextPrompt,
+  type ToolModel,
+} from '@plastic-barrel/core';
 import { failureForStatus, requestFailure, withoutKey } from './failures.ts';
 
 export interface AnthropicConfig {
@@ -86,6 +91,80 @@ export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): 
         if (error instanceof TextModelError) throw error;
         throw failure(error, signal, config.key);
       }
+    },
+  };
+}
+
+/**
+ * A Claude model that works with tools. The whole conversation goes with every request, unchanged:
+ * its thinking is bound to what came before it. Caching keeps that cheap.
+ */
+export function anthropicToolModel(config: AnthropicConfig, fetchFn: typeof fetch): ToolModel {
+  const api = client(config, fetchFn);
+  return {
+    start({ system, user, tools }) {
+      const messages: Anthropic.MessageParam[] = [{ role: 'user', content: user }];
+      const specs = tools.map(({ name, description, input }) => ({
+        name,
+        description,
+        input_schema: input as Anthropic.Tool.InputSchema,
+      }));
+      return {
+        async next(results, { signal }) {
+          if (results.length > 0) {
+            messages.push({
+              role: 'user',
+              content: results.map(({ id, text, isError }) => ({
+                type: 'tool_result' as const,
+                tool_use_id: id,
+                content: text,
+                is_error: isError,
+              })),
+            });
+          }
+          try {
+            const message = await api.messages.create(
+              {
+                model: config.model,
+                max_tokens: 16000,
+                system,
+                messages,
+                tools: specs,
+                // Newer models take no other choice than this one.
+                tool_choice: { type: 'auto' },
+                cache_control: { type: 'ephemeral' },
+              },
+              { signal },
+            );
+            const { usage } = message;
+            // Newer than the SDK's list: the calls of such an answer do not fit their schema.
+            const stop: string | null = message.stop_reason;
+            if (stop === 'refusal') {
+              throw new TextModelError('refused', 'The AI declined to answer.');
+            }
+            if (stop !== 'tool_use' && stop !== 'end_turn' && stop !== 'stop_sequence') {
+              throw new TextModelError('bad_answer', `The AI stopped before it was done: ${stop}.`);
+            }
+            messages.push({ role: 'assistant', content: message.content });
+            const cached = usage.cache_read_input_tokens ?? 0;
+            return {
+              calls: message.content.flatMap((block) =>
+                block.type === 'tool_use'
+                  ? [{ id: block.id, name: block.name, input: block.input }]
+                  : [],
+              ),
+              usage: {
+                input: usage.input_tokens + cached + (usage.cache_creation_input_tokens ?? 0),
+                output: usage.output_tokens,
+                cached,
+              },
+            };
+          } catch (error) {
+            if (error instanceof TextModelError) throw error;
+            throw failure(error, signal, config.key);
+          }
+        },
+      };
     },
   };
 }

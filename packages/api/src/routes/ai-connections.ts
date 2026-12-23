@@ -1,5 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { AI_PRESETS, checkConnection, listModels, textModelFor } from '@plastic-barrel/adapter-ai';
+import {
+  AI_PRESETS,
+  checkConnection,
+  checkTools,
+  listModels,
+  textModelFor,
+} from '@plastic-barrel/adapter-ai';
 import {
   AI_USES,
   type AiUseId,
@@ -14,12 +20,14 @@ import {
   type AiConnection,
   AiConnectionError,
   type AiConnectionRepository,
+  type AiConnectionSecrets,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
+import type { SettingsService } from '../settings.ts';
 import type { AskColourAi } from './colour-suggestions.ts';
 import type { AskPartAi } from './part-suggestions.ts';
 import { isRealDate } from './schedules.ts';
@@ -32,6 +40,7 @@ const BadDate = fail('invalid_request', 'Key valid until is not a real date');
 
 export interface AiConnectionDeps {
   connections: AiConnectionRepository;
+  settings: Pick<SettingsService, 'farm' | 'setFarm'>;
   /** How the server reaches providers; tests give a fake. */
   fetchFn: typeof fetch;
   /** How long the farm waits for an AI, in milliseconds (colour suggestions spec, "Limits"). */
@@ -87,6 +96,10 @@ const PresetSchema = Type.Object({
   checkedModels: Type.Array(Type.String(), {
     description: 'Models that sorted the colour test set well.',
   }),
+  commandModels: Type.Object(
+    { simple: Type.Array(Type.String()), smart: Type.Array(Type.String()) },
+    { description: 'Models that passed the trial of commands in the bot, by `commandsMode`.' },
+  ),
 });
 
 const ConnectionSchema = Type.Object({
@@ -158,6 +171,14 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
   const config = { permission: 'settings.manage' } as const;
   const limit = () => AbortSignal.timeout(deps.limitMs);
   const warn = (tap: string) => (error: unknown) => deps.onError(error, `ai-keys-${tap}`);
+  /** The smart mode is chosen for one model: another one has not shown that it can call tools. */
+  const simpleCommands = async () => {
+    if ((await deps.settings.farm()).commandsMode === 'smart') {
+      await deps.settings.setFarm({ commandsMode: 'simple' });
+    }
+  };
+  const servesCommands = async (id: string) =>
+    (await deps.connections.connectionFor('commands'))?.id === id;
   // The reminders follow without holding up the answer.
   const keysChanged = (id: string) => void deps.keys.keyChanged(id).catch(warn('changed'));
 
@@ -273,6 +294,9 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
         const updated = await deps.connections.update(current.id, request.body);
         if (updated === null) return reply.code(404).send(NotFound);
         const { key, keyValidUntil } = request.body;
+        const answersDifferently =
+          updated.model !== current.model || updated.baseUrl !== current.baseUrl;
+        if (answersDifferently && (await servesCommands(current.id))) await simpleCommands();
         if (key === null) void deps.keys.removed(current.id).catch(warn('removed'));
         else if (key !== undefined || keyValidUntil !== undefined) keysChanged(current.id);
         return connectionOut(updated);
@@ -303,6 +327,21 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
     },
   );
 
+  /** Runs a check of a stored connection and records how its key fared. */
+  async function check(id: string, run: (config: AiConnectionSecrets) => Promise<{ ms: number }>) {
+    const secrets = await deps.connections.config(id);
+    if (secrets === null) return null;
+    try {
+      const { ms } = await run(secrets);
+      await deps.keys.recordCheck(id, { ok: true });
+      return { ok: true, ms, reason: null, message: null };
+    } catch (error) {
+      const failure = failureOf(error);
+      await deps.keys.recordCheck(id, { ok: false, failure: failure.reason });
+      return { ok: false, ms: null, ...failure };
+    }
+  }
+
   api.post(
     '/api/settings/ai-connections/:id/check',
     {
@@ -314,19 +353,26 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
         response: { 200: CheckSchema, 404: ErrorBody },
       },
     },
-    async (request, reply) => {
-      const secrets = await deps.connections.config(request.params.id);
-      if (secrets === null) return reply.code(404).send(NotFound);
-      try {
-        const { ms } = await checkConnection(secrets, limit(), deps.fetchFn);
-        await deps.keys.recordCheck(request.params.id, { ok: true });
-        return { ok: true, ms, reason: null, message: null };
-      } catch (error) {
-        const failure = failureOf(error);
-        await deps.keys.recordCheck(request.params.id, { ok: false, failure: failure.reason });
-        return { ok: false, ms: null, ...failure };
-      }
+    async (request, reply) =>
+      (await check(request.params.id, (secrets) =>
+        checkConnection(secrets, limit(), deps.fetchFn),
+      )) ?? reply.code(404).send(NotFound),
+  );
+
+  api.post(
+    '/api/settings/ai-connections/:id/check-tools',
+    {
+      config,
+      schema: {
+        tags,
+        summary: 'Ask the model to call a tool that does nothing, to see that it can',
+        params: IdParams,
+        response: { 200: CheckSchema, 404: ErrorBody },
+      },
     },
+    async (request, reply) =>
+      (await check(request.params.id, (secrets) => checkTools(secrets, limit(), deps.fetchFn))) ??
+      reply.code(404).send(NotFound),
   );
 
   api.post(
@@ -456,7 +502,11 @@ export function aiConnectionRoutes(app: FastifyInstance, deps: AiConnectionDeps)
         return reply.code(400).send(fail('invalid_request', 'The use has no such extra to send'));
       }
       try {
-        await deps.connections.setUse(use, request.body.connectionId, sends);
+        const { connectionId } = request.body;
+        const another =
+          use === 'commands' && (connectionId === null || !(await servesCommands(connectionId)));
+        await deps.connections.setUse(use, connectionId, sends);
+        if (another) await simpleCommands();
         return reply.code(204).send(null);
       } catch (error) {
         if (!(error instanceof AiConnectionError)) throw error;
