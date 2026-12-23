@@ -591,6 +591,12 @@ const FARM_FIELDS = {
     description:
       'Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
   },
+  cameraBedCheck: {
+    type: 'string',
+    enum: choices('cameraBedCheck'),
+    description:
+      'Whether the farm looks at the bed through the printer’s camera before a print the scheduler starts: `on` or `off`. It looks only once an AI connection is picked for `bed_check`. When something is on the bed, the start is held and the printer needs a check (`bed_not_empty`). Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
   runoutExtraMm: {
     type: 'integer',
     ...bounds('runoutExtraMm'),
@@ -1191,6 +1197,7 @@ const AllSettings = Type.Object({
   preheatMin: field('preheatMin'),
   startMeshMin: field('startMeshMin'),
   homeWhileHeating: field('homeWhileHeating'),
+  cameraBedCheck: field('cameraBedCheck'),
   runoutExtraMm: field('runoutExtraMm'),
   quirkBoardFan: field('quirkBoardFan'),
   quirkScreenPrepares: field('quirkScreenPrepares'),
@@ -1339,6 +1346,7 @@ const FARM_ONLY = [
   'preheatMin',
   'startMeshMin',
   'homeWhileHeating',
+  'cameraBedCheck',
   'runoutExtraMm',
   'quirkBoardFan',
   'quirkScreenPrepares',
@@ -1425,6 +1433,7 @@ const PERSONAL = [
 const PRINTER_ONLY = [
   'printerFileNamesUtf8',
   'homeWhileHeating',
+  'cameraBedCheck',
   'runoutExtraMm',
   'quirkBoardFan',
   'quirkScreenPrepares',
@@ -1512,6 +1521,7 @@ const AllChanges = Type.Object({
   preheatMin: nullable('preheatMin'),
   startMeshMin: nullable('startMeshMin'),
   homeWhileHeating: nullable('homeWhileHeating'),
+  cameraBedCheck: nullable('cameraBedCheck'),
   runoutExtraMm: nullable('runoutExtraMm'),
   quirkBoardFan: nullable('quirkBoardFan'),
   quirkScreenPrepares: nullable('quirkScreenPrepares'),

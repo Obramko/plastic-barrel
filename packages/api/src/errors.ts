@@ -107,6 +107,8 @@ export const ERROR_CODES = [
   'location_required',
   // Power sources
   'power_source_not_found',
+  'bed_picture_not_found',
+  'check_not_waiting',
   'camera_not_found',
   'camera_unreachable',
   // Cameras in other apps
