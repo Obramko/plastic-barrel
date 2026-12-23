@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
@@ -5,7 +8,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../app/App.tsx';
 import { fakeFetch, me, TEST_NOW } from '../../../test/fixtures.ts';
+import { REPLACING } from './BackupSection.tsx';
 
+// Paths as strings: under jsdom, URL objects are not the ones node:fs accepts.
+const DOCS = join(dirname(fileURLToPath(import.meta.url)), '../../../../../../docs/user');
 const clock = new FakeClock(TEST_NOW);
 
 class SilentSocket {
@@ -167,16 +173,32 @@ describe('Farm settings → System → Backup', () => {
     expect(screen.queryByRole('heading', { name: 'Restore from an archive' })).toBeNull();
   });
 
-  it('offers no restore on a farm that holds data, and says why', async () => {
+  it('offers no restore on a farm that holds data, and says how to replace it', async () => {
     open(
       serve(BACKUP, {
         refusal: { code: 'farm_not_empty', message: 'The farm is not empty (printers: 3)' },
       }),
     );
     expect(
-      await screen.findByText(/This farm holds data, and an archive goes into an empty farm only/),
+      await screen.findByText(/This farm holds data, and this page restores an empty farm only/),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Choose an archive' })).toBeNull();
+    const link = screen.getByRole('link', { name: /How to replace a farm that holds data/ });
+    expect(link).toHaveAttribute(
+      'href',
+      '/docs/running-the-server/docker-compose#replacing-a-farm-that-holds-data',
+    );
+  });
+
+  it.each(['en', 'uk'] as const)('links to a section the %s documentation has', (language) => {
+    const page = readFileSync(join(DOCS, language, 'running-the-server/docker-compose.md'), 'utf8');
+    const anchors = [...page.matchAll(/^## (.+)$/gm)].map((heading) =>
+      (heading[1] ?? '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N} -]/gu, '')
+        .replaceAll(' ', '-'),
+    );
+    expect(anchors).toContain(REPLACING[language]);
   });
 
   it('shows how the restore at the last start went', async () => {

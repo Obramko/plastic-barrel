@@ -38,6 +38,7 @@ nozzle. Then look at what the reason points to:
 | **Back from out of service** | the printer was out of service and is back | that the repair is done and the printer is put together |
 | **The bed did not heat in time** | the bed did not reach its temperature at a start | the bed heater and its cable |
 | **Homing failed before a print** | the printer could not find its axes at a start | the end stops and anything blocking an axis |
+| **The farm was restored from an archive** | the farm went back to an earlier moment, and what it knows of the printer is out of date | the bed, the loaded spool, and whether the printer prints something the farm did not start |
 
 On the printer's page, a red box above the check panel shows what the printer itself said, such as
 "Tom says: Heater extruder not heating at expected rate". Warnings about the hardware appear there too.

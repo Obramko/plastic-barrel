@@ -49,13 +49,14 @@ const SLOW_WARNING_S = 300;
 
 /**
  * Checks nobody needs to hear of (notifications design 7.3, plan R13): a restart of the manager, and
- * checks a person caused themselves.
+ * checks a person caused themselves, such as those of a restore.
  */
 export const LOG_CHECK_REASONS: readonly string[] = [
   'restart',
   'unclean_shutdown',
   'left_out_of_service',
   'first_connection',
+  'restored',
 ];
 
 /**

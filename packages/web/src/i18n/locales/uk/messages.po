@@ -72,7 +72,7 @@ msgid "«{title}» moved in {name}."
 msgstr "«{title}» пересунуто в черзі {name}."
 
 #: src/features/help/AnswerText.tsx
-#: src/features/help/AskPanel.tsx
+#: src/features/help/DocsLink.tsx
 msgid "(opens in a new tab)"
 msgstr "(відкриється в новій вкладці)"
 
@@ -4502,8 +4502,8 @@ msgid "At the farm until…"
 msgstr "На місці до…"
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
-msgstr "Під час останнього запуску ферму відновлено з архіву від {made}. Ви ввійшли обліковим записом відновленої ферми."
+msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm. Every printer needs a check before it prints."
+msgstr "Під час останнього запуску ферму відновлено з архіву від {made}. Ви ввійшли обліковим записом відновленої ферми. Перш ніж друкувати, кожен принтер потребує перевірки."
 
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "At the printer"
@@ -10361,6 +10361,10 @@ msgstr "Як створити токен GitHub"
 msgid "How to do that is in the documentation."
 msgstr "Як це зробити, написано в документації."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "How to replace a farm that holds data"
+msgstr "Як замінити ферму, на якій є дані"
+
 #: src/features/settings/SpoolDisplay.tsx
 msgid "How to show a spool"
 msgstr "Як показувати котушку"
@@ -13250,6 +13254,10 @@ msgstr "Потрібна перевірка: стіл не нагрівся вч
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed measurement failed"
 msgstr "Потрібна перевірка: вимірювання столу не вдалося"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the farm was restored from an archive"
+msgstr "Потрібна перевірка: ферму відновлено з архіву"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the printer's config changed while the server was off"
@@ -21397,6 +21405,10 @@ msgstr "Ферма дізнається в інтернеті, хто проси
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
 
+#: src/features/farm/states.tsx
+msgid "The farm was restored from an archive"
+msgstr "Ферму відновлено з архіву"
+
 #: src/app/api.ts
 msgid "The farm’s AI connection does not take photos."
 msgstr "З’єднання ферми з ШІ не приймає фото."
@@ -24013,12 +24025,12 @@ msgid "This farm has no Spoolman, so you say what you put in at the end."
 msgstr "На цій фермі немає Spoolman, тож у кінці ви скажете, що поставили."
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "This farm holds data, and an archive goes into an empty farm only."
-msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму."
+msgid "This farm holds data, and this page restores an empty farm only."
+msgstr "На цій фермі вже є дані, а ця сторінка відновлює лише порожню ферму."
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
-msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму. Щоб перенести цю ферму на інший сервер, завантажте її тут і відновіть там, поки туди нічого не додано."
+msgid "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
+msgstr "На цій фермі вже є дані, а ця сторінка відновлює лише порожню ферму. Замінити цю ферму архівом може команда відновлення, коли сервер зупинено. Вона видалить усе, що додано після створення архіву."
 
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"

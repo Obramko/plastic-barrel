@@ -323,7 +323,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `backup_changed` | 422 | The file sent is not the archive whose manifest the restore was started with. |
 | `secret_key_needed` | 422 | The archive's secrets are encrypted with another server's `PB_SECRET_KEY` and the archive does not carry it. Send that key with the restore. |
 | `secret_key_mismatch` | 422 | The key sent is not the key the archive's secrets are encrypted with. |
-| `farm_not_empty` | 409 | A restore goes into an empty farm only, and this one holds data. `error` says what. |
+| `farm_not_empty` | 409 | A restore over the API goes into an empty farm only, and this one holds data. `error` says what. The restore command can replace a farm. |
 | `farm_in_use` | 409 | Something else is connected to the database, so the restore did not start. It appears as the reason of a restore that failed at a start. |
 | `push_device_not_found` | 404 | You have no push device with this id, or none at the address the browser says it had. A browser that hears this drops its subscription. |
 | `unknown_push_service` | 400 | The address is not at a push service the farm sends to: Google, Mozilla, Apple or Microsoft. |

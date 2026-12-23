@@ -1,7 +1,6 @@
-import { Launch } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
@@ -12,31 +11,12 @@ import { TextField } from '../../ui/TextField.tsx';
 import { useAiFailureText } from '../settings/aiFailureText.ts';
 import { AnswerText } from './AnswerText.tsx';
 import { CamerasSeen } from './CamerasSeen.tsx';
+import { DocsLink } from './DocsLink.tsx';
 import { QuestionPhoto } from './QuestionPhoto.tsx';
 import { type Asked, type QuestionAnswer, type QuestionSubject, useQuestions } from './queries.ts';
 
 /** The longest question the server takes. */
 const QUESTION_MAX = 1000;
-
-/** A page of the documentation, in a new tab. */
-export function DocsLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener"
-      className="inline-flex min-h-11 items-center gap-1.5 self-start text-text underline decoration-control-edge underline-offset-4 hover:decoration-text"
-    >
-      <span>
-        {children}{' '}
-        <span className="sr-only">
-          <Trans>(opens in a new tab)</Trans>
-        </span>
-      </span>
-      <Launch size={14} aria-hidden="true" className="shrink-0 text-muted" />
-    </a>
-  );
-}
 
 export interface AskPanelProps {
   /** The printer or the print the questions are about; the farm at large without it. */

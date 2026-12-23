@@ -1,187 +1,45 @@
-import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import type { Clock } from '@plastic-barrel/core';
-import type { Database } from '@plastic-barrel/db';
 import { createDatabase, DiskBackend, PrinterRepository } from '@plastic-barrel/db';
-import {
-  createTestDatabase,
-  createTestFiles,
-  insertOldUser,
-  seedCatalog,
-  type TestDatabase,
-} from '@plastic-barrel/db/testing';
-import { type Kysely, sql } from 'kysely';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { createTestFiles, insertOldUser, type TestDatabase } from '@plastic-barrel/db/testing';
+import { sql } from 'kysely';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BackupRefused,
-  backupFarm,
   checkArchive,
   type FarmLocation,
   keyFingerprint,
   type Manifest,
-  restoreFarm,
 } from './farm-backup.ts';
-import { type PgTools, pgTools } from './pg-tools-support.ts';
+import {
+  backup,
+  CREATED,
+  cleanUp,
+  database,
+  emptyFarm,
+  fileDigests,
+  folder,
+  KEY,
+  onCleanUp,
+  printerKey,
+  query,
+  restore,
+  seededFarm,
+  tableDigests,
+  toolsEnv,
+  useFarms,
+} from './farm-test-support.ts';
 import { TarReader, TarWriter } from './tar.ts';
 
-const KEY = Buffer.alloc(32, 7);
 const OTHER_KEY = Buffer.alloc(32, 9);
-const CREATED = new Date('2026-11-08T14:30:00Z');
-const clock: Clock = { now: () => CREATED };
 
-let tools: PgTools;
-const cleanups: Array<() => Promise<void>> = [];
-
-beforeAll(async () => {
-  tools = await pgTools();
-});
-
-afterAll(async () => {
-  await tools.remove();
-});
-
-// A test drops up to three databases, and each drop may wait 5 s on a busy machine.
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-}, 30_000);
-
-/**
- * Runs `use` on a connection of its own and waits until the connection is gone, so that a restore
- * afterwards does not take it for a running server.
- */
-async function query<T>(url: string, use: (db: Kysely<Database>) => Promise<T>): Promise<T> {
-  const db = createDatabase(url, 1);
-  try {
-    return await use(db);
-  } finally {
-    await db.destroy();
-    const name = new URL(url).pathname.slice(1);
-    const admin = new URL(url);
-    admin.pathname = '/postgres';
-    const watcher = createDatabase(admin.toString(), 1);
-    try {
-      for (let i = 0; i < 100; i++) {
-        const { rows } = await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity
-          where datname = ${name}`.execute(watcher);
-        if (rows[0]?.n === 0) break;
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
-    } finally {
-      await watcher.destroy();
-    }
-  }
-}
-
-async function database(options: { empty?: boolean } = {}): Promise<TestDatabase> {
-  const test = await createTestDatabase(options);
-  cleanups.push(test.drop);
-  return test;
-}
-
-async function folder(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'pb-farm-files-'));
-  cleanups.push(() => rm(dir, { recursive: true, force: true }));
-  return dir;
-}
-
-/** A farm with a catalog, sliced files on the disk and a printer with an API key. */
-async function seededFarm(): Promise<{ test: TestDatabase; farm: FarmLocation }> {
-  const test = await database();
-  const stored = await createTestFiles(test.db);
-  cleanups.push(stored.remove);
-  await stored.disk.claim(test.db);
-  await seedCatalog(test.db, stored.files);
-  await insertOldUser(test.db, 'whiskers', ['admin']);
-  await insertOldUser(test.db, 'mittens', []);
-  await new PrinterRepository(test.db, KEY, stored.files).create({
-    name: 'Luna',
-    adapter: 'moonraker',
-    baseUrl: 'http://127.0.0.1:17101',
-    apiKey: 'luna-api-key',
-  });
-  return { test, farm: { databaseUrl: test.url, secretKey: KEY, filesDir: stored.dir } };
-}
-
-async function emptyFarm(): Promise<{ test: TestDatabase; farm: FarmLocation }> {
-  const test = await database({ empty: true });
-  return { test, farm: { databaseUrl: test.url, secretKey: KEY, filesDir: await folder() } };
-}
-
-async function backup(
-  farm: FarmLocation,
-  options: { withKey?: boolean; env?: NodeJS.ProcessEnv; chunks?: Buffer[] } = {},
-): Promise<Buffer> {
-  const chunks = options.chunks ?? [];
-  const out = new Writable({
-    write(chunk, _encoding, done) {
-      chunks.push(chunk);
-      done();
-    },
-  });
-  await backupFarm(farm, out, {
-    clock,
-    env: options.env ?? tools.env,
-    withKey: options.withKey ?? false,
-  });
-  return Buffer.concat(chunks);
-}
-
-function restore(
-  farm: FarmLocation,
-  archive: Buffer,
-  options: { archiveKey?: Buffer } = {},
-): Promise<Manifest> {
-  return restoreFarm(farm, Readable.from([archive]), { env: tools.env, ...options });
-}
+useFarms();
 
 async function manifestOf(archive: Buffer): Promise<Record<string, unknown>> {
   const reader = new TarReader(Readable.from([archive]));
   await reader.next();
   return JSON.parse((await reader.readBody()).toString());
-}
-
-/** The printer key of the farm's one printer, read with `key`. */
-async function printerKey(test: TestDatabase, key: Buffer): Promise<string | null> {
-  const stored = await createTestFiles(test.db);
-  cleanups.push(stored.remove);
-  const printers = new PrinterRepository(test.db, key, stored.files);
-  const [luna] = await printers.list();
-  return printers.getSecret(luna?.id as string);
-}
-
-/** A digest of every table's rows, to compare two databases. */
-function tableDigests(test: TestDatabase): Promise<Record<string, string>> {
-  return query(test.url, async (db) => {
-    const { rows } = await sql<{ name: string }>`
-      select tablename as name from pg_tables where schemaname = 'public' order by tablename`.execute(
-      db,
-    );
-    const digests: Record<string, string> = {};
-    for (const { name } of rows) {
-      const result = await sql<{ digest: string | null; n: number }>`
-        select md5(string_agg(t::text, E'\\n' order by t::text)) as digest, count(*)::int as n
-        from ${sql.table(name)} t`.execute(db);
-      digests[name] = `${result.rows[0]?.n}:${result.rows[0]?.digest}`;
-    }
-    return digests;
-  });
-}
-
-/** Each file under `dir` but `tmp/`, with the SHA-256 of its bytes. */
-async function fileDigests(dir: string): Promise<Record<string, string>> {
-  const digests: Record<string, string> = {};
-  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const path = relative(dir, join(entry.parentPath, entry.name));
-    if (path.startsWith('tmp/')) continue;
-    digests[path] = createHash('sha256')
-      .update(await readFile(join(dir, path)))
-      .digest('hex');
-  }
-  return digests;
 }
 
 /** A copy of the archive with each body passed through `edit` and `extra` entries at the end. */
@@ -264,7 +122,7 @@ describe('backup and restore', SLOW, () => {
     );
     // The restored farm reads its printer key and accepts its volume.
     const stored = await createTestFiles(target.test.db);
-    cleanups.push(stored.remove);
+    onCleanUp(stored.remove);
     const printers = new PrinterRepository(target.test.db, KEY, stored.files);
     const [luna] = await printers.list();
     expect(await printers.getSecret(luna?.id as string)).toBe('luna-api-key');
@@ -314,10 +172,9 @@ describe('restore refuses', SLOW, () => {
   let archive: Buffer;
 
   beforeAll(async () => {
-    tools ??= await pgTools();
     const source = await seededFarm();
     archive = await backup(source.farm);
-    for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+    await cleanUp();
   }, 60_000);
 
   async function refusedWithNothingChanged(
@@ -385,7 +242,7 @@ describe('restore refuses', SLOW, () => {
       await insertOldUser(db, 'mittens', []);
     });
     const farm = { databaseUrl: test.url, secretKey: KEY, filesDir: await folder() };
-    await refusedWithNothingChanged({ test, farm }, archive, /not empty.*users: 2/);
+    await refusedWithNothingChanged({ test, farm }, archive, /holds data.*people/s);
   });
 
   it('a files folder that holds files', async () => {
@@ -459,7 +316,7 @@ describe('the backup', SLOW, () => {
     const source = await seededFarm();
     const chunks: Buffer[] = [];
     // No pg_dump on PATH: the dump fails, after the manifest has gone out.
-    const env = { ...tools.env, PATH: '/nonexistent' };
+    const env = { ...toolsEnv(), PATH: '/nonexistent' };
     await expect(backup(source.farm, { env, chunks })).rejects.toThrow(/pg_dump is not installed/);
     const sent = Buffer.concat(chunks);
     const reader = new TarReader(Readable.from([sent]));
@@ -473,11 +330,10 @@ describe('checkArchive', SLOW, () => {
   let manifest: Manifest;
 
   beforeAll(async () => {
-    tools ??= await pgTools();
     const source = await seededFarm();
     archive = await backup(source.farm);
     manifest = (await manifestOf(archive)) as unknown as Manifest;
-    for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+    await cleanUp();
   }, 60_000);
 
   async function refusal(bytes: Buffer, expected?: Manifest): Promise<BackupRefused> {

@@ -12,6 +12,7 @@ import {
   AccountRepository,
   AiClientRepository,
   AiConnectionRepository,
+  applyRestore,
   BedMeasurementRepository,
   CameraFeedRepository,
   CatalogInputRepository,
@@ -89,6 +90,7 @@ import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { FarmBackups } from './backup/farm-backups.ts';
 import { runPendingRestore } from './backup/pending-restore.ts';
+import { recoverRestore } from './backup/recover-restore.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
@@ -134,6 +136,9 @@ const serverLock = await takeServerLock(config.databaseUrl, {
   console.error(error.message);
   process.exit(1);
 });
+// A restore that was killed halfway ends here, as the old farm or the restored one, before anything
+// reads the database or empties the folder its files wait in.
+const recovery = await recoverRestore(farmLocation);
 // The server's log does not exist yet when the database first answers; stderr until it does.
 let warnLostConnection = (error: Error) =>
   console.warn(`Lost a database connection, connecting again: ${error.message}`);
@@ -148,6 +153,8 @@ await migrateToLatest(db, {
       `Another copy of the server is migrating the database (PostgreSQL process ${pid ?? 'unknown'}); waiting up to ${config.migrationLockWaitMin} minutes (PB_MIGRATION_LOCK_WAIT_MIN).`,
     ),
 });
+// The first start of a restored farm: its printers wait for a check, whatever the archive says.
+const afterRestore = await applyRestore(db, systemClock.now());
 const disk = new DiskBackend({ dir: config.filesDir, accelPrefix: config.filesAccelPrefix });
 // Stops the start when PB_FILES_DIR is not the volume that holds this farm's files.
 await disk.claim(db);
@@ -372,6 +379,19 @@ if (restoreOutcome?.state === 'restored') {
   app.log.error(
     { code: restoreOutcome.code, reason: restoreOutcome.message },
     'The restore of an archive failed; the farm is as it was before',
+  );
+}
+if (recovery !== null) {
+  app.log.warn(
+    recovery === 'undone'
+      ? 'A restore did not finish and was undone; the farm is as it was before'
+      : 'A restore was stopped before its files were in place; they are now',
+  );
+}
+if (afterRestore !== null) {
+  app.log.warn(
+    afterRestore,
+    'The farm was restored from an archive: every printer needs a check, and auto starts are off if a farm was replaced',
   );
 }
 if (config.allowPublicLightAddresses) {

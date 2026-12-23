@@ -275,7 +275,8 @@ the archive is described in `docs/superpowers/specs/2026-11-08-backup-restore-de
 been through a first start: no printers, no stored files, no catalog and at most the bootstrap admin. It refuses
 a farm that holds data, an archive made by a newer build, and a `PB_SECRET_KEY` other than the one the archive
 was made with, unless the archive carries its key: then the secrets move to this server's key. It also refuses
-while the server is connected to the database.
+while the server is connected to the database. A farm that holds data takes an archive only when you
+[ask for it to be replaced](#replacing-a-farm-that-holds-data).
 
 On a new server the web app does the same without a terminal. Start the stack, sign in as the bootstrap admin
 and open Farm settings > System > Backup (permission `farm.restore`). The page sends the archive in parts, so
@@ -298,6 +299,63 @@ docker compose up -d --wait
 
 `docker compose stop app` matters only when `app` has been started; otherwise it does nothing. Migrations newer
 than the archive run when the server starts.
+
+A restored farm remembers the moment the archive was made, and the printers have moved on since. So after every
+restore each printer needs a [check](../daily-work/checks.md): nothing starts on it until a person has looked at
+it.
+
+A restore that fails leaves the farm as it was. If the command was killed or the machine lost power, start the
+server or run the command again: either one first undoes what was half done, or finishes it when only the files
+were left to move.
+
+## Replacing a farm that holds data
+
+An archive can also take the place of the farm that runs on this server, for example to go back to Sunday
+after the catalog was broken on Wednesday. This deletes the farm that is there, so only the command does it, and
+the server has to be stopped. First see what would be lost:
+
+```sh
+docker compose stop app
+docker compose run --rm -T app node packages/api/src/backup.ts restore - < plastic-barrel.tar
+```
+
+The command changes nothing. It lists the orders, prints, plates, people and other things on this farm and how
+many of them are newer than the archive:
+
+```text
+This farm holds data, and nothing has changed. Restoring the archive of 2026-12-20 03:00 UTC deletes:
+  orders           214, of them 14 newer than the archive
+  prints          3120, of them 63 newer than the archive
+  plate versions   402, of them 9 newer than the archive
+  people             6, of them 1 newer than the archive (mittens)
+Changes made since to older orders, plates and settings are lost too.
+To replace this farm, add: --replace --copy-to <path of a new archive>
+```
+
+Then replace it:
+
+```sh
+docker compose run --rm -T -v "$PWD":/backup app node packages/api/src/backup.ts \
+  restore --replace --copy-to /backup/replaced-farm.tar - < plastic-barrel.tar
+docker compose up -d --wait
+```
+
+`--copy-to` names a new file for an archive of the farm as it is now. The command writes it and reads it back
+before it changes anything. If this was the wrong archive, restore that copy the same way. The copy does not hold
+the encryption key, so keep `.env`. The mounted folder must be writable by uid 1000, as for a
+[backup](#backups). The disk with the stored files needs room for the unpacked archive next to the files that are
+there.
+
+The command refuses while a printer prints, and names the printers. Wait for them, or add `--while-printing`:
+the prints go on, and the restored farm records them as prints it did not start, so their parts count for no
+order. It also refuses when a print was only starting. Start the server then, let the start finish or cancel it,
+and stop the server again. With `--while-printing` in that case a bed may stay hot, because the restored farm
+does not know that it was heated; look at the printers yourself.
+
+Once the server runs, every printer needs a check, and auto starts are off: the queues are those of the
+archive, and they still hold plates that were printed since. Go through the queues and the orders, then turn
+**Auto starts** on again on the farm page. Sign in with an account of the restored farm; people and API tokens
+added since the archive are gone.
 
 ## Backing up a farm that runs from source
 
@@ -472,5 +530,5 @@ pnpm upgrade:check
 
 It builds that release's image and this tree's, fills a farm of about 30 printers, thousands of print runs,
 orders and notifications, backs it up, upgrades it with the commands above, checks that every row came
-through and the server answers, then rolls back to the backup. It runs under its own project name and ports,
-18490 and 18491, and removes what it started.
+through and the server answers, replaces the farm with the backup, then rolls back to it on the older release.
+It runs under its own project name and ports, 18490 and 18491, and removes what it started.

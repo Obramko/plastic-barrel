@@ -2,13 +2,17 @@ import { Readable } from 'node:stream';
 import { sql } from 'kysely';
 import pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
+import { restoreNote } from './after-restore.ts';
 import {
-  clearFirstStart,
+  commitRestore,
   inspectFarm,
   isKnownMigration,
   lastAppliedMigration,
   otherConnections,
+  putBack,
   reencryptSecrets,
+  setAside,
+  setAsideFarm,
 } from './farm-backup.ts';
 import { FarmSecretRepository } from './farm-secrets.ts';
 import type { FileKind } from './files/kind.ts';
@@ -16,6 +20,7 @@ import { MIGRATIONS } from './migrations.ts';
 import { PartRepository } from './parts.ts';
 import { PrinterRepository } from './printers.ts';
 import { ENCRYPTED_COLUMNS } from './secrets.ts';
+import { takeServerLock } from './server-lock.ts';
 import {
   createTestDatabase,
   createTestFiles,
@@ -121,11 +126,34 @@ describe('inspectFarm', () => {
   });
 });
 
-describe('clearFirstStart', () => {
-  it('leaves the database without tables', async () => {
+describe('setting a farm aside', () => {
+  /** A farm with one part, set aside, and a newer one loaded in its place. */
+  async function replaced(): Promise<void> {
     test = await createTestDatabase();
-    await clearFirstStart(test.db);
+    await new PartRepository(test.db, await filesFor(test)).create('Handle');
+    await setAside(test.db);
     expect(await inspectFarm(test.db)).toEqual({ state: 'no_tables' });
+    await sql`create table system_state (key text primary key, value jsonb not null)`.execute(
+      test.db,
+    );
+  }
+
+  it('is undone whatever was loaded in its place', async () => {
+    await replaced();
+    expect(await setAsideFarm(test.db)).toBe(true);
+    expect(await putBack(test.db)).toBe(true);
+    expect(await inspectFarm(test.db)).toEqual({ state: 'holds_data', reason: 'parts: 1' });
+    expect(await setAsideFarm(test.db)).toBe(false);
+  });
+
+  it('ends with the commit, which leaves a note for the next start and drops the old farm', async () => {
+    await replaced();
+    const note = { replaced: true, files: 'restore-1' };
+    await commitRestore(test.db, note);
+    expect(await restoreNote(test.db)).toEqual(note);
+    expect(await setAsideFarm(test.db)).toBe(false);
+    expect(await putBack(test.db)).toBe(false);
+    expect(await restoreNote(test.db)).toEqual(note);
   });
 });
 
@@ -139,6 +167,16 @@ describe('otherConnections', () => {
       expect(await otherConnections(test.db)).toBe(1);
     } finally {
       await other.end();
+    }
+  });
+
+  it('leaves out the session that holds the server lock, which a restore takes itself', async () => {
+    test = await createTestDatabase({ empty: true });
+    const lock = await takeServerLock(test.url);
+    try {
+      expect(await otherConnections(test.db)).toBe(0);
+    } finally {
+      await lock.release();
     }
   });
 });

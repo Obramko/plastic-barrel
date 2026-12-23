@@ -1,7 +1,9 @@
 /**
  * The upgrade check: `pnpm upgrade:check`. A busy farm on the baseline release upgrades to the
- * candidate built from this tree, keeps its data, and rolls back to the backup taken before, with the
- * commands the docs give (docs/user/en/running-the-server/docker-compose.md, "Upgrading").
+ * candidate built from this tree, keeps its data, takes the backup in its own place, and rolls back to
+ * that backup on the older release, with the commands the docs give
+ * (docs/user/en/running-the-server/docker-compose.md, "Upgrading" and "Replacing a farm that holds
+ * data").
  *
  *   --from <commit or image>  the release to upgrade from; a commit is built here, an image is
  *                             pulled. Default: the baseline commit of `farm.ts`. The farm is SQL for
@@ -17,7 +19,15 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
@@ -426,6 +436,59 @@ async function candidateAnswers(): Promise<void> {
   );
 }
 
+/**
+ * As the docs say, "Replacing a farm that holds data": the candidate puts the older archive in the
+ * place of the upgraded farm. It refuses first, then keeps a copy, and its next start migrates again.
+ */
+async function replacementRuns(): Promise<void> {
+  composeOk(['stop', 'app']);
+  const tar = readFileSync(archive);
+  const restore = ['node', 'packages/api/src/backup.ts', 'restore'];
+  const refused = compose(['run', '--rm', '-T', 'app', ...restore, '-'], { input: tar });
+  expect(
+    refused.status === 1 &&
+      refused.output.includes('This farm holds data, and nothing has changed'),
+    'the farm not to be replaced unasked',
+    `${refused.status}: ${refused.output.slice(-2000)}`,
+  );
+  const lostCopy = compose(
+    ['run', '--rm', '-T', 'app', ...restore, '--replace', '--copy-to', '/tmp/copy.tar', '-'],
+    { input: tar },
+  );
+  expect(
+    lostCopy.status === 1 && lostCopy.output.includes('is inside the container'),
+    'a copy inside the container to be refused',
+    `${lostCopy.status}: ${lostCopy.output.slice(-2000)}`,
+  );
+  // The image's user writes there, whatever the uid of the person who runs this check.
+  const copies = join(folder, 'copies');
+  mkdirSync(copies);
+  chmodSync(copies, 0o777);
+  composeOk(
+    [
+      ...['run', '--rm', '-T', '-v', `${copies}:/backup`, 'app', ...restore],
+      ...['--replace', '--copy-to', '/backup/replaced-farm.tar', '-'],
+    ],
+    { input: tar },
+  );
+  expect(existsSync(join(copies, 'replaced-farm.tar')), 'a copy of the replaced farm', 'none');
+  composeOk(['up', '-d', '--pull', 'never', ...WAIT, 'app']);
+}
+
+async function replacedFarmAnswers(): Promise<void> {
+  await migrationsRan();
+  await noRowsAreLost();
+  await candidateAnswers();
+  const printers =
+    await json<Array<{ name: string; needsCheck: { reason: string } | null }>>('/api/printers');
+  const unchecked = printers.filter((printer) => printer.needsCheck === null);
+  expect(
+    unchecked.length === 0,
+    'every printer to need a check',
+    unchecked.map((printer) => printer.name),
+  );
+}
+
 /** The docs promise that an older release does not start on a database a newer one migrated. */
 async function baselineRefusesTheUpgrade(): Promise<void> {
   composeOk(['stop', 'app']);
@@ -498,6 +561,8 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['no table lost rows', noRowsAreLost],
   ['known rows came through', knownRowsCameThrough],
   ['the candidate answers with the farm', candidateAnswers],
+  ['the archive replaces the upgraded farm', replacementRuns],
+  ['the replaced farm answers', replacedFarmAnswers],
   ['the baseline refuses the upgraded database', baselineRefusesTheUpgrade],
   ['the rollback restores the backup', rollbackRuns],
   ['the rolled-back farm answers', rolledBackFarmAnswers],

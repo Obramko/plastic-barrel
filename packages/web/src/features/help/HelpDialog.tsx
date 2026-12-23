@@ -1,7 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { helpHref } from '../../app/HelpLink.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { AskPanel, DocsLink } from './AskPanel.tsx';
+import { AskPanel } from './AskPanel.tsx';
+import { DocsLink } from './DocsLink.tsx';
 
 /** Help: ask in your own words, or open the documentation (ask-the-farm spec, "In the app"). */
 export function HelpDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
