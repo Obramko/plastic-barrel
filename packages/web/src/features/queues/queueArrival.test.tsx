@@ -22,6 +22,7 @@ const queue = (id: string, locationId: string, name: string): Queue => ({
   name,
   position: 0,
   conditions: { type: 'group', op: 'and', not: false, children: [] },
+  teams: [],
   colour: 'series-2',
   schedulerId: 'player',
   rows: [],
