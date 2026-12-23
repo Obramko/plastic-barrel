@@ -14,7 +14,6 @@ import type {
   ProposalRepository,
   ProposalState,
 } from '@plastic-barrel/db';
-import type { Principal } from '../auth/plugin.ts';
 import type { ActAs, ReadAs } from '../read-as.ts';
 import type { SettingsService } from '../settings.ts';
 import { BookUnread, FarmBook } from './book.ts';
@@ -28,6 +27,7 @@ import type {
   RunResult,
   Step,
 } from './model.ts';
+import { botPerson } from './person.ts';
 import { cancelPrint, pausePrint, resumePrint } from './prints.ts';
 import { addToQueue } from './rows.ts';
 import { pauseWork, resumeWork } from './work.ts';
@@ -283,20 +283,8 @@ export class CommandDesk {
     said: { own?: string; forwarded?: string | null } = {},
   ): Promise<CommandContext | null> {
     const { accounts, settings, readAs, actAs, clock } = this.#deps;
-    const user = await accounts.getUser(userId);
-    if (user === null) return null;
-    const person: Principal = {
-      userId,
-      username: user.username,
-      roles: user.roles,
-      permissions: new Set(user.permissions),
-      via: 'session',
-      actsVia: 'bot',
-      tokenName: null,
-      tokenId: null,
-      sessionHash: null,
-      kiosk: null,
-    };
+    const person = await botPerson(accounts, userId);
+    if (person === null) return null;
     return {
       person,
       book: new FarmBook((url) => readAs(person, url)),

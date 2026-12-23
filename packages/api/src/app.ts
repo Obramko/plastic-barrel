@@ -121,6 +121,7 @@ import {
 } from './channel-credentials.ts';
 import { PlateClearing } from './clearing.ts';
 import { CommandDesk } from './commands/desk.ts';
+import { CommandReader } from './commands/reader.ts';
 import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -1942,6 +1943,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const notRead = (error: unknown, what: string) =>
     app.log.warn({ error }, `Could not read ${what} for a question`);
+  const commandReader = new CommandReader({
+    connections: deps.aiConnections,
+    keys: aiKeys,
+    fetchFn: aiFetch,
+    accounts: deps.accounts,
+    settings,
+    readAs: app.readAs,
+    propose: (...asked) => commandDesk.propose(...asked),
+    clock: deps.clock,
+    log: (entry) => app.log.info(entry, 'Read a command'),
+    onError: notRead,
+  });
+  const commandDesk = new CommandDesk({
+    proposals: deps.proposals,
+    accounts: deps.accounts,
+    settings,
+    readAs: app.readAs,
+    actAs: app.actAs,
+    clock: deps.clock,
+    onError: (error) => app.log.warn({ error }, 'Could not finish what a person asked for'),
+    readAnswer: (text, question, ctx) => commandReader.readAnswer(text, question, ctx),
+  });
+  proposalRoutes(app, { ...deps, desk: commandDesk });
+  await commandDesk.start();
+  app.addHook('onClose', () => commandDesk.stop());
   questionRoutes(app, {
     channels: deps.channels,
     accounts: deps.accounts,
@@ -1968,6 +1994,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           onError: notRead,
         }),
       takeShot: cameraShots({ proxy: cameraProxy, light: answerLight(lights) }),
+      commands: commandReader,
       limits: async () => {
         const farm = effectiveSettings(await settings.farm(), {});
         return { perPersonHour: farm.questionsPerPersonHour, perFarmDay: farm.questionsPerFarmDay };
@@ -1979,19 +2006,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
   });
   await startAiClients(app, deps, settings, factsDeps);
-  const commandDesk = new CommandDesk({
-    proposals: deps.proposals,
-    accounts: deps.accounts,
-    settings,
-    readAs: app.readAs,
-    actAs: app.actAs,
-    clock: deps.clock,
-    onError: (error) => app.log.warn({ error }, 'Could not finish what a person asked for'),
-    readAnswer: async () => null,
-  });
-  proposalRoutes(app, { ...deps, desk: commandDesk });
-  await commandDesk.start();
-  app.addHook('onClose', () => commandDesk.stop());
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

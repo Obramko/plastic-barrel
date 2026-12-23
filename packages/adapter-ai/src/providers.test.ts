@@ -64,8 +64,10 @@ const anthropic = {
   key: KEY,
 };
 
-const chatAnswer = (text: string) =>
-  json(200, { choices: [{ message: { role: 'assistant', content: text } }] });
+const choices = (text: string) => ({
+  choices: [{ message: { role: 'assistant', content: text } }],
+});
+const chatAnswer = (text: string) => json(200, choices(text));
 const messageAnswer = (text: string, stop = 'end_turn') =>
   json(200, {
     id: 'msg_1',
@@ -105,6 +107,24 @@ describe('OpenAI-compatible connection', () => {
       ],
       response_format: { type: 'json_object' },
     });
+  });
+
+  it('tells what a request used when the provider says it', async () => {
+    const used: { input: number; output: number }[] = [];
+    const answers = [
+      { ...choices('{}'), usage: { prompt_tokens: 900, completion_tokens: 40 } },
+      choices('{}'),
+    ];
+    const { fetchFn } = fakeFetch(() => json(200, answers.shift()));
+    const model = textModelFor(openai, fetchFn);
+    const options = {
+      json: true,
+      signal: signal(),
+      onUsage: (tokens: { input: number; output: number }) => used.push(tokens),
+    };
+    await model.complete(prompt, options);
+    await model.complete(prompt, options);
+    expect(used).toEqual([{ input: 900, output: 40 }]);
   });
 
   it('sends pictures after the text', async () => {

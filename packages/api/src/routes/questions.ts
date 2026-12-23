@@ -16,6 +16,7 @@ import { ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { ActorQuery, ChatParams, linkedChatUser } from './chat-person.ts';
 import { groupChatSettings } from './chat-settings.ts';
+import { ProposalSchema } from './proposals.ts';
 
 /** The largest photo a question carries, and the request it fits in, as base64 with the question. */
 const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
@@ -38,6 +39,34 @@ const Body = Type.Object({
       pattern: '^[A-Za-z0-9+/]+={0,2}$',
       description:
         'A photo that goes with the question: a JPEG of at most 3 MB as base64. The farm removes where and when it was taken, sends it to the AI with this question only and keeps no copy. See `photos` of `GET /api/questions`.',
+    }),
+  ),
+});
+
+/** The longest text a command takes from what the person forwarded. */
+export const FORWARDED_MAX = 4000;
+
+const ChatBody = Type.Object({
+  ...Body.properties,
+  forwarded: Type.Optional(
+    Type.String({
+      minLength: 1,
+      maxLength: FORWARDED_MAX,
+      pattern: '\\S',
+      description:
+        'A text of somebody else the person forwarded or quoted with their message: data for what they ask, never a request of its own. The farm keeps no copy.',
+    }),
+  ),
+  takesProposals: Type.Optional(
+    Type.Boolean({
+      description:
+        'The chat can show proposals with their buttons. Without it a message that wants something done is answered in words, as a question.',
+    }),
+  ),
+  onlyForwarded: Type.Optional(
+    Type.Boolean({
+      description:
+        'The question itself is a forwarded text with no words of the person. It is then never a command.',
     }),
   ),
 });
@@ -103,6 +132,9 @@ const CameraSeen = Type.Object({
   }),
 });
 
+const OUTCOMES =
+  '`answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`.';
+
 const Answer = Type.Object({
   outcome: Type.Union(
     [
@@ -117,8 +149,7 @@ const Answer = Type.Object({
       Type.Literal('failed'),
     ],
     {
-      description:
-        '`answered`; `unknown`: the farm’s data and documentation do not hold the answer; `off_topic`: the question is about something else; `farm_off` and `docs_off`: this kind of question is switched off; `not_used`: both kinds are; `secret`: the question holds a password link or an access token, so the AI did not get it; `limit`: too many questions, see `retryAt`; `failed`: the AI gave no answer, see `reason`.',
+      description: OUTCOMES,
     },
   ),
   answer: Type.Union([Type.String(), Type.Null()], {
@@ -161,7 +192,21 @@ const Answer = Type.Object({
   ),
 });
 
-function answerOut(result: QuestionResult): Static<typeof Answer> {
+/** What a chat gets: an answer, or what the farm proposes to do. */
+const InChatAnswer = Type.Object({
+  ...Answer.properties,
+  outcome: Type.Union([...Answer.properties.outcome.anyOf, Type.Literal('proposed')], {
+    description: `${OUTCOMES} \`proposed\`: the message is a command, see \`proposals\`; without any, \`answer\` says why.`,
+  }),
+  proposals: Type.Array(ProposalSchema, {
+    description:
+      'With `proposed`: what the farm would do, each as a question or a card with its buttons. Nothing is done before the person presses one; send that to `POST /api/channel-links/{channel}/{address}/proposals/{id}/answers`.',
+  }),
+});
+
+type Shown = Exclude<QuestionResult, { outcome: 'may_not_ask' }>;
+
+function answerOut(result: Exclude<Shown, { outcome: 'proposed' }>): Static<typeof Answer> {
   return {
     outcome: result.outcome,
     answer: 'answer' in result ? result.answer : null,
@@ -178,6 +223,12 @@ function answerOut(result: QuestionResult): Static<typeof Answer> {
   };
 }
 
+function inChatOut(result: Shown): Static<typeof InChatAnswer> {
+  if (result.outcome !== 'proposed') return { ...answerOut(result), proposals: [] };
+  const { outcome, text, proposals } = result;
+  return { ...answerOut({ outcome: 'unknown' }), outcome, answer: text, proposals };
+}
+
 /** A signal that aborts when the answer closes before it was sent: nobody waits for it any more. */
 function goneAway(reply: FastifyReply): AbortSignal {
   const closed = new AbortController();
@@ -188,6 +239,8 @@ function goneAway(reply: FastifyReply): AbortSignal {
 }
 
 const SUBJECT_NOT_FOUND = fail('subject_not_found', 'No such printer or print');
+
+const MAY_NOT_ASK = fail('missing_permission', 'The chat’s user lacks questions.ask');
 
 const PHOTO_CODES =
   '400 `photo_not_jpeg`; 409 `photos_not_allowed` when the farm does not allow photos in questions, `photos_not_supported` when its AI connection takes none; 413 for a photo over 3 MB.';
@@ -292,9 +345,16 @@ export function questionRoutes(
         question: request.body.question.trim(),
         subject: request.body.subject ?? null,
         ...attached,
+        chat: null,
+        forwarded: null,
         signal: goneAway(reply),
       });
-      return result === null ? reply.code(404).send(SUBJECT_NOT_FOUND) : answerOut(result);
+      if (result === null) return reply.code(404).send(SUBJECT_NOT_FOUND);
+      // Only a chat gives commands, and only there may a person be linked without the permission.
+      if (result.outcome === 'may_not_ask' || result.outcome === 'proposed') {
+        throw new Error(`A question in the app came to ${result.outcome}`);
+      }
+      return answerOut(result);
     },
   );
 
@@ -306,13 +366,13 @@ export function questionRoutes(
       schema: {
         tags: ['channels'],
         description:
-          'A channel extension asks for the person of a chat what `POST /api/questions` answers; the person needs `questions.ask`. In a group (`actor` names the person) the answer holds only what both the person and the user who linked the group may read, and only the location the group follows, since everyone in it reads the answer; it is in the farm’s language and time zone, as every message of a group. ' +
+          'A channel extension asks for the person of a chat what `POST /api/questions` answers; the person needs `questions.ask`, or `commands.give` for a command. While the farm has an AI connection for commands, a message that wants something done comes back as `proposed`; commands are taken in private chats only. In a group (`actor` names the person) the answer holds only what both the person and the user who linked the group may read, and only the location the group follows, since everyone in it reads the answer; it is in the farm’s language and time zone, as every message of a group. ' +
           PHOTO_CODES,
         params: ChatParams,
         querystring: ActorQuery,
-        body: Body,
+        body: ChatBody,
         response: {
-          200: Answer,
+          200: InChatAnswer,
           400: ErrorBody,
           403: ErrorBody,
           404: ErrorBody,
@@ -323,7 +383,7 @@ export function questionRoutes(
     },
     async (request, reply) => {
       const { params, query, body } = request;
-      const user = await linkedChatUser(deps, params, reply, 'questions.ask', query.actor);
+      const user = await linkedChatUser(deps, params, reply, null, query.actor);
       if (user === null) return reply;
       const attached = await photoOf(deps.desk, body.photo, reply);
       if (attached === null) return reply;
@@ -355,9 +415,20 @@ export function questionRoutes(
         question: body.question.trim(),
         subject: body.subject ?? null,
         ...attached,
+        chat: {
+          channel: params.channel,
+          address: params.address,
+          group: group !== null,
+          mayAsk: user.permissions.includes('questions.ask'),
+          mayCommand: user.permissions.includes('commands.give'),
+          takesCommands: body.takesProposals === true && body.onlyForwarded !== true,
+        },
+        forwarded: body.forwarded?.trim() ?? null,
         signal: goneAway(reply),
       });
-      return result === null ? reply.code(404).send(SUBJECT_NOT_FOUND) : answerOut(result);
+      if (result === null) return reply.code(404).send(SUBJECT_NOT_FOUND);
+      if (result.outcome === 'may_not_ask') return reply.code(403).send(MAY_NOT_ASK);
+      return inChatOut(result);
     },
   );
 }

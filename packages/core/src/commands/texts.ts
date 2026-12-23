@@ -18,6 +18,7 @@ export type PrintRefusal =
 
 /** The permissions a command may lack, by the names the app gives them. */
 export type CommandPermission =
+  | 'commands.give'
   | 'prints.pause'
   | 'prints.cancel'
   | 'prints.start'
@@ -62,6 +63,16 @@ export interface CommandTexts {
   brokeOff: string;
   /** In the place of a card that was sent once more. */
   askedAgain: string;
+  /** A message that is a command and still gives none. */
+  unread: string;
+  notOffered: string;
+  newOrder: string;
+  needsText: string;
+  /** The message asked for two actions; the first is proposed. */
+  oneAtATime: string;
+  privately: string;
+  /** The AI did not answer. */
+  notNow: string;
   whichPrinter(words: string): string;
   noPrinter(words: string): string;
   prints: {
@@ -190,6 +201,7 @@ export interface CommandTexts {
 
 const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
   en: {
+    'commands.give': 'Give commands to the bot',
     'prints.pause': 'Pause and resume prints',
     'prints.cancel': 'Cancel prints',
     'prints.start': 'Start prints',
@@ -198,6 +210,7 @@ const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
     'orders.manage': 'Manage orders',
   },
   uk: {
+    'commands.give': 'Давати команди боту',
     'prints.pause': 'Ставити друк на паузу й продовжувати',
     'prints.cancel': 'Скасовувати друк',
     'prints.start': 'Запускати друк',
@@ -265,6 +278,16 @@ const TEXTS: Record<Language, CommandTexts> = {
     lookAtPrinter: 'It has been a while. Look at the printer.',
     brokeOff: 'This broke off. Check in the app whether it was done.',
     askedAgain: 'I ask about this once more below.',
+    unread:
+      'I did not understand what to do. Write it like this: “put 40 handles into Night” or “pause Tiger”.',
+    notOffered:
+      'I cannot do this from a message. I can put parts into a queue, pause and resume, cancel a print, and correct how many parts are made.',
+    newOrder: 'I cannot add an order from a message yet. In the app: Orders, then New order.',
+    needsText: 'I do not have the text you mean. Forward it to me here, or write what is in it.',
+    oneAtATime: 'I took only the first thing. Write the other one in a message of its own.',
+    privately: 'I take commands only in a private chat. Write to me there.',
+    notNow:
+      'The AI does not answer, so I cannot read commands now. In the app: Queues, Orders, or the page of the printer.',
     whichPrinter: (words) => `Which printer is “${words}”?`,
     noPrinter: (words) => `I know no printer “${words}”. Which one is it?`,
     prints: {
@@ -418,6 +441,17 @@ const TEXTS: Record<Language, CommandTexts> = {
     lookAtPrinter: 'Минуло вже чимало часу. Гляньте на принтер.',
     brokeOff: 'Дія обірвалася. Перевірте в застосунку, чи її виконано.',
     askedAgain: 'Питаю про це ще раз нижче.',
+    unread:
+      'Не зрозумів, що зробити. Напишіть, наприклад: «додай 40 держаків у Ніч» або «постав Tiger на паузу».',
+    notOffered:
+      'Цього я не можу зробити з повідомлення. Можу додати деталі в чергу, поставити на паузу й продовжити, скасувати друк і виправити, скільки деталей зроблено.',
+    newOrder:
+      'Додавати замовлення з повідомлення я ще не вмію. У застосунку: «Замовлення», далі «Нове замовлення».',
+    needsText: 'Не бачу тексту, про який мова. Перешліть його сюди або напишіть, що в ньому.',
+    oneAtATime: 'Беруся лише за перше. Друге напишіть окремим повідомленням.',
+    privately: 'Команди я приймаю лише в приватному чаті. Напишіть мені туди.',
+    notNow:
+      'ШІ не відповідає, тож зараз я не можу читати команди. У застосунку: «Черги», «Замовлення» або сторінка принтера.',
     whichPrinter: (words) => `Який принтер «${words}»?`,
     noPrinter: (words) => `Не знаю принтера «${words}». Який це?`,
     prints: {

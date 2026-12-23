@@ -239,8 +239,9 @@ export async function questionReply(
     // Only the farm's data has a subject; how to use the manager is answered without one.
     return questionReply(client, { ...input, subject: null, opening: undefined });
   }
+  if (data?.outcome === 'proposed') throw new Error('The farm proposed to a chat without buttons');
   if (data !== undefined) {
-    return answerInChat(data, chat, {
+    return answerInChat({ ...data, outcome: data.outcome }, chat, {
       now,
       onSubject: subject !== null,
       opening: input.opening,

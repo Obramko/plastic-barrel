@@ -1,5 +1,6 @@
+import { inRussian } from '../ai/no-russian.ts';
 import type { ActionName } from './actions.ts';
-import type { Named } from './names.ts';
+import { type Named, saysWords } from './names.ts';
 
 /** How many things one action may name. */
 export const THINGS_MAX = 20;
@@ -135,4 +136,27 @@ export function readDraft(action: ActionName, input: unknown): Draft | null {
       };
     }
   }
+}
+
+/**
+ * The draft with only the person's own words as `words`: a model may put its own there, and a chat
+ * quotes them. Null when nothing is left of a thing it named.
+ */
+export function withOwnWords(draft: Draft, said: string): Draft | null {
+  let lost = false;
+  const own = (named: Named): Named => {
+    if (named.words === '' || saysWords(said, named.words)) return named;
+    const names = named.names.length > 0 ? named.names : [named.words];
+    const kept = names.filter((name) => !inRussian(name));
+    if (kept.length === 0) lost = true;
+    return { words: '', names: kept };
+  };
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!isFields(value)) return value;
+    if ('words' in value && 'names' in value) return own(value as unknown as Named);
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one)]));
+  };
+  const read = walk(draft) as Draft;
+  return lost ? null : read;
 }

@@ -42,10 +42,25 @@ function userContent({ user, images = [] }: TextPrompt) {
   ];
 }
 
+interface Usage {
+  prompt_tokens?: unknown;
+  completion_tokens?: unknown;
+}
+
+/** Tells what a request used, where the provider says it. */
+function tellUsage(
+  usage: Usage | undefined,
+  onUsage: ((tokens: { input: number; output: number }) => void) | undefined,
+): void {
+  const input = usage?.prompt_tokens;
+  const output = usage?.completion_tokens;
+  if (typeof input === 'number' && typeof output === 'number') onUsage?.({ input, output });
+}
+
 /** A model behind `POST {base}/chat/completions`, the shape most providers copy. */
 export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextModel {
   return {
-    async complete(prompt: TextPrompt, { json, signal }) {
+    async complete(prompt: TextPrompt, { json, signal, onUsage }) {
       let response: Response;
       try {
         response = await fetchFn(url(config.baseUrl, 'chat/completions'), {
@@ -64,7 +79,9 @@ export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextMo
         await checkStatus(response, config.key);
         const body = (await response.json()) as {
           choices?: { message?: { content?: unknown } }[];
+          usage?: Usage;
         };
+        tellUsage(body.usage, onUsage);
         const content = body.choices?.[0]?.message?.content;
         if (typeof content !== 'string' || content.trim() === '') {
           throw new TextModelError('bad_answer', 'The AI sent an empty answer.');

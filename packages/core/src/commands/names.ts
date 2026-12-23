@@ -88,6 +88,19 @@ export function matchNames<T>(
   );
 }
 
+/** Whether every word of `words` is a form of a word in `text`. */
+export function saysWords(text: string, words: string): boolean {
+  const said = wordsOf(text);
+  const asked = wordsOf(words);
+  return asked.length > 0 && asked.every((word) => said.some((other) => sameWord(word, other)));
+}
+
+/** Whether a name has a word of the text. */
+export function sharesWord(text: string, name: string): boolean {
+  const said = wordsOf(text);
+  return wordsOf(name).some((word) => said.some((other) => sameWord(word, other)));
+}
+
 /** Whether a person wrote this number in digits, "1 200" included, and not only in words. */
 export function numberWritten(text: string, value: number): boolean {
   const joined = text.replace(/(?<=\d)[\s,.](?=\d{3}(?!\d))/gu, '');
