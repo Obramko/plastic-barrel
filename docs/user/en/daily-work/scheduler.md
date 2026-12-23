@@ -97,8 +97,10 @@ handles as "not needed for the nearest date".
 
 **What to take from a group first** turns this off where idle printers matter more. It has two values:
 
-- **The missing part first**, the rule above. Every farm starts with it.
-- **Less idle time**: the player goes straight to when the plates end.
+- **The missing part first**, the rule above. It applies on every farm, including one updated from an
+  older version, except in the **Night** queues.
+- **Less idle time**: the player goes straight to when the plates end. The **Night** queues start with
+  it.
 
 Set it for the farm in the scheduler settings under **Mode**, for a location in its dialog, or for one
 queue (see [What a queue takes from a group first](queues.md#what-a-queue-takes-from-a-group-first)). The
