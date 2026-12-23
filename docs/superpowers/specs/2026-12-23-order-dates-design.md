@@ -71,7 +71,7 @@ next date counts its first kit, so they are not shown as wands for January. **[m
 What a part lacks for a date is its count in the kits of that date and of the earlier ones with their spares, less what
 is made and what prints now, never below 0. With 24 clips printing and no spares ordered, 28 December lacks 0 handles
 and 36 clips. A part that a kit needs twice counts twice. For the last date this is the order's **Left** of today, so an
-order with one date counts, ends and gets its **Late** mark exactly as it does today.
+order with one date counts exactly as it does today.
 
 An order is done when all of it is made, as today.
 
@@ -153,8 +153,15 @@ and an order in several locations takes the earliest location that can do it alo
 already is covered when the last of those prints ends, not at the next planned start. The estimate may be too late,
 never too early.
 
+What is known gives the earliest possible end, and a date is late when that alone misses its deadline. So a part
+whose end nobody knows (its print is paused, or it is in no queue) does not hide that another part is late; with the
+rest in time, the forecast says nothing of the date. Nothing that is missing is made before now, so a date that passed
+is late whatever else is known. Caps that stop short of the need make a date late, also once the rows have reached
+them, and the mark gives the reason in place of the day. An order with one date follows the same rules, so
+it waits for running prints too. **[changed 23 December: one date had the rules of rethink 9.5]**
+
 An order is late when any of its dates is. The mark names the first late date: "28 Dec will be late: the forecast ends
-it 29 Dec". An order with one date keeps today's text. An open date is never late.
+it 29 Dec". An order with one date has no date in its text. An open date is never late.
 
 ## The player
 

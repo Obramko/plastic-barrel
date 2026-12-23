@@ -46,6 +46,11 @@ export interface RowForecast {
    * row while auto starts are off.
    */
   ends: Map<string, Date | null>;
+  /**
+   * The parts each row still has plates to start for: none once it reached its caps. A row nothing
+   * plays is not here.
+   */
+  makes: Map<string, Set<string>>;
   /** The parts the plates planned for the rows make. */
   planned: PlannedPart[];
   /** By printer id, when the plate it prints now is ready; one nobody knows is not here. */
@@ -235,7 +240,7 @@ export class QueueOutlook {
   async rowForecast(
     rows: ReadonlyArray<{ rowId: string; locationId: string; partIds: readonly string[] }>,
   ): Promise<RowForecast> {
-    const found: RowForecast = { ends: new Map(), planned: [], ready: new Map() };
+    const found: RowForecast = { ends: new Map(), makes: new Map(), planned: [], ready: new Map() };
     for (const locationId of new Set(rows.map((row) => row.locationId))) {
       const played = await this.#play(locationId, []);
       if (played === null) continue;
@@ -245,6 +250,14 @@ export class QueueOutlook {
       for (const rowId of here.keys()) {
         const end = played.rowEnds.get(rowId);
         if (end !== undefined) found.ends.set(rowId, end);
+      }
+      for (const { id, done, progress } of [...played.snapshot.input.queues.values()].flatMap(
+        (queue) => queue.rows,
+      )) {
+        const partIds = here.get(id)?.partIds;
+        if (partIds === undefined) continue;
+        const makes = partIds.filter((partId) => !done && (progress[partId]?.left ?? 0) > 0);
+        if (makes.length === 0 || played.rowEnds.has(id)) found.makes.set(id, new Set(makes));
       }
       for (const { rowId, plateId, endsAt } of played.starts) {
         const row = here.get(rowId);
@@ -264,9 +277,10 @@ export class QueueOutlook {
     return found;
   }
 
-  /** The horizon of the forecast that `ends` and `rowForecast` play from now. */
-  horizon(): Date {
-    return new Date(this.#deps.clock.now().getTime() + FORECAST_AHEAD_MS);
+  /** What `ends` and `rowForecast` play now: from when until when. */
+  span(): { from: Date; until: Date } {
+    const from = this.#deps.clock.now();
+    return { from, until: new Date(from.getTime() + FORECAST_AHEAD_MS) };
   }
 
   /**

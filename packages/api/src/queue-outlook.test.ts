@@ -29,3 +29,26 @@ it('a print nobody has to clear is ready when it ends, as the pass of a file tha
     ]),
   );
 });
+
+it('tells a row that reached its caps from a row nothing plays', async () => {
+  const row = (id: string, left: number) => ({
+    id,
+    done: false,
+    progress: { handle: { target: 10, made: 0, printing: 10 - left, left } },
+  });
+  const day = { id: 'day', rows: [row('spent', 0), row('waiting', 10), row('other', 0)] };
+  const snapshot = {
+    input: { now: NOW, locations: new Map(), queues: new Map([['day', day]]), plates: new Map() },
+    auto: [],
+    waiting: new Map(),
+  } as unknown as PlayerSnapshot;
+  const outlook = new QueueOutlook({
+    clock: new FakeClock(NOW),
+    forecasts: new ForecastRunner(),
+    snapshot: async () => snapshot,
+  } as unknown as QueueOutlookDeps);
+  const { makes } = await outlook.rowForecast(
+    ['spent', 'waiting'].map((rowId) => ({ rowId, locationId: 'shelter', partIds: ['handle'] })),
+  );
+  expect(makes).toEqual(new Map([['spent', new Set()]]));
+});

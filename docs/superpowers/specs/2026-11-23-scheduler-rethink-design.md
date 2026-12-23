@@ -401,7 +401,9 @@ when that end falls after the deadline, or when a row is not done within the 28 
 comes before they are over. The orders list, the order page and the order's rows in the queues say
 "Late" with the end. Nothing is said while a part the order still needs is in no queue, while no row has
 a plate left to start, or while auto starts are off. The mark is no notification and has no settings.
-**[changed 28 November: the deadline used to be only shown]**
+**[changed 28 November: the deadline used to be only shown]** **[changed 23 December: an order ends with the
+prints and plates that bring its last parts, and what is known is enough to call it late; see "The
+forecast" in `2026-12-23-order-dates-design.md`]**
 
 The deadline changes no decision of the player. The order of queues, groups and rows is a person's
 ({4.5}, {7.2}), and the player never takes a plate from a lower group while an earlier one has a

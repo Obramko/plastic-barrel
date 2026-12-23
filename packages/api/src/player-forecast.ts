@@ -251,6 +251,7 @@ function locationInput(
     plates: played.plates,
     orders: played.orders,
     groupPick: played.groupPick,
+    paused: played.paused,
     location: played.locations.get(locationId),
     waiting: played.waiting,
     held: played.held,

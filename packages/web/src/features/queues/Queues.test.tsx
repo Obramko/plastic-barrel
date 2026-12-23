@@ -739,6 +739,46 @@ describe('pauses and splits (rethink spec 11.7)', () => {
 });
 
 describe('the queues of a location', () => {
+  it.each([
+    ['off', 'printers.view', true],
+    ['on', 'printers.view', false],
+    ['off', 'queues.rows', false],
+  ] as const)(
+    'with the scheduler %s and %s, the line that it is off shows: %s',
+    async (mode, permission, shown) => {
+      const fetch = serve([...PRODUCTION_VIEWS, permission], [PLAYER], [], QUEUES, [], (_, path) =>
+        path === '/api/scheduler/mode'
+          ? {
+              status: 200,
+              body: { mode, changedBy: null, changedAt: null, automaticAvailable: true },
+            }
+          : null,
+      );
+      renderInApp(<QueuesView />, { clock, fetch });
+      await screen.findByRole('region', { name: 'Day' });
+      const asked = () => fetch.calls.some((call) => call.path === '/api/scheduler/mode');
+      if (permission === 'printers.view') await waitFor(() => expect(asked()).toBe(true));
+      const line = /The scheduler is off/;
+      const whole = 'The scheduler is off: printers start by hand.';
+      if (shown) expect(await screen.findByText(whole)).toBeInTheDocument();
+      else expect(screen.queryByText(line)).toBeNull();
+    },
+  );
+
+  it('says nothing of the scheduler while its mode is not known', async () => {
+    const fetch = serve(
+      [...PRODUCTION_VIEWS, 'printers.view'],
+      [PLAYER],
+      [],
+      QUEUES,
+      [],
+      (_, path) => (path === '/api/scheduler/mode' ? { status: 503, body: {} } : null),
+    );
+    renderInApp(<QueuesView />, { clock, fetch });
+    await screen.findByRole('region', { name: 'Day' });
+    expect(screen.queryByText(/The scheduler is off/)).toBeNull();
+  });
+
   it('shows the four queues, a group as one block and the done rows folded', async () => {
     renderInApp(<QueuesView />, {
       clock,

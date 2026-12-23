@@ -963,8 +963,16 @@ msgid "{due} will be late: not done within four weeks"
 msgstr "{due} запізниться: за чотири тижні не буде готове"
 
 #: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the end is not known"
+msgstr "{due} запізниться: кінець невідомий"
+
+#: src/features/production/OrderLate.tsx
 msgid "{due} will be late: the forecast ends it {end}"
 msgstr "{due} запізниться: за прогнозом буде готове {end}"
+
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the queues print fewer than it needs"
+msgstr "{due} запізниться: черги друкують менше, ніж треба"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "{facts}, {printerName} has version {heldVersion}"
@@ -11415,15 +11423,21 @@ msgstr "останній запит від Google {day} о {time}"
 msgid "Last visit"
 msgstr "Останній обхід"
 
-#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
 msgid "Late: not done within four weeks"
 msgstr "Запізниться: за чотири тижні не буде готове"
 
-#: src/features/production/OrderDatesView.tsx
+#: src/features/production/OrderLate.tsx
+msgid "Late: the end is not known"
+msgstr "Запізниться: кінець невідомий"
+
 #: src/features/production/OrderLate.tsx
 msgid "Late: the forecast ends it {end}"
 msgstr "Запізниться: за прогнозом буде готове {end}"
+
+#: src/features/production/OrderLate.tsx
+msgid "Late: the queues print fewer than it needs"
+msgstr "Запізниться: черги друкують менше, ніж треба"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Later"
@@ -23338,6 +23352,10 @@ msgstr "Черги тим часом змінилися. Перезаванта�
 msgid "The queues of {0} are empty."
 msgstr "Черги принтера {0} порожні."
 
+#: src/features/production/OrderDatesView.tsx
+msgid "The queues print fewer than it needs"
+msgstr "Черги друкують менше, ніж треба"
+
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."
 msgstr "Найшвидше, за скільки знімають друк з одного принтера. Обхід починається раніше на цей час за кожен принтер, що вже чекає: якщо чекають 9 принтерів, по 60 секунд на кожен, — за 9 хвилин до кінця останнього друку."
@@ -23433,8 +23451,8 @@ msgid "The scheduler has decided nothing in the last 30 days."
 msgstr "За останні 30 днів планувальник нічого не вирішував."
 
 #: src/features/queues/QueuesView.tsx
-msgid "The scheduler is off: printers start by hand, and the start window offers the next row."
-msgstr "Планувальник вимкнено: принтери запускають вручну, а вікно запуску пропонує наступний рядок."
+msgid "The scheduler is off: printers start by hand."
+msgstr "Планувальник вимкнено: принтери запускають вручну."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."

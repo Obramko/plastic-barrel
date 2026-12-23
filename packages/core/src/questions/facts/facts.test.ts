@@ -355,6 +355,32 @@ describe('ordersText', () => {
     expect(text).toContain('Handle: 12 of 20 made, 4 printing, 4 left to start');
   });
 
+  it('says why an order has no end', () => {
+    const deadline = '2026-12-24T10:00:00Z';
+    const text = (noEnd: 'horizon' | 'caps' | 'unknown') =>
+      ordersText(
+        {
+          orders: [
+            {
+              id: 'o1',
+              name: 'Christmas wands',
+              deadline,
+              dates: [{ deadline, quantity: 20, made: 12, covered: false }],
+              target: { kind: 'product', productId: 'p1', kits: 20 },
+              needs: [],
+            },
+          ],
+          forecast: [{ orderId: 'o1', at: null, noEnd, late: true, dates: [] }],
+          partNames: new Map(),
+          productNames: new Map(),
+        },
+        ctx,
+      );
+    expect(text('horizon')).toContain('its end is beyond what the farm can foresee; late');
+    expect(text('caps')).toContain('its queues print fewer than it needs; late');
+    expect(text('unknown')).toContain('its end is not known; late');
+  });
+
   it('says how every date of an order is doing, the nearest one as its deadline', () => {
     const text = ordersText(
       {

@@ -64,6 +64,26 @@ describe('the forecast of a location on the forecast runner', () => {
     expect(await playLocation(runner, idle, cats.LOCATION, { until })).not.toBe(first);
     expect(await playLocation(runner, farm, cats.LOCATION, { until })).toBe(first);
   });
+
+  it.each(['queues', 'rows', 'parts', 'products'] as const)(
+    'a pause of %s, its end and its lifting count at once',
+    async (kind) => {
+      const runner = new ForecastRunner();
+      const farm = snapshot(cats.at('09:00'));
+      const paused = (end: Date | null) => {
+        const none = { queues: new Map(), rows: new Map(), parts: new Map(), products: new Map() };
+        const pauses = { ...none, [kind]: new Map([['Day', end]]) };
+        return { ...farm, input: { ...farm.input, paused: pauses } };
+      };
+      const play = (one: typeof farm) => playLocation(runner, one, cats.LOCATION, { until });
+      const first = await play(farm);
+      const held = await play(paused(null));
+      expect(held).not.toBe(first);
+      expect(await play(paused(cats.at('12:00')))).not.toBe(held);
+      if (kind === 'queues') expect(held.starts).toEqual([]);
+      expect((await play(farm)).starts).toEqual(first.starts);
+    },
+  );
 });
 
 describe('a queue on an outside scheduler in the forecast (rethink spec 11.6i)', () => {
