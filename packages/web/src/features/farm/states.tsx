@@ -148,6 +148,7 @@ export function useCheckReason(): (reason: string) => string {
     preheat_timeout: t`The bed did not heat in time`,
     homing_failed: t`Homing failed before a print`,
     bed_measurement_failed: t`Bed measurement failed`,
+    bed_not_empty: t`The camera sees something on the bed`,
     restored: t`The farm was restored from an archive`,
   };
   return (reason) => reasons[reason] ?? reason;

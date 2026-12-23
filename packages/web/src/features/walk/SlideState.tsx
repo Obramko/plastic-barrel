@@ -7,6 +7,7 @@ import { LastKnown } from '../../app/LastKnown.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { TileBody, useTileBox } from '../farm/PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
+import { BedPicture } from '../printer/BedPicture.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { KlipperRestart } from '../printer/KlipperRestart.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
@@ -65,6 +66,8 @@ export function SlideState({
           {checkReason(printer.needsCheck.reason)}
         </p>
       )}
+      {/* New for each printer, so a picture does not follow the walk. */}
+      <BedPicture key={`bed-${printer.id}`} printer={printer} />
       {/* New for each printer, so a start does not follow the walk. */}
       <SlidePrint key={`print-${printer.id}`} printer={printer} onAsking={onAsking} />
       {/* New for each printer, so a failed action does not follow the walk. */}

@@ -139,6 +139,17 @@ export function useWarningText(): (warning: LogItem) => string {
           : t`${subject} started a print in repair`;
       case 'start_over_preparation_heat':
         return t`A print started over the heat of the printer's own preparation`;
+      case 'bed_check':
+        switch (warning.subject) {
+          case 'empty':
+            return t`Before a print the camera saw an empty bed`;
+          case 'not_empty':
+            return t`Before a print the camera saw something on the bed; the print waited`;
+          case 'cannot_tell':
+            return t`Before a print the camera could not tell whether the bed was empty; the print went on`;
+          default:
+            return t`The look at the bed before a print failed; the print went on`;
+        }
       case 'heaters_off':
         return warning.subject === null
           ? t`Heaters turned off`

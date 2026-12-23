@@ -236,6 +236,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   power_source_other_location: msg`That power source is in another location than the printer.`,
   unknown_power_source: msg`That power source no longer exists. Reload the page.`,
   camera_not_found: msg`The printer no longer has this camera. Reload the page.`,
+  bed_picture_not_found: msg`There is no picture of the bed any more.`,
+  check_not_waiting: msg`The printer no longer waits for this answer.`,
   camera_unreachable: msg`The server cannot reach this camera.`,
   not_mjpeg: msg`This camera does not stream MJPEG, so the farm cannot relay it.`,
   public_url_missing: msg`Set the farm's public address first.`,

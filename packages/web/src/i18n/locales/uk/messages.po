@@ -4881,13 +4881,33 @@ msgstr "Температура столу, °C"
 msgid "Bed temperature, first layer, °C"
 msgstr "Температура столу, перший шар, °C"
 
+#: src/features/printer/warningText.ts
+msgid "Before a print the camera could not tell whether the bed was empty; the print went on"
+msgstr "Перед друком камера не змогла визначити, чи порожній стіл; друк почався"
+
+#: src/features/printer/warningText.ts
+msgid "Before a print the camera saw an empty bed"
+msgstr "Перед друком камера побачила порожній стіл"
+
+#: src/features/printer/warningText.ts
+msgid "Before a print the camera saw something on the bed; the print waited"
+msgstr "Перед друком камера побачила щось на столі; друк чекав"
+
 #: src/features/settings/quirkTexts.ts
 msgid "Before any file started on its screen, Cleared and Cleared, repeat included, the printer heats, wipes the nozzle and marks the print as prepared, so the next print skips its homing, wipe and bed mesh. The farm starts its next print over that heat, the repeat or the queue’s next plate, and Klipper forgets a preparation that no print used after three minutes. The farm changes the printer’s config only where its START_PRINT, PRINT_PREPARED and PRINT_PREPARE_CLEAR are the stock ones."
 msgstr "Перед будь-яким файлом, запущеним на екрані, зокрема «Знято» і «Знято, повторити», принтер гріється, протирає сопло й позначає друк як підготовлений, тож наступний друк пропускає хомінг, протирання й сітку столу. Ферма запускає свій наступний друк поверх цього нагріву, повтор чи наступну плиту з черги, а Klipper забуває підготовку, яку не використав жоден друк, через три хвилини. Ферма змінює конфіг принтера лише там, де його START_PRINT, PRINT_PREPARED і PRINT_PREPARE_CLEAR стокові."
 
+#: src/features/settings/AiConnections.tsx
+msgid "before each print the scheduler starts by itself"
+msgstr "перед кожним друком, який планувальник починає сам"
+
 #: src/features/printing/CheckWindow.tsx
 msgid "Before printing on {printerName}"
 msgstr "Перед друком на {printerName}"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks under AI connections. Turn it off where the camera does not see the bed well."
+msgstr "Перш ніж планувальник почне друк, ШІ дивиться на стіл камерою принтера. Якщо на столі щось є, друк чекає на людину. Це працює, коли на сторінці «З’єднання з ШІ» вибрано з’єднання для перевірок порожнього столу. Вимкніть там, де камера погано бачить стіл."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Below the camera"
@@ -7978,6 +7998,11 @@ msgstr "порожньо"
 msgid "Empty"
 msgstr "Порожній"
 
+#: src/features/notifications/kinds.tsx
+#: src/features/settings/AiConnections.tsx
+msgid "Empty bed checks"
+msgstr "Перевірки порожнього столу"
+
 #: src/features/power/PrinterPower.tsx
 msgid "Empty follows the location. A source set here wins."
 msgstr "Порожнє — як у локації. Джерело, задане тут, має перевагу."
@@ -10631,6 +10656,10 @@ msgid "Inherited: {inheritedHot}"
 msgstr "Успадковано: {inheritedHot}"
 
 #: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedLook}"
+msgstr "Успадковано: {inheritedLook}"
+
+#: src/features/settings/OwnSettingsFields.tsx
 msgid "Inherited: {inheritedUtf8}"
 msgstr "Успадковано: {inheritedUtf8}"
 
@@ -12254,6 +12283,10 @@ msgstr "Найдовша"
 msgid "Longitudinal: {words}"
 msgstr "Поздовжній: {words}"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Look at the bed before a print"
+msgstr "Дивитися на стіл перед друком"
+
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Look at the nozzle. If the old colour still shows, feed more. If nothing came out, the filament caught on the way."
 msgstr "Якщо ще видно старий колір, подайте ще. Якщо нічого не вийшло, філамент десь застряг."
@@ -13183,6 +13216,10 @@ msgstr "Назви камер так, як їх називає принтер, �
 msgid "Names of printers, plates and parts show in every part. You can disconnect it at any time: Account › AI clients."
 msgstr "Назви принтерів, плит і деталей видно в кожній частині. Відключити можна будь-коли: Акаунт › ШІ-клієнти."
 
+#: src/features/settings/AiConnections.tsx
+msgid "Names of printers, prints, orders and people are not sent. A picture costs a fraction of a cent."
+msgstr "Назви принтерів, друків і замовлень та імена людей не надсилаються. Один знімок коштує частку цента."
+
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
 msgstr "Вузькі екрани: телефони."
@@ -13283,6 +13320,10 @@ msgstr "Потрібна перевірка: стіл не нагрівся вч
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed measurement failed"
 msgstr "Потрібна перевірка: вимірювання столу не вдалося"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the camera sees something on the bed, so the next print waits"
+msgstr "Потрібна перевірка: камера бачить щось на столі, тож наступний друк чекає"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the farm was restored from an archive"
@@ -14335,6 +14376,10 @@ msgstr "На обхід ніхто не йде"
 #: src/features/scheduler/decisionText.tsx
 msgid "nobody is known to be here when a plate is ready at {ready}"
 msgstr "невідомо, чи хтось буде тут, коли плита буде готова о {ready}"
+
+#: src/features/settings/AiConnections.tsx
+msgid "Nobody looks at the bed: a print starts once a person said the plate is cleared. No picture leaves the farm."
+msgstr "На стіл ніхто не дивиться: друк починається, щойно людина сказала, що плиту знято. Жоден знімок не залишає ферму."
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow"
@@ -21165,6 +21210,10 @@ msgstr "Камера не дала кадру. Спробуйте за хвил�
 msgid "The camera light lost track of this page. It starts again by itself."
 msgstr "Світло камери втратило зв’язок із цією сторінкою. Воно під’єднається знову саме."
 
+#: src/features/farm/states.tsx
+msgid "The camera sees something on the bed"
+msgstr "Камера бачить щось на столі"
+
 #: src/features/farm/PrinterCards.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/Slide.tsx
@@ -21935,6 +21984,10 @@ msgstr "Найдовший час у хвилинах, протягом яког
 #: src/features/settings/MySettings.tsx
 msgid "The longest you take to swap a spool. A visit plans a spool change for this long."
 msgstr "Найдовше, скільки ви міняєте котушку. На стільки обхід планує заміну котушки."
+
+#: src/features/printer/warningText.ts
+msgid "The look at the bed before a print failed; the print went on"
+msgstr "Подивитися на стіл перед друком не вдалося; друк почався"
 
 #: src/app/api.ts
 msgid "The macro measured nothing. Check that it runs SCREWS_TILT_CALCULATE."
@@ -22764,6 +22817,10 @@ msgstr "На принтері вже немає цього запису. Оно�
 #: src/features/printer/ConfigFiles.tsx
 msgid "The printer no longer has this file."
 msgstr "Цього файлу на принтері вже немає."
+
+#: src/app/api.ts
+msgid "The printer no longer waits for this answer."
+msgstr "Принтер уже не чекає на цю відповідь."
 
 #: src/app/api.ts
 msgid "The printer refused the command."
@@ -23886,6 +23943,10 @@ msgstr "Далі хомінг і вимір над кожним гвинтом."
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Then look at the nozzle: the new filament comes out of it."
 msgstr "Далі дивіться на сопло: з нього вийде новий філамент."
+
+#: src/app/api.ts
+msgid "There is no picture of the bed any more."
+msgstr "Знімка столу вже немає."
 
 #: src/app/api.ts
 msgid "There is no slicer project here. Reload the page."
@@ -25106,6 +25167,10 @@ msgstr "До {most} з {left}, що ще лишилося зробити."
 #: src/features/models/OrcaPicker.tsx
 msgid "Up to date"
 msgstr "Без змін"
+
+#: src/features/settings/AiConnections.tsx
+msgid "up to three pictures of the bed from the printer’s camera; whoever stands at the printer may be in them."
+msgstr "до трьох знімків столу з камери принтера; на них може потрапити той, хто стоїть біля принтера."
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Update the name: {newName}"

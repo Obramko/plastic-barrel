@@ -137,6 +137,17 @@ function useUseTexts() {
           extras: {},
           notSent: t`Nothing else about the farm is sent, only what the person wrote in the question.`,
         };
+      case 'bed_check':
+        return {
+          label: t`Empty bed checks`,
+          off: t`Nobody looks at the bed: a print starts once a person said the plate is cleared. No picture leaves the farm.`,
+          when: t`before each print the scheduler starts by itself`,
+          sends: [
+            t`up to three pictures of the bed from the printer’s camera; whoever stands at the printer may be in them.`,
+          ],
+          extras: {},
+          notSent: t`Names of printers, prints, orders and people are not sent. A picture costs a fraction of a cent.`,
+        };
       default:
         return { label: use, off: '', when: '', sends: [], extras: {}, notSent: '' };
     }

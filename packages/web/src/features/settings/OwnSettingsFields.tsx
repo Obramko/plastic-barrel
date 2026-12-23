@@ -31,6 +31,7 @@ export type InheritedValues = Pick<
   OwnInherited,
   | NumberKey
   | 'homeWhileHeating'
+  | 'cameraBedCheck'
   | 'pausedHotNozzle'
   | 'visitNozzleHeat'
   | 'printerFileNamesUtf8'
@@ -103,7 +104,7 @@ function useOwnNumberField({
 
 /**
  * What a print start takes on a model, a profile or a printer: the bed's pre-heat, the printer's
- * own start mesh, and whether it homes while the bed heats.
+ * own start mesh, whether it homes while the bed heats, and whether the camera looks at the bed.
  */
 export function StartSettingsFields(
   props: Pick<OwnSettingsFieldsProps, 'level' | 'values' | 'inherited' | 'onChange'>,
@@ -111,6 +112,7 @@ export function StartSettingsFields(
   const { t } = useLingui();
   const { level, values, inherited, onChange } = props;
   const field = useOwnNumberField(props);
+  const inheritedLook = inherited.cameraBedCheck.value === 'on' ? t`on` : t`off`;
   const inheritedHoming = inherited.homeWhileHeating.value === 'on' ? t`on` : t`off`;
   const minute = [t`A minute more`, t`A minute less`] as const;
   return (
@@ -137,6 +139,24 @@ export function StartSettingsFields(
         ]}
         description={t`A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check.`}
         labelAside={<SettingLevels setting="homeWhileHeating" editing={level} />}
+      />
+      <Select
+        label={t`Look at the bed before a print`}
+        layout="stacked"
+        value={values.cameraBedCheck ?? INHERITED}
+        onChange={(value) =>
+          onChange({
+            ...values,
+            cameraBedCheck: value === INHERITED ? null : (value as 'on' | 'off'),
+          })
+        }
+        options={[
+          { id: INHERITED, label: t`Inherited: ${inheritedLook}` },
+          { id: 'on', label: t`On` },
+          { id: 'off', label: t`Off` },
+        ]}
+        description={t`Before the scheduler starts a print, the AI looks at the bed through the printer’s camera. If something is on it, the print waits for a person. It works once a connection is picked for empty bed checks under AI connections. Turn it off where the camera does not see the bed well.`}
+        labelAside={<SettingLevels setting="cameraBedCheck" editing={level} />}
       />
     </>
   );

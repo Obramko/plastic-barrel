@@ -329,6 +329,15 @@ describe('AI connections', () => {
         'Nothing else about the farm is sent, only what the person wrote in the question.',
       ],
     ],
+    [
+      'bed_check',
+      'Empty bed checks',
+      [
+        'Sent to Kilo before each print the scheduler starts by itself:',
+        'up to three pictures of the bed from the printer’s camera; whoever stands at the printer may be in them.',
+        'Names of printers, prints, orders and people are not sent. A picture costs a fraction of a cent.',
+      ],
+    ],
   ])('names what %s send before Turn on', async (use, label, lines) => {
     const user = userEvent.setup();
     const { fetch } = open({ use });
