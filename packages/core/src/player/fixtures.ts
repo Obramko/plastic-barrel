@@ -117,6 +117,7 @@ export function queue(
     name: id,
     position: 1,
     conditions: fromLegacy({ ends, spoolLasts, days, from, to, shift }),
+    teams: [],
     colour: 'series-2',
     schedulerId: 'player',
     rows: rows.map((r) => ({ ...r, queueId: id })),

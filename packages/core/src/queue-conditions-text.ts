@@ -14,6 +14,7 @@ import {
   offDay,
   weekdayOf,
 } from './queue-conditions.ts';
+import { listedPeople, type Team } from './teams.ts';
 
 const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LONG_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -23,7 +24,9 @@ export interface ClauseContext {
   tried: TriedConditions;
   zone: string;
   presenceEnd: Date | null;
+  /** People's names by user id and teams' by team id, as `namesWithTeams` gives them. */
   people: ReadonlyMap<string, string>;
+  teams: readonly Team[];
 }
 
 /** One formatter per time zone: making one costs far more than using it. */
@@ -78,9 +81,28 @@ export function dayList(days: readonly number[]): string {
   return parts.join(', ');
 }
 
+/** The names a condition's sentences look up: people's, and "team Evening" by the team's id. */
+export function namesWithTeams(
+  people: ReadonlyMap<string, string>,
+  teams: readonly Team[],
+): ReadonlyMap<string, string> {
+  if (teams.length === 0) return people;
+  return new Map([...people, ...teams.map(({ id, name }) => [id, `team ${name}`] as const)]);
+}
+
+type PeopleLeaf = Extract<ConditionLeaf, { userIds: string[] }>;
+
+/** What a condition lists: its teams, then its people. */
+function listedNames(leaf: PeopleLeaf, people: ReadonlyMap<string, string>): string[] {
+  return [
+    ...(leaf.teamIds ?? []).map((id) => people.get(id) ?? 'a team'),
+    ...leaf.userIds.map((id) => people.get(id) ?? 'someone'),
+  ];
+}
+
 /** The people of a condition: the first two names, then "+2" (queue who is on shift spec). */
-function peopleShort(userIds: readonly string[], people: ReadonlyMap<string, string>): string {
-  const listed = userIds.map((id) => people.get(id) ?? 'someone');
+function peopleShort(leaf: PeopleLeaf, people: ReadonlyMap<string, string>): string {
+  const listed = listedNames(leaf, people);
   if (listed.length <= 2) return names(listed);
   return `${listed.slice(0, 2).join(', ')} +${listed.length - 2}`;
 }
@@ -103,13 +125,13 @@ function leafShort(leaf: ConditionLeaf, zone: string, people: ReadonlyMap<string
       return `until ${dayAndTime(leaf.to ?? new Date(0), zone)}`;
     }
     case 'only':
-      return `only ${peopleShort(leaf.userIds, people)}`;
+      return `only ${peopleShort(leaf, people)}`;
     case 'notOnly':
-      return `not only ${peopleShort(leaf.userIds, people)}`;
+      return `not only ${peopleShort(leaf, people)}`;
     case 'someOf':
-      return `someone of ${peopleShort(leaf.userIds, people)}`;
+      return `someone of ${peopleShort(leaf, people)}`;
     case 'noneOf':
-      return `none of ${peopleShort(leaf.userIds, people)}`;
+      return `none of ${peopleShort(leaf, people)}`;
   }
 }
 
@@ -180,23 +202,25 @@ function failedClause(
         : `it would end after ${dayAndTime(leaf.to ?? tried.endsAt, zone)}`;
     case 'only': {
       if (here.at === null) return `nobody is known to be here ${ready}`;
-      const others = whoIsHere(here, people, leaf.userIds);
+      const others = whoIsHere(here, people, listedPeople(leaf, ctx.teams));
       if (others.length === 0) return `nobody is known to be here ${ready}`;
       const time = clockAt(here.at, zone);
       return inBranch
         ? `${are(others)} here too at ${time}`
-        : `no plate is ready while only ${names(named(leaf.userIds))} is here; ${are(others)} here at ${time}`;
+        : `no plate is ready while only ${names(listedNames(leaf, people))} is here; ${are(others)} here at ${time}`;
     }
     case 'notOnly':
-      return `nobody but ${names(named(leaf.userIds))} is here ${ready}`;
+      return `nobody but ${names(listedNames(leaf, people))} is here ${ready}`;
     case 'someOf': {
-      const list = named(leaf.userIds);
-      return list.length === 1
+      const list = listedNames(leaf, people);
+      return list.length === 1 && leaf.userIds.length === 1
         ? `${list[0]} is not here ${ready}`
         : `none of ${names(list)} is here ${ready}`;
     }
-    case 'noneOf':
-      return `${are(named(here.userIds.filter((id) => leaf.userIds.includes(id))))} here ${ready}`;
+    case 'noneOf': {
+      const listed = listedPeople(leaf, ctx.teams);
+      return `${are(named(here.userIds.filter((id) => listed.includes(id))))} here ${ready}`;
+    }
   }
 }
 
