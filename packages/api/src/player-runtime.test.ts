@@ -1,8 +1,10 @@
 import {
+  createFarmHooks,
   type DecideInput,
   type Decision,
   FakeClock,
   FakeScheduler,
+  type PrinterView,
   type SchedulerModeSetting,
   type StartDecision,
 } from '@plastic-barrel/core';
@@ -12,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { BedMeasurementRefused } from './bed-measure.ts';
 import { OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
-import { PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
+import { followPlayerTriggers, PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
 import type { StartRequest } from './print-start.ts';
 
 /** A snapshot's visit part with nothing waiting. */
@@ -632,11 +634,17 @@ describe('a cleared printer waits for its visit before it chooses (rethink spec 
     const base = cats.input(
       NOW,
       [cats.printer('Whiskers', { queueIds: ['day'], clearedAt: NOW })],
-      [cats.queue('day', [cats.row('day', ['Wand handles x10'], 10)])],
-      { location: { togetherS: 600, clearing } },
+      [
+        cats.queue('day', [
+          cats.row('day', ['Wand handles x10'], 10),
+          cats.row('day', ['Feather clips x24'], 24),
+        ]),
+      ],
+      { location: { togetherS: 600 }, clearing: clearing.map(murkaOf) },
     );
-    return { ...base, printerNames: new Map([...base.printerNames, ['murka', 'Murka']]) };
+    return base;
   };
+  const murkaOf = () => cats.printer('Murka', { queueIds: ['day'] });
 
   it('starts nothing, measures nothing and logs the wait once while the visit has plates to clear', async () => {
     const due = { due: true, forced: false, expectedS: 1500, heatUpS: 600 };
@@ -689,12 +697,7 @@ describe('a cleared printer waits for its visit before it chooses (rethink spec 
       plates: new Map([...input.plates].map(([id, plate]) => [id, { ...plate, bedTempC: 60 }])),
     };
     let clearing = ['murka'];
-    const visit = () => ({
-      ...input,
-      locations: new Map(
-        [...input.locations].map(([id, location]) => [id, { ...location, clearing }]),
-      ),
-    });
+    const visit = () => ({ ...input, clearing: clearing.map(murkaOf) });
     const { runtime, starts } = farm({ heat, inputs: visit });
     await runtime.run();
     await runtime.run();
@@ -710,13 +713,7 @@ describe('a cleared printer waits for its visit before it chooses (rethink spec 
     let clearing = ['murka'];
     const base = waiting(['murka']);
     const plates = new Map([...base.plates].map(([id, plate]) => [id, { ...plate, bedTempC: 60 }]));
-    const visit = () => ({
-      ...base,
-      plates,
-      locations: new Map(
-        [...base.locations].map(([id, location]) => [id, { ...location, clearing }]),
-      ),
-    });
+    const visit = () => ({ ...base, plates, clearing: clearing.map(murkaOf) });
     const nothing = (): Decision[] => [
       {
         kind: 'nothing',
@@ -737,5 +734,109 @@ describe('a cleared printer waits for its visit before it chooses (rethink spec 
     const { runtime, starts } = farm({ input: waiting([]) });
     await runtime.run();
     expect(starts).toHaveLength(1);
+  });
+});
+
+describe('a run after a start looks at the printers that still wait (rethink spec 7.3a)', () => {
+  it('ends the wait at once when a start took the last plate of the printer waited for', async () => {
+    const tom = cats.printer('Tom', { queueIds: ['day'] });
+    const whiskers = cats.printer('Whiskers', { queueIds: ['day'], clearedAt: NOW });
+    const murka = cats.printer('Murka', { queueIds: ['day'], profileId: cats.KITTEN });
+    const day = (kittens: number) =>
+      cats.queue('day', [
+        cats.row('day', ['Wand handles x10'], 60),
+        cats.row('day', ['Feather clips x24'], 48),
+        ...(kittens === 0 ? [] : [cats.row('day', ['Wand handles x8 (Kitten)'], kittens)]),
+      ]);
+    const location = { togetherS: 600 };
+    let started = false;
+    const { runtime, starts } = farm({
+      // Tom starts in the first run, and with it the queue holds nothing more for Murka.
+      inputs: () =>
+        started
+          ? cats.input(NOW, [whiskers], [day(0)], { location, clearing: [murka] })
+          : cats.input(NOW, [tom, whiskers], [day(8)], { location, clearing: [murka] }),
+      decisions: () => {
+        const printerId = started ? 'whiskers' : 'tom';
+        started = true;
+        return [start({ printerId })];
+      },
+    });
+    await runtime.run();
+    expect(starts.map((one) => one.printerId)).toEqual(['tom', 'whiskers']);
+  });
+});
+
+describe('what makes the player look again (rethink spec 7.1, 7.3a)', () => {
+  /** A printer of the cat room with a finished plate that nobody has cleared yet. */
+  const finished = (change: object = {}): PrinterView =>
+    ({
+      id: 'murka',
+      mode: 'auto',
+      state: 'awaiting_clear',
+      needsCheck: null,
+      waitingSince: NOW,
+      coolingUntil: null,
+      remainingS: null,
+      location: { id: cats.LOCATION },
+      snapshot: { heaters: [], job: { state: 'complete' } },
+      ...change,
+    }) as unknown as PrinterView;
+
+  function follow() {
+    let runs = 0;
+    const hooks = createFarmHooks();
+    const quiet = { onChange: () => () => {} };
+    followPlayerTriggers(
+      {
+        run: async () => {
+          runs += 1;
+        },
+      },
+      {
+        hooks,
+        clock: new FakeClock(NOW),
+        farm: { printerSettings: () => null, preparedAt: () => null },
+        schedulerInputs: quiet,
+        blocks: { schedule: quiet },
+        schedulerMode: quiet,
+      } as unknown as Parameters<typeof followPlayerTriggers>[1],
+    );
+    return { hooks, runs: () => runs };
+  }
+
+  it.each([
+    ['is switched to manual', { mode: 'manual' }],
+    ['goes into repair', { mode: 'out_of_service' }],
+    ['drops off the network', { state: 'offline' }],
+    ['needs a check', { needsCheck: { reason: 'print_failed' } }],
+    ['is left without filament', { empty: { since: NOW, by: 'person' } }],
+    ['moves to another location', { location: { id: 'attic' } }],
+  ])(
+    'a printer others may wait for %s: the wait ends now, not at the next minute',
+    async (_, change) => {
+      const { hooks, runs } = follow();
+      await hooks.printerUpdated.promise(finished());
+      await hooks.printerUpdated.promise(finished());
+      expect(runs()).toBe(0);
+      await hooks.printerUpdated.promise(finished(change));
+      expect(runs()).toBe(1);
+      await hooks.printerUpdated.promise(finished(change));
+      expect(runs()).toBe(1);
+    },
+  );
+
+  it('a printer others may wait for is archived', async () => {
+    const { hooks, runs } = follow();
+    await hooks.printerUpdated.promise(finished());
+    await hooks.printerRemoved.promise({ id: 'murka' });
+    expect(runs()).toBe(1);
+  });
+
+  it('a printer cleared and ready asks for one run, not two', async () => {
+    const { hooks, runs } = follow();
+    await hooks.printerUpdated.promise(finished());
+    await hooks.printerUpdated.promise(finished({ state: 'idle' }));
+    expect(runs()).toBe(1);
   });
 });

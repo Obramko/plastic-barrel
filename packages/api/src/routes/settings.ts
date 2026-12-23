@@ -360,7 +360,7 @@ const FARM_FIELDS = {
     type: 'integer',
     ...bounds('chooseTogetherMin'),
     description:
-      'How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location.',
+      'How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location.',
   },
   freePrintersNoticeMin: {
     type: 'integer',

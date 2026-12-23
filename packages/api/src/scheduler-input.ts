@@ -229,6 +229,20 @@ export function stateOf(
 }
 
 /**
+ * Whether a printer chooses a plate itself as soon as a person clears the one on it, so the printers
+ * cleared before it may wait for it (rethink spec 7.3a): in auto, on the network, with a cooled plate
+ * to clear, no check to confirm and something loaded.
+ */
+export function choosesOnceCleared(
+  view: Pick<PrinterView, 'empty'>,
+  state: SchedulerPrinterState,
+): boolean {
+  return (
+    state.kind === 'unavailable' && state.reason === 'not_cleared' && (view.empty ?? null) === null
+  );
+}
+
+/**
  * A printer as the engine sees it, from its view, the queues it serves, its values and its run;
  * `preparing` says its heat is its own preparation for a print (see `stateOf`).
  */

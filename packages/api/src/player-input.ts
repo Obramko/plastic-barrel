@@ -58,7 +58,7 @@ import {
   type PlateFilament,
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
-import type { SchedulerInputs } from './scheduler-input.ts';
+import { choosesOnceCleared, type SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
 
@@ -376,8 +376,8 @@ export class PlayerInputs {
     const forecast = visitForecast(whole, { ...visitOptions, clearingHold });
     const busy = new Map<string, Date>();
     const waiting = new Map<string, Date>();
-    // The printers whose finished plate waits for a person now, by location (spec 7.3a).
-    const clearing = new Map<string, string[]>();
+    // The printers the visit under way sees to (spec 7.3a).
+    const visiting = new Set<string>();
     const visits = new Map<string, PlannedVisitTime[]>();
     for (const { locationId, visits: planned } of forecast.locations) {
       visits.set(
@@ -394,7 +394,7 @@ export class PlayerInputs {
           busy.set(printer.printerId, printer.doneAt);
           if (printer.action === 'clear') waiting.set(printer.printerId, printer.readyAt);
           if (printer.action === 'clear' && printer.readyAt.getTime() <= now.getTime()) {
-            clearing.set(locationId, [...(clearing.get(locationId) ?? []), printer.printerId]);
+            visiting.add(printer.printerId);
           }
         }
       }
@@ -474,6 +474,14 @@ export class PlayerInputs {
     const decided = auto
       .filter((printer) => chosen.some((one) => one.id === printer.id))
       .map((printer) => ({ ...printer, clearedAt: cleared.get(printer.id) ?? null }));
+    // Of the printers the visit under way sees to, those that choose a plate after it (spec 7.3a).
+    const choosing = new Set(
+      whole.printers.flatMap(({ id, state }) => {
+        const view = this.#deps.farm.view(id);
+        const chooses = visiting.has(id) && view !== null && choosesOnceCleared(view, state);
+        return chooses ? [id] : [];
+      }),
+    );
     const locations = new Map<string, DecideLocation>();
     for (const locationId of new Set(auto.map((printer) => printer.locationId))) {
       const here = whole.printers.find((printer) => printer.locationId === locationId);
@@ -484,7 +492,6 @@ export class PlayerInputs {
             SETTINGS.chooseTogetherMin.default);
       locations.set(locationId, {
         ...this.#location(whole, locationId, visits.get(locationId) ?? []),
-        clearing: [...new Set(clearing.get(locationId) ?? [])],
         togetherS: togetherMin * 60,
       });
     }
@@ -493,6 +500,7 @@ export class PlayerInputs {
       input: {
         now,
         printers: decided,
+        clearing: auto.filter((printer) => choosing.has(printer.id)),
         queues,
         plates,
         orders: new Map(shelf.orders.map((order) => [order.id, order.state as OrderState])),

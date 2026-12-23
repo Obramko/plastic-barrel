@@ -1,14 +1,17 @@
-import type {
-  Presence,
-  SchedulerInput,
-  SchedulerPrinter,
-  SchedulerPrinterState,
+import {
+  type Presence,
+  type PrinterView,
+  type SchedulerInput,
+  type SchedulerPrinter,
+  type SchedulerPrinterState,
+  waitsTogether,
 } from '@plastic-barrel/core';
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
 import { playLocation } from './player-forecast.ts';
 import { PlayerInputs, type PlayerInputsDeps } from './player-input.ts';
+import { stateOf } from './scheduler-input.ts';
 
 const NOW = cats.at('17:00');
 const UNTIL = cats.at('00:00', 4);
@@ -54,6 +57,12 @@ function snapshotOf(
   options: {
     presence?: Presence[];
     block?: { printerId: string; until: Date | null };
+    /** What the farm knows of a printer beside its state, by id; in auto when left out. */
+    views?: Record<string, Partial<PrinterView>>;
+    /** The rows of the Day queue; wand handles when left out. */
+    rows?: Parameters<typeof cats.queue>[1];
+    /** The printers cleared a minute ago. */
+    cleared?: string[];
   } = {},
 ) {
   const whole: SchedulerInput = {
@@ -88,7 +97,7 @@ function snapshotOf(
     farmZone: 'UTC',
   };
   const block = options.block;
-  const queue = cats.queue('Day', [cats.row('Day', ['Wand handles x6'], 600)]);
+  const queue = cats.queue('Day', options.rows ?? [cats.row('Day', ['Wand handles x6'], 600)]);
   const deps = {
     schedulerInputs: { snapshot: async () => ({ input: whole }) },
     queues: {
@@ -113,7 +122,18 @@ function snapshotOf(
       schedule: { stretches: () => [], printFits: () => true },
     },
     settings: { farm: async () => ({}) },
-    farm: { view: () => ({ mode: 'auto' }), hold: () => null },
+    farm: {
+      view: (id: string) => ({ mode: 'auto', ...options.views?.[id] }),
+      hold: () => null,
+    },
+    farmActions: {
+      since: async () =>
+        (options.cleared ?? []).map((printerId) => ({
+          kind: 'plate_cleared',
+          printerId,
+          at: new Date(NOW.getTime() - 60_000),
+        })),
+    },
     effects: { list: async () => [] },
     colours: {
       listNamed: async () => [],
@@ -180,5 +200,66 @@ describe('a printer that prints is busy in the forecast, whether or not a visit 
       Mittens: { kind: 'ready' },
     });
     expect(snapshot.input.printers.map((printer) => printer.id)).toEqual(['mittens']);
+  });
+});
+
+describe('whom a cleared printer waits for (rethink spec 7.3a)', () => {
+  /** A printer whose plate or check has waited for a person for 22 hours. */
+  const view = (change: Partial<PrinterView>): Partial<PrinterView> => ({
+    mode: 'auto',
+    state: 'awaiting_clear',
+    needsCheck: null,
+    waitingSince: cats.at('19:00', -1),
+    coolingUntil: null,
+    remainingS: null,
+    ...change,
+  });
+  /** Two rows with different plates, so Whiskers has a choice to wait with. */
+  const rows = [
+    cats.row('Day', ['Wand handles x10'], 600),
+    cats.row('Day', ['Feather clips x24'], 480),
+  ];
+  /** Whom Whiskers, cleared a minute ago, waits for with Murka in this state. */
+  async function waitsFor(murka: Partial<PrinterView>) {
+    const views: Record<string, Partial<PrinterView>> = { murka: view(murka) };
+    const { input } = await snapshotOf(
+      {
+        Whiskers: { kind: 'ready' },
+        Murka: stateOf(views.murka as PrinterView, NOW),
+      },
+      { views, rows, cleared: ['whiskers'] },
+    );
+    return waitsTogether(input).flatMap((one) => one.together?.withPrinterIds ?? []);
+  }
+
+  it('for a printer in auto with a finished plate on it', async () => {
+    expect(await waitsFor({})).toEqual(['murka']);
+  });
+
+  it('23 December: not for a manual printer that still needs a check', async () => {
+    const check = { reason: 'print_failed' as const };
+    expect(await waitsFor({ mode: 'manual', state: 'idle', needsCheck: check })).toEqual([]);
+  });
+
+  it('not for a manual printer with a finished plate, nor for one in repair', async () => {
+    expect(await waitsFor({ mode: 'manual' })).toEqual([]);
+    expect(await waitsFor({ mode: 'out_of_service' })).toEqual([]);
+  });
+
+  it('not for a printer in auto that needs a check, is off the network or holds no filament', async () => {
+    const check = { reason: 'print_failed' as const };
+    expect(await waitsFor({ needsCheck: check })).toEqual([]);
+    expect(await waitsFor({ state: 'offline' })).toEqual([]);
+    expect(await waitsFor({ empty: { since: NOW, by: 'person' } as never })).toEqual([]);
+  });
+
+  it('keeps the manual printer in the planned visits: a person still goes to it', async () => {
+    const views = { murka: view({ mode: 'manual' }) };
+    const { input } = await snapshotOf(
+      { Whiskers: { kind: 'ready' }, Murka: stateOf(views.murka as PrinterView, NOW) },
+      { views, rows, cleared: ['whiskers'] },
+    );
+    const visits = input.locations.get(cats.LOCATION)?.visits ?? [];
+    expect(visits.flatMap((visit) => visit.printerIds)).toEqual(['murka']);
   });
 });

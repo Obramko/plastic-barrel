@@ -28,7 +28,7 @@ import { type PreparationHeatDeps, screenPreparationHeat, waitHeat } from './pre
 import type { PrintBlocks } from './print-blocks.ts';
 import { StartConflict, type StartRequest } from './print-start.ts';
 import { decisionOut } from './scheduler-decisions.ts';
-import { type SchedulerInputs, stateOf } from './scheduler-input.ts';
+import { choosesOnceCleared, type SchedulerInputs, stateOf } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
 import type { WaitHeat } from './wait-heat.ts';
 
@@ -490,6 +490,9 @@ export class PlayerRuntime {
       acted.push(await this.#wait(decision, snapshot.input, at, player.id));
     }
     await this.#heatWaits(together, acted);
+    // A start may have taken the last plate of a printer the others wait for, or left one that
+    // waits a single plate to choose from: look again now, not at the next tick.
+    if (together.length > 0 && acted.some((one) => one.outcome === 'started')) this.#again = true;
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
     const asked = new Set(
@@ -889,30 +892,43 @@ export class PlayerRuntime {
 
 /**
  * What makes the player look again (spec 7.1): a printer in auto turning ready, a change of presence,
- * settings or queues, a print block, and the switch. The minute timer of `start` covers time alone.
+ * settings or queues, a print block, and the switch. A printer that others may wait for (7.3a) and
+ * that will not choose at its location any more, such as one put in repair, ends their wait. The
+ * minute timer of `start` covers time alone.
  * A printer that heats for its own preparation of a print counts as ready here without a look at its
  * runs: the player reads them when it runs.
  */
 export function followPlayerTriggers(
   runtime: Pick<PlayerRuntime, 'run'>,
   deps: PreparationHeatDeps & {
-    hooks: Pick<FarmHooks, 'printerUpdated'>;
+    hooks: Pick<FarmHooks, 'printerUpdated' | 'printerRemoved'>;
     schedulerInputs: Pick<SchedulerInputs, 'onChange'>;
     blocks: Pick<PrintBlocks, 'schedule'>;
     schedulerMode: Pick<SchedulerModeSwitch, 'onChange'>;
   },
 ): void {
   const ready = new Set<string>();
+  /** The location of each printer whose clear the others there may wait for. */
+  const awaited = new Map<string, string>();
   deps.hooks.printerUpdated.tapPromise('player', async (view) => {
     const preparing = screenPreparationHeat(deps, view, false) || waitHeat(deps, view, false);
-    const now =
-      view.mode === 'auto' && stateOf(view, deps.clock.now(), null, preparing).kind === 'ready';
+    const state = stateOf(view, deps.clock.now(), null, preparing);
+    const now = view.mode === 'auto' && state.kind === 'ready';
+    const before = awaited.get(view.id);
+    if (choosesOnceCleared(view, state)) awaited.set(view.id, view.location.id);
+    else awaited.delete(view.id);
+    const left = before !== undefined && before !== awaited.get(view.id);
     if (now && !ready.has(view.id)) {
       ready.add(view.id);
       void runtime.run();
-    } else if (!now) {
-      ready.delete(view.id);
+    } else {
+      if (!now) ready.delete(view.id);
+      if (left) void runtime.run();
     }
+  });
+  deps.hooks.printerRemoved.tapPromise('player', async ({ id }) => {
+    ready.delete(id);
+    if (awaited.delete(id)) void runtime.run();
   });
   deps.schedulerInputs.onChange(() => void runtime.run());
   deps.blocks.schedule.onChange(() => void runtime.run());

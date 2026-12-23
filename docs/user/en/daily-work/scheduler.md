@@ -75,23 +75,33 @@ A printer that finds nothing stays idle and says why, such as "Nothing in its qu
 
 ### Printers cleared in one visit choose together
 
-When you clear several printers one after another, the first ones do not choose their plates at
-once. A printer you clear while another printer here still has a finished plate on it waits until you
-have cleared that one too, and then all of them choose together, so identical printers take the same
+When you clear several printers one after another, a printer that could take more than one plate does
+not choose at once. While another printer here still has a finished plate on it, it waits until you
+have cleared that one too, and then they choose together, so identical printers take the same
 plate. Its tile says so meanwhile, such as "Chooses its plate together with Murka and Barsik, by
 12:07". It waits at most **Wait for the rest of the visit (minutes)**, 10 minutes unless you change it
 in the scheduler settings. A location can have its own value: edit the location and fill in the same
 field; left empty, it follows the farm. 0 lets each printer
-choose the moment it is cleared. A printer with nothing left to clear around it chooses at once.
+choose the moment it is cleared.
+
+A printer does not wait when waiting would change nothing:
+
+- One plate is all it could take now, for example because the queue holds a single file for its model.
+- No other printer here is about to choose. Nobody waits for a printer in **Manual** or **Out of service**,
+  or for one that needs a check, is offline, has no filament or has nothing to print.
+
+If you put a printer in **Manual** or **Out of service** while others wait for it, they stop waiting for it
+at once.
 
 The wait is not lost time. A waiting printer heats its bed to the lowest temperature among the plates
 it could take, and homes if **Home while the bed heats** is on, so the print it gets starts sooner. If
 the farm's power limit has no room, it waits cold. If it ends up with nothing to print, its bed turns
 off again.
 
-For example, you clear Whiskers at 11:57, Murka at 11:58 and Barsik a few seconds later. Whiskers and
-Murka wait; once Barsik is cleared, all three take the same wand handles, even if another printer
-started a long plate in between.
+For example, the queue holds wand handles and feather clips, and you clear Whiskers at 11:57, Murka at
+11:58 and Barsik a few seconds later. Whiskers and Murka wait; once Barsik is cleared, all three take the
+same wand handles, even if another printer started a long plate in between. With only wand handles in the
+queue, each of the three starts them as soon as you clear it.
 
 The player also runs once a minute, because time alone moves plates in and out of the conditions, and
 whenever the queues, the presence or a print block change.

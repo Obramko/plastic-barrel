@@ -227,16 +227,48 @@ The player never takes a plate from a lower group or a later queue while an earl
 
 The owner's words: if the first printer takes a longer print, the others adapt to it.
 
-{7.3a} Printers are cleared one after another, a minute or so apart. A printer cleared while another
-printer at its location still has a plate waiting for a person in the visit under way waits before it
-chooses, so that the printers of one visit choose together. The wait ends when that visit has nothing
-left to clear, or `chooseTogetherMin` minutes after the printer's clear (a setting on the farm and on a
+{7.3a} Printers are cleared one after another, a minute or so apart. A cleared printer that has a choice
+of plates waits before it chooses while another printer at its location still has a plate for a person
+to clear in the visit under way, and will choose a plate of its own after that, so that the printers of
+one visit choose together. The wait ends when the visit has no such printer left, or `chooseTogetherMin`
+minutes after the printer's clear (a setting on the farm and on a
 location, default 10; 0 turns the wait off), whichever comes first. A printer alone in its visit, and a
 printer with nothing it could print, chooses at once. While it waits, the printer heats its bed to the
 lowest bed temperature among the plates it could take, and homes when `homeWhileHeating` is on.
 **[owner, 5 December]** Before this, the player decided for each printer the moment it was cleared and
 never waited: identical printers cleared a minute apart took different variants of one plate, because a
 start between their clears planned a new visit that only the later printers saw.
+
+A printer has a choice when at least two different plates could still win for it. The plates that could
+win come from its candidates ({7.2}): the variants that stand for their rows by {7.3d}, among all the
+candidates and among those that land in a planned visit, started now or at the end of the wait. So a
+printer starts at once when:
+
+- one plate is all it could take, also when that plate is in several rows. Plates of later groups and
+  queues do not count while an earlier one has a candidate;
+- every other variant of the row loses to a longer one. A shorter variant that lands in a planned visit
+  counts, since rule 1 may choose it.
+
+A row with fewer plates left than there are printers makes nobody wait: the printer cleared first takes
+the last plate, and the next one looks further. On a queue of an outside scheduler ({11.6b}) any two
+plates of the queue are a choice, since that scheduler follows none of these rules.
+**[owner, 23 December: no wait without alternatives; my call: what counts as one]** Before this, five
+printers with one possible plate between them stood for seven minutes until the sixth was cleared, and
+then started that plate.
+
+A printer waits only for printers that will choose a plate themselves as soon as they are cleared: in
+auto, on the network, with a cooled plate on the bed and a candidate of their own. It does not wait for
+a printer in manual or out of service **[owner, 23 December]**, nor for one that needs a check, has
+nothing loaded, is off the network, is archived, or is under a print block whose pre-heat lead has not
+begun **[my call: none of them chooses when its plate is cleared]**. When a printer stops being one to
+wait for, the player runs at once, without waiting for the minute timer, and it runs again after a start
+that may have taken the last plate such a printer could print. The visits people see do not change: a
+manual printer with a finished plate or an open check is still on the list. Before this, six printers
+stood for ten minutes for a manual one whose check had been open since the day before.
+
+Printers that start without waiting can still end up on different plates than their twins cleared
+minutes later, when the longest plate ends before people leave for the first and after it for the
+second. Waiting would have taken the long plate from both. **[my call]**
 
 When the printers of a visit choose in one run, each printer that has a candidate landing in a planned
 visit takes it first, and the rest are assigned together by rule 2. Rule 2 also covers printers ready

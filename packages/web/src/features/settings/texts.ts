@@ -126,7 +126,7 @@ export function useSettingTexts() {
     storageBackendHelp: t`These choices apply to new files only. Files already stored stay where they are.`,
     storageReserveHelp: t`Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room.`,
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
-    chooseTogetherHelp: t`A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once.`,
+    chooseTogetherHelp: t`A cleared printer that could take more than one plate waits this long at most for the other printers of the visit to be cleared, then they choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,
     idleHelp: t`How many printers may stand idle before anyone is called. Anyone can still go for them.`,
     clearMinHelp: t`The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends.`,
