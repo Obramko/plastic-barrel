@@ -57,7 +57,7 @@ goes through the app's own routes as that person. Simple and smart modes differ 
 | `core/src/commands/texts.ts` | questions, cards, results and refusals in English and Ukrainian |
 | `core/src/ai/tool-model.ts` | `ToolModel`: a conversation with tools, beside `TextModel` |
 | `adapter-ai/src/anthropic-tools.ts`, `openai-tools.ts` | its two implementations, `toolModelFor`, `checkTools` |
-| `db/src/migrations/0174-proposals.ts`, `db/src/proposals.ts` | the table and `ProposalRepository` |
+| `db/src/migrations/0178-proposals.ts`, `db/src/proposals.ts` | the table and `ProposalRepository` |
 | `api/src/act-as.ts` | `ActAs`: runs a route of the app as a person |
 | `api/src/commands/book.ts` | `FarmBook`: what the person may read, read once per resolve |
 | `api/src/commands/queue-rows.ts`, `prints.ts`, `work.ts`, `parts-made.ts` | resolve, act and undo per group |
