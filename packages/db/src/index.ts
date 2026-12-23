@@ -357,6 +357,13 @@ export {
   type WeekSchedule,
 } from './schedules.ts';
 export {
+  SEARCH_LIMIT,
+  SearchRepository,
+  type StoredHit,
+  type StoredKind,
+  type StoredQueue,
+} from './search.ts';
+export {
   decryptSecret,
   ENCRYPTED_COLUMNS,
   encryptSecret,

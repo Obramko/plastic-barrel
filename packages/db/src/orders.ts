@@ -446,6 +446,13 @@ export class OrderRepository {
     return (await readOrders(this.#db, [row]))[0] ?? null;
   }
 
+  /** The orders among `ids`, in no order; one that is gone has no entry. */
+  async some(ids: readonly string[]): Promise<OrderWithNeeds[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.#db.selectFrom('orders').selectAll().where('id', 'in', ids).execute();
+    return readOrders(this.#db, rows);
+  }
+
   async #getOrThrow(id: string): Promise<OrderWithNeeds> {
     const order = await this.get(id);
     if (order === null) throw new OrderRuleError('not_found', 'No such order');

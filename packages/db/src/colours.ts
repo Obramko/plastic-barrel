@@ -12,7 +12,7 @@ import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { CatalogRuleError, uniqueNameOrThrow } from './catalog-errors.ts';
 import type { Database, NamedColoursTable } from './database.ts';
 import { notNamedOrThrow } from './rule-usage.ts';
-import { cleanWords, wordsFreeOrThrow } from './words.ts';
+import { cleanWords, escapeLike, wordsFreeOrThrow } from './words.ts';
 
 export interface NewNamedColour {
   name: string;
@@ -100,10 +100,6 @@ async function colourWordsFreeOrThrow(
 /** Spoolman ids in number order, so filament 9 comes before filament 10. */
 export function byId(a: string, b: string): number {
   return Number(a) - Number(b) || a.localeCompare(b);
-}
-
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 /**
