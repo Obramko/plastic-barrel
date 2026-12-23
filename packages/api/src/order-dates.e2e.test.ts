@@ -17,7 +17,11 @@ afterAll(async () => {
   await farm?.close();
 });
 
-function send(method: 'GET' | 'PUT' | 'POST', url: string, payload?: Record<string, unknown>) {
+function send(
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+  url: string,
+  payload?: Record<string, unknown>,
+) {
   return farm.t.app.inject({
     method,
     url,
@@ -131,5 +135,24 @@ describe('the forecast of an order with several dates', () => {
       return order.needs[0].printing === 4;
     });
     expect(await forecast()).toMatchObject(late);
+  });
+
+  it('follows a pause of the queue and its lifting within the same minute', async () => {
+    const orders = (await send('GET', '/api/orders')).json() as { id: string; name: string }[];
+    const orderId = orders.find((one) => one.name === 'Handles by dates')?.id;
+    const [printer] = (await send('GET', '/api/printers')).json() as { id: string }[];
+    const walk = await farm.t.queues.forPrinter(printer?.id ?? '');
+    const manual = walk.location.find((queue) => queue.preset === 'manual');
+    const end = async () => {
+      const all = (await send('GET', '/api/orders/forecast')).json() as Forecast[];
+      return all.find((one) => one.orderId === orderId)?.at;
+    };
+    const before = await end();
+    expect(before).toEqual(expect.any(String));
+    const url = `/api/pauses/queue/${manual?.id}`;
+    expect((await send('PUT', url, { until: null })).statusCode).toBe(200);
+    expect(await end()).toBeNull();
+    expect((await send('DELETE', url)).statusCode).toBeLessThan(300);
+    expect(await end()).toBe(before);
   });
 });
