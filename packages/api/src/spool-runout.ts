@@ -74,6 +74,8 @@ export interface RunoutSpool {
 /** What one printer's open run needs to record its use and place a runout. */
 interface Followed {
   runId: string | null;
+  /** The filament the job had used when the run began: more than 0 from a file's second pass on. */
+  markMm: number;
   path: string | null;
   version: PlateVersion | null;
   points: CurvePoint[];
@@ -98,6 +100,15 @@ export function runoutTool(
   if (version.slots.length === 1) return null;
   if (version.slots.every((slot) => slot.feed === 'tool')) return activeTool ?? 0;
   return undefined;
+}
+
+/** The printer with the filament its job has used for this run alone. */
+function ofRun(view: PrinterView, { markMm }: Followed): PrinterView {
+  const { job } = view.snapshot;
+  const used = job.filamentUsedMm;
+  if (markMm === 0 || used == null) return view;
+  const filamentUsedMm = Math.max(0, used - markMm);
+  return { ...view, snapshot: { ...view.snapshot, job: { ...job, filamentUsedMm } } };
 }
 
 /**
@@ -152,12 +163,12 @@ export class SpoolRunouts {
     await this.#deps.farm.noteSpoolRunout(printerId, note);
   }
 
-  async #seen(view: PrinterView): Promise<void> {
-    const printerId = view.id;
-    const { job } = view.snapshot;
+  async #seen(shown: PrinterView): Promise<void> {
+    const printerId = shown.id;
+    const { job } = shown.snapshot;
     let followed = this.#followed.get(printerId) ?? null;
     if (job.state === 'complete' && followed !== null) {
-      await this.#finalPoint(followed, job);
+      await this.#finalPoint(followed, ofRun(shown, followed).snapshot.job);
       this.#followed.delete(printerId);
       await this.#note(printerId, followed, null);
       return;
@@ -175,6 +186,7 @@ export class SpoolRunouts {
       await this.#note(printerId, followed, null);
       return;
     }
+    const view = ofRun(shown, followed);
     const added = await this.#record(followed, view);
     await this.#checkRunout(followed, view);
     const seen = JSON.stringify([
@@ -195,6 +207,7 @@ export class SpoolRunouts {
     const run = await runs.open(printerId);
     const empty: Followed = {
       runId: null,
+      markMm: 0,
       path,
       version: null,
       points: [],
@@ -222,6 +235,7 @@ export class SpoolRunouts {
     return {
       ...empty,
       runId: run.id,
+      markMm: run.loop?.markMm ?? 0,
       version,
       points,
       curves: versionCurves,
