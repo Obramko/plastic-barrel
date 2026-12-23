@@ -30,6 +30,8 @@ export interface HistoryInput {
     rejects: Readonly<Record<string, number>>;
     reachedAt: Readonly<Record<string, string>>;
     createdAt: string;
+    /** Its place in a file that prints the plate several times, each time a print. */
+    loop?: { pass: number } | null;
   }[];
   /** Whether the list was cut at the farm's limit, so that older prints are missing. */
   cut: boolean;
@@ -93,7 +95,8 @@ export function historyText(input: HistoryInput, ctx: FactContext): string {
     const clear = cleared.find((one) => one.runId === run.id);
     const rejects = Object.entries(run.rejects).filter(([, count]) => count > 0);
     const who = starter(run, ctx);
-    return `- ${run.printerName}: ${printed(run)}, ${[
+    const pass = run.loop == null ? '' : `, pass ${run.loop.pass} of a file that repeats the plate`;
+    return `- ${run.printerName}: ${printed(run)}${pass}, ${[
       `started ${moment(start, ctx)}${who === null ? '' : ` by ${who}`}`,
       end === null
         ? 'not ended yet'

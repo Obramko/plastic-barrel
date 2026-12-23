@@ -42,6 +42,13 @@ export interface PrinterFacts extends LoadedFacts {
   };
   remainingS: number | null;
   endsAt: string | null;
+  /** The pass under way of a file that prints its plate several times. */
+  passes?: {
+    number: number;
+    planned: number | null;
+    progress: number | null;
+    endsAt: string | null;
+  } | null;
   waitingSince: string | null;
   coolingUntil: string | null;
   /** What each tool holds, on a printer that keeps a spool per tool. */
@@ -140,6 +147,15 @@ function holds({ spool, untracked, empty }: LoadedFacts): string {
   return `loaded ${material}, ${colour}${name === '' ? '' : ` (${line(name, 80)})`}, ${left}`;
 }
 
+function passText(pass: NonNullable<PrinterFacts['passes']>, ctx: FactContext): string {
+  const { number, planned, progress, endsAt } = pass;
+  return [
+    `pass ${number}${planned === null ? '' : ` of ${planned}`} of a file that repeats the plate`,
+    ...(progress === null ? [] : [`${Math.round(progress * 100)}% of the pass done`]),
+    ...(endsAt === null ? [] : [`it ends ${when(endsAt, ctx)}`]),
+  ].join(', ');
+}
+
 function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactContext): string[] {
   const { state, snapshot } = printer;
   if (run !== undefined && STARTING.has(run.state)) {
@@ -150,7 +166,9 @@ function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactCo
     if (run !== undefined) {
       const who = starter(run, ctx);
       parts.push(`prints ${printed(run)}${who === null ? '' : `, started by ${who}`}`);
-      if (snapshot.job.progress !== null) {
+      if (printer.passes != null) {
+        parts.push(passText(printer.passes, ctx));
+      } else if (snapshot.job.progress !== null) {
         parts.push(`${Math.round(snapshot.job.progress * 100)}% done`);
       }
     }
@@ -158,7 +176,10 @@ function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactCo
       const cause = snapshot.job.pauseCause;
       parts.push(cause === null ? 'waits for a person' : (PAUSES[cause] ?? words(cause)));
     } else if (run !== undefined) {
-      parts.push(printer.endsAt === null ? 'end unknown' : `ends ${when(printer.endsAt, ctx)}`);
+      const end = printer.endsAt === null ? null : when(printer.endsAt, ctx);
+      if (printer.passes == null) parts.push(end === null ? 'end unknown' : `ends ${end}`);
+      else if (end !== null) parts.push(`the last pass ends ${end}`);
+      else if (printer.passes.planned === null) parts.push('the number of passes is open');
     }
   }
   if (state === 'awaiting_clear' && printer.waitingSince !== null) {

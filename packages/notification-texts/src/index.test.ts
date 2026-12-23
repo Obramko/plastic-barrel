@@ -29,6 +29,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   distribution_failed: true,
   run_needs_details: true,
   repeat_not_started: true,
+  repeats_go_on: true,
   spool_replaced_question: true,
   spool_replaced_refused: true,
   manual_left: true,

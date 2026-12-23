@@ -179,6 +179,22 @@ export interface QueuedAction {
   since: Date;
 }
 
+/** The pass under way of a print that repeats its plate, and the progress of the whole print. */
+export interface PrinterPasses {
+  /** The pass, from 1. */
+  number: number;
+  /** The passes the print takes; null while their number is open. */
+  planned: number | null;
+  /** The share of the pass that is done, from 0 to 1. */
+  progress: number | null;
+  remainingS: number | null;
+  endsAt: Date | null;
+  /** The share of the whole print that is done; null while the number of passes is open. */
+  printProgress: number | null;
+  /** The code of the plate takes the parts off, so no visit is planned for it. */
+  clearsItself: boolean;
+}
+
 /** Everything a client needs to show one printer. Contains no secrets. */
 export interface PrinterView {
   id: string;
@@ -225,6 +241,13 @@ export interface PrinterView {
    * missing when they count with the slicer's, or there is no end.
    */
   historyTotalS?: number | null;
+  /**
+   * A print that repeats its plate (repeated G-code design 5.6): the pass under way, with its own
+   * progress and end, while `remainingS` and `endsAt` are the whole print's, both null while the
+   * number of passes is open. `historyTotalS` is the time of one pass then. Null or missing for any
+   * other print.
+   */
+  passes?: PrinterPasses | null;
   /**
    * When the loaded spool may run out during the print (main design 4.5.14), by the server's clock
    * like `endsAt`; null or missing when it lasts, is unknown or nothing prints.
@@ -405,6 +428,11 @@ export type NotificationKind =
    * printer with several carries its number: `not_on_list@1`.
    */
   | 'repeat_not_started'
+  /**
+   * A file that repeats its plate goes on although its row has what it needs: the printer refused to
+   * end the repeats, or began another pass after it was asked (repeated G-code design 5.5).
+   */
+  | 'repeats_go_on'
   /**
    * A print resumed after a runout and the farm cannot tell whether the spool was replaced: "Spool
    * replaced?" (spec 4.5.16). `reason` is the id of the spool that ran out, null for a filament

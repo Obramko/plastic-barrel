@@ -79,6 +79,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'run_needs_details',
   'print_start_failed',
   'repeat_not_started',
+  'repeats_go_on',
   'upload_waiting',
   'one_off_waiting',
   'plate_version_added',
@@ -232,6 +233,8 @@ function ended(
     case 'filament_change_needed':
       if (printer.paused) return null;
       return printer.printing ? 'resumed' : 'print_ended';
+    case 'repeats_go_on':
+      return printer.printing ? null : 'print_ended';
     case 'needs_check':
       return printer.needsCheck ? null : 'checked';
     case 'manual_left':

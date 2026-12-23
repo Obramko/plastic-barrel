@@ -11,6 +11,7 @@ import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
 import type { Announcement } from './blocks/model.ts';
 import type { Camera, FarmWebcam } from './camera.ts';
 import { FakeClock } from './clock.ts';
+import type { RepeatNote } from './eta.ts';
 import {
   type EventTiming,
   FarmRuntime,
@@ -3158,6 +3159,84 @@ describe('FarmRuntime', () => {
     await farm.notePrintTime('a', null);
     expect(farm.view('a')?.remainingS).toBe(900);
     expect(farm.view('a')?.historyTotalS).toBeNull();
+  });
+
+  describe('a plate whose code takes the parts off', () => {
+    const repeat = { passes: 3, from: 0.1, to: 0.9, filamentMm: null, inner: [] };
+    const path = 'wands.gcode';
+    const shows = (state: JobState) => {
+      const snapshot = online(state);
+      return { ...snapshot, job: { ...snapshot.job, filename: path } };
+    };
+    const note = { repeat, path, clears: true, made: 2, planned: 3, markS: 0 };
+
+    async function ends(state: JobState, change: Partial<RepeatNote> = {}) {
+      const made = await setup([printer('a', { everConnected: true })]);
+      made.adapters.get('a')?.push(shows('printing'));
+      await made.farm.whenIdle();
+      await made.farm.noteRepeat('a', { ...note, ...change });
+      made.adapters.get('a')?.push(shows(state));
+      await made.farm.whenIdle();
+      return made;
+    }
+
+    it('is free as soon as the file ends complete', async () => {
+      const { farm, store } = await ends('complete');
+      expect(farm.view('a')).toMatchObject({ state: 'idle', coolingUntil: null });
+      expect(store.notifications.map((one) => one.kind)).not.toContain('print_finished');
+    });
+
+    it.each(['cancelled', 'error'] as const)('waits for a person after %s', async (state) => {
+      const { farm } = await ends(state);
+      expect(farm.view('a')?.state).not.toBe('idle');
+    });
+
+    it('waits for a person without the setting, and after another file', async () => {
+      expect((await ends('complete', { clears: false })).farm.view('a')?.state).toBe(
+        'awaiting_clear',
+      );
+      expect((await ends('complete', { path: 'mouse.gcode' })).farm.view('a')?.state).toBe(
+        'awaiting_clear',
+      );
+    });
+  });
+
+  it('ends a print that repeats its plate by the passes left, and its pass on its own', async () => {
+    const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    clock.advance(30 * 60_000);
+    const snapshot = online('printing');
+    adapters.get('a')?.push({
+      ...snapshot,
+      job: { ...snapshot.job, printDurationS: 2000, estimatedTotalS: 1500, progress: 0 },
+    });
+    await farm.whenIdle();
+    expect(farm.view('a')?.passes).toBeNull();
+
+    const repeat = { passes: null, from: 0.1, to: 0.9, filamentMm: null, inner: [] };
+    const note = { repeat, path: 'wands.gcode', clears: false, made: 1, markS: 1500 };
+    await farm.noteRepeat('a', { ...note, planned: 3 });
+    expect(farm.view('a')).toMatchObject({
+      remainingS: 2500,
+      endsAt: new Date('2026-10-26T02:11:40Z'),
+      passes: {
+        number: 2,
+        planned: 3,
+        progress: 0,
+        remainingS: 1000,
+        endsAt: new Date('2026-10-26T01:46:40Z'),
+        printProgress: 1 / 3,
+      },
+    });
+
+    await farm.noteRepeat('a', { ...note, planned: null });
+    expect(farm.view('a')).toMatchObject({
+      remainingS: null,
+      endsAt: null,
+      passes: { number: 2, planned: null, remainingS: 1000, printProgress: null },
+    });
+
+    await farm.noteRepeat('a', null);
+    expect(farm.view('a')?.passes).toBeNull();
   });
 
   it('places the spool runout it was told in time, sliding with a pause', async () => {
