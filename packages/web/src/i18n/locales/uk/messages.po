@@ -4973,6 +4973,10 @@ msgstr "Хвилинами"
 msgid "by name"
 msgstr "за назвою"
 
+#: src/features/settings/Personalisation.tsx
+msgid "By section"
+msgstr "За розділами"
+
 #: src/features/kiosk/PairView.tsx
 msgid "By the rack"
 msgstr "Біля стелажа"
@@ -10146,6 +10150,10 @@ msgstr "Як часто перевіряти, чи змінилися файли
 msgid "How swatches draw this colour. Optional."
 msgstr "Яким цей колір показують зразки. Необовʼязково."
 
+#: src/features/settings/Personalisation.tsx
+msgid "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
+msgstr "Як пошук показує знайдене: принтери, замовлення, плити й решта окремими розділами або все разом, найсхожіше згори."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
@@ -15069,6 +15077,10 @@ msgstr "Одна лампа чи стрічка, яку використовує
 msgid "One less"
 msgstr "На один менше"
 
+#: src/features/settings/Personalisation.tsx
+msgid "One list"
+msgstr "Одним списком"
+
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB less"
@@ -18634,6 +18646,10 @@ msgstr "Шукати плити"
 #: src/features/production/FilamentsView.tsx
 msgid "Search profiles"
 msgstr "Шукати профілі"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Search results"
+msgstr "Результати пошуку"
 
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -24738,6 +24754,10 @@ msgstr "Використати найменший проміжок ферми"
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s order"
 msgstr "Використати порядок ферми"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s search results"
+msgstr "Показувати, як на фермі"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"

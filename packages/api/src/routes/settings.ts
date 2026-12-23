@@ -300,6 +300,12 @@ const USER_FIELDS = {
     description:
       'Whether the browser tab shows a dot on its icon and a word in its title when the farm needs a person: `on` or `off`.',
   },
+  searchResults: {
+    type: 'string',
+    enum: choices('searchResults'),
+    description:
+      'How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.',
+  },
   walkButtonsComputer: {
     type: 'string',
     enum: choices('walkButtonsComputer'),
@@ -1204,6 +1210,7 @@ const AllSettings = Type.Object({
   attentionGroupOrder: field('attentionGroupOrder'),
   animations: field('animations'),
   tabBadge: field('tabBadge'),
+  searchResults: field('searchResults'),
   walkButtonsComputer: field('walkButtonsComputer'),
   walkButtonsPhone: field('walkButtonsPhone'),
   walkIntervalS: field('walkIntervalS'),
@@ -1522,6 +1529,7 @@ const AllChanges = Type.Object({
   attentionGroupOrder: nullable('attentionGroupOrder'),
   animations: nullable('animations'),
   tabBadge: nullable('tabBadge'),
+  searchResults: nullable('searchResults'),
   walkButtonsComputer: nullable('walkButtonsComputer'),
   walkButtonsPhone: nullable('walkButtonsPhone'),
   walkIntervalS: nullable('walkIntervalS'),

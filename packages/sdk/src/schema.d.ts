@@ -34672,6 +34672,11 @@ export interface paths {
                                  */
                                 tabBadge: "on" | "off";
                                 /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
+                                /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
                                  */
@@ -35088,6 +35093,11 @@ export interface paths {
                                  */
                                 tabBadge?: "on" | "off";
                                 /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults?: "sections" | "list";
+                                /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
                                  */
@@ -35442,6 +35452,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
                                 /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
@@ -36044,6 +36059,11 @@ export interface paths {
                          */
                         tabBadge?: "on" | "off" | null;
                         /**
+                         * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                         * @enum {string|null}
+                         */
+                        searchResults?: "sections" | "list" | null;
+                        /**
                          * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                          * @enum {string|null}
                          */
@@ -36573,6 +36593,11 @@ export interface paths {
                                  */
                                 tabBadge: "on" | "off";
                                 /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
+                                /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
                                  */
@@ -36989,6 +37014,11 @@ export interface paths {
                                  */
                                 tabBadge?: "on" | "off";
                                 /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults?: "sections" | "list";
+                                /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
                                  */
@@ -37343,6 +37373,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
                                 /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
@@ -37814,6 +37849,11 @@ export interface paths {
                          */
                         tabBadge?: "on" | "off" | null;
                         /**
+                         * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                         * @enum {string|null}
+                         */
+                        searchResults?: "sections" | "list" | null;
+                        /**
                          * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                          * @enum {string|null}
                          */
@@ -38127,6 +38167,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
                                 /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
@@ -38544,6 +38589,11 @@ export interface paths {
                                  */
                                 tabBadge?: "on" | "off";
                                 /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults?: "sections" | "list";
+                                /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}
                                  */
@@ -38898,6 +38948,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 tabBadge: "on" | "off";
+                                /**
+                                 * @description How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.
+                                 * @enum {string}
+                                 */
+                                searchResults: "sections" | "list";
                                 /**
                                  * @description Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.
                                  * @enum {string}

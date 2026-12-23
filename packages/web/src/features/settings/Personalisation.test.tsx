@@ -509,6 +509,33 @@ describe('personalisation: the logo animation', () => {
   });
 });
 
+describe('personalisation: search results', () => {
+  beforeEach(() => vi.stubGlobal('WebSocket', SilentSocket));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lets a person see one list, and go back to the farm’s way', async () => {
+    const fetch = serve();
+    renderAt('/account?tab=personalisation', fetch);
+    const user = userEvent.setup();
+    const panel = await screen.findByRole('tabpanel', { name: 'Personalisation' });
+    const results = await within(panel).findByRole('radiogroup', { name: 'Search results' });
+    expect(within(results).getByRole('radio', { name: 'By section' })).toBeChecked();
+    await user.click(within(results).getByRole('radio', { name: 'One list' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { searchResults: 'list' },
+      }),
+    );
+    await user.click(
+      await within(panel).findByRole('button', { name: 'Use the farm’s search results' }),
+    );
+    expect(within(results).getByRole('radio', { name: 'By section' })).toBeChecked();
+  });
+});
+
 describe('personalisation: the walk-through', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);

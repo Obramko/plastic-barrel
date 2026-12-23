@@ -4973,6 +4973,10 @@ msgstr "By minutes"
 msgid "by name"
 msgstr "by name"
 
+#: src/features/settings/Personalisation.tsx
+msgid "By section"
+msgstr "By section"
+
 #: src/features/kiosk/PairView.tsx
 msgid "By the rack"
 msgstr "By the rack"
@@ -10146,6 +10150,10 @@ msgstr "How often each printer’s configuration files are checked for changes. 
 msgid "How swatches draw this colour. Optional."
 msgstr "How swatches draw this colour. Optional."
 
+#: src/features/settings/Personalisation.tsx
+msgid "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
+msgstr "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "How to create a GitHub token"
@@ -15069,6 +15077,10 @@ msgstr "One lamp or strip that several printers use. Looking at a camera of any 
 msgid "One less"
 msgstr "One less"
 
+#: src/features/settings/Personalisation.tsx
+msgid "One list"
+msgstr "One list"
+
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB less"
@@ -18634,6 +18646,10 @@ msgstr "Search plates"
 #: src/features/production/FilamentsView.tsx
 msgid "Search profiles"
 msgstr "Search profiles"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Search results"
+msgstr "Search results"
 
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -24738,6 +24754,10 @@ msgstr "Use the farm’s minimum interval"
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s order"
 msgstr "Use the farm’s order"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s search results"
+msgstr "Use the farm’s search results"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"

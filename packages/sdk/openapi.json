@@ -292890,6 +292890,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -293532,6 +293533,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -294527,6 +294536,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -294740,6 +294757,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -295526,6 +295544,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -297059,6 +297085,18 @@
                       null
                     ]
                   },
+                  "searchResults": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                    "enum": [
+                      "sections",
+                      "list",
+                      null
+                    ]
+                  },
                   "walkButtonsComputer": {
                     "type": [
                       "string",
@@ -298005,6 +298043,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -298647,6 +298686,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -299642,6 +299689,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -299855,6 +299910,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -300641,6 +300697,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -302182,6 +302246,18 @@
                       null
                     ]
                   },
+                  "searchResults": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                    "enum": [
+                      "sections",
+                      "list",
+                      null
+                    ]
+                  },
                   "walkButtonsComputer": {
                     "type": [
                       "string",
@@ -302443,6 +302519,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -303085,6 +303162,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -304080,6 +304165,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -304293,6 +304386,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -305079,6 +305173,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
