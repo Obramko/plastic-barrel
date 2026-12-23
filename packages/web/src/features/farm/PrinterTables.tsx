@@ -417,10 +417,15 @@ function Holds({
   if (held.spool === null) return null;
   const left = held.spool.remainingG === null ? null : Math.round(held.spool.remainingG);
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
+    // The grams go under the name where the table has no room beside it.
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="truncate">{spoolTitle(held.spool)}</span>
-      {left !== null && <span className="mono shrink-0 text-muted">{t`${left} g`}</span>}
-      <SpoolGramsSource spool={held.spool} printerId={printerId} />
+      {left !== null && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-muted">
+          <span className="mono">{t`${left} g`}</span>
+          <SpoolGramsSource spool={held.spool} printerId={printerId} />
+        </span>
+      )}
     </span>
   );
 }

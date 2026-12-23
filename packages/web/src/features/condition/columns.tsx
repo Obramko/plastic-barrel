@@ -270,8 +270,12 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
         return (
           <span className="flex min-w-0 items-baseline gap-2">
             <span>{name}</span>
-            {left !== null && <span className="mono shrink-0 text-muted">{t`${left} g`}</span>}
-            <SpoolGramsSource spool={spool} printerId={printer.id} />
+            {left !== null && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-muted">
+                <span className="mono">{t`${left} g`}</span>
+                <SpoolGramsSource spool={spool} printerId={printer.id} />
+              </span>
+            )}
           </span>
         );
       },

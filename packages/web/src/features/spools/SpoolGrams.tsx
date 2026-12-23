@@ -85,7 +85,7 @@ function useSourceText(): (
 export function CorrectedMark({ text }: { text: string }) {
   const { t } = useLingui();
   return (
-    <span className="inline-flex shrink-0 self-center text-muted" title={text}>
+    <span className="inline-flex shrink-0 self-center align-text-bottom text-muted" title={text}>
       <Scales size={16} aria-hidden="true" />
       <span className="sr-only">{t`Corrected weight`}</span>
     </span>
@@ -147,7 +147,11 @@ export function SpoolGramsSource({
         >
           <Icon size={16} aria-hidden="true" />
         </Button>
-        <Tooltip offset={4} className="surface max-w-72 px-3 py-2 text-meta shadow-surface">
+        <Tooltip
+          offset={4}
+          placement="top start"
+          className="surface max-w-72 px-3 py-2 text-meta shadow-surface"
+        >
           {text}
         </Tooltip>
       </TooltipTrigger>
@@ -157,7 +161,7 @@ export function SpoolGramsSource({
         isOpen={open}
         onOpenChange={setOpen}
         isNonModal
-        placement="top"
+        placement="top start"
         className="popup w-72 max-w-[calc(100vw-2rem)] p-3 text-meta"
       >
         <Dialog aria-label={label} className="outline-none">

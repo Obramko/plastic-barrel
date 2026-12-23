@@ -401,6 +401,17 @@ describe('printer condition page', () => {
     expect(list).not.toHaveTextContent(/E07020|000000/);
   });
 
+  it('marks corrected grams on a phone’s card, with no button inside it', async () => {
+    stubDevice('phone');
+    const correction = { printerId: luna.id, printerName: 'Luna', share: 0.035 };
+    const spool = { ...gingerOrange, remainingG: 16, spoolmanG: 118, correction };
+    renderInApp(<ConditionPage />, { clock, fetch: serve([{ ...luna, spool }]).fetch });
+    const mark = (await screen.findByText('Corrected weight')).parentElement;
+    expect(mark?.title).toMatch(/^Corrected for this printer/);
+    expect(mark?.closest('li')).toHaveTextContent('16 g');
+    expect(screen.queryByRole('button', { name: 'Corrected weight' })).toBeNull();
+  });
+
   it('says when no printer needs attention', async () => {
     renderInApp(<ConditionPage />, { clock, fetch: serve([luna]).fetch });
     await screen.findByRole('table', { name: 'Printer condition' });
