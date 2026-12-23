@@ -74,6 +74,22 @@ input tokens and $0.50 per million output tokens. Twenty checks a day come to le
 the question, opening one picture and answering took an agent 3.6 to 4.2 s, so a single request should take
 less. The request itself was not timed.
 
+### The question as built
+
+The table above comes from a question that also asked the model to describe the bed. The farm asks for one
+word. Eight frames went through that shorter question, one per request:
+
+| What was on the bed | Frames | "not empty" | "cannot tell" | "empty" |
+|---|---|---|---|---|
+| finished part, light on | 3 | 2 | 1 | 0 |
+| handle drawn into an empty frame | 2 | 2 | 0 | 0 |
+| empty, light on | 3 | 0 | 3 | 0 |
+
+The three empty frames had all got "empty" before, so the short question seems more cautious. That costs a
+second look and a log entry that says less; the print starts either way. Eight frames are too few to say
+more. Two of the eight answers added an explanation after the word, so the farm accepts "not_empty" with
+text behind it.
+
 ## Comparison with a picture of the empty bed
 
 Correlation with a lit frame of the same bed, empty, taken in the same visit (1.00 is identical):
