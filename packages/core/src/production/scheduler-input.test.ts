@@ -19,6 +19,7 @@ const plate = (overrides: Partial<Plate>): Plate => ({
   archived: false,
   chosenVersionId: null,
   service: false,
+  clearsItself: false,
   ...overrides,
 });
 

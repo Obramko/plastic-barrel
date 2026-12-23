@@ -678,3 +678,267 @@ describe('bed measurements in the forecast (spec 10.6, bed level 6.1 to 6.5)', (
     expect(result.measurements.map((one) => one.from)).toEqual([at('08:00')]);
   });
 });
+
+describe('a file that repeats its plate (repeated G-code design 5.6)', () => {
+  const PASS = { from: 0.1, to: 0.9, filamentMm: 1000, inner: [] };
+  const looped = (passes: number | null, clearsItself = true) =>
+    plate('Four handles', 1, { [HANDLE]: 4 }, { repeat: { passes, ...PASS }, clearsItself });
+  const played = (
+    options: {
+      passes?: number | null;
+      clears?: boolean;
+      left?: number;
+      printers?: ReturnType<typeof printer>[];
+      queues?: ReturnType<typeof queue>[];
+    } & Partial<Omit<ForecastInput, 'printers' | 'queues'>>,
+  ) => {
+    const { passes = null, clears = true, left = 40, printers, queues, ...more } = options;
+    const day = queue('Day', [row('Day', ['Four handles'], left)]);
+    const whiskers = printer('Whiskers', { queueIds: ['Day'], startS: 600, coolingS: 1200 });
+    const base = forecast(at('08:00'), printers ?? [whiskers], queues ?? [day], at('18:00', 1));
+    const all = [looped(passes, clears), ...plates];
+    return playForward({ ...base, plates: new Map(all.map((one) => [one.id, one])), ...more });
+  };
+  const passesOf = (result: ReturnType<typeof playForward>) =>
+    result.starts.map((start) => [start.printAt, start.loop?.pass ?? null]);
+
+  it('prints pass after pass with no heating and no visit until the row has enough', () => {
+    const result = played({});
+    expect(result.starts).toHaveLength(10);
+    expect(new Set(result.starts.map((start) => start.loop?.id)).size).toBe(1);
+    expect(passesOf(result).slice(0, 3)).toEqual([
+      [at('08:10'), 1],
+      [at('09:10'), 2],
+      [at('10:10'), 3],
+    ]);
+    expect(result.queueEnds.get('Day')?.at).toEqual(at('18:10'));
+    expect(result.visits).toEqual([]);
+  });
+
+  it('waits for a person after the last pass when the code leaves the plate on the bed', () => {
+    const result = played({ clears: false, left: 12 });
+    expect(passesOf(result).map(([, pass]) => pass)).toEqual([1, 2, 3]);
+    expect(result.visits).toHaveLength(1);
+    expect(result.starts.map((start) => start.clearedAt)).toEqual([
+      at('09:10'),
+      at('10:10'),
+      at('11:30'),
+    ]);
+  });
+
+  it('starts the file again, with heating, once its passes are printed', () => {
+    const result = played({ passes: 2, left: 12 });
+    expect(passesOf(result)).toEqual([
+      [at('08:10'), 1],
+      [at('09:10'), 2],
+      [at('10:20'), 1],
+    ]);
+    expect(new Set(result.starts.map((start) => start.loop?.id)).size).toBe(2);
+    const cleared = played({ passes: 2, left: 12, clears: false });
+    expect(cleared.starts[2]?.printAt).toEqual(at('10:40'));
+  });
+
+  it('stops before a print block', () => {
+    const fits = (_from: Date, to: Date) => to <= at('11:30') || _from >= at('12:00');
+    const printers = [printer('Whiskers', { queueIds: ['Day'], startS: 600, fits })];
+    const { starts } = played({ left: 16, printers });
+    expect(starts.map((start) => start.loop?.pass)).toEqual([1, 2, 3, 1]);
+    expect(starts[3]?.printAt.getTime()).toBeGreaterThanOrEqual(at('12:00').getTime());
+  });
+
+  it('shares its row with another printer', () => {
+    const { starts } = played({
+      left: 24,
+      printers: ['Whiskers', 'Mittens'].map((name) => printer(name, { queueIds: ['Day'] })),
+    });
+    expect(starts).toHaveLength(6);
+    expect(starts.filter((start) => start.printerId === 'mittens')).toHaveLength(3);
+  });
+
+  it('ends for a plate from a higher queue, which starts at once only on a cleared bed', () => {
+    const higher = queue('Night', [
+      row('Night', ['Feather clips'], 0, {
+        targets: { [CLIP]: 24 },
+        progress: { [CLIP]: { target: 24, made: 0, printing: 0, left: 24 } },
+      }),
+    ]);
+    const options = {
+      left: 16,
+      printers: [printer('Whiskers', { queueIds: ['Night', 'Day'], startS: 600, coolingS: 1200 })],
+      queues: [queue('Day', [row('Day', ['Four handles'], 16)]), higher],
+      paused: {
+        queues: new Map([['Night', at('09:30')]]),
+        rows: new Map(),
+        parts: new Map(),
+        products: new Map(),
+      },
+    };
+    const names = (result: ReturnType<typeof playForward>) =>
+      result.starts.map((start) => [start.plateId, start.printAt]);
+    expect(names(played(options)).slice(0, 4)).toEqual([
+      ['Four handles', at('08:10')],
+      ['Four handles', at('09:10')],
+      ['Feather clips', at('10:20')],
+      ['Four handles', at('11:50')],
+    ]);
+    expect(names(played({ ...options, clears: false }))[2]).toEqual(['Feather clips', at('10:40')]);
+  });
+
+  describe('plays like ordinary prints on a printer cleared the moment each one ends', () => {
+    const cat = (name: string, change: Parameters<typeof printer>[1] = {}) =>
+      printer(name, { queueIds: ['Day'], startS: 0, coolingS: 0, ...change });
+    const clips = () =>
+      queue('Night', [
+        row('Night', ['Feather clips'], 0, {
+          targets: { [CLIP]: 24 },
+          progress: { [CLIP]: { target: 24, made: 0, printing: 0, left: 24 } },
+        }),
+      ]);
+    const day = (left = 16) => queue('Day', [row('Day', ['Four handles'], left)]);
+    const paused = (queueId: string) => ({
+      queues: new Map([[queueId, at('10:30')]]),
+      rows: new Map(),
+      parts: new Map(),
+      products: new Map(),
+    });
+    const scenarios: [string, () => Parameters<typeof played>[0]][] = [
+      ['a target', () => ({ queues: [day(10)], printers: [cat('Whiskers')] })],
+      [
+        'a print block',
+        () => ({
+          queues: [day(16)],
+          printers: [
+            cat('Whiskers', { fits: (from, to) => to <= at('10:30') || from >= at('12:00') }),
+          ],
+        }),
+      ],
+      [
+        'two printers on one row',
+        () => ({ queues: [day(24)], printers: [cat('Whiskers'), cat('Mittens')] }),
+      ],
+      [
+        'a queue paused until later',
+        () => ({ printers: [cat('Whiskers')], queues: [day()], paused: paused('Day') }),
+      ],
+      [
+        'a plate from a higher queue',
+        () => ({
+          printers: [cat('Whiskers', { queueIds: ['Night', 'Day'] })],
+          queues: [day(), clips()],
+          paused: paused('Night'),
+        }),
+      ],
+    ];
+    it.each(scenarios)('with %s', (_, options) => {
+      const farm = options();
+      const starts = (passes: number | null) =>
+        played({ ...farm, passes }).starts.map((start) => [
+          start.printerId,
+          start.plateId,
+          start.rowId,
+          start.printAt,
+          start.endsAt,
+        ]);
+      // A file of one pass that clears its plate is an ordinary print with nobody needed after it.
+      const ordinary = starts(1);
+      expect(ordinary.length).toBeGreaterThan(2);
+      expect(starts(null)).toEqual(ordinary);
+    });
+  });
+
+  it('goes on with a loop under way from the pass it is in', () => {
+    const result = played({
+      left: 8,
+      loops: new Map([
+        [
+          'whiskers',
+          {
+            id: 'loop-1',
+            plateId: 'Four handles',
+            versionId: 'Four handles-v1',
+            pass: 3,
+            passesLeft: null,
+          },
+        ],
+      ]),
+      busyUntil: new Map([['whiskers', at('08:20')]]),
+    });
+    expect(result.starts.map((start) => [start.printAt, start.loop])).toEqual([
+      [at('08:20'), { id: 'loop-1', pass: 4 }],
+      [at('09:20'), { id: 'loop-1', pass: 5 }],
+    ]);
+  });
+
+  describe('prints what an ordinary plate prints that is cleared the moment it ends', () => {
+    type Farm = Pick<ForecastInput, 'orders' | 'paused'> & {
+      queues: ReturnType<typeof queue>[];
+      fits: (from: Date, to: Date) => boolean;
+      printers: string[];
+    };
+    const none = new Map<string, Date | null>();
+    const handles = (left: number, change = {}) => row('Day', ['Four handles'], left, change);
+    const clips = (left: number) =>
+      row('Night', ['Feather clips'], left, {
+        targets: { [CLIP]: left },
+        progress: { [CLIP]: { target: left, made: 0, printing: 0, left } },
+      });
+    const pausedUntil = (queueId: string, until: Date | null) => ({
+      paused: { queues: new Map([[queueId, until]]), rows: none, parts: none, products: none },
+    });
+    const day = (change: Parameters<typeof queue>[2] = {}) => ({
+      queues: [queue('Day', [handles(40)], change)],
+    });
+    const cases: Array<[string, Partial<Farm>]> = [
+      ['a target', { queues: [queue('Day', [handles(18)])] }],
+      ['two rows', { queues: [queue('Day', [handles(8), handles(12)])] }],
+      ['ends while people are here', day({ ends: 'here' })],
+      ['ends while nobody is here', day({ ends: 'away' })],
+      ['a day of the week', day({ days: [2] })],
+      ['a window', day({ from: at('10:00'), to: at('15:00') })],
+      ['a print block', { fits: (from, to) => to <= at('11:00') || from >= at('13:30') }],
+      ['two printers on one row', { printers: ['Whiskers', 'Mittens'] }],
+      ['a paused queue', pausedUntil('Day', at('12:15'))],
+      [
+        'a plate from a higher queue',
+        {
+          queues: [queue('Night', [clips(48)]), queue('Day', [handles(20)])],
+          ...pausedUntil('Night', at('10:30')),
+        },
+      ],
+      [
+        'a cancelled order',
+        {
+          queues: [queue('Day', [orderRow('Day', ['Four handles'], 'wands', 20), handles(8)])],
+          orders: new Map([['wands', 'cancelled']]),
+        },
+      ],
+    ];
+    const prints = (one: ReturnType<typeof plate>, farm: Partial<Farm>) => {
+      const { printers = ['Whiskers'], fits = () => true, queues = [], ...more } = farm;
+      const queueIds = ['Night', 'Day'];
+      const base = forecast(
+        at('08:00'),
+        printers.map((name) => printer(name, { queueIds, fits })),
+        queues,
+        at('18:00', 1),
+      );
+      const all = [one, ...plates.map((other) => ({ ...other, clearsItself: true }))];
+      const result = playForward({
+        ...base,
+        plates: new Map(all.map((each) => [each.id, each])),
+        visits: () => null,
+        ...more,
+      });
+      return result.starts.map(({ loop: _, ...start }) => start);
+    };
+
+    it.each(cases)('with %s', (_, change) => {
+      const farm = { ...day(), ...change };
+      const ordinary = plate('Four handles', 1, { [HANDLE]: 4 }, { clearsItself: true });
+      const starts = prints(ordinary, farm);
+      expect(starts.length).toBeGreaterThan(1);
+      expect(prints(looped(null), farm)).toEqual(starts);
+      expect(prints(looped(3), farm)).toEqual(starts);
+    });
+  });
+});

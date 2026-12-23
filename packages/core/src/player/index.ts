@@ -22,6 +22,7 @@ export {
   FORECAST_STEP_S,
   type Forecast,
   type ForecastInput,
+  type ForecastLoop,
   forecastSteps,
   type HeldPrinter,
   type PlannedMeasurement,

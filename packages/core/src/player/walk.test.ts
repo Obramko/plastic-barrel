@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RowLeft } from './candidates.ts';
-import { at, H, input, printer, queue, row } from './fixtures.ts';
+import { at, H, input, PLATES, printer, queue, row } from './fixtures.ts';
 import { queueCandidates, walkFrom } from './walk.ts';
 
 const none: RowLeft = new Map();
@@ -216,5 +216,30 @@ describe('the heads that do not take a plate (untracked filament per head 10.4)'
     const day = queue('Day', [row('Day', ['Post base'], 1)]);
     const walk = walkFrom(tom, input(at('10:00'), [tom], [day]), none);
     expect(walk.passedOver).toEqual([{ queueId: 'Day', why: 'colour' }]);
+  });
+});
+
+describe('a printer whose file could print its plate again (repeated G-code design 5.4)', () => {
+  const now = at('10:00');
+  const loop = { versionId: 'Wand handles x10-v1', freeAt: at('10:02') };
+  const change = { queueIds: ['Day'], startS: 600, coolingS: 1200, loop };
+  const day = queue('Day', [row('Day', ['Wand handles x10', 'Wand handles x6'], 10)]);
+
+  it('begins the next pass when this one ends, and another plate only after heating', () => {
+    const whiskers = printer('Whiskers', change);
+    const farm = input(now, [whiskers], [day]);
+    const [first, second] = queueCandidates(day, whiskers, farm, new Map());
+    expect(first).toMatchObject({ printAt: at('10:02'), readyAt: at('14:22') });
+    expect(second).toMatchObject({ printAt: at('10:12') });
+  });
+
+  it('has no cooling for a plate that clears itself', () => {
+    const plates = PLATES.map((plate) => ({ ...plate, clearsItself: true }));
+    const whiskers = printer('Whiskers', change);
+    const farm = input(now, [whiskers], [day], { plates });
+    expect(queueCandidates(day, whiskers, farm, new Map())[0]).toMatchObject({
+      endsAt: at('14:02'),
+      readyAt: at('14:02'),
+    });
   });
 });

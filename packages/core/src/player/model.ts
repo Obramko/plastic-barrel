@@ -3,6 +3,7 @@
  * A scheduler is a pure function of a snapshot of the farm: what each ready printer should start now,
  * with one sentence for people and the reasons as data.
  */
+import type { FileRepeat } from '../printing/repeat.ts';
 import type { OrderState } from '../production/model.ts';
 import type { ConditionResult } from '../queue-conditions.ts';
 import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
@@ -23,6 +24,10 @@ export interface DecidePlate extends WalkPlate {
   confirm: ConfirmReason[];
   /** The bed temperature it prints at, for a bed measurement in front of it; unknown when left out. */
   bedTempC?: number;
+  /** The loop of a file that prints its plate several times; every number here is for one pass. */
+  repeat?: FileRepeat | null;
+  /** The code of the plate takes the parts off, so nobody clears it (repeated G-code design 5.3). */
+  clearsItself?: boolean;
 }
 
 /** A visit the location's visit plan already holds, from the other printers' ready times. */
@@ -146,6 +151,12 @@ export interface DecidePrinter {
   kind: string;
   /** When its plate was last cleared, for the wait of spec 7.3a; unknown when left out. */
   clearedAt?: Date | null;
+  /**
+   * The file it prints, when that could print its plate once more (repeated G-code design 5.4): the
+   * printer is decided for as if it were free at `freeAt`, the end of the pass under way. Choosing
+   * `versionId` lets the file go on, so that print needs no heating.
+   */
+  loop?: { versionId: string; freeAt: Date };
 }
 
 /**

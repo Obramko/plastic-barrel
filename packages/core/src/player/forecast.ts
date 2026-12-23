@@ -4,7 +4,7 @@ import type { MeasurementNeed, MeasurementSchedule } from '../scheduler/model.ts
 import type { ReadyAction, ReadyEntry } from '../visit.ts';
 import type { SchedulerVisit } from '../visits/model.ts';
 import { answerOf, type OutsideAnswer } from './answer.ts';
-import { leftOf, orderKey, type RowLeft } from './candidates.ts';
+import { leftOf, orderKey, plateReadyAt, type RowLeft } from './candidates.ts';
 import { farmDecide, type Pick as SchedulerPick, take } from './farm-decide.ts';
 import { listOrderFor } from './list-order.ts';
 import type {
@@ -47,6 +47,18 @@ export interface PlannedMeasurement {
   forced: boolean;
 }
 
+/** A file that prints its plate several times, as far as a printer is with it. */
+export interface ForecastLoop {
+  /** Names the loop: its id for one under way, and a name of the forecast's own for a later one. */
+  id: string;
+  plateId: string;
+  versionId: string;
+  /** The pass the printer prints. */
+  pass: number;
+  /** How many passes may follow it; null for a file without an end. */
+  passesLeft: number | null;
+}
+
 /** What the forecast plays: the snapshot, with every printer in auto and the plates on the printers. */
 export interface ForecastInput extends DecideInput {
   /**
@@ -64,6 +76,11 @@ export interface ForecastInput extends DecideInput {
   held?: ReadonlyMap<string, HeldPrinter>;
   /** Printers busy until a moment without needing a person, such as a bed measurement that runs. */
   busyUntil?: ReadonlyMap<string, Date>;
+  /**
+   * The files the scheduler started that may print their plate once more (repeated G-code design
+   * 5.6), by printer. The pass under way ends at the printer's `busyUntil`.
+   */
+  loops?: ReadonlyMap<string, ForecastLoop>;
   /** Printers busy with no end known: they start nothing in the whole forecast. */
   endUnknown?: ReadonlySet<string>;
   /**
@@ -146,8 +163,13 @@ export interface PlannedStart {
   printAt: Date;
   endsAt: Date;
   readyAt: Date;
-  /** When a visit clears the plate and the printer is free again; null when no visit is known. */
+  /**
+   * When a visit clears the plate and the printer is free again; null when no visit is known. The
+   * end of the print when nobody has to: the file goes on, or its code takes the parts off.
+   */
   clearedAt: Date | null;
+  /** The loop whose pass it is; null for a file that prints its plate once. */
+  loop: { id: string; pass: number } | null;
 }
 
 /** A queue's end as the forecast sees it (spec 14.1a). */
@@ -255,6 +277,7 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
   /** Printers a print of unknown end keeps for the rest of the forecast. */
   const kept = new Set(input.endUnknown ?? []);
   const freeAt = new Map(input.busyUntil ?? []);
+  const loops = new Map(input.loops ?? []);
   const schedules = new Map(input.measurements ?? []);
   const measurements: PlannedMeasurement[] = [];
   const coolingS = new Map(input.printers.map((printer) => [printer.id, printer.coolingS]));
@@ -347,7 +370,8 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
       else if (hold.printsOnS === null) kept.add(printerId);
       else {
         const endsAt = doneAt.getTime() + hold.printsOnS * 1000;
-        waiting.set(printerId, new Date(endsAt + (coolingS.get(printerId) ?? 0) * 1000));
+        if (loops.has(printerId)) freeAt.set(printerId, new Date(endsAt));
+        else waiting.set(printerId, new Date(endsAt + (coolingS.get(printerId) ?? 0) * 1000));
       }
       return;
     }
@@ -356,6 +380,20 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     changed(locationOf.get(printerId));
     const start = lastStart.get(printerId);
     if (start !== undefined && start.clearedAt === null) start.clearedAt = doneAt;
+  };
+  /**
+   * A loop ends with the pass that ends at `at`; true when a person has to clear its plate, so the
+   * printer starts nothing yet.
+   */
+  const endsLoop = (printerId: string, loop: ForecastLoop, at: Date): boolean => {
+    const plate = input.plates.get(loop.plateId);
+    if (plate?.clearsItself === true) return false;
+    const cooled = { coolingS: coolingS.get(printerId) ?? 0 };
+    waiting.set(printerId, plateReadyAt(cooled, plate, at));
+    changed(locationOf.get(printerId));
+    const start = lastStart.get(printerId);
+    if (start !== undefined) start.clearedAt = null;
+    return true;
   };
   /** Plays the visits due by `at` and returns each location's plan after them. */
   const visitsDue = (at: Date): Map<string, SchedulerVisit[] | null> => {
@@ -407,7 +445,12 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
               ? printer.measurement
               : null
             : measurementNeedAt(schedule, now);
-        return first ? { ...printer, measurement } : { ...printer, block: null, measurement };
+        const known = loops.get(printer.id);
+        const loop =
+          known === undefined ? {} : { loop: { versionId: known.versionId, freeAt: now } };
+        return first
+          ? { ...printer, ...loop, measurement }
+          : { ...printer, ...loop, block: null, measurement };
       });
     /** Notes a measurement on a printer and when its next one falls due. */
     const measured = (printerId: string, to: Date, forced: boolean) => {
@@ -432,9 +475,24 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     const { decisions } = farmDecide({ ...input, now, printers: ready, queues, locations }, pick);
     let idle = false;
     let started = false;
+    // A loop whose plate a person clears ended here, so the printers look again at this moment.
+    let ended = false;
     for (const decision of decisions) {
       if (firstDecisions.get(decision.printerId)?.kind !== 'start') {
         firstDecisions.set(decision.printerId, decision);
+      }
+      const loop = loops.get(decision.printerId);
+      const goesOn =
+        loop !== undefined &&
+        decision.kind === 'start' &&
+        decision.versionId === loop.versionId &&
+        decision.measurementFirst === null;
+      if (loop !== undefined && !goesOn) {
+        loops.delete(decision.printerId);
+        if (endsLoop(decision.printerId, loop, now)) {
+          ended = true;
+          continue;
+        }
       }
       if (decision.kind !== 'start') {
         idle = true;
@@ -456,9 +514,30 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
         );
       }
       started = true;
-      waiting.set(decision.printerId, decision.readyAt);
+      const plate = input.plates.get(decision.plateId);
+      const pass: ForecastLoop | null = goesOn
+        ? {
+            ...loop,
+            pass: loop.pass + 1,
+            passesLeft: loop.passesLeft === null ? null : loop.passesLeft - 1,
+          }
+        : plate?.repeat == null
+          ? null
+          : {
+              id: startKey(decision),
+              plateId: decision.plateId,
+              versionId: decision.versionId,
+              pass: 1,
+              passesLeft: plate.repeat.passes === null ? null : plate.repeat.passes - 1,
+            };
+      const mayGoOn = pass !== null && pass.passesLeft !== 0;
+      if (mayGoOn) loops.set(decision.printerId, pass);
+      else loops.delete(decision.printerId);
+      const clearsItself = mayGoOn || plate?.clearsItself === true;
+      if (clearsItself) freeAt.set(decision.printerId, decision.endsAt);
+      else waiting.set(decision.printerId, decision.readyAt);
       changed(locationOf.get(decision.printerId));
-      const yields = input.plates.get(decision.plateId)?.yields ?? {};
+      const yields = plate?.yields ?? {};
       const row = { ...(taken.get(decision.rowId) ?? {}) };
       for (const [partId, count] of Object.entries(yields))
         row[partId] = (row[partId] ?? 0) + count;
@@ -480,13 +559,21 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
         printAt: decision.printAt,
         endsAt: decision.endsAt,
         readyAt: decision.readyAt,
-        clearedAt: null,
+        clearedAt: clearsItself ? decision.endsAt : null,
+        loop: pass === null ? null : { id: pass.id, pass: pass.pass },
       };
       starts.push(start);
       lastStart.set(decision.printerId, start);
     }
     // A printer left out of the decisions (a block's lead not begun) also waits for the next look.
     if (decisions.length < ready.length) idle = true;
+    // A loop no scheduler decided about ends too, since nobody starts its next pass.
+    for (const printer of ready) {
+      const loop = loops.get(printer.id);
+      if (loop === undefined || decisions.some((one) => one.printerId === printer.id)) continue;
+      loops.delete(printer.id);
+      if (endsLoop(printer.id, loop, now)) ended = true;
+    }
     queues = new Map([...input.queues].map(([id, queue]) => [id, withTaken(queue, taken)]));
     first = false;
     // The next event: the first visit planned now that the new plates wait too, a printer done in
@@ -512,10 +599,16 @@ export function* forecastSteps(input: ForecastInput): Generator<void, Forecast, 
     }
     for (const at of freeAt.values()) events.push(at.getTime());
     if (idle) events.push(time + FORECAST_STEP_S * 1000);
-    const next = visitNow ? time : Math.min(...events.filter((at) => at > time));
+    const next = visitNow || ended ? time : Math.min(...events.filter((at) => at > time));
     if (!Number.isFinite(next)) break;
     now = new Date(next);
     yield;
+  }
+  // Nothing is left to print, so the loops under way end with their pass.
+  if (now <= input.until) {
+    for (const [printerId, loop] of loops) {
+      endsLoop(printerId, loop, freeAt.get(printerId) ?? now);
+    }
   }
   // Plates still waiting when the forecast stops are cleared by the visits planned then.
   for (const locationId of input.locations.keys()) {

@@ -11,8 +11,13 @@ import type {
 } from './model.ts';
 import { eligible, nothingWhy, walkFrom } from './walk.ts';
 
-/** What a scheduler says for the printers handed to it: decisions now, or later (an outside one). */
-export type PickAnswer = { kind: 'now'; decisions: Decision[] } | { kind: 'later' };
+/**
+ * What a scheduler says for the printers handed to it: decisions now, or later (an outside one),
+ * with the starts it has already settled for some of them.
+ */
+export type PickAnswer =
+  | { kind: 'now'; decisions: Decision[] }
+  | { kind: 'later'; settled?: StartDecision[] };
 
 /**
  * Asks the scheduler `schedulerId` about the printers of `input`. Each printer's `queueIds` are the
@@ -169,6 +174,12 @@ export function farmDecide(
       const answer = pick(schedulerId, { ...now, printers: handed });
       if (answer.kind === 'later') {
         for (const printer of handed) {
+          const settled = answer.settled?.find((one) => one.printerId === printer.id);
+          if (settled !== undefined) {
+            take(left, settled, now);
+            decisions.set(printer.id, settled);
+            continue;
+          }
           pending.push({
             printerId: printer.id,
             schedulerId,

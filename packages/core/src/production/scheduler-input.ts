@@ -1,3 +1,4 @@
+import { clearsPlate, type FileRepeat } from '../printing/repeat.ts';
 import type {
   PartDemand,
   PlateRole,
@@ -65,6 +66,8 @@ function plateFor(
       };
     }),
     roles: version.roles.map((entry) => ({ ...entry })),
+    repeat: version.repeat ?? null,
+    clearsItself: clearsPlate(plate, version),
   };
 }
 
@@ -143,6 +146,8 @@ export interface RunVersion {
   /** The sum of the slots' grams. */
   filamentG: number;
   roles: PlateRole[];
+  /** Set when its file repeats the plate; the numbers above are then of one pass. */
+  repeat?: FileRepeat | null;
 }
 
 /**
@@ -159,6 +164,7 @@ export function runVersionsOf(snapshot: Pick<CatalogSnapshot, 'plates'>): Map<st
         historyS: version.historyS ?? null,
         filamentG: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
         roles: version.roles.map((entry) => ({ ...entry })),
+        repeat: version.repeat ?? null,
       });
     }
   }

@@ -72,6 +72,17 @@ describe('visitForecast', () => {
     }
   });
 
+  it('nobody comes for a plate that clears itself', () => {
+    const endsAt = exampleTime('21:40');
+    const plain = visitForecast(printingUntil(workedExample(), { luna: endsAt }));
+    const state = { ...busy(endsAt), clearsItself: true } as SchedulerPrinterState;
+    const forecast = visitForecast(withState(workedExample(), 'luna', state));
+    const visited = (one: typeof plain) =>
+      one.locations.flatMap(({ visits }) => visits.flatMap(({ printers }) => printers));
+    expect(visited(plain).some((printer) => printer.printerId === 'luna')).toBe(true);
+    expect(visited(forecast).some((printer) => printer.printerId === 'luna')).toBe(false);
+  });
+
   it('a cooling plate is ready at the end of cooling', () => {
     const input = workedExample();
     const cooled = {

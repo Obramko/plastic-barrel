@@ -827,6 +827,31 @@ describe('readyEntriesOf', () => {
     ]);
   });
 
+  it('leaves out a printer whose plate clears itself, unless it waits for a person', () => {
+    const passes = {
+      number: 2,
+      planned: null,
+      progress: 0.5,
+      remainingS: 600,
+      endsAt: null,
+      printProgress: null,
+      clearsItself: true,
+    };
+    const { ready } = readyEntriesOf(
+      [
+        { ...printing('Luna', 10), passes },
+        { ...printing('Tiger', 10), passes: { ...passes, clearsItself: false } },
+        view('Nala', 'paused', { passes }),
+      ],
+      now,
+      {},
+    );
+    expect(ready.map((entry) => [entry.id, entry.action])).toEqual([
+      ['Nala', 'look'],
+      ['Tiger', 'clear'],
+    ]);
+  });
+
   it('keeps a printer under a print block apart', () => {
     const { ready, blocked } = readyEntriesOf([view('Ginger', 'awaiting_clear')], now, {
       blocks: { Ginger: { until: null } },

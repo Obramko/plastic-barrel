@@ -1,4 +1,5 @@
 import type { SlotFeed } from '../printing/gcode-read.ts';
+import type { FileRepeat } from '../printing/repeat.ts';
 import type { Part } from './model.ts';
 
 /** A filament slot of a plate version as the file numbers it (spec 2.5). */
@@ -40,6 +41,11 @@ export interface PlateVersion {
   yields: Record<string, number>;
   slots: VersionSlot[];
   roles: RoleSlot[];
+  /**
+   * How its file prints the plate several times; null or absent when it prints it once. The times,
+   * grams and yields of a version are always those of one pass (repeated G-code design 5.1).
+   */
+  repeat?: FileRepeat | null;
   /** Whether the version has its sliced file; one without never prints. */
   hasFile: boolean;
 }
@@ -68,6 +74,11 @@ export interface Plate {
    * (plain printing 9.1). Fixed when the plate is made.
    */
   service: boolean;
+  /**
+   * A person said that the plate's code takes the parts off the bed (repeated G-code design 5.3); it
+   * counts only while the version's file has a loop (`clearsPlate`).
+   */
+  clearsItself: boolean;
 }
 
 export type VersionProblem =

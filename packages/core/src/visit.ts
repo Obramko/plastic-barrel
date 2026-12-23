@@ -292,6 +292,8 @@ export function readyEntriesOf(
       };
       // A paused print is a running one waiting for a person, which a block leaves alone (5.11).
       (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
+    } else if (printer.passes?.clearsItself === true) {
+      // Its code takes the parts off, so nobody has to come (repeated G-code design 5.3).
     } else if (printRuns(printer) && printer.remainingS !== null && !leftOut) {
       const end = now.getTime() + printer.remainingS * 1000;
       ready.push({
