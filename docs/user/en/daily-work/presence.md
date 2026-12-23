@@ -134,12 +134,26 @@ Open **More**, then **Calendar**, to see who is at the farm and which visits are
 
 - **Month** shows a dot for each person on each day; tap a day to see its list under the grid.
 - **Week** shows the hours of each person, and the planned visits as lines.
-- **People** lists everyone and their week.
+- **People** lists everyone and their week, and the farm's teams under them.
 
 A day's list shows the hours of each person, who is off, and the **Planned visits** with their times
 and printers. While auto starts are on, they include the visits that clear the plates the queue player
 will start. On your own row, **Change** sets that day only: **Day off on this day**, **Other hours on
 this day…**, or **As scheduled** to undo it. The week stays as it is. Days in the past cannot be changed.
+
+### Teams
+
+A team is a named set of people, such as Evening. A queue's conditions can name it in place of each person
+(see [Who is on shift](queues.md#conditions)). It gives nobody permissions and says nothing about hours.
+
+Open **People** in the Calendar and find **Teams** under the weeks. **New team** asks for a name and at least
+one person. **Change** renames a team or changes its people; the dialog names the queues that name the team,
+and they follow at once. Managers and admins can do this; it needs `teams.manage`.
+
+![Teams under the people's weeks: Evening with socks and whiskers, named in one queue, and the button New team](../../screenshots/en/calendar-teams.png)
+
+**Delete the team** in the same dialog puts its people in its place in every queue that named it, so those
+queues work as before. A person whose account was removed stays in the team as "no account" and is never here.
 
 ## Next
 

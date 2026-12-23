@@ -1552,7 +1552,8 @@ Restoring needs `roles.manage` and does not give the role back to the people who
 queues, `catalog.view` the catalog (parts, products, plates, filaments and customers), `rejects.view` the
 "Needs details" list (print runs whose rejects wait for their numbers or for a
 check), and `presence.view` the schedules page with everyone's week. The permission that changes a thing
-also shows it: `orders.manage`, `queues.manage`, `catalog.manage`, `prints.reject` and `presence.manage`. In the role
+also shows it: `orders.manage`, `queues.manage`, `catalog.manage`, `prints.reject`, `presence.manage`
+and `teams.manage` (`2026-12-23-teams-design.md`). In the role
 editor the view box of such a role is ticked and locked, with a hint that the other permission includes
 it. The built-in `operator` has all five; `viewer` has all but
 `presence.view`. Without the permission the menu has no link to the page, and its address shows the page

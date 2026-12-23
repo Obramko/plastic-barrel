@@ -174,7 +174,7 @@ queue dialog, if any, are retaken.
 - Several conditions and groups of conditions joined by AND or OR (owner, 2026-12-02). This design keeps one AND
   over the four lines and over the other conditions; the AND/OR work would replace that with groups.
 - Groups of people (owner, 2026-12-03): a named set of people, such as "Evening staff", that a line of **Who is on
-  shift** can take in place of listing each person. Changing the group then changes every queue that uses it.
+  shift** can take in place of listing each person. Changing the group then changes every queue that uses it. Built as teams: `2026-12-23-teams-design.md`.
 
 ## Decided by the design session, not by the owner
 

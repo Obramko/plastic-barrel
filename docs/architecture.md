@@ -166,6 +166,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | print block | блокування | a window, one-off or weekly, in which no new print starts |
 | planned visit | обхід | a trip to the printers the farm expects, from presence and print ends (ADR 0017) |
 | presence | присутність | when each person is at a location: weekly schedule, exceptions, announced changes |
+| team | команда | a named set of people that a queue's condition on who is on shift names in place of each person; no permissions, no hours |
 | shift-end question | питання про кінець зміни | the bot asks a person how long they stay |
 | "on my way" | в дорозі | a person tells the farm they are coming; the farm prepares the printers |
 | power source, start cost | джерело живлення, вартість запуску | a capacity in abstract units; what a heat-up the farm started holds |
@@ -186,6 +187,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | queues and the player | `queues.ts`, `queue-walk.ts`, `player/` | `player-*.ts`, `routes/queues.ts` | `features/queues`, `pages/QueuesPage.tsx` |
 | orders, parts, products, plates | `production/` | `routes/orders.ts`, `catalog.ts` | `features/production` |
 | printing by hand, uploads, files | `printing/` | `print-start.ts`, `uploads.ts`, `files.ts` | `features/printing`, `features/files` |
+| teams | `teams.ts` | `routes/teams.ts` | `features/calendar` |
 | visits and presence | `visits/`, `presence/` | `routes/visits-*.ts`, `presence.ts` | `features/calendar`, `features/schedule` |
 | print blocks, clearing hold | `blocks/`, `hold.ts` | `print-blocks.ts`, `routes/hold.ts` | `features/blocks` |
 | power budget | `power.ts`, `power-budget.ts` | `power.ts` | `features/power` |
