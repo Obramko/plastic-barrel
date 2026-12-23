@@ -35,9 +35,11 @@
 
 /*
  * What opens over the page or a dialog: a list, a menu, a small panel. Its fill is the dialog's, so
- * its edge is a control's, at least 3:1 against both.
+ * its edge is a control's, at least 3:1 against both. It is no higher than the room beside its button,
+ * so what does not fit scrolls.
  */
 @utility popup {
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-control-edge);
   border-radius: var(--radius-surface);
