@@ -1,6 +1,6 @@
 # AI clients read the farm over MCP: design
 
-Discussed with the owner on 2026-12-23. **[owner]** marks the owner's decisions, **[default]** the calls made
+Approved by the owner on 2026-12-23. **[owner]** marks the owner's decisions, **[default]** the calls made
 while writing this down.
 
 ## Why
@@ -202,7 +202,7 @@ MCP will therefore wait at the farm until a person confirms it in the app or the
 ### Signing a client in
 
 The farm is its own OAuth 2.1 authorization server. It needs a public address in the farm settings that is
-`https` and has no path. Without one, the metadata answers 404 and the 401 of `/mcp` names no metadata, so clients
+`https` and has no path; `http` on `localhost` or `127.0.0.1` also counts, for development. Without one, the metadata answers 404 and the 401 of `/mcp` names no metadata, so clients
 fall back to the token.
 
 | Address | What it does |
@@ -226,7 +226,8 @@ fall back to the token.
 - A return address is `https`, or `http` on `localhost` or `127.0.0.1`. Other schemes, which some editors use, are
   refused; such a client connects with a token.
 - PKCE with `S256` is required. `resource`, when sent, must be the farm's. The answer carries `iss`.
-- A code lives 60 seconds in memory and works once. A second use deletes the connection it made.
+- A code lives 60 seconds in memory and works once. The connection is made when the code is traded, so an abandoned
+  sign-in leaves nothing in the list. A second use deletes the connection it made.
 - An access token lives an hour. A refresh token is used once, gives a new pair, and dies after 90 days unused.
 - A second use within 60 seconds of the first gives another pair, and both pairs work: a client may refresh twice at
   once or lose the answer on the way. A later second use means that someone copied the token, and deletes the
