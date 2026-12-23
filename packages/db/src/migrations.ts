@@ -176,7 +176,7 @@ import * as m0170 from './migrations/0170-filament-changes.ts';
 import * as m0171 from './migrations/0171-teams.ts';
 import * as m0172 from './migrations/0172-ai-clients.ts';
 import * as m0173 from './migrations/0173-restored-reason.ts';
-import * as m0175 from './migrations/0175-spool-weights.ts';
+import * as m0174 from './migrations/0174-spool-weights.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -401,7 +401,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0171-teams': m0171,
   '0172-ai-clients': m0172,
   '0173-restored-reason': m0173,
-  '0175-spool-weights': m0175,
+  '0174-spool-weights': m0174,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
