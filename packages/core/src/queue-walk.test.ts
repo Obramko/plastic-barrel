@@ -20,6 +20,7 @@ function queue(
     name: null,
     position,
     conditions: fromLegacy({ ends, spoolLasts: false }),
+    teams: [],
     colour: 'series-2',
     schedulerId: 'player',
     rows: rows.map((r) => ({ ...r, queueId: id })),

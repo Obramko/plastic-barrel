@@ -13,6 +13,7 @@ function queue(id: string, rows: Array<[string, number]>): Queue {
     position: 1,
     conditions: { type: 'group', op: 'and', not: false, children: [] },
     colour: 'series-2',
+    teams: [],
     schedulerId: 'player',
     rows: rows.map(([rowId, group]) => {
       const position = seen.get(group) ?? 0;

@@ -68,13 +68,14 @@ export const CONDITION_SCHEMAS = {
   ConditionPeople: {
     type: 'object',
     description:
-      'Who is at the location when the plate can be taken off: `only` these people, `notOnly` them, `someOf` them, `noneOf` them.',
+      'Who is at the location when the plate can be taken off: `only` these people, `notOnly` them, `someOf` them, `noneOf` them. The people are `userIds` and everyone in the teams of `teamIds`; at least one of either.',
     required: ['type', 'not', 'userIds'],
     additionalProperties: false,
     properties: {
       type: { type: 'string', enum: ['only', 'notOnly', 'someOf', 'noneOf'] },
       not: { type: 'boolean' },
       userIds: { type: 'array', items: { type: 'string' } },
+      teamIds: { type: 'array', items: { type: 'string' } },
     },
   },
 } as const;

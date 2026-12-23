@@ -92,6 +92,22 @@ describe('a decision request’s input as data (rethink spec 11.6e)', () => {
     ]);
   });
 
+  it('writes the people of a team in its place', async () => {
+    const conditions = {
+      type: 'group' as const,
+      op: 'and' as const,
+      not: false,
+      children: [{ type: 'only' as const, not: false, userIds: ['luna'], teamIds: ['evening'] }],
+    };
+    const teams = [{ id: 'evening', name: 'Evening', userIds: ['barsik', 'luna'] }];
+    const queues = new Map([[night.id, { ...night, conditions, teams }]]);
+    const out = await requestInputOut({ ...input, queues }, snapshot());
+    expect(out.queues[0]?.conditions).toEqual({
+      ...conditions,
+      children: [{ type: 'only', not: false, userIds: ['luna', 'barsik'] }],
+    });
+  });
+
   it('gives a plate’s print time in whole seconds, as its schema says', async () => {
     // A slicer estimate or a history median is rarely a whole number of seconds.
     const plates = new Map(input.plates);

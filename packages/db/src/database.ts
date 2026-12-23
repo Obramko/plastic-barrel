@@ -856,6 +856,17 @@ export interface SchedulerModeChangesTable {
   seq: Generated<string>;
 }
 
+export interface TeamsTable {
+  id: Generated<string>;
+  name: string;
+  created_at: Generated<Date>;
+}
+
+export interface TeamPeopleTable {
+  team_id: string;
+  user_id: string;
+}
+
 export interface PausesTable {
   id: Generated<string>;
   target_kind: 'queue' | 'row' | 'part' | 'product';
@@ -1324,6 +1335,8 @@ export interface Database {
   player_decisions: PlayerDecisionsTable;
   outside_schedulers: OutsideSchedulersTable;
   pauses: PausesTable;
+  teams: TeamsTable;
+  team_people: TeamPeopleTable;
   scheduler_mode_changes: SchedulerModeChangesTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;

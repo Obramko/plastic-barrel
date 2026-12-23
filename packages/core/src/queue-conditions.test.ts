@@ -5,6 +5,7 @@ import {
   type ConditionGroup,
   type ConditionNode,
   conditionsFromJson,
+  conditionsHold,
   conditionsToJson,
   emptyConditions,
   evaluateConditions,
@@ -12,6 +13,7 @@ import {
   parseConditions,
   validateConditions,
 } from './queue-conditions.ts';
+import type { Team } from './teams.ts';
 
 const zone = 'UTC';
 const t = (iso: string) => new Date(`${iso}Z`);
@@ -20,7 +22,12 @@ const t = (iso: string) => new Date(`${iso}Z`);
 function context(
   readyAt: string,
   people: { userId: string | null; from: string; to: string }[],
-  options: { printAt?: string; endsAt?: string; presenceEnd?: string | null } = {},
+  options: {
+    printAt?: string;
+    endsAt?: string;
+    presenceEnd?: string | null;
+    teams?: Team[];
+  } = {},
 ): ConditionContext {
   const location: DecideLocation = {
     id: 'cattery',
@@ -41,6 +48,7 @@ function context(
     readyAt: t(readyAt),
     location,
     printer: { runouts: () => [] },
+    teams: options.teams ?? [],
   };
 }
 
@@ -265,5 +273,60 @@ describe('a tree from JSON a client sent', () => {
         children: [{ type: 'window', not: false, from: 'soon', to: null }],
       }),
     ).toBeNull();
+  });
+});
+
+describe('teams in who is on shift (teams spec)', () => {
+  const teams = [{ id: 't-evening', name: 'Evening', userIds: ['barsik', 'murka', 'sokil'] }];
+  const at = (userId: string | null) => ({
+    userId,
+    from: '2026-12-09T14:00:00',
+    to: '2026-12-09T22:00:00',
+  });
+  const passes = (
+    type: 'only' | 'notOnly' | 'someOf' | 'noneOf',
+    here: (string | null)[],
+    userIds: string[] = [],
+    not = false,
+  ) => {
+    const tree = and({ type, not, userIds, teamIds: ['t-evening'] });
+    const ctx = context('2026-12-09T20:30:00', here.map(at), { teams });
+    const result = evaluateConditions(tree, ctx).pass;
+    expect(conditionsHold(tree, ctx)).toBe(result);
+    return result;
+  };
+
+  it('reads "only team Evening, Luna" as its people and Luna', () => {
+    expect(passes('only', ['barsik', 'luna'], ['luna'])).toBe(true);
+    expect(passes('only', ['barsik', 'luna', 'ginger'], ['luna'])).toBe(false);
+    expect(passes('only', ['barsik', null], ['luna'])).toBe(false);
+  });
+
+  it('reads the other three kinds by the team too, and NOT', () => {
+    expect(passes('notOnly', ['barsik', 'ginger'])).toBe(true);
+    expect(passes('notOnly', ['barsik', 'sokil'])).toBe(false);
+    expect(passes('someOf', ['ginger', 'murka'])).toBe(true);
+    expect(passes('someOf', ['ginger'])).toBe(false);
+    expect(passes('noneOf', ['ginger'])).toBe(true);
+    expect(passes('noneOf', ['ginger', 'murka'])).toBe(false);
+    expect(passes('noneOf', ['ginger', 'murka'], [], true)).toBe(true);
+  });
+
+  it('lets nobody through "only" a team nobody can find', () => {
+    const tree = and({ type: 'only', not: false, userIds: [], teamIds: ['gone'] });
+    const ctx = context('2026-12-09T20:30:00', [at('barsik')], { teams });
+    expect(evaluateConditions(tree, ctx).pass).toBe(false);
+  });
+
+  it('takes a team as a value and refuses a condition with neither people nor teams', () => {
+    const leaf = { type: 'only', not: false, userIds: [], teamIds: ['t-evening', 't-evening'] };
+    const parsed = parseConditions({ ...and(), children: [leaf] });
+    expect(parsed?.children).toEqual([{ ...leaf, teamIds: ['t-evening'] }]);
+    expect(validateConditions(parsed ?? and())).toBeNull();
+    const none = parseConditions({ ...and(), children: [{ ...leaf, teamIds: [] }] });
+    expect(none?.children).toEqual([{ type: 'only', not: false, userIds: [] }]);
+    expect(validateConditions(none ?? and())).toBe('bad_condition');
+    expect(parseConditions({ ...and(), children: [{ ...leaf, teamIds: [3] }] })).toBeNull();
+    expect(parseConditions({ ...and(), children: [{ ...leaf, teams: [] }] })).toBeNull();
   });
 });

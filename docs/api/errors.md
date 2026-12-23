@@ -249,6 +249,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `batch_not_found` | 404 | A batch of imagined situations that has ended, or that belongs to another scheduler. |
 | `too_many` | 409 | A split takes more parts than the row has left to make, or all of its target; move the row instead. |
 | `bad_window` | 400 | A queue's window ends at or before its start. |
+| `team_not_found` | 404 | No team has this id. |
+| `team_exists` | 409 | Another team has this name; the case of the letters makes no difference. |
+| `bad_team` | 400 | A team's name is empty or longer than 60 characters, or it has no people or more than 100. |
+| `unknown_team` | 400 | A queue's condition names a team the farm does not have, for example one deleted since the dialog was opened. |
 | `pause_not_found` | 404 | Nothing of that kind and id is paused. |
 | `no_space` | 409 | A named printer has less free space than the file needs. |
 | `distribution_not_found` | 404 | No distribution has that id. |

@@ -1930,8 +1930,18 @@ export const CONDITIONS_SHAPE =
   'conditions `{"type":kind,"not":bool,...}`. The kinds and their values: `here` (it ends while ' +
   'someone is here) and `away` (it ends after today’s presence), `spoolLasts`, none; `days`: ' +
   '`days`, ISO weekdays 1 Monday to 7 Sunday; `window`: `from` and `to`, ISO times or null; ' +
-  '`only`, `notOnly`, `someOf`, `noneOf`: `userIds`. An AND passes when every child does, an OR ' +
+  '`only`, `notOnly`, `someOf`, `noneOf`: `userIds` and `teamIds`, the people and the teams, at ' +
+  'least one of either; `teamIds` may be left out. An AND passes when every child does, an OR ' +
   'when one does, NOT turns a node over; an empty group passes. At most 50 nodes and 8 levels.';
+
+/** A team with its people (teams spec). */
+export const TeamSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  name: Type.String(),
+  userIds: Type.Array(Type.String(), {
+    description: 'Its people by user id; an account removed since stays and is never here.',
+  }),
+});
 
 /** A tree of conditions as JSON. */
 export const ConditionsJson = Type.Unsafe<ConditionGroupJson>({

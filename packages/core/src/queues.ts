@@ -1,6 +1,7 @@
 import type { RunOutcome, RunState } from './printing/run.ts';
 import type { ColourRule } from './production/colour-rules.ts';
 import type { ConditionGroup } from './queue-conditions.ts';
+import type { Team } from './teams.ts';
 
 /**
  * When a plate of a queue may end (scheduler rethink spec 6.3): `any` without a condition, `here`
@@ -132,6 +133,8 @@ export interface Queue {
    * empty root passes every plate.
    */
   conditions: ConditionGroup;
+  /** The teams its conditions name, with their people now (teams spec). */
+  teams: Team[];
   /** Active rows first by group and position, done rows after them. */
   rows: QueueRow[];
 }
@@ -157,6 +160,7 @@ export class QueueRuleError extends Error {
     | 'too_many'
     | 'bad_window'
     | 'bad_condition'
+    | 'unknown_team'
     | 'unknown_effect'
     | 'unknown_colour';
 

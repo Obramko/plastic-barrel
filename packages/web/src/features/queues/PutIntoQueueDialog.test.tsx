@@ -66,6 +66,7 @@ function queue(id: string, preset: Queue['preset'], position: number, rows: Queu
     position,
     conditions: { type: 'group', op: 'and', not: false, children: [] },
     colour: 'series-1',
+    teams: [],
     schedulerId: 'player',
     rows,
     end: null,

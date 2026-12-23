@@ -80,6 +80,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'queues.view',
       'rejects.view',
       'scheduler.mode',
+      'teams.manage',
       'tokens.own',
     ],
   },
