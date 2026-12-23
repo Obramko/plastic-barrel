@@ -1,0 +1,368 @@
+import {
+  clockAt,
+  controlRefusal,
+  type Draft,
+  type Named,
+  type PrintRefusal,
+} from '@plastic-barrel/core';
+import type { BookPrinter, BookRun } from './book.ts';
+import { answers, type Picked, pick, yesOrNo } from './choose.ts';
+import {
+  type ActionHandler,
+  type Button,
+  type CommandContext,
+  lacks,
+  type Resolution,
+  type RunResult,
+} from './model.ts';
+
+type PrintAction = 'pause' | 'resume' | 'cancel';
+type PrintDraft = Extract<Draft, { printers: Named[] }>;
+
+interface PrintsInput {
+  printers: Picked[];
+  /** The print a started cancel paused. */
+  paused?: string;
+}
+
+interface PrintsOutcome {
+  action: PrintAction;
+  /** Whether this pause is the first half of a cancel. */
+  toCancel: boolean;
+  at: string;
+  printers: {
+    id: string;
+    name: string;
+    print: string;
+    state: 'done' | 'waiting' | 'failed';
+    text: string;
+  }[];
+}
+
+/** How long a started cancel leaves a print paused before the bot asks about it once more. */
+const REMIND_MS = 30 * 60_000;
+
+/** Run states before the first layer: a print start holds the printer. */
+const STARTING = new Set(['waiting_for_power', 'uploading', 'preheating', 'starting']);
+
+const ROUTES: Record<PrintAction, string> = {
+  pause: 'pause',
+  resume: 'resume',
+  cancel: 'cancel-print',
+};
+
+/** The codes of the control routes that say something else in a chat, or that a rule here gives. */
+const WHY: Partial<Record<string, PrintRefusal>> = {
+  paused: 'already_paused',
+  printing: 'not_paused',
+};
+
+const runOn = (printer: BookPrinter, runs: BookRun[]) =>
+  runs.find((run) => run.printerId === printer.id) ?? null;
+
+/** Tells one print from the next on the same printer. */
+function printKey(printer: BookPrinter, run: BookRun | null): string {
+  return `${printer.id}/${run?.id ?? ''}/${printer.snapshot.job.filename ?? ''}`;
+}
+
+/** Whether two keys name one print; a print begun at the printer gets its run a moment later. */
+function samePrint(a: string | undefined, b: string): boolean {
+  if (a === undefined) return false;
+  const [printerA, runA, ...fileA] = a.split('/');
+  const [printerB, runB, ...fileB] = b.split('/');
+  if (printerA !== printerB) return false;
+  return runA !== '' && runB !== '' ? runA === runB : fileA.join('/') === fileB.join('/');
+}
+
+/** What a printer prints: the plate's name, else the file's. */
+function printed(printer: BookPrinter, run: BookRun | null): string {
+  if (run?.plate) return run.plate.name;
+  const path = run?.path ?? printer.snapshot.job.filename ?? '';
+  return (path.split('/').at(-1) ?? path).replace(/\.(gcode|3mf|gco|g)$/i, '');
+}
+
+function refusal(
+  action: PrintAction,
+  printer: BookPrinter,
+  run: BookRun | null,
+  ctx: CommandContext,
+): PrintRefusal | null {
+  const code = controlRefusal(
+    { ...printer, startInProgress: run !== null && STARTING.has(run.state) },
+    action,
+  );
+  if (code !== null) return WHY[code] ?? (code as PrintRefusal);
+  const anyPause = ctx.person.permissions.has('prints.pause');
+  return action === 'resume' && !anyPause && run?.pauseChange == null ? 'not_at_change' : null;
+}
+
+const sentence = (printer: BookPrinter, run: BookRun | null, ctx: CommandContext) =>
+  ctx.texts.prints.prints(
+    printed(printer, run),
+    printer.endsAt === null ? null : clockAt(new Date(printer.endsAt), ctx.timeZone),
+  );
+
+async function start(
+  action: PrintAction,
+  named: readonly Named[],
+  ctx: CommandContext,
+): Promise<Picked[]> {
+  const [printers, runs] = await Promise.all([ctx.book.printers(), ctx.book.openRuns()]);
+  const can = (printer: BookPrinter) =>
+    refusal(action, printer, runOn(printer, runs), ctx) === null;
+  return named.map((one) => pick(one, printers, ({ name }) => name, can));
+}
+
+/** Asks which printer the first unclear name means; null when all are found. */
+async function which(input: PrintsInput, ctx: CommandContext): Promise<Resolution | null> {
+  const at = input.printers.findIndex((one) => !('id' in one));
+  const unclear = input.printers[at];
+  if (unclear === undefined || 'id' in unclear) return null;
+  const { whichPrinter, noPrinter, somethingElse } = ctx.texts;
+  const text = unclear.known ? whichPrinter(unclear.words) : noPrinter(unclear.words);
+  const names = new Map((await ctx.book.printers()).map(({ id, name }) => [id, name]));
+  const choices = unclear.options.flatMap((id): Button[] => {
+    const label = names.get(id);
+    if (label === undefined) return [];
+    return [{ label, do: { do: 'set', patch: { printers: input.printers.with(at, { id }) } } }];
+  });
+  return {
+    kind: 'ask',
+    text,
+    rows: answers(ctx, choices, { what: 'name', label: somethingElse, text }),
+  };
+}
+
+async function typed(
+  action: PrintAction,
+  input: PrintsInput,
+  answer: number | Named,
+  ctx: CommandContext,
+): Promise<PrintsInput | null> {
+  const at = input.printers.findIndex((one) => !('id' in one));
+  if (at < 0 || typeof answer === 'number') return null;
+  const [found] = await start(action, [answer], ctx);
+  return found === undefined ? null : { ...input, printers: input.printers.with(at, found) };
+}
+
+/** The printers named, each once, with what runs on them. */
+async function named(
+  input: PrintsInput,
+  ctx: CommandContext,
+): Promise<{ printer: BookPrinter; run: BookRun | null }[]> {
+  const [printers, runs] = await Promise.all([ctx.book.printers(), ctx.book.openRuns()]);
+  const ids = new Set(input.printers.flatMap((one) => ('id' in one ? [one.id] : [])));
+  return printers
+    .filter(({ id }) => ids.has(id))
+    .map((printer) => ({ printer, run: runOn(printer, runs) }));
+}
+
+/** Sends the command to each printer, one after another. */
+async function send(
+  action: PrintAction,
+  targets: { printer: { id: string; name: string }; print: string }[],
+  toCancel: boolean,
+  ctx: CommandContext,
+): Promise<PrintsOutcome> {
+  const { prints } = ctx.texts;
+  const done = { pause: prints.paused, resume: prints.resumed, cancel: prints.cancelled }[action];
+  const printers: PrintsOutcome['printers'] = [];
+  for (const { printer, print } of targets) {
+    const { id, name } = printer;
+    const url = `/api/printers/${id}/${ROUTES[action]}`;
+    const { status, body } = await ctx.act({ method: 'POST', url });
+    const say = (state: 'done' | 'waiting' | 'failed', text: string) =>
+      printers.push({ id, name, print, state, text });
+    if (status === 204) say('done', done(name));
+    else if (status === 202) say('waiting', prints.waits(name));
+    else say('failed', whyNot(name, body, ctx));
+  }
+  return { action, toCancel, at: ctx.now.toISOString(), printers };
+}
+
+/** The app's reason for a refused command, in the words of a chat. */
+function whyNot(name: string, body: unknown, ctx: CommandContext): string {
+  const { code = '', error = '' } = (body ?? {}) as { code?: string; error?: string };
+  return ctx.texts.prints.refusedAs(name, WHY[code] ?? code, error);
+}
+
+function resultOf(outcome: PrintsOutcome, ctx: CommandContext): RunResult {
+  const { printers, action, toCancel } = outcome;
+  const states = new Set(printers.map(({ state }) => state));
+  const text = printers.map((one) => one.text).join('\n');
+  if (states.has('waiting')) return { state: 'waiting', text, outcome };
+  if (!states.has('done')) return { state: 'failed', text, outcome };
+  if (toCancel) {
+    return { state: 'again', text, outcome, patch: { paused: printers[0]?.print ?? '' } };
+  }
+  const undo = action === 'pause' ? { undo: ctx.texts.prints.resume } : {};
+  return { state: 'done', text, outcome, ...undo };
+}
+
+async function settle(stored: unknown, ctx: CommandContext): Promise<RunResult | null> {
+  const outcome = stored as PrintsOutcome;
+  const { prints } = ctx.texts;
+  const [all, runs] = await Promise.all([ctx.book.printers(), ctx.book.openRuns()]);
+  const pausing = outcome.action === 'pause';
+  const printers = await Promise.all(
+    outcome.printers.map(async (one) => {
+      if (one.state !== 'waiting') return one;
+      const printer = all.find(({ id }) => id === one.id);
+      if (printer === undefined)
+        return { ...one, state: 'failed' as const, text: prints.unknown(one.name) };
+      const { state } = printer.snapshot.job;
+      const entry = (await ctx.book.log(one.id)).find(
+        ({ condition, raisedAt }) =>
+          condition === (pausing ? 'print_paused' : 'print_cancelled') && raisedAt >= outcome.at,
+      );
+      if (entry?.failed === true) {
+        const text = prints.failed(one.name, entry.message ?? '');
+        return { ...one, state: 'failed' as const, text };
+      }
+      const same = samePrint(one.print, printKey(printer, runOn(printer, runs)));
+      if (pausing && same && state === 'paused') {
+        return { ...one, state: 'done' as const, text: prints.paused(one.name) };
+      }
+      if (same && (state === 'printing' || state === 'paused')) return one;
+      if (printer.snapshot.connection !== 'online') return one;
+      return pausing
+        ? { ...one, state: 'failed' as const, text: prints.ended(one.name) }
+        : { ...one, state: 'done' as const, text: prints.cancelled(one.name) };
+    }),
+  );
+  const next = resultOf({ ...outcome, printers }, ctx);
+  return next.state === 'waiting' ? null : next;
+}
+
+/** Pausing and resuming: one card for all the printers named. */
+function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, PrintsInput> {
+  return {
+    start: async (draft, ctx) => ({ printers: await start(action, draft.printers, ctx) }),
+    typed: (input, answer, ctx) => typed(action, input, answer, ctx),
+    settle,
+
+    async resolve(input, ctx) {
+      const { prints } = ctx.texts;
+      const atChange = action === 'resume' && ctx.person.permissions.has('prints.start');
+      const refused = atChange ? null : lacks(ctx, 'prints.pause');
+      const question = refused ?? (await which(input, ctx));
+      if (question !== null) return question;
+      const targets = (await named(input, ctx)).map((target) => ({
+        ...target,
+        why: refusal(action, target.printer, target.run, ctx),
+      }));
+      const able = targets.filter(({ why }) => why === null);
+      const cannot = targets.flatMap(({ printer, why }) =>
+        why === null ? [] : [prints.refused(printer.name, why)],
+      );
+      if (able.length === 0) return { kind: 'refuse', text: cannot.join('\n') };
+      const heats = able.some(({ printer }) =>
+        printer.snapshot.heaters.some(
+          ({ id, target }) => id.startsWith('extruder') && target === 0,
+        ),
+      );
+      const one = action === 'pause' ? prints.pauseOne : prints.resumeOne;
+      const many = action === 'pause' ? prints.pauseMany : prints.resumeMany;
+      const [first] = able;
+      const lines =
+        able.length === 1 && first !== undefined
+          ? [one(first.printer.name, sentence(first.printer, first.run, ctx))]
+          : [
+              many(able.length),
+              ...able.map(({ printer, run }) => `${printer.name}: ${printed(printer, run)}`),
+            ];
+      if (action === 'resume' && heats) lines.push(prints.heats);
+      return {
+        kind: 'card',
+        text: [...lines, ...cannot].join('\n'),
+        same: able.map(({ printer, run }) => printKey(printer, run)).join(' '),
+        rows: yesOrNo(ctx, prints[action]),
+      };
+    },
+
+    async run(input, _how, ctx) {
+      const targets = (await named(input, ctx))
+        .filter(({ printer, run }) => refusal(action, printer, run, ctx) === null)
+        .map(({ printer, run }) => ({ printer, print: printKey(printer, run) }));
+      return resultOf(await send(action, targets, false, ctx), ctx);
+    },
+
+    ...(action === 'resume' ? {} : { undo }),
+  };
+}
+
+/** Goes on with the prints a pause stopped. */
+async function undo(stored: unknown, ctx: CommandContext): Promise<RunResult> {
+  const { printers } = stored as PrintsOutcome;
+  const all = await ctx.book.printers();
+  const runs = await ctx.book.openRuns();
+  const targets = printers
+    .filter(({ id, print, state }) => {
+      const printer = all.find((one) => one.id === id);
+      return (
+        state === 'done' &&
+        printer !== undefined &&
+        samePrint(print, printKey(printer, runOn(printer, runs)))
+      );
+    })
+    .map(({ id, name, print }) => ({ printer: { id, name }, print }));
+  if (targets.length === 0) {
+    const text = printers.map(({ name }) => ctx.texts.prints.ended(name)).join('\n');
+    return { state: 'failed', text, outcome: stored };
+  }
+  return resultOf(await send('resume', targets, false, ctx), ctx);
+}
+
+export const pausePrint = togetherWith('pause');
+export const resumePrint = togetherWith('resume');
+
+/** Cancelling: a pause first, then a second question while the print stands (bot commands spec). */
+export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
+  start: async (draft, ctx) => ({ printers: await start('cancel', draft.printers, ctx) }),
+  typed: (input, answer, ctx) => typed('cancel', input, answer, ctx),
+  settle,
+
+  async resolve(input, ctx) {
+    const { prints } = ctx.texts;
+    const refused = lacks(ctx, 'prints.cancel');
+    if (refused !== null) return refused;
+    if (input.printers.length > 1) return { kind: 'refuse', text: prints.oneCancel };
+    const question = await which(input, ctx);
+    if (question !== null) return question;
+    const [target] = await named(input, ctx);
+    if (target === undefined) return { kind: 'refuse', text: prints.oneCancel };
+    const { printer, run } = target;
+    const why = refusal('cancel', printer, run, ctx);
+    if (why !== null) return { kind: 'refuse', text: prints.refused(printer.name, why) };
+    const print = printKey(printer, run);
+    if (printer.snapshot.job.state === 'paused' || samePrint(input.paused, print)) {
+      return {
+        kind: 'card',
+        text: prints.pausedNow(printer.name),
+        same: `${print} paused`,
+        rows: [
+          [{ label: prints.goOn, do: { do: 'run', how: 'resume' } }],
+          [{ label: prints.cancel, danger: true, do: { do: 'run', how: 'cancel' } }],
+        ],
+        ...(samePrint(input.paused, print) ? { remindMs: REMIND_MS } : {}),
+      };
+    }
+    return (
+      lacks(ctx, 'prints.pause') ?? {
+        kind: 'card',
+        text: prints.pauseFirst(printer.name, sentence(printer, run, ctx)),
+        same: print,
+        rows: yesOrNo(ctx, prints.pause),
+      }
+    );
+  },
+
+  async run(input, how, ctx) {
+    const action = how === 'cancel' || how === 'resume' ? how : 'pause';
+    const targets = (await named(input, ctx)).map(({ printer, run }) => ({
+      printer,
+      print: printKey(printer, run),
+    }));
+    return resultOf(await send(action, targets, action === 'pause', ctx), ctx);
+  },
+};
