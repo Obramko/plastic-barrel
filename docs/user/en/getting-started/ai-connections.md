@@ -5,7 +5,7 @@ description: How to give the farm a model at an AI provider, what it sends there
 
 # Connect an AI
 
-The manager can ask a language model at an AI provider for help. It asks in four places:
+The manager can ask a language model at an AI provider for help. It asks in five places:
 
 - **Colour suggestions** on the **Filaments** page: the model reads filament names such as "Feather
   Olive" or the same name in another language, which a colour word or a hex value cannot, and names
@@ -16,6 +16,8 @@ The manager can ask a language model at an AI provider for help. It asks in four
   PETG next?", and get a short answer from what the manager knows right now.
 - **Documentation questions**: the same people ask how to do something and get an answer from these pages,
   with a link to the page.
+- **Empty bed checks**: before the farm starts a print by itself, the model looks at a picture of the bed
+  and says whether something is left on it. If so, the print waits for a person.
 
 The AI never answers in Russian. The farm forbids it in every request and checks what comes back: an answer
 in Russian is asked for once more, and if it is Russian again, the farm says that it does not know.
@@ -92,6 +94,12 @@ For **documentation questions**, each time someone asks how to use the manager: 
 the documentation. While farm questions are off, up to three earlier questions with their answers go too.
 Nothing else about the farm is sent.
 
+For **empty bed checks**, before each print the scheduler starts by itself: up to three pictures of the bed
+from the printer's camera, one per request. Whoever stands at the printer may be in them. Names of printers,
+prints, orders and people are not sent. With a small model a picture costs a fraction of a cent. The farm keeps a picture only while a print waits because of it, and never on disk. What
+the check can and cannot see is in [When the camera sees something on the
+bed](../daily-work/checks.md#when-the-camera-sees-something-on-the-bed).
+
 The free models of some providers (Kilo,
 OpenRouter, Google Gemini) may use requests for training; the manager says so before you turn one on.
 
@@ -110,7 +118,8 @@ You need the `settings.manage` permission; admins have it.
    key that does not expire.
 5. Press **Load the model list** and pick a model in **Model**, or type one that is not listed. The
    field names the models already checked on colour suggestions.
-6. Tick **Accepts images** if the model reads pictures. Photos in questions need it.
+6. Tick **Accepts images** if the model reads pictures. Photos in questions and empty bed
+   checks need it.
 7. **Name** is filled in from the model and the provider; change it if you like.
 8. Press **Add and check**. The farm asks the model a short question, and the connection's card says
    **Works, 1.2 s** or why it did not answer.
@@ -129,7 +138,7 @@ You need the `settings.manage` permission; admins have it.
 ## 2. Pick what it is used for
 
 Under **What they are used for**, choose the connection for each use you want: **Colour suggestions**,
-**Part suggestions**, **Farm questions** or **Documentation questions**. The farm shows what it will send
+**Part suggestions**, **Farm questions**, **Documentation questions** or **Empty bed checks**. The farm shows what it will send
 and to whom, with the training warning when it applies. For part suggestions, untick what you do not want to
 send. Press **Turn on**.
 
@@ -146,7 +155,8 @@ if you want them. Each works as soon as you tick it. Photos also need a connecti
 colour suggestions go back to the built-in matcher, and **Ask AI** disappears from **Link the file**. With
 farm questions off, a question about the farm is told so. With documentation questions off, a question about
 how to do something gets a link to these pages. With both off, **Help** opens the documentation and the bot
-answers free text with its list of commands.
+answers free text with its list of commands. With empty bed checks off, no picture leaves the farm and a print
+starts as soon as a person said the plate is cleared.
 
 ## 3. Set the question limits
 

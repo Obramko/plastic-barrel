@@ -3,6 +3,15 @@
 Spec: `docs/superpowers/specs/2026-12-23-empty-bed-check-design.md`. Each step starts with its failing test.
 One branch, one pull request.
 
+Built on 2026-12-23. What came out differently from the steps below:
+
+- The setting is `cameraBedCheck`; `bedCheck` was already the bed level check.
+- The farm looks before the homing as well as after it (spec, "Why look before the homing too").
+- The look is in `api/src/bed-look.ts`, the held starts with their pictures in `bed-holds.ts`, turning a
+  picture in `upright.ts` and the routes in `routes/bed-check.ts`.
+- The check in the printer view has no `takenAt`: the picture's `Last-Modified` carries it.
+- The chat message does not name the plate.
+
 1. **Core.**
    - `printer.ts`: `NeedsCheckReason` gets `bed_not_empty`. It is not cleared by a print start
      (`clearedByPrintStart`), and it does not replace a stronger reason already set.

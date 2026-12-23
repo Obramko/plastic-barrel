@@ -413,6 +413,12 @@ It has no buttons; switching happens in the app.
 **Needs a check**, with the reason, such as "after a failed print", or Klipper's own words when it
 stopped. Check the printer in the app or on the kiosk; see [Check a printer](checks.md).
 
+"Ginger: needs a check: the camera sees something on the bed. The next print waits" comes when the farm looked
+at the bed before a start and saw something there. In Telegram the camera's picture follows as a reply. Look
+at the printer, then press **The bed is empty, print**. It needs `printers.operate` and counts as a visit. An
+old message whose check was already confirmed says so and changes nothing. See [When the camera sees
+something on the bed](checks.md#when-the-camera-sees-something-on-the-bed).
+
 **Explain** stands under a message about a stop the farm knows, in Telegram. Press it, and the bot replies
 with what happened and what to check, in order. While the farm answers questions with an AI, a stop it does
 not know has the button too: the AI answers then, and the reply says so. The button stays for the next person and goes once

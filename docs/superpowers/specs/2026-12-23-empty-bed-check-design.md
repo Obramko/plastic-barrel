@@ -25,7 +25,8 @@ The check is one more safeguard against a person's mistake. The person's word st
 
 ## Non-goals
 
-- Starts a person asks for. Whoever starts a print by hand answers for the bed. **[default]**
+- Starts a person asks for. Whoever starts a print by hand answers for the bed. **[default]** A start of
+  the scheduler's that a person confirmed is still the scheduler's, and the farm looks.
 - Clearing a plate, or starting anything, because the camera saw an empty bed ({4.2.14} of the main spec).
 - Watching a running print.
 - Comparison with a saved picture of the empty bed. The research shows why it fails where the bed moves.
@@ -51,17 +52,33 @@ A, as the builder's call. **[default]** The owner decided what people see and no
 ## What happens
 
 1. The scheduler starts a plate. The file uploads and the bed heats, as today.
-2. When the homing is done, or as soon as the heating begins where the printer does not home while heating,
-   the farm looks at the bed. The bed keeps heating meanwhile.
+2. The farm looks at the bed as soon as the heating begins. A printer that homes while heating is looked at
+   before the homing, for at most 30 seconds, and again after it. The bed keeps heating meanwhile.
 3. The look:
    - "empty": the start goes on.
    - "something is there": the start is held at once.
    - "cannot tell": five seconds later the farm looks again. **[default]** for the five seconds. A second
-     "cannot tell" lets the start go on.
-4. If the bed is warm before the look is over, the start waits for it, at most 60 seconds from the first
-   picture. **[default]** After that it goes on as today.
+     "cannot tell" lets the start go on. The look before the homing is not repeated: the one after it
+     follows anyway.
+4. If the bed is warm before the look is over, the start waits for it. The looks after the homing get 60
+   seconds together. **[default]** After that the start goes on as today.
 5. The start goes on too when the printer has no camera that gives pictures, when the light, the camera or
    the provider fails, or when the model's answer cannot be read.
+
+6. A start that ends for any other reason takes its look along: nothing homes, asks the model or keeps the
+   light on after it.
+
+### Why look before the homing too
+
+Homing moves the nozzle down to the bed, so a handle left there is hit before a look that waits for the
+homing. In the research frames with the head and the bed where the last print left them, the model
+recognised the finished part in 4 of 6 lit frames, and gave no false alarm in 4 frames taken right after a
+clear. So the early look is worth having, and it can only hold a start, never replace the later look.
+
+**The limit.** The early look sees less. On an enclosed printer whose bed sinks after a print, small things
+are out of the camera's sight until the homing brings the bed up. There the nozzle can still touch a
+leftover while homing, and the farm notices it only afterwards. A printer that homes in the print's own
+start G-code gets one look, before that code runs. The user documentation says so.
 
 ### A held start
 
@@ -82,14 +99,17 @@ A, as the builder's call. **[default]** The owner decided what people see and no
 The message is the printer's usual check notification, with its routing, quiet hours and closing:
 
 ```
-Whiskers needs a check: the camera sees something on the bed.
-The next print waits: Wand handles x4.
+Whiskers: needs a check: the camera sees something on the bed. The next print waits
 [ The bed is empty, print ]
 ```
 
+It does not name the plate: the scheduler decides again after the answer and may pick another one.
+
 The picture the model judged follows as a silent reply to that message. **[default]** The notification stays
 a text message, so everything that edits or closes it works as before. When the picture cannot be sent, the
-message is still there.
+message is still there. The picture goes only to chats whose person may see printers. A chat that removes
+closed messages loses the picture with its message, unless the bot restarted in between: the bot does not
+write down which picture belongs to which message.
 
 The owner was first offered a second button, "Something is there". It would change nothing: the print waits
 anyway until someone says the bed is empty. So there is one button. **[default]**
@@ -102,7 +122,7 @@ button without the picture. **[default]**
 ### In the app
 
 Where the check is shown on the printer's page, in the walk-through and on the kiosk, the picture stands
-above the button with the time it was taken. The farm keeps only the last held picture of each printer, in
+above the button with the time it was taken (the picture's `Last-Modified`). The farm keeps only the last held picture of each printer, in
 memory, until the check is confirmed. It needs the permission that the camera itself needs.
 
 ## The look
@@ -130,7 +150,7 @@ belongs to the printer (head, cables, the logo and stains on the bed, glare) and
 - A new AI use, `bed_check`, that needs a connection with images: **Settings → AI**, off until the owner
   picks one. Its text says that a picture of the bed goes to the provider before every start the scheduler
   makes, that people near the printer may be in it, and that it costs a fraction of a cent.
-- A setting `bedCheck`, on by default, for a printer model, profile or printer. **[default]** Picking the
+- A setting `cameraBedCheck`, on by default, for a printer model, profile or printer. **[default]** Picking the
   connection switches the check on for the farm in one step; the setting leaves out a printer whose camera
   is of no use.
 

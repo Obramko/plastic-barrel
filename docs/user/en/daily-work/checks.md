@@ -16,8 +16,8 @@ Confirming a check needs the `printers.operate` permission; operators, kiosks an
 - On the **Farm** page, under **Needs you**, in the **Check** group, with the reason on each row.
 - On the printer's tile and in the walk-through: **Needs a check**.
 - On the printer's page: a **Needs a check** panel with the reason.
-- In the Telegram bot: "needs a check". The bot has no button for it; check the printer in the app or
-  on the kiosk.
+- In the Telegram bot: "needs a check". Check the printer in the app or on the kiosk; the bot has a
+  button only for [a bed the camera sees something on](#when-the-camera-sees-something-on-the-bed).
 
 ![Needs you on a phone: Check 2 with Mark all 2 as checked, Ginger back after a lost connection, Smudge with its first connection, and Luna to clear](../../screenshots/en/needs-you-checks.png)
 
@@ -38,6 +38,7 @@ nozzle. Then look at what the reason points to:
 | **Back from out of service** | the printer was out of service and is back | that the repair is done and the printer is put together |
 | **The bed did not heat in time** | the bed did not reach its temperature at a start | the bed heater and its cable |
 | **Homing failed before a print** | the printer could not find its axes at a start | the end stops and anything blocking an axis |
+| **The camera sees something on the bed** | the farm was about to start a print and saw something on the bed (see below) | the bed: the picture shows what the farm saw |
 | **The farm was restored from an archive** | the farm went back to an earlier moment, and what it knows of the printer is out of date | the bed, the loaded spool, and whether the printer prints something the farm did not start |
 
 On the printer's page, a red box above the check panel shows what the printer itself said, such as
@@ -56,6 +57,37 @@ the number). It asks first and names the printers: by confirming you say you loo
 Confirming a check does not clear a plate and does not change the printer's mode. A printer with a
 failed print needs both: press **Cleared** as well (see [Clear a plate](clear-plates.md)). Confirming a
 check counts as a visit, just like clearing a plate.
+
+## When the camera sees something on the bed
+
+Someone pressed **Cleared** on Ginger, but a cat wand handle stayed on the bed. If the owner has [picked an
+AI for empty bed checks](../getting-started/ai-connections.md#2-pick-what-it-is-used-for), the farm looks at
+the bed through the printer's camera before it starts a print by itself. When the AI sees something there,
+the bed heater goes off, the print waits, and Ginger needs a check. The printer's page, the walk-through and
+the kiosk show the picture and when it was taken.
+
+![Ginger on a phone: Needs a check, The camera sees something on the bed, the camera's picture with its time, and the Checked, ready to run button](../../screenshots/en/printer-bed-not-empty.png)
+
+Go and look. Take off what is there, or make sure the camera was wrong, then press **Checked, ready to run**,
+or **The bed is empty, print** under the message in the chat. The farm picks a plate again, usually the same
+one, and starts it without another look. Until someone answers, the farm starts nothing on this printer.
+
+This is a safeguard for the day somebody overlooks a part. Keep checking the bed before you press
+**Cleared**: the camera misses things.
+
+- When the AI cannot tell, because the picture is dark or blurred or the head hides the bed, the farm looks
+  once more a few seconds later. If it still cannot tell, the print starts and nobody is asked. The same
+  happens when the camera, its light or the AI does not answer.
+- A small part, a purge line or a part of the bed's colour is easy to miss.
+- A printer that [homes while the bed heats](../getting-started/first-print.md#home-while-the-bed-heats) is
+  looked at twice, before and after homing. Before homing the bed may stand low or the head may be in the
+  way, so the farm may notice a part only after the nozzle has already gone down to home. A printer that homes
+  in the print's own start G-code is looked at once, before that.
+- Prints that people start are not checked. Whoever starts one looks at the bed.
+
+The printer's log keeps what each look found, without the picture. If a camera does not see its bed well,
+turn off **Look at the bed before a print** in the printer's own settings, or in those of its model or
+profile.
 
 ## After a network loss or a server restart
 

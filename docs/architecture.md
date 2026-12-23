@@ -85,7 +85,8 @@ the development seed and simulator launcher, the text of a release (`release`), 
    also be served by an outside scheduler over the API (stage 7 of the scheduler rethink).
 3. The farm switch decides whether decisions act. A start goes to the dispatcher (`api/src/dispatcher.ts`
    and `print-start.ts`): it uploads the plate version's file if needed, waits for a power slot, heats
-   the bed from the farm side, then starts the print. A start may wait for a person's confirmation.
+   the bed from the farm side, then starts the print. A start may wait for a person's confirmation. Before a
+   start of the scheduler's own, the camera may look whether the bed is empty (`bed-look.ts`).
 4. The run tracker follows the run to its end; the person clears the plate (from the web, a bot, a
    kiosk or a macro on the printer), records rejects, and the counts go to the row and its order.
 
@@ -197,6 +198,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | guided filament change | `filament-change.ts` | `filament-change.ts`, `filament-suggestion.ts` | `features/filament-change` |
 | bed level and screws | `bed*.ts`, `screws.ts` | `bed-measure.ts`, `routes/bed-measurements.ts` | `features/condition` |
 | printer control | `control.ts` | `printer-control.ts` | `features/control` |
+| empty bed check | `hooks.ts` (`lookAtBed`), `ai/bed-check.ts`, `picture-settle.ts` | `bed-look.ts`, `bed-holds.ts`, `print-start.ts`, `routes/bed-check.ts` | `features/printer` (`BedPicture.tsx`) |
 | stops in plain words | `stops/` | `stop-explanations.ts` | `features/stops` |
 | camera light | `light/` | `lights.ts` | `features/printer` |
 | `plastic-barrel.cfg` and quirks | `printer-config/` | `routes/settings.ts` | `features/printer`, `features/settings` |
