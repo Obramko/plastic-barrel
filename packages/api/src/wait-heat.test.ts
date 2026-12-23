@@ -5,14 +5,17 @@ import { WaitHeat } from './wait-heat.ts';
 const NOW = new Date('2026-11-24T10:00:00Z');
 
 /** Whiskers waits for its visit; the farm has power for it unless `room` is false. */
-function heat(options: { room?: boolean; homes?: boolean; refuses?: boolean } = {}) {
+function heat(
+  options: { room?: boolean; homes?: boolean; refuses?: boolean; prepared?: boolean } = {},
+) {
   const sent: string[] = [];
   const released: string[] = [];
   const waitHeat = new WaitHeat({
     dispatcher: {
-      warm: async (printerId, bedTempC) => {
+      warm: async (printerId, bedTempC, overPreparation) => {
         if (options.refuses) throw new StartRefused('Whiskers is not ready');
-        sent.push(`warm ${printerId} ${bedTempC}`);
+        const over = overPreparation ? ' over its preparation' : '';
+        sent.push(`warm ${printerId} ${bedTempC}${over}`);
       },
       heatersOff: async (printerId) => {
         sent.push(`off ${printerId}`);
@@ -37,6 +40,7 @@ function heat(options: { room?: boolean; homes?: boolean; refuses?: boolean } = 
       printerSettings: () =>
         ({ homeWhileHeating: { value: options.homes ? 'on' : 'off', from: 'model' } }) as never,
     },
+    prepared: () => options.prepared === true,
     clock: new FakeClock(NOW),
     onError: (error) => {
       throw error;
@@ -58,6 +62,12 @@ describe('the heat of a printer that waits for its visit (rethink spec 7.3a)', (
     const { waitHeat, sent } = heat();
     await waitHeat.start('whiskers', 60);
     expect(sent).toEqual(['warm whiskers 60']);
+  });
+
+  it('takes over the heat the printer’s own preparation left on', async () => {
+    const { waitHeat, sent } = heat({ prepared: true });
+    await waitHeat.start('whiskers', 60);
+    expect(sent).toEqual(['warm whiskers 60 over its preparation']);
   });
 
   it('heats nothing without power to spare', async () => {

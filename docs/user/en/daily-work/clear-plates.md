@@ -63,15 +63,21 @@ and runs the file. After **Cleared, repeat** the repeat goes on over that heat. 
 **Cleared**, Ginger in **Auto** takes its next plate from the queues over the same heat. Either way
 Ginger's log says **A print started over the heat of the printer's own preparation**. The manager knows
 the preparation by the line `print prepared` in the printer's console, which Creality's stock
-`PRINT_PREPARED` macro writes. Heat with no such line behind it, heat that stays more than three minutes
-after the line, heat that comes back after the next print has started, and the same heat on a printer
-without the quirk still stop a repeat and the queues: the printer then waits until someone turns its
-heaters off. With the quirk, Klipper also forgets a preparation no print used after three minutes, so
-the next print homes, wipes and measures the bed again.
+`PRINT_PREPARED` macro writes.
 
-For those three minutes the farm shows Ginger as **Prepared for a print** instead of **Heaters on, no
-print**. While the preparation still runs, before the line, the farm can't tell it from other heat and says
-**Heaters on, no print**. **Turn the heaters off** on the printer's page works in both cases.
+That heat never keeps Ginger from its next print, even if the plate is chosen half an hour later. With the
+quirk, Klipper forgets a preparation no print used after three minutes, so a later print homes, wipes and
+measures the bed again.
+
+Other heat still stops a repeat and the queues: heat with no such line behind it, heat that comes back
+after the next print has started, a temperature someone changes more than three minutes after the line, and
+the same heat on a printer without the quirk. The printer then waits until someone turns its heaters off.
+In **Auto** its tile says **Nothing starts until they are off**.
+
+For the first three minutes the farm shows Ginger as **Prepared for a print**, and after that as **Heaters
+on, no print**. While the preparation still runs, before the line, the farm can't tell it from other heat
+and says **Heaters on, no print** too. **Turn the heaters off** on the printer's page works in all three
+cases.
 
 Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
 with the permission enters the numbers later. The menu shows only for a print the manager started and

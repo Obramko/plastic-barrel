@@ -1,4 +1,4 @@
-import type { Kysely, Selectable } from 'kysely';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, HeaterActionsTable } from './database.ts';
 
 /** What a command to a heater was for (notifications plan R24). */
@@ -165,6 +165,42 @@ export class HeaterActionRepository {
       .orderBy('heat.set_at')
       .execute();
     return rows.map(toAction);
+  }
+
+  /**
+   * The beds the farm heats for a printer that waits with no run (rethink spec 7.3a), set since
+   * `since` with no later command to the same heater: what a stop of the server leaves on. The bed a
+   * start heats has a run open at that moment, and is not one of them. One entry per printer, with
+   * the highest temperature its beds were set to.
+   */
+  async waitHeats(since: Date): Promise<Array<{ printerId: string; bedTempC: number }>> {
+    const rows = await this.#db
+      .selectFrom('heater_actions')
+      .distinctOn(['printer_id', 'heater'])
+      .select(['printer_id', 'purpose', 'set_c'])
+      .select(
+        sql<boolean>`exists (
+          select from print_runs run
+          where run.printer_id = heater_actions.printer_id
+            and run.created_at <= heater_actions.set_at
+            and (run.state <> 'ended'
+              or (run.reached_at->>'ended')::timestamptz >= heater_actions.set_at)
+        )`.as('for_run'),
+      )
+      .where('set_at', '>=', since)
+      .where('heater_kind', '=', 'bed')
+      .where('printer_id', 'is not', null)
+      .orderBy('printer_id')
+      .orderBy('heater')
+      .orderBy('set_at', 'desc')
+      .execute();
+    const heats = new Map<string, number>();
+    for (const row of rows) {
+      const setC = Number(row.set_c);
+      if (row.printer_id === null || row.for_run || row.purpose !== 'preheat') continue;
+      if (setC > 0) heats.set(row.printer_id, Math.max(heats.get(row.printer_id) ?? 0, setC));
+    }
+    return [...heats].map(([printerId, bedTempC]) => ({ printerId, bedTempC }));
   }
 
   /** The commands the farm still follows, oldest first. */

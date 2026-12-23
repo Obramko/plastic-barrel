@@ -145,6 +145,7 @@ import type { ImagineDeps } from './player-forecast.ts';
 import { PlayerInputs, rowsRefusingSpool } from './player-input.ts';
 import { followPlayerTriggers, PlayerRuntime } from './player-runtime.ts';
 import { createFarmPower } from './power.ts';
+import { heatToTakeOver } from './preparation-heat.ts';
 import { announcePresence, presenceStretches } from './presence.ts';
 import type { PresenceInputs } from './presence-inputs.ts';
 import { PrintBlocks } from './print-blocks.ts';
@@ -282,9 +283,9 @@ import { RunOutcomes } from './run-outcomes.ts';
 import { followRunProgress } from './run-progress.ts';
 import { RunTracker } from './run-tracker.ts';
 import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
-import { SchedulerInputs } from './scheduler-input.ts';
+import { heldByHeat, SchedulerInputs } from './scheduler-input.ts';
 import { SchedulerModeSwitch } from './scheduler-mode.ts';
-import { schedulerNext } from './scheduler-next.ts';
+import { schedulerNext, visitWaits } from './scheduler-next.ts';
 import { compileOnFirstUse } from './schema-compilers.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
@@ -309,7 +310,7 @@ import type { VersionFileCleanup } from './version-file-cleanup.ts';
 import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
-import { WaitHeat } from './wait-heat.ts';
+import { WAIT_HEAT_LOOK_MS, WaitHeat } from './wait-heat.ts';
 import { readWebBuildId } from './web-build.ts';
 
 export interface AppDeps {
@@ -1630,6 +1631,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   dispatcherRef = dispatcher;
+  // The heat of a wait that the restart cut off is no one's any more; the wait heats again.
+  const waitHeats = await deps.heaterActions.waitHeats(
+    new Date(deps.clock.now().getTime() - WAIT_HEAT_LOOK_MS),
+  );
+  for (const { printerId, bedTempC } of waitHeats) {
+    await dispatcher.offAfterRestart(printerId, bedTempC);
+  }
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
   preparation = await startVisitPreparation(app, {
     ...deps,
@@ -1700,10 +1708,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       holds: (printerId) => printStarts.holds(printerId),
     }),
     starts: printStarts,
+    heldByHeat: () => heldByHeat({ ...deps, bedTargets }),
     waitHeat: new WaitHeat({
       dispatcher,
       power,
       farm: deps.farm,
+      prepared: (printerId) => {
+        const view = deps.farm.view(printerId);
+        return view !== null && heatToTakeOver({ ...deps, bedTargets }, view);
+      },
       clock: deps.clock,
       onError: (error) => app.log.error({ err: error }, 'A printer could not heat while it waits'),
     }),
@@ -1765,6 +1778,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     spoolman,
     startRunouts: runoutsOfStart,
+    bedTargets,
   });
   lateRepeats = repeats;
   deps.onRepeats?.(repeats);
@@ -2001,6 +2015,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         {
           snapshot: () => playerInputs.snapshot(),
           suggestEach: (ids) => player().suggestEach(ids),
+          held: async () => [
+            ...visitWaits(player().last()?.decisions ?? []),
+            ...(await heldByHeat({ ...deps, bedTargets })),
+          ],
           // The time bars' own forecast, so one the bars just played is reused.
           forecast: (snapshot, locationId) =>
             locationForecast(

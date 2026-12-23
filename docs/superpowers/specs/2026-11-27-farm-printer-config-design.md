@@ -299,10 +299,18 @@ mesh and sets `prepare` back to 0. With the quirk ticked:
   queue player takes the printer as ready, its check passes it and the start goes on over the heat,
   logged as a start over the printer's own preparation. Before 02.12 a K1C stood with the bed at
   50 °C until someone turned the heaters off. **[owner, 02.12]**
-- The heat counts as the preparation's while Klipper keeps the preparation, three minutes after
-  `print prepared` (the forget below): up to then the farm's start takes the preparation, and later
-  the farm cannot tell that heat from a person's. Heat with no `print prepared` behind it, and the
-  same heat on a printer without the quirk, still stop every start of the farm's. **[default]**
+- Any heat counts as the preparation's while Klipper keeps the preparation, three minutes after
+  `print prepared` (the forget below): a start of the farm's in that time takes the preparation.
+  Later the heat is still the preparation's as long as every heater that is on has the target the
+  preparation left or one the farm set, until a print starts or the heat goes off. A start goes on
+  over it, and the print does the full preparation. A target a person changed makes it their heat.
+  Heat with no `print prepared` behind it, and the same heat on a printer without the quirk, still
+  stop every start of the farm's. A clean restart of the manager keeps the preparation.
+  **[my call, 23.12]** Before this the heat became a person's after three minutes, so a K1C that
+  waited longer than that for its plate ({7.3a} of the scheduler rethink, no power, an empty queue)
+  stood hot with a clear bed until someone turned its heaters off.
+- A printer in auto that heat of any other kind keeps from starting says so on its tile, on its page
+  and in the decision log. **[my call, 23.12]**
 - Klipper forgets a preparation no print used, by itself: the quirk's sections override
   `PRINT_PREPARED` with its two stock lines plus `UPDATE_DELAYED_GCODE ID=_PB_FORGET_PREPARATION
   DURATION=180`, and `[delayed_gcode _PB_FORGET_PREPARATION]` runs the stock `PRINT_PREPARE_CLEAR`.

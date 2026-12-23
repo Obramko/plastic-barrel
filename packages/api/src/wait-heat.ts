@@ -7,12 +7,17 @@ import {
 } from '@plastic-barrel/core';
 import type { MoonrakerDispatcher } from './dispatcher.ts';
 
+/** How far back a start of the server looks for the heat of a wait that the stop cut off. */
+export const WAIT_HEAT_LOOK_MS = 24 * 3_600_000;
+
 export interface WaitHeatDeps {
   dispatcher: Pick<MoonrakerDispatcher, 'warm' | 'heatersOff' | 'home'>;
   power: {
     tryClaim(printerId: string, purpose: PowerPurpose, now: Date): PowerClaim | null;
   } | null;
   farm: Pick<FarmRuntime, 'printerSettings'>;
+  /** Whether the heat on the printer is its own preparation's, for the wait to take over. */
+  prepared: (printerId: string) => boolean;
   clock: Clock;
   onError: (error: unknown) => void;
 }
@@ -20,8 +25,9 @@ export interface WaitHeatDeps {
 /**
  * The heat of a cleared printer while it waits for the rest of its visit (rethink spec 7.3a): its
  * bed heats to the lowest temperature among the plates it could take, with the farm's power, and it
- * homes when it homes while heating. The start that follows takes the heat and the power over; a
- * wait that ends without one switches them off.
+ * homes when it homes while heating. Heat that the printer's own preparation for a print left on
+ * becomes the farm's (`MoonrakerDispatcher.warm`). The start that follows takes the heat and the
+ * power over; a wait that ends without one switches them off.
  */
 export class WaitHeat {
   readonly #deps: WaitHeatDeps;
@@ -36,14 +42,17 @@ export class WaitHeat {
     return [...this.#claims.keys()];
   }
 
-  /** Heats the printer's bed for its wait, once; nothing without power to spare. */
+  /**
+   * Heats the printer's bed for its wait, once. Without power to spare it sends nothing; heat of the
+   * printer's own preparation then stays as it is and still stands in no start's way.
+   */
   async start(printerId: string, bedTempC: number): Promise<void> {
     if (this.#claims.has(printerId)) return;
-    const { dispatcher, power, farm, clock } = this.#deps;
+    const { dispatcher, power, farm, prepared, clock } = this.#deps;
     const claim = power === null ? null : power.tryClaim(printerId, 'preheat', clock.now());
     if (power !== null && claim === null) return;
     try {
-      await dispatcher.warm(printerId, bedTempC);
+      await dispatcher.warm(printerId, bedTempC, prepared(printerId));
     } catch (error) {
       claim?.release();
       // A printer that is not ready for it, such as one a person took over, waits cold.

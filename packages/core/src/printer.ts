@@ -219,6 +219,8 @@ export interface SightBefore {
    * null when it was asked and did not answer, absent when it keeps no trail.
    */
   trail?: PrinterTrail | null;
+  /** The print the printer had prepared by itself and nothing had used yet; absent without one. */
+  preparation?: PrintPreparation;
 }
 
 /**
@@ -935,27 +937,56 @@ export function printPrepared(line: string): boolean {
 }
 
 /**
- * How long after the printer prepared a print its heat counts as that preparation's: as long as
- * Klipper keeps the preparation for the next print (`FORGET_PREPARATION_S`). Up to then a start of
- * the farm's takes the preparation; later the farm can no longer tell that heat from a person's.
+ * How long Klipper keeps a preparation for the next print (`FORGET_PREPARATION_S`). Any heat on the
+ * printer up to then counts as the preparation's; later only heat at the targets it left does.
  */
 export const PREPARATION_HEAT_MS = FORGET_PREPARATION_S * 1000;
 
+/** A print the printer prepared by itself (`printPrepared`) that no print has used yet. */
+export interface PrintPreparation {
+  /** When it wrote that the print is prepared. */
+  at: Date;
+  /** The targets it left its heaters at, by heater id. */
+  targets: Readonly<Record<string, number>>;
+}
+
+/** What a heater is set to, by its id. */
+type HeaterTargets = {
+  snapshot: Omit<HeatView['snapshot'], 'heaters'> & {
+    heaters: Array<{ id: string; target: number }>;
+  };
+};
+
+/**
+ * Whether every heater that is on stands where the printer's own preparation left it, or where the
+ * farm set it since (`ours`, by heater id): nobody has set any heat of their own.
+ */
+export function heatAsPrepared(
+  view: HeaterTargets,
+  { targets }: PrintPreparation,
+  ours: ReadonlyMap<string, number> | null,
+): boolean {
+  return view.snapshot.heaters.every(
+    ({ id, target }) => target === 0 || target === targets[id] || target === ours?.get(id),
+  );
+}
+
 /**
  * Whether stray heat on a printer is its own preparation for a print, not heat a person or a failed
- * job left (F139): the printer wrote that it prepared a print (`printPrepared`) at `preparedAt`, no
- * longer than `PREPARATION_HEAT_MS` before `now`. A service file started from the printer's screen
- * prints nothing, so it leaves that heat on for the print the farm starts next.
+ * job left (F139). A service file started from the printer's screen prints nothing, so it leaves
+ * that heat on for the print the farm starts next, however long the farm takes to choose it: after
+ * `PREPARATION_HEAT_MS` Klipper has forgotten the preparation, and the print does all of it again.
  */
 export function preparationHeat(
-  view: HeatView,
+  view: HeaterTargets,
   openRun: boolean,
-  preparedAt: Date | null,
+  preparation: PrintPreparation | null,
   now: Date,
+  ours: ReadonlyMap<string, number> | null = null,
 ): boolean {
-  if (preparedAt === null) return false;
-  const since = now.getTime() - preparedAt.getTime();
-  return since >= 0 && since <= PREPARATION_HEAT_MS && strayHeat(view, openRun);
+  if (preparation === null || !strayHeat(view, openRun)) return false;
+  const since = now.getTime() - preparation.at.getTime();
+  return (since >= 0 && since <= PREPARATION_HEAT_MS) || heatAsPrepared(view, preparation, ours);
 }
 
 /**
@@ -982,11 +1013,7 @@ export function heatWithoutPrint(
  * from it.
  */
 export function farmWaitHeat(
-  view: {
-    snapshot: Omit<HeatView['snapshot'], 'heaters'> & {
-      heaters: Array<{ id: string; target: number }>;
-    };
-  },
+  view: HeaterTargets,
   openRun: boolean,
   ours: ReadonlyMap<string, number> | null,
 ): boolean {

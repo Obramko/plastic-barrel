@@ -90,3 +90,23 @@ describe('the words for a printer that waits for its visit (rethink spec 7.3a)',
     expect(screen.getByTestId('why')).toHaveTextContent(line);
   });
 });
+
+describe('the words for a printer whose heaters are on with no print', () => {
+  it('says that nothing starts because of them, and what to do', async () => {
+    const heat = schedulerDecision({
+      kind: 'nothing',
+      start: null,
+      nothing: { why: 'heat', spool: null },
+    });
+    renderInApp(<Lines decision={heat} />, {
+      clock: new FakeClock(TEST_NOW),
+      fetch: fakeFetch(() => ({ status: 200, body: me() })),
+    });
+    expect(await screen.findByTestId('tile')).toHaveTextContent(
+      'Nothing starts until they are off',
+    );
+    expect(screen.getByTestId('why')).toHaveTextContent(
+      'Its heaters are on with no print behind them. Nothing starts here until you turn them off.',
+    );
+  });
+});

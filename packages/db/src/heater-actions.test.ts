@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { type HeaterActionInput, HeaterActionRepository } from './heater-actions.ts';
+import { PrintRunRepository } from './print-runs.ts';
 import { PrinterRepository } from './printers.ts';
 import {
   createTestDatabase,
@@ -142,5 +143,52 @@ describe('HeaterActionRepository', () => {
     const heats = await actions.prepHeats(at('09:00'));
     expect(heats.map((heat) => heat.id)).toEqual([reached.id]);
     expect(heats.map((heat) => heat.id)).not.toContain(second.id);
+  });
+
+  it('finds the beds a wait left on: heated with no run open, and nothing said since', async () => {
+    const cat = async (name: string) =>
+      (
+        await printers.create({
+          name,
+          adapter: 'moonraker',
+          baseUrl: 'http://cat.local',
+          apiKey: null,
+        })
+      ).id;
+    const [ginger, luna, socks, tiger] = [
+      await cat('Ginger'),
+      await cat('Luna'),
+      await cat('Socks'),
+      await cat('Tiger'),
+    ];
+    const heated = (printerId: string, change: Partial<HeaterActionInput> = {}) =>
+      actions.record(preheat({ printerId, setAt: at('12:00'), ...change }));
+    // Ginger waits; its bed has two zones, and its nozzle went off as the wait began.
+    await heated(ginger);
+    await heated(ginger, { heater: 'heater_generic inner_bed', setC: 55 });
+    await heated(ginger, { heater: 'extruder', heaterKind: 'nozzle', foundC: 150, setC: 0 });
+    // Luna's wait ended and the farm switched the bed off.
+    await heated(luna);
+    await heated(luna, { purpose: 'start_cancelled', setC: 0, setAt: at('12:05') });
+    // Socks heats for a start of its own, whose run is open.
+    await new PrintRunRepository(test.db).create({
+      printerId: socks,
+      printerName: 'Socks',
+      versionId: null,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'preheating',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: at('11:59'),
+    });
+    await heated(socks);
+    // A person heats Tiger.
+    await heated(tiger, { purpose: 'person' });
+    expect(await actions.waitHeats(at('11:00'))).toEqual([{ printerId: ginger, bedTempC: 60 }]);
+    expect(await actions.waitHeats(at('12:01'))).toEqual([]);
   });
 });

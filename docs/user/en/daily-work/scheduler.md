@@ -73,6 +73,11 @@ other printer looks further.
 
 A printer that finds nothing stays idle and says why, such as "Nothing in its queues fits its white PLA".
 
+A printer whose heaters someone left on takes nothing either, and says "Its heaters are on with no print
+behind them". Press **Turn the heaters off** on its page, and it chooses a plate at once. The heat a
+printer's own screen leaves after **Cleared** does not count (see [Clear a
+plate](clear-plates.md)).
+
 ### Printers cleared in one visit choose together
 
 When you clear several printers one after another, a printer that could take more than one plate does
@@ -97,6 +102,11 @@ The wait is not lost time. A waiting printer heats its bed to the lowest tempera
 it could take, and homes if **Home while the bed heats** is on, so the print it gets starts sooner. If
 the farm's power limit has no room, it waits cold. If it ends up with nothing to print, its bed turns
 off again.
+
+A printer that prepared a print at its own screen is hot already. The wait takes that heat over: the bed
+goes to the temperature above, and the nozzle goes off, so that filament does not ooze from it for
+minutes. The print heats the nozzle again when it starts. If the power limit has no room, the printer
+keeps its own heat as it is.
 
 For example, the queue holds wand handles and feather clips, and you clear Whiskers at 11:57, Murka at
 11:58 and Barsik a few seconds later. Whiskers and Murka wait; once Barsik is cleared, all three take the

@@ -1,4 +1,4 @@
-import { type DecideInput, decide } from '@plastic-barrel/core';
+import { type DecideInput, decide, type NothingDecision } from '@plastic-barrel/core';
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
@@ -157,5 +157,36 @@ describe('what each printer in auto takes next (rethink spec 14.4)', () => {
       sentence: "Whiskers's queues hold nothing to print.",
     });
     expect(next[0]?.clearedAt).not.toBeNull();
+  });
+
+  it('a free printer the farm holds back says why, not what it would take if it were ready', async () => {
+    const snapshot = evening();
+    const heat: NothingDecision = {
+      kind: 'nothing',
+      printerId: 'mittens',
+      why: 'heat',
+      passedOver: [],
+      sentence: 'Mittens has heaters on.',
+    };
+    const asked = { ...deps(snapshot), held: async () => [heat] };
+    expect(await schedulerNext(asked, ['mittens'])).toMatchObject([
+      { decision: heat, clearedAt: null },
+    ]);
+    expect(asked.suggestEach).not.toHaveBeenCalled();
+  });
+
+  it('a wait for the visit is over once its printer is no longer ready', async () => {
+    const wait: NothingDecision = {
+      kind: 'nothing',
+      printerId: 'whiskers',
+      why: 'together',
+      passedOver: [],
+      sentence: 'Whiskers waits.',
+    };
+    const asked = { ...deps(evening()), held: async () => [wait] };
+    const [answer] = await schedulerNext(asked, ['whiskers']);
+    // It prints, so its answer is the forecast's again, from when a visit clears it.
+    expect(answer?.decision).not.toBe(wait);
+    expect(answer?.clearedAt).not.toBeNull();
   });
 });

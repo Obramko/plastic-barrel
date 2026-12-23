@@ -13,18 +13,23 @@ describe('the printers whose next print the farm starts itself', () => {
     { id: 'tiger', mode: 'manual' as const },
     { id: 'oscar', mode: 'out_of_service' as const },
     { id: 'nala', mode: 'auto' as const },
+    { id: 'pepper', mode: 'auto' as const },
+    { id: 'smokey', mode: 'auto' as const },
   ];
   const decisions = [
     { printerId: 'whiskers', start: { awaitsConfirmation: [] }, nothing: null },
     { printerId: 'mittens', start: null, nothing: { why: 'conditions' } },
     { printerId: 'socks', start: { awaitsConfirmation: ['block' as const] }, nothing: null },
     { printerId: 'luna', start: null, nothing: { why: 'no_plates' } },
+    { printerId: 'pepper', start: null, nothing: { why: 'together' } },
+    { printerId: 'smokey', start: null, nothing: { why: 'heat' } },
   ];
 
   it('are those in auto the farm starts now or once the queues allow, or has not decided yet', () => {
     expect([...farmStartsNext('on', printers, decisions)].sort()).toEqual([
       'mittens',
       'nala',
+      'pepper',
       'whiskers',
     ]);
   });

@@ -5,6 +5,8 @@ import {
   type FarmHooks,
   type FarmRuntime,
   headNeedsFilament,
+  heatSentence,
+  type NothingDecision,
   type Presence,
   type PrinterView,
   type PrintRun,
@@ -34,7 +36,7 @@ import type {
   ScheduleRepository,
 } from '@plastic-barrel/db';
 import type { CatalogInputSource } from './catalog-input.ts';
-import { screenPreparationHeat, waitHeat } from './preparation-heat.ts';
+import { type PreparationHeatDeps, screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import {
   MAX_AGE_MS,
   PresenceInputs,
@@ -240,6 +242,29 @@ export function choosesOnceCleared(
   return (
     state.kind === 'unavailable' && state.reason === 'not_cleared' && (view.empty ?? null) === null
   );
+}
+
+/**
+ * What the farm says of the printers in auto that would be ready but for heat with nothing behind it
+ * that is neither their own preparation's nor the farm's, such as a bed a person heats: the farm
+ * starts nothing on them until it goes off. A guided filament change heats the nozzle and says so
+ * itself.
+ */
+export async function heldByHeat(
+  deps: Omit<PreparationHeatDeps, 'farm'> & {
+    farm: PreparationHeatDeps['farm'] & Pick<FarmRuntime, 'views'>;
+    runs: Pick<PrintRunRepository, 'openRuns'>;
+  },
+): Promise<NothingDecision[]> {
+  const starting = new Set((await deps.runs.openRuns()).map((run) => run.printerId));
+  return deps.farm.views().flatMap((view) => {
+    if (view.mode !== 'auto' || view.filamentChange != null || starting.has(view.id)) return [];
+    const ownHeat = screenPreparationHeat(deps, view, false) || waitHeat(deps, view, false);
+    const state = stateOf(view, deps.clock.now(), null, ownHeat);
+    if (state.kind !== 'unavailable' || state.reason !== 'heating_by_hand') return [];
+    const sentence = heatSentence(view.name);
+    return [{ kind: 'nothing', printerId: view.id, why: 'heat', passedOver: [], sentence }];
+  });
 }
 
 /**

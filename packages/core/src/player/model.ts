@@ -296,7 +296,9 @@ export type NothingWhy =
   /** Its queues, or what they hold for it, are paused (spec 11.7). */
   | 'paused'
   /** It waits for the rest of its visit to be cleared, to choose with them (spec 7.3a). */
-  | 'together';
+  | 'together'
+  /** Its heaters are on with no print behind them, so it is not ready: a person set them. */
+  | 'heat';
 
 /** A ready printer that starts nothing. */
 export interface NothingDecision {

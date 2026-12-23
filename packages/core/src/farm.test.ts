@@ -1184,6 +1184,44 @@ describe('FarmRuntime', () => {
       expect(store.lastStop?.printers.whiskers?.trail).toBeNull();
     });
 
+    it('keeps the print a printer prepared at its screen, until its heat goes off', async () => {
+      const heated = (bedC: number, nozzleC: number): PrinterSnapshot => {
+        const heater = { temperature: 40, power: 1, maxPower: 1 };
+        return {
+          ...finished(),
+          heaters: [
+            { ...heater, id: 'heater_bed', kind: 'bed', target: bedC },
+            { ...heater, id: 'extruder', kind: 'extruder', target: nozzleC },
+          ],
+        };
+      };
+      const first = await setup([printer('whiskers', waiting)]);
+      const whiskers = first.adapters.get('whiskers');
+      if (whiskers === undefined) throw new Error('no adapter');
+      whiskers.push(heated(50, 150));
+      whiskers.emit({ type: 'console', line: '// print prepared' });
+      await first.farm.whenIdle();
+      const prepared = {
+        at: new Date('2026-10-26T01:00:00Z'),
+        targets: { heater_bed: 50, extruder: 150 },
+      };
+      expect(first.farm.preparation('whiskers')).toEqual(prepared);
+      await first.farm.stop();
+      const kept = first.store.lastStop;
+
+      const { adapters, farm, clock } = await setup([printer('whiskers', waiting)], (next) => {
+        next.lastStop = kept === null ? null : { ...kept, at: new Date('2026-10-26T00:59:50Z') };
+      });
+      adapters.get('whiskers')?.push(heated(50, 150));
+      await farm.whenIdle();
+      expect(farm.preparation('whiskers')).toEqual(prepared);
+      // Its heat went off, so nothing of the preparation is left to start over.
+      clock.advance(60_000);
+      adapters.get('whiskers')?.push(heated(0, 0));
+      await farm.whenIdle();
+      expect(farm.preparation('whiskers')).toBeNull();
+    });
+
     it('latches a printer that changed, went unseen or waited too long', async () => {
       const { adapters, farm } = await setup(
         [

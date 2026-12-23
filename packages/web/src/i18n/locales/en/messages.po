@@ -10595,6 +10595,10 @@ msgstr "it would start before {from}"
 msgid "Its filament is being changed"
 msgstr "Its filament is being changed"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "Its heaters are on with no print behind them. Nothing starts here until you turn them off."
+msgstr "Its heaters are on with no print behind them. Nothing starts here until you turn them off."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Its Moonraker switches the light."
@@ -14517,6 +14521,11 @@ msgstr "Nothing starts right away."
 #: src/features/queues/PauseDialog.tsx
 msgid "Nothing starts until then."
 msgstr "Nothing starts until then."
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "Nothing starts until they are off"
+msgstr "Nothing starts until they are off"
 
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx

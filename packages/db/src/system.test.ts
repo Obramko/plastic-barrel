@@ -34,6 +34,10 @@ describe('SystemStateRepository', () => {
       job: { state: 'standby' as const, filename: null },
       health: { host: null },
       trail: { lastJobId: '0002A1', klipperSent: 5_000, config: 'c1' },
+      preparation: {
+        at: new Date('2026-11-27T09:55:00Z'),
+        targets: { extruder: 150, heater_bed: 50 },
+      },
     };
     const socks = { ...whiskers, trail: null };
     const stop = { at: new Date('2026-11-27T09:57:00Z'), printers: { whiskers, mittens, socks } };
@@ -57,7 +61,7 @@ describe('SystemStateRepository', () => {
           at: '2026-11-27T09:57:00.000Z',
           printers: {
             whiskers: { connection: 'online', klippy: 'ready' },
-            mittens: { ...seen, trail: { lastJobId: 7 } },
+            mittens: { ...seen, trail: { lastJobId: 7 }, preparation: { at: 'a nap ago' } },
           },
         }),
       })
