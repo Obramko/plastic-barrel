@@ -156,8 +156,8 @@ Few tools, each named for what it tells. All carry `readOnlyHint: true`.
 
 - `tools/list` holds only the tools of the connection's parts, in this order. A tool is also left out when the
   person lacks its topic. The specification lets the list vary by authorization.
-- `search` keeps the lines with those words when a list is too long. A result is at most 12 000 characters, about
-  4 000 tokens, and says how many lines it left out.
+- `search` keeps the lines with those words when a list is too long. Under its first line a result has at most
+  12 000 characters, about 4 000 tokens, and it says when something was left out.
 - `describe_printer` takes a name in any case. An unknown name answers with the names there are.
 - `search_manual` returns the sections of one language, chosen by the letters of the query.
 - Results are English text, as the farm writes its facts today, with times in the person's time zone "today
