@@ -42,10 +42,10 @@ Without `--replace` a farm with data is refused as today, and the refusal now sa
 
 ```text
 This farm holds data, and nothing has changed. Restoring the archive of 2026-12-20 03:00 UTC deletes:
-  orders         214, of them 14 newer than the archive
-  prints        3120, of them 63 newer than the archive
-  plate versions  402, of them 9 newer than the archive
-  people           6, of them 1 newer than the archive (mittens)
+  orders           214, of them 14 newer than the archive
+  prints          3120, of them 63 newer than the archive
+  plate versions   402, of them 9 newer than the archive
+  people             6, of them 1 newer than the archive (mittens)
 Changes made since to older orders, plates and settings are lost too.
 To replace this farm, add: --replace --copy-to <path of a new archive>
 ```
@@ -62,9 +62,12 @@ key, open connections):
 
 | Refusal | What the message says |
 |---|---|
-| no `--copy-to`, or a path that exists | name a new file for the copy |
+| no `--copy-to`, a path that exists, one inside `PB_FILES_DIR`, or one in a container's own layer, which goes away with it | name a new file for the copy, in a place that stays |
 | a print runs: a run is `printing`, `paused` or `unclear` | the printers and plates; wait for them, or add `--while-printing` |
 | a start is under way: `waiting_for_power`, `uploading`, `preheating` or `starting` | the printers; start the server, let the starts finish or cancel them, stop it again |
+
+Only the command can ask for a replacement, so these refusals are its own (`ReplaceRefused`) and the API has
+no new error codes.
 
 The run states come from the current database, because the server is stopped and the command does not talk
 to printers. A server that was killed may leave a run marked as printing that ended long ago, so the
@@ -113,6 +116,9 @@ alone. An error in steps 5 to 7 is undone by the command itself, which then says
 An empty farm goes through the same steps without the copy. A failed restore then leaves a first start as it
 was, where today it leaves a database without tables.
 
+A backup is refused while a restore is unfinished, since the farm is then neither the old one nor the restored
+one. Files in `PB_FILES_DIR` that the server did not put there stay.
+
 Files are replaced as a folder and not one by one: a stored file may be compressed in one of the farms and
 plain in the other under the same name.
 
@@ -127,7 +133,8 @@ farm runs, the server applies what the restore left in `system_state` under `res
 - Every printer that is not archived gets the check `restored`, including one that prints, one out of
   service, and one whose archive was made with the server stopped cleanly. A more specific check it already
   has, such as `print_failed`, stays. `restored` is a new reason; a print start does not clear it, and a
-  person confirms it as any other check.
+  person confirms it as any other check. It goes to the log and the farm page and not to the chats: a restore
+  latches the whole farm at once, and the person who ran it knows.
 - The record of the last clean stop is dropped, since it belongs to the past.
 - After a farm with data was replaced, `schedulerMode` becomes `off`. Queues of the restored farm hold
   plates that were printed since the archive was made, and the farm would print them again. The change is

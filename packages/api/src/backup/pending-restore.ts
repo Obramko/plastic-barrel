@@ -62,9 +62,10 @@ export async function runPendingRestore(
     throw error;
   }
   try {
-    const manifest = await restoreFarm(farm, createReadStream(join(dir, ARCHIVE)), {
+    const { manifest } = await restoreFarm(farm, createReadStream(join(dir, ARCHIVE)), {
       ...(options.env === undefined ? {} : { env: options.env }),
       archiveKey: request.archiveKey === null ? null : Buffer.from(request.archiveKey, 'base64'),
+      sameArchive: true,
     });
     return {
       state: 'restored',

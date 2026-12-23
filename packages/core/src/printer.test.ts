@@ -540,11 +540,23 @@ describe('needs check latch', () => {
         'print_cancelled',
         'left_out_of_service',
         'unclean_shutdown',
+        'restored',
       ];
       for (const reason of kept) {
         expect(apply(latched(reason), snapshot({ job: job('printing') })).needsCheck).toEqual({
           reason,
         });
+      }
+    });
+
+    it('keeps the check after a restore whatever the first sight of the printer shows', () => {
+      const restored = latched('restored');
+      for (const regained of ['restart', 'unclean_shutdown'] as const) {
+        for (const seen of [snapshot(), snapshot({ job: job('printing') })]) {
+          expect(applySnapshot(restored, seen, unseen(regained)).needsCheck).toEqual({
+            reason: 'restored',
+          });
+        }
       }
     });
 

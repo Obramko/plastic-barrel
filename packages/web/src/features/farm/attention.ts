@@ -254,7 +254,12 @@ export function attentionGroups(
 }
 
 /** Checks that only say the manager lost sight of the printer: nothing is known to be wrong (spec 4.1.4). */
-const SIGHT_LOST: ReadonlySet<string> = new Set(['reconnected', 'restart', 'unclean_shutdown']);
+const SIGHT_LOST: ReadonlySet<string> = new Set([
+  'reconnected',
+  'restart',
+  'restored',
+  'unclean_shutdown',
+]);
 
 /** Below this many printers of one location, checks after a lost sight stay one row each. */
 export const SIGHT_BATCH_MIN = 3;

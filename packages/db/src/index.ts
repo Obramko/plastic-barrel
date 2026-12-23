@@ -8,6 +8,7 @@ export {
   type TokenRecord,
   type UserRecord,
 } from './accounts.ts';
+export { applyRestore, noteRestore, type RestoreNote, restoreNote } from './after-restore.ts';
 export {
   type AiClientConnection,
   AiClientRepository,
@@ -95,14 +96,25 @@ export {
 } from './external-services.ts';
 export { FarmActionRepository } from './farm-actions.ts';
 export {
-  clearFirstStart,
+  commitRestore,
   type FarmContents,
   inspectFarm,
   isKnownMigration,
   lastAppliedMigration,
   otherConnections,
+  putBack,
   reencryptSecrets,
+  setAside,
+  setAsideFarm,
+  tableExists,
 } from './farm-backup.ts';
+export {
+  type CountedTable,
+  type FarmLoss,
+  farmLoss,
+  type OpenRun,
+  openRuns,
+} from './farm-contents.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
 export { FilamentChangeRepository } from './filament-changes.ts';
 export { FilamentCurveRepository, type StoredRunoutCheck } from './filament-curves.ts';

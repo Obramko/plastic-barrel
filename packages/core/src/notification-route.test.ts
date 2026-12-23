@@ -58,9 +58,10 @@ describe('routeOf', () => {
     });
   });
 
-  it('a check after a restart of the manager is log', () => {
+  it('a check after a restart of the manager or a restore is log', () => {
     for (const reason of [
       'restart',
+      'restored',
       'unclean_shutdown',
       'left_out_of_service',
       'first_connection',

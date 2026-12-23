@@ -184,7 +184,9 @@ export type NeedsCheckReason =
   /** The homing a start sent while the bed heated failed (M2b spec 5.7, step 3). */
   | 'homing_failed'
   /** A bed measurement the farm started by itself failed (bed level 5.8). */
-  | 'bed_measurement_failed';
+  | 'bed_measurement_failed'
+  /** The farm was restored from an archive, so what it knows of the printer is out of date. */
+  | 'restored';
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started

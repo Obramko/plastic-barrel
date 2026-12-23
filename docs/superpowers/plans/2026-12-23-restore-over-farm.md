@@ -5,7 +5,7 @@ test. Two pull requests: steps 1 to 5 are the first, steps 6 to 8 the second, on
 
 1. **The check `restored`.** Migration with the next free number: the reason joins the constraint on
    `printers.needs_check_reason`. `NeedsCheckReason` in `core/src/printer.ts`; `notification-route.ts`;
-   texts in `notification-texts`, `web/src/features/farm/states.tsx`, `attention.ts` and
+   texts in `web/src/features/farm/states.tsx`, `attention.ts` and
    `notifications/kinds.tsx`, English and Ukrainian. Tests: a print start does not clear it, an unclean
    start does not replace it. `pnpm docs:schema`.
 2. **After a restore.** `db/src/after-restore.ts`: `noteRestore` writes `restored` into `system_state`,
@@ -17,7 +17,7 @@ test. Two pull requests: steps 1 to 5 are the first, steps 6 to 8 the second, on
    through them for an empty farm; its existing tests stay green. A failure is injected after each step.
 4. **Replacing.** `db/src/farm-contents.ts`: what would be lost and which runs are open, by table names an
    older or newer database may not have. `restoreFarm` takes `replace: { copyTo, whilePrinting }`; the copy
-   is written and read back. New refusal codes `copy_needed`, `farm_printing`, `farm_starting`.
+   is written and read back. The command's own refusals `copy_needed`, `farm_printing`, `farm_starting`.
    `backup.ts` parses the options with `parseArgs` and prints the list, the refusals and the closing notes.
 5. **End to end and documentation, first part.** `api/src/backup/replace-farm.e2e.test.ts` with the server
    and the command as processes against `moonraker-sim`. `tools/upgrade-check` gets a step that replaces

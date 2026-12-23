@@ -382,6 +382,7 @@ export function useNotificationText(): (
     preheat_timeout: t`Needs a check: the bed did not heat in time`,
     homing_failed: t`Needs a check: homing failed before a print`,
     bed_measurement_failed: t`Needs a check: the bed measurement failed`,
+    restored: t`Needs a check: the farm was restored from an archive`,
   };
   // What the printer told of a change while the server was off (spec 4.1.4).
   const restartChanges: Record<string, string> = {

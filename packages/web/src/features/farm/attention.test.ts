@@ -553,7 +553,7 @@ describe('sightBatches', () => {
   const backRoom = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Back room' };
   const lost = (
     name: string,
-    reason: 'reconnected' | 'restart' | 'print_failed',
+    reason: 'reconnected' | 'restart' | 'restored' | 'print_failed',
     minutes: number,
   ) =>
     printer({
@@ -569,7 +569,7 @@ describe('sightBatches', () => {
       [
         lost('Mittens', 'reconnected', 5),
         lost('Whiskers', 'reconnected', 4),
-        lost('Tigger', 'restart', 6),
+        lost('Tigger', 'restored', 6),
         lost('Socks', 'print_failed', 9),
         printer({
           id: 'Luna',

@@ -1,77 +1,128 @@
 /**
- * The backup command: `node packages/api/src/backup.ts backup [--with-key]|restore <archive>`, with
- * `-` for standard output or input. It reads the server's environment (see config.ts) and writes its
+ * The backup command: `node packages/api/src/backup.ts backup|restore [options] <archive>`, with `-`
+ * for standard output or input. It reads the server's environment (see config.ts) and writes its
  * messages to standard error, so standard output carries only the archive.
- * Design: docs/superpowers/specs/2026-11-08-backup-restore-design.md.
+ * Design: docs/superpowers/specs/2026-11-08-backup-restore-design.md and, for a farm that holds data,
+ * 2026-12-23-restore-over-farm-design.md.
  */
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { rename, rm } from 'node:fs/promises';
-import { finished } from 'node:stream/promises';
+import { createReadStream } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { systemClock } from '@plastic-barrel/core';
-import { backupFarm, type FarmLocation, restoreFarm } from './backup/farm-backup.ts';
+import {
+  backupFarm,
+  backupToFile,
+  type FarmLocation,
+  type RestoreStep,
+  restoreFarm,
+} from './backup/farm-backup.ts';
 import { loadConfig } from './config.ts';
 
 const USAGE = `Usage:
   node packages/api/src/backup.ts backup [--with-key] <archive>   write the farm into a new archive
-  node packages/api/src/backup.ts restore <archive>                load an archive into an empty farm
+  node packages/api/src/backup.ts restore [options] <archive>      load an archive into the farm
 <archive> is a file path, or - for standard output (backup) and standard input (restore), as in
   docker compose run --rm -T app node packages/api/src/backup.ts backup - > farm.tar
 --with-key puts PB_SECRET_KEY into the archive: the archive alone then restores the farm on any
-  server, and whoever has it can read the printer keys and other secrets. Keep it like a password.`;
+  server, and whoever has it can read the printer keys and other secrets. Keep it like a password.
+Options of restore, for a farm that holds data; without them only an empty farm takes an archive:
+  --replace          delete this farm and put the archive's in its place
+  --copy-to <path>   first write an archive of this farm there; --replace needs it
+  --while-printing   replace it even though something prints`;
 
-async function backup(farm: FarmLocation, archive: string, withKey: boolean): Promise<void> {
-  const options = { clock: systemClock, withKey };
-  if (archive === '-') {
-    await backupFarm(farm, process.stdout, options);
-    return;
-  }
-  if (existsSync(archive)) throw new Error(`${archive} exists already`);
-  // Under another name until it is complete, so a broken run leaves nothing that looks like a backup.
-  const partial = `${archive}.partial`;
-  const out = createWriteStream(partial);
+/** Arguments the command does not take. */
+class UsageError extends Error {}
+
+/** What the command says as a restore goes on; the other steps take no time. */
+const STEPS: Partial<Record<RestoreStep, string>> = {
+  unpacked: 'Read the archive.',
+  verified: 'Wrote the copy of this farm and read it back.',
+};
+
+function parse(args: string[]) {
+  const [command, ...rest] = args;
+  const string = { type: 'string' } as const;
+  const boolean = { type: 'boolean', default: false } as const;
   try {
-    await backupFarm(farm, out, options);
-    out.end();
-    await finished(out);
-    await rename(partial, archive);
+    if (command === 'backup') {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { 'with-key': boolean },
+        allowPositionals: true,
+      });
+      return { command, archive: only(positionals), withKey: values['with-key'] } as const;
+    }
+    if (command === 'restore') {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { replace: boolean, 'copy-to': string, 'while-printing': boolean },
+        allowPositionals: true,
+      });
+      if (!values.replace && (values['copy-to'] !== undefined || values['while-printing'])) {
+        throw new UsageError('--copy-to and --while-printing go with --replace');
+      }
+      return {
+        command,
+        archive: only(positionals),
+        replace: values.replace,
+        copyTo: values['copy-to'] ?? null,
+        whilePrinting: values['while-printing'],
+      } as const;
+    }
   } catch (error) {
-    out.destroy();
-    await rm(partial, { force: true });
-    throw error;
+    // `parseArgs` throws a TypeError that names the option.
+    throw error instanceof TypeError ? new UsageError(error.message) : error;
   }
+  throw new UsageError('Say backup or restore');
 }
 
-async function main(args: string[]): Promise<number> {
-  const [command, ...rest] = args;
-  const withKey = command === 'backup' && rest[0] === '--with-key';
-  const [archive, ...extra] = withKey ? rest.slice(1) : rest;
-  if (
-    (command !== 'backup' && command !== 'restore') ||
-    archive === undefined ||
-    extra.length > 0
-  ) {
-    console.error(USAGE);
-    return 2;
-  }
+function only(positionals: string[]): string {
+  const [archive, ...extra] = positionals;
+  if (archive === undefined || extra.length > 0) throw new UsageError('Name one archive');
+  return archive;
+}
+
+async function main(args: string[]): Promise<void> {
+  const asked = parse(args);
   const config = loadConfig(process.env);
-  const farm = {
+  const farm: FarmLocation = {
     databaseUrl: config.databaseUrl,
     secretKey: config.secretKey,
     filesDir: config.filesDir,
   };
-  if (command === 'backup') {
-    await backup(farm, archive, withKey);
+  const { archive } = asked;
+  if (asked.command === 'backup') {
+    const options = { clock: systemClock, withKey: asked.withKey };
+    if (archive === '-') await backupFarm(farm, process.stdout, options);
+    else await backupToFile(farm, archive, options);
     console.error(`Backed up the farm into ${archive === '-' ? 'standard output' : archive}`);
-  } else {
-    await restoreFarm(farm, archive === '-' ? process.stdin : createReadStream(archive));
-    console.error('Restored the farm. Start the server: it runs the newer migrations, if any.');
+    return;
   }
-  return 0;
+  const { copyTo, whilePrinting } = asked;
+  const { replaced } = await restoreFarm(
+    farm,
+    archive === '-' ? process.stdin : createReadStream(archive),
+    {
+      ...(asked.replace ? { replace: { copyTo, whilePrinting, clock: systemClock } } : {}),
+      onStep: (step) => {
+        const text = STEPS[step];
+        if (text !== undefined) console.error(text);
+      },
+    },
+  );
+  console.error('Restored the farm. Start the server: it runs the newer migrations, if any.');
+  console.error('Every printer needs a check then, since the farm remembers an earlier moment.');
+  if (!replaced) return;
+  console.error(
+    'Auto starts are off: the queues hold plates that were printed since the archive was made.',
+  );
+  console.error(`The farm that was here is in ${copyTo}, without the encryption key: keep .env.`);
 }
 
 try {
-  process.exitCode = await main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
+  const usage = error instanceof UsageError;
   console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
+  if (usage) console.error(USAGE);
+  process.exitCode = usage ? 2 : 1;
 }
