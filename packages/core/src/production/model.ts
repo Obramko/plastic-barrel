@@ -98,11 +98,23 @@ export interface OrderPart {
   rules: ColourRule[];
 }
 
+/** A date of an order before its last one, with the kits or parts due by it (order dates spec). */
+export interface EarlierDate {
+  deadline: Date;
+  quantity: number;
+}
+
 /** An order (spec 2.6). Its quantity is one number, never split by colour. */
 export interface Order {
   id: string;
   name: string;
+  /** When all of it is due; null for no deadline. */
   deadline: Date | null;
+  /**
+   * The dates by which a share of it is due earlier, in time order; what they leave of the quantity
+   * is due by `deadline`. Absent counts as none.
+   */
+  earlier?: readonly EarlierDate[];
   customerId: string | null;
   target: OrderTarget;
   state: OrderState;
