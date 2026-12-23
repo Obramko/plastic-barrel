@@ -46,6 +46,9 @@ const ICONS: Record<SearchKind, CarbonIconType> = {
   queue: ListNumbered,
 };
 
+/** The keys held with Enter: the browser opens a new tab for Ctrl, or for Cmd on a Mac. */
+type Held = Pick<globalThis.KeyboardEvent, 'ctrlKey' | 'metaKey'>;
+
 /** The chosen row and the sections shown whole, for the results of one text. */
 interface Touched {
   text: string | null;
@@ -177,16 +180,16 @@ export function SearchResults({
   const rowId = (index: number) => `${listId}-${index}`;
   const activeId = count === 0 ? null : rowId(active);
 
-  function press(index: number, newTab: boolean) {
+  function press(index: number, held: Held) {
     const row = document.getElementById(rowId(index));
     row?.dispatchEvent(
-      new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: newTab }),
+      new window.MouseEvent('click', { bubbles: true, cancelable: true, ...held }),
     );
   }
 
   // Enter that came before the results of what is typed waits for them, then opens the first.
-  const [entered, setEntered] = useState<{ text: string; newTab: boolean } | null>(
-    enteredEarly ? { text: wanted, newTab: false } : null,
+  const [entered, setEntered] = useState<{ text: string; held: Held } | null>(
+    enteredEarly ? { text: wanted, held: { ctrlKey: false, metaKey: false } } : null,
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: `press` is made anew on every render
   useEffect(() => {
@@ -194,7 +197,7 @@ export function SearchResults({
     if (entered.text !== wanted) setEntered(null);
     else if (settled === wanted) {
       setEntered(null);
-      if (count > 0) press(0, entered.newTab);
+      if (count > 0) press(0, entered.held);
     }
   }, [entered, wanted, settled, count]);
 
@@ -210,11 +213,11 @@ export function SearchResults({
         document.getElementById(rowId(next))?.scrollIntoView?.({ block: 'nearest' });
       } else if (event.key === 'Enter' && wanted !== '') {
         event.preventDefault();
-        const newTab = event.ctrlKey || event.metaKey;
-        if (settled === wanted) press(active, newTab);
+        const held = { ctrlKey: event.ctrlKey, metaKey: event.metaKey };
+        if (settled === wanted) press(active, held);
         else {
           setAsked(wanted);
-          setEntered({ text: wanted, newTab });
+          setEntered({ text: wanted, held });
         }
       }
     };

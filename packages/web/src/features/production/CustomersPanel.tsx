@@ -73,7 +73,7 @@ export function CustomersPanel({ arriveAt = null }: { arriveAt?: string | null }
               <li
                 key={customer.id}
                 {...arrival(customer.id)}
-                className="flex min-h-13 items-center gap-2 rounded-control border-rule border-t px-1 outline-brass-hi focus:outline-2"
+                className="flex min-h-13 items-center gap-2 border-rule border-t px-1 outline-brass-hi focus:outline-2"
               >
                 <span className="grow font-medium">{name}</span>
                 {customer.archived && <Chip>{t`Archived`}</Chip>}

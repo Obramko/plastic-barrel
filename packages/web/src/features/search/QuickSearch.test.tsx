@@ -343,8 +343,12 @@ describe('the keyboard', () => {
     const clicks: MouseEvent[] = [];
     chosen().addEventListener('click', (event) => clicks.push(event));
     fireEvent.keyDown(await field(), { key: 'Enter', ctrlKey: true });
-    expect(clicks).toHaveLength(1);
-    expect(clicks[0]?.ctrlKey).toBe(true);
+    // A Mac opens a new tab for Cmd and not for Ctrl, so each key stays itself.
+    fireEvent.keyDown(await field(), { key: 'Enter', metaKey: true });
+    expect(clicks.map(({ ctrlKey, metaKey }) => [ctrlKey, metaKey])).toEqual([
+      [true, false],
+      [false, true],
+    ]);
     expect(history.location.pathname).toBe('/orders');
     expect(await field()).toBeInTheDocument();
   });
