@@ -3,6 +3,7 @@ import {
   clearsPlate,
   endsRepeats,
   type FileRepeat,
+  lastToEnd,
   PassWatch,
   passesLeft,
   passShare,
@@ -67,8 +68,10 @@ describe('PassWatch', () => {
   });
 
   describe('after a time without readings', () => {
+    /** In the second pass, which has used filament as far as it has come. */
     function away(progress: number): PassWatch {
-      const watch = watching(progress, 1000);
+      const watch = new PassWatch(five, { markMm: 1000, markS: 100 });
+      watch.seen(at(progress, 1000 + passShare(five, progress) * 1000));
       watch.gap();
       return watch;
     }
@@ -97,6 +100,29 @@ describe('PassWatch', () => {
     it('starts so for a run it finds after a restart', () => {
       const watch = new PassWatch(five, { markMm: 1000, markS: 100 });
       expect(watch.seen(at(0.5, 1500))).toBeNull();
+    });
+
+    it('takes a heavy first layer for no pass', () => {
+      const watch = new PassWatch(five, { markMm: 0, markS: 0 });
+      // More than half of the filament goes into the first lines of a pass.
+      expect(watch.seen(at(0.16, 560))).toBeNull();
+      watch.gap();
+      expect(watch.seen(at(0.17, 600))).toBeNull();
+      watch.gap();
+      expect(watch.seen(at(0.16, 1560))).toMatchObject({ ended: 1 });
+    });
+
+    it('takes pushes that go on for no pass', () => {
+      const watch = watching(0.84, 990, { ...five, inner: [{ from: 0.8, to: 0.85 }] });
+      watch.gap();
+      expect(watch.seen(at(0.81, 990))).toBeNull();
+    });
+
+    it('counts nothing for the same file started again meanwhile', () => {
+      const watch = away(0.4);
+      // 137.5 s of print time before; a job never goes back in it.
+      expect(watch.seen(at(0.2, 125))).toBeNull();
+      expect(watch.finish('cancelled', 1375, 4)).toMatchObject({ missed: 0, whole: false });
     });
   });
 
@@ -162,5 +188,24 @@ describe('endsRepeats', () => {
     [0.95, false],
   ])('at %s of the file: %s', (progress, may) => {
     expect(endsRepeats(pushes, progress)).toBe(may);
+  });
+});
+
+describe('lastToEnd', () => {
+  it.each([
+    ['the end of the loop', [], 0.9],
+    ['the end of the loop after pushes in the middle', [{ from: 0.5, to: 0.6 }], 0.9],
+    ['before the pushes that end the pass', [{ from: 0.8, to: 0.899 }], 0.79],
+    [
+      'before the first of two loops in a row',
+      [
+        { from: 0.7, to: 0.79 },
+        { from: 0.8, to: 0.899 },
+      ],
+      0.69,
+    ],
+    ['the end of the loop when the pushes are all of the pass', [{ from: 0.1, to: 0.899 }], 0.9],
+  ])('is %s', (_, inner, last) => {
+    expect(lastToEnd({ ...five, inner })).toBeCloseTo(last);
   });
 });

@@ -176,7 +176,7 @@ export function plateRoutes(
     queues: QueueRepository;
     hooks: FarmHooks;
     /** Whether the plate clears itself has changed, which a print under way counts with. */
-    plateChanged: (plateId: string) => void;
+    plateChanged: (plateId: string) => Promise<void>;
     onHookError: (error: unknown, tap: string) => void;
   },
 ): void {
@@ -349,7 +349,7 @@ export function plateRoutes(
           await announceQueues(deps.hooks, changed, deps.onHookError);
         }
         const updated = await deps.plates.update(plate.id, changes);
-        if (updated.clearsItself !== plate.clearsItself) deps.plateChanged(plate.id);
+        if (updated.clearsItself !== plate.clearsItself) await deps.plateChanged(plate.id);
         return plateOut(updated);
       }),
   );

@@ -158,14 +158,16 @@ not shown and does nothing. The farm reads it when the job ends, so a change dur
 | A queue's "ends while people are here" and the like | the pass is ready when it ends | the pass is ready when it ends and has cooled |
 
 Neither changes the passes in between: the file goes on by itself. On holds for a job that printed a single
-pass too. A cancelled or failed print waits for a person either way. A mark that the printer needs a check
-stays, as for any print.
+pass too. A cancelled or failed print waits for a person either way, and so does one whose end the printer's
+history does not tell. A mark that the printer needs a check stays, as for any print.
 
 ### 5.4 Whether the loop goes on
 
 In the last two minutes of a pass **[default]**, or in all of a shorter one, the scheduler decides for the
-printer as if its plate had just come free, together with the other free printers and with the same rules,
-whatever the plate's setting says.
+printer. A pass that ends with an inner loop, such as an ejector's pushes, is decided about in the last two
+minutes before that loop, since the command below cannot go out while it runs. The scheduler decides as if its
+plate had just come free, together with the other free printers and with the same rules, whatever the plate's
+setting says.
 
 - It chooses the plate version in the loop: the loop goes on. The next pass prints for the row it chose, which
   may be another one.
@@ -199,8 +201,10 @@ The tracker watches the progress of a run with a loop. A fall inside a print tha
 pass, unless both readings lie in the same inner loop.
 
 After a time without readings (the farm restarted, or the printer was out of reach) the tracker works out what
-it missed: the filament used since the pass began, over the filament of one pass, less the share of the pass
-the print stands at, rounded. Each missed pass becomes a run for the row of the pass before it, with the time
+it missed from the filament used since the last reading, or since the pass began after a restart, over the
+filament of one pass. When the position went on, that many whole passes ended, and when it went back, one
+more; where the rest leaves two answers, the shares of the pass at both readings choose. Less print time than
+before means another job, which the printer's history settles. Each missed pass becomes a run for the row of the pass before it, with the time
 divided evenly, marked "check rejects", the mark the farm uses today when it did not see an end. A print that
 ended meanwhile is counted from the filament in the printer's history. **[default]** Without a filament reading
 a print that ended counts the pass under way only.

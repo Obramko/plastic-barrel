@@ -4,10 +4,10 @@ import {
   type HistoryJob,
   type PrinterView,
   type PrintRun,
-  type RunOutcome,
   serviceActionNamed,
 } from '@plastic-barrel/core';
 import type { PrintRunRepository } from '@plastic-barrel/db';
+import type { JobEnd } from './run-loops.ts';
 import type { RunTracker } from './run-tracker.ts';
 
 /** How much earlier than a run's start a job of it may begin, since the clocks of the two differ. */
@@ -51,7 +51,14 @@ export interface ReconcilerDeps {
 }
 
 /** How a job that ended is told to the run: its outcome and the reason, or "nobody can tell". */
-type Ending = { outcome: RunOutcome; reason?: string } | 'unknown';
+type Ending = Pick<JobEnd, 'outcome' | 'reason' | 'unsure'> | 'unknown';
+
+/** How a run ends whose job ended in a way nobody can tell. */
+const UNKNOWN_END = {
+  outcome: 'complete',
+  reason: 'the printer did not say how it ended',
+  unsure: true,
+} as const;
 
 /** A run the reconciliation closed, with the job that closed it. */
 interface Closed {
@@ -255,9 +262,7 @@ export class Reconciler {
         const result = await tracker.endFromHistory(
           open,
           {
-            ...(ending === 'unknown'
-              ? { outcome: 'complete' as const, reason: 'the printer did not say how it ended' }
-              : ending),
+            ...(ending === 'unknown' ? UNKNOWN_END : ending),
             at: job.endedAt ?? clock.now(),
             jobId: job.jobId,
             ...numbersOf(job),
@@ -278,9 +283,7 @@ export class Reconciler {
         at: job.startedAt,
         jobId: job.jobId,
         ended: {
-          ...(ending === 'unknown'
-            ? { outcome: 'complete' as const, reason: 'the printer did not say how it ended' }
-            : ending),
+          ...(ending === 'unknown' ? UNKNOWN_END : ending),
           at: job.endedAt ?? clock.now(),
           ...numbersOf(job),
         },
@@ -339,7 +342,11 @@ export class Reconciler {
       // Only a service file came after: a person was at the printer and the print was over. The
       // plate waits to be cleared and the rejects are for a person to check.
       if (serviceLater)
-        return { outcome: 'complete', reason: 'Moonraker restarted during the print' };
+        return {
+          outcome: 'complete',
+          reason: 'Moonraker restarted during the print',
+          unsure: true,
+        };
       return null;
     }
     return endingOf(job);

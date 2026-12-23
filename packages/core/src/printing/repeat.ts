@@ -54,9 +54,21 @@ export function clearsPlate(
 export function endsRepeats(repeat: FileRepeat, progress: number): boolean {
   return (
     progress < repeat.to &&
-    passShare(repeat, progress) > 0.01 &&
+    passShare(repeat, progress) > BEGUN &&
     !repeat.inner.some(({ from, to }) => progress >= from - SHIFT && progress <= to + SHIFT)
   );
+}
+
+/**
+ * The last share of the file at which the printer can still be told to end the repeats after the pass
+ * under way: the end of the loop, or before the loops that end the pass, such as an ejector's pushes.
+ */
+export function lastToEnd(repeat: FileRepeat): number {
+  let last = repeat.to;
+  for (const { from, to } of repeat.inner.toSorted((a, b) => b.to - a.to)) {
+    if (to + SHIFT >= last) last = Math.min(last, from - SHIFT);
+  }
+  return passShare(repeat, last) > BEGUN ? last : repeat.to;
 }
 
 /** The share of the pass under way that is done, from the share of the file. */
@@ -68,6 +80,8 @@ export function passShare(repeat: FileRepeat, progress: number): number {
 const FALL = 0.001;
 /** How far the marker line may shift the loops inside a pass, in a small file. */
 const SHIFT = 0.01;
+/** The share of a pass after which the printer is surely inside the loop. */
+const BEGUN = 0.01;
 /** How much less than the slicer's filament a finished pass may read. */
 const SHORT = 0.05;
 
@@ -104,6 +118,8 @@ export class PassWatch {
   #markMm: number;
   #markS: number;
   #last: number | null = null;
+  /** The last reading with filament in it; the mark before the first. */
+  #before: { share: number; filamentMm: number; printS: number };
   #away = true;
 
   /** `from` is where the last finished pass ended, as the run keeps it. */
@@ -111,6 +127,7 @@ export class PassWatch {
     this.#repeat = repeat;
     this.#markMm = from.markMm;
     this.#markS = from.markS;
+    this.#before = { share: 0, filamentMm: from.markMm, printS: from.markS };
   }
 
   /** The printer was out of reach, so ends may have been missed. */
@@ -124,12 +141,30 @@ export class PassWatch {
     if (progress === null || progress === 0) return null;
     const last = this.#last;
     const away = this.#away;
+    const before = this.#before;
+    // Less print time than before is another job: its history tells how this one ended.
+    if (away && printS !== null && printS < before.printS) return null;
     this.#last = progress;
     this.#away = false;
-    const fell = last !== null && last - progress > FALL && !this.#sameInner(last, progress);
+    const back = last !== null && last - progress > FALL;
+    const fell = back && !this.#sameInner(last, progress);
     const share = passShare(this.#repeat, progress);
-    const used = away ? this.#passesOf(filamentMm) : null;
-    const missed = used === null ? 0 : Math.round(used - share);
+    const used = away ? this.#passesOf(filamentMm, before.filamentMm) : null;
+    if (filamentMm !== null) {
+      this.#before = { share, filamentMm, printS: printS ?? before.printS };
+    }
+    // A pass does not use filament evenly, so its shares only choose between the counts that the
+    // filament allows: on from the same place it is as many whole passes, back from it one more.
+    const missed =
+      used === null
+        ? 0
+        : Math.min(
+            Math.floor(used + (fell ? 1 : 0) + SHORT),
+            Math.max(
+              Math.ceil(used - (fell ? 0 : 1) - SHORT),
+              Math.round(used - share + before.share),
+            ),
+          );
     const ended = Math.max(fell ? 1 : 0, missed);
     if (ended === 0) return null;
     if (missed > 0) {
@@ -153,7 +188,7 @@ export class PassWatch {
       const past = this.#last !== null && this.#last > this.#repeat.to + FALL;
       return { missed: 0, whole: complete || past, uncounted: false };
     }
-    const used = this.#passesOf(filamentMm);
+    const used = this.#passesOf(filamentMm, this.#markMm);
     if (used === null) return { missed: 0, whole: complete, uncounted: true };
     const most = left ?? Number.POSITIVE_INFINITY;
     const ended = complete
@@ -162,11 +197,11 @@ export class PassWatch {
     return { missed: Math.min(ended, most), whole: complete || ended > most, uncounted: false };
   }
 
-  /** The filament since the last finished pass, in passes; null when nothing tells. */
-  #passesOf(filamentMm: number | null): number | null {
+  /** The filament used since `fromMm`, in passes; null when nothing tells. */
+  #passesOf(filamentMm: number | null, fromMm: number): number | null {
     const passMm = this.#repeat.filamentMm;
     if (filamentMm === null || passMm === null || passMm <= 0) return null;
-    return (filamentMm - this.#markMm) / passMm;
+    return (filamentMm - fromMm) / passMm;
   }
 
   #sameInner(before: number, after: number): boolean {

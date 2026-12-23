@@ -374,7 +374,9 @@ so does the file. That happens when:
 - a print block begins, or a condition of the queue no longer holds;
 - you turned auto starts off or put the printer in **Manual**.
 
-A change in the last two minutes of a pass comes too late for it, so one more pass prints.
+A change after that comes too late for the pass, so one more prints. When the code pushes the parts off
+several times at the end of a pass, the farm decides before the pushes begin: during them it cannot stop the
+file.
 
 A file you start by hand runs as many passes as it says, as if you had started that many prints. Started for
 a row, it ends once the row has enough. The farm never ends a file without end that you started for no row, so

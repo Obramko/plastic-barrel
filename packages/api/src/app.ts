@@ -1394,7 +1394,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   searchRoutes(app, deps);
   partRoutes(app, deps);
   productRoutes(app, deps);
-  plateRoutes(app, { ...deps, onHookError, plateChanged: (id) => trackerRef?.plateChanged(id) });
+  plateRoutes(app, {
+    ...deps,
+    onHookError,
+    plateChanged: async (id) => trackerRef?.plateChanged(id),
+  });
   const uploadSessions = new UploadSessions({
     dir: deps.uploadSessionsDir,
     clock: deps.clock,

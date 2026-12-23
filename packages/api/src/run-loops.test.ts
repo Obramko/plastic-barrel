@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import type { FileRepeat, PrintRun } from '@plastic-barrel/core';
 import { type NewRun, RejectReasonRepository } from '@plastic-barrel/db';
-import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { MoonrakerSim, SimJobStatus } from '@plastic-barrel/moonraker-sim';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 import { RunOutcomes } from './run-outcomes.ts';
 
@@ -225,6 +226,55 @@ describe('a file that repeats its plate', { timeout: 20_000 }, () => {
     ]);
   });
 
+  it('makes up for a pass that could not be written', async () => {
+    const id = await printing();
+    await stands(0.85, 950);
+    const failed = vi
+      .spyOn(farm.t.runs, 'nextPass')
+      .mockRejectedValueOnce(new Error('No database'));
+    await stands(0.12, 1020);
+    await until('the failure', () => failed.mock.calls.length > 0);
+    failed.mockRestore();
+    await stands(0.2, 1100);
+    expect((await pass(id, 2)).loop).toMatchObject({ markMm: 1020, markS: 102 });
+    expect(await loopOf(id)).toHaveLength(2);
+  });
+
+  it('prints for nobody when the row decided for it is gone', async () => {
+    const id = await printing();
+    await stands(0.85, 950);
+    farm.t.tracker.nextRow(mittens, id, { rowId: randomUUID(), orderId: null });
+    await stands(0.12, 1020);
+    expect(await pass(id, 2)).not.toHaveProperty('rowId');
+  });
+
+  it('is decided about while the printer can still be told to end it', async () => {
+    // Pushes end the pass: from 0.79 of the file on nothing can end the loop.
+    const pushes = { ...FIVE, filamentMm: 144_000, inner: [{ from: 0.8, to: 0.899 }] };
+    const long = await version(pushes);
+    await farm.t.database.db
+      .updateTable('plate_versions')
+      .set({ duration_s: 14_400 })
+      .where('id', '=', long)
+      .execute();
+    sim.setFileMetadata(PATH, { estimated_time: 14_400 });
+    // By a person: with auto starts off a loop of the scheduler's is told to end at once.
+    const id = await printing({ versionId: long, startedVia: 'web' });
+    // The first moves of a pass say nothing about its pace.
+    await stands(0.13, 10);
+    await until('the first pass', () => farm.t.farm.view(mittens)?.passes?.number === 1);
+    expect(farm.t.tracker.ending(mittens)).toBeNull();
+    await stands(0.75, 117_000);
+    await until('the pass', () => farm.t.farm.view(mittens)?.passes?.number === 1);
+    expect(farm.t.tracker.ending(mittens)).toBeNull();
+    // Half an hour before the end of the pass, a minute and a half before the pushes.
+    await stands(0.785, 123_300);
+    await until('the rest', () => (farm.t.farm.view(mittens)?.passes?.progress ?? 0) > 0.85);
+    expect(farm.t.farm.view(mittens)?.passes?.remainingS).toBeGreaterThan(1200);
+    expect(farm.t.tracker.ending(mittens)).toMatchObject({ runId: id });
+    sim.setFileMetadata(PATH, {});
+  });
+
   it('ends with its last pass, which waits for the clear like any print', async () => {
     const id = await printing();
     const third = await twoPasses(id);
@@ -259,6 +309,25 @@ describe('a file that repeats its plate', { timeout: 20_000 }, () => {
     const third = await pass(start.id, 3);
     expect(third.loop).toMatchObject({ markMm: 2040 });
     expect((await get(id)).printedS).toBe(102);
+  });
+});
+
+describe('a file a person started for a row that is gone', { timeout: 20_000 }, () => {
+  it('is still one for a row after a restart, so the farm ends it', async () => {
+    const { own } = await farm.t.queues.forPrinter(mittens);
+    const row = await farm.t.queues.addRow(
+      own[0]?.id ?? '',
+      { plateIds: [plateId], targets: { [farm.handle]: 40 }, rules: {} },
+      { newAt: 1 },
+    );
+    const change = { startedVia: 'web' as const, rowId: row.id };
+    const first = await farm.t.runs.create(firstPass(change));
+    await farm.t.runs.setState(first.id, 'ended', farm.t.clock.now(), { outcome: 'complete' });
+    // The pass after it found the row gone, and the manager restarted in it.
+    await printing({ startedVia: 'web', loop: { id: first.id, pass: 2, markMm: 0, markS: 0 } });
+    await stands(0.5, 500);
+    await until('the pass', () => farm.t.farm.view(mittens)?.passes?.number === 2);
+    expect(farm.t.tracker.ending(mittens)).toMatchObject({ rowId: null, forRow: true });
   });
 });
 
@@ -321,6 +390,36 @@ describe('a plate whose code takes the parts off', { timeout: 20_000 }, () => {
     expect(refused.json()).toMatchObject({ code: 'missing_permission' });
     // What the plate says already is no change: the request goes on to look for the file.
     expect((await confirm(false)).statusCode).toBe(404);
+  });
+
+  it('waits for a person when nobody can tell how the print ended', async () => {
+    await clears(true);
+    const { clock } = farm.t;
+    const run = await farm.t.runs.create(firstPass({ state: 'printing' }));
+    sim.setKlippy('disconnected');
+    const klippy = () => farm.t.farm.view(mittens)?.snapshot.klippy;
+    await until('Klipper gone', () => klippy() !== 'ready');
+    const startedAt = clock.now();
+    clock.advance(600_000);
+    sim.addHistoryJob({
+      filename: PATH,
+      status: 'purring' as SimJobStatus,
+      startedAt,
+      endedAt: clock.now(),
+      printedS: 300,
+      filamentMm: 3000,
+    });
+    sim.setKlippy('ready');
+    await until('Klipper back', () => klippy() === 'ready');
+    await farm.t.reconciler.reconcile(mittens);
+    await ended(run.id);
+    const last = (await loopOf(run.id)).at(-1);
+    expect(last).toMatchObject({
+      outcome: 'complete',
+      printedS: null,
+      details: 'needs_details',
+      loop: { pass: 3 },
+    });
   });
 
   it('still waits for a person after a cancelled print', async () => {

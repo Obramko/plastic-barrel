@@ -208,8 +208,8 @@ export class RunTracker {
   }
 
   /** Whether the plate clears itself changed: a print of it under way counts with it from now. */
-  plateChanged(plateId: string): void {
-    void this.#loops
+  async plateChanged(plateId: string): Promise<void> {
+    await this.#loops
       .plateChanged(plateId)
       .catch((error: unknown) => this.#deps.onHookError(error, TAP));
   }
@@ -664,7 +664,9 @@ export class RunTracker {
       outcome: from.outcome,
       ...(from.reason === undefined ? {} : { reason: from.reason }),
       at: from.at,
-      ...(from.outcome === 'complete' && printedS !== null ? { printedS } : {}),
+      ...(from.outcome === 'complete' && from.unsure !== true && printedS !== null
+        ? { printedS }
+        : {}),
     });
     if (repeat === null)
       return [{ at, ...(end === undefined ? {} : { ended: ended(end, end.jobS) }) }];
