@@ -1,8 +1,8 @@
-import { Add, TrashCan, WarningAlt } from '@carbon/icons-react';
+import { Add, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -10,12 +10,12 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { CopyButton } from '../../ui/CopyButton.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { allPermissions, usePermissionHint } from '../access/permissions.ts';
 import type { PermissionName } from '../access/queries.ts';
+import { FreshToken } from './FreshToken.tsx';
 import { useLastUsed } from './lastUsed.ts';
 
 type Token = paths['/api/tokens']['get']['responses'][200]['content']['application/json'][number];
@@ -177,7 +177,6 @@ export function TokensPanel({ owned }: { owned: string[] }) {
   const tokens = useQuery(tokensQuery(useApi()));
   const now = useNow(60_000);
   const lastUsed = useLastUsed();
-  const fresh = useId();
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<Token | null>(null);
   // Held only here: once this panel forgets it, nobody can see the token again.
@@ -185,7 +184,6 @@ export function TokensPanel({ owned }: { owned: string[] }) {
   const list = tokens.data ?? [];
   const revokeToken = useRevokeToken();
   const revokeName = revoking?.name ?? '';
-  const createdName = created?.name ?? '';
 
   return (
     // The tab names the panel, so it has no heading of its own.
@@ -195,30 +193,7 @@ export function TokensPanel({ owned }: { owned: string[] }) {
         <Trans>Create token</Trans>
       </Button>
       {created !== null && (
-        <section aria-labelledby={fresh} className="surface flex flex-col gap-2 p-4">
-          <h3 id={fresh} className="m-0 flex items-center gap-1.5 font-semibold text-body">
-            <WarningAlt size={16} aria-hidden="true" className="text-check" />
-            <Trans>Copy your new token now</Trans>
-          </h3>
-          <div className="field mono break-all px-3 py-2.5 text-meta">{created.token}</div>
-          <p className="m-0 text-meta text-muted">
-            <Trans>
-              The token for {createdName} is shown only once. After you close this, nobody can see
-              it again.
-            </Trans>
-          </p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button onPress={() => setCreated(null)}>
-              <Trans>Done</Trans>
-            </Button>
-            <CopyButton
-              variant="brass"
-              text={created.token}
-              label={t`Copy token`}
-              aria-label={t`Copy token`}
-            />
-          </div>
-        </section>
+        <FreshToken name={created.name} token={created.token} onDone={() => setCreated(null)} />
       )}
 
       {tokens.data === undefined ? (

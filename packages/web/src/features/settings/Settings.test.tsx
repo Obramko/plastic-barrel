@@ -25,6 +25,7 @@ class SilentSocket {
 
 const FARM = {
   printBlocksFeature: 'on',
+  aiClientsFeature: 'off',
   language: 'en',
   timeZone: 'UTC',
   visitToleranceMin: 20,
@@ -981,6 +982,27 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { printBlocksFeature: 'off' },
+      }),
+    );
+  });
+
+  it('turns AI clients on under Features, and says what they read', async () => {
+    const user = userEvent.setup();
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const features = await screen.findByRole('form', { name: 'Features' });
+    const clients = within(features).getByRole('switch', { name: 'AI clients' });
+    expect(clients).not.toBeChecked();
+    expect(clients).toHaveAccessibleDescription(
+      /printers, queues and prints, orders and customers, people, spools and catalog/,
+    );
+    await user.click(clients);
+    await user.click(within(features).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { aiClientsFeature: 'on' },
       }),
     );
   });
