@@ -33,6 +33,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   type AccountRepository,
+  type AiClientRepository,
   type AiConnectionRepository,
   type BedMeasurementRepository,
   type CameraFeedRepository,
@@ -97,6 +98,10 @@ import {
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
+import { AiClientAccess } from './ai-clients/access.ts';
+import { ClientDocuments, type FetchDocument } from './ai-clients/client-document.ts';
+import { ClientSignIn } from './ai-clients/sign-in.ts';
+import { FarmTools } from './ai-clients/tools.ts';
 import { AiKeyWatch } from './ai-key-watch.ts';
 import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
 import { Passkeys } from './auth/passkeys.ts';
@@ -165,7 +170,7 @@ import { PushNotifier } from './push/push-notifier.ts';
 import { type PushSend, sendPush } from './push/send.ts';
 import { answerLight, cameraShots } from './questions/cameras.ts';
 import { QuestionDesk, type QuestionDeskDeps } from './questions/desk.ts';
-import { type SubjectFacts, subjectFacts } from './questions/facts.ts';
+import { type FactsDeps, type SubjectFacts, subjectFacts } from './questions/facts.ts';
 import { detailedSubject } from './questions/subject.ts';
 import { QueueOutlook } from './queue-outlook.ts';
 import { QuietHoursService } from './quiet-hours.ts';
@@ -180,6 +185,7 @@ import { Reconciler } from './reconciler.ts';
 import { nameOfUser } from './redact.ts';
 import { type RepeatOutlook, Repeats, type RepeatsDeps } from './repeat.ts';
 import { RestartAfterPrint } from './restart-after-print.ts';
+import { aiClientRoutes } from './routes/ai-clients.ts';
 import { aiConnectionRoutes, colourAi, partAi, servingAi } from './routes/ai-connections.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -217,7 +223,9 @@ import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
 import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
+import { mcpRoutes } from './routes/mcp.ts';
 import { notificationRoutes } from './routes/notifications.ts';
+import { oauthRoutes } from './routes/oauth.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
@@ -403,6 +411,10 @@ export interface AppDeps {
   secrets: FarmSecretRepository;
   /** AI connections and the uses that pick them (colour suggestions spec, "AI connections"). */
   aiConnections: AiConnectionRepository;
+  /** The AI clients people let read the farm, and their tokens. */
+  aiClients: AiClientRepository;
+  /** How the server reads what an AI client says about itself; the internet unless a test fakes it. */
+  fetchClientDocument?: FetchDocument;
   /** How the server reaches AI providers; the real network unless a test fakes it. */
   aiFetch?: typeof fetch;
   /** How long the farm waits for an AI; `AI_LIMIT_MS` unless a test shortens it. */
@@ -637,6 +649,49 @@ async function startDeliveryLog(
   });
   await log.start();
   app.addHook('onClose', () => log.stop());
+}
+
+/** The farm for the AI clients people connect: `/mcp`, their connections, and a daily clean-up. */
+async function startAiClients(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+  facts: FactsDeps,
+): Promise<void> {
+  const { aiClients: clients, accounts, clock } = deps;
+  const access = new AiClientAccess({ clients, accounts, settings, routes: app.routeTable, clock });
+  const tools = new FarmTools({
+    facts,
+    farm: deps.farm,
+    printers: deps.printers,
+    runs: deps.runs,
+    pages: deps.docsPages ?? [],
+    siteUrl: async () => effectiveSettings(await settings.farm(), {}).publicUrl.replace(/\/+$/, ''),
+    clock,
+    onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI client`),
+  });
+  mcpRoutes(app, { access, tools, clock });
+  const documents = new ClientDocuments({
+    clock,
+    ...(deps.fetchClientDocument && { fetchDocument: deps.fetchClientDocument }),
+  });
+  const signIn = new ClientSignIn({
+    access,
+    clients,
+    documents,
+    clock,
+    record: (what, whose) => app.log.info(whose, what),
+  });
+  await oauthRoutes(app, { access, signIn });
+  aiClientRoutes(app, { access, clients, signIn, clock });
+  const prune = () =>
+    clients
+      .prune(clock.now())
+      .catch((error: unknown) => app.log.warn({ error }, 'Could not prune the AI client tokens'));
+  await prune();
+  const daily = setInterval(prune, 24 * 3600_000);
+  daily.unref();
+  app.addHook('onClose', async () => clearInterval(daily));
 }
 
 /**
@@ -1862,6 +1917,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),
   });
+  await startAiClients(app, deps, settings, factsDeps);
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

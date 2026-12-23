@@ -79,6 +79,7 @@ describe('built-in roles', () => {
 
   it('the manager runs production and sets up printers, not the server', () => {
     expect(builtinRole('manager')?.permissions).toEqual([
+      'ai.connect',
       'blocks.manage',
       'catalog.manage',
       'catalog.view',

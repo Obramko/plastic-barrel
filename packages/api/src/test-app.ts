@@ -15,6 +15,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  AiClientRepository,
   AiConnectionRepository,
   BedMeasurementRepository,
   CameraFeedRepository,
@@ -232,6 +233,7 @@ export interface TestApp {
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   /** Facts about the manager itself, the debug log categories among them. */
+  aiClients: AiClientRepository;
   system: SystemStateRepository;
   /** The app's recent log and debug categories. */
   logBook: LogBook;
@@ -258,6 +260,8 @@ export interface TestAppOptions {
   docsScreenshots?: AppDeps['docsScreenshots'];
   subjectFacts?: SubjectFacts;
   collectMs?: number;
+  /** Where the server's log lines go; nothing is logged without it. */
+  logStream?: AppDeps['logStream'];
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
   /**
@@ -279,6 +283,8 @@ export interface TestAppOptions {
   googleIssuer?: OidcIssuer;
   /** How the server reaches AI providers: by default a fetch that refuses, as no test reaches one. */
   aiFetch?: typeof fetch;
+  /** How the server reads what an AI client says about itself: by default a refusal, as no test reaches one. */
+  fetchClientDocument?: AppDeps['fetchClientDocument'];
   /** How long the farm waits for an AI; 60 s by default, tests that hang a provider shorten it. */
   aiLimitMs?: number;
   /** The public address the server's environment sets (`PB_WEB_URL`); none by default. */
@@ -328,6 +334,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const identities = new IdentityRepository(database.db);
   const passwordResets = new PasswordResetRepository(database.db);
   const passkeys = new PasskeyRepository(database.db);
+  const aiClients = new AiClientRepository(database.db);
   const places = new PlaceRepository(database.db);
   const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
@@ -527,6 +534,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     }),
     secrets,
     aiConnections: new AiConnectionRepository(database.db, secretKey),
+    aiClients,
+    fetchClientDocument:
+      options.fetchClientDocument ??
+      (async () => {
+        throw new TypeError('No test reaches an AI client');
+      }),
     aiFetch:
       options.aiFetch ??
       (async () => {
@@ -566,6 +579,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     ...(options.docsScreenshots === undefined ? {} : { docsScreenshots: options.docsScreenshots }),
     ...(options.subjectFacts === undefined ? {} : { subjectFacts: options.subjectFacts }),
     ...(options.collectMs === undefined ? {} : { collectMs: options.collectMs }),
+    ...(options.logStream === undefined ? {} : { logger: true, logStream: options.logStream }),
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined
@@ -579,6 +593,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     system,
     permissions,
     database,
+    aiClients,
     accounts,
     kiosks,
     channels,

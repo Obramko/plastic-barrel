@@ -1,7 +1,7 @@
 ---
 title: Ферма в Docker Compose
 description: Що запускає стек Compose і як налаштувати HTTPS, робити резервні копії, відновлювати, оновлювати і зупиняти його.
-translates: 5b622d1fcbdd79b4582853ffd5e98f1c05a031fa
+translates: 12cb78d38b78a26e146a26ae3da12d247e3c7853
 ---
 
 # Ферма в Docker Compose
@@ -119,7 +119,7 @@ nginx віддає звичайний HTTP. Для HTTPS поставте пер
 
 Публічна адреса — це адреса, за якою люди відкривають ферму, наприклад `https://farm.catfarm.example`.
 Її використовують вхід через Google, [ключі доступу](../getting-started/first-sign-in.md#вхід-із-ключем-доступу),
-бот Google Chat і посилання в повідомленнях бота Telegram. Задайте її один раз, у `.env`:
+бот Google Chat, [ШІ-клієнти](../getting-started/ai-clients.md) і посилання в повідомленнях бота Telegram. Задайте її один раз, у `.env`:
 
 ```sh
 PB_WEB_URL=https://farm.catfarm.example
@@ -220,6 +220,20 @@ Google надсилає запити на `{публічна адреса}/ext/g
 фермою стоїть Cloudflare Access чи інший вхід, пропустіть цей шлях без його входу: бот сам перевіряє
 підпис Google на кожному запиті. `docker compose logs google-chat` називає змінну, якої бракує, і пояснює,
 чому бот відхилив запит.
+
+## ШІ-клієнти за іншим входом
+
+[Claude та інші ШІ-клієнти](../getting-started/ai-clients.md) звертаються до ферми з інтернету й не можуть
+пройти ще один вхід. Якщо перед фермою стоїть Cloudflare Access чи інший вхід, пропустіть без нього ці шляхи:
+
+- `/mcp`
+- `/oauth/` і все під ним
+- `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` і
+  `/.well-known/oauth-authorization-server`
+
+Токен на кожному запиті до `/mcp` перевіряє сама ферма. Решта лише каже, де входити, і міняє вхід на токени.
+`/authorize` лишіть за тим входом: його людина відкриває у своєму браузері. nginx зі стека вже пропускає всі ці
+шляхи.
 
 ## Тека профілів Orca
 

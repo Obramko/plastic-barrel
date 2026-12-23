@@ -1,4 +1,5 @@
 import {
+  type AccessPart,
   addDays,
   type CatalogInput,
   catalogText,
@@ -39,6 +40,10 @@ export interface FactsFor {
   /** The one location the chat follows; null for the whole farm. */
   locationId: string | null;
   signal: AbortSignal;
+  /** Names the customers of orders. Unset for the farm's own AI, which is told none. */
+  customers?: boolean;
+  /** Hears of a read that failed and left something out, so that the answer can say so. */
+  missed?: (url: string) => void;
 }
 
 /** The route each topic stands on: who may read it may ask about the topic. */
@@ -106,8 +111,9 @@ class Collector {
     try {
       return await this.#read<T>(url);
     } catch (error) {
-      if (error instanceof Unread) return null;
-      throw error;
+      if (!(error instanceof Unread)) throw error;
+      if (error.status >= 500) this.#to.missed?.(url);
+      return null;
     }
   }
 
@@ -121,6 +127,10 @@ class Collector {
   async #names(url: string): Promise<Map<string, string>> {
     const list = (await this.#maybe<{ id: string; name: string }[]>(url)) ?? [];
     return new Map(list.map(({ id, name }) => [id, name]));
+  }
+
+  #hides(part: AccessPart): boolean {
+    return this.#to.ctx.hides?.has(part) === true;
   }
 
   async #locations(): Promise<{ id: string; name: string }[]> {
@@ -154,6 +164,7 @@ class Collector {
   }
 
   async #presence(locationId: string): Promise<PeopleInput['locations'][number]['presence']> {
+    if (this.#hides('people')) return [];
     const { now, timeZone } = this.#to.ctx;
     const today = localDate(now, timeZone);
     const span = new URLSearchParams({
@@ -195,13 +206,17 @@ class Collector {
   }
 
   async #orders(): Promise<string> {
-    const [orders, forecast, partNames, productNames] = await Promise.all([
+    const [orders, forecast, partNames, productNames, customerNames] = await Promise.all([
       this.#read<OrdersInput['orders']>('/api/orders?state=active'),
       this.#maybe<OrdersInput['forecast']>('/api/orders/forecast'),
       this.#names('/api/parts'),
       this.#names('/api/products'),
+      this.#to.customers === true ? this.#names('/api/customers') : new Map<string, string>(),
     ]);
-    return ordersText({ orders, forecast: forecast ?? [], partNames, productNames }, this.#to.ctx);
+    return ordersText(
+      { orders, forecast: forecast ?? [], partNames, productNames, customerNames },
+      this.#to.ctx,
+    );
   }
 
   async #queues(): Promise<string> {
@@ -345,6 +360,11 @@ class Collector {
   }
 }
 
+/** What the farm knows on one topic; it throws when that cannot be read, or not in time. */
+export function topicFacts(deps: FactsDeps, to: FactsFor, topic: FarmTopic): Promise<string> {
+  return within(to.signal, new Collector(deps, to).text(topic));
+}
+
 /** Waits for `work`, but no longer than `signal` lasts. */
 export async function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
   // Nobody waits for work that is given up, and an unhandled rejection would stop the server.
@@ -428,13 +448,16 @@ export function subjectFacts(deps: FactsDeps): SubjectFacts {
     if (input === null) return null;
     const printer = input.printers.find(({ id }) => id === printerId);
     if (printer === undefined) return null;
+    const now = {
+      title: `Printer ${printer.name} now`,
+      text: printerLine(printer, input, to.ctx),
+    };
+    const summary = `${print}printer ${printer.name}`;
+    if (to.ctx.hides?.has('production') === true) return { summary, blocks: [now] };
     const history = await within(signal, collector.historyInput(printerId));
     return {
-      summary: `${print}printer ${printer.name}`,
-      blocks: [
-        { title: `Printer ${printer.name} now`, text: printerLine(printer, input, to.ctx) },
-        { title: `Prints on ${printer.name}`, text: historyText(history, to.ctx) },
-      ],
+      summary,
+      blocks: [now, { title: `Prints on ${printer.name}`, text: historyText(history, to.ctx) }],
     };
   };
 }

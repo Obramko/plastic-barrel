@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'missing_permission',
   'kiosk_forbidden',
   'session_required',
+  'feature_off',
   'not_found',
   'not_read_in_batch',
   'cross_origin',
@@ -170,6 +171,7 @@ export const ERROR_CODES = [
   'invalid_role',
   'role_not_found',
   'unknown_permissions',
+  'client_unchecked',
   'permissions_not_held',
   // Linked chats
   'invalid_link_code',

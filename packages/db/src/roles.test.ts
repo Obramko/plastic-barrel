@@ -7,6 +7,7 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 
 /** The core's permissions in this version; the db package cannot import the api's list. */
 const KNOWN = [
+  'ai.connect',
   'blocks.manage',
   'catalog.manage',
   'catalog.view',

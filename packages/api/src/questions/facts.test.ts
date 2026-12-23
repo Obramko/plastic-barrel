@@ -3,7 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Principal } from '../auth/plugin.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import { type ReadAs, Readers } from '../read-as.ts';
-import { collectFacts, type FactsFor, offeredTopics, subjectFacts, within } from './facts.ts';
+import {
+  collectFacts,
+  type FactsFor,
+  offeredTopics,
+  subjectFacts,
+  topicFacts,
+  within,
+} from './facts.ts';
 
 let farm: PrintFarm;
 let readAs: ReadAs;
@@ -147,6 +154,38 @@ describe('collectFacts', () => {
     expect(text.catalog).toContain('plate "Wand handles": prints 4 × Wand handle');
     expect(text.history).toContain('0 prints ended');
     expect(JSON.stringify(blocks)).not.toContain('Fluffington');
+  });
+
+  it('names the customer to a reader who may be told', async () => {
+    const [orders] = await collect(['orders'], { customers: true });
+    expect(orders?.text).toContain('order "Holiday wands" for customer "Duchess Fluffington"');
+  });
+
+  it('reads nobody when people are left out, and names the plate of a next start', async () => {
+    const asked: string[] = [];
+    const watched: ReadAs = async (who, url) => {
+      asked.push(url);
+      if (url !== '/api/scheduler/next') return readAs(who, url);
+      const start = { plateName: 'Wand handles' };
+      const sentence = 'Luna takes Wand handles from Day, only whiskers.';
+      const decision = { printerId: cats.luna, clearedAt: null, sentence, start };
+      return { status: 200, body: { decisions: [decision] } };
+    };
+    const ctx = { ...to().ctx, hides: new Set(['people'] as const) };
+    const [printers] = await collectFacts(
+      { ...deps(), readAs: watched },
+      to({ ctx }),
+      ['printers', 'queues'],
+      (_, topic) => errors.push(topic),
+    );
+    expect(printers?.text).toContain('next: "Wand handles"');
+    expect(printers?.text).not.toContain('whiskers');
+    expect(asked.filter((url) => url.startsWith('/api/presence'))).toEqual([]);
+  });
+
+  it('gives one topic, or fails when it cannot be read', async () => {
+    expect(await topicFacts(deps(), to(), 'orders')).toContain('Holiday wands');
+    await expect(topicFacts(deps(), to({ person: person() }), 'orders')).rejects.toThrow('403');
   });
 
   it('keeps to one location when the chat follows one', async () => {

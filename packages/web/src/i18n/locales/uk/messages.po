@@ -1074,6 +1074,14 @@ msgstr "{hidden, plural, one {Показати ще # принтер} few {По�
 msgid "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
 msgstr "{hidden, plural, one {Матеріал спочатку такий, як у профілю. # котушку інших матеріалів він ховає.} few {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.} many {Матеріал спочатку такий, як у профілю. # котушок інших матеріалів він ховає.} other {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.}}"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+msgstr "{host} просить доступ так, що ферма не може відповісти, тож нічого не підключено. Якщо це посилання вам хтось надіслав, закрийте сторінку."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} could not be checked"
+msgstr "Не вдалося перевірити {host}"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# год тому} few {# год тому} many {# год тому} other {# год тому}}"
@@ -1534,6 +1542,10 @@ msgstr "{name} не закінчить до «{note}»."
 #: src/features/blocks/BlockDialog.tsx
 msgid "{name} will not end in time: it ends at {ends}."
 msgstr "{name} не встигне: закінчує о {ends}."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{name} will see"
+msgstr "{name} бачитиме"
 
 #: src/features/calendar/WeekView.tsx
 msgid "{name}, {place}: {full}"
@@ -3143,6 +3155,10 @@ msgstr "Профіль принтера має бути звичайного р�
 msgid "A product is a kit of parts"
 msgstr "Виріб — це комплект деталей"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "a program on a computer"
+msgstr "програма на комп’ютері"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "Червона крапка і слово «Біда» в заголовку. Принтер у роботі стоїть із помилкою."
@@ -3685,6 +3701,10 @@ msgstr "Додати чергу"
 msgid "Add the team"
 msgstr "Додати команду"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Add this address in Claude as a custom connector and press Connect. The farm then shows what it will see and asks you."
+msgstr "Додайте цю адресу в Claude як власний connector і натисніть «Connect». Ферма покаже, що він бачитиме, і спитає дозволу."
+
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Додайте цей рядок один раз у самий кінець printer.cfg, перед блоком SAVE_CONFIG, і перезапустіть Klipper:"
@@ -3790,6 +3810,11 @@ msgstr "Коли хтось керує принтером вручну з вкл
 #: src/features/settings/ExternalServices.tsx
 msgid "AI"
 msgstr "ШІ"
+
+#: src/features/account/AccountView.tsx
+#: src/features/settings/FeaturesForm.tsx
+msgid "AI clients"
+msgstr "ШІ-клієнти"
 
 #: src/features/settings/AiConnections.tsx
 msgid "AI connections"
@@ -3931,6 +3956,10 @@ msgstr "Усі збережені файли відповідають цим н�
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "All the order’s rows go into this group, with equal priority."
 msgstr "Усі рядки замовлення підуть у цю групу, з рівним пріоритетом."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Allow"
+msgstr "Дозволити"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Allow new users to sign in"
@@ -4410,6 +4439,10 @@ msgstr "Спитати ШІ"
 #: src/features/help/AskAi.tsx
 msgid "Ask AI: {title}"
 msgstr "Спитати ШІ: {title}"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Ask an administrator of the farm for the permission Connect AI clients, then start again in the AI client."
+msgstr "Попросіть в адміністратора ферми право «Підключати ШІ-клієнти» і почніть підключення в ШІ-клієнті знову."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
@@ -5102,6 +5135,8 @@ msgstr "Можна йти"
 #: src/features/account/ConnectChatView.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -5591,6 +5626,10 @@ msgstr "Перевіряємо архів…"
 msgid "Checking the link…"
 msgstr "Перевіряємо посилання…"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Checking who asks…"
+msgstr "Перевіряємо, хто просить доступ…"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
 msgstr "Перевіряємо, хто має цю роль…"
@@ -5750,6 +5789,10 @@ msgstr "Вибрано в слайсері або пов’язано з йог�
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Chosen ones"
 msgstr "Вибрані"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Claude on the web and on a phone cannot reach this farm: it has no public https address in Farm settings. A program on a computer that reaches the farm can use this address with a token."
+msgstr "Claude у браузері й на телефоні не дістанеться до цієї ферми: у налаштуваннях ферми немає публічної адреси https. Програма на комп’ютері, з якого видно ферму, може підключитися за цією адресою з токеном."
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -6173,6 +6216,10 @@ msgstr "Підтвердити старт на {printerName}"
 msgid "Connect"
 msgstr "Підключити"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Connect {name} to the farm?"
+msgstr "Підключити {name} до ферми?"
+
 #: src/features/notification-settings/RoutingTable.tsx
 msgid "Connect a bot in Farm settings"
 msgstr "Підключити бота в налаштуваннях ферми"
@@ -6186,13 +6233,29 @@ msgstr "Підключити чат"
 msgid "Connect a screen"
 msgstr "Підключити екран"
 
+#: src/features/access/permissions.ts
+msgid "Connect AI clients"
+msgstr "Підключати ШІ-клієнти"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connect Claude or another AI"
+msgstr "Підключити Claude чи інший ШІ"
+
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Connect this screen"
 msgstr "Підключити цей екран"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connected"
+msgstr "Підключені"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "connected by {by}, {when}"
 msgstr "підключив {by}, {when}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connected on {connected}"
+msgstr "Підключено {connected}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
@@ -6349,6 +6412,10 @@ msgstr "Скопіювати посилання"
 msgid "Copy Monday to every day"
 msgstr "Копіювати понеділок на всі дні"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Copy the address"
+msgstr "Копіювати адресу"
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Copy the Google Chat address"
 msgstr "Копіювати адресу Google Chat"
@@ -6370,11 +6437,11 @@ msgstr "Скопіювати туди"
 msgid "Copy to all parts"
 msgstr "Скопіювати у всі деталі"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 msgid "Copy token"
 msgstr "Копіювати токен"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 msgid "Copy your new token now"
 msgstr "Скопіюйте новий токен зараз"
 
@@ -6410,6 +6477,10 @@ msgstr "Виправити зроблені деталі"
 #: src/features/printing/PrinterChooser.tsx
 msgid "Could not check this printer."
 msgstr "Не вдалося перевірити цей принтер."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Could not check who asks."
+msgstr "Не вдалося перевірити, хто просить доступ."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not compare the versions."
@@ -6777,6 +6848,10 @@ msgstr "Не вдалося з’ясувати, чи можна віднови�
 msgid "Could not load which filament the printer needs."
 msgstr "Не вдалося дізнатися, який філамент потрібен принтеру."
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Could not load your AI clients."
+msgstr "Не вдалося завантажити ваші ШІ-клієнти."
+
 #: src/features/push/PushPanel.tsx
 msgid "Could not load your devices."
 msgstr "Не вдалося завантажити ваші пристрої."
@@ -6852,6 +6927,8 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/changes.ts
 #: src/features/calendar/PeopleView.tsx
@@ -7057,6 +7134,8 @@ msgid "Create the product and the plate"
 msgstr "Створити виріб і плиту"
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AiClientsPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "Create token"
 msgstr "Створити токен"
 
@@ -7130,6 +7209,11 @@ msgstr "Замовник і дедлайн"
 msgid "Customer:"
 msgstr "Замовник:"
 
+#: src/features/aiClients/parts.ts
+msgid "customers"
+msgstr "замовники"
+
+#: src/features/aiClients/parts.ts
 #: src/features/production/CustomersPanel.tsx
 #: src/features/search/SearchResults.tsx
 msgid "Customers"
@@ -7511,6 +7595,7 @@ msgstr "Відкинути {name}?"
 msgid "Discard the file"
 msgstr "Відкинути файл"
 
+#: src/features/aiClients/AiClientsPanel.tsx
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Disconnect"
 msgstr "Відключити"
@@ -7518,6 +7603,14 @@ msgstr "Відключити"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Disconnect “{name}”?"
 msgstr "Відключити «{name}»?"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Disconnect {leavingName}?"
+msgstr "Відключити {leavingName}?"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Disconnect {name}"
+msgstr "Відключити {name}"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
@@ -7597,7 +7690,7 @@ msgid "done"
 msgstr "готово"
 
 #: src/features/access/ResetLinkDialog.tsx
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -8683,6 +8776,10 @@ msgstr "Зміни філаменту на паузі потребують пл�
 msgid "Filament comments, spools, orders and people are not sent."
 msgstr "Коментарі філаментів, котушки, замовлення й люди не надсилаються."
 
+#: src/features/aiClients/parts.ts
+msgid "filament left, parts, products and plates"
+msgstr "залишки філаменту, деталі, вироби, плити"
+
 #: src/features/printer/warningText.ts
 msgid "Filament loaded by {subject}"
 msgstr "{subject} заправляє філамент"
@@ -9129,6 +9226,10 @@ msgstr "На скільки"
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
 msgstr "Для принтерів"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "For programs that cannot open a sign-in page."
+msgstr "Для програм, які не вміють відкрити сторінку входу."
 
 #: src/features/models/ModelDialog.tsx
 msgid "For reference: the farm does not check how tall a plate is yet."
@@ -9690,6 +9791,7 @@ msgid "Give the times as hours and minutes, such as 9 or 18.30."
 msgstr "Вкажіть час годинами й хвилинами, наприклад 9 або 18.30."
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "Give the token a name."
 msgstr "Дайте токену назву."
 
@@ -9713,6 +9815,10 @@ msgstr "Далі до друку"
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Go on with the change"
 msgstr "Продовжити заміну"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Go to {host}"
+msgstr "Перейти на {host}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
@@ -10551,6 +10657,10 @@ msgstr "Іде на обхід"
 msgid "Is on"
 msgstr "Є на"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "It can no longer read the farm. What it has read so far stays with it."
+msgstr "Він більше не зможе читати дані ферми. Те, що вже прочитав, залишиться в нього."
+
 #: src/features/production/PlateDetail.tsx
 msgid "It cannot print. Its counts and prints stay."
 msgstr "Друкувати її не можна. Кількості й історія друків лишаються."
@@ -10566,6 +10676,10 @@ msgstr "друк не почався"
 #: src/features/printing/RunStatus.tsx
 msgid "It did not start"
 msgstr "Друк не почався"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "It does not come from the program it names, so nothing was connected. If someone sent you this link, close the page."
+msgstr "Він прийшов не від тієї програми, яку називає, тож нічого не підключено. Якщо це посилання вам хтось надіслав, закрийте сторінку."
 
 #. placeholder {0}: days(leaf.days)
 #: src/features/scheduler/decisionText.tsx
@@ -10671,6 +10785,14 @@ msgstr "Паузу не поставлено."
 #: src/features/queues/QueueSection.tsx
 msgid "It was not resumed."
 msgstr "Паузу не знято."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "It will not see"
+msgstr "Не бачитиме"
+
+#: src/features/aiClients/CreateTokenDialog.tsx
+msgid "It will see"
+msgstr "Він бачитиме"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it would be ready at {ready}, after people leave"
@@ -11216,6 +11338,10 @@ msgstr "Менше"
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "менше хвилини тому"
+
+#: src/features/access/permissions.ts
+msgid "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
+msgstr "дозволяти ШІ-клієнту, як-от Claude, читати на фермі те, що бачить сама людина, разом із замовниками; дані йдуть компанії цього ШІ"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
@@ -12003,6 +12129,10 @@ msgstr "Завантажуємо записи…"
 msgid "Loading whether the farm can take an archive…"
 msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Loading your AI clients…"
+msgstr "Завантажуємо ваші ШІ-клієнти…"
+
 #: src/features/push/PushPanel.tsx
 msgid "Loading your devices…"
 msgstr "Завантаження ваших пристроїв…"
@@ -12073,6 +12203,10 @@ msgstr "Логін узято з адреси."
 #: src/features/settings/AiConnections.tsx
 msgid "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
 msgstr "логіни людей, яких це стосується, наприклад хто запустив друк або поставив заборону зняття; для запитань про людей ще й коли вони на фермі;"
+
+#: src/features/aiClients/parts.ts
+msgid "logins, and who is there when"
+msgstr "логіни й коли хто на місці"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "longest"
@@ -12916,6 +13050,7 @@ msgstr "назва"
 #: src/features/access/RoleDialog.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/calendar/TeamDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -13010,6 +13145,10 @@ msgstr "Названі кольори"
 #: src/features/settings/LightFields.tsx
 msgid "Names as the printer calls its cameras, separated with commas. Empty means every camera."
 msgstr "Назви камер так, як їх називає принтер, через кому. Порожньо означає всі камери."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Names of printers, plates and parts show in every part. You can disconnect it at any time: Account › AI clients."
+msgstr "Назви принтерів, плит і деталей видно в кожній частині. Відключити можна будь-коли: Акаунт › ШІ-клієнти."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
@@ -13408,6 +13547,10 @@ msgstr "Ні"
 #: src/features/queues/queueText.ts
 msgid "no account"
 msgstr "немає облікового запису"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "No AI client is connected."
+msgstr "Жодного ШІ-клієнта не підключено."
 
 #: src/features/settings/AiConnections.tsx
 msgid "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
@@ -15126,6 +15269,10 @@ msgstr "Зараз на принтері"
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "на сторінці «Розклади» вказувати за іншу людину, що вона йде на обхід, іде з ферми, лишається, на перерві або не прийде"
 
+#: src/features/settings/FeaturesForm.tsx
+msgid "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
+msgstr "Увімкнено: хто має право підключати ШІ-клієнти, може дозволити Claude чи іншому ШІ читати принтери, черги й друк, замовлення й замовників, людей, котушки й каталог, але лише те, що бачить сам. На фермі він нічого не змінює, а прочитане йде компанії цього ШІ. Вимкнено: усі підключені клієнти втрачають доступ і отримають його знову, коли ви це ввімкнете."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Один раз"
@@ -15594,7 +15741,12 @@ msgstr "Порядок груп «Потребують вас»"
 msgid "Order paused: the row is skipped"
 msgstr "Замовлення призупинено: рядок пропускається"
 
+#: src/features/aiClients/parts.ts
+msgid "orders"
+msgstr "замовлення"
+
 #: src/app/navItems.tsx
+#: src/features/aiClients/parts.ts
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
@@ -15944,6 +16096,10 @@ msgstr "Посилання для пароля: {name}"
 msgid "Password set."
 msgstr "Пароль задано."
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Passwords, keys, printer addresses and camera pictures."
+msgstr "Паролів, ключів, адрес принтерів і картинок із камер."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
 msgid "Past estimate"
@@ -16139,6 +16295,10 @@ msgstr "гранули"
 msgid "Pellets"
 msgstr "Гранули"
 
+#: src/features/aiClients/parts.ts
+msgid "people"
+msgstr "люди"
+
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/calendar/TeamDialog.tsx
 #: src/features/queues/ConditionTree.tsx
@@ -16152,6 +16312,10 @@ msgstr "Люди й сповіщення"
 #: src/features/calendar/PeopleView.tsx
 msgid "People and their weeks"
 msgstr "Люди і їхні тижні"
+
+#: src/features/aiClients/parts.ts
+msgid "People of the farm"
+msgstr "Люди ферми"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "People on shift"
@@ -16986,7 +17150,12 @@ msgstr "printer.cfg ще не підключає файл ферми."
 msgid "Printer’s value"
 msgstr "Значення принтера"
 
+#: src/features/aiClients/parts.ts
+msgid "printers"
+msgstr "принтери"
+
 #: src/features/access/permissions.ts
+#: src/features/aiClients/parts.ts
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -17504,6 +17673,14 @@ msgstr "Черги"
 #: src/features/settings/system/HealthSection.tsx
 msgid "Queues and delays"
 msgstr "Черги й затримки"
+
+#: src/features/aiClients/parts.ts
+msgid "Queues and print history"
+msgstr "Черги й історія друку"
+
+#: src/features/aiClients/parts.ts
+msgid "queues and prints"
+msgstr "черги й друк"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "printer tile"
@@ -18162,6 +18339,18 @@ msgstr "Звіти"
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Повідомляє про проблему з обладнанням"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>{host}</0>"
+msgstr "Запит від <0>{host}</0>"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>{host}</0>, the answer goes to <1>{returnHost}</1>"
+msgstr "Запит від <0>{host}</0>, відповідь піде на <1>{returnHost}</1>"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>a program on this computer</0> that calls itself {name}"
+msgstr "Запит від <0>програми на цьому комп’ютері</0>, яка називає себе {name}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Reserved prints start by themselves"
@@ -18908,6 +19097,14 @@ msgstr "був на зв’язку {hours, plural, one {# годину} few {# 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "seen {minutes, plural, one {# min} other {# min}} ago"
 msgstr "був на зв’язку {minutes, plural, one {# хв} few {# хв} many {# хв} other {# хв}} тому"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Sees {sees}"
+msgstr "Бачить: {sees}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Sees nothing now: you may not see any part it was given."
+msgstr "Зараз не бачить нічого: ви самі вже не бачите того, що йому дозволили."
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Select all"
@@ -19928,6 +20125,14 @@ msgstr "Адреса Spoolman, http або https."
 msgid "Spools"
 msgstr "Котушки"
 
+#: src/features/aiClients/parts.ts
+msgid "spools and catalog"
+msgstr "котушки й каталог"
+
+#: src/features/aiClients/parts.ts
+msgid "Spools and catalog"
+msgstr "Котушки й каталог"
+
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
@@ -20174,6 +20379,10 @@ msgstr "Світить, доки ви не зміните"
 #: src/ui/StepStrip.tsx
 msgid "Step {number} of {total}: {0}"
 msgstr "Крок {number} з {total}: {0}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Step by step"
+msgstr "Покрокова інструкція"
 
 #: src/features/control/ControlTab.tsx
 msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
@@ -20772,8 +20981,8 @@ msgid "The 3MF holds too many files to read."
 msgstr "У 3MF забагато файлів, щоб його прочитати."
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it."
-msgstr "Адреса, за якою відкривають ферму, наприклад https://farm.catfarm.example. Вона потрібна для входу через Google, для Google Chat і для посилань у повідомленнях ботів."
+msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it."
+msgstr "Адреса, за якою відкривають ферму, наприклад https://farm.catfarm.example. Вона потрібна для входу через Google, для Google Chat, ШІ-клієнтів і посилань у повідомленнях ботів."
 
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
@@ -21063,6 +21272,10 @@ msgstr "Ферма не може визначити, для якого проф�
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "Ферма перевіряє щогодини. Коли версія виходить за обидві межі нижче, її нарізаний файл і проєкт слайсера видаляються. Кількості, картинка й історія друків лишаються, але друкувати її вже не можна, а без проєкту ферма не зможе зробити цю версію знову. Поточна версія завжди зберігає файли. Видалені файли не повернути."
 
+#: src/app/api.ts
+msgid "The farm could not check who asks. Start again in the AI client."
+msgstr "Ферма не змогла перевірити, хто просить доступ. Почніть знову в ШІ-клієнті."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."
@@ -21175,6 +21388,10 @@ msgstr "На сторінці ферми групи йдуть у цьому п�
 #: src/features/settings/AiConnections.tsx
 msgid "The farm proposes the parts it knows. Nothing leaves the farm."
 msgstr "Ферма пропонує деталі, які знає. Нічого не виходить за межі ферми."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "The farm reads on the internet who asks to connect, and could not. Nothing was connected."
+msgstr "Ферма дізнається в інтернеті, хто просить доступ, і цього разу не змогла. Нічого не підключено."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
@@ -22667,6 +22884,10 @@ msgstr "Привʼязки профілю лишаються, як були."
 msgid "The profile’s value: {value}"
 msgstr "Значення профілю: {value}"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "The program that asks could not be checked"
+msgstr "Не вдалося перевірити програму, яка просить доступ"
+
 #: src/features/production/VersionSettings.tsx
 msgid "The project changes nothing on single objects of this plate."
 msgstr "Проєкт нічого не змінює на окремих об’єктах цієї плити."
@@ -22999,6 +23220,7 @@ msgid "The server did not connect the screen."
 msgstr "Сервер не підключив екран."
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "The server did not create the token."
 msgstr "Сервер не створив токен."
 
@@ -23033,6 +23255,10 @@ msgstr "Сервер не видалив роль."
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not delete the user."
 msgstr "Сервер не видалив користувача."
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "The server did not disconnect it."
+msgstr "Сервер не відключив його."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not end the hold."
@@ -23129,6 +23355,7 @@ msgstr "Сервер його не прийняв."
 msgid "The server did not take that."
 msgstr "Сервер цього не прийняв."
 
+#: src/features/aiClients/AuthorizeView.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "The server did not take the answer."
 msgstr "Сервер не прийняв відповідь."
@@ -23487,9 +23714,9 @@ msgstr "Товща грань — перед. Висоти розтягнуто,
 msgid "The ticked plates become variants of one row. On equal terms the one that gives more goes first."
 msgstr "Позначені плити стануть варіантами одного рядка. За рівних умов першою піде та, що дає більше."
 
-#: src/features/account/TokensPanel.tsx
-msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
-msgstr "Токен для {createdName} показано лише один раз. Після закриття його ніхто більше не побачить."
+#: src/features/account/FreshToken.tsx
+msgid "The token for {name} is shown only once. After you close this, nobody can see it again."
+msgstr "Токен для {name} показано лише один раз. Після закриття його ніхто більше не побачить."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -23581,6 +23808,10 @@ msgstr "Зміщення Z цього друку вийшло б за 1 мм."
 msgid "Their roles, schedule and history stay, so you can unblock them later."
 msgstr "Ролі, розклад та історія залишаться, тож пізніше людину можна розблокувати."
 
+#: src/features/aiClients/parts.ts
+msgid "their state, what they print, when they finish and why they stopped"
+msgstr "стан, що друкують, коли закінчать і чому зупинилися"
+
 #. placeholder {0}: binding?.command ?? ''
 #: src/features/control/FilamentDialog.tsx
 msgid "Then {0} runs and the filament comes out."
@@ -23619,6 +23850,10 @@ msgstr "За цією адресою нічого немає. <0>Назад до
 #: src/app/api.ts
 msgid "There is nothing to save to the printer's config."
 msgstr "У конфіг принтера нічого зберігати."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "There is nothing you could let it see."
+msgstr "Немає нічого, що ви могли б йому показати."
 
 #: src/features/access/BlockUserDialog.tsx
 msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
@@ -23788,6 +24023,10 @@ msgstr "На цій фермі вже є дані, а архів відновл�
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"
 msgstr "Кольори ферми"
+
+#: src/app/api.ts
+msgid "This feature is switched off on the farm. Reload the page."
+msgstr "На фермі це вимкнено. Перезавантажте сторінку."
 
 #: src/app/api.ts
 msgid "This file is no longer among one-off files. Reload the page."
@@ -24140,6 +24379,10 @@ msgstr "Така причина вже є у списку."
 msgid "This removes:"
 msgstr "Буде видалено:"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "This request is not valid"
+msgstr "Цей запит недійсний"
+
 #. placeholder {0}: name(queue)
 #: src/features/queues/QueueSection.tsx
 msgid "This row stops in {0}. The other rows go on."
@@ -24425,6 +24668,10 @@ msgstr "Обходи сьогодні"
 msgid "Together with the printer"
 msgstr "Разом із принтером"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "token"
+msgstr "токен"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Token"
 msgstr "Токен"
@@ -24514,6 +24761,7 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -25536,6 +25784,14 @@ msgstr "Що відбувається навколо"
 msgid "What is on {0}"
 msgstr "Що заправлено в {0}"
 
+#: src/features/aiClients/parts.ts
+msgid "what is ordered, how much is made, the deadline and the forecast"
+msgstr "що, скільки зроблено, термін і прогноз"
+
+#: src/features/aiClients/parts.ts
+msgid "what is queued, and the prints of the last 7 days"
+msgstr "що на черзі й друк за останні 7 днів"
+
 #: src/features/settings/AiConnections.tsx
 msgid "What is sent"
 msgstr "Що надсилається"
@@ -25804,6 +26060,10 @@ msgstr "Які плити підуть насправді, залежить ві
 msgid "Which printers"
 msgstr "Які принтери"
 
+#: src/features/aiClients/CreateTokenDialog.tsx
+msgid "Which program or computer uses it, such as Workshop laptop."
+msgstr "Яка програма чи комп’ютер ним користується, наприклад «Ноутбук у майстерні»."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
 msgstr "Який слот друкує який колір деталі"
@@ -25864,6 +26124,10 @@ msgstr "Уся ферма"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Whole printer"
 msgstr "Увесь принтер"
+
+#: src/features/aiClients/parts.ts
+msgid "whose order it is"
+msgstr "чиє це замовлення"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"
@@ -26189,6 +26453,10 @@ msgstr "Ви на перерві до {back}"
 msgid "You are on a break until {time}."
 msgstr "У вас перерва до {time}."
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "You are signed in as <0>{username}</0>. {name} can only look and changes nothing. Allow only if you have just started connecting it yourself."
+msgstr "Ви увійшли як <0>{username}</0>. {name} зможе лише дивитися й нічого не змінить. Дозволяйте, лише якщо самі щойно почали підключення."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "You are staying until {time}."
 msgstr "Ви лишаєтесь до {time}."
@@ -26258,6 +26526,10 @@ msgstr "Ви в дорозі"
 #: src/features/account/AccountView.tsx
 msgid "Your account"
 msgstr "Ваш акаунт"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Your account cannot connect AI clients"
+msgstr "Ваш акаунт не може підключати ШІ-клієнти"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Your account has no password yet, so you sign in with Google. With a password you can also sign in without it."

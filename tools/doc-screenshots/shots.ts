@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { ACCESS_PARTS, type AccessPart } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import type { Page } from 'playwright-core';
 import {
@@ -98,6 +99,25 @@ async function cameraFeeds(farm: DocsFarm): Promise<void> {
     return rows.filter((row) => row.status === 'on').length === 2;
   });
 }
+
+/** The farm lets AI clients in at its public address. */
+async function aiClientsOn(farm: DocsFarm): Promise<void> {
+  await farm.send('admin', 'PUT', '/api/settings/farm', {
+    aiClientsFeature: 'on',
+    publicUrl: 'https://farm.catfarm.example',
+  });
+}
+
+/** What Claude opens the farm with when someone presses Connect there. */
+const CLAUDE_ASKS = new URLSearchParams({
+  response_type: 'code',
+  client_id: 'https://claude.ai/oauth/mcp-oauth-client-metadata',
+  redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
+  code_challenge: createHash('sha256').update('cat wand').digest('base64url'),
+  code_challenge_method: 'S256',
+  state: 'feather',
+  resource: 'https://farm.catfarm.example/mcp',
+});
 
 /** Whether the shot runs on the farm the shots share, which no shot changes. */
 export function sharesFarm(shot: Shot): boolean {
@@ -1697,6 +1717,39 @@ export const shots: readonly Shot[] = [
       await addWhiskerMini(farm);
     },
     prepare: turnOn('part_suggestions'),
+  },
+  {
+    name: 'ai-clients-consent',
+    route: `/authorize?${CLAUDE_ASKS}`,
+    viewport: 'desktop',
+    crop: 'main .surface',
+    setUp: aiClientsOn,
+  },
+  {
+    name: 'ai-clients-account',
+    route: '/account?tab=ai-clients',
+    viewport: 'desktop',
+    crop: 'role=tabpanel',
+    setUp: async (farm) => {
+      await aiClientsOn(farm);
+      const me = (await farm.send('admin', 'GET', '/api/auth/me')) as { id: string };
+      const client = { userId: me.id, kind: 'oauth', clientId: null } as const;
+      const claude = { name: 'Claude', returnHost: 'claude.ai', parts: [...ACCESS_PARTS] };
+      const code = {
+        name: 'Claude Code',
+        returnHost: 'localhost',
+        parts: ['printers', 'production'] as AccessPart[],
+      };
+      const hoursAgo = (hours: number) => new Date(farm.now().getTime() - hours * 3_600_000);
+      await farm.t.aiClients.create({ ...client, ...code }, [], hoursAgo(72), false);
+      const { id } = await farm.t.aiClients.create(
+        { ...client, ...claude },
+        [],
+        hoursAgo(48),
+        false,
+      );
+      await farm.t.aiClients.touch(id, hoursAgo(2));
+    },
   },
   {
     name: 'help-dialog',

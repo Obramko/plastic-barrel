@@ -1,4 +1,16 @@
-import { cutLines, FACTS_MAX, type FactContext, line, moment, weight, when } from './common.ts';
+import {
+  by,
+  cutLines,
+  FACTS_MAX,
+  type FactContext,
+  hidden,
+  line,
+  moment,
+  noteLine,
+  starter,
+  weight,
+  when,
+} from './common.ts';
 
 /** What a printer, or one of its tools, has loaded. */
 interface LoadedFacts {
@@ -54,7 +66,13 @@ export interface PrintersInput {
   /** `GET /api/scheduler/mode`. */
   mode: { mode: string; changedAt: string | null; changedBy: string | null } | null;
   /** The decisions of `GET /api/scheduler/next`. */
-  next: readonly { printerId: string; sentence: string; clearedAt: string | null }[];
+  next: readonly {
+    printerId: string;
+    sentence: string;
+    clearedAt: string | null;
+    /** What it starts; null when it starts nothing. */
+    start?: { plateName: string | null } | null;
+  }[];
   /** `GET /api/hold`. */
   hold: { note: string; setBy: string; startedAt: string; endsAt: string | null } | null;
   /** The printers of `GET /api/print-blocks` with the stretches their blocks cover. */
@@ -123,8 +141,8 @@ function doing(printer: PrinterFacts, run: OpenRunFacts | undefined, ctx: FactCo
   const parts = [STATES[state] ?? words(state)];
   if (state === 'printing' || state === 'paused' || state === 'heating') {
     if (run !== undefined) {
-      const by = run.startedByName ?? (run.source === 'manager' ? 'the scheduler' : null);
-      parts.push(`prints ${printed(run)}${by === null ? '' : `, started by ${by}`}`);
+      const who = starter(run, ctx);
+      parts.push(`prints ${printed(run)}${who === null ? '' : `, started by ${who}`}`);
       if (snapshot.job.progress !== null) {
         parts.push(`${Math.round(snapshot.job.progress * 100)}% done`);
       }
@@ -159,11 +177,8 @@ function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
     );
   }
   if (printer.mode === 'manual') {
-    const by = printer.manualBy;
-    const since =
-      by == null
-        ? ''
-        : ` since ${moment(by.since, ctx)}${by.name === null ? '' : `, by ${by.name}`}`;
+    const set = printer.manualBy;
+    const since = set == null ? '' : ` since ${moment(set.since, ctx)}${by(set.name, ctx)}`;
     parts.push(`manual mode${since}: the scheduler starts nothing on it`);
   }
   if (printer.mode === 'out_of_service') {
@@ -171,7 +186,7 @@ function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
     const why =
       repair == null
         ? ''
-        : ` since ${moment(repair.since, ctx)}${repair.reasons.length === 0 ? '' : `, ${repair.reasons.map(words).join(', ')}`}${repair.note === null ? '' : `, note: ${line(repair.note)}`}`;
+        : ` since ${moment(repair.since, ctx)}${repair.reasons.length === 0 ? '' : `, ${repair.reasons.map(words).join(', ')}`}${repair.note === null ? '' : `, note: ${noteLine(repair.note, ctx)}`}`;
     parts.push(`out of service${why}`);
   }
   if (printer.warnings.length > 0) {
@@ -182,6 +197,24 @@ function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
   return parts;
 }
 
+/**
+ * What the printer starts next. The scheduler's sentence may tell who comes and which spool is in, and
+ * the time of the clearing when they come, so a reader without people or the stock gets the plate
+ * alone. A scheduler outside the farm writes its own sentence, so it is cleaned like a note.
+ */
+function startsNext(next: PrintersInput['next'][number], ctx: FactContext): string[] {
+  if (hidden(ctx, 'production')) return [];
+  const cleared =
+    next.clearedAt === null || hidden(ctx, 'people')
+      ? ''
+      : `after it is cleared ${when(next.clearedAt, ctx)}: `;
+  if (hidden(ctx, 'people') || hidden(ctx, 'stock')) {
+    const plate = next.start?.plateName;
+    return plate == null ? [] : [`next: ${cleared}"${line(plate, 120)}"`];
+  }
+  return [`next: ${cleared}${line(ctx.note?.(next.sentence) ?? next.sentence, 400)}`];
+}
+
 /** One printer in one line. */
 export function printerLine(printer: PrinterFacts, input: PrintersInput, ctx: FactContext): string {
   const run = input.runs.find((one) => one.printerId === printer.id && one.state !== 'ended');
@@ -190,13 +223,9 @@ export function printerLine(printer: PrinterFacts, input: PrintersInput, ctx: Fa
   const parts = [
     ...(printer.mode === 'out_of_service' ? [] : doing(printer, run, ctx)),
     ...heldBack(printer, ctx),
-    loaded(printer),
+    ...(hidden(ctx, 'stock') ? [] : [loaded(printer)]),
+    ...(next === undefined ? [] : startsNext(next, ctx)),
   ];
-  if (next !== undefined) {
-    const cleared =
-      next.clearedAt === null ? '' : `after it is cleared ${when(next.clearedAt, ctx)}: `;
-    parts.push(`next: ${cleared}${line(next.sentence, 400)}`);
-  }
   return `- ${printer.name} (${printer.location.name}${place}): ${parts.join('; ')}`;
 }
 
@@ -208,7 +237,7 @@ export function printersText(input: PrintersInput, ctx: FactContext): string {
     const changed =
       mode.changedAt === null
         ? ''
-        : ` since ${moment(mode.changedAt, ctx)}${mode.changedBy === null ? '' : `, by ${mode.changedBy}`}`;
+        : ` since ${moment(mode.changedAt, ctx)}${by(mode.changedBy, ctx)}`;
     head.push(
       mode.mode === 'on'
         ? `Automatic starts are on${changed}.`
@@ -219,14 +248,14 @@ export function printersText(input: PrintersInput, ctx: FactContext): string {
     const until =
       hold.endsAt === null ? 'until someone ends it' : `until ${when(hold.endsAt, ctx)}`;
     head.push(
-      `Nobody clears plates now (clearing hold by ${hold.setBy} since ${moment(hold.startedAt, ctx)}, ${until}): ${line(hold.note)}`,
+      `Nobody clears plates now (clearing hold${by(hold.setBy, ctx, ' by ')} since ${moment(hold.startedAt, ctx)}, ${until}): ${noteLine(hold.note, ctx)}`,
     );
   }
   for (const { name, stretches } of input.blocked) {
     const next = stretches[0];
     if (next === undefined) continue;
     const to = next.to === null ? 'until someone removes the block' : `to ${when(next.to, ctx)}`;
-    const why = next.notes.filter((note) => note !== '').map((note) => line(note));
+    const why = next.notes.filter((note) => note !== '').map((note) => noteLine(note, ctx));
     head.push(
       `No prints on ${name} from ${when(next.from, ctx)} ${to}${why.length === 0 ? '' : `: ${why.join('; ')}`}`,
     );

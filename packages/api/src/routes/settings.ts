@@ -701,6 +701,12 @@ const FARM_FIELDS = {
     description:
       "How far a filament's colour may be from a hex value in a colour rule of the kind 'close to a colour', as a CIEDE2000 difference, in steps of 0.5. 1 is barely visible; 10 is a clearly different shade. An order may have its own value.",
   },
+  aiClientsFeature: {
+    type: 'string',
+    enum: choices('aiClientsFeature'),
+    description:
+      'Whether AI clients such as Claude may read the farm over MCP for the people who connect them: `on` or `off`. Off answers 404 at `/mcp` and at every address that signs a client in; the connections stay and work again when it is on.',
+  },
   printBlocksFeature: {
     type: 'string',
     enum: choices('printBlocksFeature'),
@@ -1225,6 +1231,7 @@ const AllSettings = Type.Object({
   cameraAccess: field('cameraAccess'),
   colourMatchDeltaE: field('colourMatchDeltaE'),
   printBlocksFeature: field('printBlocksFeature'),
+  aiClientsFeature: field('aiClientsFeature'),
   spoolAutoArchive: field('spoolAutoArchive'),
   schedulerMode: field('schedulerMode'),
   plateAutoVersion: field('plateAutoVersion'),
@@ -1351,6 +1358,7 @@ const FARM_ONLY = [
   'lightColour',
   'colourMatchDeltaE',
   'printBlocksFeature',
+  'aiClientsFeature',
   'spoolAutoArchive',
   'schedulerMode',
   'plateAutoVersion',
@@ -1543,6 +1551,7 @@ const AllChanges = Type.Object({
   lightColour: nullable('lightColour'),
   colourMatchDeltaE: nullable('colourMatchDeltaE'),
   printBlocksFeature: nullable('printBlocksFeature'),
+  aiClientsFeature: nullable('aiClientsFeature'),
   spoolAutoArchive: nullable('spoolAutoArchive'),
   schedulerMode: nullable('schedulerMode'),
   plateAutoVersion: nullable('plateAutoVersion'),

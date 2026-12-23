@@ -43,7 +43,7 @@ export const PAGE_HELP: Partial<Record<PageId, string | Partial<Record<Tab, stri
   '/decision-log': 'daily-work/scheduler',
   '/calendar': 'daily-work/presence',
   '/print-schedule': 'daily-work/scheduler',
-  '/account': { schedule: 'daily-work/presence' },
+  '/account': { schedule: 'daily-work/presence', 'ai-clients': 'getting-started/ai-clients' },
   '/notification-settings': 'daily-work/notification-settings',
   '/pair': 'daily-work/kiosk',
 };

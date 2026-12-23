@@ -1074,6 +1074,14 @@ msgstr "{hidden, plural, one {Show # more printer} other {Show # more printers}}
 msgid "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
 msgstr "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+msgstr "{host} asked in a way the farm cannot answer, so nothing was connected. If someone sent you this link, close the page."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{host} could not be checked"
+msgstr "{host} could not be checked"
+
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# h ago} other {# h ago}}"
@@ -1534,6 +1542,10 @@ msgstr "{name} will not end before {note}."
 #: src/features/blocks/BlockDialog.tsx
 msgid "{name} will not end in time: it ends at {ends}."
 msgstr "{name} will not end in time: it ends at {ends}."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "{name} will see"
+msgstr "{name} will see"
 
 #: src/features/calendar/WeekView.tsx
 msgid "{name}, {place}: {full}"
@@ -3143,6 +3155,10 @@ msgstr "A printer’s profile must be a single-mode one. Copy and mirror profile
 msgid "A product is a kit of parts"
 msgstr "A product is a kit of parts"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "a program on a computer"
+msgstr "a program on a computer"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "A red dot, and “Trouble” in the title. A printer in service is in error."
@@ -3685,6 +3701,10 @@ msgstr "Add the queue"
 msgid "Add the team"
 msgstr "Add the team"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Add this address in Claude as a custom connector and press Connect. The farm then shows what it will see and asks you."
+msgstr "Add this address in Claude as a custom connector and press Connect. The farm then shows what it will see and asks you."
+
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
 msgstr "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
@@ -3790,6 +3810,11 @@ msgstr "After someone works a printer by hand from the Control tab, the farm rem
 #: src/features/settings/ExternalServices.tsx
 msgid "AI"
 msgstr "AI"
+
+#: src/features/account/AccountView.tsx
+#: src/features/settings/FeaturesForm.tsx
+msgid "AI clients"
+msgstr "AI clients"
 
 #: src/features/settings/AiConnections.tsx
 msgid "AI connections"
@@ -3931,6 +3956,10 @@ msgstr "All stored files match these settings."
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "All the order’s rows go into this group, with equal priority."
 msgstr "All the order’s rows go into this group, with equal priority."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Allow"
+msgstr "Allow"
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "Allow new users to sign in"
@@ -4410,6 +4439,10 @@ msgstr "Ask AI"
 #: src/features/help/AskAi.tsx
 msgid "Ask AI: {title}"
 msgstr "Ask AI: {title}"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Ask an administrator of the farm for the permission Connect AI clients, then start again in the AI client."
+msgstr "Ask an administrator of the farm for the permission Connect AI clients, then start again in the AI client."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Ask someone who manages the farm settings to replace or remove it."
@@ -5102,6 +5135,8 @@ msgstr "Can go"
 #: src/features/account/ConnectChatView.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
@@ -5591,6 +5626,10 @@ msgstr "Checking the archive…"
 msgid "Checking the link…"
 msgstr "Checking the link…"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Checking who asks…"
+msgstr "Checking who asks…"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
 msgstr "Checking who holds this role…"
@@ -5750,6 +5789,10 @@ msgstr "Chosen in the slicer or linked to its plate. New prints use version {nex
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Chosen ones"
 msgstr "Chosen ones"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Claude on the web and on a phone cannot reach this farm: it has no public https address in Farm settings. A program on a computer that reaches the farm can use this address with a token."
+msgstr "Claude on the web and on a phone cannot reach this farm: it has no public https address in Farm settings. A program on a computer that reaches the farm can use this address with a token."
 
 #: src/features/farm/FarmFilters.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -6173,6 +6216,10 @@ msgstr "Confirm the start on {printerName}"
 msgid "Connect"
 msgstr "Connect"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Connect {name} to the farm?"
+msgstr "Connect {name} to the farm?"
+
 #: src/features/notification-settings/RoutingTable.tsx
 msgid "Connect a bot in Farm settings"
 msgstr "Connect a bot in Farm settings"
@@ -6186,13 +6233,29 @@ msgstr "Connect a chat"
 msgid "Connect a screen"
 msgstr "Connect a screen"
 
+#: src/features/access/permissions.ts
+msgid "Connect AI clients"
+msgstr "Connect AI clients"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connect Claude or another AI"
+msgstr "Connect Claude or another AI"
+
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "Connect this screen"
 msgstr "Connect this screen"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connected"
+msgstr "Connected"
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "connected by {by}, {when}"
 msgstr "connected by {by}, {when}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Connected on {connected}"
+msgstr "Connected on {connected}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
@@ -6349,6 +6412,10 @@ msgstr "Copy link"
 msgid "Copy Monday to every day"
 msgstr "Copy Monday to every day"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Copy the address"
+msgstr "Copy the address"
+
 #: src/features/settings/GoogleSettings.tsx
 msgid "Copy the Google Chat address"
 msgstr "Copy the Google Chat address"
@@ -6370,11 +6437,11 @@ msgstr "Copy there"
 msgid "Copy to all parts"
 msgstr "Copy to all parts"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 msgid "Copy token"
 msgstr "Copy token"
 
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 msgid "Copy your new token now"
 msgstr "Copy your new token now"
 
@@ -6410,6 +6477,10 @@ msgstr "Correct the parts made"
 #: src/features/printing/PrinterChooser.tsx
 msgid "Could not check this printer."
 msgstr "Could not check this printer."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Could not check who asks."
+msgstr "Could not check who asks."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Could not compare the versions."
@@ -6777,6 +6848,10 @@ msgstr "Could not load whether the farm can take an archive."
 msgid "Could not load which filament the printer needs."
 msgstr "Could not load which filament the printer needs."
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Could not load your AI clients."
+msgstr "Could not load your AI clients."
+
 #: src/features/push/PushPanel.tsx
 msgid "Could not load your devices."
 msgstr "Could not load your devices."
@@ -6852,6 +6927,8 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/changes.ts
 #: src/features/calendar/PeopleView.tsx
@@ -7057,6 +7134,8 @@ msgid "Create the product and the plate"
 msgstr "Create the product and the plate"
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/AiClientsPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "Create token"
 msgstr "Create token"
 
@@ -7130,6 +7209,11 @@ msgstr "Customer and deadline"
 msgid "Customer:"
 msgstr "Customer:"
 
+#: src/features/aiClients/parts.ts
+msgid "customers"
+msgstr "customers"
+
+#: src/features/aiClients/parts.ts
 #: src/features/production/CustomersPanel.tsx
 #: src/features/search/SearchResults.tsx
 msgid "Customers"
@@ -7511,6 +7595,7 @@ msgstr "Discard {name}?"
 msgid "Discard the file"
 msgstr "Discard the file"
 
+#: src/features/aiClients/AiClientsPanel.tsx
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Disconnect"
 msgstr "Disconnect"
@@ -7518,6 +7603,14 @@ msgstr "Disconnect"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Disconnect “{name}”?"
 msgstr "Disconnect “{name}”?"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Disconnect {leavingName}?"
+msgstr "Disconnect {leavingName}?"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Disconnect {name}"
+msgstr "Disconnect {name}"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
@@ -7597,7 +7690,7 @@ msgid "done"
 msgstr "done"
 
 #: src/features/access/ResetLinkDialog.tsx
-#: src/features/account/TokensPanel.tsx
+#: src/features/account/FreshToken.tsx
 #: src/features/filament-change/FilamentChangeDialog.tsx
 #: src/features/files/SlicerEndpoint.tsx
 #: src/features/kiosk/CodeDialog.tsx
@@ -8683,6 +8776,10 @@ msgstr "Filament changes at a pause need a plate."
 msgid "Filament comments, spools, orders and people are not sent."
 msgstr "Filament comments, spools, orders and people are not sent."
 
+#: src/features/aiClients/parts.ts
+msgid "filament left, parts, products and plates"
+msgstr "filament left, parts, products and plates"
+
 #: src/features/printer/warningText.ts
 msgid "Filament loaded by {subject}"
 msgstr "Filament loaded by {subject}"
@@ -9129,6 +9226,10 @@ msgstr "For how long"
 #: src/features/files/VersionFiles.tsx
 msgid "For printers"
 msgstr "For printers"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "For programs that cannot open a sign-in page."
+msgstr "For programs that cannot open a sign-in page."
 
 #: src/features/models/ModelDialog.tsx
 msgid "For reference: the farm does not check how tall a plate is yet."
@@ -9690,6 +9791,7 @@ msgid "Give the times as hours and minutes, such as 9 or 18.30."
 msgstr "Give the times as hours and minutes, such as 9 or 18.30."
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "Give the token a name."
 msgstr "Give the token a name."
 
@@ -9713,6 +9815,10 @@ msgstr "Go on to print"
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Go on with the change"
 msgstr "Go on with the change"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Go to {host}"
+msgstr "Go to {host}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
@@ -10551,6 +10657,10 @@ msgstr "Is going"
 msgid "Is on"
 msgstr "Is on"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "It can no longer read the farm. What it has read so far stays with it."
+msgstr "It can no longer read the farm. What it has read so far stays with it."
+
 #: src/features/production/PlateDetail.tsx
 msgid "It cannot print. Its counts and prints stay."
 msgstr "It cannot print. Its counts and prints stay."
@@ -10566,6 +10676,10 @@ msgstr "it did not start"
 #: src/features/printing/RunStatus.tsx
 msgid "It did not start"
 msgstr "It did not start"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "It does not come from the program it names, so nothing was connected. If someone sent you this link, close the page."
+msgstr "It does not come from the program it names, so nothing was connected. If someone sent you this link, close the page."
 
 #. placeholder {0}: days(leaf.days)
 #: src/features/scheduler/decisionText.tsx
@@ -10671,6 +10785,14 @@ msgstr "It was not paused."
 #: src/features/queues/QueueSection.tsx
 msgid "It was not resumed."
 msgstr "It was not resumed."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "It will not see"
+msgstr "It will not see"
+
+#: src/features/aiClients/CreateTokenDialog.tsx
+msgid "It will see"
+msgstr "It will see"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "it would be ready at {ready}, after people leave"
@@ -11216,6 +11338,10 @@ msgstr "Less"
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
+
+#: src/features/access/permissions.ts
+msgid "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
+msgstr "let an AI client such as Claude read what they see at the farm, customers included; the data goes to that AI’s company"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
@@ -12003,6 +12129,10 @@ msgstr "Loading what was said…"
 msgid "Loading whether the farm can take an archive…"
 msgstr "Loading whether the farm can take an archive…"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Loading your AI clients…"
+msgstr "Loading your AI clients…"
+
 #: src/features/push/PushPanel.tsx
 msgid "Loading your devices…"
 msgstr "Loading your devices…"
@@ -12073,6 +12203,10 @@ msgstr "Login taken from the address."
 #: src/features/settings/AiConnections.tsx
 msgid "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
 msgstr "logins of the people in it, such as who started a print or set a clearing hold; for questions about people also when they are at the farm;"
+
+#: src/features/aiClients/parts.ts
+msgid "logins, and who is there when"
+msgstr "logins, and who is there when"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "longest"
@@ -12916,6 +13050,7 @@ msgstr "name"
 #: src/features/access/RoleDialog.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 #: src/features/calendar/TeamDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -13010,6 +13145,10 @@ msgstr "Named colours"
 #: src/features/settings/LightFields.tsx
 msgid "Names as the printer calls its cameras, separated with commas. Empty means every camera."
 msgstr "Names as the printer calls its cameras, separated with commas. Empty means every camera."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Names of printers, plates and parts show in every part. You can disconnect it at any time: Account › AI clients."
+msgstr "Names of printers, plates and parts show in every part. You can disconnect it at any time: Account › AI clients."
 
 #: src/features/settings/Personalisation.tsx
 msgid "Narrow screens: phones."
@@ -13408,6 +13547,10 @@ msgstr "No"
 #: src/features/queues/queueText.ts
 msgid "no account"
 msgstr "no account"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "No AI client is connected."
+msgstr "No AI client is connected."
 
 #: src/features/settings/AiConnections.tsx
 msgid "No AI connections. The farm makes its suggestions by itself, and nobody can ask questions."
@@ -15126,6 +15269,10 @@ msgstr "On the printer now"
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 
+#: src/features/settings/FeaturesForm.tsx
+msgid "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
+msgstr "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Once"
@@ -15594,7 +15741,12 @@ msgstr "Order of the “Needs you” groups"
 msgid "Order paused: the row is skipped"
 msgstr "Order paused: the row is skipped"
 
+#: src/features/aiClients/parts.ts
+msgid "orders"
+msgstr "orders"
+
 #: src/app/navItems.tsx
+#: src/features/aiClients/parts.ts
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
@@ -15944,6 +16096,10 @@ msgstr "Password link for {name}"
 msgid "Password set."
 msgstr "Password set."
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Passwords, keys, printer addresses and camera pictures."
+msgstr "Passwords, keys, printer addresses and camera pictures."
+
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
 msgid "Past estimate"
@@ -16139,6 +16295,10 @@ msgstr "pellets"
 msgid "Pellets"
 msgstr "Pellets"
 
+#: src/features/aiClients/parts.ts
+msgid "people"
+msgstr "people"
+
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/calendar/TeamDialog.tsx
 #: src/features/queues/ConditionTree.tsx
@@ -16152,6 +16312,10 @@ msgstr "People and notifications"
 #: src/features/calendar/PeopleView.tsx
 msgid "People and their weeks"
 msgstr "People and their weeks"
+
+#: src/features/aiClients/parts.ts
+msgid "People of the farm"
+msgstr "People of the farm"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "People on shift"
@@ -16986,7 +17150,12 @@ msgstr "printer.cfg does not include the farm’s file yet."
 msgid "Printer’s value"
 msgstr "Printer’s value"
 
+#: src/features/aiClients/parts.ts
+msgid "printers"
+msgstr "printers"
+
 #: src/features/access/permissions.ts
+#: src/features/aiClients/parts.ts
 #: src/features/farm/Places.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -17504,6 +17673,14 @@ msgstr "Queues"
 #: src/features/settings/system/HealthSection.tsx
 msgid "Queues and delays"
 msgstr "Queues and delays"
+
+#: src/features/aiClients/parts.ts
+msgid "Queues and print history"
+msgstr "Queues and print history"
+
+#: src/features/aiClients/parts.ts
+msgid "queues and prints"
+msgstr "queues and prints"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "printer tile"
@@ -18162,6 +18339,18 @@ msgstr "Reports"
 #: src/features/notifications/kinds.tsx
 msgid "Reports a hardware problem"
 msgstr "Reports a hardware problem"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>{host}</0>"
+msgstr "Request from <0>{host}</0>"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>{host}</0>, the answer goes to <1>{returnHost}</1>"
+msgstr "Request from <0>{host}</0>, the answer goes to <1>{returnHost}</1>"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Request from <0>a program on this computer</0> that calls itself {name}"
+msgstr "Request from <0>a program on this computer</0> that calls itself {name}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Reserved prints start by themselves"
@@ -18908,6 +19097,14 @@ msgstr "seen {hours, plural, one {# hour} other {# hours}} ago"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "seen {minutes, plural, one {# min} other {# min}} ago"
 msgstr "seen {minutes, plural, one {# min} other {# min}} ago"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Sees {sees}"
+msgstr "Sees {sees}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Sees nothing now: you may not see any part it was given."
+msgstr "Sees nothing now: you may not see any part it was given."
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Select all"
@@ -19928,6 +20125,14 @@ msgstr "Spoolman's http or https address."
 msgid "Spools"
 msgstr "Spools"
 
+#: src/features/aiClients/parts.ts
+msgid "spools and catalog"
+msgstr "spools and catalog"
+
+#: src/features/aiClients/parts.ts
+msgid "Spools and catalog"
+msgstr "Spools and catalog"
+
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
@@ -20174,6 +20379,10 @@ msgstr "Stays on until you change it"
 #: src/ui/StepStrip.tsx
 msgid "Step {number} of {total}: {0}"
 msgstr "Step {number} of {total}: {0}"
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "Step by step"
+msgstr "Step by step"
 
 #: src/features/control/ControlTab.tsx
 msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
@@ -20772,8 +20981,8 @@ msgid "The 3MF holds too many files to read."
 msgstr "The 3MF holds too many files to read."
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it."
-msgstr "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it."
+msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it."
+msgstr "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it."
 
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
@@ -21063,6 +21272,10 @@ msgstr "The farm cannot tell which printer profile this file is for."
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 
+#: src/app/api.ts
+msgid "The farm could not check who asks. Start again in the AI client."
+msgstr "The farm could not check who asks. Start again in the AI client."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
@@ -21175,6 +21388,10 @@ msgstr "The farm page lists the groups in this order. Drag a group by its handle
 #: src/features/settings/AiConnections.tsx
 msgid "The farm proposes the parts it knows. Nothing leaves the farm."
 msgstr "The farm proposes the parts it knows. Nothing leaves the farm."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "The farm reads on the internet who asks to connect, and could not. Nothing was connected."
+msgstr "The farm reads on the internet who asks to connect, and could not. Nothing was connected."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
@@ -22667,6 +22884,10 @@ msgstr "The profile’s links stay as they are."
 msgid "The profile’s value: {value}"
 msgstr "The profile’s value: {value}"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "The program that asks could not be checked"
+msgstr "The program that asks could not be checked"
+
 #: src/features/production/VersionSettings.tsx
 msgid "The project changes nothing on single objects of this plate."
 msgstr "The project changes nothing on single objects of this plate."
@@ -22999,6 +23220,7 @@ msgid "The server did not connect the screen."
 msgstr "The server did not connect the screen."
 
 #: src/features/account/TokensPanel.tsx
+#: src/features/aiClients/CreateTokenDialog.tsx
 msgid "The server did not create the token."
 msgstr "The server did not create the token."
 
@@ -23033,6 +23255,10 @@ msgstr "The server did not delete the role."
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not delete the user."
 msgstr "The server did not delete the user."
+
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "The server did not disconnect it."
+msgstr "The server did not disconnect it."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The server did not end the hold."
@@ -23129,6 +23355,7 @@ msgstr "The server did not take it."
 msgid "The server did not take that."
 msgstr "The server did not take that."
 
+#: src/features/aiClients/AuthorizeView.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "The server did not take the answer."
 msgstr "The server did not take the answer."
@@ -23487,9 +23714,9 @@ msgstr "The thick edge is the front. Heights are stretched to show the shape. Dr
 msgid "The ticked plates become variants of one row. On equal terms the one that gives more goes first."
 msgstr "The ticked plates become variants of one row. On equal terms the one that gives more goes first."
 
-#: src/features/account/TokensPanel.tsx
-msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
-msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
+#: src/features/account/FreshToken.tsx
+msgid "The token for {name} is shown only once. After you close this, nobody can see it again."
+msgstr "The token for {name} is shown only once. After you close this, nobody can see it again."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -23581,6 +23808,10 @@ msgstr "The Z offset of this print would go beyond 1 mm."
 msgid "Their roles, schedule and history stay, so you can unblock them later."
 msgstr "Their roles, schedule and history stay, so you can unblock them later."
 
+#: src/features/aiClients/parts.ts
+msgid "their state, what they print, when they finish and why they stopped"
+msgstr "their state, what they print, when they finish and why they stopped"
+
 #. placeholder {0}: binding?.command ?? ''
 #: src/features/control/FilamentDialog.tsx
 msgid "Then {0} runs and the filament comes out."
@@ -23619,6 +23850,10 @@ msgstr "There is nothing at this address. <0>Back to the farm</0>"
 #: src/app/api.ts
 msgid "There is nothing to save to the printer's config."
 msgstr "There is nothing to save to the printer's config."
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "There is nothing you could let it see."
+msgstr "There is nothing you could let it see."
 
 #: src/features/access/BlockUserDialog.tsx
 msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
@@ -23788,6 +24023,10 @@ msgstr "This farm holds data, and an archive goes into an empty farm only. To mo
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"
 msgstr "This farm’s colours"
+
+#: src/app/api.ts
+msgid "This feature is switched off on the farm. Reload the page."
+msgstr "This feature is switched off on the farm. Reload the page."
 
 #: src/app/api.ts
 msgid "This file is no longer among one-off files. Reload the page."
@@ -24140,6 +24379,10 @@ msgstr "This reason is on the list already."
 msgid "This removes:"
 msgstr "This removes:"
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "This request is not valid"
+msgstr "This request is not valid"
+
 #. placeholder {0}: name(queue)
 #: src/features/queues/QueueSection.tsx
 msgid "This row stops in {0}. The other rows go on."
@@ -24425,6 +24668,10 @@ msgstr "Today’s visits"
 msgid "Together with the printer"
 msgstr "Together with the printer"
 
+#: src/features/aiClients/AiClientsPanel.tsx
+msgid "token"
+msgstr "token"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Token"
 msgstr "Token"
@@ -24514,6 +24761,7 @@ msgstr "Try {failedName} again"
 #: src/app/ResetPassword.tsx
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/aiClients/AuthorizeView.tsx
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/help/AskPanel.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -25536,6 +25784,14 @@ msgstr "What happens around it"
 msgid "What is on {0}"
 msgstr "What is on {0}"
 
+#: src/features/aiClients/parts.ts
+msgid "what is ordered, how much is made, the deadline and the forecast"
+msgstr "what is ordered, how much is made, the deadline and the forecast"
+
+#: src/features/aiClients/parts.ts
+msgid "what is queued, and the prints of the last 7 days"
+msgstr "what is queued, and the prints of the last 7 days"
+
 #: src/features/settings/AiConnections.tsx
 msgid "What is sent"
 msgstr "What is sent"
@@ -25804,6 +26060,10 @@ msgstr "Which plates really print is up to the printers that are free."
 msgid "Which printers"
 msgstr "Which printers"
 
+#: src/features/aiClients/CreateTokenDialog.tsx
+msgid "Which program or computer uses it, such as Workshop laptop."
+msgstr "Which program or computer uses it, such as Workshop laptop."
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
 msgstr "Which slot prints which colour of the part"
@@ -25864,6 +26124,10 @@ msgstr "Whole farm"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Whole printer"
 msgstr "Whole printer"
+
+#: src/features/aiClients/parts.ts
+msgid "whose order it is"
+msgstr "whose order it is"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Why"
@@ -26189,6 +26453,10 @@ msgstr "You are on a break until {back}"
 msgid "You are on a break until {time}."
 msgstr "You are on a break until {time}."
 
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "You are signed in as <0>{username}</0>. {name} can only look and changes nothing. Allow only if you have just started connecting it yourself."
+msgstr "You are signed in as <0>{username}</0>. {name} can only look and changes nothing. Allow only if you have just started connecting it yourself."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "You are staying until {time}."
 msgstr "You are staying until {time}."
@@ -26258,6 +26526,10 @@ msgstr "You’re on your way"
 #: src/features/account/AccountView.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/features/aiClients/AuthorizeView.tsx
+msgid "Your account cannot connect AI clients"
+msgstr "Your account cannot connect AI clients"
 
 #: src/features/account/PasswordPanel.tsx
 msgid "Your account has no password yet, so you sign in with Google. With a password you can also sign in without it."

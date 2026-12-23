@@ -202,7 +202,7 @@ function FarmSettingsForm({
         description={
           publicUrlFixed
             ? t`The server’s environment sets this address (PB_WEB_URL). To change it, change PB_WEB_URL and restart the server.`
-            : t`The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it.`
+            : t`The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it.`
         }
         labelAside={<SettingLevels setting="publicUrl" editing="farm" />}
         validate={(value) =>

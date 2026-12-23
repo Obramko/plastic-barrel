@@ -19,8 +19,9 @@
     "@fastify/swagger": "9.9.2",
     "@fastify/type-provider-typebox": "6.3.0",
     "@fastify/websocket": "11.3.4",
-    "@plastic-barrel/adapter-moonraker": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
     "@plastic-barrel/adapter-ai": "workspace:*",
+    "@plastic-barrel/adapter-moonraker": "workspace:*",
     "@plastic-barrel/adapter-wled": "workspace:*",
     "@plastic-barrel/catalog-orca": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
@@ -37,6 +38,7 @@
     "web-push": "4.0.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@plastic-barrel/example-longest-plate-first": "workspace:*",
     "@plastic-barrel/moonraker-sim": "workspace:*",
     "@types/web-push": "3.6.4",

@@ -9,6 +9,12 @@ export {
   type UserRecord,
 } from './accounts.ts';
 export {
+  type AiClientConnection,
+  AiClientRepository,
+  type NewAiClient,
+  type NewClientToken,
+} from './ai-clients.ts';
+export {
   type AiConnection,
   type AiConnectionChange,
   AiConnectionError,

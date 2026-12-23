@@ -8,6 +8,8 @@ import { SignOutButton } from '../../app/SignOutButton.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { buttonClass } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { AiClientsPanel } from '../aiClients/AiClientsPanel.tsx';
+import { useAiClientsFeature } from '../aiClients/queries.ts';
 import { MySchedulePanel } from '../schedule/MySchedulePanel.tsx';
 import { MyGeneralSettings, MyLightSettings, MyVisitSettings } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
@@ -25,22 +27,26 @@ export interface AccountViewProps {
 
 /**
  * The signed-in user's own account in tabs: language and time zone, how visits are planned for
- * them, how the camera light follows them, where their notifications go, how the farm page looks to them, their password and their API tokens. Each tab saves on its own.
+ * them, how the camera light follows them, where their notifications go, how the farm page looks to them, their password, their API tokens and the AI clients that read the
+ * farm for them. Each tab saves on its own.
  */
 export function AccountView({ tab, onTabChange }: AccountViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
+  const aiFeature = useAiClientsFeature() === true;
   const [ownTab, setOwnTab] = useState<AccountTab>('general');
   if (me == null) return null;
   const tokens = can(me, 'tokens.own');
   const lights = can(me, 'lights.use');
   const schedule = can(me, 'printers.operate');
+  const aiClients = aiFeature && can(me, 'ai.connect');
   const wanted = tab ?? ownTab;
   // A link to a tab opens General for someone who may not use it.
   const current =
     (wanted === 'tokens' && !tokens) ||
     (wanted === 'lights' && !lights) ||
-    (wanted === 'schedule' && !schedule)
+    (wanted === 'schedule' && !schedule) ||
+    (wanted === 'ai-clients' && !aiClients)
       ? 'general'
       : wanted;
   const changeTab = onTabChange ?? setOwnTab;
@@ -96,6 +102,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
               <Trans>Tokens</Trans>
             </Tab>
           )}
+          {aiClients && (
+            <Tab id="ai-clients" className={PAGE_TAB_CLASS}>
+              <Trans>AI clients</Trans>
+            </Tab>
+          )}
         </TabList>
         <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
           <MyGeneralSettings />
@@ -124,6 +135,11 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         {tokens && (
           <TabPanel id="tokens" className={PAGE_TAB_PANEL_CLASS}>
             <TokensPanel owned={me.permissions} />
+          </TabPanel>
+        )}
+        {aiClients && (
+          <TabPanel id="ai-clients" className={PAGE_TAB_PANEL_CLASS}>
+            <AiClientsPanel />
           </TabPanel>
         )}
       </Tabs>

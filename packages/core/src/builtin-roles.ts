@@ -40,6 +40,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     isAdmin: false,
     labels: { en: 'Manager', uk: 'Менеджер' },
     permissions: [
+      'ai.connect',
       'blocks.manage',
       'catalog.manage',
       'catalog.view',

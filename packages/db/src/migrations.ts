@@ -174,6 +174,7 @@ import * as m0168 from './migrations/0168-deleted-colours.ts';
 import * as m0169 from './migrations/0169-sensor-tools.ts';
 import * as m0170 from './migrations/0170-filament-changes.ts';
 import * as m0171 from './migrations/0171-teams.ts';
+import * as m0172 from './migrations/0172-ai-clients.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -396,6 +397,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0169-sensor-tools': m0169,
   '0170-filament-changes': m0170,
   '0171-teams': m0171,
+  '0172-ai-clients': m0172,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

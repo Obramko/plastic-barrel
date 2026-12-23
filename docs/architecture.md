@@ -105,7 +105,8 @@ are created on a fresh install and stay editable (`core/src/builtin-roles.ts`, s
 route checks a permission from `api/src/permissions.ts`, and the event stream filters by the same
 permissions. Extensions such as the bots call the API with an API token, and a bot acts for the person
 whose chat is linked, with that person's permissions. A kiosk is a screen paired once, with its permissions
-capped.
+capped. A person's own AI client, such as Claude, reads the farm at `/mcp` with tokens of its own that open
+nothing else; the farm signs it in itself (`api/src/ai-clients/`, ADR 0026).
 
 ## Files
 
@@ -176,6 +177,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | `plastic-barrel.cfg` | | the Klipper config file the farm writes and keeps on each printer |
 | kiosk | кіоск | a shared screen signed in by pairing, with capped permissions |
 | walk-through | обхід принтерів | looking over the printers one after another, camera first |
+| AI client | ШІ-клієнт | a program outside the farm, such as Claude, that reads the farm over MCP as the person who let it in |
 | extension | розширення | a separate process on the public API, such as a bot |
 | shelf | | where a notification belongs: now, visit, dispatcher or log |
 
@@ -204,6 +206,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | kiosks | | `routes/kiosks.ts`, `kiosk-*.ts` | `features/kiosk` |
 | questions in plain words | `questions/` (prompts, facts as text, the search in `docs/user`, the check of an answer) | `questions/desk.ts`, `questions/facts.ts`, `routes/questions.ts` | `features/help` |
 | quick search | `search/` (how a text matches a name) | `search.ts`, `routes/search.ts` | `features/search` |
+| AI clients over MCP | `questions/` (the same facts, and which parts to leave out) | `ai-clients/`, `routes/mcp.ts`, `routes/oauth.ts`, `routes/ai-clients.ts` | `features/aiClients` |
 | backups | `config-backups.ts` | `backup/`, `routes/backup.ts` | `features/settings` |
 
 The database schema with every table and column is in `docs/schema.md`, generated from the migrations.

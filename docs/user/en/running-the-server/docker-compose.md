@@ -114,7 +114,7 @@ tunnel. Upload it from the local network, or put it on the printer and import it
 
 The public address is the address people open the farm at, such as `https://farm.catfarm.example`.
 Sign-in with Google, [passkeys](../getting-started/first-sign-in.md#sign-in-with-a-passkey), the Google Chat
-bot and the links in the Telegram bot's messages use it. Set it once, in `.env`:
+bot, [AI clients](../getting-started/ai-clients.md) and the links in the Telegram bot's messages use it. Set it once, in `.env`:
 
 ```sh
 PB_WEB_URL=https://farm.catfarm.example
@@ -213,6 +213,21 @@ Google sends its requests to `{public address}/ext/google-chat/events` and canno
 Cloudflare Access or another sign-in gate stands in front of the farm, let that path through without the
 gate's sign-in; the bot checks Google's signature on every request. `docker compose logs google-chat`
 names a missing variable and says why the bot refused a request.
+
+## AI clients behind a sign-in gate
+
+[Claude and other AI clients](../getting-started/ai-clients.md) call the farm from the internet and cannot
+pass another sign-in. If Cloudflare Access or another gate stands in front of the farm, let these paths
+through without the gate's sign-in:
+
+- `/mcp`
+- `/oauth/` and everything under it
+- `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` and
+  `/.well-known/oauth-authorization-server`
+
+The farm checks the token on every request to `/mcp`. The other two say only where to sign in and trade a
+sign-in for tokens. Leave `/authorize` behind the gate: the person opens it in their own browser. The stack's
+nginx passes all of them already.
 
 ## Orca profiles folder
 

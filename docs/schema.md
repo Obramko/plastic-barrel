@@ -10,6 +10,24 @@ Run `pnpm docs:schema` after changing a migration; `pnpm check` and CI fail when
 
 ```mermaid
 erDiagram
+  ai_client_connections {
+    uuid id PK
+    uuid user_id FK
+    text kind
+    text name
+    text client_id
+    text return_host
+    text_array parts
+    timestamptz created_at
+    timestamptz last_used_at
+  }
+  ai_client_tokens {
+    text hash PK
+    uuid connection_id FK
+    text kind
+    timestamptz expires_at
+    timestamptz used_at
+  }
   ai_connections {
     uuid id PK
     text name
@@ -1121,6 +1139,8 @@ erDiagram
     timestamptz blocked_at
     uuid blocked_by_id FK
   }
+  users ||--o{ ai_client_connections : "user_id"
+  ai_client_connections ||--o{ ai_client_tokens : "connection_id"
   ai_connections ||--o{ ai_uses : "connection_id"
   users ||--o{ api_tokens : "user_id"
   printers ||--o{ bed_measurements : "printer_id"
@@ -1300,6 +1320,43 @@ erDiagram
   users ||--o{ user_settings : "user_id"
   users |o--o{ users : "blocked_by_id"
 ```
+
+## ai_client_connections
+
+An AI client, such as Claude, that a person let read the farm over MCP.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Primary key. |
+| `user_id` | `uuid` | no |  | The person who connected it; it never sees more than they do. |
+| `kind` | `text` | no |  | How it signs in: `oauth` through the page that asks, `token` with a token made by hand. |
+| `name` | `text` | no |  | What the client calls itself, or the name a person gave the token. |
+| `client_id` | `text` | yes |  | The address of the client’s metadata document; null for a token. |
+| `return_host` | `text` | yes |  | The host the sign-in returned to; null for a token. |
+| `parts` | `text[]` | no |  | What the person let it see: `printers`, `production`, `orders`, `customers`, `people`, `stock`. |
+| `created_at` | `timestamp with time zone` | no |  | When it was connected. |
+| `last_used_at` | `timestamp with time zone` | yes |  | When it last asked, written at most once a minute; null before the first time. |
+
+- Primary key: `id`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['oauth'::text, 'token'::text])))`
+- Referenced by: [`ai_client_tokens`](#ai_client_tokens)`.connection_id`
+
+## ai_client_tokens
+
+The tokens of AI clients, as hashes. A row goes once it expired.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `hash` | `text` | no |  | SHA-256 of the token. |
+| `connection_id` | `uuid` | no |  | The connection it belongs to. |
+| `kind` | `text` | no |  | `access` opens `/mcp` for an hour, `refresh` gives a new pair, `static` opens `/mcp` until it is deleted. |
+| `expires_at` | `timestamp with time zone` | yes |  | When it stops working; null for `static`. |
+| `used_at` | `timestamp with time zone` | yes |  | When a refresh token was first used. A use much later means that someone copied it, and ends the connection. |
+
+- Primary key: `hash`
+- `connection_id` → [`ai_client_connections`](#ai_client_connections)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['access'::text, 'refresh'::text, 'static'::text])))`
 
 ## ai_connections
 
@@ -3588,4 +3645,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

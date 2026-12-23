@@ -493,6 +493,11 @@ export interface Settings {
    */
   printBlocksFeature: OnOff;
   /**
+   * Whether AI clients such as Claude may read the farm for the people who connect them (MCP
+   * design); `off` closes `/mcp` and the sign-in, and the connections work again when it is `on`.
+   */
+  aiClientsFeature: OnOff;
+  /**
    * Whether the farm archives a spool in Spoolman by itself when it leaves a printer and Spoolman
    * says nothing is left on it (spec 4.5.15).
    */
@@ -1351,6 +1356,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'on',
     scopes: ['farm'],
   },
+  aiClientsFeature: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   spoolAutoArchive: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   schedulerMode: {
     type: { kind: 'choice', values: SCHEDULER_MODES },

@@ -160,7 +160,7 @@ describe('the farm’s public address', () => {
     const form = await screen.findByRole('form', { name: 'Farm settings' });
     const field = within(form).getByLabelText('Public address');
     expect(field).toHaveAccessibleDescription(
-      'The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it.',
+      'The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it.',
     );
     await user.type(field, FARM_URL);
     await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));

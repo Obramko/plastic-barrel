@@ -10,6 +10,7 @@ import { folderTransport, githubTransport, OrcaCatalogSource } from '@plastic-ba
 import { BUILTIN_ROLES, createFarmHooks, FarmRuntime, systemClock } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  AiClientRepository,
   AiConnectionRepository,
   BedMeasurementRepository,
   CameraFeedRepository,
@@ -323,6 +324,7 @@ const app = await buildApp({
   schedules: new ScheduleRepository(db),
   secrets,
   aiConnections: new AiConnectionRepository(db, config.secretKey),
+  aiClients: new AiClientRepository(db),
   identities: new IdentityRepository(db),
   passwordResets: new PasswordResetRepository(db),
   passkeys: new PasskeyRepository(db),

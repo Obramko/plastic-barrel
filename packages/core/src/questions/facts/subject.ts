@@ -1,5 +1,6 @@
+import type { PrinterLogCondition } from '../../health.ts';
 import { hidePrivate } from '../../stops/log-end.ts';
-import { cutLines, type FactContext, lasting, line, moment, OUTCOMES } from './common.ts';
+import { cutLines, type FactContext, hidden, lasting, line, moment, OUTCOMES } from './common.ts';
 
 /** Characters of the farm's own log of a printer in a question about it. */
 const PRINTER_LOG_MAX = 3000;
@@ -8,19 +9,37 @@ const PRINTER_LOG_MAX = 3000;
 const said = (text: string, hide: readonly string[]) =>
   line(hidePrivate(line(text, Number.POSITIVE_INFINITY), hide));
 
+/** The events of a printer's log whose subject is no person; a warning's never is. */
+const ABOUT_THINGS: ReadonlySet<string> = new Set<PrinterLogCondition>([
+  'config_changed',
+  'config_unread',
+  'file_deleted',
+  'needs_check',
+  'paused',
+  'spool_archived',
+]);
+
 /** What the text needs of an entry of `GET /api/printers/{id}/log`. */
 export interface PrinterLogFacts {
   condition: string;
   subject: string | null;
   message: string | null;
+  /** `info` is an event; anything else is a warning. */
+  severity?: string;
   raisedAt: string;
   clearedAt: string | null;
   failed: boolean;
 }
 
+/** Whether an entry's subject may be a person; one this list does not know yet may. */
+const mayBePerson = ({ condition, severity }: PrinterLogFacts) =>
+  !ABOUT_THINGS.has(condition) && (severity === undefined || severity === 'info');
+
 /**
  * What the farm logged of a printer, newest first. Light commands stay out, since only some people
- * may read what the device said. `hide` names what must not leave the farm, such as people.
+ * may read what the device said. `hide` names what must not leave the farm, such as people. The log
+ * keeps a login as it was then, which `hide` may not know, so a reader without people is told no
+ * subject that may be one.
  */
 export function printerLogText(
   entries: readonly PrinterLogFacts[],
@@ -29,13 +48,17 @@ export function printerLogText(
 ): string {
   const lines = entries
     .filter(({ condition }) => condition !== 'light_command')
-    .map(({ condition, subject, message, raisedAt, clearedAt, failed }) => {
+    .map((entry) => {
+      const { condition, subject, message, raisedAt, clearedAt, failed } = entry;
       const ms = clearedAt === null ? 0 : Date.parse(clearedAt) - Date.parse(raisedAt);
       const time =
         clearedAt === null
           ? `since ${moment(raisedAt, ctx)}`
           : `${moment(raisedAt, ctx)}${ms < 60_000 ? '' : `, for ${lasting(ms)}`}`;
-      const about = subject === null ? '' : `, ${said(subject, hide)}`;
+      const about =
+        subject === null || (hidden(ctx, 'people') && mayBePerson(entry))
+          ? ''
+          : `, ${said(subject, hide)}`;
       const words = message === null ? '' : `: ${said(message, hide)}`;
       const refused = failed ? ' (the printer refused it)' : '';
       return `- ${time}: ${condition.replaceAll('_', ' ')}${about}${words}${refused}`;
