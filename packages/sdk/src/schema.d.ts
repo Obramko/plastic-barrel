@@ -57304,7 +57304,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Disconnects one of your AI clients: its tokens stop working at once. 403 `session_required` for an API token; 404 `not_found` when you have no such client. $FEATURE_OFF */
+        /** @description Disconnects one of your AI clients: its tokens stop working at once. 403 `session_required` for an API token; 404 `not_found` when you have no such client. 404 `feature_off` while the farm setting `aiClientsFeature` is `off`. */
         delete: {
             parameters: {
                 query?: never;

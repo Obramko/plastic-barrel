@@ -289,7 +289,7 @@ export function aiClientRoutes(
       onRequest: [onRequest, sessionOnly],
       schema: {
         tags,
-        description: `Disconnects one of your AI clients: its tokens stop working at once. 403 \`session_required\` for an API token; 404 \`not_found\` when you have no such client. $FEATURE_OFF`,
+        description: `Disconnects one of your AI clients: its tokens stop working at once. 403 \`session_required\` for an API token; 404 \`not_found\` when you have no such client. ${FEATURE_OFF}`,
         params: IdParams,
         response: { 204: Type.Null(), 403: ErrorBody, 404: ErrorBody },
       },
