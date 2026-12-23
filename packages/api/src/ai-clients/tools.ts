@@ -27,6 +27,9 @@ import { redactText } from '../redact.ts';
 /** How long the farm collects the answer to one call. */
 const COLLECT_MS = 10_000;
 
+const MISSED =
+  'Some of it could not be read now: what looks empty or is missing below may be there all the same.';
+
 const NOT_NOW = 'The farm could not read this now. Try again in a moment.';
 
 /** Something an AI client may ask the farm: named by what it tells, and only ever a read. */
@@ -181,9 +184,12 @@ export class FarmTools {
     const signal = AbortSignal.any([reader.signal, AbortSignal.timeout(COLLECT_MS)]);
     try {
       const to = await within(signal, this.#factsFor(reader, input.search ?? '', signal));
-      const answer = await this.#answer(tool, input, to);
+      const missed: string[] = [];
+      const answer = await this.#answer(tool, input, { ...to, missed: (url) => missed.push(url) });
       if (typeof answer !== 'string') return answer;
-      return { text: redactText(`${heading(to.ctx)}\n\n${whole(answer)}`), isError: false };
+      if (missed.length > 0) this.#deps.onError(null, missed.join(', '));
+      const head = [heading(to.ctx), ...(missed.length > 0 ? [MISSED] : [])].join('\n');
+      return { text: redactText(`${head}\n\n${whole(answer)}`), isError: false };
     } catch (error) {
       this.#deps.onError(error, name);
       return refused(NOT_NOW);
@@ -214,7 +220,10 @@ export class FarmTools {
       const name = this.#deps.farm.hostInfo(id)?.hostname;
       return [new URL(baseUrl).hostname, ...(name == null ? [] : [name])];
     });
-    const clean = noteCleaner(hosts, users?.map(({ username }) => username) ?? null);
+    // A printer's name is told everywhere, so a host called the same is no secret.
+    const names = new Set(printers.map(({ name }) => name.toLowerCase()));
+    const secret = hosts.filter((host) => !names.has(host.toLowerCase()));
+    const clean = noteCleaner(secret, users?.map(({ username }) => username) ?? null);
     return {
       person,
       ctx: { now: this.#deps.clock.now(), timeZone, search, hides, clean, note: clean },

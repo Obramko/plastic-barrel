@@ -58,6 +58,28 @@ describe('printerLogText', () => {
     expect(text).toContain('klipper shutdown: [hidden] lost [address] (the printer refused it)');
   });
 
+  it('names nobody without people, however the login is written, but still what else it is about', () => {
+    const entries = [
+      entry({ condition: 'emergency_stop', subject: 'bo', message: null }),
+      entry({ condition: 'fan_set', subject: 'the cat before it was renamed', message: 'Fan 80%' }),
+      entry({ condition: 'needs_check', subject: 'print_failed', message: null }),
+      entry({
+        condition: 'driver_overheating',
+        subject: 'stepper_x',
+        severity: 'warning',
+        message: null,
+      }),
+      entry({ condition: 'a_later_one', subject: 'mittens', message: null }),
+    ];
+    const text = printerLogText(entries, { ...ctx, hides: new Set(['people']) }, []);
+    expect(text).not.toMatch(/\bbo\b|renamed|mittens/);
+    expect(text).toContain('emergency stop\n');
+    expect(text).toContain('fan set: Fan 80%');
+    expect(text).toContain('needs check, print_failed');
+    expect(text).toContain('driver overheating, stepper_x');
+    expect(printerLogText(entries, ctx, [])).toContain('emergency stop, bo');
+  });
+
   it('hides an address at the place where a long message is cut', () => {
     const text = printerLogText([entry({ message: `${'purr '.repeat(38)}192.168.1.77` })], ctx, []);
     expect(text).toContain('purr [address]');

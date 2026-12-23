@@ -10,15 +10,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Principal } from '../auth/plugin.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import type { ReadAs } from '../read-as.ts';
-import { FARM_TOOLS, FarmTools, toolsFor } from './tools.ts';
+import { FARM_TOOLS, FarmTools, type FarmToolsDeps, toolsFor } from './tools.ts';
 
 const TOPICS = FARM_TOPICS.map(({ id }) => id);
+const MISSING = 'Some of it could not be read now';
 const SECRET = `pb_${'Purr'.repeat(10)}`;
 
 let farm: PrintFarm;
 let tools: FarmTools;
 let whiskers: string;
 let luna: string;
+let tiger: string;
 let errors: string[] = [];
 /** Answers of the farm's routes that a test plants, by the start of their address. */
 let planted: Record<string, { status: number; body: unknown }> = {};
@@ -52,14 +54,36 @@ function person(): Principal {
   };
 }
 
+const reader = (parts = [...ACCESS_PARTS]) => ({
+  person: person(),
+  parts,
+  topics: TOPICS,
+  timeZone: 'UTC',
+  signal: AbortSignal.timeout(20_000),
+});
 const call = (name: string, input: Record<string, string> = {}, parts = [...ACCESS_PARTS]) =>
-  tools.call(name, input, {
-    person: person(),
-    parts,
-    topics: TOPICS,
-    timeZone: 'UTC',
-    signal: AbortSignal.timeout(20_000),
-  });
+  tools.call(name, input, reader(parts));
+
+function deps(): FarmToolsDeps {
+  const { t } = farm;
+  const readAs: ReadAs = async (who, url) => {
+    const answer = Object.entries(planted).find(([start]) => url.startsWith(start));
+    return answer?.[1] ?? t.app.readAs(who, url);
+  };
+  return {
+    facts: { readAs, farmActions: t.farmActions, accounts: t.accounts },
+    farm: t.farm,
+    printers: t.printers,
+    runs: t.runs,
+    pages: [
+      page('en', 'Clear a plate', 'Press Clear when the wand handles are off the plate.'),
+      page('uk', 'Очистити плиту', 'Натисніть «Очистити», коли деталі зняті з плити.'),
+    ],
+    siteUrl: async () => 'https://cats.example',
+    clock: t.clock,
+    onError: (_, what) => errors.push(what),
+  };
+}
 
 /** What each part's texts hold of the farm below, and nothing but that part may tell. */
 const TELLS: Record<AccessPart, RegExp> = {
@@ -68,7 +92,7 @@ const TELLS: Record<AccessPart, RegExp> = {
   orders: /Holiday wands/,
   customers: /Fluffington/,
   people: /whiskers/i,
-  stock: /In stock: |plate "Wand handles": prints/,
+  stock: /In stock: |plate "Wand handles": prints|white PLA/,
 };
 
 beforeAll(async () => {
@@ -76,7 +100,7 @@ beforeAll(async () => {
   const { t } = farm;
   whiskers = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   luna = (await farm.addPrinter('Luna')).id;
-  await farm.addPrinter('Tiger');
+  tiger = (await farm.addPrinter('Tiger')).id;
   await farm.plateOf('Wand handles');
   const customer = await t.customers.create('Duchess Fluffington');
   const cookies = { pb_session: await t.login('whiskers', 'purr-purr') };
@@ -112,6 +136,11 @@ beforeAll(async () => {
     },
     new Date(t.clock.now().getTime() - 60_000),
   );
+  await t.printerLog.addEvent(
+    luna,
+    { condition: 'emergency_stop', subject: 'Whiskers the First' },
+    new Date(t.clock.now().getTime() - 120_000),
+  );
   await t.runs.create({
     printerId: luna,
     printerName: 'Luna',
@@ -127,23 +156,7 @@ beforeAll(async () => {
     at: new Date(t.clock.now().getTime() - 3600_000),
     ended: { outcome: 'complete', at: new Date(t.clock.now().getTime() - 60_000) },
   });
-  const readAs: ReadAs = async (who, url) => {
-    const answer = Object.entries(planted).find(([start]) => url.startsWith(start));
-    return answer?.[1] ?? t.app.readAs(who, url);
-  };
-  tools = new FarmTools({
-    facts: { readAs, farmActions: t.farmActions, accounts: t.accounts },
-    farm: t.farm,
-    printers: t.printers,
-    runs: t.runs,
-    pages: [
-      page('en', 'Clear a plate', 'Press Clear when the wand handles are off the plate.'),
-      page('uk', 'Очистити плиту', 'Натисніть «Очистити», коли деталі зняті з плити.'),
-    ],
-    siteUrl: async () => 'https://cats.example',
-    clock: t.clock,
-    onError: (_, what) => errors.push(what),
-  });
+  tools = new FarmTools(deps());
 });
 beforeEach(() => {
   errors = [];
@@ -157,6 +170,12 @@ beforeEach(() => {
             clearedAt: null,
             sentence: 'Luna takes Wand handles from Day, only whiskers.',
             start: { plateName: 'Wand handles' },
+          },
+          {
+            printerId: tiger,
+            clearedAt: null,
+            sentence: "Nothing in Tiger's queues fits its white PLA.",
+            start: null,
           },
         ],
       },
@@ -263,6 +282,35 @@ describe('what the tools keep', () => {
       expect(text, name).not.toMatch(/pb_P|127\.0\.0\.1|localhost/);
     }
     expect((await call('list_printers')).text).toContain('Ask Whiskers');
+  });
+
+  it('is not the name of a printer, also when its host is called the same', async () => {
+    const [first] = await farm.t.printers.list();
+    const twin = new FarmTools({
+      ...deps(),
+      printers: {
+        get: (id) => farm.t.printers.get(id),
+        list: async () => [
+          { ...(first as NonNullable<typeof first>), baseUrl: 'http://luna:7125' },
+        ],
+      },
+    });
+    const { text } = await twin.call('list_printers', {}, reader());
+    expect(text).toContain('next: Luna takes Wand handles');
+  });
+
+  it('is no false calm: a part that could not be read is named as missing', async () => {
+    planted['/api/presence'] = { status: 500, body: {} };
+    expect((await call('list_people')).text).toContain(MISSING);
+    planted['/api/orders/forecast'] = { status: 503, body: {} };
+    expect((await call('list_orders')).text).toContain(MISSING);
+    planted[`/api/printers/${luna}/log`] = { status: 500, body: {} };
+    expect((await call('describe_printer', { printer: 'Luna' })).text).toContain(MISSING);
+    planted = { '/api/orders/forecast': { status: 403, body: {} } };
+    const { text } = await call('list_orders');
+    expect(text).toContain('Holiday wands');
+    expect(text).not.toContain(MISSING);
+    expect((await call('list_queues')).text).not.toContain(MISSING);
   });
 
   it('is what went wrong', async () => {

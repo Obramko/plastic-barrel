@@ -182,6 +182,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   invalid_role: msg`A new role needs a label and a machine name of lower-case letters, digits and underscores.`,
   role_not_found: msg`That role no longer exists. Reload the page.`,
   unknown_permissions: msg`One of the permissions no longer exists. Reload the page.`,
+  client_unchecked: msg`The farm could not check who asks. Start again in the AI client.`,
   permissions_not_held: msg`A token cannot have permissions you do not have.`,
   invalid_link_code: msg`The code is unknown, used or expired.`,
   invalid_link_offer: msg`This link is unknown, used or expired. Ask the bot for a new one.`,

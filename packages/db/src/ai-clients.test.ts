@@ -86,7 +86,7 @@ describe('AiClientRepository', () => {
     expect(await refresh('a', 'b', 0)).toBe('refreshed');
     expect(await refresh('b', 'c', 5000)).toBe('refreshed');
     expect(await refresh('c', 'd', 10_000)).toBe('refreshed');
-    expect(await refresh('a', 'e', GRACE + 1000)).toBe('reused');
+    expect(await refresh('a', 'e', GRACE + 1000)).toEqual({ endedOf: whiskers });
     expect(await clients.list(whiskers)).toEqual([]);
     expect(await clients.findByToken('access-d', at(GRACE + 1000))).toBeNull();
     expect(await refresh('d', 'f', GRACE + 2000)).toBe('unknown');
@@ -116,6 +116,17 @@ describe('AiClientRepository', () => {
     expect((await clients.list(whiskers)).map(({ id }) => id)).toEqual([other.id, fresh.id]);
     expect((await clients.list(mittens)).map(({ id }) => id)).toEqual([theirs.id]);
     expect(await clients.findByToken('access-old', NOW)).toBeNull();
+  });
+
+  it('keeps the connections on computers when the same client connects on the web', async () => {
+    const laptop = await clients.create(claude({ returnHost: 'localhost' }), [], NOW, false);
+    const desktop = await clients.create(claude({ returnHost: '127.0.0.1' }), [], at(1), false);
+    const web = await clients.create(claude(), [], at(2), true);
+    expect((await clients.list(whiskers)).map(({ id }) => id)).toEqual([
+      laptop.id,
+      desktop.id,
+      web.id,
+    ]);
   });
 
   it('deletes for its owner alone, and with the person', async () => {

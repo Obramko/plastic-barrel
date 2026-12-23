@@ -104,6 +104,17 @@ describe('ClientDocuments', () => {
     expect(read).toHaveLength(2);
   });
 
+  it('keeps a client while the person decides, whatever its answer says', async () => {
+    const { clock, read, documents } = setUp({}, 0);
+    await documents.read(ID);
+    clock.advance(10 * 60_000 - 1);
+    expect((await documents.read(ID))?.name).toBe('Claude');
+    expect(read).toHaveLength(1);
+    clock.advance(1);
+    await documents.read(ID);
+    expect(read).toHaveLength(2);
+  });
+
   it('does not keep a failure', async () => {
     const { answers, documents } = setUp();
     answers.push(new Error('No cats here'), { body: 'meow', maxAgeMs: 60_000 });

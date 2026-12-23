@@ -322,6 +322,18 @@ describe('for an AI client', () => {
     expect(await titles(new Set(['production']))).toContain('Printer Luna now');
   });
 
+  it('hides logins of any length in what a printer said, without people', async () => {
+    await farm.t.createUser('bo', 'purr-purr', []);
+    await stopped(luna, 10, { message: 'Emergency stop pressed by bo' });
+    const said = async (hides: FactContext['hides']) => {
+      const ctx = { ...to().ctx, ...(hides === undefined ? {} : { hides }) };
+      const found = await facts('printer', luna, { ctx });
+      return JSON.stringify(found);
+    };
+    expect(await said(undefined)).toContain('pressed by bo');
+    expect(await said(new Set(['people']))).not.toMatch(/\bbo\b/);
+  });
+
   it('cleans a note of hosts, addresses, keys and logins', () => {
     const clean = noteCleaner(['tabby.lan', 'burrow'], ['day', 'cat+1', 'al']);
     const text = clean('Ask Day, al or cat+1 on monday: 192.0.2.7, tabby.lan, Burrow, token=purr');

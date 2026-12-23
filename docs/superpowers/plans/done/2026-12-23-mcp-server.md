@@ -50,7 +50,7 @@ authorization server; the page that asks belongs to the web app.
 | `core/src/questions/parts.ts` | `AccessPart`, `ACCESS_PARTS`, `offeredParts`, `shownParts`, `PART_TOPICS` |
 | `core/src/questions/facts/*.ts` | the texts, now with `hides` and `note` in `FactContext` |
 | `api/src/questions/facts.ts`, `subject.ts` | customers, plate names of next starts, parts left out |
-| `db/src/migrations/0171-ai-clients.ts`, `db/src/ai-clients.ts` | the two tables, `AiClientRepository` |
+| `db/src/migrations/0172-ai-clients.ts`, `db/src/ai-clients.ts` | the two tables, `AiClientRepository` |
 | `api/src/ai-clients/tools.ts` | the nine tools and `FarmTools` |
 | `api/src/ai-clients/pace.ts` | `CallPace`: calls a minute and at a time |
 | `api/src/ai-clients/access.ts` | `AiClientAccess`: from a bearer token to a person and parts |

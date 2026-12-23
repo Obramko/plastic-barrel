@@ -72,7 +72,12 @@ export interface ClientSignInDeps {
   clients: AiClientRepository;
   documents: ClientDocuments;
   clock: Clock;
+  /** Writes to the server's log what became of a connection, without any key. */
+  record: (what: string, whose: { person: string; client: string }) => void;
 }
+
+const USED_TWICE =
+  'An AI client was disconnected: its key was used twice, so someone may have copied it';
 
 /** Signs AI clients in through a page of the farm (MCP design, "Signing a client in"). */
 export class ClientSignIn {
@@ -121,21 +126,21 @@ export class ClientSignIn {
   }
 
   /**
-   * The person's answer, null for a refusal: where their browser goes next, or null when none of the
-   * chosen parts is theirs to give or the request itself is not one to answer.
+   * The person's answer, null for a refusal: where their browser goes next, or why the farm did not
+   * take it: the client could not be checked, or none of the chosen parts is theirs to give.
    */
   async answer(
     params: AuthorizeParams,
     person: Principal,
     chosen: readonly string[] | null,
-  ): Promise<string | null> {
+  ): Promise<{ redirectTo: string } | { refused: 'client_unchecked' | 'permissions_not_held' }> {
     const checked = await this.check(params);
-    if (checked.kind === 'client_error') return checked.redirectTo;
+    if (checked.kind === 'client_error') return { redirectTo: checked.redirectTo };
     const origin = await this.#deps.access.origin();
-    if (checked.kind === 'page_error' || origin === null) return null;
-    if (chosen === null) return back(params, origin, { error: 'access_denied' });
+    if (checked.kind === 'page_error' || origin === null) return { refused: 'client_unchecked' };
+    if (chosen === null) return { redirectTo: back(params, origin, { error: 'access_denied' }) };
     const parts = shownParts(chosen, offeredParts(this.#deps.access.topics(person)));
-    if (parts.length === 0) return null;
+    if (parts.length === 0) return { refused: 'permissions_not_held' };
     this.#forget();
     const oldest = this.#codes.keys().next();
     if (this.#codes.size >= CODES_MAX && !oldest.done) this.#codes.delete(oldest.value);
@@ -153,7 +158,7 @@ export class ClientSignIn {
       until: this.#now() + CODE_MS,
       made: null,
     });
-    return back(params, origin, { code: code.value });
+    return { redirectTo: back(params, origin, { code: code.value }) };
   }
 
   /** What `/oauth/token` answers to a client's form. */
@@ -185,7 +190,10 @@ export class ClientSignIn {
     if (code.made !== null) {
       // Someone else has the code too, and nobody can tell which of the two is the client.
       const made = await code.made.catch(() => null);
-      if (made !== null) await this.#deps.clients.drop(made.id);
+      if (made !== null) {
+        await this.#deps.clients.drop(made.id);
+        await this.#record(USED_TWICE, code.userId, code.clientId);
+      }
       return refused('invalid_grant');
     }
     const { access, clients, clock } = this.#deps;
@@ -216,6 +224,7 @@ export class ClientSignIn {
       if (error instanceof NotTheirs) return refused('invalid_grant');
       throw error;
     }
+    await this.#record('An AI client connected', code.userId, code.clientId);
     return trade;
   }
 
@@ -229,7 +238,14 @@ export class ClientSignIn {
       this.#deps.clock.now(),
       GRACE_MS,
     );
-    return outcome === 'refreshed' ? trade : refused('invalid_grant');
+    if (outcome === 'refreshed') return trade;
+    if (outcome !== 'unknown') await this.#record(USED_TWICE, outcome.endedOf, client_id);
+    return refused('invalid_grant');
+  }
+
+  async #record(what: string, userId: string, client: string): Promise<void> {
+    const person = await this.#deps.access.person(userId);
+    this.#deps.record(what, { person: person?.username ?? userId, client });
   }
 
   #pair(): { tokens: NewClientToken[]; trade: Trade } {

@@ -123,7 +123,7 @@ A tick decides about the data its line describes, in every tool, or the page wou
 | `orders` | the order a queue's row belongs to |
 | `customers` | the customer of an order. The order's own name stays as people wrote it |
 | `people` | logins everywhere ("started by a person"), planned visits, and the times that follow from them, such as when a plate will be cleared. The scheduler's sentence about the next start may hold both, so only the name of the next plate is left |
-| `stock` | what filament a printer holds and how much is left |
+| `stock` | what filament a printer holds and how much is left. The scheduler's sentence may name it, so only the name of the next plate is left |
 
 Names of printers, plates and parts stay, since the rest means nothing without them. The page says so.
 
@@ -162,7 +162,7 @@ Few tools, each named for what it tells. All carry `readOnlyHint: true`.
 - `search_manual` returns the sections of one language, chosen by the letters of the query.
 - Results are English text, as the farm writes its facts today, with times in the person's time zone "today
   18:40 (in 2 h 10 min)". The client answers in the person's language. The first line gives the time and the zone.
-- A tool that could not read something says so in its text. One that failed or is over the limit answers with
+- A tool that could not read something says so under its first line. One that failed or is over the limit answers with
   `isError` and a sentence, never with a stack or an address.
 
 ### Text that tries to instruct the model
@@ -219,7 +219,8 @@ fall back to the token.
   specification and would let anyone write rows into the farm's database, so there is none. **[default]**
 - The farm reads that document only for a signed-in person with `ai.connect`. It follows no redirect, connects
   only to public addresses on port 443 (checked on the address it connects to), waits 5 seconds and reads 32 KB. A
-  document is kept for at most a day, by its cache headers.
+  document is kept by its cache headers, for ten minutes at least, so that the person's answer meets the client they
+  were shown, and for a day at most.
 - The return address must equal one in the document. For `localhost` and `127.0.0.1` the port is not compared.
   Until both the client and the return address are checked, an error is shown on the farm's page and nobody is
   redirected. After that, errors go back to the client.
@@ -245,7 +246,8 @@ ChatGPT should work too, since it signs in the same way. It is not a goal and is
   live in memory. **[default]**
 - `last_used_at` is written at most once a minute, as for API tokens.
 - The server log gets a line for each call: person, client, tool, duration, and whether it worked. It never holds
-  arguments or results. Connecting and disconnecting are logged as well.
+  arguments or results. Connecting and disconnecting are logged as well, and so is a connection that ended because
+  its code or refresh token was used twice.
 
 ## Data
 

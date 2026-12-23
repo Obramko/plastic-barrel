@@ -73,6 +73,7 @@ class SubjectReader {
 
   async #read<T>(url: string): Promise<T | null> {
     const { status, body } = await within(this.#to.signal, this.#deps.readAs(this.#to.person, url));
+    if (status >= 500) this.#to.missed?.(url);
     return status === 200 ? (body as T) : null;
   }
 
@@ -107,10 +108,15 @@ class SubjectReader {
     const host = printer === null ? [] : [new URL(printer.baseUrl).hostname];
     const hostname = this.#deps.farm.hostInfo(printerId)?.hostname;
     const names = [...host, ...(hostname == null ? [] : [hostname]), ...files];
-    return [...new Set([...names, ...users.map(({ username }) => username)])].filter(
-      // One or two letters are in every line.
-      (name) => name.length > 2,
-    );
+    const logins = users.map(({ username }) => username);
+    // One or two letters are in every line, so they go only for a reader who is not to see people.
+    const all = this.#ctx.hides?.has('people') === true;
+    return [
+      ...new Set([
+        ...names.filter((name) => name.length > 2),
+        ...logins.filter((login) => all || login.length > 2),
+      ]),
+    ];
   }
 
   /** Klipper's message whole, and the farm's own explanation when it knows the stop. */

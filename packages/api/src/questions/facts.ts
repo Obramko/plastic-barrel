@@ -42,6 +42,8 @@ export interface FactsFor {
   signal: AbortSignal;
   /** Names the customers of orders. Unset for the farm's own AI, which is told none. */
   customers?: boolean;
+  /** Hears of a read that failed and left something out, so that the answer can say so. */
+  missed?: (url: string) => void;
 }
 
 /** The route each topic stands on: who may read it may ask about the topic. */
@@ -109,8 +111,9 @@ class Collector {
     try {
       return await this.#read<T>(url);
     } catch (error) {
-      if (error instanceof Unread) return null;
-      throw error;
+      if (!(error instanceof Unread)) throw error;
+      if (error.status >= 500) this.#to.missed?.(url);
+      return null;
     }
   }
 

@@ -247,7 +247,7 @@ export function aiClientRoutes(
       onRequest: [onRequest, sessionOnly],
       schema: {
         tags,
-        description: `Your answer to an AI client that asks to read the farm: the parts it may see, or null to refuse. The connection appears once the client has used the answer, within a minute. 400 \`permissions_not_held\` when you may see none of the parts, or the request is not one to answer. 403 \`session_required\` for an API token. ${FEATURE_OFF}`,
+        description: `Your answer to an AI client that asks to read the farm: the parts it may see, or null to refuse. The connection appears once the client has used the answer, within a minute. 400 \`permissions_not_held\` when you may see none of the parts. 400 \`client_unchecked\` when the farm could not read who asks, or the request does not come from it. 403 \`session_required\` for an API token. ${FEATURE_OFF}`,
         body: Type.Object({
           request: Params,
           parts: Type.Union([Type.Array(Part, { minItems: 1, uniqueItems: true }), Type.Null()]),
@@ -265,17 +265,19 @@ export function aiClientRoutes(
     async (request, reply) => {
       const person = request.principal as Principal;
       const { request: params, parts } = request.body;
-      const redirectTo = await signIn.answer(params as AuthorizeParams, person, parts);
-      if (redirectTo === null) {
-        return reply
-          .code(400)
-          .send(fail('permissions_not_held', 'There is nothing you could let this client see'));
+      const answered = await signIn.answer(params as AuthorizeParams, person, parts);
+      if ('refused' in answered) {
+        const why =
+          answered.refused === 'client_unchecked'
+            ? 'The client could not be checked'
+            : 'There is nothing you could let this client see';
+        return reply.code(400).send(fail(answered.refused, why));
       }
       app.log.info(
         { person: person.username, client: params.client_id, parts },
         parts === null ? 'An AI client was refused' : 'An AI client was let in',
       );
-      return reply.header('cache-control', 'no-store').send({ redirectTo });
+      return reply.header('cache-control', 'no-store').send(answered);
     },
   );
 
@@ -286,7 +288,7 @@ export function aiClientRoutes(
       onRequest: [onRequest, sessionOnly],
       schema: {
         tags,
-        description: `Disconnects one of your AI clients: its tokens stop working at once. 403 \`session_required\` for an API token; 404 \`not_found\` when you have no such client. ${FEATURE_OFF}`,
+        description: `Disconnects one of your AI clients: its tokens stop working at once. 403 \`session_required\` for an API token; 404 \`not_found\` when you have no such client. $FEATURE_OFF`,
         params: IdParams,
         response: { 204: Type.Null(), 403: ErrorBody, 404: ErrorBody },
       },

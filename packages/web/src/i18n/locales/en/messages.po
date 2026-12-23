@@ -21268,6 +21268,10 @@ msgstr "The farm cannot tell which printer profile this file is for."
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 
+#: src/app/api.ts
+msgid "The farm could not check who asks. Start again in the AI client."
+msgstr "The farm could not check who asks. Start again in the AI client."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."

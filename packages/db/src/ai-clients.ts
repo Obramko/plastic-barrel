@@ -33,7 +33,10 @@ export class AiClientRepository {
     this.#db = db;
   }
 
-  /** `replaces` deletes the person's other connections of the same client. */
+  /**
+   * `replaces` deletes the person's other connections of the same client, but for those of programs
+   * on computers: each of them may be on a computer of its own.
+   */
   async create(
     input: NewAiClient,
     tokens: readonly NewClientToken[],
@@ -46,6 +49,7 @@ export class AiClientRepository {
           .deleteFrom('ai_client_connections')
           .where('user_id', '=', input.userId)
           .where('client_id', '=', input.clientId)
+          .where('return_host', 'not in', ['localhost', '127.0.0.1'])
           .execute();
       }
       const row = await trx
@@ -82,8 +86,8 @@ export class AiClientRepository {
 
   /**
    * Uses a refresh token and stores the new ones. A second use within `graceMs` of the first is a
-   * client that asked twice or lost the answer; a later one is a copied token, so `reused` has deleted
-   * the connection.
+   * client that asked twice or lost the answer; a later one is a copied token, so the
+   * connection is deleted and the answer says whose it was.
    */
   async refresh(
     hash: string,
@@ -91,12 +95,12 @@ export class AiClientRepository {
     tokens: readonly NewClientToken[],
     now: Date,
     graceMs: number,
-  ): Promise<'refreshed' | 'reused' | 'unknown'> {
+  ): Promise<'refreshed' | 'unknown' | { endedOf: string }> {
     return this.#db.transaction().execute(async (trx) => {
       const token = await trx
         .selectFrom('ai_client_tokens as token')
         .innerJoin('ai_client_connections as connection', 'connection.id', 'token.connection_id')
-        .select(['connection.id', 'token.used_at'])
+        .select(['connection.id', 'connection.user_id', 'token.used_at'])
         .where('token.hash', '=', hash)
         .where('token.kind', '=', 'refresh')
         .where('token.expires_at', '>', now)
@@ -107,7 +111,7 @@ export class AiClientRepository {
       if (token === undefined) return 'unknown';
       if (token.used_at !== null && now.getTime() - token.used_at.getTime() > graceMs) {
         await trx.deleteFrom('ai_client_connections').where('id', '=', token.id).execute();
-        return 'reused';
+        return { endedOf: token.user_id };
       }
       if (token.used_at === null) {
         await trx

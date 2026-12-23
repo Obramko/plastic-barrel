@@ -7,6 +7,8 @@ import { onThisComputer } from './access.ts';
 const DOCUMENT_MAX = 32 * 1024;
 const LIMIT_MS = 5000;
 const DAY_MS = 24 * 3600_000;
+/** A person reads the page and answers in this time, so the farm checks once what it asked them. */
+const DECIDE_MS = 10 * 60_000;
 /** How many documents the farm remembers; the oldest goes first. */
 const REMEMBERED = 100;
 const NAME_MAX = 60;
@@ -114,11 +116,10 @@ export class ClientDocuments {
     const fetched = await this.#fetch(url).catch(() => null);
     const document = fetched === null ? null : documentOf(url, fetched.body);
     if (fetched === null || document === null) return null;
-    if (fetched.maxAgeMs > 0) {
-      const oldest = this.#kept.keys().next();
-      if (this.#kept.size >= REMEMBERED && !oldest.done) this.#kept.delete(oldest.value);
-      this.#kept.set(clientId, { document, until: now + Math.min(fetched.maxAgeMs, DAY_MS) });
-    }
+    const oldest = this.#kept.keys().next();
+    if (this.#kept.size >= REMEMBERED && !oldest.done) this.#kept.delete(oldest.value);
+    const keepMs = Math.min(Math.max(fetched.maxAgeMs, DECIDE_MS), DAY_MS);
+    this.#kept.set(clientId, { document, until: now + keepMs });
     return document;
   }
 }

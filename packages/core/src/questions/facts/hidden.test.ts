@@ -207,6 +207,19 @@ describe('facts without other parts', () => {
     expect(text).toContain('the filament ran out');
   });
 
+  it('leaves out the scheduler’s sentence without the stock, since it may name the spool', () => {
+    const spool = "Nothing in Mia's queues fits its black PETG.";
+    const next = printers.next.map((one) =>
+      one.printerId === 'mia' ? { ...one, sentence: spool } : one,
+    );
+    expect(printersText({ ...printers, next }, without())).toContain(spool);
+    const text = printersText({ ...printers, next }, without('stock'));
+    expect(text).not.toContain('PETG');
+    expect(text).toMatch(
+      /; next: after it is cleared today 17:00 \(in 1 h\): "Wand handles x10"$/m,
+    );
+  });
+
   it('names a customer only when it is given and shown', () => {
     expect(ordersText(orders, without())).toContain(
       'order "Christmas wands" for customer "Mittens and Sons", 20 × Handle',
@@ -220,8 +233,9 @@ describe('facts without other parts', () => {
 describe('free notes', () => {
   it('go through the cleaning they are given, and nothing else does', () => {
     const text = printersText(printers, { ...without(), note: () => 'cleaned' });
-    expect(text).not.toMatch(/Vet day|Quiet night|new nozzle/);
-    expect(text.match(/cleaned/g)).toHaveLength(3);
+    expect(text).not.toMatch(/Vet day|Quiet night|new nozzle|only whiskers/);
+    // Two of them are sentences about the next start: a scheduler outside the farm writes its own.
+    expect(text.match(/cleaned/g)).toHaveLength(5);
     expect(text).toContain('"Handles 8"');
   });
 });

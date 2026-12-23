@@ -675,7 +675,13 @@ async function startAiClients(
     clock,
     ...(deps.fetchClientDocument && { fetchDocument: deps.fetchClientDocument }),
   });
-  const signIn = new ClientSignIn({ access, clients, documents, clock });
+  const signIn = new ClientSignIn({
+    access,
+    clients,
+    documents,
+    clock,
+    record: (what, whose) => app.log.info(whose, what),
+  });
   await oauthRoutes(app, { access, signIn });
   aiClientRoutes(app, { access, clients, signIn, clock });
   const prune = () =>

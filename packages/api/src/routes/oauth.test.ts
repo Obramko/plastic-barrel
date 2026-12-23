@@ -33,6 +33,7 @@ const fetchClientDocument: FetchDocument = async (url) => {
 };
 
 let t: TestApp;
+const lines: string[] = [];
 let origin: string;
 let cookie: string;
 let admin: string;
@@ -120,7 +121,10 @@ const opens = async (token: string) =>
   ).statusCode;
 
 beforeAll(async () => {
-  t = await createTestApp({ fetchClientDocument });
+  t = await createTestApp({
+    fetchClientDocument,
+    logStream: { write: (line) => void lines.push(line) },
+  });
   await t.accounts.createRole('cat', {
     labels: { en: 'Cat' },
     permissions: ['ai.connect', 'orders.view', 'printers.view', 'tokens.own'],
@@ -294,9 +298,11 @@ describe('the request of a client', () => {
         ...nowhere,
       });
     }
-    expect((await decide(['printers'], { redirect_uri: 'https://dogs.example/' })).statusCode).toBe(
-      400,
-    );
+    const other = await decide(['printers'], { redirect_uri: 'https://dogs.example/' });
+    expect(other.statusCode).toBe(400);
+    expect(other.json().code).toBe('client_unchecked');
+    const gone = await decide(['printers'], { client_id: 'https://dogs.example/client' });
+    expect(gone.json().code).toBe('client_unchecked');
   });
 
   it.each([
@@ -379,6 +385,33 @@ describe('the request of a client', () => {
   });
 });
 
+describe('the record', () => {
+  const said = (what: string) => lines.filter((line) => line.includes(what));
+
+  it('tells who connected and which connection ended because its key was used twice', async () => {
+    const code = await allowed();
+    lines.length = 0;
+    const first = (await trade(code)).json();
+    const made = said('An AI client connected');
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatch(/"person":"whiskers"/);
+    expect(made[0]).toContain(CLAUDE);
+    await trade(code);
+    expect(said('used twice')).toHaveLength(1);
+    expect(said('used twice')[0]).toMatch(/"person":"whiskers"/);
+
+    const second = (await trade(await allowed())).json();
+    await refresh(second.refresh_token);
+    t.clock.advance(61_000);
+    await refresh(second.refresh_token);
+    expect(said('used twice')).toHaveLength(2);
+    expect(said('used twice')[1]).toMatch(/"person":"whiskers"/);
+    for (const secret of [code, first.access_token, first.refresh_token, second.refresh_token]) {
+      expect(lines.join('')).not.toContain(secret);
+    }
+  });
+});
+
 describe('the trade', () => {
   it('gives tokens for a code once; a second use ends the connection', async () => {
     const code = await allowed();
@@ -446,6 +479,7 @@ describe('the trade', () => {
       clients: t.aiClients,
       documents: new ClientDocuments({ clock: t.clock, fetchDocument: fetchClientDocument }),
       clock: t.clock,
+      record: () => {},
     });
     const form = {
       grant_type: 'authorization_code',

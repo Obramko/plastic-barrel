@@ -198,18 +198,21 @@ function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
 }
 
 /**
- * What the printer starts next. The scheduler's sentence and the time of the visit may tell who comes
- * and when, so a reader without people gets the plate alone.
+ * What the printer starts next. The scheduler's sentence may tell who comes and which spool is in, and
+ * the time of the clearing when they come, so a reader without people or the stock gets the plate
+ * alone. A scheduler outside the farm writes its own sentence, so it is cleaned like a note.
  */
 function startsNext(next: PrintersInput['next'][number], ctx: FactContext): string[] {
   if (hidden(ctx, 'production')) return [];
-  if (hidden(ctx, 'people')) {
-    const plate = next.start?.plateName;
-    return plate == null ? [] : [`next: "${line(plate, 120)}"`];
-  }
   const cleared =
-    next.clearedAt === null ? '' : `after it is cleared ${when(next.clearedAt, ctx)}: `;
-  return [`next: ${cleared}${line(next.sentence, 400)}`];
+    next.clearedAt === null || hidden(ctx, 'people')
+      ? ''
+      : `after it is cleared ${when(next.clearedAt, ctx)}: `;
+  if (hidden(ctx, 'people') || hidden(ctx, 'stock')) {
+    const plate = next.start?.plateName;
+    return plate == null ? [] : [`next: ${cleared}"${line(plate, 120)}"`];
+  }
+  return [`next: ${cleared}${line(ctx.note?.(next.sentence) ?? next.sentence, 400)}`];
 }
 
 /** One printer in one line. */

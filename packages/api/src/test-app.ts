@@ -260,6 +260,8 @@ export interface TestAppOptions {
   docsScreenshots?: AppDeps['docsScreenshots'];
   subjectFacts?: SubjectFacts;
   collectMs?: number;
+  /** Where the server's log lines go; nothing is logged without it. */
+  logStream?: AppDeps['logStream'];
   /** How often event streams re-check their credentials; 50 ms by default, so tests see it quickly. */
   eventsRecheckMs?: number;
   /**
@@ -577,6 +579,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     ...(options.docsScreenshots === undefined ? {} : { docsScreenshots: options.docsScreenshots }),
     ...(options.subjectFacts === undefined ? {} : { subjectFacts: options.subjectFacts }),
     ...(options.collectMs === undefined ? {} : { collectMs: options.collectMs }),
+    ...(options.logStream === undefined ? {} : { logger: true, logStream: options.logStream }),
     farmConfig: options.farmConfig ?? false,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
     ...(options.trustedProxies === undefined

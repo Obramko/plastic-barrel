@@ -186,6 +186,15 @@ describe('the page that asks whether an AI client may read the farm', () => {
     expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
   });
 
+  it('says that the client could not be checked again, not that something is not allowed', async () => {
+    const user = userEvent.setup();
+    open({ answer: { status: 400, body: { code: 'client_unchecked', error: 'Gone' } } });
+    await user.click(await screen.findByRole('button', { name: 'Allow' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The farm could not check who asks. Start again in the AI client.',
+    );
+  });
+
   it('is not there while the farm has AI clients off', async () => {
     const { asked } = open({ feature: 'off' });
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();

@@ -21268,6 +21268,10 @@ msgstr "Ферма не може визначити, для якого проф�
 msgid "The farm checks every hour. When a version is past both limits below, its sliced file and its slicer project are deleted. Its counts, picture and print history stay, but it cannot print again, and the farm cannot make the version again without the project. The current version always keeps its files. Deleted files cannot be brought back."
 msgstr "Ферма перевіряє щогодини. Коли версія виходить за обидві межі нижче, її нарізаний файл і проєкт слайсера видаляються. Кількості, картинка й історія друків лишаються, але друкувати її вже не можна, а без проєкту ферма не зможе зробити цю версію знову. Поточна версія завжди зберігає файли. Видалені файли не повернути."
 
+#: src/app/api.ts
+msgid "The farm could not check who asks. Start again in the AI client."
+msgstr "Ферма не змогла перевірити, хто просить доступ. Почніть знову в ШІ-клієнті."
+
 #: src/features/files/OneOffFiles.tsx
 msgid "The farm deletes the file. Its prints stay in history, and Repeat no longer offers it."
 msgstr "Ферма видалить файл. Його друки лишаться в історії, але повторити їх уже не вийде."

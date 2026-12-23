@@ -156,6 +156,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `invalid_role` | 400 | A new role needs a machine name of lower-case letters, digits and underscores (starting with a letter) and a label in at least one language; a label cannot be blank. |
 | `role_not_found` | 404 | There is no role with that name to change, or the name is not a built-in role that could be restored. |
 | `unknown_permissions` | 400 | The farm knows none of these permissions. A role may keep a permission a later version dropped, but cannot be given a new unknown one. |
+| `client_unchecked` | 400 | The farm could not read who the AI client is, or the request does not come from it. |
 | `permissions_not_held` | 400 | A token was asked for permissions its owner does not have. |
 | `invalid_link_code` | 400 | A chat link code is unknown, already used or expired. |
 | `invalid_link_offer` | 400 | An offer to link a chat, from a button the bot sent, is unknown, already used or expired. |
