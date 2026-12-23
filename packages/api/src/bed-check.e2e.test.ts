@@ -258,6 +258,24 @@ describe('a look at the bed before the farm starts a print', () => {
     expect(looks).toEqual([]);
   });
 
+  it('a start that failed meanwhile ends its look, and nothing homes after it', async () => {
+    const { id, sim } = await farm.addPrinter('Cocoa');
+    await homeWhileHeating(id);
+    const before = farm.t.lightSchedule.delays.length;
+    answers = [() => new Promise(() => {})];
+    const runId = await start(id);
+    await until('the look', () => looks.length === 1);
+    const limitMs = (farm.t.farm.printerSettings(id)?.preheatMin.value ?? 0) * 3 * 60_000;
+    await until('the limit', () => farm.t.lightSchedule.delays.slice(before).includes(limitMs));
+    await farm.t.lightSchedule.advance(limitMs);
+    await runState(runId, 'ended');
+    await until('the look to end', () => looks[0]?.signal.aborted === true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sim.sentScripts).not.toContain('G28');
+    expect(looks).toHaveLength(1);
+    expect(await checks(id)).toEqual([]);
+  });
+
   it('a cancelled start ends its look', async () => {
     const { id } = await farm.addPrinter('Sesame');
     answers = [() => new Promise(() => {})];

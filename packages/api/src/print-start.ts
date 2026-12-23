@@ -725,12 +725,18 @@ export class PrinterStarts {
           overHeat,
           request.inRepair !== undefined,
         );
-        const ready = this.#homeAndLook(request, signal);
-        await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, ready.failed]));
-        // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
-        open.claim?.release();
-        open.claim = null;
-        await ready.done;
+        const left = new AbortController();
+        const ready = this.#homeAndLook(request, AbortSignal.any([signal, left.signal]));
+        try {
+          await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, ready.failed]));
+          // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
+          open.claim?.release();
+          open.claim = null;
+          await ready.done;
+        } finally {
+          // A start that ends here takes its look along: nothing homes or asks the AI after it.
+          left.abort();
+        }
       } else {
         await this.#look(request, signal);
       }
@@ -877,6 +883,7 @@ export class PrinterStarts {
    */
   async #look(request: StartRequest, signal: AbortSignal): Promise<void> {
     if (!this.#looksAtBed(request)) return;
+    signal.throwIfAborted();
     const { printerId } = request;
     const { clock, schedule } = this.#deps;
     const enough = new AbortController();
@@ -1001,9 +1008,9 @@ export class PrinterStarts {
       }
       if (error instanceof BedNotEmpty) {
         this.#deps.bedHolds?.hold(printerId, error.look.picture);
-        await dispatcher.endRun(printerId, 'cancelled', error.message);
         // The check says it all; a failed start is not told of besides.
         await farm.latchNeedsCheck(printerId, 'bed_not_empty');
+        await dispatcher.endRun(printerId, 'cancelled', error.message);
         return;
       }
       const reason = this.#reasonOf(error);
