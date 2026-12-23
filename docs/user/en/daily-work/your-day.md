@@ -77,7 +77,7 @@ The results can also stand in one list, with the best match first and the kind b
 **One list** under **Search results** on the **Personalisation** tab of your account. The same setting
 on the **Personalisation** tab of the farm settings is for everyone who has not chosen.
 
-The search is not on a kiosk.
+The search is not on a kiosk or in the walk-through.
 
 ## Next visit
 

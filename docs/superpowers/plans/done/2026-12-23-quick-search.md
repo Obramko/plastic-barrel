@@ -1,6 +1,6 @@
 # Quick search Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** One field on Ctrl+K, in the sidebar and in the phone's bottom bar finds a page or a farm object by name and opens it.
 
@@ -19,6 +19,17 @@
 - Ukrainian UI words: Пошук; Результати пошуку; За розділами; Одним списком.
 - The dialog's code loads on first open; `pnpm size:web` stays within the budgets.
 - Tests one worker under `nice -n 19`, only the touched files. Examples are cats and cat toys.
+
+## What changed while building
+
+- The dialog is a hand-written combo box after the ARIA pattern, not React Aria's `Autocomplete`: that one
+  chooses the first row only after plain typing and drops it after a paste or Backspace, so Enter would open
+  nothing or a row of the text before.
+- The field belongs to the frame and only the results load on opening, so there is no stand-in field: what is
+  typed, the cursor and an input method stay as they are.
+- `/queues` takes `location` beside `queue`, since the page needs the location to pick its tab.
+- `madeQuantity` moved to core under its own name; there is no `orderProgress`.
+- The setting has a commit of its own.
 
 ## Review Focus
 
@@ -41,8 +52,8 @@
 `otherLayout(text: string): string | null` (the same keys on the other layout, Ukrainian ЙЦУКЕН and US QWERTY, by the alphabet of its letters; null for mixed letters or no letters);
 `matchOf(text: string, name: string, aside?: string): SearchMatch | null` (null unless every word is in the name or the aside and at least one is in the name; `start` when the folded name starts with the folded text; `word` when a word of the name starts with the first word, a word beginning after anything that is not a letter or a digit).
 
-- [ ] Tests: `foldText('Вудочка з ПІР’ЯМ ×4')` is `"вудочка з пір'ям x4"`; `foldText('Ґудзик')` is `'гудзик'`; `otherLayout('ьщгіу')` is `'mouse'`, `otherLayout('rsn')` is `'кіт'`, `otherLayout('кіт cat')` and `otherLayout('220')` are null; `matchOf('lid mouse', 'Laser mouse: lid ×9')` is `'word'`, `matchOf('las', 'Laser mouse')` is `'start'`, `matchOf('ouse', 'Laser mouse')` is `'inside'`, `matchOf('dog', 'Laser mouse')` is null; `matchOf('manual mouse', 'Manual', 'Mouse')` is `'word'` or better, `matchOf('mouse', 'Manual', 'Mouse')` is null.
-- [ ] Run them, see them fail; implement; pass; commit `feat(core): the text rules of the quick search`.
+- [x] Tests: `foldText('Вудочка з ПІР’ЯМ ×4')` is `"вудочка з пір'ям x4"`; `foldText('Ґудзик')` is `'гудзик'`; `otherLayout('ьщгіу')` is `'mouse'`, `otherLayout('rsn')` is `'кіт'`, `otherLayout('кіт cat')` and `otherLayout('220')` are null; `matchOf('lid mouse', 'Laser mouse: lid ×9')` is `'word'`, `matchOf('las', 'Laser mouse')` is `'start'`, `matchOf('ouse', 'Laser mouse')` is `'inside'`, `matchOf('dog', 'Laser mouse')` is null; `matchOf('manual mouse', 'Manual', 'Mouse')` is `'word'` or better, `matchOf('mouse', 'Manual', 'Mouse')` is null.
+- [x] Run them, see them fail; implement; pass; commit `feat(core): the text rules of the quick search`.
 
 ### Task 2: Search repository (db)
 
@@ -56,8 +67,8 @@
 
 One query per call: the folded name in SQL (`translate(lower(name), …)`), `LIKE` for each word, the rank as a `case`, `count(*) over ()`, `limit 20`. Order: not archived, rank, then `created_at` descending for orders and `lower(name)` for the rest, then `id`. Only a plate matches by its aside.
 
-- [ ] Tests: each kind finds its row by a middle word in the other case, in Ukrainian and in English; a table of 12 names and texts gives the same answer in SQL as `matchOf`; `100%`, `a_b` and `\` match only themselves; an archived plate and a cancelled order come last; 25 matches answer `total: 25` and 20 hits; a customer's name does not find that customer's order; a plate is found by a word of its name with a word of its profile, and not by the profile alone.
-- [ ] Run, fail, implement, pass, commit `feat(db): search orders and the catalog by name`.
+- [x] Tests: each kind finds its row by a middle word in the other case, in Ukrainian and in English; a table of 12 names and texts gives the same answer in SQL as `matchOf`; `100%`, `a_b` and `\` match only themselves; an archived plate and a cancelled order come last; 25 matches answer `total: 25` and 20 hits; a customer's name does not find that customer's order; a plate is found by a word of its name with a word of its profile, and not by the profile alone.
+- [x] Run, fail, implement, pass, commit `feat(db): search orders and the catalog by name`.
 
 ### Task 3: Route (api, sdk)
 
@@ -68,9 +79,9 @@ One query per call: the folded name in SQL (`translate(lower(name), …)`), `LIK
 `{ kind, total, hits: Array<{ id, name, match, archived, aside: string | null, progress?: { made, quantity }, state?: OrderState, preset?: QueuePreset | null, owner?: { kind, id, name } }> }`.
 A queue with no name of its own has `name: null` and its `preset`; its preset words in both languages (Manual, Ручна; Day, День; Night, Ніч; The rest, Решта; and queue, черга) live in `search.ts` for matching only.
 
-- [ ] Tests: an operator gets every section; a role with only `printers.view` gets printers and nothing else, `total` included; without `printers.view` a printer's queue is absent and a location's is there; an archived printer is absent; "ьщгіу" answers the mice with `query: 'mouse'`; the same text answers `query` unchanged when something matches as typed; "ручна mouse" finds the Manual queue of Mouse; an order carries 12 of 40; an empty `q` and one of 101 characters answer 400; a kiosk 403.
+- [x] Tests: an operator gets every section; a role with only `printers.view` gets printers and nothing else, `total` included; without `printers.view` a printer's queue is absent and a location's is there; an archived printer is absent; "ьщгіу" answers the mice with `query: 'mouse'`; the same text answers `query` unchanged when something matches as typed; "ручна mouse" finds the Manual queue of Mouse; an order carries 12 of 40; an empty `q` and one of 101 characters answer 400; a kiosk 403.
 - [x] Measured with 5,000 plates and 5,000 orders in a throwaway database: 24 ms in the middle, 34 ms at worst; 44 ms when the text is tried on the other layout too.
-- [ ] Run, fail, implement, pass, `pnpm api:generate`, commit `feat(api): search the farm by name`.
+- [x] Run, fail, implement, pass, `pnpm api:generate`, commit `feat(api): search the farm by name`.
 
 ### Task 4: Setting, buttons and shortcut (core, web)
 
@@ -81,9 +92,9 @@ A queue with no name of its own has `name: null` and its `preset`; its preset wo
 `SearchDialog` loaded with `lazy`, props `{ me: Me; text: string; onText(text: string): void; onClose(): void }`.
 The provider holds the text and draws a stand-in field with the same text until the dialog arrives.
 
-- [ ] Tests: the setting stores at farm and user and refuses at printer; the section in Personalisation saves `list` and goes back to the farm's; Ctrl+K and Cmd+K open it, also with `key: 'л', code: 'KeyK'` and from a text field, and the event is prevented; a second Ctrl+K closes it; nothing opens over another dialog; letters typed into the stand-in are in the dialog's field; focus returns on close; the bottom bar has five entries with Search third; the sidebar button reads "Ctrl K", and "⌘ K" on a Mac; `/walk` and a kiosk have none.
-- [ ] The bottom bar shares its width by content, so «Сповіщення» fits at 360 px. Check at 375, 360 and 320.
-- [ ] Run, fail, implement, pass, commit `feat(web): open the quick search from anywhere`.
+- [x] Tests: the setting stores at farm and user and refuses at printer; the section in Personalisation saves `list` and goes back to the farm's; Ctrl+K and Cmd+K open it, also with `key: 'л', code: 'KeyK'` and from a text field, and the event is prevented; a second Ctrl+K closes it; nothing opens over another dialog; letters typed into the stand-in are in the dialog's field; focus returns on close; the bottom bar has five entries with Search third; the sidebar button reads "Ctrl K", and "⌘ K" on a Mac; `/walk` and a kiosk have none.
+- [x] The bottom bar shares its width by content, so «Сповіщення» fits at 360 px. Check at 375, 360 and 320.
+- [x] Run, fail, implement, pass, commit `feat(web): open the quick search from anywhere`.
 
 ### Task 5: Dialog (web)
 
@@ -96,13 +107,13 @@ routes `/products?customer=<id>` and `/queues?queue=<id>`, which open the right 
 
 `Autocomplete` without a filter, `ListBox` with sections, rows as links through the router. Printer states come from the cached printers list through `StatusMark`.
 
-- [ ] Tests: `arrange` for both views, the 5 and 20 limits, archived last, equals in section order; "orders" and "замовлення" both find Orders in either language, and a page outside the person's menu is not found; the arrow keys and Enter open the second row; Enter before the answer waits and opens the first row of the new answer; the first row is chosen again after each answer; "8 more" opens the section and keeps the focus in the field; a failed answer still shows pages and says so; the layout line shows `query`; each kind of row leads to its address; Ctrl+Enter opens a new tab.
-- [ ] Run, fail, implement, pass, `pnpm i18n:extract`, Ukrainian messages, commit `feat(web): find anything on the farm by name`.
+- [x] Tests: `arrange` for both views, the 5 and 20 limits, archived last, equals in section order; "orders" and "замовлення" both find Orders in either language, and a page outside the person's menu is not found; the arrow keys and Enter open the second row; Enter before the answer waits and opens the first row of the new answer; the first row is chosen again after each answer; "8 more" opens the section and keeps the focus in the field; a failed answer still shows pages and says so; the layout line shows `query`; each kind of row leads to its address; Ctrl+Enter opens a new tab.
+- [x] Run, fail, implement, pass, `pnpm i18n:extract`, Ukrainian messages, commit `feat(web): find anything on the farm by name`.
 
 ### Task 6: Render, documents, pull request
 
-- [ ] Render against the simulator and an own database at 1728, 1440, 390 and 375, both languages, each state of spec 5, both views, a name of 40 characters; run the style guide's Review.
-- [ ] `pnpm build:web && pnpm size:web`.
-- [ ] Style guide: the quick search row becomes a component row, the bottom bar gets Search; `docs/design/elements/README.md`; `docs/architecture.md`, "Where things live".
-- [ ] `docs/user`: a "Find anything" section in `daily-work/your-day.md` and the setting where Animations is described, English and Ukrainian, stamped; a new shot; retake every shot, since the sidebar and the bottom bar changed.
-- [ ] Move this plan to `plans/done/`; rebase on `origin/main`; touched tests and typechecks; open the pull request.
+- [x] Render against the simulator and an own database at 1728, 1440, 390 and 375, both languages, each state of spec 5, both views, a name of 40 characters; run the style guide's Review.
+- [x] `pnpm build:web && pnpm size:web`.
+- [x] Style guide: the quick search row becomes a component row, the bottom bar gets Search; `docs/design/elements/README.md`; `docs/architecture.md`, "Where things live".
+- [x] `docs/user`: a "Find anything" section in `daily-work/your-day.md` and the setting where Animations is described, English and Ukrainian, stamped; a new shot; retake every shot, since the sidebar and the bottom bar changed.
+- [x] Move this plan to `plans/done/`; rebase on `origin/main`; touched tests and typechecks; open the pull request.

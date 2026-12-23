@@ -25,5 +25,7 @@ export function searchQuery(api: Api, text: string) {
     enabled: text !== '',
     placeholderData: keepPreviousData,
     retry: false,
+    // Offline it fails at once instead of waiting for the network, so the pages still show.
+    networkMode: 'always',
   });
 }

@@ -287,6 +287,27 @@ describe('finding things', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not search the farm.');
   });
 
+  it('still finds pages when the browser says it is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open({ orders: null });
+    await shell();
+    window.dispatchEvent(new Event('offline'));
+    try {
+      await search('orders');
+      expect(await screen.findByRole('option', { name: 'Orders' })).toBeInTheDocument();
+    } finally {
+      window.dispatchEvent(new Event('online'));
+    }
+  });
+
+  it('keeps the focus in the field when a heading is clicked', async () => {
+    open(MOUSE);
+    const user = await search('mouse');
+    const plates = await screen.findByRole('group', { name: 'Plates' });
+    await user.click(within(plates).getByText('Plates'));
+    expect(await field()).toHaveFocus();
+  });
+
   it('says what to type before anything is typed', async () => {
     open({});
     await shell();

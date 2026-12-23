@@ -233,7 +233,11 @@ export function SearchResults({
   const found = groups.reduce((sum, group) => sum + group.rows.length, 0);
   let index = -1;
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus in the field
+    <div
+      onMouseDown={keepFocus}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    >
       <Note
         wanted={wanted}
         findings={findings}
@@ -358,7 +362,7 @@ function RowGroup({ title, children }: { title: string | null; children: ReactNo
 const ROW =
   'flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 py-1.5 text-text no-underline outline-none aria-selected:bg-brass-tint aria-selected:shadow-[inset_0_0_0_1px_var(--color-brass)]';
 
-/** Keeps the focus in the field when a row is clicked, so typing goes on. */
+/** Keeps the focus in the field when anything under it is clicked, so typing goes on. */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 function Row({
@@ -401,7 +405,6 @@ function Row({
       role="option"
       aria-selected={active}
       tabIndex={-1}
-      onMouseDown={keepFocus}
       onMouseMove={onPoint}
       onClick={(event) => {
         // With a key held the browser opens a new tab, and the search stays for the next one.
@@ -442,7 +445,6 @@ function MoreRow({
       role="option"
       aria-selected={active}
       tabIndex={-1}
-      onMouseDown={keepFocus}
       onClick={onOpen}
       className={`${ROW} pl-10 font-medium text-brass-hi`}
     >

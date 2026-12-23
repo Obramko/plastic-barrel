@@ -161,13 +161,15 @@ export function QueuesView({ location, queue }: QueuesSearch) {
   const visit = useLocation({ select: ({ state }) => state.key });
   const [selected, setSelected] = useState<{ id: string; visit: typeof visit } | null>(null);
   const [adding, setAdding] = useState(false);
+  const chosen = selected !== null && selected.visit === visit ? selected.id : null;
   const panel = (locationId: string) => (
-    <LocationQueues locationId={locationId} arriveAt={queue ?? null} />
+    // Once a tab is chosen by hand the link has done its part: coming back to its tab must not take
+    // the focus out of the tabs again.
+    <LocationQueues locationId={locationId} arriveAt={chosen === null ? (queue ?? null) : null} />
   );
   const list = locations.data ?? [];
   const asked = list.find((one) => one.id === location)?.id;
-  const current =
-    (selected !== null && selected.visit === visit ? selected.id : asked) ?? list[0]?.id ?? null;
+  const current = chosen ?? asked ?? list[0]?.id ?? null;
   return (
     <>
       <PageHeader
