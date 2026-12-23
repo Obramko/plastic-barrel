@@ -1086,6 +1086,15 @@ erDiagram
     text key PK
     jsonb value
   }
+  team_people {
+    uuid team_id PK,FK
+    uuid user_id PK
+  }
+  teams {
+    uuid id PK
+    text name
+    timestamptz created_at
+  }
   user_identities {
     text provider PK
     text subject PK
@@ -1284,6 +1293,7 @@ erDiagram
   plates |o--o{ slicer_plate_links : "plate_id"
   printer_profiles ||--o{ slicer_plate_links : "printer_profile_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
+  teams ||--o{ team_people : "team_id"
   users ||--o{ user_identities : "user_id"
   roles ||--o{ user_roles : "role"
   users ||--o{ user_roles : "user_id"
@@ -3492,6 +3502,32 @@ Small key-value facts about the manager itself.
 | `value` | `jsonb` | no |  | JSON value. |
 
 - Primary key: `key`
+
+## team_people
+
+The people of each team; a team has at least one.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `team_id` | `uuid` | no |  | The team. |
+| `user_id` | `uuid` | no |  | The person. No foreign key on purpose: a removed account stays in the team and is never at the farm, so a queue does not open to everyone. |
+
+- Primary key: `team_id`, `user_id`
+- `team_id` → [`teams`](#teams)`.id` (on delete cascade)
+
+## teams
+
+Named sets of people, such as "Evening", that a queue’s condition on who is on shift names in place of each person. A team gives no permissions and says nothing about hours.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The id a condition names in `teamIds`. |
+| `name` | `text` | no |  | Its name, unique whatever the case. |
+| `created_at` | `timestamp with time zone` | no | `now()` | When it was made. |
+
+- Primary key: `id`
+- Check: `CHECK ((name <> ''::text))`
+- Referenced by: [`team_people`](#team_people)`.team_id`
 
 ## user_identities
 
