@@ -1,2 +1,9 @@
-export { type AiConnectionConfig, checkConnection, listModels, textModelFor } from './connect.ts';
+export {
+  type AiConnectionConfig,
+  checkConnection,
+  checkTools,
+  listModels,
+  textModelFor,
+  toolModelFor,
+} from './connect.ts';
 export { AI_PRESETS, type AiKind, type AiPreset } from './presets.ts';

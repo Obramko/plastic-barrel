@@ -1,4 +1,9 @@
-import { type TextModel, TextModelError, type TextPrompt } from '@plastic-barrel/core';
+import {
+  type TextModel,
+  TextModelError,
+  type TextPrompt,
+  type ToolModel,
+} from '@plastic-barrel/core';
 import { failureForStatus, requestFailure, withoutKey } from './failures.ts';
 
 export interface OpenAiConfig {
@@ -45,7 +50,10 @@ function userContent({ user, images = [] }: TextPrompt) {
 interface Usage {
   prompt_tokens?: unknown;
   completion_tokens?: unknown;
+  prompt_tokens_details?: { cached_tokens?: unknown } | null;
 }
+
+const count = (value: unknown) => (typeof value === 'number' ? value : 0);
 
 /** Tells what a request used, where the provider says it. */
 function tellUsage(
@@ -57,26 +65,40 @@ function tellUsage(
   if (typeof input === 'number' && typeof output === 'number') onUsage?.({ input, output });
 }
 
+/** One request to `POST {base}/chat/completions`. */
+async function post(
+  { baseUrl, model, key }: OpenAiConfig,
+  body: object,
+  signal: AbortSignal,
+  fetchFn: typeof fetch,
+): Promise<Response> {
+  const response = await fetchFn(url(baseUrl, 'chat/completions'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers(key) },
+    body: JSON.stringify({ model, ...body }),
+    signal,
+  });
+  await checkStatus(response, key);
+  return response;
+}
+
 /** A model behind `POST {base}/chat/completions`, the shape most providers copy. */
 export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextModel {
   return {
     async complete(prompt: TextPrompt, { json, signal, onUsage }) {
-      let response: Response;
       try {
-        response = await fetchFn(url(config.baseUrl, 'chat/completions'), {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', ...headers(config.key) },
-          body: JSON.stringify({
-            model: config.model,
+        const response = await post(
+          config,
+          {
             messages: [
               { role: 'system', content: prompt.system },
               { role: 'user', content: userContent(prompt) },
             ],
             ...(json ? { response_format: { type: 'json_object' } } : {}),
-          }),
+          },
           signal,
-        });
-        await checkStatus(response, config.key);
+          fetchFn,
+        );
         const body = (await response.json()) as {
           choices?: { message?: { content?: unknown } }[];
           usage?: Usage;
@@ -90,6 +112,78 @@ export function openAiModel(config: OpenAiConfig, fetchFn: typeof fetch): TextMo
       } catch (error) {
         throw requestFailure(error, signal, config.key);
       }
+    },
+  };
+}
+
+interface ToolMessage {
+  tool_calls?: { id: string; function: { name: string; arguments?: string | null } }[] | null;
+}
+
+/** The arguments of a call: a string that should hold JSON, and is empty for none. */
+function argumentsOf(given: string | null | undefined): unknown {
+  if (given == null || given.trim() === '') return {};
+  try {
+    return JSON.parse(given);
+  } catch {
+    return null;
+  }
+}
+
+/** A model that works with tools behind `POST {base}/chat/completions`. */
+export function openAiToolModel(config: OpenAiConfig, fetchFn: typeof fetch): ToolModel {
+  return {
+    start({ system, user, tools }) {
+      const messages: object[] = [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ];
+      const specs = tools.map(({ name, description, input }) => ({
+        type: 'function',
+        function: { name, description, parameters: input },
+      }));
+      return {
+        async next(results, { signal }) {
+          messages.push(
+            ...results.map(({ id, text }) => ({ role: 'tool', tool_call_id: id, content: text })),
+          );
+          try {
+            const request = { messages, tools: specs, tool_choice: 'auto' };
+            const response = await post(config, request, signal, fetchFn);
+            const body = (await response.json()) as {
+              choices?: { finish_reason?: unknown; message?: ToolMessage }[];
+              usage?: Usage;
+            };
+            const { message, finish_reason: finish } = body.choices?.[0] ?? {};
+            if (message === undefined) {
+              throw new TextModelError('bad_answer', 'The AI sent an empty answer.');
+            }
+            if (finish === 'content_filter') {
+              throw new TextModelError('refused', 'The AI declined to answer.');
+            }
+            if (finish === 'length') {
+              throw new TextModelError('bad_answer', 'The AI ran out of tokens.');
+            }
+            messages.push(message);
+            return {
+              calls: (message.tool_calls ?? []).map(
+                ({ id, function: { name, arguments: given } }) => ({
+                  id,
+                  name,
+                  input: argumentsOf(given),
+                }),
+              ),
+              usage: {
+                input: count(body.usage?.prompt_tokens),
+                output: count(body.usage?.completion_tokens),
+                cached: count(body.usage?.prompt_tokens_details?.cached_tokens),
+              },
+            };
+          } catch (error) {
+            throw requestFailure(error, signal, config.key);
+          }
+        },
+      };
     },
   };
 }
