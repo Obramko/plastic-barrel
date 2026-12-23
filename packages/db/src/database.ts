@@ -1090,6 +1090,7 @@ export interface ChannelMessagesTable {
   location_id: string | null;
   printer_ids: Generated<string[]>;
   notification_ids: Generated<string[]>;
+  proposal_id: string | null;
   rang: boolean;
   ref: string;
   sent_at: Date;

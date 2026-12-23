@@ -102,6 +102,7 @@ class Farm {
         add: async (message: NewChannelMessage) => {
           const added = {
             ...message,
+            proposalId: null,
             id: String(this.recorded.length),
             editedAt: null,
             removedAt: null,

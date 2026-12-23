@@ -87,7 +87,16 @@ export interface GivenAnswer {
   text: string | null;
   proposals: ProposalView[];
   question: boolean;
+  /** The message points at a text of somebody else that did not come with it. */
+  needsForwarded: boolean;
 }
+
+const say = (text: string): GivenAnswer => ({
+  text,
+  proposals: [],
+  question: false,
+  needsForwarded: false,
+});
 
 /** A command being read. */
 interface Reading {
@@ -149,7 +158,6 @@ export class CommandReader {
 
   async give(command: GivenCommand): Promise<GivenAnswer> {
     const texts = commandTexts(command.language);
-    const say = (text: string): GivenAnswer => ({ text, proposals: [], question: false });
     if (command.chat.group) return say(texts.privately);
     if (!command.chat.mayCommand) return say(texts.missing('commands.give'));
     const [connection, person] = await Promise.all([
@@ -228,7 +236,7 @@ export class CommandReader {
     if (result.kind === 'none') return this.#nothing(result.reason, command, entry);
     if (result.kind === 'limit') {
       entry.outcome = 'limit';
-      return { text: texts.tooMuch, proposals: [], question: false };
+      return say(texts.tooMuch);
     }
     return this.#proposed(result.drafts, to, null);
   }
@@ -260,7 +268,7 @@ export class CommandReader {
     );
     entry.outcome = 'proposed';
     entry.actions = drafts.map(({ action }) => action);
-    return { text, proposals, question: false };
+    return { text, proposals, question: false, needsForwarded: false };
   }
 
   /** What to say when a message gives no action. */
@@ -276,7 +284,12 @@ export class CommandReader {
       nothing_fits: texts.nothingFits,
     };
     const question = command.elsewhere && (reason === 'question' || reason === 'not_offered');
-    return { text: question ? null : says[reason], proposals: [], question };
+    return {
+      text: question ? null : says[reason],
+      proposals: [],
+      question,
+      needsForwarded: reason === 'needs_text',
+    };
   }
 
   /** What a typed answer means that is neither a number nor a name of the farm. */

@@ -21,6 +21,7 @@ function message(over: Partial<RecordedMessage> = {}): RecordedMessage {
     locationId: null,
     printerIds: [],
     notificationIds: [],
+    proposalId: null,
     rang: false,
     ref: String(nextRef++),
     sentAt: hoursAgo(25),

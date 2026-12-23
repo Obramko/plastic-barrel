@@ -3,6 +3,7 @@ import {
   type ChannelLink,
   type ChatAnswer,
   looksLikeQuestion,
+  QUESTION_MAX,
   type QuestionSubject,
   questionReply,
   questionText,
@@ -12,7 +13,9 @@ import type { Clock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { type Bot, type Context, type Filter, InputFile } from 'grammy';
 import type { MessageEntity, PhotoSize } from 'grammy/types';
+import { FORWARDED_MAX, Forwards, TOGETHER_MS } from './forwards.ts';
 import type { LinkCache } from './links.ts';
+import type { ProposalMessages } from './proposals.ts';
 
 /** Telegram shows "typing…" for five seconds or until a message arrives. */
 const TYPING_MS = 5_000;
@@ -22,6 +25,8 @@ const PHOTO_SIDE = 1568;
 const DOWNLOAD_MS = 20_000;
 /** How many of its own answers the bot remembers, for a reply that asks on about the same thing. */
 const ANSWERS_KEPT = 200;
+/** How long the bot waits for more messages after a forwarded one: Telegram sends each by itself. */
+const FORWARDS_SETTLE_MS = 1_000;
 
 export interface QuestionDeps {
   client: ReturnType<typeof createPlasticBarrelClient>;
@@ -31,6 +36,10 @@ export interface QuestionDeps {
   help: (ctx: Context) => Promise<unknown>;
   /** What the bot's messages are about, for a question in reply to one. */
   subjects: MessageSubjects;
+  /** The messages with what the farm proposed to do. */
+  proposals: ProposalMessages;
+  /** How long to wait for more forwarded messages after one. */
+  forwardsSettleMs?: number | undefined;
   /** The address of a file at Telegram, by the path `getFile` gives. */
   fileUrl: (path: string) => string;
   /** A picture from the farm's server, by its path; without it none is sent. */
@@ -109,6 +118,17 @@ function entitiesOf({ marks }: ChatAnswer): MessageEntity[] {
 
 type Asking = Filter<Context, 'message'>;
 
+/**
+ * The text of somebody else the message replies to, or the part of it the person marked; null when
+ * there is none or the bot itself wrote it.
+ */
+function repliedText({ message, me }: Asking): string | null {
+  const { reply_to_message: to, quote } = message;
+  if (to?.from?.id === me.id) return null;
+  const said = (quote?.text ?? to?.text ?? to?.caption ?? '').trim();
+  return said === '' ? null : said.slice(0, FORWARDED_MAX);
+}
+
 /** What goes to the farm: the question, what it is about, and how to get its photo. */
 interface Question {
   text: string;
@@ -116,6 +136,23 @@ interface Question {
   photo?: () => Promise<Uint8Array>;
   /** Said before the answer. */
   opening?: string;
+  /** A text of somebody else that goes with it. */
+  forwarded?: string | null;
+  /** It is itself such a text, so it is never a command. */
+  onlyForwarded?: boolean;
+  /** It may be a command: the farm answers with proposals. */
+  takesProposals?: boolean;
+  signal?: AbortSignal;
+}
+
+/** A message that is being answered, or that waits for a text to be forwarded. */
+interface Words {
+  ctx: Asking;
+  said: string;
+  /** What to do when questions are switched off. */
+  off: (chat: ChannelLink) => Promise<unknown>;
+  photo?: (() => Promise<Uint8Array>) | undefined;
+  onlyForwarded?: boolean;
 }
 
 /**
@@ -125,11 +162,19 @@ interface Question {
  * "Explain" under a stop the farm has no text for asks why it stopped. The farm answers as the person
  * who asks. Updates are handled in turn and an answer may take a minute, so the handlers leave the
  * question running and return.
+ *
+ * In a private chat a message may be a command (bot commands spec): the farm then proposes, and
+ * `proposals.ts` shows it. A forwarded text goes with the words before or after it; when it comes
+ * while they are being read, they are read once more with it.
  */
 export function addQuestions(
   bot: Bot,
   deps: QuestionDeps,
-): { typed: (ctx: Filter<Context, 'message:text'>) => Promise<unknown> } {
+): {
+  typed: (ctx: Filter<Context, 'message:text'>) => Promise<unknown>;
+  forwarded: (ctx: Filter<Context, 'message:text' | 'message:caption'>) => Promise<void>;
+} {
+  const forwards = new Forwards(deps.clock);
   /** Asks the farm while the chat shows "typing…"; null when questions are switched off. */
   const answerTo = async (
     ctx: Context,
@@ -155,11 +200,15 @@ export function addQuestions(
         subject: question.subject,
         now: deps.clock.now(),
         opening: question.opening,
+        forwarded: question.forwarded ?? null,
+        onlyForwarded: question.onlyForwarded === true,
+        takesProposals: question.takesProposals === true,
+        ...(question.signal === undefined ? {} : { signal: question.signal }),
         ...(photo === undefined ? {} : { photo }),
         ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
       });
     } catch (error) {
-      deps.onError?.(error);
+      if (question.signal?.aborted !== true) deps.onError?.(error);
       return text(chat.language).apiDown;
     } finally {
       clearInterval(timer);
@@ -214,6 +263,12 @@ export function addQuestions(
       }
     }
   };
+  /** Shows what the farm proposes, last: the buttons stay at the bottom of the chat. */
+  const propose = async (ctx: Asking, { command }: ChatAnswer) => {
+    for (const proposal of command?.proposals ?? []) {
+      await deps.proposals.send(String(ctx.chat.id), proposal, ctx.message.message_id);
+    }
+  };
   const reply = (ctx: Asking, said: ChatAnswer | string, subject: QuestionSubject | null = null) =>
     say(ctx, ctx.message.message_id, said, subject);
 
@@ -223,26 +278,77 @@ export function addQuestions(
     return to === undefined ? null : deps.subjects.at(String(ctx.chat.id), to);
   };
 
-  const ask = async (
-    ctx: Asking,
-    said: string,
-    off: (chat: ChannelLink) => Promise<unknown>,
-    photo?: () => Promise<Uint8Array>,
-  ): Promise<unknown> => {
-    const chat = await deps.links.get(String(ctx.chat.id));
+  /** The words of a private chat that a text forwarded now may belong to, by address. */
+  const open = new Map<string, { words: Words; stop: AbortController; until: number }>();
+  /** What was forwarded with no words yet: it waits for them, or is being answered by itself. */
+  const alone = new Map<string, { stop: AbortController; timer?: ReturnType<typeof setTimeout> }>();
+  const endAlone = (address: string) => {
+    clearTimeout(alone.get(address)?.timer);
+    alone.get(address)?.stop.abort();
+    alone.delete(address);
+  };
+
+  /** Has the farm read the words, with the text that belongs to them. */
+  const read = async (words: Words): Promise<unknown> => {
+    const { ctx, said, off, photo, onlyForwarded = false } = words;
+    const address = String(ctx.chat.id);
+    const chat = await deps.links.get(address);
     if (chat === null) return deps.help(ctx);
     const texts = questionText(chat.language);
     if (said === '')
       return ctx.reply(photo === undefined ? texts.howToAsk : texts.photoNeedsQuestion);
-    const sender =
-      ctx.chat.type === 'private' ? chat : await deps.links.byActor(String(ctx.from.id));
+    const isPrivate = ctx.chat.type === 'private';
+    const sender = isPrivate ? chat : await deps.links.byActor(String(ctx.from.id));
     if (sender === null) return reply(ctx, texts.linkToAsk);
     const subject = subjectOf(ctx);
-    const question = { text: said, subject, ...(photo === undefined ? {} : { photo }) };
-    void answerTo(ctx, chat, sender, question)
-      .then((answer) => (answer === null ? off(chat) : reply(ctx, answer, subject)))
+    const stop = new AbortController();
+    if (onlyForwarded) alone.set(address, { stop });
+    else if (isPrivate) {
+      endAlone(address);
+      const until = deps.clock.now().getTime() + TOGETHER_MS;
+      open.set(address, { words, stop, until });
+    }
+    const forwarded =
+      isPrivate && !onlyForwarded ? (repliedText(ctx) ?? forwards.beside(address)) : null;
+    void answerTo(ctx, chat, sender, {
+      text: said,
+      subject,
+      forwarded,
+      onlyForwarded,
+      takesProposals: !onlyForwarded,
+      signal: stop.signal,
+      ...(photo === undefined ? {} : { photo }),
+    })
+      .then(async (answer) => {
+        // Something came that belongs to it, and it is being read once more.
+        if (stop.signal.aborted) return;
+        const given = typeof answer === 'string' ? null : answer;
+        // No later message is refused for a password in a text that was.
+        if (given?.secret === true) forwards.drop(address);
+        if (open.get(address)?.stop === stop && given?.command?.needsForwarded !== true) {
+          open.delete(address);
+        }
+        if (answer === null) return off(chat);
+        await reply(ctx, answer, subject);
+        if (given !== null) await propose(ctx, given);
+      })
       .catch((error: unknown) => deps.onError?.(error));
     return undefined;
+  };
+
+  /** Takes a message the person wrote themself. */
+  const ask = async (
+    ctx: Asking,
+    said: string,
+    off: Words['off'],
+    photo?: Words['photo'],
+  ): Promise<unknown> => {
+    const address = String(ctx.chat.id);
+    const before = open.get(address);
+    // Words that a forwarded text interrupted are read now, or these would take their place.
+    if (before?.stop.signal.aborted === true) await read(before.words);
+    forwards.end(address);
+    return read({ ctx, said, off, photo });
   };
 
   /** Someone who asked the bot by name reads that questions are off. */
@@ -261,7 +367,7 @@ export function addQuestions(
   bot.on('message:text').command('ask', (ctx) => ask(ctx, ctx.match.trim(), sayOff(ctx)));
 
   // In a group people share photos with each other; only `/ask` in the caption makes one a question.
-  bot.on('message:photo', async (ctx) => {
+  const photographed = async (ctx: Filter<Context, 'message:photo'>, onlyForwarded: boolean) => {
     const { photo, caption = '', media_group_id: album } = ctx.message;
     const command = askedInCaption(caption, ctx.me.username);
     // Another command in a caption is none, as it always was.
@@ -277,8 +383,12 @@ export function addQuestions(
       if (question !== '' || command !== null) await sayOff(ctx)(chat);
       return;
     }
-    await ask(ctx, question, sayOff(ctx), () => download(ctx, photo));
-  });
+    const load = () => download(ctx, photo);
+    if (onlyForwarded)
+      await read({ ctx, said: question, off: sayOff(ctx), photo: load, onlyForwarded });
+    else await ask(ctx, question, sayOff(ctx), load);
+  };
+  bot.on('message:photo', (ctx) => photographed(ctx, false));
 
   /** The stops being asked about, by who pressed under which message: a second press asks nothing. */
   const waiting = new Set<string>();
@@ -313,6 +423,10 @@ export function addQuestions(
     return undefined;
   });
 
+  /** Takes what a person wrote in a private chat, unless it is a thank-you. */
+  const written = (ctx: Asking, said: string) =>
+    looksLikeQuestion(said) ? ask(ctx, said, () => deps.help(ctx)) : deps.help(ctx);
+
   return {
     typed: async (ctx) => {
       if (ctx.chat.type !== 'private') {
@@ -320,7 +434,47 @@ export function addQuestions(
         return question === null ? undefined : ask(ctx, question, sayOff(ctx));
       }
       const said = ctx.message.text.trim();
-      return looksLikeQuestion(said) ? ask(ctx, said, () => deps.help(ctx)) : deps.help(ctx);
+      const { message_id: under, reply_to_message: to } = ctx.message;
+      const address = String(ctx.chat.id);
+      const awaiting = deps.proposals.takeAwaiting(address);
+      const id = to === undefined ? awaiting : deps.proposals.at(address, to.message_id);
+      const chat = await deps.links.get(address);
+      if (id === null || chat === null || said.startsWith('/')) return written(ctx, said);
+      ctx.replyWithChatAction('typing').catch(() => {});
+      // Words that are no name of the farm take a request to the AI.
+      void deps.proposals
+        .typed(chat, id, said.slice(0, QUESTION_MAX), under)
+        .catch(async (error: unknown) => {
+          deps.onError?.(error);
+          await reply(ctx, text(chat.language).apiDown);
+          return true;
+        })
+        .then((taken) => (taken ? undefined : written(ctx, said)))
+        .catch((error: unknown) => deps.onError?.(error));
+      return undefined;
+    },
+
+    forwarded: async (ctx) => {
+      const address = String(ctx.chat.id);
+      forwards.add(address, (ctx.message.text ?? ctx.message.caption ?? '').trim());
+      const words = open.get(address);
+      if (words !== undefined && words.until < deps.clock.now().getTime()) open.delete(address);
+      else words?.stop.abort();
+      endAlone(address);
+      const settled = async () => {
+        const before = open.get(address);
+        if (before !== undefined) return read(before.words);
+        if (ctx.has('message:photo')) return photographed(ctx, true);
+        if (!ctx.has('message:text')) return undefined;
+        const said = (forwards.beside(address) ?? '').slice(0, QUESTION_MAX);
+        if (!looksLikeQuestion(said)) return deps.help(ctx);
+        return read({ ctx, said, off: () => deps.help(ctx), onlyForwarded: true });
+      };
+      const timer = setTimeout(
+        () => void settled().catch((error: unknown) => deps.onError?.(error)),
+        deps.forwardsSettleMs ?? FORWARDS_SETTLE_MS,
+      );
+      alone.set(address, { stop: new AbortController(), timer });
     },
   };
 }

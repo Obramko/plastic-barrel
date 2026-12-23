@@ -202,6 +202,10 @@ const InChatAnswer = Type.Object({
     description:
       'With `proposed`: what the farm would do, each as a question or a card with its buttons. Nothing is done before the person presses one; send that to `POST /api/channel-links/{channel}/{address}/proposals/{id}/answers`.',
   }),
+  needsForwarded: Type.Boolean({
+    description:
+      'With `proposed`: the message points at a text of somebody else that did not come with it. Ask again with it in `forwarded` once the person forwards it.',
+  }),
 });
 
 type Shown = Exclude<QuestionResult, { outcome: 'may_not_ask' }>;
@@ -224,9 +228,17 @@ function answerOut(result: Exclude<Shown, { outcome: 'proposed' }>): Static<type
 }
 
 function inChatOut(result: Shown): Static<typeof InChatAnswer> {
-  if (result.outcome !== 'proposed') return { ...answerOut(result), proposals: [] };
-  const { outcome, text, proposals } = result;
-  return { ...answerOut({ outcome: 'unknown' }), outcome, answer: text, proposals };
+  if (result.outcome !== 'proposed') {
+    return { ...answerOut(result), proposals: [], needsForwarded: false };
+  }
+  const { outcome, text, proposals, needsForwarded } = result;
+  return {
+    ...answerOut({ outcome: 'unknown' }),
+    outcome,
+    answer: text,
+    proposals,
+    needsForwarded,
+  };
 }
 
 /** A signal that aborts when the answer closes before it was sent: nobody waits for it any more. */

@@ -168,6 +168,18 @@ describe('the record of sent messages', () => {
     const longer = await asExtension('GET', `/api/channel-links/telegram/messages?since=${since}`);
     expect(longer.json().messages.map((m: { id: string }) => m.id)).toContain(old);
   });
+
+  it('gives back which proposal a message shows', async () => {
+    const proposalId = '00000000-0000-4000-8000-0000000000cc';
+    const shown = await sent(annChat, { shelf: 'reply', ref: 'card', proposalId });
+    expect(shown.statusCode, shown.body).toBe(201);
+    await sent(annChat, { ref: 'other' });
+    const { messages } = (await asExtension('GET', '/api/channel-links/telegram/messages')).json();
+    const of = (ref: string) =>
+      messages.find((one: { ref: string }) => one.ref === ref)?.proposalId;
+    expect(of('card')).toBe(proposalId);
+    expect(of('other')).toBeNull();
+  });
 });
 
 describe('the record of presses', () => {

@@ -150,6 +150,7 @@ erDiagram
     timestamptz sent_at
     timestamptz edited_at
     timestamptz removed_at
+    uuid proposal_id
   }
   channel_presses {
     uuid id PK
@@ -1645,6 +1646,7 @@ A message a channel extension sent to a chat (notifications design section 10, p
 | `sent_at` | `timestamp with time zone` | no |  | When it was sent. |
 | `edited_at` | `timestamp with time zone` | yes |  | When it was last edited; null if never. |
 | `removed_at` | `timestamp with time zone` | yes |  | When it was deleted from the chat; null while it is there. |
+| `proposal_id` | `uuid` | yes |  | The proposal the message shows, so that its next state is edited into it; null for any other message. It may be deleted already. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete set null)

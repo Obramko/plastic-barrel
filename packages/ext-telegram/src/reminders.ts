@@ -41,7 +41,7 @@ export function visitOutbox(
 /** The Bot API's answer when an edit would change nothing. */
 const NOT_MODIFIED = /message is not modified/i;
 
-function notModified(error: unknown): boolean {
+export function notModified(error: unknown): boolean {
   return (
     error instanceof GrammyError && error.error_code === 400 && NOT_MODIFIED.test(error.description)
   );

@@ -37,6 +37,7 @@ import { DayThreads, isHead } from './day-thread.ts';
 import { pollingBeats } from './heartbeat.ts';
 import { LinkCache } from './links.ts';
 import { pictureFrom } from './picture.ts';
+import { ProposalMessages } from './proposals.ts';
 import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
 import { cannotEdit, visitOutbox } from './reminders.ts';
@@ -105,6 +106,15 @@ const record = new ChannelRecord({
   silenced: (address, messageId) => quiet.wasSilent(address, messageId),
   onError: (error) => log('could not write to the record of sent messages', error),
 });
+// What the farm proposed to people who wrote a command, and what came of it (bot commands spec).
+const proposals: ProposalMessages = new ProposalMessages({
+  client,
+  links,
+  clock: systemClock,
+  api: () => bot.api,
+  record,
+  onError: (error) => log('could not show what became of a command', error),
+});
 /** The bot's own Telegram id, known once it signed in. */
 let botId: number | null = null;
 const bot = createBot({
@@ -124,6 +134,7 @@ const bot = createBot({
     if (group !== null) await replies.noted({ ...noted, space: group, sender: noted.chat });
   },
   onGroupOnMyWay: (group, sender, going) => replies.onMyWay(group, sender, going),
+  proposals,
   onShiftEndAnswer: () => shiftEndQuestions.refresh(),
   // The notifier and the visit messages sent the clear and spool buttons, so they take them off.
   buttons: {
@@ -304,6 +315,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['visit messages', () => visits.stop()],
     ['farewells', () => farewells.stop()],
     ['questions until when', () => shiftEndQuestions.stop()],
+    ['proposals', () => proposals.stop()],
     ['dispatcher messages', () => dispatcherMessages.stop()],
     ['day threads', () => dayThreads.stop()],
     ['the sweep of old messages', () => sweep.stop()],
@@ -341,6 +353,7 @@ bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown)
 try {
   const sentBefore = await record.editable();
   dayThreads.restore(sentBefore);
+  proposals.restore(sentBefore);
   const { data: recent } = await client.GET('/api/notifications', {
     params: { query: { limit: 500 } },
   });
@@ -362,6 +375,7 @@ links
 await visits.start();
 await farewells.start();
 await shiftEndQuestions.start();
+await proposals.start();
 await dispatcherMessages.start();
 await dayThreads.start();
 await quietReports.start();

@@ -1,7 +1,10 @@
 import { type Kysely, sql } from 'kysely';
 import { describeTable } from './comments.ts';
 
-/** What the farm proposed to do for a person, until they press its button (bot commands spec). */
+/**
+ * What the farm proposed to do for a person, until they press its button (bot commands spec), and
+ * which message of a chat shows it.
+ */
 export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`create table proposals (
     id uuid primary key default gen_random_uuid(),
@@ -61,8 +64,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         'When it changed without an answer of the person, so that the chat shows it; null when it never did.',
     },
   );
+  await sql`alter table channel_messages add column proposal_id uuid`.execute(db);
+  await sql`comment on column channel_messages.proposal_id is ${sql.lit(
+    'The proposal the message shows, so that its next state is edited into it; null for any other message. It may be deleted already.',
+  )}`.execute(db);
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
+  await sql`alter table channel_messages drop column proposal_id`.execute(db);
   await sql`drop table proposals`.execute(db);
 }

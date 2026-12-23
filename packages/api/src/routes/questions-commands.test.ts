@@ -222,7 +222,11 @@ describe('a command in a chat', () => {
 
   it('asks for the text it does not have', async () => {
     answers = [action, { action: 'none', reason: 'needs_text' }];
-    expect((await write('put this in')).json().answer).toMatch(/Forward it/);
+    const reply = (await write('put this in')).json();
+    expect(reply.answer).toMatch(/Forward it/);
+    expect(reply.needsForwarded).toBe(true);
+    answers = [action, { action: 'none', reason: 'new_order' }];
+    expect((await write('add an order')).json().needsForwarded).toBe(false);
   });
 
   it('is answered from the documentation when the bot does not offer it', async () => {

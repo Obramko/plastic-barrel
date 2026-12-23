@@ -442107,7 +442107,8 @@
                     "pages",
                     "retryAt",
                     "reason",
-                    "proposals"
+                    "proposals",
+                    "needsForwarded"
                   ],
                   "properties": {
                     "outcome": {
@@ -442859,6 +442860,10 @@
                         }
                       },
                       "description": "With `proposed`: what the farm would do, each as a question or a card with its buttons. Nothing is done before the person presses one; send that to `POST /api/channel-links/{channel}/{address}/proposals/{id}/answers`."
+                    },
+                    "needsForwarded": {
+                      "type": "boolean",
+                      "description": "With `proposed`: the message points at a text of somebody else that did not come with it. Ask again with it in `forwarded` once the person forwards it."
                     }
                   }
                 }
@@ -449783,6 +449788,11 @@
                     },
                     "maxItems": 500
                   },
+                  "proposalId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The proposal the message shows, to find the message again after a restart."
+                  },
                   "rang": {
                     "type": "boolean",
                     "description": "Whether the message was sent with sound."
@@ -449833,6 +449843,7 @@
                         "locationId",
                         "printerIds",
                         "notificationIds",
+                        "proposalId",
                         "rang",
                         "ref",
                         "sentAt",
@@ -449982,6 +449993,17 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "proposalId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The proposal the message shows; null for any other message."
                         },
                         "rang": {
                           "type": "boolean"
@@ -450462,6 +450484,7 @@
                           "locationId",
                           "printerIds",
                           "notificationIds",
+                          "proposalId",
                           "rang",
                           "ref",
                           "sentAt",
@@ -450611,6 +450634,17 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "proposalId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The proposal the message shows; null for any other message."
                           },
                           "rang": {
                             "type": "boolean"
@@ -451356,6 +451390,7 @@
                           "locationId",
                           "printerIds",
                           "notificationIds",
+                          "proposalId",
                           "rang",
                           "ref",
                           "sentAt",
@@ -451505,6 +451540,17 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "proposalId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The proposal the message shows; null for any other message."
                           },
                           "rang": {
                             "type": "boolean"

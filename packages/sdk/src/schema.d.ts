@@ -58270,6 +58270,8 @@ export interface paths {
                                 /** @description What the person’s next message answers, once they chose to type; null otherwise. */
                                 awaits: "number" | "name" | null;
                             }[];
+                            /** @description With `proposed`: the message points at a text of somebody else that did not come with it. Ask again with it in `forwarded` once the person forwards it. */
+                            needsForwarded: boolean;
                         };
                     };
                 };
@@ -58849,6 +58851,8 @@ export interface paths {
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];
+                                /** @description The proposal the message shows; null for any other message. */
+                                proposalId: string | null;
                                 rang: boolean;
                                 /** @description The channel’s own id of the message. */
                                 ref: string;
@@ -58884,6 +58888,11 @@ export interface paths {
                         locationId?: string | null;
                         printerIds?: string[];
                         notificationIds?: string[];
+                        /**
+                         * Format: uuid
+                         * @description The proposal the message shows, to find the message again after a restart.
+                         */
+                        proposalId?: string;
                         /** @description Whether the message was sent with sound. */
                         rang: boolean;
                         /** @description The channel’s own id of the message, to edit and delete it by. */
@@ -58913,6 +58922,8 @@ export interface paths {
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];
+                                /** @description The proposal the message shows; null for any other message. */
+                                proposalId: string | null;
                                 rang: boolean;
                                 /** @description The channel’s own id of the message. */
                                 ref: string;
@@ -59122,6 +59133,8 @@ export interface paths {
                                 locationId: string | null;
                                 printerIds: string[];
                                 notificationIds: string[];
+                                /** @description The proposal the message shows; null for any other message. */
+                                proposalId: string | null;
                                 rang: boolean;
                                 /** @description The channel’s own id of the message. */
                                 ref: string;

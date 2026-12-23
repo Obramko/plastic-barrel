@@ -20,6 +20,7 @@ export * from './messages.ts';
 export * from './notifier.ts';
 export * from './presence.ts';
 export * from './presses.ts';
+export * from './proposals.ts';
 export * from './questions.ts';
 export * from './quiet.ts';
 export * from './record.ts';

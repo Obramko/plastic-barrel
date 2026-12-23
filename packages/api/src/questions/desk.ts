@@ -104,7 +104,12 @@ export type QuestionResult =
   | { outcome: 'docs_off'; pages: AnswerPage[] }
   | { outcome: 'unknown' | 'off_topic' | 'farm_off' | 'not_used' | 'secret' }
   /** A command: what the farm proposes to do, or in `text` why it proposes nothing. */
-  | { outcome: 'proposed'; text: string | null; proposals: ProposalView[] }
+  | {
+      outcome: 'proposed';
+      text: string | null;
+      proposals: ProposalView[];
+      needsForwarded: boolean;
+    }
   /** It is a question, and the person may only give commands. */
   | { outcome: 'may_not_ask' }
   | { outcome: 'limit'; retryAt: Date }
@@ -303,6 +308,7 @@ export class QuestionDesk {
         text,
         proposals,
         question: isQuestion,
+        needsForwarded,
       } = await this.#deps.commands.give({
         userId: person.userId,
         chat,
@@ -323,7 +329,7 @@ export class QuestionDesk {
         if (farm !== null || docs === null) {
           this.#conversations.add(conversation, { question, answer: shown });
         }
-        return { outcome: 'proposed', text, proposals };
+        return { outcome: 'proposed', text, proposals, needsForwarded };
       }
     }
     if (chat !== null && !chat.mayAsk) return { outcome: 'may_not_ask' };

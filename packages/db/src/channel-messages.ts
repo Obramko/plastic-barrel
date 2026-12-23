@@ -22,6 +22,8 @@ export interface ChannelMessage {
   locationId: string | null;
   printerIds: string[];
   notificationIds: string[];
+  /** The proposal it shows; null for any other message. */
+  proposalId: string | null;
   rang: boolean;
   /** The channel's own id of the message. */
   ref: string;
@@ -30,7 +32,11 @@ export interface ChannelMessage {
   removedAt: Date | null;
 }
 
-export type NewChannelMessage = Omit<ChannelMessage, 'id' | 'editedAt' | 'removedAt'>;
+export type NewChannelMessage = Omit<
+  ChannelMessage,
+  'id' | 'editedAt' | 'removedAt' | 'proposalId'
+> &
+  Partial<Pick<ChannelMessage, 'proposalId'>>;
 
 /** What an edit of a message changes; what is left out stays. */
 export interface ChannelMessageChange {
@@ -83,6 +89,7 @@ export class ChannelMessageRepository {
         location_id: message.locationId,
         printer_ids: message.printerIds,
         notification_ids: message.notificationIds,
+        proposal_id: message.proposalId ?? null,
         rang: message.rang,
         ref: message.ref,
         sent_at: message.sentAt,
@@ -260,6 +267,7 @@ function toMessage(row: Selectable<ChannelMessagesTable>): ChannelMessage {
     locationId: row.location_id,
     printerIds: row.printer_ids,
     notificationIds: row.notification_ids,
+    proposalId: row.proposal_id,
     rang: row.rang,
     ref: row.ref,
     sentAt: row.sent_at,
