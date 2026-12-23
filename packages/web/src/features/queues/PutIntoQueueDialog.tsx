@@ -12,6 +12,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { nearestDeadline } from '../production/orderDates.ts';
 import { ORDERS_KEY, type Order } from '../production/queries.ts';
 import { printableVersion, type QueueCatalog } from './catalog.ts';
 import { locationQueuesQuery, QUEUES_KEY } from './queries.ts';
@@ -78,6 +79,7 @@ export function PutIntoQueueDialog({
   const api = useApi();
   const queryClient = useQueryClient();
   const dates = useDates();
+  const deadline = nearestDeadline(order);
   const duration = useDuration();
   const queueName = useQueueName();
   const priority = usePriorityOptions();
@@ -295,8 +297,8 @@ export function PutIntoQueueDialog({
               {data.endsAt === null
                 ? t`Ends beyond the presence that is known`
                 : t`Ends ≈ ${dates.format(new Date(data.endsAt), { weekday: 'short', day: 'numeric', month: 'short' })}`}
-              {order.deadline !== null &&
-                `; ${t`the deadline is ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
+              {deadline !== null &&
+                `; ${t`the deadline is ${dates.format(new Date(deadline), { day: 'numeric', month: 'short' })}`}`}
             </li>
           </ul>
         </div>

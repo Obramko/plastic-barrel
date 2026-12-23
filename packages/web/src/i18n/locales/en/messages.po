@@ -368,11 +368,14 @@ msgctxt "bed mesh point"
 msgid "{0} mm at X {1}, Y {2}"
 msgstr "{0} mm at X {1}, Y {2}"
 
+#. placeholder {0}: date.made
 #. placeholder {0}: progress.made
 #. placeholder {0}: stats.failed
+#. placeholder {1}: date.quantity
 #. placeholder {1}: progress.quantity
 #. placeholder {1}: stats.ended
 #: src/features/condition/columns.tsx
+#: src/features/production/OrderDatesView.tsx
 #: src/features/search/SearchResults.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
@@ -958,6 +961,14 @@ msgstr "{done} got it"
 msgid "{done} of {files} files, {doneMegabytes} of {total}"
 msgstr "{done} of {files} files, {doneMegabytes} of {total}"
 
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: not done within four weeks"
+msgstr "{due} will be late: not done within four weeks"
+
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the forecast ends it {end}"
+msgstr "{due} will be late: the forecast ends it {end}"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "{facts}, {printerName} has version {heldVersion}"
 msgstr "{facts}, {printerName} has version {heldVersion}"
@@ -1263,6 +1274,10 @@ msgstr "{minutes} min left"
 #: src/features/control/ScrewsDialog.tsx
 msgid "{minutes} min of a turn"
 msgstr "{minutes} min of a turn"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{missing} missing for {missingFor}"
+msgstr "{missing} missing for {missingFor}"
 
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a mixed number of turns, such as 1¼"
@@ -1966,6 +1981,16 @@ msgstr "{profiles, plural, one {# profile} other {# profiles}}"
 #: src/features/printer/SpoolHistory.tsx
 msgid "{put} · {0}"
 msgstr "{put} · {0}"
+
+#. placeholder {0}: day(deadline)
+#: src/features/production/OrdersView.tsx
+msgctxt "a quantity by a date"
+msgid "{quantity} by {0}"
+msgstr "{quantity} by {0}"
+
+#: src/features/production/OrdersView.tsx
+msgid "{quantity} without a deadline"
+msgstr "{quantity} without a deadline"
 
 #: src/ui/Table.tsx
 msgid "{range} of {total}"
@@ -5112,6 +5137,10 @@ msgstr "by"
 msgid "by {day}"
 msgstr "by {day}"
 
+#: src/features/production/OrderDetail.tsx
+msgid "By dates"
+msgstr "By dates"
+
 #: src/features/control/MoveDialog.tsx
 msgid "By force: {forced}"
 msgstr "By force: {forced}"
@@ -7370,6 +7399,7 @@ msgid "Date {number}"
 msgstr "Date {number}"
 
 #: src/features/production/OrderDatesFields.tsx
+#: src/features/production/OrderDatesView.tsx
 msgid "Dates"
 msgstr "Dates"
 
@@ -7442,7 +7472,7 @@ msgstr "Days without contact before the screen has to be connected again."
 msgid "Deadline"
 msgstr "Deadline"
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: day(deadline)
 #: src/features/production/OrderDetail.tsx
 msgid "Deadline {0}"
 msgstr "Deadline {0}"
@@ -7902,7 +7932,7 @@ msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Dropping by…"
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: dates.format(new Date(deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
 msgid "due {0}"
@@ -10677,6 +10707,10 @@ msgstr "In repair: {why} · {who}"
 msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
 msgstr "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
 
+#: src/features/production/OrderDetail.tsx
+msgid "In short"
+msgstr "In short"
+
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³"
 msgstr "In Spoolman, g/cm³"
@@ -11354,14 +11388,15 @@ msgstr "Last request from Google on {day} at {time}"
 msgid "Last visit"
 msgstr "Last visit"
 
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
 msgid "Late: not done within four weeks"
 msgstr "Late: not done within four weeks"
 
-#. placeholder {0}: dates.format(new Date(mine.at), { day: 'numeric', month: 'short' })
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
-msgid "Late: the forecast ends it {0}"
-msgstr "Late: the forecast ends it {0}"
+msgid "Late: the forecast ends it {end}"
+msgstr "Late: the forecast ends it {end}"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Later"
@@ -11374,6 +11409,10 @@ msgstr "later in the row order"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Later starts with this filament need no confirmation."
 msgstr "Later starts with this filament need no confirmation."
+
+#: src/features/production/OrdersView.tsx
+msgid "Later: {later}"
+msgstr "Later: {later}"
 
 #: src/features/rejects/RejectsView.tsx
 msgid "Latest prints with rejects"
@@ -12942,6 +12981,10 @@ msgstr "misses the {missed} visit by {by}"
 msgid "misses the planned visit"
 msgstr "misses the planned visit"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Missing for {missingFor}"
+msgstr "Missing for {missingFor}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
 msgstr "Mittens waits for her plate: the dot is green until it is time, then orange."
@@ -13807,6 +13850,10 @@ msgstr "No customers yet. A product or an order may name the customer it is made
 msgid "no day thread"
 msgstr "no day thread"
 
+#: src/features/production/OrderDatesView.tsx
+msgid "No deadline"
+msgstr "No deadline"
+
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "No description in Klipper"
 msgstr "No description in Klipper"
@@ -14619,6 +14666,10 @@ msgstr "Not connected"
 msgid "Not copied this time: {unread}. The last copies stay."
 msgstr "Not copied this time: {unread}. The last copies stay."
 
+#: src/features/production/OrderDatesView.tsx
+msgid "Not done within four weeks"
+msgstr "Not done within four weeks"
+
 #: src/app/api.ts
 msgid "Not every part of the file has arrived yet."
 msgstr "Not every part of the file has arrived yet."
@@ -15420,6 +15471,10 @@ msgstr "On the printer now"
 #: src/features/access/permissions.ts
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
+
+#: src/features/production/OrderDatesView.tsx
+msgid "On time: the forecast ends it {end}"
+msgstr "On time: the forecast ends it {end}"
 
 #: src/features/settings/FeaturesForm.tsx
 msgid "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
@@ -17996,6 +18051,10 @@ msgstr "Reads how flat each bed is, keeps the history and warns when a bed drift
 #: src/features/printer/PrinterSettings.tsx
 msgid "ready"
 msgstr "ready"
+
+#: src/features/production/OrderDatesView.tsx
+msgid "Ready"
+msgstr "Ready"
 
 #: src/features/farm/NextVisit.tsx
 msgid "ready at <0>{clock}</0>"
@@ -21489,7 +21548,7 @@ msgstr "The customer was not added."
 msgid "The dates of the order hold more than its total."
 msgstr "The dates of the order hold more than its total."
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: dates.format(new Date(deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "the deadline is {0}"
 msgstr "the deadline is {0}"
@@ -21950,6 +22009,10 @@ msgstr "The folder is shared with {sharers}: this printer’s path prefix and fi
 #: src/features/settings/FilesSettings.tsx
 msgid "The folder on the printers for one-off files, such as {example}."
 msgstr "The folder on the printers for one-off files, such as {example}."
+
+#: src/features/production/OrderDatesView.tsx
+msgid "The forecast ends it {end}"
+msgstr "The forecast ends it {end}"
 
 #: src/app/SignIn.tsx
 msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
@@ -25755,6 +25818,7 @@ msgstr "Versions"
 
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/production/OrderDetail.tsx
 #: src/features/production/PlateBrowser.tsx
 msgid "View"
 msgstr "View"

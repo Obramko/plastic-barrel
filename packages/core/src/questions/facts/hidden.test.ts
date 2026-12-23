@@ -153,6 +153,7 @@ const orders: OrdersInput = {
       name: 'Christmas wands',
       customerId: 'c1',
       deadline: null,
+      dates: [{ deadline: null, quantity: 20, made: 0, covered: false }],
       target: { kind: 'part', partId: 'h', count: 20 },
       needs: [],
     },

@@ -338,11 +338,12 @@ describe('ordersText', () => {
             id: 'o1',
             name: 'Christmas wands',
             deadline: '2026-12-24T10:00:00Z',
+            dates: [{ deadline: '2026-12-24T10:00:00Z', quantity: 20, made: 12, covered: false }],
             target: { kind: 'product', productId: 'p1', kits: 20 },
             needs: [{ partId: 'h', required: 20, made: 12, printing: 4, left: 4 }],
           },
         ],
-        forecast: [{ orderId: 'o1', at: '2026-12-25T10:00:00Z', late: true }],
+        forecast: [{ orderId: 'o1', at: '2026-12-25T10:00:00Z', late: true, dates: [] }],
         partNames: new Map([['h', 'Handle']]),
         productNames: new Map([['p1', 'Cat wand']]),
       },
@@ -352,6 +353,47 @@ describe('ordersText', () => {
     expect(text).toContain('deadline Thu 24 Dec 12:00');
     expect(text).toContain('about done Fri 25 Dec 12:00 (in 2 days 20 h); late for its deadline');
     expect(text).toContain('Handle: 12 of 20 made, 4 printing, 4 left to start');
+  });
+
+  it('says how every date of an order is doing, the nearest one as its deadline', () => {
+    const text = ordersText(
+      {
+        orders: [
+          {
+            id: 'o1',
+            name: 'Christmas wands',
+            deadline: null,
+            dates: [
+              { deadline: '2026-12-22T10:00:00Z', quantity: 5, made: 5, covered: true },
+              { deadline: '2026-12-24T10:00:00Z', quantity: 10, made: 7, covered: false },
+              { deadline: null, quantity: 5, made: 0, covered: false },
+            ],
+            target: { kind: 'product', productId: 'p1', kits: 20 },
+            needs: [{ partId: 'h', required: 20, made: 12, printing: 4, left: 4 }],
+          },
+        ],
+        forecast: [
+          {
+            orderId: 'o1',
+            at: '2026-12-26T10:00:00Z',
+            late: true,
+            dates: [
+              { deadline: '2026-12-24T10:00:00Z', at: '2026-12-25T10:00:00Z', late: true },
+              { deadline: null, at: '2026-12-26T10:00:00Z', late: false },
+            ],
+          },
+        ],
+        partNames: new Map([['h', 'Handle']]),
+        productNames: new Map([['p1', 'Cat wand']]),
+      },
+      ctx,
+    );
+    expect(text).toContain('nearest deadline Thu 24 Dec 12:00');
+    expect(text).toMatch(/by today 12:00[^;,]*, 5 of 5 made, ready;/);
+    expect(text).toMatch(
+      /by Thu 24 Dec 12:00[^;,]*, 7 of 10 made, about done Fri 25 Dec 12:00[^;,]*, late;/,
+    );
+    expect(text).toMatch(/without a deadline, 0 of 5 made, about done Sat 26 Dec 12:00/);
   });
 });
 

@@ -9,7 +9,12 @@ let admin: string;
 let operator: string;
 let plate: SchedulerPlate;
 
-function send(method: 'GET' | 'POST' | 'PUT', url: string, session: string, payload?: unknown) {
+function send(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+  url: string,
+  session: string,
+  payload?: unknown,
+) {
   return farm.t.app.inject({
     method,
     url,
@@ -937,6 +942,29 @@ describe('what the print dialog shows', () => {
       spoolRefused: false,
       parts: [{ partId: farm.handle, name: 'Wand handle', remaining: 4 }],
     });
+  });
+
+  it('names the nearest date of an order that is not covered', async () => {
+    const { id } = await farm.addPrinter('Dates');
+    const order = (
+      await send('POST', '/api/orders', admin, {
+        name: 'Cat wands by dates',
+        deadline: '2027-01-31T10:00:00.000Z',
+        earlier: [
+          { deadline: '2026-12-20T10:00:00.000Z', quantity: 2 },
+          { deadline: '2026-12-28T10:00:00.000Z', quantity: 3 },
+        ],
+        target: { kind: 'part', partId: farm.handle, count: 9 },
+        parts: [],
+      })
+    ).json();
+    const deadline = async () =>
+      (await send('GET', `/api/printers/${id}/plates`, operator))
+        .json()
+        .needs.find((need: { orderId: string }) => need.orderId === order.id)?.deadline;
+    expect(await deadline()).toBe('2026-12-20T10:00:00.000Z');
+    await send('PATCH', `/api/orders/${order.id}`, admin, { made: { [farm.handle]: 2 } });
+    expect(await deadline()).toBe('2026-12-28T10:00:00.000Z');
   });
 
   it('gives the planned visits of the printer’s location', async () => {

@@ -85,7 +85,7 @@ export const FARM_TOOLS: readonly FarmTool[] = [
     name: 'list_orders',
     title: 'Active orders',
     description:
-      'The active orders: whose they are, what is made, printing and left, the deadline, when each is expected to be done and whether it will be late.',
+      'The active orders: whose they are, what is made, printing and left, its dates, when each is expected to be done and whether it will be late.',
     part: 'orders',
     topic: 'orders',
     input: 'search',

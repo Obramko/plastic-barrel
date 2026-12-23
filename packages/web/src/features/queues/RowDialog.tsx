@@ -12,6 +12,7 @@ import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { nearestDeadline } from '../production/orderDates.ts';
 import type { QueueCatalog } from './catalog.ts';
 import { type GroupChoice, groupsOf, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
 import { useQueueName } from './queueText.ts';
@@ -144,6 +145,7 @@ export function RowDialog({
 
   const parts = partsOf(catalog, plateIds[0]);
   const order = catalog.order(base?.orderId ?? null);
+  const deadline = order === undefined ? null : nearestDeadline(order);
   const chosen = catalog.order(orderId);
   const fromOrder = orderId !== null;
   /** A changed row whose kind changes starts its count afresh (spec 5.8, 6.1d). */
@@ -321,8 +323,8 @@ export function RowDialog({
           <Link to="/orders/$orderId" params={{ orderId: order.id }} className="text-brass-hi">
             {order.name}
           </Link>
-          {order.deadline !== null &&
-            ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
+          {deadline !== null &&
+            ` · ${t`due ${dates.format(new Date(deadline), { day: 'numeric', month: 'short' })}`}`}
         </p>
       )}
       {copyOf !== undefined && (!fromOrder || orderId === copyOf.orderId) && (

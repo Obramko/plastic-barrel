@@ -226,7 +226,7 @@ interface Options {
     orderId: string;
     at: string | null;
     late: boolean;
-    dates?: Array<{ deadline: string | null; at: string | null; late: boolean }>;
+    dates: Array<{ deadline: string | null; at: string | null; late: boolean }>;
   }>;
   /** What the order differs in from Cat wands for Purr Pet Shop. */
   change?: object;
@@ -370,7 +370,7 @@ describe('order screens', () => {
   });
 
   it('an order the forecast ends after its deadline is marked late in the list', async () => {
-    const forecast = [{ orderId: ORDER, at: '2026-11-23T15:00:00.000Z', late: true }];
+    const forecast = [{ orderId: ORDER, at: '2026-11-23T15:00:00.000Z', late: true, dates: [] }];
     renderAt('/orders', serve({ forecast }));
     const link = await screen.findByRole(
       'link',
@@ -384,13 +384,146 @@ describe('order screens', () => {
   it('an order on time has no mark; one the forecast does not finish says so', async () => {
     const { unmount } = renderAt(
       `/orders/${ORDER}`,
-      serve({ forecast: [{ orderId: ORDER, at: '2026-11-19T15:00:00.000Z', late: false }] }),
+      serve({
+        forecast: [{ orderId: ORDER, at: '2026-11-19T15:00:00.000Z', late: false, dates: [] }],
+      }),
     );
     await screen.findByRole('table', { name: 'Parts' });
     expect(screen.queryByText(/^Late/)).not.toBeInTheDocument();
     unmount();
-    renderAt(`/orders/${ORDER}`, serve({ forecast: [{ orderId: ORDER, at: null, late: true }] }));
+    renderAt(
+      `/orders/${ORDER}`,
+      serve({ forecast: [{ orderId: ORDER, at: null, late: true, dates: [] }] }),
+    );
     expect(await screen.findByText('Late: not done within four weeks')).toBeInTheDocument();
+  });
+
+  const DEC_28 = '2026-12-28T21:59:00.000Z';
+  const JAN_31 = '2027-01-31T21:59:00.000Z';
+
+  /** 1000 wands, 100 of them by 28 December: 200 handles and 40 clips are made, 24 clips print. */
+  function byDates(change: object = {}) {
+    return {
+      target: { kind: 'product', productId: WAND, kits: 1000 },
+      deadline: JAN_31,
+      earlier: [{ deadline: DEC_28, quantity: 100 }],
+      dates: [
+        {
+          deadline: DEC_28,
+          quantity: 100,
+          made: 40,
+          covered: false,
+          left: { [HANDLE]: 0, [CLIP_A]: 36 },
+        },
+        {
+          deadline: JAN_31,
+          quantity: 900,
+          made: 0,
+          covered: false,
+          left: { [HANDLE]: 800, [CLIP_A]: 936 },
+        },
+      ],
+      needs: [
+        { ...need(HANDLE, 0, 200), required: 1000, left: 800 },
+        { ...need(CLIP_A, 0, 40), required: 1000, printing: 24, left: 936 },
+      ],
+      ...change,
+    };
+  }
+
+  const LATE_FIRST = {
+    orderId: ORDER,
+    at: '2027-01-24T12:00:00.000Z',
+    late: true,
+    dates: [
+      { deadline: DEC_28, at: '2026-12-29T12:00:00.000Z', late: true },
+      { deadline: JAN_31, at: '2027-01-24T12:00:00.000Z', late: false },
+    ],
+  };
+
+  it('an order with one date has no views to switch', async () => {
+    renderAt(`/orders/${ORDER}`, serve());
+    await screen.findByRole('table', { name: 'Parts' });
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull();
+  });
+
+  it('an order with several dates opens in short, with the late date named', async () => {
+    renderAt(`/orders/${ORDER}`, serve({ change: byDates(), forecast: [LATE_FIRST] }));
+    expect(await screen.findByRole('radio', { name: 'In short' })).toBeChecked();
+    expect(screen.getByText('40 of 1000 kits made')).toBeInTheDocument();
+    expect(screen.getByText('Deadline Dec 28')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Dates' })).toBeNull();
+    expect(
+      await screen.findByText('Dec 28 will be late: the forecast ends it Dec 29'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Missing/ })).toBeNull();
+  });
+
+  it('by dates each has its progress and forecast, the parts what the nearest one lacks, and the choice stays', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderAt(
+      `/orders/${ORDER}`,
+      serve({ change: byDates(), forecast: [LATE_FIRST] }),
+    );
+    await user.click(await screen.findByRole('radio', { name: 'By dates' }));
+    const check = async () => {
+      const list = within(await screen.findByRole('region', { name: 'Dates' }));
+      const [first, second] = list.getAllByRole('listitem');
+      expect(first).toHaveTextContent('December 28');
+      expect(first).toHaveTextContent('40 of 100');
+      expect(await list.findByText('Late: the forecast ends it Dec 29')).toBeInTheDocument();
+      expect(second).toHaveTextContent('January 31');
+      expect(second).toHaveTextContent('0 of 900');
+      expect(second).toHaveTextContent('On time: the forecast ends it Jan 24');
+      const table = screen.getByRole('table', { name: 'Parts' });
+      const column = within(table)
+        .getAllByRole('columnheader')
+        .findIndex((cell) => cell.textContent === 'Missing for Dec 28');
+      expect(column).toBeGreaterThan(0);
+      const missing = (part: RegExp) =>
+        within(within(table).getByRole('row', { name: part })).getAllByRole('cell')[column];
+      expect(missing(/Wand handle/)).toHaveTextContent(/^0$/);
+      expect(missing(/Feather clip A/)).toHaveTextContent(/^36$/);
+    };
+    await check();
+    unmount();
+    renderAt(`/orders/${ORDER}`, serve({ change: byDates(), forecast: [LATE_FIRST] }));
+    await check();
+  });
+
+  it('the list shows the nearest date and a plus that names the later ones', async () => {
+    renderAt('/orders', serve({ change: byDates(), forecast: [LATE_FIRST] }));
+    const link = await screen.findByRole(
+      'link',
+      { name: /Cat wands for Purr Pet Shop/ },
+      { timeout: 5000 },
+    );
+    const row = within(link.closest('tr') as HTMLElement);
+    expect(row.getByText('Dec 28')).toBeInTheDocument();
+    expect(row.getByRole('button', { name: 'Later: 900 by Jan 31' })).toBeInTheDocument();
+    expect(
+      await row.findByText('Dec 28 will be late: the forecast ends it Dec 29'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the date after it', JAN_31, 'Jan 31'],
+    ['a dash for an open rest', null, '—'],
+  ])('once the first date is covered the list shows %s, without a plus', async (_, last, shown) => {
+    const [first, second] = byDates().dates;
+    const dates = [
+      { ...first, made: 100, covered: true },
+      { ...second, deadline: last },
+    ];
+    renderAt('/orders', serve({ change: byDates({ deadline: last, dates }) }));
+    const link = await screen.findByRole(
+      'link',
+      { name: /Cat wands for Purr Pet Shop/ },
+      { timeout: 5000 },
+    );
+    const row = within(link.closest('tr') as HTMLElement);
+    expect(row.getByText(shown)).toBeInTheDocument();
+    expect(row.queryByRole('button', { name: /Later/ })).toBeNull();
   });
 
   it('the order form has one rule block per colour of a part', async () => {

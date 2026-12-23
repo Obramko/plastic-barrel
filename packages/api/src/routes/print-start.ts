@@ -4,6 +4,7 @@ import {
   type ControlActor,
   callSafely,
   currentVersion,
+  dateProgress,
   effectiveSettings,
   emergencyStopRefusal,
   type FarmHooks,
@@ -15,8 +16,10 @@ import {
   type LotFilament,
   loadedOn,
   loadedSlots,
+  nearestDate,
   orderAccepts,
   orderDemand,
+  orderNeeds,
   type PlateVersion,
   type PowerBudget,
   PrinterFileError,
@@ -220,7 +223,9 @@ const Need = Type.Object({
   orderId: Type.String({ format: 'uuid' }),
   orderName: Type.String(),
   customerId: Nullable(Type.String({ format: 'uuid' })),
-  deadline: Nullable(Type.String({ format: 'date-time' })),
+  deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'The nearest date of the order that is not covered yet; null for no deadline.',
+  }),
   spoolRefused: Type.Boolean({
     description: 'Whether the order’s colour rules refuse the loaded spool for a part it lacks.',
   }),
@@ -621,6 +626,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           remaining: left,
         }));
         if (lacking.length === 0) return [];
+        const nearest = nearestDate(dateProgress(order, orderNeeds(order, bom)));
         const world = { ...shelf.world(order.id), filaments: spoolmanFilaments };
         const spoolRefused =
           filamentId !== null &&
@@ -635,7 +641,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             orderId: order.id,
             orderName: order.name,
             customerId: order.customerId,
-            deadline: order.deadline?.toISOString() ?? null,
+            deadline: nearest?.deadline?.toISOString() ?? null,
             spoolRefused,
             parts: lacking,
           },

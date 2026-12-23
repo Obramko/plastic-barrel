@@ -58741,6 +58741,7 @@ export interface paths {
                                 orderId: string;
                                 orderName: string;
                                 customerId: string | null;
+                                /** @description The nearest date of the order that is not covered yet; null for no deadline. */
                                 deadline: string | null;
                                 /** @description Whether the order’s colour rules refuse the loaded spool for a part it lacks. */
                                 spoolRefused: boolean;

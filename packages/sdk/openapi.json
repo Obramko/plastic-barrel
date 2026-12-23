@@ -447041,7 +447041,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The nearest date of the order that is not covered yet; null for no deadline."
                           },
                           "spoolRefused": {
                             "type": "boolean",

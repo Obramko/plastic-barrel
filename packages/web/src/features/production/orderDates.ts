@@ -1,3 +1,4 @@
+import { nearestDate } from '@plastic-barrel/core';
 import type { Order } from './queries.ts';
 
 /** One date of the order form: how many by which day; both start empty. */
@@ -83,4 +84,16 @@ export function draftOf(
   const rest = total - order.earlier.reduce((sum, date) => sum + date.quantity, 0);
   if (deadline !== '') rows.push({ key: `date-${rows.length}`, quantity: rest, day: deadline });
   return { total, deadline: '', rows };
+}
+
+/** The date an order is worked towards: its first that is not covered, or the last once all are. */
+export function nearestDeadline(order: Pick<Order, 'deadline' | 'dates'>): string | null {
+  const nearest = nearestDate(order.dates);
+  return nearest === null ? order.deadline : nearest.deadline;
+}
+
+/** The dates of an order after the nearest one. */
+export function laterDates(order: Pick<Order, 'dates'>): Order['dates'] {
+  const nearest = nearestDate(order.dates);
+  return nearest === null ? [] : order.dates.slice(order.dates.indexOf(nearest) + 1);
 }
