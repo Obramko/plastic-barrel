@@ -5,6 +5,7 @@ import { type PlateVersion, type RoleSlot, versionPrintS } from '../production/p
 import type { Spool } from '../spools.ts';
 import type { SlotFeed } from './gcode-read.ts';
 import type { RunDetails } from './outcome.ts';
+import type { RunLoop } from './repeat.ts';
 
 export type RunState =
   | 'waiting_for_power'
@@ -88,6 +89,8 @@ export interface PrintRun {
   rejectReasonId?: string;
   /** Names of the objects the printer skipped; null until it reports any. */
   excludedObjects: string[] | null;
+  /** Its place in a file that repeats its plate; absent for any other file. */
+  loop?: RunLoop;
   /** Why the run still waits for a person's numbers, or null. */
   details: RunDetails | null;
   /**

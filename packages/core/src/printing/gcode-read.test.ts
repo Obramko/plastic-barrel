@@ -174,6 +174,7 @@ describe('the gcode reader', () => {
         },
       ],
       idexMode: null,
+      repeat: null,
       thumbnail: expect.objectContaining({ width: 200, height: 200, mediaType: 'image/png' }),
       thumbnailSizes: [{ width: 200, height: 200, format: 'PNG' }],
       settings: null,

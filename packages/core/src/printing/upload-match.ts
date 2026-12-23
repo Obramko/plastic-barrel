@@ -15,11 +15,12 @@ export type UploadSource = 'browser' | 'api' | 'slicer' | 'printer';
 /**
  * What an upload's analysis keeps: the thumbnail's bytes are a stored image of their own. `settings`
  * stays while the upload waits and goes when it is decided; an upload stored before the settings were
- * read lacks it.
+ * read lacks it. One stored before loops were read lacks `repeat`.
  */
-export type UploadAnalysis = Omit<GcodeAnalysis, 'thumbnail' | 'settings'> & {
+export type UploadAnalysis = Omit<GcodeAnalysis, 'thumbnail' | 'settings' | 'repeat'> & {
   thumbnail: Omit<NonNullable<GcodeAnalysis['thumbnail']>, 'bytes'> | null;
   settings?: GcodeAnalysis['settings'];
+  repeat?: GcodeAnalysis['repeat'];
 };
 
 /** What the manager proposes for an upload (M2b spec 2.3, 2.4). */
