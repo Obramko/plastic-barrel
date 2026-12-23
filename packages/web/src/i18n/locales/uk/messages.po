@@ -23451,8 +23451,8 @@ msgid "The scheduler has decided nothing in the last 30 days."
 msgstr "За останні 30 днів планувальник нічого не вирішував."
 
 #: src/features/queues/QueuesView.tsx
-msgid "The scheduler is off: printers start by hand, and the start window offers the next row."
-msgstr "Планувальник вимкнено: принтери запускають вручну, а вікно запуску пропонує наступний рядок."
+msgid "The scheduler is off: printers start by hand."
+msgstr "Планувальник вимкнено: принтери запускають вручну."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."

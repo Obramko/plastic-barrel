@@ -759,7 +759,8 @@ describe('the queues of a location', () => {
       const asked = () => fetch.calls.some((call) => call.path === '/api/scheduler/mode');
       if (permission === 'printers.view') await waitFor(() => expect(asked()).toBe(true));
       const line = /The scheduler is off/;
-      if (shown) expect(await screen.findByText(line)).toBeInTheDocument();
+      const whole = 'The scheduler is off: printers start by hand.';
+      if (shown) expect(await screen.findByText(whole)).toBeInTheDocument();
       else expect(screen.queryByText(line)).toBeNull();
     },
   );

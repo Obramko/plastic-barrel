@@ -179,10 +179,7 @@ export function QueuesView({ location, queue }: QueuesSearch) {
         summary={
           schedulerOff && (
             <span className="max-w-prose">
-              <Trans>
-                The scheduler is off: printers start by hand, and the start window offers the next
-                row.
-              </Trans>
+              <Trans>The scheduler is off: printers start by hand.</Trans>
             </span>
           )
         }
