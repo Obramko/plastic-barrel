@@ -13,6 +13,7 @@ import { can, useMe } from '../../app/session.ts';
 import { useArrival } from '../../app/useArrival.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
+import { useSchedulerMode } from '../scheduler/queries.ts';
 import { useQueueCatalog } from './catalog.ts';
 import { QueueDialog } from './QueueDialog.tsx';
 import { QueueSection } from './QueueSection.tsx';
@@ -157,6 +158,7 @@ export function QueuesView({ location, queue }: QueuesSearch) {
   const api = useApi();
   const me = useMe().data;
   const locations = useQuery(locationsQuery(api));
+  const schedulerOff = useSchedulerMode().data?.mode === 'off';
   // A tab chosen by hand holds until the page is opened with a queue again.
   const visit = useLocation({ select: ({ state }) => state.key });
   const [selected, setSelected] = useState<{ id: string; visit: typeof visit } | null>(null);
@@ -175,12 +177,14 @@ export function QueuesView({ location, queue }: QueuesSearch) {
       <PageHeader
         title={t`Queues`}
         summary={
-          <span className="max-w-prose">
-            <Trans>
-              The scheduler is off: printers start by hand, and the start window offers the next
-              row.
-            </Trans>
-          </span>
+          schedulerOff && (
+            <span className="max-w-prose">
+              <Trans>
+                The scheduler is off: printers start by hand, and the start window offers the next
+                row.
+              </Trans>
+            </span>
+          )
         }
         actions={
           me != null &&
