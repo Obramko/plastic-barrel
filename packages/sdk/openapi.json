@@ -39901,6 +39901,7 @@
                                               "pauseChanges",
                                               "objects",
                                               "idexMode",
+                                              "repeats",
                                               "thumbnail"
                                             ],
                                             "properties": {
@@ -40202,6 +40203,33 @@
                                                     "type": "null"
                                                   }
                                                 ]
+                                              },
+                                              "repeats": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "passes"
+                                                    ],
+                                                    "properties": {
+                                                      "passes": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "integer"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "How many times it prints the plate; null for a file without an end."
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                               },
                                               "thumbnail": {
                                                 "anyOf": [
@@ -40646,6 +40674,7 @@
                                               "pauseChanges",
                                               "objects",
                                               "idexMode",
+                                              "repeats",
                                               "thumbnail"
                                             ],
                                             "properties": {
@@ -40948,6 +40977,33 @@
                                                   }
                                                 ]
                                               },
+                                              "repeats": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "passes"
+                                                    ],
+                                                    "properties": {
+                                                      "passes": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "integer"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "How many times it prints the plate; null for a file without an end."
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
+                                              },
                                               "thumbnail": {
                                                 "anyOf": [
                                                   {
@@ -41158,6 +41214,7 @@
                                           "durationS",
                                           "historyS",
                                           "bedTempC",
+                                          "repeats",
                                           "yields",
                                           "slots",
                                           "roles",
@@ -41212,6 +41269,33 @@
                                                 "type": "null"
                                               }
                                             ]
+                                          },
+                                          "repeats": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "passes"
+                                                ],
+                                                "properties": {
+                                                  "passes": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "How many times it prints the plate; null for a file without an end."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                           },
                                           "yields": {
                                             "type": "object",
@@ -42241,6 +42325,7 @@
                                           "pauseChanges",
                                           "objects",
                                           "idexMode",
+                                          "repeats",
                                           "thumbnail"
                                         ],
                                         "properties": {
@@ -42542,6 +42627,33 @@
                                                 "type": "null"
                                               }
                                             ]
+                                          },
+                                          "repeats": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "passes"
+                                                ],
+                                                "properties": {
+                                                  "passes": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "How many times it prints the plate; null for a file without an end."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                           },
                                           "thumbnail": {
                                             "anyOf": [
@@ -42986,6 +43098,7 @@
                                           "pauseChanges",
                                           "objects",
                                           "idexMode",
+                                          "repeats",
                                           "thumbnail"
                                         ],
                                         "properties": {
@@ -43288,6 +43401,33 @@
                                               }
                                             ]
                                           },
+                                          "repeats": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "passes"
+                                                ],
+                                                "properties": {
+                                                  "passes": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "How many times it prints the plate; null for a file without an end."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
+                                          },
                                           "thumbnail": {
                                             "anyOf": [
                                               {
@@ -43498,6 +43638,7 @@
                                       "durationS",
                                       "historyS",
                                       "bedTempC",
+                                      "repeats",
                                       "yields",
                                       "slots",
                                       "roles",
@@ -43552,6 +43693,33 @@
                                             "type": "null"
                                           }
                                         ]
+                                      },
+                                      "repeats": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "passes"
+                                            ],
+                                            "properties": {
+                                              "passes": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "How many times it prints the plate; null for a file without an end."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                       },
                                       "yields": {
                                         "type": "object",
@@ -46597,7 +46765,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -80530,6 +80783,7 @@
                       "requiredTags",
                       "service",
                       "archived",
+                      "clearsItself",
                       "versions",
                       "currentVersionId",
                       "lastPrintedAt"
@@ -80559,6 +80813,10 @@
                       "archived": {
                         "type": "boolean"
                       },
+                      "clearsItself": {
+                        "type": "boolean",
+                        "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                      },
                       "versions": {
                         "type": "array",
                         "items": {
@@ -80570,6 +80828,7 @@
                             "durationS",
                             "historyS",
                             "bedTempC",
+                            "repeats",
                             "yields",
                             "slots",
                             "roles",
@@ -80624,6 +80883,33 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "repeats": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "passes"
+                                  ],
+                                  "properties": {
+                                    "passes": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "How many times it prints the plate; null for a file without an end."
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                             },
                             "yields": {
                               "type": "object",
@@ -80889,6 +81175,7 @@
                     "requiredTags",
                     "service",
                     "archived",
+                    "clearsItself",
                     "versions",
                     "currentVersionId",
                     "lastPrintedAt"
@@ -80918,6 +81205,10 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "clearsItself": {
+                      "type": "boolean",
+                      "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                    },
                     "versions": {
                       "type": "array",
                       "items": {
@@ -80929,6 +81220,7 @@
                           "durationS",
                           "historyS",
                           "bedTempC",
+                          "repeats",
                           "yields",
                           "slots",
                           "roles",
@@ -80983,6 +81275,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "yields": {
                             "type": "object",
@@ -81602,7 +81921,7 @@
         "tags": [
           "plates"
         ],
-        "description": "Renames a plate, changes its required tags, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`.",
+        "description": "Renames a plate, changes its required tags, says whether its code clears it, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -81625,6 +81944,9 @@
                     "maxItems": 32
                   },
                   "archived": {
+                    "type": "boolean"
+                  },
+                  "clearsItself": {
                     "type": "boolean"
                   },
                   "rows": {
@@ -81695,6 +82017,7 @@
                     "requiredTags",
                     "service",
                     "archived",
+                    "clearsItself",
                     "versions",
                     "currentVersionId",
                     "lastPrintedAt"
@@ -81724,6 +82047,10 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "clearsItself": {
+                      "type": "boolean",
+                      "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                    },
                     "versions": {
                       "type": "array",
                       "items": {
@@ -81735,6 +82062,7 @@
                           "durationS",
                           "historyS",
                           "bedTempC",
+                          "repeats",
                           "yields",
                           "slots",
                           "roles",
@@ -81789,6 +82117,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "yields": {
                             "type": "object",
@@ -85139,6 +85494,7 @@
                     "requiredTags",
                     "service",
                     "archived",
+                    "clearsItself",
                     "versions",
                     "currentVersionId",
                     "lastPrintedAt"
@@ -85168,6 +85524,10 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "clearsItself": {
+                      "type": "boolean",
+                      "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                    },
                     "versions": {
                       "type": "array",
                       "items": {
@@ -85179,6 +85539,7 @@
                           "durationS",
                           "historyS",
                           "bedTempC",
+                          "repeats",
                           "yields",
                           "slots",
                           "roles",
@@ -85233,6 +85594,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "yields": {
                             "type": "object",
@@ -94243,6 +94631,7 @@
                                     "pauseChanges",
                                     "objects",
                                     "idexMode",
+                                    "repeats",
                                     "thumbnail"
                                   ],
                                   "properties": {
@@ -94544,6 +94933,33 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "repeats": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "passes"
+                                          ],
+                                          "properties": {
+                                            "passes": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "How many times it prints the plate; null for a file without an end."
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                     },
                                     "thumbnail": {
                                       "anyOf": [
@@ -94988,6 +95404,7 @@
                                     "pauseChanges",
                                     "objects",
                                     "idexMode",
+                                    "repeats",
                                     "thumbnail"
                                   ],
                                   "properties": {
@@ -95290,6 +95707,33 @@
                                         }
                                       ]
                                     },
+                                    "repeats": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "passes"
+                                          ],
+                                          "properties": {
+                                            "passes": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "How many times it prints the plate; null for a file without an end."
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
+                                    },
                                     "thumbnail": {
                                       "anyOf": [
                                         {
@@ -95500,6 +95944,7 @@
                                 "durationS",
                                 "historyS",
                                 "bedTempC",
+                                "repeats",
                                 "yields",
                                 "slots",
                                 "roles",
@@ -95554,6 +95999,33 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "repeats": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "passes"
+                                      ],
+                                      "properties": {
+                                        "passes": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "How many times it prints the plate; null for a file without an end."
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                                 },
                                 "yields": {
                                   "type": "object",
@@ -97603,6 +98075,7 @@
                           "pauseChanges",
                           "objects",
                           "idexMode",
+                          "repeats",
                           "thumbnail"
                         ],
                         "properties": {
@@ -97904,6 +98377,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "thumbnail": {
                             "anyOf": [
@@ -99655,6 +100155,7 @@
                             "pauseChanges",
                             "objects",
                             "idexMode",
+                            "repeats",
                             "thumbnail"
                           ],
                           "properties": {
@@ -99957,6 +100458,33 @@
                                 }
                               ]
                             },
+                            "repeats": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "passes"
+                                  ],
+                                  "properties": {
+                                    "passes": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "How many times it prints the plate; null for a file without an end."
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
+                            },
                             "thumbnail": {
                               "anyOf": [
                                 {
@@ -100210,6 +100738,7 @@
                                   "printerProfileId",
                                   "requiredTags",
                                   "service",
+                                  "clearsItself",
                                   "current",
                                   "nextNumber"
                                 ],
@@ -100234,6 +100763,10 @@
                                   "service": {
                                     "type": "boolean",
                                     "description": "A service plate: its versions yield no parts, so every object is no part."
+                                  },
+                                  "clearsItself": {
+                                    "type": "boolean",
+                                    "description": "Whether its code takes the parts off the bed; see `Plate`."
                                   },
                                   "current": {
                                     "anyOf": [
@@ -101562,7 +102095,7 @@
         "tags": [
           "uploads"
         ],
-        "description": "Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.",
+        "description": "Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` without `catalog.manage` for `products` and for `clearsItself` that changes an existing plate.",
         "requestBody": {
           "required": true,
           "content": {
@@ -101627,6 +102160,10 @@
                         }
                       }
                     ]
+                  },
+                  "clearsItself": {
+                    "type": "boolean",
+                    "description": "Whether the code of the plate takes the parts off the bed, for a file with `repeats`; left out, a plate that exists keeps what it says and a new one says no."
                   },
                   "objects": {
                     "type": "array",
@@ -101937,6 +102474,7 @@
                         "durationS",
                         "historyS",
                         "bedTempC",
+                        "repeats",
                         "yields",
                         "slots",
                         "roles",
@@ -101991,6 +102529,33 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "repeats": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "passes"
+                              ],
+                              "properties": {
+                                "passes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "How many times it prints the plate; null for a file without an end."
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                         },
                         "yields": {
                           "type": "object",
@@ -104008,6 +104573,7 @@
                         "pauseChanges",
                         "objects",
                         "idexMode",
+                        "repeats",
                         "thumbnail"
                       ],
                       "properties": {
@@ -104309,6 +104875,33 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "repeats": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "passes"
+                              ],
+                              "properties": {
+                                "passes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "How many times it prints the plate; null for a file without an end."
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                         },
                         "thumbnail": {
                           "anyOf": [
@@ -167976,7 +168569,8 @@
                           "endsAt",
                           "readyAt",
                           "clearedAt",
-                          "listOrder"
+                          "listOrder",
+                          "loop"
                         ],
                         "properties": {
                           "printerId": {
@@ -168026,6 +168620,31 @@
                           "listOrder": {
                             "type": "boolean",
                             "description": "True when the queue’s outside scheduler gave no answer for this moment, so the forecast took the first fitting plate in list order (rethink spec 11.6i)."
+                          },
+                          "loop": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "pass"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The same for all prints of one start of the file, begun and forecast."
+                                  },
+                                  "pass": {
+                                    "type": "integer",
+                                    "description": "Which print of the plate it is, from 1."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                           }
                         }
                       },
@@ -168101,7 +168720,8 @@
                           "endsAt",
                           "ended",
                           "settledAt",
-                          "clearedAt"
+                          "clearedAt",
+                          "loop"
                         ],
                         "properties": {
                           "printerId": {
@@ -168222,6 +168842,56 @@
                               }
                             ],
                             "description": "For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise."
+                          },
+                          "loop": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "pass",
+                                  "planned",
+                                  "endsAt"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The same for all prints of one start of the file, begun and forecast."
+                                  },
+                                  "pass": {
+                                    "type": "integer",
+                                    "description": "Which print of the plate it is, from 1."
+                                  },
+                                  "planned": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many prints of the plate the file makes, for one under way; null when nobody knows and for one that ended."
+                                  },
+                                  "endsAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "When the last of them ends, for one under way; null when nobody knows and for one that ended."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Which print it is of a file that prints its plate several times."
                           }
                         }
                       },
@@ -170914,7 +171584,7 @@
                                   ]
                                 }
                               ],
-                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                             },
                             "outcomeReason": {
                               "anyOf": [
@@ -188064,7 +188734,8 @@
                           "clearedAt",
                           "clearedBy",
                           "waiting",
-                          "parts"
+                          "parts",
+                          "loop"
                         ],
                         "properties": {
                           "printerId": {
@@ -188428,6 +189099,31 @@
                               }
                             ],
                             "description": "How many parts came out good, of how many; null before the plate is cleared, while the count of its rejects is missing and for a print of no known parts."
+                          },
+                          "loop": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "pass"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The same for all prints of one start of the file, begun and forecast."
+                                  },
+                                  "pass": {
+                                    "type": "integer",
+                                    "description": "Which print of the plate it is, from 1."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                           }
                         }
                       },
@@ -231413,7 +232109,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -235455,7 +236236,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -239192,7 +240058,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -243310,7 +244261,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -365644,7 +366680,8 @@
                                     "requiredTags",
                                     "printS",
                                     "filamentG",
-                                    "yields"
+                                    "yields",
+                                    "repeats"
                                   ],
                                   "properties": {
                                     "id": {
@@ -365708,6 +366745,33 @@
                                       "additionalProperties": {
                                         "type": "integer"
                                       }
+                                    },
+                                    "repeats": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "passes"
+                                          ],
+                                          "properties": {
+                                            "passes": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "How many times the file prints the plate; null for a file without an end."
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Set for a file that prints its plate several times: `printS`, `filamentG` and `yields` are then for one time, and a start is one print of the plate. The farm asks again before each pass ends: the same plate goes on, any other answer ends the file. Null for any other file."
                                     }
                                   }
                                 }
@@ -367561,7 +368625,8 @@
                                       "requiredTags",
                                       "printS",
                                       "filamentG",
-                                      "yields"
+                                      "yields",
+                                      "repeats"
                                     ],
                                     "properties": {
                                       "id": {
@@ -367625,6 +368690,33 @@
                                         "additionalProperties": {
                                           "type": "integer"
                                         }
+                                      },
+                                      "repeats": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "passes"
+                                            ],
+                                            "properties": {
+                                              "passes": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "How many times the file prints the plate; null for a file without an end."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Set for a file that prints its plate several times: `printS`, `filamentG` and `yields` are then for one time, and a start is one print of the plate. The farm asks again before each pass ends: the same plate goes on, any other answer ends the file. Null for any other file."
                                       }
                                     }
                                   }
@@ -369221,7 +370313,7 @@
                                 ]
                               }
                             ],
-                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                           },
                           "outcomeReason": {
                             "anyOf": [
@@ -371268,7 +372360,92 @@
                         "anyOf": [
                           {
                             "type": "number",
-                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passes": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "number",
+                              "planned",
+                              "progress",
+                              "remainingS",
+                              "endsAt",
+                              "printProgress",
+                              "clearsItself"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "description": "The pass under way, from 1."
+                              },
+                              "planned": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "description": "The passes the print takes; null while their number is open."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "progress": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The share of the pass that is done, from 0 to 1."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "remainingS": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "What is left of the pass."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "endsAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "printProgress": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "clearsItself": {
+                                "type": "boolean",
+                                "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                              }
+                            },
+                            "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                           },
                           {
                             "type": "null"
@@ -374237,7 +375414,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -378262,7 +379524,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -381639,7 +382986,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -390765,7 +392197,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -395553,7 +397070,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -398851,7 +400453,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -402138,7 +403825,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -405425,7 +407197,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -408701,7 +410558,92 @@
                         "anyOf": [
                           {
                             "type": "number",
-                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passes": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "number",
+                              "planned",
+                              "progress",
+                              "remainingS",
+                              "endsAt",
+                              "printProgress",
+                              "clearsItself"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "description": "The pass under way, from 1."
+                              },
+                              "planned": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "description": "The passes the print takes; null while their number is open."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "progress": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The share of the pass that is done, from 0 to 1."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "remainingS": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "What is left of the pass."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "endsAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "printProgress": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "clearsItself": {
+                                "type": "boolean",
+                                "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                              }
+                            },
+                            "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                           },
                           {
                             "type": "null"
@@ -412065,7 +414007,92 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                                "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "passes": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "number",
+                                  "planned",
+                                  "progress",
+                                  "remainingS",
+                                  "endsAt",
+                                  "printProgress",
+                                  "clearsItself"
+                                ],
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "description": "The pass under way, from 1."
+                                  },
+                                  "planned": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "description": "The passes the print takes; null while their number is open."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "progress": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "The share of the pass that is done, from 0 to 1."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "remainingS": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "What is left of the pass."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "endsAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "printProgress": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "clearsItself": {
+                                    "type": "boolean",
+                                    "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                                  }
+                                },
+                                "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                               },
                               {
                                 "type": "null"
@@ -414105,7 +416132,7 @@
                                 ]
                               }
                             ],
-                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                           },
                           "outcomeReason": {
                             "anyOf": [
@@ -417805,7 +419832,92 @@
                           "anyOf": [
                             {
                               "type": "number",
-                              "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                              "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "passes": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "number",
+                                "planned",
+                                "progress",
+                                "remainingS",
+                                "endsAt",
+                                "printProgress",
+                                "clearsItself"
+                              ],
+                              "properties": {
+                                "number": {
+                                  "type": "integer",
+                                  "description": "The pass under way, from 1."
+                                },
+                                "planned": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "description": "The passes the print takes; null while their number is open."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "progress": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "The share of the pass that is done, from 0 to 1."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "remainingS": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "What is left of the pass."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "endsAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "printProgress": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "clearsItself": {
+                                  "type": "boolean",
+                                  "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                                }
+                              },
+                              "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                             },
                             {
                               "type": "null"
@@ -422343,7 +424455,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -426797,7 +428994,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -443157,7 +445439,7 @@
         "tags": [
           "print runs"
         ],
-        "description": "What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file.",
+        "description": "What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. `repeats` is set for a version whose file prints its plate several times. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file.",
         "parameters": [
           {
             "schema": {
@@ -443980,6 +446262,33 @@
                           }
                         }
                       }
+                    },
+                    "repeats": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "passes"
+                          ],
+                          "properties": {
+                            "passes": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "How many times it prints the plate; null for a file without an end."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                     },
                     "oneOff": {
                       "type": "object",
@@ -496230,7 +498539,92 @@
                       "anyOf": [
                         {
                           "type": "number",
-                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end. For a print with `passes` it is the time of one pass."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passes": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "planned",
+                            "progress",
+                            "remainingS",
+                            "endsAt",
+                            "printProgress",
+                            "clearsItself"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "integer",
+                              "description": "The pass under way, from 1."
+                            },
+                            "planned": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The passes the print takes; null while their number is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the pass that is done, from 0 to 1."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "remainingS": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "What is left of the pass."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printProgress": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The share of the whole print that is done, from 0 to 1; null while the number of passes is open."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "clearsItself": {
+                              "type": "boolean",
+                              "description": "The code of the plate takes the parts off, so nobody clears it once the print ends complete."
+                            }
+                          },
+                          "description": "A print whose file repeats its plate: the pass under way, with its own progress and end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the number of passes is open. The progress in `snapshot` is the position in the file, which goes back at the end of each pass. Null or missing for any other print."
                         },
                         {
                           "type": "null"
@@ -502512,6 +504906,7 @@
                       "outcome",
                       "reason",
                       "stopCause",
+                      "loop",
                       "yields",
                       "allocation",
                       "slots",
@@ -502695,6 +505090,31 @@
                           }
                         ],
                         "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                      },
+                      "loop": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "pass"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The same for all prints of one start of the file, begun and forecast."
+                              },
+                              "pass": {
+                                "type": "integer",
+                                "description": "Which print of the plate it is, from 1."
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                       },
                       "yields": {
                         "type": "object",
@@ -503548,6 +505968,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -503731,6 +506152,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -508291,6 +510737,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -508474,6 +510921,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -510116,6 +512588,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -510299,6 +512772,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -511967,6 +514465,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -512150,6 +514649,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -515406,6 +517930,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -515589,6 +518114,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -517873,6 +520423,7 @@
                     "outcome",
                     "reason",
                     "stopCause",
+                    "loop",
                     "yields",
                     "allocation",
                     "slots",
@@ -518056,6 +520607,31 @@
                         }
                       ],
                       "description": "Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run."
+                    },
+                    "loop": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "pass"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The same for all prints of one start of the file, begun and forecast."
+                            },
+                            "pass": {
+                              "type": "integer",
+                              "description": "Which print of the plate it is, from 1."
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For a file that prints its plate several times, one print after another: which of them this is; null for any other file."
                     },
                     "yields": {
                       "type": "object",
@@ -522098,6 +524674,7 @@
                     "requiredTags",
                     "service",
                     "archived",
+                    "clearsItself",
                     "versions",
                     "currentVersionId",
                     "lastPrintedAt"
@@ -522127,6 +524704,10 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "clearsItself": {
+                      "type": "boolean",
+                      "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                    },
                     "versions": {
                       "type": "array",
                       "items": {
@@ -522138,6 +524719,7 @@
                           "durationS",
                           "historyS",
                           "bedTempC",
+                          "repeats",
                           "yields",
                           "slots",
                           "roles",
@@ -522192,6 +524774,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "yields": {
                             "type": "object",
@@ -523221,6 +525830,7 @@
                     "requiredTags",
                     "service",
                     "archived",
+                    "clearsItself",
                     "versions",
                     "currentVersionId",
                     "lastPrintedAt"
@@ -523250,6 +525860,10 @@
                     "archived": {
                       "type": "boolean"
                     },
+                    "clearsItself": {
+                      "type": "boolean",
+                      "description": "Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of."
+                    },
                     "versions": {
                       "type": "array",
                       "items": {
@@ -523261,6 +525875,7 @@
                           "durationS",
                           "historyS",
                           "bedTempC",
+                          "repeats",
                           "yields",
                           "slots",
                           "roles",
@@ -523315,6 +525930,33 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "repeats": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "passes"
+                                ],
+                                "properties": {
+                                  "passes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many times it prints the plate; null for a file without an end."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file."
                           },
                           "yields": {
                             "type": "object",
@@ -526582,7 +529224,7 @@
                                 ]
                               }
                             ],
-                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                            "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                           },
                           "outcomeReason": {
                             "anyOf": [
@@ -527904,7 +530546,7 @@
                                         ]
                                       }
                                     ],
-                                    "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                                    "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                                   },
                                   "outcomeReason": {
                                     "anyOf": [
@@ -529119,7 +531761,7 @@
                                   ]
                                 }
                               ],
-                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                             },
                             "outcomeReason": {
                               "anyOf": [
@@ -531915,7 +534557,7 @@
                                   ]
                                 }
                               ],
-                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
+                              "description": "`started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing."
                             },
                             "outcomeReason": {
                               "anyOf": [

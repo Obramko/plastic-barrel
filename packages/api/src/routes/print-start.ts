@@ -64,6 +64,8 @@ import { RepeatError, type Repeats } from '../repeat.ts';
 import type { RestartAfterPrint } from '../restart-after-print.ts';
 import {
   RepeatResult,
+  RepeatsSchema,
+  repeatsOut,
   SpoolLabelFields,
   SpoolmanWeightFields,
   UntrackedEntrySchema,
@@ -340,6 +342,7 @@ const Preview = Type.Object({
     parts: Type.Record(Type.String(), Type.String()),
     profiles: Type.Record(Type.String(), Type.String()),
   }),
+  repeats: Type.Optional(RepeatsSchema),
   oneOff: Type.Optional(
     Type.Object(
       {
@@ -917,7 +920,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file.',
+          'What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. `repeats` is set for a version whose file prints its plate several times. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file.',
         params: IdParams,
         querystring: Type.Object({
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
@@ -1095,6 +1098,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             profiles.flatMap((profile) => (profile === null ? [] : [[profile.id, profile.name]])),
           ),
         },
+        repeats: repeatsOut(version.repeat),
         ...(await versionRefusals(view, version.id)),
       };
     },

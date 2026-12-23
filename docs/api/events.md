@@ -28,7 +28,7 @@ described below; the server ignores anything else.
 |---|---|---|
 | `build` | every principal | `id`: the id of the web app's build this server serves (`build-id.txt` in the build, from `PB_COMMIT` or git), or `null` when it serves none or the build has no id; always the first message of a stream. A screen of the web app whose own build id differs runs an older build and takes the new one (spec `2026-12-21-new-build-reload-design.md`) |
 | `printer` | principals with `printers.view` | `printer`: a `PrinterView`, the same shape as `GET /api/printers/{id}`; sent when anything but its readings changed |
-| `printer_readings` | principals with `printers.view` | `printers`: the newest readings of the printers whose readings changed since the last batch, each `{ id, heaters, sensors, drivers, cpuTemperature, job: { progress, printDurationS, estimatedTotalS, filamentUsedMm }, remainingS, endsAt, spoolRunout }`; a client puts them over that printer's last view (see Readings) |
+| `printer_readings` | principals with `printers.view` | `printers`: the newest readings of the printers whose readings changed since the last batch, each `{ id, heaters, sensors, drivers, cpuTemperature, job: { progress, printDurationS, estimatedTotalS, filamentUsedMm }, remainingS, endsAt, spoolRunout, passes }`; a client puts them over that printer's last view (see Readings) |
 | `printer_removed` | principals with `printers.view` | `printerId`: the id of a printer that left the farm, as when it was archived |
 | `hold` | principals with `printers.view` | `hold`: the clearing hold in force or `null`, the same shape as `GET /api/hold` |
 | `blocks` | principals with `printers.view` | `blockId`: a print block was set, changed or lifted; the client fetches `GET /api/print-blocks` again |
@@ -78,7 +78,8 @@ and it carries the readings of that moment. A change of readings alone waits for
 
 The readings fields of a view are `snapshot.heaters`, `snapshot.sensors`,
 `snapshot.health.drivers`, `snapshot.health.host.cpuTemperature`, the `progress`, `printDurationS`,
-`estimatedTotalS` and `filamentUsedMm` of `snapshot.job`, `remainingS`, `endsAt` and `spoolRunout`.
+`estimatedTotalS` and `filamentUsedMm` of `snapshot.job`, `remainingS`, `endsAt`, `spoolRunout` and
+`passes`. A new pass or a changed number of passes sends the whole `printer` message too.
 A kiosk gets the readings of the printers it shows only.
 
 ### Telling the server what the client shows

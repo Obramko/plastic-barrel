@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import Type, { type TSchema } from 'typebox';
 import { fail } from '../errors.ts';
 import { HISTORY_MAX_DAYS, type LocationHistory } from '../location-history.ts';
-import { ErrorBody, IdParams } from '../schemas.ts';
+import { ErrorBody, IdParams, LoopPass } from '../schemas.ts';
 import { Manual } from './print-runs.ts';
 
 const DAY_MS = 86_400_000;
@@ -81,6 +81,7 @@ const HistorySchema = Type.Object({
         description:
           'How many parts came out good, of how many; null before the plate is cleared, while the count of its rejects is missing and for a print of no known parts.',
       }),
+      loop: LoopPass,
     }),
     {
       description:

@@ -10,7 +10,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { DisplayName, ErrorBody, IdParams, Tags } from '../schemas.ts';
+import { DisplayName, ErrorBody, IdParams, RepeatsSchema, repeatsOut, Tags } from '../schemas.ts';
 import { type CatalogSubject, sendCatalogRuleError } from './catalog-rules.ts';
 import { announceQueues, may, QueueRowSchema, sendRuleError } from './queues.ts';
 
@@ -28,6 +28,7 @@ export const VersionSchema = Type.Object({
       'The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS.',
   }),
   bedTempC: Type.Union([Type.Integer(), Type.Null()]),
+  repeats: RepeatsSchema,
   yields: Type.Record(Type.String(), Type.Integer(), {
     description: 'How many of each part one print gives, by part id.',
   }),
@@ -109,6 +110,10 @@ export const PlateSchema = Type.Object({
       'A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made.',
   }),
   archived: Type.Boolean(),
+  clearsItself: Type.Boolean({
+    description:
+      'Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of.',
+  }),
   versions: Type.Array(VersionSchema, {
     description: 'Every version that was not deleted, oldest first.',
   }),
@@ -131,6 +136,7 @@ export function versionOut(version: StoredPlateVersion) {
     durationS: version.durationS,
     historyS: version.historyS,
     bedTempC: version.bedTempC,
+    repeats: repeatsOut(version.repeat),
     yields: version.yields,
     slots: version.slots,
     roles: version.roles,
@@ -151,6 +157,7 @@ export function plateOut(plate: PlateWithVersions) {
     requiredTags: plate.requiredTags,
     service: plate.service,
     archived: plate.archived,
+    clearsItself: plate.clearsItself,
     versions: plate.versions.map(versionOut),
     currentVersionId: currentVersion(plate, plate.versions)?.id ?? null,
     lastPrintedAt: plate.lastPrintedAt?.toISOString() ?? null,
@@ -168,6 +175,8 @@ export function plateRoutes(
     plates: PlateRepository;
     queues: QueueRepository;
     hooks: FarmHooks;
+    /** Whether the plate clears itself has changed, which a print under way counts with. */
+    plateChanged: (plateId: string) => void;
     onHookError: (error: unknown, tap: string) => void;
   },
 ): void {
@@ -277,12 +286,13 @@ export function plateRoutes(
       schema: {
         tags,
         description:
-          'Renames a plate, changes its required tags, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`.',
+          'Renames a plate, changes its required tags, says whether its code clears it, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
           requiredTags: Type.Optional(Tags),
           archived: Type.Optional(Type.Boolean()),
+          clearsItself: Type.Optional(Type.Boolean()),
           rows: Type.Optional(
             Type.Union(
               [
@@ -338,7 +348,9 @@ export function plateRoutes(
           );
           await announceQueues(deps.hooks, changed, deps.onHookError);
         }
-        return plateOut(await deps.plates.update(plate.id, changes));
+        const updated = await deps.plates.update(plate.id, changes);
+        if (updated.clearsItself !== plate.clearsItself) deps.plateChanged(plate.id);
+        return plateOut(updated);
       }),
   );
 

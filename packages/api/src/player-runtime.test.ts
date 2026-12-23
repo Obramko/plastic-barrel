@@ -17,6 +17,7 @@ import { OutsideRequests } from './outside-requests.ts';
 import type { CheckResult } from './player-check.ts';
 import { followPlayerTriggers, PLAYER_TICK_MS, PlayerRuntime } from './player-runtime.ts';
 import type { StartRequest } from './print-start.ts';
+import type { EndingPass } from './run-loops.ts';
 
 /** A snapshot's visit part with nothing waiting. */
 const NO_VISITS = {
@@ -87,7 +88,12 @@ function farm(options: {
   heat?: string[];
   /** The printers a person's heat keeps from being ready; none when left out. */
   heldByHeat?: () => NothingDecision[];
+  /** The passes about to end of files that repeat their plate; none when left out. */
+  passes?: EndingPass[];
+  /** Those of them on printers the scheduler starts nothing on. */
+  given?: EndingPass[];
 }) {
+  const passes: string[] = [];
   const measured: Array<{ printerId: string; forced: boolean; plateBedC: number | null }> = [];
   let mode: SchedulerModeSetting = options.mode ?? 'on';
   const starts: StartRequest[] = [];
@@ -107,10 +113,19 @@ function farm(options: {
     inputs: {
       snapshot: async () => ({
         input: options.inputs?.() ?? options.input ?? READY_INPUT,
-        auto: [],
+        auto: [...(options.input ?? READY_INPUT).printers],
         busy: new Map(),
+        ending: new Map(
+          (options.passes ?? []).filter((one) => one.auto).map((one) => [one.printerId, one]),
+        ),
+        given: options.given ?? [],
         ...NO_VISITS,
       }),
+    },
+    loops: {
+      endings: () => [...(options.passes ?? []), ...(options.given ?? [])],
+      nextRow: (_printerId, runId, row) => passes.push(`${runId} for ${row?.rowId}`),
+      endLoop: (_printerId, runId) => passes.push(`${runId} ends`),
     },
     ...(options.outside === undefined ? {} : { outside: options.outside }),
     ...(options.imagine === undefined ? {} : { imagine: options.imagine }),
@@ -176,6 +191,7 @@ function farm(options: {
   return {
     runtime,
     starts,
+    passes,
     measured,
     logged,
     timers,
@@ -801,6 +817,152 @@ describe('a run after a start looks at the printers that still wait (rethink spe
   });
 });
 
+describe('a pass about to end of a file that repeats its plate (repeated G-code design 5.4)', () => {
+  const pass = (change: Partial<EndingPass> = {}): EndingPass => ({
+    printerId: 'whiskers',
+    runId: 'pass-3',
+    loopId: 'pass-1',
+    versionId: 'handles-x10-v1',
+    rowId: 'handles',
+    passesLeft: null,
+    auto: true,
+    forRow: false,
+    refilled: false,
+    ...change,
+  });
+  const nothing: NothingDecision = {
+    kind: 'nothing',
+    printerId: 'whiskers',
+    why: 'empty',
+    passedOver: [],
+    sentence: 'Whiskers has nothing to print.',
+  };
+
+  it('goes on for the row the scheduler chose, logs it once and starts nothing', async () => {
+    const f = farm({ passes: [pass()], decisions: () => [start({ rowId: 'spares' })] });
+    await f.runtime.run();
+    await f.runtime.run();
+    expect(f.passes).toEqual(['pass-3 for spares', 'pass-3 for spares']);
+    expect(f.starts).toEqual([]);
+    expect(f.logged).toMatchObject([{ outcome: 'started', outcomeReason: null }]);
+  });
+
+  it.each([
+    ['another plate', start({ versionId: 'clips-v1', plateId: 'clips' }), 'repeats_end_first'],
+    ['nothing', nothing, null],
+    [
+      'a bed measurement first',
+      start({ measurementFirst: { endsAt: NOW, forced: true } }),
+      'repeats_end_first',
+    ],
+  ])('ends when the scheduler chose %s', async (_, decision, outcomeReason) => {
+    const f = farm({ passes: [pass()], measures: true, decisions: () => [decision] });
+    await f.runtime.run();
+    expect(f.passes).toEqual(['pass-3 ends']);
+    expect(f.starts).toEqual([]);
+    expect(f.measured).toEqual([]);
+    expect(f.logged).toMatchObject([{ outcomeReason }]);
+  });
+
+  it('asks nobody to confirm the filament again, unless it was changed', async () => {
+    const decisions = () => [start({ awaitsConfirmation: ['filament_not_linked'] })];
+    const same = farm({ passes: [pass()], decisions });
+    await same.runtime.run();
+    expect(same.passes).toEqual(['pass-3 for handles']);
+    expect(same.runtime.waiting('whiskers')).toBeNull();
+    const other = farm({ passes: [pass({ refilled: true })], decisions });
+    await other.runtime.run();
+    expect(other.passes).toEqual(['pass-3 ends']);
+  });
+
+  it('ends with auto starts off, and on a printer the scheduler starts nothing on', async () => {
+    const off = farm({ mode: 'off', passes: [pass()] });
+    await off.runtime.run();
+    expect(off.passes).toEqual(['pass-3 ends']);
+    const manual = farm({
+      given: [pass({ printerId: 'mittens', runId: 'pass-2' })],
+      decisions: () => [],
+    });
+    await manual.runtime.run();
+    expect(manual.passes).toEqual(['pass-2 ends']);
+  });
+
+  it('ends when nobody decided for the printer, as before a block’s pre-heat', async () => {
+    const f = farm({ passes: [pass()], decisions: () => [], input: cats.input(NOW, [], []) });
+    await f.runtime.run();
+    expect(f.passes).toEqual(['pass-3 ends']);
+  });
+
+  it('leaves a person’s loop to run, and ends one for a row that takes no more', async () => {
+    const enough = cats.row('day', ['Wand handles x10'], 0);
+    const needs = cats.row('day', ['Wand handles x10'], 10);
+    const input = cats.input(
+      NOW,
+      [cats.printer('whiskers', { queueIds: ['day'], takes: () => false })],
+      [cats.queue('day', [enough, needs])],
+    );
+    const versionId = 'Wand handles x10-v1';
+    const run = async (change: Partial<EndingPass>, mode: SchedulerModeSetting = 'on') => {
+      const passes = [pass({ auto: false, versionId, ...change })];
+      const f = farm({ passes, input, mode, decisions: () => [] });
+      await f.runtime.run();
+      return f.passes;
+    };
+    expect(await run({ rowId: null })).toEqual([]);
+    expect(await run({ forRow: true, rowId: needs.id })).toEqual([]);
+    expect(await run({ forRow: true, rowId: enough.id })).toEqual(['pass-3 ends']);
+    expect(await run({ forRow: true, rowId: enough.id }, 'off')).toEqual(['pass-3 ends']);
+    expect(await run({ forRow: true, rowId: null })).toEqual(['pass-3 ends']);
+  });
+
+  describe('with an outside scheduler', () => {
+    const handles = cats.row('night', ['Wand handles x10'], 20);
+    const mice = cats.row('night', ['Laser mouse x4'], 8);
+    const night = cats.queue('night', [mice, handles], { schedulerId: 'longest-plate-first' });
+    const loop = { versionId: 'Wand handles x10-v1', freeAt: NOW };
+    const input = cats.input(
+      NOW,
+      [cats.printer('whiskers', { queueIds: ['night'], loop })],
+      [night],
+    );
+    const asked = async (passes = [pass({ versionId: loop.versionId })]) => {
+      const outside = new OutsideRequests();
+      const f = farm({ input, outside, passes });
+      await f.runtime.run();
+      return { ...f, outside };
+    };
+    const answer = { printerId: 'whiskers', kind: 'start' as const, sentence: 'Whiskers goes on.' };
+
+    it('goes on for the first row that takes the plate until it answers', async () => {
+      const f = await asked();
+      expect(f.passes).toEqual([`pass-3 for ${handles.id}`]);
+      expect(f.outside.current('longest-plate-first')?.printers).toHaveLength(1);
+    });
+
+    it('does what it answers, and asks no more about that pass', async () => {
+      const f = await asked();
+      const rowId = mice.id;
+      await f.runtime.answer('longest-plate-first', [
+        { ...answer, rowId, plateId: 'Laser mouse x4' },
+      ]);
+      expect(f.passes.at(-1)).toBe('pass-3 ends');
+      const goesOn = await asked();
+      await goesOn.runtime.answer('longest-plate-first', [
+        { ...answer, rowId: handles.id, plateId: 'Wand handles x10' },
+      ]);
+      await goesOn.runtime.run();
+      expect(goesOn.passes).toEqual(Array(3).fill(`pass-3 for ${handles.id}`));
+      expect(goesOn.outside.current('longest-plate-first')).toBeNull();
+      expect(goesOn.starts).toEqual([]);
+    });
+
+    it('ends at once when no row takes the plate', async () => {
+      const f = await asked([pass({ versionId: 'post-v1' })]);
+      expect(f.passes).toEqual(['pass-3 ends']);
+    });
+  });
+});
+
 describe('what makes the player look again (rethink spec 7.1, 7.3a)', () => {
   /** A printer of the cat room with a finished plate that nobody has cleared yet. */
   const finished = (change: object = {}): PrinterView =>
@@ -817,7 +979,7 @@ describe('what makes the player look again (rethink spec 7.1, 7.3a)', () => {
       ...change,
     }) as unknown as PrinterView;
 
-  function follow() {
+  function follow(loops?: { ending(printerId: string): EndingPass | null }) {
     let runs = 0;
     const hooks = createFarmHooks();
     const quiet = { onChange: () => () => {} };
@@ -834,6 +996,7 @@ describe('what makes the player look again (rethink spec 7.1, 7.3a)', () => {
         schedulerInputs: quiet,
         blocks: { schedule: quiet },
         schedulerMode: quiet,
+        loops,
       } as unknown as Parameters<typeof followPlayerTriggers>[1],
     );
     return { hooks, runs: () => runs };
@@ -865,6 +1028,25 @@ describe('what makes the player look again (rethink spec 7.1, 7.3a)', () => {
     await hooks.printerUpdated.promise(finished());
     await hooks.printerRemoved.promise({ id: 'murka' });
     expect(runs()).toBe(1);
+  });
+
+  it('a pass about to end asks for one run, unless a person started it for no row', async () => {
+    const pass = { runId: 'pass-1', auto: true, forRow: false } as EndingPass;
+    let ending: EndingPass | null = null;
+    const { hooks, runs } = follow({ ending: () => ending });
+    const prints = finished({ state: 'printing' });
+    await hooks.printerUpdated.promise(prints);
+    expect(runs()).toBe(0);
+    ending = pass;
+    await hooks.printerUpdated.promise(prints);
+    await hooks.printerUpdated.promise(prints);
+    expect(runs()).toBe(1);
+    ending = { ...pass, runId: 'pass-2' };
+    await hooks.printerUpdated.promise(prints);
+    expect(runs()).toBe(2);
+    ending = { ...pass, runId: 'pass-3', auto: false };
+    await hooks.printerUpdated.promise(prints);
+    expect(runs()).toBe(2);
   });
 
   it('a printer cleared and ready asks for one run, not two', async () => {

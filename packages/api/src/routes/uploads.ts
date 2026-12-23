@@ -33,7 +33,7 @@ import {
   sendStored,
 } from '../files.ts';
 import { knownSince, readPlateMatching } from '../plate-matching.ts';
-import { ErrorBody, IdParams } from '../schemas.ts';
+import { ErrorBody, IdParams, RepeatsSchema, repeatsOut } from '../schemas.ts';
 import { UploadSessionError, type UploadSessions } from '../upload-sessions.ts';
 import {
   type ReceiveResult,
@@ -226,6 +226,7 @@ const AnalysisSchema = Type.Object(
       }),
     ),
     idexMode: Nullable(Type.Union([Type.Literal('copy'), Type.Literal('mirror')])),
+    repeats: RepeatsSchema,
     thumbnail: Nullable(
       Type.Object({
         width: Type.Integer(),
@@ -339,6 +340,9 @@ const CandidatesSchema = Type.Object(
         service: Type.Boolean({
           description: 'A service plate: its versions yield no parts, so every object is no part.',
         }),
+        clearsItself: Type.Boolean({
+          description: 'Whether its code takes the parts off the bed; see `Plate`.',
+        }),
         current: Type.Union(
           [
             Type.Object({
@@ -446,6 +450,12 @@ const ConfirmBody = Type.Object({
       requiredTags: Type.Array(Type.String({ maxLength: 60 }), { maxItems: 20 }),
     }),
   ]),
+  clearsItself: Type.Optional(
+    Type.Boolean({
+      description:
+        'Whether the code of the plate takes the parts off the bed, for a file with `repeats`; left out, a plate that exists keeps what it says and a new one says no.',
+    }),
+  ),
   objects: Type.Array(
     Type.Union([
       Type.Object({
@@ -671,7 +681,7 @@ export function uploadOut(upload: PlateUpload, names: ReadonlyMap<string, string
         : { ...upload.slicerPlate, service: upload.slicerPlate.service === true },
     state: upload.state,
     reasons: upload.reasons,
-    analysis: upload.analysis,
+    analysis: { ...upload.analysis, repeats: repeatsOut(upload.analysis.repeat) },
     proposal: upload.proposal,
     versionId: upload.versionId,
     createdAt: upload.createdAt.toISOString(),
@@ -912,6 +922,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
             printerProfileId: plate.printerProfileId,
             requiredTags: plate.requiredTags,
             service: plate.service,
+            clearsItself: plate.clearsItself,
             nextNumber: nextNumbers.get(plate.id) ?? 1,
             current:
               compared === null
@@ -983,7 +994,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       schema: {
         tags,
         description:
-          'Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.',
+          'Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` without `catalog.manage` for `products` and for `clearsItself` that changes an existing plate.',
         params: IdParams,
         body: ConfirmBody,
         response: {
@@ -996,8 +1007,12 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       },
     },
     async (request, reply) => {
-      const makesProducts = (request.body.products ?? []).length > 0;
-      if (makesProducts && request.principal?.permissions.has('catalog.manage') !== true) {
+      const { plate: chosen, clearsItself, products = [] } = request.body;
+      const existing = 'id' in chosen ? await deps.plates.get(chosen.id) : null;
+      const changesPlate =
+        existing !== null && clearsItself !== undefined && clearsItself !== existing.clearsItself;
+      const manages = request.principal?.permissions.has('catalog.manage') === true;
+      if ((products.length > 0 || changesPlate) && !manages) {
         return reply
           .code(403)
           .send(fail('missing_permission', 'Missing permission catalog.manage'));

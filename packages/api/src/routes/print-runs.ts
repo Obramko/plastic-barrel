@@ -19,7 +19,7 @@ import {
   pickForChange,
 } from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
-import { StopCauseSchema } from '../schemas.ts';
+import { LoopPass, StopCauseSchema } from '../schemas.ts';
 import type { StopExplanations } from '../stop-explanations.ts';
 import { SpoolId, SpoolRefused, sendSpoolPut } from './spools.ts';
 
@@ -88,6 +88,7 @@ export const RunSchema = Type.Object({
     description:
       'Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run.',
   }),
+  loop: LoopPass,
   yields: Type.Record(Type.String(), Type.Integer()),
   allocation: Type.Array(
     Type.Object({
@@ -188,6 +189,7 @@ export async function runOut(
   return {
     ...run,
     stopCause: stops.get(run.id) ?? null,
+    loop: run.loop ?? null,
     uploadId: run.uploadId ?? null,
     rejectReasonId: run.rejectReasonId ?? null,
     pauseChange: await pauseChangeDetails(deps, run),

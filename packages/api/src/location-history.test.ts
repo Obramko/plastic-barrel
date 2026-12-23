@@ -26,6 +26,7 @@ function run(id: string, change: Partial<PastRun> = {}): PastRun {
     settledAt: day(10, '11:00'),
     waiting: false,
     spoolChanges: [],
+    loop: null,
     ...change,
   };
 }

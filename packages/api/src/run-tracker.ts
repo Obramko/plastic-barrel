@@ -5,6 +5,7 @@ import {
   currentSpools,
   type FarmHooks,
   type FarmRuntime,
+  type FileRepeat,
   followJob,
   HeldTargets,
   HISTORY_GIVE_UP_MS,
@@ -13,13 +14,14 @@ import {
   type JobSnapshot,
   loadedSlots,
   madeLines,
+  PassWatch,
   type PauseChangeNotice,
   type PrinterView,
   type PrintRun,
+  passesLeft,
   pauseChangeAt,
   printingSlot,
   type RunDetails,
-  type RunOutcome,
   type RunState,
   type RunStep,
   settlement,
@@ -27,20 +29,32 @@ import {
 import {
   type AccountRepository,
   type ColourRepository,
+  type NewRun,
+  type NextPass,
   OpenRunError,
   type PartRepository,
   type PlateRepository,
   type PlateUploadRepository,
   type PrinterFileRepository,
   type PrintRunRepository,
+  type QueueRepository,
 } from '@plastic-barrel/db';
 import { loadText, pauseChangeDetails } from './pause-change.ts';
+import {
+  type EndingPass,
+  type JobEnd,
+  type LoopUnderWay,
+  type PassRow,
+  RunLoops,
+} from './run-loops.ts';
 import { oneOffReading, slotsAsLoaded } from './start-checks.ts';
 
 const TAP = 'run-tracker';
 
 /** How long after a failed pass on a returning printer the next snapshot tries again. */
 const RETRY_MS = 10_000;
+
+type SettleTransaction = Parameters<NextPass['settle']>[1];
 
 function isToolRun(version: { slots: Array<{ feed: string }> }): boolean {
   return version.slots.filter((slot) => slot.feed === 'tool').length > 1;
@@ -60,6 +74,7 @@ export interface RunTrackerDeps {
   hooks: FarmHooks;
   runs: PrintRunRepository;
   plates: PlateRepository;
+  queues: Pick<QueueRepository, 'row'>;
   colours: ColourRepository;
   parts: PartRepository;
   printerFiles: PrinterFileRepository;
@@ -101,14 +116,18 @@ function runSignals(view: PrinterView): string {
 }
 
 /**
- * How long a print that ended complete printed, as its job says (Moonraker's `print_duration`,
- * pauses left out); nothing for any other end. `followJob` ends a run complete only on its own job.
+ * A job that ended as the printer shows it; `print_duration` leaves pauses out. A printer that shows
+ * another print or none by now says nothing of this one's time and filament.
  */
-function printedOf(step: RunStep, job: JobSnapshot): { printedS?: number } {
-  if (step.state !== 'ended' || step.outcome !== 'complete' || job.printDurationS === null) {
-    return {};
-  }
-  return { printedS: Math.round(job.printDurationS) };
+function endOfJob(run: PrintRun, step: RunStep, job: JobSnapshot, at: Date): JobEnd {
+  const own = job.filename === run.path && job.state !== 'standby';
+  return {
+    outcome: step.outcome ?? 'error',
+    ...(step.reason === undefined ? {} : { reason: step.reason }),
+    at,
+    jobS: !own || job.printDurationS === null ? null : Math.round(job.printDurationS),
+    filamentMm: own ? (job.filamentUsedMm ?? null) : null,
+  };
 }
 
 /**
@@ -140,10 +159,73 @@ export class RunTracker {
   readonly #printTimeRuns = new Map<string, string>();
   /** How long the open run of each printer held its nozzle targets, counted since it was seen (R26). */
   readonly #held = new Map<string, { runId: string; count: HeldTargets }>();
+  /** The files that print their plate several times, a run for each pass. */
+  readonly #loops: RunLoops;
   #stopped = false;
 
   constructor(deps: RunTrackerDeps) {
     this.#deps = deps;
+    this.#loops = new RunLoops({
+      ...deps,
+      onError: (error) => deps.onHookError(error, TAP),
+      enqueue: (printerId, work) => this.#enqueue(printerId, work),
+      settlement: async (run, mark, trx) => {
+        const { rejects, details } = await this.#settlementOf(run, 'good', mark, trx);
+        return { rejects, details };
+      },
+      stepped: (ended, opened) => this.#stepped(ended, opened),
+    });
+  }
+
+  /** The pass of a printer's file that ends soon while another may follow; see `RunLoops.ending`. */
+  ending(printerId: string): EndingPass | null {
+    return this.#loops.ending(printerId);
+  }
+
+  /** Every pass that is about to end while another may follow; see `RunLoops.ending`. */
+  endings(): EndingPass[] {
+    return this.#loops.endings();
+  }
+
+  /** The loop the printer's file is in; see `RunLoops.underWay`. */
+  loopUnderWay(printerId: string): LoopUnderWay | null {
+    return this.#loops.underWay(printerId);
+  }
+
+  /** The row the pass after this run prints for, null for none; see `RunLoops.nextRow`. */
+  nextRow(printerId: string, runId: string, row: PassRow): void {
+    this.#loops.nextRow(printerId, runId, row);
+  }
+
+  /** Has the printer's file end after the pass of this run; see `RunLoops.endLoop`. */
+  endLoop(printerId: string, runId: string): void {
+    this.#loops.endLoop(printerId, runId);
+  }
+
+  /** How many passes the forecast sees in the printer's loop; see `RunLoops.notePlanned`. */
+  notePassesPlanned(printerId: string, loopId: string, planned: number | null): void {
+    this.#loops.notePlanned(printerId, loopId, planned);
+  }
+
+  /** Whether the plate clears itself changed: a print of it under way counts with it from now. */
+  plateChanged(plateId: string): void {
+    void this.#loops
+      .plateChanged(plateId)
+      .catch((error: unknown) => this.#deps.onHookError(error, TAP));
+  }
+
+  /** A pass gave way to the next one: what is known of the print by its run moves to the new one. */
+  async #stepped(ended: PrintRun, opened: PrintRun): Promise<void> {
+    const { printerId } = opened;
+    if (printerId === null) return;
+    const spool = this.#activeSpools.get(printerId);
+    if (spool?.runId === ended.id) {
+      this.#activeSpools.set(printerId, { ...spool, runId: opened.id });
+    }
+    await this.#countHeld(printerId, opened);
+    await this.#raise(ended.id, printerId);
+    await this.#raise(opened.id, printerId);
+    if (ended.printedS !== null) this.refreshPrintTimes();
   }
 
   /**
@@ -171,7 +253,11 @@ export class RunTracker {
   async start(): Promise<void> {
     const { runs, hooks, farm, clock } = this.#deps;
     for (const run of await runs.openRuns()) {
-      if (!UNFINISHED_STARTS.has(run.state)) continue;
+      if (!UNFINISHED_STARTS.has(run.state)) {
+        // Before the farm looks at the printer: a print that ended meanwhile may have cleared itself.
+        if (run.printerId !== null) await this.#loops.follow(run.printerId, run);
+        continue;
+      }
       await runs.setState(run.id, 'ended', clock.now(), {
         outcome: 'error',
         reason: 'the manager restarted',
@@ -183,6 +269,7 @@ export class RunTracker {
       this.#held
         .get(view.id)
         ?.count.seen(this.#deps.clock.now(), isPrinting(view), view.snapshot.heaters);
+      this.#loops.seen(view);
       const signals = runSignals(view);
       const ready = isReady(view);
       // A pass that failed is tried again on a later snapshot, not on every one.
@@ -314,6 +401,7 @@ export class RunTracker {
     const view = farm.view(printerId);
     const run = await runs.open(printerId);
     await this.#holdSpools(printerId, run);
+    await this.#loops.follow(printerId, run);
     if (view === null) return;
     if (run === null) {
       await this.#countHeld(printerId, null);
@@ -336,18 +424,20 @@ export class RunTracker {
     // The list is kept before the run ends, so whoever hears of the end finds it.
     if (step?.state === 'ended') await this.#storeExcluded(run, job, true);
     if (entered) await this.#writeHeld(printerId, run.id);
-    if (step !== null) {
-      const moved = await runs.setState(run.id, step.state, clock.now(), {
-        ...step,
-        ...printedOf(step, job),
-      });
+    if (step?.state === 'ended') {
+      // Ended without its history: nobody saw how, and the skipped objects may be lost.
+      const ended = await this.#endRun(
+        run,
+        endOfJob(run, step, job, clock.now()),
+        failing !== undefined,
+      );
+      if (ended === null) return;
+      current = ended;
+    } else if (step !== null) {
+      const moved = await runs.setState(run.id, step.state, clock.now(), step);
       if (moved === null) return;
       current = moved;
       await this.#raise(run.id, printerId);
-      // Ended without its history: nobody saw how, and the skipped objects may be lost.
-      if (step.state === 'ended' && failing !== undefined) await this.markForCheck(moved);
-      // A time that ended changes its version's time from history for the prints still under way.
-      if (moved.printedS !== null) this.refreshPrintTimes();
     }
     // The adapter forgets why a job paused when the manager restarts; the farm keeps it.
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
@@ -358,6 +448,30 @@ export class RunTracker {
     if (current.state !== 'printing') return;
     await this.#recordSpool(current, view);
     await this.#readJobId(current, printerId);
+  }
+
+  /**
+   * Ends the run of a job that is over. For a file that repeats its plate the passes nobody saw end
+   * become runs first, and the last one settles when the plate's code took the parts off. `unseen`
+   * marks what lands for a person to check.
+   */
+  async #endRun(run: PrintRun, end: JobEnd, unseen: boolean): Promise<PrintRun | null> {
+    const { runs } = this.#deps;
+    const last = await this.#loops.finish(run, end);
+    const { outcome, reason, printedS, check, clears } = last;
+    const ended = await runs.setState(last.run.id, 'ended', end.at, {
+      outcome,
+      ...(reason === undefined ? {} : { reason }),
+      ...(printedS === undefined ? {} : { printedS }),
+    });
+    if (ended === null) return null;
+    await this.#raise(ended.id, ended.printerId);
+    const mark = unseen || check;
+    if (clears) await this.#settleRun(ended, 'good', null, mark ? 'check_rejects' : null);
+    else if (mark) await this.markForCheck(ended);
+    // A time that ended changes its version's time from history for the prints still under way.
+    if (ended.printedS !== null) this.refreshPrintTimes();
+    return ended;
   }
 
   /**
@@ -472,7 +586,7 @@ export class RunTracker {
       state: 'printing' | 'paused';
       at: Date;
       jobId?: string;
-      ended?: { outcome: RunOutcome; reason?: string; at: Date; printedS?: number };
+      ended?: JobEnd;
     },
     heard: string | null = null,
   ): Promise<PrintRun | null> {
@@ -491,26 +605,39 @@ export class RunTracker {
         : read === null
           ? loadedSlots(view.spool, 1)
           : slotsAsLoaded(view, read);
+    const passes = this.#passesFound(version?.repeat ?? null, job.at, job.ended);
     try {
-      const run = await runs.create({
-        printerId: view.id,
-        printerName: view.name,
-        versionId: version?.id ?? null,
-        uploadId,
-        source: version === null && uploadId === null ? 'external' : 'printer',
-        startedBy: null,
-        startedVia: 'printer',
-        path: job.path,
-        state: job.state,
-        yields: version?.yields ?? {},
-        allocation: [],
-        slots,
-        overrides: { block: null, overBudget: false },
-        at: job.at,
-        ...(job.jobId === undefined ? {} : { jobId: job.jobId }),
-        ...(job.ended === undefined ? {} : { ended: job.ended }),
-      });
-      await this.#raise(run.id, view.id);
+      const made: PrintRun[] = [];
+      for (const pass of passes) {
+        const { loop } = pass;
+        const run = await runs.create({
+          printerId: view.id,
+          printerName: view.name,
+          versionId: version?.id ?? null,
+          uploadId,
+          source: version === null && uploadId === null ? 'external' : 'printer',
+          startedBy: null,
+          startedVia: 'printer',
+          path: job.path,
+          state: job.state,
+          yields: version?.yields ?? {},
+          allocation: [],
+          slots,
+          overrides: { block: null, overBudget: false },
+          at: pass.at,
+          ...(job.jobId === undefined ? {} : { jobId: job.jobId }),
+          ...(pass.ended === undefined ? {} : { ended: pass.ended }),
+          ...(loop === undefined
+            ? {}
+            : { loop: made[0] === undefined ? loop : { ...loop, id: made[0].id } }),
+        });
+        made.push(run);
+        await this.#raise(run.id, view.id);
+      }
+      const run = made.at(-1);
+      if (run === undefined) return null;
+      // The file went on by itself after each pass but the last, so nobody clears those.
+      for (const pass of made.slice(0, -1)) await this.settleRecovered(pass);
       await callSafely(
         hooks.externalPrintAdopted,
         { runId: run.id, printerId: view.id },
@@ -524,6 +651,46 @@ export class RunTracker {
   }
 
   /**
+   * The runs a print the manager did not start becomes: one, or for a file that repeats its plate,
+   * found after its end, one for each pass by the filament of the job (repeated G-code design 5.5).
+   */
+  #passesFound(
+    repeat: FileRepeat | null,
+    at: Date,
+    end: JobEnd | undefined,
+  ): Array<Pick<NewRun, 'at' | 'ended' | 'loop'>> {
+    const mark = { markMm: 0, markS: 0 };
+    const ended = (from: JobEnd, printedS: number | null) => ({
+      outcome: from.outcome,
+      ...(from.reason === undefined ? {} : { reason: from.reason }),
+      at: from.at,
+      ...(from.outcome === 'complete' && printedS !== null ? { printedS } : {}),
+    });
+    if (repeat === null)
+      return [{ at, ...(end === undefined ? {} : { ended: ended(end, end.jobS) }) }];
+    if (end === undefined) return [{ at, loop: { pass: 1, ...mark } }];
+    const { missed, whole } = new PassWatch(repeat, mark).finish(
+      end.outcome,
+      end.filamentMm,
+      passesLeft(repeat, 1),
+    );
+    const passMm = repeat.filamentMm ?? 0;
+    const passes = whole || missed === 0 ? missed + 1 : (end.filamentMm ?? 0) / passMm;
+    const passMs = (end.at.getTime() - at.getTime()) / passes;
+    const passS = end.jobS === null ? null : end.jobS / passes;
+    return Array.from({ length: missed + 1 }, (_, i) => ({
+      at: new Date(at.getTime() + i * passMs),
+      ended: ended(
+        i < missed
+          ? { ...end, outcome: 'complete', at: new Date(at.getTime() + (i + 1) * passMs) }
+          : { ...end, outcome: whole ? 'complete' : end.outcome },
+        passS === null ? null : Math.round(passS),
+      ),
+      loop: { pass: i + 1, markMm: i * passMm, markS: i * (passS ?? 0) },
+    }));
+  }
+
+  /**
    * Ends an open run with what the printer's history says of its job: at the job's end, with its
    * outcome and how long it printed, its job id kept. `live` is the printer when the job is the one it shows now: the objects
    * it skipped are then read and kept, as when the end is seen. `listRead` says whether they were.
@@ -531,20 +698,14 @@ export class RunTracker {
    */
   async endFromHistory(
     run: PrintRun,
-    end: { outcome: RunOutcome; reason?: string; at: Date; jobId: string; printedS?: number },
+    end: JobEnd & { jobId: string },
     live: PrinterView | null,
   ): Promise<{ run: PrintRun; listRead: boolean } | null> {
     const { runs } = this.#deps;
     if (run.jobId === null) await runs.setJobId(run.id, end.jobId);
     const listRead = live === null ? false : await this.keepExcluded(run, live);
-    const ended = await runs.setState(run.id, 'ended', end.at, {
-      outcome: end.outcome,
-      ...(end.reason === undefined ? {} : { reason: end.reason }),
-      ...(end.printedS === undefined ? {} : { printedS: end.printedS }),
-    });
-    if (ended === null) return null;
-    await this.#raise(run.id, run.printerId);
-    return { run: ended, listRead };
+    const ended = await this.#endRun(run, end, false);
+    return ended === null ? null : { run: ended, listRead };
   }
 
   /**
@@ -771,6 +932,30 @@ export class RunTracker {
     }
   }
 
+  /** What a run settles with by what is said of its plate, and whether it delivered anything. */
+  async #settlementOf(
+    run: PrintRun,
+    outcome: ClearOutcome,
+    mark: RunDetails | null,
+    trx: SettleTransaction,
+  ): Promise<{ rejects: Record<string, number>; details: RunDetails | null; delivered: boolean }> {
+    const delivered = run.outcome === 'complete';
+    const lines = delivered ? madeLines(run) : [];
+    // Before the settle the printer's exclusions live only in `excluded_objects`.
+    const excluded = (await this.#deps.runs.excludedParts([run], trx)).get(run.id) ?? {};
+    const known = { ...run.rejects };
+    for (const [partId, count] of Object.entries(excluded)) {
+      known[partId] = (known[partId] ?? 0) + count;
+    }
+    const { rejects, details: said } = settlement(lines, outcome, known, excluded);
+    // A mark that waits for numbers wins; else the mark asked for; else one the run carries stays
+    // through a plain clear and goes when a person said what the rejects are.
+    const keeps = outcome === 'good' || outcome === 'repeat';
+    const carried = keeps && run.details === 'check_rejects' ? 'check_rejects' : null;
+    const details = said ?? (lines.length === 0 ? null : (mark ?? carried));
+    return { rejects, details, delivered };
+  }
+
   /**
    * Keeps the run's rejects and mark and marks it settled, all in one transaction (M2c R7); a run
    * that settled meanwhile is left alone. What the run holds is read after its row is locked, so a
@@ -789,25 +974,12 @@ export class RunTracker {
     let details: RunDetails | null = null;
     const settled = await runs.settleFrom(first.id, clock.now(), async (locked, trx) => {
       run = locked;
-      const delivered = run.outcome === 'complete';
-      const lines = delivered ? madeLines(run) : [];
-      // Before the settle the printer's exclusions live only in `excluded_objects`.
-      const excluded = (await runs.excludedParts([run], trx)).get(run.id) ?? {};
-      const known = { ...run.rejects };
-      for (const [partId, count] of Object.entries(excluded)) {
-        known[partId] = (known[partId] ?? 0) + count;
-      }
-      const { rejects, details: said } = settlement(lines, outcome, known, excluded);
-      // A mark that waits for numbers wins; else the mark asked for; else one the run carries stays
-      // through a plain clear and goes when a person said what the rejects are.
-      const keeps = outcome === 'good' || outcome === 'repeat';
-      const carried = keeps && run.details === 'check_rejects' ? 'check_rejects' : null;
-      details = said ?? (lines.length === 0 ? null : (mark ?? carried));
+      const { delivered, ...said } = await this.#settlementOf(run, outcome, mark, trx);
+      details = said.details;
       if (!delivered) return {};
-      const rejected = Object.keys(rejects).length > 0 || details === 'needs_details';
+      const rejected = Object.keys(said.rejects).length > 0 || details === 'needs_details';
       return {
-        rejects,
-        details,
+        ...said,
         ...(rejectReasonId === null || !rejected ? {} : { rejectReasonId }),
       };
     });

@@ -113,6 +113,7 @@ import type { PushSend } from './push/send.ts';
 import type { SubjectFacts } from './questions/facts.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { Repeats } from './repeat.ts';
+import type { RunTracker } from './run-tracker.ts';
 import type { ServiceFiles } from './service-files.ts';
 import type { ShiftEndQuestions } from './shift-end-questions.ts';
 import type { SpoolSettling } from './spool-settling.ts';
@@ -203,6 +204,7 @@ export interface TestApp {
   /** The running service files, to bring a printer's files up to date as a reconnect does. */
   readonly serviceFiles: ServiceFiles;
   readonly reconciler: Reconciler;
+  readonly tracker: RunTracker;
   /** The questions until when, to feed them decision runs directly. */
   readonly shiftEnds: ShiftEndQuestions;
   /** The app's own distributions and file service. */
@@ -389,6 +391,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let oneOffStarts: OneOffStarts | null = null;
   let serviceFiles: ServiceFiles | null = null;
   let reconciler: Reconciler | null = null;
+  let tracker: RunTracker | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const shiftEndQuestions = new ShiftEndQuestionRepository(database.db);
@@ -508,6 +511,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     },
     onReconciler: (made) => {
       reconciler = made;
+    },
+    onTracker: (made) => {
+      tracker = made;
     },
     onServiceFiles: (service) => {
       serviceFiles = service;
@@ -664,6 +670,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get reconciler(): Reconciler {
       if (reconciler === null) throw new Error('The reconciler has not started');
       return reconciler;
+    },
+    get tracker(): RunTracker {
+      if (tracker === null) throw new Error('The run tracker has not started');
+      return tracker;
     },
     get serviceFiles(): ServiceFiles {
       if (serviceFiles === null) throw new Error('The service files have not started');

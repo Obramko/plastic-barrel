@@ -202,6 +202,7 @@ function locationInput(
     waiting: new Map([...own(waiting)].filter(([id]) => !held.has(id))),
     held,
     busyUntil: own(snapshot.busyUntil),
+    loops: own(snapshot.loops),
     endUnknown: new Set([...(snapshot.endUnknown ?? [])].filter((id) => here.has(id))),
     measurements: own(snapshot.measurements),
     lastVisitAt: new Map(
@@ -253,6 +254,7 @@ function locationInput(
     waiting: played.waiting,
     held: played.held,
     busyUntil: played.busyUntil,
+    loops: played.loops,
     endUnknown: [...(played.endUnknown ?? [])].sort(),
     measurements: played.measurements,
     lastVisitAt: played.lastVisitAt,

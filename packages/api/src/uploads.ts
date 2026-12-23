@@ -63,6 +63,8 @@ import { readPlateMatching } from './plate-matching.ts';
 export interface ConfirmInput {
   profileId: string;
   plate: { id: string } | { name: string; requiredTags: string[] };
+  /** Whether the plate's code takes the parts off the bed; left out, the plate stays as it is. */
+  clearsItself?: boolean;
   /**
    * One entry per object of the file, in file order, naming the object: its part, a new part made
    * on the spot, or `partId` null for "not a part". A file without objects names its parts with
@@ -244,6 +246,10 @@ export async function readStoredGcode(
   const input = await files.open(file);
   const stop = () => input.destroy(signal?.reason);
   signal?.addEventListener('abort', stop, { once: true });
+  let ended = true;
+  input.on('data', (chunk: Buffer) => {
+    ended = chunk.at(-1) === 0x0a;
+  });
   try {
     const lines = createInterface({ input, crlfDelay: Infinity });
     for await (const line of lines) reader.line(line);
@@ -251,7 +257,7 @@ export async function readStoredGcode(
     signal?.removeEventListener('abort', stop);
   }
   signal?.throwIfAborted();
-  return reader.finish();
+  return reader.finish({ openLastLine: !ended });
 }
 
 /**
@@ -509,6 +515,9 @@ export class UploadService {
           );
         }
         plateId = plate.id;
+        const { clearsItself = plate.clearsItself } = input;
+        if (clearsItself !== plate.clearsItself)
+          await plates.update(plateId, { clearsItself }, trx);
       } else {
         const plate = await plates.create(
           {
@@ -516,6 +525,7 @@ export class UploadService {
             printerProfileId: input.profileId,
             requiredTags: input.plate.requiredTags,
             service: input.service === true,
+            clearsItself: input.clearsItself === true,
           },
           trx,
         );
@@ -571,6 +581,7 @@ export class UploadService {
           durationS: input.durationS,
           bedTempC: input.bedTempC,
           pauseChanges: upload.analysis.pauseChanges,
+          repeat: upload.analysis.repeat ?? null,
         },
         trx,
       );

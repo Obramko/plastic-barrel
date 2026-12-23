@@ -103,7 +103,33 @@ function aSecondLater(view: PrinterView): PrinterView {
   };
 }
 
+const passes = {
+  number: 3,
+  planned: 5,
+  progress: 0.42,
+  remainingS: 600,
+  endsAt: new Date('2026-11-30T15:20:00Z'),
+  printProgress: 0.48,
+  clearsItself: false,
+};
+
 describe('the state of a printer view', () => {
+  it('stays the same while a pass of a repeated plate moves on, and changes with the pass', () => {
+    const key = stateKey(printing({ passes }));
+    const moved = {
+      ...passes,
+      progress: 0.43,
+      remainingS: 599,
+      endsAt: new Date('2026-11-30T15:20:01Z'),
+      printProgress: 0.482,
+    };
+    expect(stateKey(printing({ passes: moved }))).toBe(key);
+    expect(stateKey(printing({ passes: { ...passes, number: 4 } }))).not.toBe(key);
+    expect(stateKey(printing({ passes: { ...passes, planned: 4 } }))).not.toBe(key);
+    expect(stateKey(printing({ passes: { ...passes, endsAt: null } }))).not.toBe(key);
+    expect(stateKey(printing({ passes: null }))).not.toBe(key);
+  });
+
   it('stays the same when only temperatures and the print moved on', () => {
     const view = printing();
     expect(stateKey(aSecondLater(view))).toBe(stateKey(view));
@@ -199,6 +225,8 @@ describe('the readings of a printer view', () => {
       remainingS: 1799,
       endsAt: view.endsAt,
       spoolRunout: null,
+      passes: null,
     });
+    expect(readingsOf(printing({ passes })).passes).toEqual(passes);
   });
 });
