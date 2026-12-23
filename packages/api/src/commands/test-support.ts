@@ -1,6 +1,6 @@
 import { commandTexts, type Language } from '@plastic-barrel/core';
 import type { Principal } from '../auth/plugin.ts';
-import type { PrintFarm } from '../print-test-support.ts';
+import type { TestApp } from '../test-app.ts';
 import { FarmBook } from './book.ts';
 import type { CommandContext, Resolution, Step } from './model.ts';
 
@@ -22,7 +22,7 @@ export function chatPerson(userId: string, permissions: string[]): Principal {
 
 /** What a handler works with, reading and acting through the test farm's own routes. */
 export function commandContext(
-  farm: PrintFarm,
+  farm: { t: TestApp },
   person: Principal,
   said: { own?: string; forwarded?: string } = {},
   language: Language = 'en',

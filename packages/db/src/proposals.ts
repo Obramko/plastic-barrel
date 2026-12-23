@@ -7,7 +7,7 @@ export type ProposalMode = ProposalsTable['mode'];
 export interface NewProposal {
   action: string;
   mode: ProposalMode;
-  /** Ids and numbers; never the words of the message. */
+  /** Ids and numbers; of the message only a name the farm still asks about. */
   input: unknown;
   /** The question or the card, as the person sees it. */
   view: unknown;

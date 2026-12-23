@@ -1,3 +1,5 @@
+import type { ColourRule, QueuePreset } from '@plastic-barrel/core';
+
 /** A read of the farm that this person may not have, or that failed. */
 export class BookUnread extends Error {
   readonly status: number;
@@ -42,6 +44,65 @@ export interface BookLogEntry {
   raisedAt: string;
 }
 
+export interface BookNamed {
+  id: string;
+  name: string;
+}
+
+export interface BookPart extends BookNamed {
+  roles: { id: string; name: string; position: number }[];
+}
+
+export interface BookPlate extends BookNamed {
+  service: boolean;
+  currentVersionId: string | null;
+  versions: { id: string; yields: Record<string, number> }[];
+}
+
+export interface BookQueue {
+  id: string;
+  owner: { kind: 'location' | 'printer'; id: string };
+  preset: QueuePreset | null;
+  name: string | null;
+  rows: BookRow[];
+}
+
+export interface BookRow {
+  id: string;
+  orderId: string | null;
+  group: number;
+  plateIds: string[];
+  targets: Record<string, number | null>;
+  progress: Record<string, { made: number; printing: number }>;
+  done: boolean;
+}
+
+export type OrderState = 'active' | 'paused' | 'done' | 'cancelled';
+
+export interface BookOrder extends BookNamed {
+  state: OrderState;
+  parts: { partId: string; rules: ColourRule[] }[];
+  needs: {
+    partId: string;
+    required: number;
+    margin: number;
+    made: number;
+    left: number;
+    queues: {
+      queueId: string;
+      rowId: string;
+      preset: QueuePreset | null;
+      name: string | null;
+      cap: number | null;
+    }[];
+  }[];
+}
+
+export interface BookColour extends BookNamed {
+  otherNames: string[];
+  deleted: boolean;
+}
+
 /**
  * The farm as the person sees it, through the app's own routes. It lasts for one step of a command, so
  * each route is read at most once and every rule of that step sees the same farm.
@@ -64,6 +125,72 @@ export class FarmBook {
       this.#read.set(url, reading);
     }
     return reading as Promise<T>;
+  }
+
+  /** What a route lists, or nothing when this person may not read it. */
+  async maybe<T>(url: string): Promise<T[]> {
+    try {
+      return await this.read<T[]>(url);
+    } catch (error) {
+      if (error instanceof BookUnread && error.status === 403) return [];
+      throw error;
+    }
+  }
+
+  parts(): Promise<BookPart[]> {
+    return this.read('/api/parts?archived=false');
+  }
+
+  /** The plates that can print, without the ones that only serve a printer. */
+  async plates(): Promise<{ id: string; name: string; yields: Record<string, number> }[]> {
+    const all = await this.read<BookPlate[]>('/api/plates?archived=false');
+    return all.flatMap(({ id, name, service, currentVersionId, versions }) => {
+      const current = versions.find((version) => version.id === currentVersionId);
+      return service || current === undefined ? [] : [{ id, name, yields: current.yields }];
+    });
+  }
+
+  locations(): Promise<BookNamed[]> {
+    return this.read('/api/locations');
+  }
+
+  queuesAt(locationId: string): Promise<BookQueue[]> {
+    return this.read(`/api/locations/${locationId}/queues`);
+  }
+
+  async queuesOn(printerId: string): Promise<BookQueue[]> {
+    return (await this.read<{ own: BookQueue[] }>(`/api/printers/${printerId}/queues`)).own;
+  }
+
+  orders(state: OrderState): Promise<BookOrder[]> {
+    return this.maybe(`/api/orders?state=${state}`);
+  }
+
+  async colours(): Promise<BookColour[]> {
+    return (await this.maybe<BookColour>('/api/named-colours')).filter(({ deleted }) => !deleted);
+  }
+
+  /** The materials of the filament profiles, each once. */
+  async materials(): Promise<string[]> {
+    const profiles = await this.maybe<{ material: string }>('/api/filament-profiles');
+    return [...new Set(profiles.map(({ material }) => material))];
+  }
+
+  /** The locations where a person is now. */
+  async whereIs(userId: string | null, now: Date): Promise<Set<string>> {
+    const span = new URLSearchParams({
+      from: now.toISOString(),
+      to: new Date(now.getTime() + 60_000).toISOString(),
+    });
+    const at = await Promise.all(
+      (await this.locations()).map(async ({ id }) => {
+        const there = await this.maybe<{ userId: string | null }>(
+          `/api/presence?locationId=${id}&${span}`,
+        );
+        return there.some((one) => one.userId !== null && one.userId === userId) ? [id] : [];
+      }),
+    );
+    return new Set(at.flat());
   }
 
   printers(): Promise<BookPrinter[]> {

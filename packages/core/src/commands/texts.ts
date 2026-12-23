@@ -1,3 +1,4 @@
+import type { QueuePreset } from '../queues.ts';
 import type { Language } from '../settings.ts';
 
 /** Why a printer does not take an action now, in the codes of the control routes. */
@@ -27,8 +28,23 @@ export type CommandPermission =
 /** What the farm says while it proposes something and does it (bot commands spec). */
 export interface CommandTexts {
   somethingElse: string;
+  anotherNumber: string;
   cancel: string;
   no: string;
+  back: string;
+  change: string;
+  /** The names of the preset queues, as the app shows them. */
+  presets: Record<QueuePreset, string>;
+  /** Something changed between the card and the press, so the app refused. */
+  movedOn: string;
+  /** What the card took from words instead of digits. */
+  fromWords(count: number): string;
+  /** What the card took from a text the person forwarded. */
+  fromForwarded(what: string): string;
+  /** Nothing at the farm has the name; the question says what is asked for. */
+  unknown(words: string, question: string): string;
+  /** Several things have the name. */
+  unclear(words: string, question: string): string;
   missing(permission: CommandPermission): string;
   whichPrinter(words: string): string;
   noPrinter(words: string): string;
@@ -61,6 +77,55 @@ export interface CommandTexts {
     /** The print ended before Klipper took the command. */
     ended(name: string): string;
     unknown(name: string): string;
+  };
+  rows: {
+    whichPart: string;
+    whichPlate: string;
+    whichPrinter: string;
+    whichLocation: string;
+    whichQueue: string;
+    whichOrder: string;
+    whichColour: string;
+    whichMaterial: string;
+    noPlate(part: string): string;
+    onlyMixed(part: string): string;
+    howMany(part: string): string;
+    /** "Handle, 20 pcs" */
+    pieces(part: string, count: number): string;
+    isForOrder(order: string, left: number, part: string): string;
+    /** An order as an answer, with what it still needs. */
+    orderNeeds(order: string, left: number): string;
+    forOrder: string;
+    outside: string;
+    sharesCount(queue: string, part: string, order: string): string;
+    mayMake(queue: string, count: number): string;
+    moreOutside(count: number): string;
+    alreadyIn(queue: string, part: string, order: string): string;
+    changeLimit(count: number | null): string;
+    limitCard(queue: string, before: number | null, after: number | null): string;
+    addTo(queue: string): string;
+    outsideOrders(parts: string): string;
+    ofOrder(part: string, order: string, count: number | null, left: number): string;
+    plates(names: string): string;
+    colour(text: string, asOrder: boolean): string;
+    anyColour: string;
+    chosenFilaments: string;
+    or: string;
+    add: string;
+    save: string;
+    added(queue: string): string;
+    limited(queue: string, count: number | null): string;
+    remove: string;
+    putBack(count: number | null): string;
+    removed(queue: string): string;
+    tooLate(queue: string): string;
+    whatToChange: string;
+    number: string;
+    queue: string;
+    order: string;
+    colourButton: string;
+    platesButton: string;
+    allPlates: string;
   };
 }
 
@@ -118,6 +183,15 @@ const REFUSALS: Record<Language, Record<PrintRefusal, string>> = {
 const TEXTS: Record<Language, CommandTexts> = {
   en: {
     somethingElse: 'Something else',
+    anotherNumber: 'Another number',
+    back: 'Back',
+    change: 'Change…',
+    presets: { manual: 'Manual', day: 'Day', night: 'Night', rest: 'The rest' },
+    movedOn: 'This did not work: something at the farm changed meanwhile. Write it once more.',
+    fromWords: (count) => `I understood the number from words: ${count}`,
+    fromForwarded: (what) => `From the forwarded text: ${what}`,
+    unknown: (words, question) => `The farm has no “${words}”. ${question}`,
+    unclear: (words, question) => `“${words}” fits several. ${question}`,
     cancel: 'Cancel',
     no: 'No',
     missing: (permission) =>
@@ -153,9 +227,72 @@ const TEXTS: Record<Language, CommandTexts> = {
       ended: (name) => `${name}: the print ended before that.`,
       unknown: (name) => `${name} has not answered. Look at the printer.`,
     },
+    rows: {
+      whichPart: 'Which part?',
+      whichPlate: 'Which plate?',
+      whichPrinter: 'Which printer?',
+      whichLocation: 'At which location?',
+      whichQueue: 'Which queue?',
+      whichOrder: 'Which order is it for?',
+      whichColour: 'Which colour?',
+      whichMaterial: 'Which material?',
+      noPlate: (part) => `The farm has no plate that prints ${part}.`,
+      onlyMixed: (part) => `${part} prints only together with other parts. Which plate?`,
+      howMany: (part) => `How many? ${part}`,
+      pieces: (part, count) => `${part}, ${count} pcs`,
+      isForOrder: (order, left, part) =>
+        `Is it for the order “${order}”? It still needs ${left} pcs: ${part}`,
+      orderNeeds: (order, left) => `${order}, needs ${left}`,
+      forOrder: 'For the order',
+      outside: 'Outside orders',
+      sharesCount: (queue, part, order) =>
+        `${queue} already prints ${part} for “${order}”, and the queues share its count. What did you mean?`,
+      mayMake: (queue, count) => `${queue} may make up to ${count}`,
+      moreOutside: (count) => `${count} more outside the order`,
+      alreadyIn: (queue, part, order) => `${queue} already has ${part} for “${order}”.`,
+      changeLimit: (count) =>
+        count === null ? 'Take its limit away' : `Change its limit to ${count}`,
+      limitCard: (queue, before, after) =>
+        `Change the limit in ${queue} from ${before ?? 'none'} to ${after ?? 'none'}?`,
+      addTo: (queue) => `Add to the queue ${queue}, last?`,
+      outsideOrders: (parts) => `${parts}, outside orders`,
+      ofOrder: (part, order, count, left) =>
+        count === null
+          ? `${part} for “${order}”, all ${left} it needs`
+          : `${part} for “${order}”, at most ${count} of the ${left} it needs`,
+      plates: (names) => `Plates: ${names}`,
+      colour: (text, asOrder) => `Colour: ${text}${asOrder ? ', as in the order' : ''}`,
+      anyColour: 'any',
+      chosenFilaments: 'the chosen filaments',
+      or: ' or ',
+      add: 'Add',
+      save: 'Save',
+      added: (queue) => `Added to ${queue}, last.`,
+      limited: (queue, count) => `The limit in ${queue} is now ${count ?? 'none'}.`,
+      remove: 'Remove from the queue',
+      putBack: (count) => (count === null ? 'Take the limit away' : `Put ${count} back`),
+      removed: (queue) => `Removed from ${queue}.`,
+      tooLate: (queue) => `It already prints from ${queue}, so it stays there.`,
+      whatToChange: 'What to change?',
+      number: 'Number',
+      queue: 'Queue',
+      order: 'Order',
+      colourButton: 'Colour',
+      platesButton: 'Plates',
+      allPlates: 'All that fit',
+    },
   },
   uk: {
     somethingElse: 'Інше',
+    anotherNumber: 'Інша кількість',
+    back: 'Назад',
+    change: 'Змінити…',
+    presets: { manual: 'Ручна', day: 'День', night: 'Ніч', rest: 'Решта' },
+    movedOn: 'Не вийшло: на фермі тим часом щось змінилося. Напишіть ще раз.',
+    fromWords: (count) => `Кількість зрозумів зі слів: ${count}`,
+    fromForwarded: (what) => `З пересланого тексту: ${what}`,
+    unknown: (words, question) => `На фермі немає «${words}». ${question}`,
+    unclear: (words, question) => `«${words}» підходить до кількох. ${question}`,
     cancel: 'Скасувати',
     no: 'Ні',
     missing: (permission) => `Вам цього не можна: потрібен дозвіл «${PERMISSIONS.uk[permission]}».`,
@@ -191,6 +328,60 @@ const TEXTS: Record<Language, CommandTexts> = {
         `${name} ще не взяв команду: Klipper спершу завершує іншу. Напишу тут, коли візьме.`,
       ended: (name) => `${name}: друк закінчився раніше.`,
       unknown: (name) => `${name} не відповів. Гляньте на принтер.`,
+    },
+    rows: {
+      whichPart: 'Яка це деталь?',
+      whichPlate: 'Яка плита?',
+      whichPrinter: 'Який принтер?',
+      whichLocation: 'У якій локації?',
+      whichQueue: 'У яку чергу?',
+      whichOrder: 'Для якого це замовлення?',
+      whichColour: 'Який колір?',
+      whichMaterial: 'Який матеріал?',
+      noPlate: (part) => `На фермі немає плити, що друкує ${part}.`,
+      onlyMixed: (part) => `${part} друкується лише разом з іншими деталями. Яка плита?`,
+      howMany: (part) => `Скільки? ${part}`,
+      pieces: (part, count) => `${part}, ${count} шт.`,
+      isForOrder: (order, left, part) =>
+        `Це для замовлення «${order}»? Йому ще треба ${left} шт.: ${part}`,
+      orderNeeds: (order, left) => `${order}, треба ${left}`,
+      forOrder: 'Для замовлення',
+      outside: 'Поза замовленнями',
+      sharesCount: (queue, part, order) =>
+        `Черга «${queue}» вже друкує ${part} для «${order}», а лічильник у черг спільний. Що ви мали на увазі?`,
+      mayMake: (queue, count) => `«${queue}» зробить до ${count}`,
+      moreOutside: (count) => `Ще ${count} поза замовленням`,
+      alreadyIn: (queue, part, order) => `У черзі «${queue}» вже є ${part} для «${order}».`,
+      changeLimit: (count) =>
+        count === null ? 'Зняти обмеження' : `Змінити обмеження на ${count}`,
+      limitCard: (queue, before, after) =>
+        `Змінити обмеження в черзі «${queue}»: було ${before ?? 'без обмеження'}, буде ${after ?? 'без обмеження'}?`,
+      addTo: (queue) => `Додати в чергу «${queue}», останнім?`,
+      outsideOrders: (parts) => `${parts}, поза замовленнями`,
+      ofOrder: (part, order, count, left) =>
+        count === null
+          ? `${part} для «${order}», усі ${left}, яких бракує`
+          : `${part} для «${order}», щонайбільше ${count} з ${left}, яких бракує`,
+      plates: (names) => `Плити: ${names}`,
+      colour: (text, asOrder) => `Колір: ${text}${asOrder ? ', як у замовленні' : ''}`,
+      anyColour: 'будь-який',
+      chosenFilaments: 'вибрані філаменти',
+      or: ' або ',
+      add: 'Додати',
+      save: 'Зберегти',
+      added: (queue) => `Додано в чергу «${queue}», останнім.`,
+      limited: (queue, count) => `Обмеження в черзі «${queue}» тепер: ${count ?? 'немає'}.`,
+      remove: 'Прибрати з черги',
+      putBack: (count) => (count === null ? 'Зняти обмеження' : `Повернути ${count}`),
+      removed: (queue) => `Прибрано з черги «${queue}».`,
+      tooLate: (queue) => `З черги «${queue}» це вже друкується, тож рядок лишився.`,
+      whatToChange: 'Що змінити?',
+      number: 'Кількість',
+      queue: 'Черга',
+      order: 'Замовлення',
+      colourButton: 'Колір',
+      platesButton: 'Плити',
+      allPlates: 'Усі, що підходять',
     },
   },
 };
