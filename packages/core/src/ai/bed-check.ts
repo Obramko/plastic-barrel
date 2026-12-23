@@ -13,13 +13,13 @@ Being wrong with "empty" can break the printer. When in doubt, answer cannot_tel
 /** The request that goes with the picture. */
 export const BED_CHECK_REQUEST = 'Is the bed in this picture empty? One word.';
 
-const STATES: ReadonlySet<string> = new Set(['empty', 'not_empty', 'cannot_tell']);
-
-/** The model's answer as a state; anything but one of the three words is `cannot_tell`. */
+/**
+ * The model's answer as a state; anything but one of the three words is `cannot_tell`. A model may
+ * explain itself after the word: "not_empty" still counts then, "empty" does not, since what follows
+ * may take it back.
+ */
 export function readBedCheck(answer: string): BedLook['state'] {
-  const word = answer
-    .trim()
-    .toLowerCase()
-    .replace(/^[^a-z]+|[^a-z]+$/g, '');
-  return STATES.has(word) ? (word as BedLook['state']) : 'cannot_tell';
+  const text = answer.toLowerCase();
+  if (/^[^a-z]*not_empty\b/.test(text)) return 'not_empty';
+  return /^[^a-z]*empty[^a-z]*$/.test(text) ? 'empty' : 'cannot_tell';
 }
