@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
+import type { ArrivalProps } from '../../app/useArrival.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -70,6 +71,7 @@ export function GroupNumber({ n }: { n: number }) {
  */
 export function QueueSection({
   queue,
+  arrival,
   catalog,
   now,
   canStructure,
@@ -84,6 +86,8 @@ export function QueueSection({
   onMoveQueue,
 }: {
   queue: Queue;
+  /** Set where a link can lead to one queue of the list (`useArrival`). */
+  arrival?: ArrivalProps;
   catalog: QueueCatalog;
   now: Date;
   canStructure: boolean;
@@ -210,7 +214,11 @@ export function QueueSection({
   }
 
   return (
-    <section aria-label={name(queue)} className="flex flex-col gap-2 border-rule border-t pt-6">
+    <section
+      aria-label={name(queue)}
+      {...arrival}
+      className="flex flex-col gap-2 border-rule border-t pt-6 outline-brass-hi focus:outline-2 focus:outline-offset-4"
+    >
       {label}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-0.5">

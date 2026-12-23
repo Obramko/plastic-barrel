@@ -342,9 +342,12 @@ msgctxt "bed mesh point"
 msgid "{0} mm at X {1}, Y {2}"
 msgstr "{0} mm at X {1}, Y {2}"
 
+#. placeholder {0}: progress.made
 #. placeholder {0}: stats.failed
+#. placeholder {1}: progress.quantity
 #. placeholder {1}: stats.ended
 #: src/features/condition/columns.tsx
+#: src/features/search/SearchResults.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
@@ -379,6 +382,11 @@ msgstr "{0} of {1} used, {2} free"
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "{0} of {1}; the oldest go first, and a restart empties the log."
 msgstr "{0} of {1}; the oldest go first, and a restart empties the log."
+
+#. placeholder {0}: rows.length
+#: src/features/search/SearchResults.tsx
+msgid "{0} of {tooMany}, type more to narrow it"
+msgstr "{0} of {tooMany}, type more to narrow it"
 
 #. placeholder {0}: duration(end.printS)
 #: src/features/queues/queueText.ts
@@ -977,6 +985,10 @@ msgstr "{file} waits to be linked to a plate: {why}"
 msgid "{file} waits to be printed once"
 msgstr "{file} waits to be printed once"
 
+#: src/features/search/SearchResults.tsx
+msgid "{found, plural, one {# result} other {# results}}"
+msgstr "{found, plural, one {# result} other {# results}}"
+
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a fraction of a turn, such as ¼"
 msgid "{fraction} turn"
@@ -1247,6 +1259,10 @@ msgstr "{more, plural, one {{shown} and # more} other {{shown} and # more}}"
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Show # more}}"
+
+#: src/features/search/SearchResults.tsx
+msgid "{more} more"
+msgstr "{more} more"
 
 #: src/features/queues/bars/PastSheet.tsx
 msgid "{moreChanges, plural, one {and # more spool change} other {and # more spool changes}}"
@@ -4233,6 +4249,7 @@ msgid "Archive printer…"
 msgstr "Archive printer…"
 
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/search/SearchResults.tsx
 msgid "archived"
 msgstr "archived"
 
@@ -5157,6 +5174,7 @@ msgstr "Cancelled"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Cancelled"
 msgstr "Cancelled"
@@ -5843,6 +5861,7 @@ msgstr "Clogged nozzle"
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
 #: src/features/printing/PrintFlow.tsx
+#: src/features/search/QuickSearch.tsx
 #: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
 #: src/ui/PictureViewer.tsx
@@ -6890,6 +6909,10 @@ msgstr "Could not save the tolerance: {error}"
 msgid "Could not save the tolerance."
 msgstr "Could not save the tolerance."
 
+#: src/features/search/SearchResults.tsx
+msgid "Could not search the farm."
+msgstr "Could not search the farm."
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Could not send the file."
 msgstr "Could not send the file."
@@ -7033,6 +7056,11 @@ msgstr "Custom nozzle type"
 msgid "Custom nozzle variant"
 msgstr "Custom nozzle variant"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "customer"
+msgstr "customer"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
@@ -7049,6 +7077,7 @@ msgid "Customer:"
 msgstr "Customer:"
 
 #: src/features/production/CustomersPanel.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Customers"
 msgstr "Customers"
 
@@ -7524,6 +7553,7 @@ msgstr "Done"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Done"
 msgstr "Done"
@@ -11931,6 +11961,7 @@ msgstr "Loading your schedule…"
 #: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/search/QuickSearch.tsx
 #: src/ui/LoadingModal.tsx
 msgid "Loading…"
 msgstr "Loading…"
@@ -14426,6 +14457,10 @@ msgctxt "printer tile"
 msgid "Nothing for its {loaded}"
 msgstr "Nothing for its {loaded}"
 
+#: src/features/search/SearchResults.tsx
+msgid "Nothing found for “{wanted}”."
+msgstr "Nothing found for “{wanted}”."
+
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Nothing has happened yet."
@@ -15439,6 +15474,11 @@ msgstr "orange"
 msgid "OrcaSlicer 2.5 and newer"
 msgstr "OrcaSlicer 2.5 and newer"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "order"
+msgstr "order"
+
 #: src/features/production/OrdersView.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
@@ -15471,6 +15511,7 @@ msgstr "Order paused: the row is skipped"
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/OrderPages.tsx
 msgid "Orders"
 msgstr "Orders"
@@ -15652,10 +15693,16 @@ msgstr "Own settings"
 msgid "Own values for this light"
 msgstr "Own values for this light"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "page"
+msgstr "page"
+
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
 msgstr "Page not found"
 
+#: src/features/search/SearchResults.tsx
 #: src/ui/Table.tsx
 msgid "Pages"
 msgstr "Pages"
@@ -15663,6 +15710,11 @@ msgstr "Pages"
 #: src/features/settings/AiConnections.tsx
 msgid "pages of the documentation."
 msgstr "pages of the documentation."
+
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "part"
+msgstr "part"
 
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderDetail.tsx
@@ -15709,6 +15761,7 @@ msgstr "parts"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Parts"
 msgstr "Parts"
@@ -15913,6 +15966,7 @@ msgstr "Paused"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Paused"
 msgstr "Paused"
@@ -16255,6 +16309,11 @@ msgstr "Planning uses the low end of the estimate."
 msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 msgstr "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "plate"
+msgstr "plate"
+
 #: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -16325,6 +16384,7 @@ msgstr "Plate: {name} ×{count}"
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/rejects/RejectsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Plates"
@@ -16714,6 +16774,11 @@ msgstr "Printed without a plate or parts. The farm keeps them until you delete t
 msgid "Printed: {label}"
 msgstr "Printed: {label}"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "printer"
+msgstr "printer"
+
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
 #: src/features/farm/display.ts
@@ -16838,6 +16903,7 @@ msgstr "Printer’s value"
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/rejects/RejectsView.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Printers"
 msgstr "Printers"
 
@@ -17035,6 +17101,11 @@ msgstr "Prints with rejects"
 msgid "Priority"
 msgstr "Priority"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "product"
+msgstr "product"
+
 #: src/features/files/ProductCards.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
@@ -17083,6 +17154,7 @@ msgstr "products"
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Products"
 msgstr "Products"
@@ -17295,6 +17367,11 @@ msgstr "Questions go to {farm}."
 msgid "Questions the whole farm may ask in 24 hours"
 msgstr "Questions the whole farm may ask in 24 hours"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "queue"
+msgstr "queue"
+
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -17325,6 +17402,7 @@ msgstr "Queue rows print this plate. Say what they do, then archive it."
 
 #: src/app/navItems.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/QueuesPage.tsx
 msgid "Queues"
 msgstr "Queues"
@@ -18139,6 +18217,11 @@ msgstr "Restricted permissions are as strong as the admin role: whoever holds on
 msgid "Result"
 msgstr "Result"
 
+#. placeholder {0}: findings.query
+#: src/features/search/SearchResults.tsx
+msgid "Results for “{0}”: as typed there are none."
+msgstr "Results for “{0}”: as typed there are none."
+
 #: src/features/printing/PauseChange.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Resume"
@@ -18628,6 +18711,7 @@ msgid "Screws level"
 msgstr "Screws level"
 
 #: src/features/models/OrcaPicker.tsx
+#: src/features/search/QuickSearch.tsx
 msgid "Search"
 msgstr "Search"
 
@@ -18647,6 +18731,7 @@ msgstr "Search plates"
 msgid "Search profiles"
 msgstr "Search profiles"
 
+#: src/features/search/SearchResults.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Search results"
 msgstr "Search results"
@@ -18668,6 +18753,10 @@ msgstr "Search the commands"
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Search vendors and models"
+
+#: src/features/search/SearchResults.tsx
+msgid "Searching…"
+msgstr "Searching…"
 
 #: src/features/settings/SpoolDisplay.tsx
 msgid "Second line"
@@ -19094,6 +19183,7 @@ msgid "Show fewer"
 msgstr "Show fewer"
 
 #: src/features/printer/SpoolHistory.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Show more"
 msgstr "Show more"
 
@@ -24382,6 +24472,10 @@ msgstr "Type {name} to confirm"
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Type it"
 msgstr "Type it"
+
+#: src/features/search/SearchResults.tsx
+msgid "Type part of a name: a printer, a plate, an order, a page."
+msgstr "Type part of a name: a printer, a plate, an order, a page."
 
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
