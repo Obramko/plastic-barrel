@@ -267,13 +267,21 @@ shelf, press **Correct the parts made**.
 
 ### When the forecast says an order will be late
 
-The farm plays its queues forward four weeks, the same forecast the time bars draw. When the order's rows
-end after its deadline, the order is marked **Late: the forecast ends it** with the day they end, for
-example an order of 20 cat wands due on Friday whose rows end on Monday. The mark stands on the orders
-list, on the order's page and on its rows in the queues. An order with
-[several dates](orders.md#split-an-order-by-dates) is late when any of them is, and the mark names the
-first late one: **Oct 30 will be late: the forecast ends it Nov 2**. **Late: not done within four weeks** means the
-forecast does not finish the rows at all, and the deadline comes before the four weeks are over.
+The farm plays its queues forward four weeks, the same forecast the time bars draw. When the plates that
+bring the order's last parts end after its deadline, the order is marked **Late: the forecast ends it**
+with that day, for example an order of 20 cat wands due on Friday whose clips end on Monday. What prints
+now counts too. The mark stands on the orders list, on the order's page and on its rows in the queues. An
+order with [several dates](orders.md#split-an-order-by-dates) is late when any of them is, and the mark
+names the first late one: **Oct 30 will be late: the forecast ends it Nov 2**.
+
+Without a day, the mark says why there is none:
+
+- **Late: not done within four weeks**: the queues bring the parts later than that, and the deadline comes
+  sooner.
+- **Late: the queues print fewer than it needs**: every row of a part has a cap, and together they stop
+  short. Raise a cap or add a row. You see it also when you queued only a part of the order on purpose.
+- **Late: the end is not known**: one part already misses the deadline, and nobody knows when another is
+  made. Its print is paused, its rows start nothing more, or it is in no queue.
 
 Each location is forecast on its own. When an order has rows in two locations, each location is played
 as if the other printed nothing, and the order ends at the first location that would finish it alone.
@@ -282,7 +290,7 @@ location whose rows all have a cap cannot finish an order alone and does not cou
 
 The scheduler does not move a late order forward on its own: the order of the rows is yours. To start it
 earlier, move its rows to a higher priority group, or into the Manual queue. The forecast says nothing
-while a part of the order is in no queue or while auto starts are off.
+while auto starts are off, or while the end of a part is not known and the others are in time.
 
 ## Pause a queue, a row, a part or a product
 

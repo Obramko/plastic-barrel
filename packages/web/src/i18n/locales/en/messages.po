@@ -963,8 +963,16 @@ msgid "{due} will be late: not done within four weeks"
 msgstr "{due} will be late: not done within four weeks"
 
 #: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the end is not known"
+msgstr "{due} will be late: the end is not known"
+
+#: src/features/production/OrderLate.tsx
 msgid "{due} will be late: the forecast ends it {end}"
 msgstr "{due} will be late: the forecast ends it {end}"
+
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the queues print fewer than it needs"
+msgstr "{due} will be late: the queues print fewer than it needs"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "{facts}, {printerName} has version {heldVersion}"
@@ -11415,15 +11423,21 @@ msgstr "Last request from Google on {day} at {time}"
 msgid "Last visit"
 msgstr "Last visit"
 
-#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
 msgid "Late: not done within four weeks"
 msgstr "Late: not done within four weeks"
 
-#: src/features/production/OrderDatesView.tsx
+#: src/features/production/OrderLate.tsx
+msgid "Late: the end is not known"
+msgstr "Late: the end is not known"
+
 #: src/features/production/OrderLate.tsx
 msgid "Late: the forecast ends it {end}"
 msgstr "Late: the forecast ends it {end}"
+
+#: src/features/production/OrderLate.tsx
+msgid "Late: the queues print fewer than it needs"
+msgstr "Late: the queues print fewer than it needs"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Later"
@@ -23337,6 +23351,10 @@ msgstr "The queues changed meanwhile. Reload the page."
 #: src/features/queues/NextRowPanel.tsx
 msgid "The queues of {0} are empty."
 msgstr "The queues of {0} are empty."
+
+#: src/features/production/OrderDatesView.tsx
+msgid "The queues print fewer than it needs"
+msgstr "The queues print fewer than it needs"
 
 #: src/features/settings/texts.ts
 msgid "The quickest a printer is cleared. A visit starts earlier by this for each printer already waiting: with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends."

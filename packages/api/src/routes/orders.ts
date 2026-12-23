@@ -413,6 +413,13 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
     },
   );
 
+  const noEnd = Type.Union(
+    [Type.Literal('horizon'), Type.Literal('caps'), Type.Literal('unknown'), Type.Null()],
+    {
+      description:
+        'Why `at` is null: `horizon`, it is not done within the 28 days of the forecast; `caps`, the rows of the order are capped below what it needs; `unknown`, a part of it has no known end, such as one whose print is paused or that is in no queue. Null when `at` is given.',
+    },
+  );
   api.get(
     '/api/orders/forecast',
     {
@@ -420,20 +427,22 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An end counts the prints that run now. What is known gives the earliest possible end, and a date is late when that alone misses its deadline: `at` is then null when the end itself is not known, and `noEnd` says why. An order is left out when there is nothing to say: nothing it needs has a known end, a part of it has none and the rest is in time, or auto starts are off. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
               orderId: Type.String({ format: 'uuid' }),
               at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+              noEnd,
               late: Type.Boolean(),
               dates: Type.Array(
                 Type.Object({
                   deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
                   at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
                     description:
-                      'When everything for the date and the ones before it is made; null when that is not within the forecast.',
+                      'When everything for the date and the ones before it is made; null when the forecast gives no end.',
                   }),
+                  noEnd,
                   late: Type.Boolean(),
                 }),
                 {

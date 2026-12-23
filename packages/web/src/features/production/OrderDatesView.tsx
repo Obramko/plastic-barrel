@@ -6,6 +6,7 @@ import { useDates } from '../../app/dates.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useLateLabel } from './OrderLate.tsx';
 import { type Order, type OrderForecast, ordersForecastQuery } from './queries.ts';
 
 /** Every date of an order with how much of it is made and what the forecast says (order dates spec). */
@@ -57,6 +58,7 @@ function DateForecast({
 }) {
   const { t } = useLingui();
   const dates = useDates();
+  const lateLabel = useLateLabel();
   if (covered) return <StatusMark icon={CheckmarkOutline} tone="text-done" label={t`Ready`} />;
   if (forecast === undefined) return null;
   const end =
@@ -69,16 +71,16 @@ function DateForecast({
         icon={WarningAlt}
         tone="text-check"
         truncate={false}
-        label={
-          end === null ? t`Late: not done within four weeks` : t`Late: the forecast ends it ${end}`
-        }
+        label={lateLabel(forecast)}
       />
     );
   }
   return (
     <span className="text-muted">
       {end === null
-        ? t`Not done within four weeks`
+        ? forecast.noEnd === 'caps'
+          ? t`The queues print fewer than it needs`
+          : t`Not done within four weeks`
         : forecast.deadline === null
           ? t`The forecast ends it ${end}`
           : t`On time: the forecast ends it ${end}`}

@@ -226,7 +226,13 @@ interface Options {
     orderId: string;
     at: string | null;
     late: boolean;
-    dates: Array<{ deadline: string | null; at: string | null; late: boolean }>;
+    noEnd?: 'horizon' | 'caps' | 'unknown';
+    dates: Array<{
+      deadline: string | null;
+      at: string | null;
+      noEnd?: 'horizon' | 'caps' | 'unknown';
+      late: boolean;
+    }>;
   }>;
   /** What the order differs in from Cat wands for Purr Pet Shop. */
   change?: object;
@@ -393,7 +399,9 @@ describe('order screens', () => {
     unmount();
     renderAt(
       `/orders/${ORDER}`,
-      serve({ forecast: [{ orderId: ORDER, at: null, late: true, dates: [] }] }),
+      serve({
+        forecast: [{ orderId: ORDER, at: null, noEnd: 'horizon', late: true, dates: [] }],
+      }),
     );
     expect(await screen.findByText('Late: not done within four weeks')).toBeInTheDocument();
   });
@@ -489,6 +497,38 @@ describe('order screens', () => {
     unmount();
     renderAt(`/orders/${ORDER}`, serve({ change: byDates(), forecast: [LATE_FIRST] }));
     await check();
+  });
+
+  it.each([
+    ['caps', 'the queues print fewer than it needs'],
+    ['unknown', 'the end is not known'],
+  ] as const)('a late order without an end says why: %s', async (noEnd, why) => {
+    const none = { at: null, noEnd, late: true };
+    const { unmount } = renderAt(
+      `/orders/${ORDER}`,
+      serve({ forecast: [{ orderId: ORDER, ...none, dates: [] }] }),
+    );
+    expect(await screen.findByText(`Late: ${why}`)).toBeInTheDocument();
+    unmount();
+    const forecast = [{ orderId: ORDER, ...none, dates: [{ deadline: DEC_28, ...none }] }];
+    const user = userEvent.setup();
+    renderAt(`/orders/${ORDER}`, serve({ change: byDates(), forecast }));
+    await user.click(await screen.findByRole('radio', { name: 'In short' }));
+    expect(await screen.findByText(`Dec 28 will be late: ${why}`)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'By dates' }));
+    const list = within(await screen.findByRole('region', { name: 'Dates' }));
+    expect(list.getByText(`Late: ${why}`)).toBeInTheDocument();
+  });
+
+  it('an open rest the caps of the queues stop short of says so without a late mark', async () => {
+    const dates = [{ deadline: null, at: null, noEnd: 'caps' as const, late: false }];
+    const [first, second] = byDates().dates;
+    const rest = { deadline: null, dates: [first, { ...second, deadline: null }] };
+    const forecast = [{ orderId: ORDER, at: null, noEnd: 'caps' as const, late: false, dates }];
+    renderAt(`/orders/${ORDER}`, serve({ change: byDates(rest), forecast }));
+    await userEvent.setup().click(await screen.findByRole('radio', { name: 'By dates' }));
+    const list = within(await screen.findByRole('region', { name: 'Dates' }));
+    expect(list.getByText('The queues print fewer than it needs')).toBeInTheDocument();
   });
 
   it('the list shows the nearest date and a plus that names the later ones', async () => {
