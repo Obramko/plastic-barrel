@@ -34,6 +34,18 @@ const API_KEY = 'docs-key';
 /** The farm's Telegram bot as the account page shows it; the bot itself does not run. */
 export const BOT_USERNAME = 'catfarm_example_bot';
 
+/** Who the AI clients say they are, as the farm would read it on the internet. */
+export const DOCS_AI_CLIENTS: Record<string, { client_name: string; redirect_uris: string[] }> = {
+  'https://claude.ai/oauth/mcp-oauth-client-metadata': {
+    client_name: 'Claude',
+    redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
+  },
+  'https://claude.ai/oauth/claude-code-client-metadata': {
+    client_name: 'Claude Code',
+    redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'],
+  },
+};
+
 export type DocsFarm = {
   /** Where the browser opens the web app. */
   baseUrl: string;
@@ -80,6 +92,11 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       return hostname === '127.0.0.1'
         ? fetch(input, init)
         : Promise.reject(new Error(`The docs farm asks no AI at ${hostname}`));
+    },
+    fetchClientDocument: async ({ href }) => {
+      const document = DOCS_AI_CLIENTS[href];
+      if (document === undefined) throw new Error(`The docs farm knows no AI client ${href}`);
+      return { body: { client_id: href, ...document }, maxAgeMs: 0 };
     },
     schemaCompilation: 'at-start',
   });

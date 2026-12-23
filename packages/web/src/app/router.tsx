@@ -24,6 +24,7 @@ import { walkScreenSearch } from '../features/walk/walkSearch.ts';
 import { Root } from './Root.tsx';
 import { RouteError, RoutePending } from './RouteStatus.tsx';
 import { RESET_PATH } from './resetPath.ts';
+import { parseSearch, stringifySearch } from './searchParams.ts';
 
 // Every page loads when first opened, so the sign-in page and the farm show sooner on a phone. Only
 // the page for a missing route comes with the app: it is tiny and shows when a page cannot be found.
@@ -102,6 +103,10 @@ const NotificationSettingsPage = lazyRouteComponent(
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
 const PairPage = lazyRouteComponent(() => import('../pages/PairPage.tsx'), 'PairPage');
 const ConnectPage = lazyRouteComponent(() => import('../pages/ConnectPage.tsx'), 'ConnectPage');
+const AuthorizePage = lazyRouteComponent(
+  () => import('../pages/AuthorizePage.tsx'),
+  'AuthorizePage',
+);
 const ConditionPage = lazyRouteComponent(
   () => import('../pages/ConditionPage.tsx'),
   'ConditionPage',
@@ -287,6 +292,11 @@ const routeTree = rootRoute.addChildren([
     path: '/connect/$token',
     component: ConnectPage,
   }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/authorize',
+    component: AuthorizePage,
+  }),
 ]);
 
 /**
@@ -303,6 +313,8 @@ export function createAppRouter(history?: RouterHistory) {
   return createRouter({
     ...ROUTER_DEFAULTS,
     routeTree,
+    parseSearch,
+    stringifySearch,
     ...(history === undefined ? {} : { history }),
   });
 }
