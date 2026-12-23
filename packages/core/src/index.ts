@@ -21,6 +21,7 @@ export * from './camera-feeds/index.ts';
 export * from './catalog.ts';
 export * from './clock.ts';
 export * from './clock-time.ts';
+export * from './commands/index.ts';
 export * from './config-backups.ts';
 export * from './console.ts';
 export * from './control.ts';
