@@ -87,6 +87,7 @@ function upload(id: string, count: number, overrides: Record<string, unknown> = 
       pauseChanges: [],
       objects: handles(count),
       idexMode: null,
+      repeats: null,
       thumbnail: { width: 300, height: 300, mediaType: 'image/png' },
     },
     proposal: {
@@ -338,6 +339,70 @@ describe('files that need attention and linking a file', () => {
       slots: [{ slot: 0, filamentProfileId: BLACK, grams: 41.3, feed: 'tool' }],
       durationS: 8045,
       bedTempC: 60,
+    });
+  });
+
+  it.each([
+    [5, 'The file repeats the plate 5 times. The numbers are for one pass.'],
+    [null, 'The file repeats the plate without end. The numbers are for one pass.'],
+  ])('a file that repeats its plate says so (%s)', async (passes, sentence) => {
+    const base = upload(UPLOAD, 4);
+    const looped = {
+      ...base,
+      analysis: { ...base.analysis, repeats: { passes } },
+    } as unknown as ReturnType<typeof upload>;
+    renderAt(`/plates?link=${UPLOAD}`, serve({ waiting: [looped] }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(await within(dialog).findByText(sentence)).toBeVisible();
+  });
+
+  describe('the tick for code that takes the parts off', () => {
+    const TICK = { name: 'The code clears the plate itself' };
+    const looped = () => {
+      const base = upload(UPLOAD, 4);
+      return {
+        ...base,
+        analysis: { ...base.analysis, repeats: { passes: 5 } },
+      } as unknown as ReturnType<typeof upload>;
+    };
+    const confirmed = (fetch: ReturnType<typeof serve>) =>
+      fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`)?.body;
+
+    it('is off, and goes with the file once ticked', async () => {
+      const user = userEvent.setup();
+      const fetch = serve({ user: manager, waiting: [looped()] });
+      renderAt(`/plates?link=${UPLOAD}`, fetch);
+      const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+      const tick = await within(dialog).findByRole('checkbox', TICK);
+      expect(tick).not.toBeChecked();
+      await waitFor(() => expect(within(dialog).getByRole('checkbox', TICK)).toBeEnabled());
+      await user.click(within(dialog).getByRole('checkbox', TICK));
+      await user.click(within(dialog).getByRole('button', { name: 'Create version 4' }));
+      await waitFor(() => expect(confirmed(fetch)).toMatchObject({ clearsItself: true }));
+    });
+
+    it('left alone, changes nothing about the plate', async () => {
+      const user = userEvent.setup();
+      const fetch = serve({ waiting: [looped()] });
+      renderAt(`/plates?link=${UPLOAD}`, fetch);
+      const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+      await user.click(await within(dialog).findByRole('button', { name: 'Create version 4' }));
+      await waitFor(() => expect(confirmed(fetch)).toBeDefined());
+      expect(confirmed(fetch)).not.toHaveProperty('clearsItself');
+    });
+
+    it('is not for someone who may not manage the catalog to press on a plate that exists', async () => {
+      const fetch = serve({ user: confirmer, waiting: [looped()] });
+      renderAt(`/plates?link=${UPLOAD}`, fetch);
+      const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+      expect(await within(dialog).findByRole('checkbox', TICK)).toBeDisabled();
+    });
+
+    it('is not there for a file that prints its plate once', async () => {
+      renderAt(`/plates?link=${UPLOAD}`, serve({ waiting: [upload(UPLOAD, 4)] }));
+      const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+      await within(dialog).findByRole('button', { name: 'Create version 4' });
+      expect(within(dialog).queryByRole('checkbox', TICK)).toBeNull();
     });
   });
 

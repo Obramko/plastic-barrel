@@ -7,6 +7,7 @@ import {
   PauseOutline,
   Play,
   RadioButtonChecked,
+  Repeat,
   WarningAlt,
 } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
@@ -15,12 +16,16 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useDuration } from '../../../app/units.ts';
 import { buttonClass } from '../../../ui/Button.tsx';
+import { usePassWords } from '../../printing/PassBars.tsx';
 import type { PastCheck, PastRun } from './history.ts';
+import type { LoopTotals } from './loops.ts';
 import type { PastText } from './pastText.ts';
 
 /** A plate of the past a person opened from the bars, with what is known around it. */
 export interface OpenedPast {
   run: PastRun;
+  /** The other passes of its file; null for a file that prints its plate once. */
+  loop: LoopTotals | null;
   printerName: string;
   /** Its queue and row in words; null once the row is gone, and for a print from no row. */
   place: { queue: string; row: string } | null;
@@ -47,7 +52,13 @@ export function PastSheet({
 }) {
   const { t } = useLingui();
   const duration = useDuration();
-  const { run, printerName, place } = opened;
+  const passWords = usePassWords();
+  const { run, loop, printerName, place } = opened;
+  const pass =
+    run.loop === null || loop === null
+      ? null
+      : passWords({ number: run.loop.pass, planned: loop.passes });
+  const last = loop?.endsAt == null ? null : text.moment(loop.endsAt, run.startedAt);
   const queue = place?.queue;
   const row = place?.row;
   const seconds = (Date.parse(run.endedAt) - Date.parse(run.startedAt)) / 1000;
@@ -118,6 +129,9 @@ export function PastSheet({
               ? t`printed ${span}, ${printed}`
               : t`printed ${span}, ${printed} of ${sliced}`}
           </Line>
+        )}
+        {pass !== null && (
+          <Line icon={Repeat}>{last === null ? pass : t`${pass}, all until ${last}`}</Line>
         )}
         {events.flatMap(({ at, line, more }) =>
           more === null

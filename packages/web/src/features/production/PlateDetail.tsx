@@ -24,6 +24,7 @@ import { PlateRuns } from '../printing/RunHistory.tsx';
 import { ArchivePlateDialog } from './ArchivePlateDialog.tsx';
 import { BackLink, Chip, LoadState, ROW, ServiceMark, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
+import { ClearsItselfTick } from './ClearsItselfTick.tsx';
 import { shownVersion } from './currentVersion.ts';
 import { ArchiveButton } from './PartDetail.tsx';
 import { yieldChips } from './PlatesView.tsx';
@@ -77,7 +78,11 @@ export function PlateDetail({ plateId }: { plateId: string }) {
     );
   }
 
-  async function patch(body: { name?: string; requiredTags?: string[] }): Promise<string | null> {
+  async function patch(body: {
+    name?: string;
+    requiredTags?: string[];
+    clearsItself?: boolean;
+  }): Promise<string | null> {
     const { data, error } = await api.PATCH('/api/plates/{id}', {
       params: { path: { id: plateId } },
       body,
@@ -188,6 +193,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           )}
           <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
         </div>
+        <ClearsItself plate={plate} manage={manage} onChange={patch} />
         <UnmappedWarning plate={plate} parts={parts.data} />
         {shown !== undefined && (
           <PlateOnPrinters
@@ -280,6 +286,37 @@ function PrintThisPlate({ plate, onClose }: { plate: Plate; onClose: () => void 
       plateFixed
       onClose={onClose}
     />
+  );
+}
+
+/** Whether the code of a plate whose file repeats it takes the parts off (repeated G-code design 5.7). */
+function ClearsItself({
+  plate,
+  manage,
+  onChange,
+}: {
+  plate: Plate;
+  manage: boolean;
+  onChange: (body: { clearsItself: boolean }) => Promise<string | null>;
+}) {
+  const { t } = useLingui();
+  const [error, setError] = useState<string | null>(null);
+  if (shownVersion(plate)?.repeats == null) return null;
+
+  async function save(clearsItself: boolean) {
+    setError(null);
+    setError(
+      await onChange({ clearsItself }).catch(
+        () => t`Could not reach the server. Try again in a moment.`,
+      ),
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ClearsItselfTick isSelected={plate.clearsItself} isDisabled={!manage} onChange={save} />
+      {error !== null && <Alert tone="error">{error}</Alert>}
+    </div>
   );
 }
 
@@ -567,8 +604,10 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
  * finished prints, else the slicer.
  */
 function VersionTime({ version }: { version: Version }) {
+  const { t } = useLingui();
   const seconds = version.historyS ?? version.durationS;
-  return (
+  const { repeats } = version;
+  const time = (
     <span className="inline-flex items-center gap-1">
       <span className="mono whitespace-nowrap">
         <Duration seconds={seconds} />
@@ -576,6 +615,22 @@ function VersionTime({ version }: { version: Version }) {
       {seconds !== null && (
         <PrintTimeSource fromHistory={version.historyS !== null} slicerS={version.durationS} />
       )}
+    </span>
+  );
+  if (repeats == null) return time;
+  return (
+    <span className="inline-flex flex-col desk:items-end">
+      {time}
+      <span className="text-meta text-muted">
+        {repeats.passes === null
+          ? t`one pass, the file repeats without end`
+          : t({
+              message: plural(repeats.passes, {
+                one: 'one pass, the file repeats # time',
+                other: 'one pass, the file repeats # times',
+              }),
+            })}
+      </span>
     </span>
   );
 }

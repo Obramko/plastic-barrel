@@ -1,5 +1,6 @@
 import type { SortDirection, TableSort, TableSortColumn } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
+import { jobProgress } from './attention.ts';
 import { LEGEND_KEYS, legendKey } from './status.ts';
 
 export function parseSort(sort: TableSort): { column: TableSortColumn; direction: SortDirection } {
@@ -26,7 +27,7 @@ function sortValue(
     case 'state':
       return LEGEND_KEYS.indexOf(legendKey(printer, now));
     case 'progress':
-      return printer.snapshot.job.progress;
+      return jobProgress(printer);
     case 'ends':
       return printer.endsAt === null ? null : Date.parse(printer.endsAt);
     case 'file':

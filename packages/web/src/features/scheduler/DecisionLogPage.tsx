@@ -67,10 +67,13 @@ function Outcome({ entry }: { entry: DecisionLogEntry }) {
   switch (entry.outcome) {
     case 'started':
       // The plate waits for a bed measurement the farm runs first; it starts at a later decision.
+      // Or for the pass under way of a file that repeats its plate, after which the farm ends it.
       label =
         entry.outcomeReason === 'bed_measurement_first'
           ? t`Bed measurement first`
-          : t({ context: 'decision log', message: 'Started' });
+          : entry.outcomeReason === 'repeats_end_first'
+            ? t`Repeated print ends first`
+            : t({ context: 'decision log', message: 'Started' });
       tone = 'border-busy text-busy';
       break;
     case 'waiting': {

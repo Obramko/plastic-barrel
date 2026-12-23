@@ -65,6 +65,7 @@ function version(
     hasFile: boolean;
     durationS: number;
     historyS?: number;
+    repeats?: { passes: number | null };
     unmapped?: Array<[string, string]>;
     thumbnail?: boolean;
   },
@@ -76,6 +77,7 @@ function version(
     durationS: options.durationS,
     historyS: options.historyS ?? null,
     bedTempC: 60,
+    repeats: options.repeats ?? null,
     yields: options.yields,
     slots: options.slots.map(([slot, grams]) => ({ slot, filamentProfileId: BASIC, grams })),
     roles: options.roles.map(([partId, roleId, slot]) => ({ partId, roleId, slot })),
@@ -105,6 +107,7 @@ function plates() {
           roles: [[MOUSE, 'r-body', 1]],
           hasFile: true,
           durationS: 6600,
+          repeats: { passes: 5 },
           unmapped: [[MOUSE, 'r-ears']],
         }),
         version(2, {
@@ -215,7 +218,13 @@ function withCurrent<
 
 function serve(
   user: Me = manager,
-  options: { kitten?: boolean; orders?: unknown[]; sweep?: boolean; rows?: unknown[] } = {},
+  options: {
+    kitten?: boolean;
+    orders?: unknown[];
+    sweep?: boolean;
+    rows?: unknown[];
+    looped?: boolean;
+  } = {},
 ) {
   let list: Array<
     | ReturnType<typeof plates>[number]
@@ -225,7 +234,13 @@ function serve(
     ...plates(),
     ...(options.kitten === true ? [kittenPlate()] : []),
     ...(options.sweep === true ? [sweepPlate()] : []),
-  ];
+  ].map((plate) => ({
+    ...plate,
+    clearsItself: false,
+    ...(options.looped === true
+      ? { versions: plate.versions.map((one) => ({ ...one, repeats: { passes: 5 } })) }
+      : {}),
+  })) as typeof list;
   const settings = {
     farm: { language: 'en', timeZone: 'UTC' },
     mine: {},
@@ -501,6 +516,14 @@ describe('plate screens', () => {
     expect(within(newest).getByRole('button', { name: 'Time from the slicer' })).toBeVisible();
   });
 
+  it('a version whose file repeats the plate says how often, beside the time of one pass', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    const table = await screen.findByRole('table', { name: 'Versions' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows[2]).toHaveTextContent('one pass, the file repeats 5 times');
+    expect(rows[0]).not.toHaveTextContent('one pass');
+  });
+
   it('a version without a file says it cannot print yet', async () => {
     renderAt(`/plates/${MICE}`, serve());
     const table = await screen.findByRole('table', { name: 'Versions' });
@@ -570,6 +593,37 @@ describe('plate screens', () => {
       body: { requiredTags: ['big-bed'] },
     });
     await waitFor(() => expect(tags).not.toHaveTextContent('enclosed'));
+  });
+
+  describe('whose file repeats it', () => {
+    const TICK = { name: 'The code clears the plate itself' };
+
+    it('has a tick for code that takes the parts off, off until someone ticks it', async () => {
+      const user = userEvent.setup();
+      const fetch = serve(manager, { looped: true });
+      renderAt(`/plates/${MICE}`, fetch);
+      const tick = await screen.findByRole('checkbox', TICK);
+      expect(tick).not.toBeChecked();
+      expect(tick).toHaveAccessibleDescription(
+        'After the print the farm starts the next one with nobody there. When it is off, the plate waits for a person.',
+      );
+      await user.click(tick);
+      await waitFor(() => expect(screen.getByRole('checkbox', TICK)).toBeChecked());
+      expect(writes(fetch)).toEqual([
+        { method: 'PATCH', path: `/api/plates/${MICE}`, body: { clearsItself: true } },
+      ]);
+    });
+
+    it('shows the tick without letting someone who may not manage the catalog press it', async () => {
+      renderAt(`/plates/${MICE}`, serve(viewer, { looped: true }));
+      expect(await screen.findByRole('checkbox', TICK)).toBeDisabled();
+    });
+
+    it('is the only kind with the tick', async () => {
+      renderAt(`/plates/${MICE}`, serve());
+      await screen.findByRole('table', { name: 'Versions' });
+      expect(screen.queryByRole('checkbox', TICK)).toBeNull();
+    });
   });
 
   it('changing the printer profile asks first and names how many versions were sliced for the old one', async () => {

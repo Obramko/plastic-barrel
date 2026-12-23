@@ -7,6 +7,7 @@ import { renderInApp } from '../../../test/render.tsx';
 import type { Queue, QueueRow } from '../queries.ts';
 import { type HistoryData, PIECE_MS } from './history.ts';
 import { PrintSchedule } from './PrintSchedule.tsx';
+import type { BarRun } from './queries.ts';
 
 const clock = new FakeClock(TEST_NOW);
 const CAT_ROOM = '00000000-0000-4000-8000-0000000000a1';
@@ -71,6 +72,7 @@ const start = (
   endsAt,
   readyAt: endsAt,
   clearedAt: '2026-10-27T08:01:30.000Z',
+  loop: null as { id: string; pass: number } | null,
 });
 
 const BARS = {
@@ -127,6 +129,7 @@ const BARS = {
       ended: false,
       settledAt: null,
       clearedAt: '2026-10-27T08:20:00.000Z',
+      loop: null as BarRun['loop'],
     },
   ],
   presence: [{ from: '2026-10-27T08:00:00.000Z', to: '2026-10-27T18:00:00.000Z' }],
@@ -456,6 +459,155 @@ describe('the print schedule', () => {
   });
 });
 
+describe('a file that repeats its plate (repeated G-code design 5.7)', () => {
+  const at = (hour: number, minute = 0) =>
+    new Date(Date.UTC(2026, 9, 27, hour, minute)).toISOString();
+  /** `count` passes of the wand row on Whiskers from midnight, each of `minutes`, from pass `first`. */
+  const passes = (count: number, minutes: number, first = 1) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...start(
+        'whiskers',
+        'night',
+        'wand',
+        'Wand handles x24',
+        at(0, i * minutes),
+        at(0, (i + 1) * minutes),
+      ),
+      loop: { id: 'belt', pass: first + i },
+    }));
+  const others = BARS.starts.filter((one) => one.printerId !== 'whiskers');
+  const [going] = BARS.runs;
+  if (going === undefined) throw new Error('no run');
+
+  async function shown(bars: typeof BARS, history?: HistoryData) {
+    localStorage.setItem('pb.queues.show', 'week');
+    // An hour of the week is over eight pixels wide.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1680);
+    const fetch = serve(ROWS, bars, history);
+    renderInApp(<PrintSchedule />, { clock, fetch });
+    return { fetch, region: await screen.findByRole('region', { name: 'Time bars' }) };
+  }
+
+  it('is one bar in the forecast, with a border where a pass ends', async () => {
+    const { region } = await shown({ ...BARS, starts: [...passes(3, 180), ...others] });
+    const plates = await within(region).findAllByRole('button', { name: /^Wand handles x24/ });
+    expect(plates.map((one) => one.getAttribute('aria-label'))).toEqual([
+      'Wand handles x24, Night, 00:00–03:00, pass 1 of 3, all until 09:00',
+      'Wand handles x24, Night, 03:00–06:00, pass 2 of 3, all until 09:00',
+      'Wand handles x24, Night, 06:00–09:00, pass 3 of 3',
+    ]);
+    // Its name stands once, on the bar.
+    expect(within(region).getByText(/^Wand handles x24 · 3 passes/)).toBeInTheDocument();
+    expect(plates.every((one) => one.textContent === '')).toBe(true);
+    expect(plates[1]).toHaveClass('rounded-l-none', 'rounded-r-none');
+    expect(plates[1]).not.toHaveClass('border-l-0');
+    expect(within(region).getByText('one file prints the plate several times')).toBeInTheDocument();
+  });
+
+  it('keeps its mark and its words when the passes are too short for borders', async () => {
+    const { region } = await shown({ ...BARS, starts: [...passes(60, 5), ...others] });
+    const plates = await within(region).findAllByRole('button', { name: /^Wand handles x24/ });
+    expect(plates[1]).toHaveClass('border-l-0');
+    expect(within(region).getByText(/^Wand handles x24 · 60 passes/)).toBeInTheDocument();
+  });
+
+  it('that prints now goes on into its passes to come as one bar', async () => {
+    const run = {
+      ...going,
+      plateName: 'Wand handles x24',
+      startedAt: '2026-10-26T21:00:00.000Z',
+      pauses: [],
+      endsAt: at(0),
+      loop: { id: 'belt', pass: 3, planned: 5, endsAt: at(6) },
+    };
+    const { region } = await shown({
+      ...BARS,
+      runs: [run],
+      starts: [...passes(2, 180, 4), ...others],
+    });
+    expect(
+      await within(region).findByRole('img', {
+        name: /^Printing: Wand handles x24, 21:00–.*, pass 3 of 5, all until 06:00$/,
+      }),
+    ).toHaveClass('rounded-r-none');
+    const [next] = within(region).getAllByRole('button', { name: /^Wand handles x24/ });
+    expect(next).toHaveClass('border-busy', 'rounded-l-none');
+    expect(next).not.toHaveClass('border-dashed');
+    expect(within(region).getByText(/^Wand handles x24 · pass 3 of 5/)).toBeInTheDocument();
+  });
+
+  it('that a person started shows the passes its printer still makes', async () => {
+    const run = { ...going, loop: { id: 'belt', pass: 2, planned: 7, endsAt: at(20) } };
+    const { region } = await shown({ ...BARS, runs: [run], starts: others });
+    expect(
+      await within(region).findByRole('img', { name: /, pass 2 of 7, all until 20:00/ }),
+    ).toBeInTheDocument();
+    expect(within(region).getByText(/^Wand handles x10 · pass 2 of 7/)).toBeInTheDocument();
+  });
+
+  it('without an end says only which pass prints', async () => {
+    const run = { ...going, loop: { id: 'belt', pass: 2, planned: null, endsAt: null } };
+    const { region } = await shown({ ...BARS, runs: [run], starts: others });
+    expect(await within(region).findByRole('img', { name: /, pass 2(,|$)/ })).toBeInTheDocument();
+    expect(within(region).getByText(/^Wand handles x10 · pass 2$/)).toBeInTheDocument();
+  });
+
+  it('dragged by any of its passes moves its row', async () => {
+    const { region, fetch } = await shown({ ...BARS, starts: [...passes(3, 180), ...others] });
+    const [, second] = await within(region).findAllByRole('button', { name: /^Wand handles x24/ });
+    const post = within(region).getByRole('button', { name: /^Scratching post base, Night/ });
+    document.elementFromPoint = vi.fn(() => post);
+    if (second === undefined) throw new Error('no second pass');
+    fireEvent.pointerDown(second, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { clientX: 40, clientY: 60 });
+    fireEvent.pointerUp(window, { clientX: 40, clientY: 60 });
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/queue-rows/wand/place',
+        body: { group: { newAt: 1 } },
+      }),
+    );
+  });
+
+  it('names the pass in the sheet of a plate', async () => {
+    const { region } = await shown({ ...BARS, starts: [...passes(3, 180), ...others] });
+    const [, second] = await within(region).findAllByRole('button', { name: /^Wand handles x24/ });
+    await userEvent.setup().click(second as HTMLElement);
+    const sheet = await screen.findByRole('dialog', { name: 'Wand handles x24' });
+    expect(within(sheet).getByText(/^pass 2 of 3, all until .*09:00$/)).toBeInTheDocument();
+  });
+
+  it('looks the same once it is past, and its sheet names the pass', async () => {
+    const day = (hour: number) => `2026-10-25T${String(hour).padStart(2, '0')}:00:00.000Z`;
+    const runs = [1, 2, 3].map((number) =>
+      past(`pass-${number}`, {
+        startedAt: day(6 + number * 2),
+        endedAt: day(8 + number * 2),
+        loop: { id: 'pass-1', pass: number },
+      }),
+    );
+    const { region } = await shown(BARS, { ...NO_HISTORY, oldestAt: day(8), runs });
+    const user = userEvent.setup();
+    const second = await within(region).findByRole('button', {
+      name: 'Printed: Laser mouse shell, 10:00–12:00, pass 2 of 3, all until 14:00',
+    });
+    expect(second).toHaveClass('rounded-l-none', 'rounded-r-none');
+    expect(within(region).getByText(/^Laser mouse shell · 3 passes/)).toBeInTheDocument();
+    await user.click(second);
+    const sheet = await screen.findByRole('dialog', { name: 'Laser mouse shell' });
+    expect(within(sheet).getByText(/^pass 2 of 3, all until .*14:00$/)).toBeInTheDocument();
+  });
+
+  it('leaves the bar of an ordinary print as it was', async () => {
+    const { region } = await shown(BARS);
+    const wand = await within(region).findByRole('button', { name: /^Wand handles x24, Night/ });
+    expect(wand).toHaveTextContent('Wand handles x24');
+    expect(wand).toHaveClass('border-dashed', 'min-w-1.5');
+    expect(within(region).queryByText('one file prints the plate several times')).toBeNull();
+  });
+});
+
 /** A print of 25 October, the day before the bars' today. */
 function past(id: string, change: Partial<HistoryData['runs'][number]> = {}) {
   return {
@@ -476,6 +628,7 @@ function past(id: string, change: Partial<HistoryData['runs'][number]> = {}) {
     clearedBy: 'barsik',
     waiting: false,
     parts: { good: 4, total: 4 },
+    loop: null,
     ...change,
   };
 }

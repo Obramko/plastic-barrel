@@ -196,6 +196,22 @@ export function schedulerDecision(overrides: Partial<Decision> = {}): Decision {
   };
 }
 
+/** The third of five passes of a file that repeats its plate: 40 % of it, ending at 14:12 and 18:12 UTC. */
+export function thirdPass(
+  overrides: Partial<NonNullable<PrinterView['passes']>> = {},
+): NonNullable<PrinterView['passes']> {
+  return {
+    number: 3,
+    planned: 5,
+    progress: 0.4,
+    remainingS: 4320,
+    endsAt: '2026-10-27T14:12:00.000Z',
+    printProgress: 0.48,
+    clearsItself: false,
+    ...overrides,
+  };
+}
+
 /** A run the manager started of the "Laser mice" plate, as `GET /api/print-runs` lists it. */
 export function printRun(overrides: Partial<PrintRun> = {}): PrintRun {
   return {
@@ -219,6 +235,7 @@ export function printRun(overrides: Partial<PrintRun> = {}): PrintRun {
     rejects: {},
     rejectReasonId: null,
     excludedParts: {},
+    loop: null,
     details: null,
     allocation: [],
     slots: [],

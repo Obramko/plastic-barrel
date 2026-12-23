@@ -110,6 +110,7 @@ function open(
     runs?: ReturnType<typeof printRun>[];
     suggestions?: object[];
     filaments?: object[];
+    queues?: Record<string, unknown>;
   } = {},
 ) {
   let view = printer({ id: LUNA, name: 'Luna', ...options.view });
@@ -158,6 +159,12 @@ function open(
       return { status: 202, body: { runId: 'run-1' } };
     }
     if (path === `/api/printers/${LUNA}/heaters-off`) return { status: 204 };
+    if (path === `/api/printers/${LUNA}/queues` && options.queues !== undefined) {
+      return { status: 200, body: options.queues };
+    }
+    if (path === `/api/printers/${LUNA}/row-colour-refusals`) {
+      return { status: 200, body: { rowIds: [] } };
+    }
     if (path === '/api/filament-profiles/link-suggestions') {
       return { status: 200, body: options.suggestions ?? [] };
     }
@@ -284,6 +291,63 @@ describe('a tool with a filament entered by hand', () => {
     await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await user.click(await screen.findByRole('button', { name: 'Start printing' }));
     await waitFor(() => expect(printBody(fetch)?.spools).toEqual([{ slot: 1, spoolId: '57' }]));
+  });
+});
+
+describe('a file that repeats its plate', () => {
+  const props = { startWithVersion: WANDS };
+  const row = {
+    id: 'row-handles',
+    queueId: 'day',
+    orderId: null,
+    group: 1,
+    position: 0,
+    plateIds: [WANDS_PLATE],
+    targets: { [HANDLE]: 40 },
+    rules: {},
+    progress: { [HANDLE]: { target: 40, made: 0, printing: 0, left: 40 } },
+    done: false,
+  };
+  const queues = {
+    locationId: 'cat-room',
+    ownOnly: false,
+    own: [],
+    location: [
+      {
+        id: 'day',
+        owner: { kind: 'location', id: 'cat-room' },
+        preset: 'day',
+        name: null,
+        position: 1,
+        ends: 'any',
+        spoolLasts: false,
+        rows: [row],
+        end: null,
+      },
+    ],
+  };
+  const permissions = [...STAFF, 'queues.view'];
+
+  it.each([
+    [7, 'The file repeats the plate 7 times.'],
+    [null, 'The file repeats the plate without end. Cancel the print when you have enough.'],
+  ])('started for no row says how often (%s)', async (passes, sentence) => {
+    open({ props, preview: { repeats: { passes } } });
+    expect(await screen.findByText(sentence)).toBeVisible();
+  });
+
+  it.each([
+    [7, 'The file repeats the plate until the row has enough, at most 7 times.'],
+    [null, 'The file repeats the plate until the row has enough.'],
+  ])('started for a row says it stops at what the row needs (%s)', async (passes, sentence) => {
+    open({ props, permissions, queues, preview: { repeats: { passes } } });
+    expect(await screen.findByText(sentence)).toBeVisible();
+  });
+
+  it('is the only kind that says it', async () => {
+    open({ props, preview: { repeats: null } });
+    await screen.findByRole('button', { name: 'Start printing' });
+    expect(screen.queryByText(/The file repeats/)).toBeNull();
   });
 });
 

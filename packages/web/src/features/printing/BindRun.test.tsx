@@ -50,6 +50,7 @@ function external(id: string, createdAt: string, overrides: Partial<PrintRun> = 
     details: null,
     reachedAt: {},
     settledAt: createdAt,
+    loop: null,
     createdAt,
     upload: null,
     changesPassed: 0,

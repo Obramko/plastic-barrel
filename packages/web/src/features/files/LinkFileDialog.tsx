@@ -18,6 +18,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { BedPicture } from '../bed/BedPicture.tsx';
 import { type OneOffChoice, PrinterChooser } from '../printing/PrinterChooser.tsx';
 import { LoadState } from '../production/bits.tsx';
+import { ClearsItselfTick } from '../production/ClearsItselfTick.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
 import { PartSelect } from '../production/PartSelect.tsx';
 import {
@@ -317,6 +318,11 @@ function LinkForm({
   const [serviceWish, setServiceWish] = useState(detail.slicerPlate?.service === true);
   /** A service plate yields no parts (plain printing 9), so nothing maps to a part or product. */
   const service = draft.plateId === NEW ? serviceWish : plate?.service === true;
+  /** Whether the code takes the parts off: the tick once touched, else what the plate says. */
+  const [clearsWish, setClearsWish] = useState<boolean | null>(null);
+  const clearsItself = clearsWish ?? plate?.clearsItself === true;
+  /** A plate that exists changes by whoever manages the catalog, as on its page. */
+  const setsClears = plate === null || canManage;
   const nextNumber = plate?.nextNumber ?? 1;
   const filamentProfiles = candidates.filamentProfiles.filter(
     (p) => p.printerProfileId === draft.profileId,
@@ -604,6 +610,7 @@ function LinkForm({
           }),
       ...(canManage && !service && toConfirm.length > 0 ? { products: toConfirm } : {}),
       ...(draft.plateId === NEW && service ? { service: true } : {}),
+      ...(clearsWish === null || !setsClears ? {} : { clearsItself: clearsWish }),
       ...(detail.slicerPlate === null ? {} : { rememberSlicerPlate: remember }),
       slots: draft.slots,
       durationS:
@@ -754,6 +761,18 @@ function LinkForm({
               </figcaption>
             </figure>
           )}
+          {analysis.repeats != null && (
+            <p className="m-0 w-full text-muted">
+              {analysis.repeats.passes === null
+                ? t`The file repeats the plate without end. The numbers are for one pass.`
+                : t({
+                    message: plural(analysis.repeats.passes, {
+                      one: 'The file repeats the plate # time. The numbers are for one pass.',
+                      other: 'The file repeats the plate # times. The numbers are for one pass.',
+                    }),
+                  })}
+            </p>
+          )}
           {unknown ? (
             <div className="min-w-0 flex-1">
               <Alert tone="info">
@@ -816,6 +835,13 @@ function LinkForm({
                   </Trans>
                 </p>
               </div>
+            )}
+            {analysis.repeats != null && (
+              <ClearsItselfTick
+                isSelected={clearsItself}
+                isDisabled={!setsClears}
+                onChange={setClearsWish}
+              />
             )}
             {detail.slicerPlate !== null && (
               <div className="flex flex-col gap-1">
