@@ -54,7 +54,7 @@ export function oneOffVersion(
       slots: Array<
         Pick<
           GcodeAnalysis['slots'][number],
-          'slot' | 'profileName' | 'grams' | 'firstLayerBedC' | 'nozzleC' | 'feed'
+          'slot' | 'profileName' | 'grams' | 'firstLayerBedC' | 'nozzleC' | 'density' | 'feed'
         >
       >;
     };
@@ -88,6 +88,7 @@ export function oneOffVersion(
         grams: slot.grams ?? 0,
         feed: slot.feed,
         nozzleC: slot.nozzleC,
+        ...(slot.density == null ? {} : { slicerDensity: slot.density }),
       };
     }),
   };

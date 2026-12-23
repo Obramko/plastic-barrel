@@ -22,6 +22,11 @@ export interface GcodeAnalysis {
     firstLayerBedC: number | null;
     /** The nozzle temperature after the first layer; null when the file does not say. */
     nozzleC: number | null;
+    /**
+     * The density the slicer counted the grams with, g/cm³; null when the file does not say. Readings
+     * stored before the farm took it lack it.
+     */
+    density?: number | null;
     feed: SlotFeed;
   }>;
   /**
@@ -380,6 +385,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
       const beds = listOf(bedTemperatures(settings));
       // OrcaSlicer and Bambu Studio name it nozzle_temperature, the PrusaSlicer family temperature.
       const nozzleTemps = listOf(settings.get('nozzle_temperature') ?? settings.get('temperature'));
+      const densities = listOf(settings.get('filament_density')).map(Number);
       const count = Math.max(profiles.length, materials.length);
       // One slot, or several nozzles without one extruder shared by the filaments: a tool each.
       const semm = settings.get('single_extruder_multi_material') === '1';
@@ -404,6 +410,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
           nozzleC: numberOrNull(
             nozzleTemps[slot] ?? (nozzleTemps.length === 1 ? nozzleTemps[0] : undefined),
           ),
+          density: (densities[slot] ?? 0) > 0 ? (densities[slot] ?? null) : null,
           feed,
         })),
         pauseChanges,

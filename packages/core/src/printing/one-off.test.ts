@@ -79,6 +79,7 @@ describe('oneOffVersion', () => {
         grams: 41.3,
         firstLayerBedC: 60,
         nozzleC: 215,
+        density: 1.27,
         feed: 'tool' as const,
       },
       {
@@ -110,7 +111,14 @@ describe('oneOffVersion', () => {
       roles: [],
       hasFile: true,
       slots: [
-        { slot: 0, filamentProfileId: 'black', grams: 41.3, feed: 'tool', nozzleC: 215 },
+        {
+          slot: 0,
+          filamentProfileId: 'black',
+          grams: 41.3,
+          feed: 'tool',
+          nozzleC: 215,
+          slicerDensity: 1.27,
+        },
         { slot: 1, filamentProfileId: '', grams: 0, feed: 'tool', nozzleC: null },
       ],
     });
