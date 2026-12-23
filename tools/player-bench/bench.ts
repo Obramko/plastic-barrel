@@ -104,6 +104,7 @@ function farm(
       name,
       position: QUEUES.indexOf(name),
       conditions: fromLegacy({ ends: ENDS[name], spoolLasts: false }),
+      teams: [],
       colour: 'series-2',
       rows,
     });

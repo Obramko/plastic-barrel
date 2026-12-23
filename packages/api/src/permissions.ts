@@ -64,6 +64,7 @@ export const PERMISSIONS = [
   'scheduler.mode',
   'settings.manage',
   'system.view',
+  'teams.manage',
   'tokens.own',
   'users.manage',
 ] as const;
@@ -146,6 +147,7 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'scheduler.decide': false,
   'settings.manage': false,
   'system.view': false,
+  'teams.manage': false,
   'tokens.own': false,
   'users.manage': false,
 };

@@ -11,6 +11,7 @@ describe('included views', () => {
       'prints.reject': 'rejects.view',
       'presence.manage': 'presence.view',
       'presence.report': 'presence.view',
+      'teams.manage': 'presence.view',
     });
   });
 
@@ -33,7 +34,11 @@ describe('included views', () => {
   });
 
   it('lists every permission that includes a view', () => {
-    expect(includersOf('presence.view')).toEqual(['presence.manage', 'presence.report']);
+    expect(includersOf('presence.view')).toEqual([
+      'presence.manage',
+      'presence.report',
+      'teams.manage',
+    ]);
     expect(includersOf('printers.view')).toEqual([]);
   });
 });

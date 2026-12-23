@@ -92,6 +92,7 @@ import {
   type SlicerEndpointRepository,
   type SlicerPlateLinkRepository,
   type SystemStateRepository,
+  type TeamRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -273,6 +274,7 @@ import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
 import { stopExplanationRoutes } from './routes/stop-explanations.ts';
 import { systemRoutes } from './routes/system.ts';
+import { teamRoutes } from './routes/teams.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
@@ -384,6 +386,8 @@ export interface AppDeps {
   outsideSchedulers: OutsideSchedulerRepository;
   /** Pauses of queues, rows, parts and products (scheduler rethink spec 11.7). */
   pauses: PauseRepository;
+  /** Teams of people that queue conditions name (teams spec). */
+  teams: TeamRepository;
   /** The guided filament changes under way. */
   filamentChanges: FilamentChangeRepository;
   schedules: ScheduleRepository;
@@ -1425,6 +1429,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       locationHistory({ ...deps, presenceAt }, locationId, from, to),
   });
   pauseRoutes(app, { ...deps, onHookError });
+  teamRoutes(app, { ...deps, onHookError });
   outsideSchedulerRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
     queues: deps.queues,

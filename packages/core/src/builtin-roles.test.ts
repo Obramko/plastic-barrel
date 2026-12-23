@@ -119,6 +119,7 @@ describe('built-in roles', () => {
       'queues.view',
       'rejects.view',
       'scheduler.mode',
+      'teams.manage',
       'tokens.own',
     ]);
     expect(builtinRole('manager')?.labels).toEqual({ en: 'Manager', uk: 'Менеджер' });

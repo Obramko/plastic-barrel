@@ -1,5 +1,5 @@
 import { evaluateConditions } from '../queue-conditions.ts';
-import { failedText, passedBranch } from '../queue-conditions-text.ts';
+import { failedText, namesWithTeams, passedBranch } from '../queue-conditions-text.ts';
 import type { Queue, QueuePreset } from '../queues.ts';
 import type {
   DecideInput,
@@ -117,9 +117,10 @@ function branchOf(
 ): string | null {
   const { plateId, printAt, endsAt, readyAt } = decision;
   const location = input.locations.get(printer.locationId);
-  const ctx = { plateId, printAt, endsAt, readyAt, location, printer };
+  const ctx = { plateId, printAt, endsAt, readyAt, location, printer, teams: queue.teams };
   const result = evaluateConditions(queue.conditions, ctx);
-  return passedBranch(queue.conditions, result, zone, input.personNames ?? new Map());
+  const names = namesWithTeams(input.personNames ?? new Map(), queue.teams);
+  return passedBranch(queue.conditions, result, zone, names);
 }
 
 /** "white PLA"; "spool" when none is known. */
@@ -228,7 +229,8 @@ export function passedOverText(
         tried: passed.tried,
         zone: location.zone,
         presenceEnd: location.presenceEnd,
-        people,
+        people: namesWithTeams(people, queue.teams),
+        teams: queue.teams,
       };
       return `${name}: ${failedText(queue.conditions, passed.tried.result, ctx)}.`;
     }

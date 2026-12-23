@@ -22,6 +22,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Swatch } from '../calendar/DayList.tsx';
+import type { Team } from '../calendar/teams.ts';
 import {
   addTo,
   type DropPlace,
@@ -60,6 +61,7 @@ interface TreeState {
   root: EditGroup;
   change: (root: EditGroup) => void;
   people: ConditionPerson[] | undefined;
+  teams: Team[] | undefined;
   dragging: string | null;
   setDragging: (key: string | null) => void;
   nodes: number;
@@ -104,16 +106,20 @@ export function ConditionsField({
   value,
   onChange,
   people,
+  teams,
 }: {
   value: EditGroup;
   onChange: (value: EditGroup) => void;
   people: ConditionPerson[] | undefined;
+  /** The farm's teams; undefined while they load. */
+  teams: Team[] | undefined;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const state: TreeState = {
     root: value,
     change: onChange,
     people,
+    teams,
     dragging,
     setDragging,
     nodes: count(value),
@@ -565,18 +571,43 @@ function PeopleValue({
   const people = tree.people ?? [];
   const byId = new Map(people.map((person) => [person.userId, person]));
   const left = people.filter((person) => !leaf.userIds.includes(person.userId));
-  const set = (userIds: string[]) =>
-    tree.change(update(tree.root, leaf.key, (one) => ({ ...one, userIds }) as EditNode));
+  const teams = tree.teams ?? [];
+  const teamIds = leaf.teamIds ?? [];
+  const teamsLeft = teams.filter((team) => !teamIds.includes(team.id));
+  const set = (value: { userIds: string[] } | { teamIds: string[] }) =>
+    tree.change(update(tree.root, leaf.key, (one) => ({ ...one, ...value }) as EditNode));
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {teamIds.map((teamId) => {
+        const team = teams.find((one) => one.id === teamId);
+        const who = team?.name;
+        return (
+          <span key={teamId} className={CHIP}>
+            {team !== undefined ? (
+              <span>
+                {team.name} · {team.userIds.length}
+              </span>
+            ) : (
+              <span className="text-muted">
+                {tree.teams === undefined ? '…' : <Trans>a deleted team</Trans>}
+              </span>
+            )}
+            <TakeOut
+              label={
+                team === undefined
+                  ? t`Take a deleted team out of ${name}`
+                  : t`Take the team ${who} out of ${name}`
+              }
+              onPress={() => set({ teamIds: teamIds.filter((id) => id !== teamId) })}
+            />
+          </span>
+        );
+      })}
       {leaf.userIds.map((userId) => {
         const person = byId.get(userId);
         const who = person?.name;
         return (
-          <span
-            key={userId}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule pr-1 pl-3 desk:min-h-8"
-          >
+          <span key={userId} className={CHIP}>
             {person === undefined ? (
               <span className="text-muted">
                 <Trans>no account</Trans>
@@ -587,30 +618,59 @@ function PeopleValue({
                 <span>{person.name}</span>
               </>
             )}
-            <AriaButton
-              aria-label={
+            <TakeOut
+              label={
                 person === undefined
                   ? t`Take a removed account out of ${name}`
                   : t`Take ${who} out of ${name}`
               }
-              onPress={() => set(leaf.userIds.filter((id) => id !== userId))}
-              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted outline-brass-hi hover:bg-surface-hover hover:text-text data-[focus-visible]:outline-2 desk:size-7"
-            >
-              <Close size={16} aria-hidden="true" />
-            </AriaButton>
+              onPress={() => set({ userIds: leaf.userIds.filter((id) => id !== userId) })}
+            />
           </span>
         );
       })}
-      {left.length > 0 && (
+      {left.length + teamsLeft.length > 0 && (
         <Select
-          label={t`Add a person to ${name}`}
+          label={
+            teams.length > 0 ? t`Add a person or a team to ${name}` : t`Add a person to ${name}`
+          }
           labelHidden
-          placeholder={t`Add a person`}
+          placeholder={teams.length > 0 ? t`Add a person or a team` : t`Add a person`}
           value=""
-          options={left.map((person) => ({ id: person.userId, label: person.name }))}
-          onChange={(userId) => userId !== '' && set([...leaf.userIds, userId])}
+          options={[
+            ...teamsLeft.map((team) => ({
+              id: team.id,
+              label: `${team.name} · ${team.userIds.length}`,
+              section: t`Teams`,
+            })),
+            ...left.map((person) => ({
+              id: person.userId,
+              label: person.name,
+              ...(teams.length > 0 ? { section: t`People` } : {}),
+            })),
+          ]}
+          onChange={(id) => {
+            if (teams.some((team) => team.id === id)) set({ teamIds: [...teamIds, id] });
+            else if (id !== '') set({ userIds: [...leaf.userIds, id] });
+          }}
         />
       )}
     </div>
+  );
+}
+
+const CHIP =
+  'inline-flex min-h-11 items-center gap-2 rounded-full border border-rule pr-1 pl-3 desk:min-h-8';
+
+/** The cross on a person's or a team's chip. */
+function TakeOut({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <AriaButton
+      aria-label={label}
+      onPress={onPress}
+      className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-brass-hi hover:bg-surface-hover hover:text-text data-[focus-visible]:outline-2 desk:size-7"
+    >
+      <Close size={16} aria-hidden="true" />
+    </AriaButton>
   );
 }

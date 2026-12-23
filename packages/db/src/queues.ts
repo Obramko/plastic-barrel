@@ -5,6 +5,7 @@ import {
   type CountedRun,
   conditionsFromJson,
   conditionsToJson,
+  emptyConditions,
   type GroupChoice,
   isQueueColour,
   nextQueueColour,
@@ -16,6 +17,8 @@ import {
   rowDone,
   rowProgress,
   runCounts,
+  type Team,
+  teamIdsOf,
   validateConditions,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
@@ -30,6 +33,7 @@ import {
 import type { Database, QueuesTable } from './database.ts';
 import { readOrders } from './orders.ts';
 import { runPartCounts } from './run-counts.ts';
+import { readTeams } from './teams.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
@@ -124,13 +128,20 @@ async function readQueues(db: Db, queues: Selectable<QueuesTable>[]): Promise<Qu
     .orderBy('position')
     .execute();
   const rowsByQueue = await readRows(db, rows);
+  const trees = new Map(queues.map((queue) => [queue.id, conditionsFromJson(queue.conditions)]));
+  const teams = await readTeams(db, [...new Set([...trees.values()].flatMap(teamIdsOf))]);
+  const treeOf = (id: string) => trees.get(id) ?? emptyConditions();
   return queues.map((queue) => ({
     id: queue.id,
     owner: ownerOf(queue),
     preset: queue.preset,
     name: queue.name,
     position: queue.position,
-    conditions: conditionsFromJson(queue.conditions),
+    conditions: treeOf(queue.id),
+    teams: teamIdsOf(treeOf(queue.id)).flatMap((id): Team[] => {
+      const team = teams.get(id);
+      return team === undefined ? [] : [team];
+    }),
     colour: queue.colour,
     schedulerId: queue.scheduler_id,
     rows: activeFirst(rowsByQueue.filter((row) => row.queueId === queue.id)),
@@ -142,6 +153,21 @@ function storedConditions(conditions: ConditionGroup): string {
   const error = validateConditions(conditions);
   if (error !== null) throw new QueueRuleError(error, CONDITION_ERRORS[error]);
   return JSON.stringify(conditionsToJson(conditions));
+}
+
+/**
+ * Refuses a tree that names a team the farm does not have, and holds the teams it names until the
+ * transaction ends, so none is deleted while the tree is saved. Call it before any queue is locked:
+ * deleting a team locks the team first and its queues after.
+ */
+async function holdTeams(trx: Transaction<Database>, conditions: ConditionGroup | undefined) {
+  const ids = conditions === undefined ? [] : teamIdsOf(conditions);
+  if (ids.length === 0) return;
+  const found = await sql<{ id: string }>`select id from teams
+    where id::text in (${sql.join(ids)}) order by id for share`.execute(trx);
+  if (found.rows.length < ids.length) {
+    throw new QueueRuleError('unknown_team', 'A condition names a team the farm does not have');
+  }
 }
 
 const CONDITION_ERRORS = {
@@ -469,6 +495,7 @@ export class QueueRepository {
     if (input.colour !== undefined) checkColour(input.colour);
     const id = await missingIsNotFound(() =>
       this.#db.transaction().execute(async (trx) => {
+        await holdTeams(trx, input.conditions);
         await sql`lock table queues in share row exclusive mode`.execute(trx);
         const others = await trx
           .selectFrom('queues')
@@ -499,6 +526,7 @@ export class QueueRepository {
   async update(id: string, changes: QueueChanges): Promise<Queue> {
     if (changes.colour !== undefined) checkColour(changes.colour);
     await this.#db.transaction().execute(async (trx) => {
+      await holdTeams(trx, changes.conditions);
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
       const name = changes.name === undefined ? queue.name : changes.name?.trim() || null;

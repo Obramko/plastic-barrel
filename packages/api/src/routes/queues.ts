@@ -17,7 +17,14 @@ import { fail } from '../errors.ts';
 import type { Permission } from '../permissions.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DecisionSchema, decisionOut } from '../scheduler-decisions.ts';
-import { CONDITIONS_SHAPE, ErrorBody, IdParams, RuleEffects, RuleEffectsIn } from '../schemas.ts';
+import {
+  CONDITIONS_SHAPE,
+  ErrorBody,
+  IdParams,
+  RuleEffects,
+  RuleEffectsIn,
+  TeamSchema,
+} from '../schemas.ts';
 import type { TimeBars } from '../time-bars.ts';
 
 const Id = Type.String({ format: 'uuid' });
@@ -136,6 +143,9 @@ export const QueueSchema = Type.Object({
   }),
   position: Type.Integer({ description: '0 for Manual, then 1 to n.' }),
   conditions: Conditions,
+  teams: Type.Array(TeamSchema, {
+    description: 'The teams its conditions name, with their people now.',
+  }),
   colour: Colour,
   schedulerId: Type.String({
     description:
@@ -328,6 +338,7 @@ const RULE_STATUS: Record<QueueRuleError['code'], number> = {
   too_many: 409,
   bad_window: 400,
   bad_condition: 400,
+  unknown_team: 400,
   unknown_effect: 400,
   unknown_colour: 400,
 };

@@ -33,7 +33,14 @@ export function PassedOverLine({ passed }: { passed: PassedOver }) {
         )}
         {t({ context: 'a queue passed over', message: 'Conditions' })}
       </AriaButton>
-      {open && <ConditionTicks node={tried.conditions} result={tried.result as NodeResult} top />}
+      {open && (
+        <ConditionTicks
+          node={tried.conditions}
+          result={tried.result as NodeResult}
+          teams={tried.teams ?? []}
+          top
+        />
+      )}
     </li>
   );
 }
@@ -42,14 +49,16 @@ export function PassedOverLine({ passed }: { passed: PassedOver }) {
 function ConditionTicks({
   node,
   result,
+  teams,
   top = false,
 }: {
   node: TreeNode;
   result: NodeResult | undefined;
+  teams: NonNullable<Tried['teams']>;
   top?: boolean;
 }) {
   const { t } = useLingui();
-  const words = useConditionWords();
+  const words = useConditionWords()(teams);
   const pass = result?.pass ?? false;
   const mark = pass ? (
     <Checkmark size={16} className="shrink-0 text-done" aria-label={t`passes`} />
@@ -78,7 +87,7 @@ function ConditionTicks({
           // The tree from a decision has no ids; its order does not change.
           // biome-ignore lint/suspicious/noArrayIndexKey: the order is fixed for a stored decision
           <li key={index}>
-            <ConditionTicks node={child} result={result?.children?.[index]} />
+            <ConditionTicks node={child} result={result?.children?.[index]} teams={teams} />
           </li>
         ))}
       </ul>

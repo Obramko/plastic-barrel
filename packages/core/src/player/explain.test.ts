@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConditionGroup, ConditionNode } from '../queue-conditions.ts';
+import { conditionsShort, namesWithTeams } from '../queue-conditions-text.ts';
 import { misfitSpool, nothingSentence, passedOverText } from './explain.ts';
 import { at, input, MIN, printer, queue, row } from './fixtures.ts';
 import type { Decision, PlannedVisitTime } from './model.ts';
@@ -299,6 +300,58 @@ describe('sentences for a tree of AND, OR and NOT (queue condition groups spec)'
     expect(say(and(), murka).decision.sentence).toMatch(
       /^Tom takes Feather clips x24 from Weekend: /,
     );
+  });
+});
+
+describe('sentences that name a team (teams spec)', () => {
+  const evening = { id: 't-evening', name: 'Evening', userIds: ['barsik', 'murka', 'sokil'] };
+  const names = new Map([
+    ['barsik', 'Barsik'],
+    ['ginger', 'Ginger'],
+    ['luna', 'Luna'],
+  ]);
+  const say = (leaf: ConditionNode, here: string[], teams = [evening]) => {
+    const whiskers = printer('Whiskers', { queueIds: ['Evening work', 'Day'] });
+    const work = queue('Evening work', [row('Evening work', ['Feather clips x24'], 24)], {
+      conditions: { type: 'group', op: 'and', not: false, children: [leaf] },
+      teams,
+    });
+    const people = here.map((userId) => ({ userId, from: at('16:00'), to: at('22:00') }));
+    const [decision] = decide(
+      input(at('18:45'), [whiskers], [work, queue('Day', [])], { location: { people } }),
+    );
+    const passed = decision?.passedOver[0];
+    return passed === undefined
+      ? null
+      : passedOverText(passed, work, { presenceEnd: null, zone: 'UTC' }, names);
+  };
+  const team = { not: false, userIds: [], teamIds: [evening.id] };
+
+  it('names the team and the person who is not in it', () => {
+    expect(say({ type: 'only', ...team }, ['barsik', 'ginger'])).toBe(
+      'Evening work: no plate is ready while only team Evening is here; Ginger is here at 20:30.',
+    );
+    expect(say({ type: 'only', ...team }, ['barsik'])).toBeNull();
+  });
+
+  it('says that nobody of the team is here', () => {
+    expect(say({ type: 'someOf', ...team }, ['ginger'])).toBe(
+      'Evening work: none of team Evening is here when a plate is ready at 20:30.',
+    );
+  });
+
+  it('names who of the team is here', () => {
+    expect(say({ type: 'noneOf', ...team }, ['barsik', 'ginger'])).toBe(
+      'Evening work: Barsik is here when a plate is ready at 20:30.',
+    );
+  });
+
+  it('counts a team as one name in the short form', () => {
+    const all = namesWithTeams(names, [evening]);
+    const short = (userIds: string[]) =>
+      conditionsShort({ type: 'only', ...team, userIds }, 'UTC', all);
+    expect(short(['luna'])).toBe('only team Evening and Luna');
+    expect(short(['luna', 'ginger'])).toBe('only team Evening, Luna +1');
   });
 });
 

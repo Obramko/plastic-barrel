@@ -402,6 +402,7 @@ export {
 } from './slicer-plate-links.ts';
 export { SpoolHistoryRepository } from './spool-history.ts';
 export { type DatabaseSize, SystemStateRepository } from './system.ts';
+export { type TeamRecord, TeamRepository, TeamRuleError, type TeamUse } from './teams.ts';
 export {
   type VersionCleanupPreview,
   VersionCleanupRepository,

@@ -320,6 +320,7 @@ describe('queuesText', () => {
     const queue = {
       name: null,
       conditions: { type: 'group', op: 'and', not: false, children: [] },
+      teams: [],
     };
     const text = queuesText(
       {

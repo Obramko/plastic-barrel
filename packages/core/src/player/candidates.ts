@@ -116,7 +116,15 @@ export function passes(
   location: DecideLocation | undefined,
   printer: DecidePrinter,
 ): boolean {
-  return conditionsHold(queue.conditions, { plateId, printAt, endsAt, readyAt, location, printer });
+  return conditionsHold(queue.conditions, {
+    plateId,
+    printAt,
+    endsAt,
+    readyAt,
+    location,
+    printer,
+    teams: queue.teams,
+  });
 }
 
 /** When a print started by this decision would begin: after heating, never before a block ends. */

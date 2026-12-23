@@ -43,6 +43,7 @@ function queue(id: string, preset: Queue['preset'], position: number, rows: Queu
       children: [{ type: preset === 'night' ? 'away' : 'here', not: false }],
     },
     colour: 'series-2',
+    teams: [],
     schedulerId: 'player',
     rows,
   };

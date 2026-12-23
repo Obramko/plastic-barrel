@@ -95,6 +95,14 @@ there, so a queue for that person alone closes instead of opening to everyone. T
 which condition held a queue back and who is there, such as "Barsik's evening: no plate is ready while only
 Barsik is here; Murka is here at 20:30".
 
+The list also takes a team, a named set of people you make in the Calendar (see
+[Teams](presence.md#teams)). A queue "Evening work" has **Only these people**: team Evening, which is Barsik,
+Murka and Sokil. A plate ready at 20:30, when Barsik and Murka are here, passes; if Ginger is here too, it
+waits. When Ginger joins the evenings, add them to the team, and every queue that names it follows at once.
+A team counts as one name in the line of the queue: "only team Evening, Ginger".
+
+![The conditions of a queue with Only these people: the team Evening with two people, and a list to add a person or a team](../../screenshots/en/queue-dialog-team.png)
+
 A lunch break does not end the day: a print that ends over lunch still ends while someone is here. The
 presence comes from people's weeks and the question about when they leave (see
 [Tell the farm when you are there](presence.md)).

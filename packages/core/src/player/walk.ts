@@ -106,7 +106,7 @@ function judge(
         const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
         if (!printer.fits(printAt, endsAt)) return;
         const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
-        const ctx = { plateId, printAt, endsAt, readyAt, location, printer };
+        const ctx = { plateId, printAt, endsAt, readyAt, location, printer, teams: queue.teams };
         if (!conditionsHold(queue.conditions, ctx)) {
           tried ??= { printAt, endsAt, readyAt, result: evaluateConditions(queue.conditions, ctx) };
           return;

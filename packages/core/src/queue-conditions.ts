@@ -13,6 +13,7 @@ import {
   type ShiftLine,
 } from './player/shift.ts';
 import type { QueueEnds } from './queues.ts';
+import { listedPeople, type Team } from './teams.ts';
 
 /** The conditions a tree may hold, one leaf each. */
 export const CONDITION_KINDS = [
@@ -36,8 +37,8 @@ export type ConditionLeaf =
   | { type: 'days'; not: boolean; days: number[] }
   /** Prints start at `from` or later and end at `to` or earlier; either may be null. */
   | { type: 'window'; not: boolean; from: Date | null; to: Date | null }
-  /** A line of who is on shift, with its people by user id. */
-  | { type: ShiftLine; not: boolean; userIds: string[] };
+  /** A line of who is on shift, with its people by user id and its teams (teams spec). */
+  | { type: ShiftLine; not: boolean; userIds: string[]; teamIds?: string[] };
 
 /** A group: its children joined by AND or OR, turned over by NOT. */
 export interface ConditionGroup {
@@ -67,6 +68,8 @@ export interface ConditionContext {
   readyAt: Date;
   location: DecideLocation | undefined;
   printer: Pick<DecidePrinter, 'runouts'>;
+  /** The teams the queue's tree names, with their people now. */
+  teams: readonly Team[];
 }
 
 /** The limits of a tree (spec "Data and API"). */
@@ -155,7 +158,7 @@ function leafHolds(leaf: ConditionLeaf, ctx: ConditionContext): { held: boolean;
       };
     default: {
       const here = hereAt(location?.people ?? [], ctx.readyAt);
-      return { held: lineHolds(leaf.type, leaf.userIds, here), here };
+      return { held: lineHolds(leaf.type, listedPeople(leaf, ctx.teams), here), here };
     }
   }
 }
@@ -227,7 +230,9 @@ function leafError(leaf: ConditionLeaf): ConditionsError | null {
         ? 'bad_window'
         : null;
     default:
-      return leaf.userIds.length === 0 ? 'bad_condition' : null;
+      return leaf.userIds.length === 0 && (leaf.teamIds ?? []).length === 0
+        ? 'bad_condition'
+        : null;
   }
 }
 
@@ -260,7 +265,14 @@ export function conditionsToJson(node: ConditionNode): ConditionNodeJson {
   if (node.type === 'window') {
     return { ...node, from: node.from?.toISOString() ?? null, to: node.to?.toISOString() ?? null };
   }
-  if ('userIds' in node) return { ...node, userIds: [...node.userIds] };
+  if ('userIds' in node) {
+    const { teamIds, ...leaf } = node;
+    return {
+      ...leaf,
+      userIds: [...node.userIds],
+      ...(teamIds === undefined ? {} : { teamIds: [...teamIds] }),
+    };
+  }
   return node.type === 'days' ? { ...node, days: [...node.days] } : { ...node };
 }
 
@@ -281,6 +293,9 @@ export function conditionsFromJson(node: ConditionNodeJson): ConditionNode {
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isIds = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((id) => typeof id === 'string');
 
 const isTime = (value: unknown): value is string | null =>
   value === null || (typeof value === 'string' && !Number.isNaN(Date.parse(value)));
@@ -331,12 +346,17 @@ function parseNode(value: unknown, depth: number): ConditionNode | null {
     case 'only':
     case 'notOnly':
     case 'someOf':
-    case 'noneOf':
-      return keys === 'not,type,userIds' &&
-        Array.isArray(value.userIds) &&
-        value.userIds.every((id) => typeof id === 'string')
-        ? { type: value.type, not, userIds: [...new Set(value.userIds as string[])] }
-        : null;
+    case 'noneOf': {
+      if (keys !== 'not,type,userIds' && keys !== 'not,teamIds,type,userIds') return null;
+      const teamIds = value.teamIds ?? [];
+      if (!isIds(value.userIds) || !isIds(teamIds)) return null;
+      return {
+        type: value.type,
+        not,
+        userIds: [...new Set(value.userIds)],
+        ...(teamIds.length === 0 ? {} : { teamIds: [...new Set(teamIds)] }),
+      };
+    }
     default:
       return null;
   }

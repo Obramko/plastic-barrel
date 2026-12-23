@@ -76,6 +76,7 @@ const app = await buildApp({
   orders: unused,
   catalogInputs: unused,
   queues: unused,
+  teams: unused,
   externalServices: unused,
   rejectReasons: unused,
   colours: unused,

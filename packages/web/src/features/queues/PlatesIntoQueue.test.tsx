@@ -79,6 +79,7 @@ function queue(id: string, preset: Queue['preset'], owner: Queue['owner'], posit
           : [],
     },
     colour: 'series-1',
+    teams: [],
     schedulerId: 'player',
     rows: [],
     end: null,

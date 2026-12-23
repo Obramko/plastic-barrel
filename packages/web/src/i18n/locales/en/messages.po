@@ -80,7 +80,7 @@ msgstr "(opens in a new tab)"
 msgid "(with a photo)"
 msgstr "(with a photo)"
 
-#. placeholder {0}: leaf.userIds.length
+#. placeholder {0}: (leaf.teamIds ?? []).length > 0 ? 2 : leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 msgstr "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
@@ -200,6 +200,11 @@ msgstr "{0, plural, one {Controlled measurement overdue: no free time for # day.
 #: src/features/queues/queueText.ts
 msgid "{0, plural, one {in # night} other {in # nights}}"
 msgstr "{0, plural, one {in # night} other {in # nights}}"
+
+#. placeholder {0}: team.queues.length
+#: src/features/calendar/TeamsSection.tsx
+msgid "{0, plural, one {in # queue} other {in # queues}}"
+msgstr "{0, plural, one {in # queue} other {in # queues}}"
 
 #. placeholder {0}: bare.length
 #: src/features/production/ColourSuggestionsDialog.tsx
@@ -2545,6 +2550,10 @@ msgstr "A colour rule of an order or a queue still names this effect."
 msgid "A condition has no value yet: fill it in or remove it."
 msgstr "A condition has no value yet: fill it in or remove it."
 
+#: src/app/api.ts
+msgid "A condition names a team that was deleted since. Take it out and save again."
+msgstr "A condition names a team that was deleted since. Take it out and save again."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
@@ -2580,6 +2589,12 @@ msgstr "A degree less"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A degree more"
 msgstr "A degree more"
+
+#: src/features/queues/ConditionTree.tsx
+#: src/features/queues/queueText.ts
+#: src/features/scheduler/decisionText.tsx
+msgid "a deleted team"
+msgstr "a deleted team"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A drop-in lasts, min"
@@ -3218,6 +3233,10 @@ msgstr "A service plate yields no part."
 msgid "A service plate, so the file gives no parts."
 msgstr "A service plate, so the file gives no parts."
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "A set of people that a queue’s conditions can name in place of each person. Change the team, and every queue that names it follows."
+msgstr "A set of people that a queue’s conditions can name in place of each person. Change the team, and every queue that names it follows."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
 msgstr "A slash makes a folder. The manager adds .gcode."
@@ -3269,6 +3288,10 @@ msgstr "A stepper driver overheated"
 #: src/features/notifications/kinds.tsx
 msgid "A stepper driver reports a short circuit"
 msgstr "A stepper driver reports a short circuit"
+
+#: src/app/api.ts
+msgid "A team needs a name and from 1 to 100 people."
+msgstr "A team needs a name and from 1 to 100 people."
 
 #: src/features/farm/HoldDialog.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -3464,6 +3487,14 @@ msgid "Add a person on this day…"
 msgstr "Add a person on this day…"
 
 #: src/features/queues/ConditionTree.tsx
+msgid "Add a person or a team"
+msgstr "Add a person or a team"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Add a person or a team to {name}"
+msgstr "Add a person or a team to {name}"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "Add a person to {name}"
 msgstr "Add a person to {name}"
 
@@ -3649,6 +3680,10 @@ msgstr "Add the parts one kit is made of: one the farm already has, or a new one
 #: src/features/queues/QueueDialog.tsx
 msgid "Add the queue"
 msgstr "Add the queue"
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Add the team"
+msgstr "Add the team"
 
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
@@ -4140,6 +4175,10 @@ msgstr "another start was under way"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Another stretch"
 msgstr "Another stretch"
+
+#: src/app/api.ts
+msgid "Another team has this name. Choose another one."
+msgstr "Another team has this name. Choose another one."
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/RowLine.tsx
@@ -5066,6 +5105,7 @@ msgstr "Can go"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
@@ -5246,6 +5286,7 @@ msgstr "Centre"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamsSection.tsx
 #: src/features/queues/RowColour.tsx
 #: src/features/queues/RowLine.tsx
 msgid "Change"
@@ -5404,6 +5445,10 @@ msgstr "Change the spool"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Change the spool now."
+
+#: src/features/calendar/TeamsSection.tsx
+msgid "Change the team {name}"
+msgstr "Change the team {name}"
 
 #: src/features/calendar/DayList.tsx
 msgid "Change the working hours"
@@ -5635,6 +5680,10 @@ msgstr "Choose at least one material, or Any material."
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
 msgstr "Choose at least one permission."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Choose at least one person."
+msgstr "Choose at least one person."
 
 #: src/app/api.ts
 msgid "Choose at least one plate."
@@ -6675,6 +6724,10 @@ msgstr "Could not load the slicer settings."
 msgid "Could not load the spools."
 msgstr "Could not load the spools."
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "Could not load the teams."
+msgstr "Could not load the teams."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Could not load the temperatures."
 msgstr "Could not load the temperatures."
@@ -6802,6 +6855,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/changes.ts
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
@@ -7370,6 +7424,15 @@ msgstr "Delete the queue"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Delete the queue {0}?"
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Delete the team"
+msgstr "Delete the team"
+
+#. placeholder {0}: team.name
+#: src/features/calendar/TeamDialog.tsx
+msgid "Delete the team “{0}”?"
+msgstr "Delete the team “{0}”?"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -8292,8 +8355,8 @@ msgid "Everyone who works here is marked not coming, and so are the staffed hour
 msgstr "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 
 #: src/features/access/permissions.ts
-msgid "everyone's week on the Schedules page; Manage presence and Report others’ presence include it"
-msgstr "everyone's week on the Schedules page; Manage presence and Report others’ presence include it"
+msgid "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
+msgstr "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
@@ -11912,6 +11975,10 @@ msgstr "Loading the system tab…"
 msgid "Loading the tab…"
 msgstr "Loading the tab…"
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "Loading the teams…"
+msgstr "Loading the teams…"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Loading the temperatures…"
 msgstr "Loading the temperatures…"
@@ -12208,6 +12275,10 @@ msgstr "Make it version {next} of that plate"
 msgid "Make version {number} current?"
 msgstr "Make version {number} current?"
 
+#: src/features/access/permissions.ts
+msgid "make, change and delete the teams that queue conditions name in place of each person"
+msgstr "make, change and delete the teams that queue conditions name in place of each person"
+
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/settings/SpoolDisplay.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -12265,6 +12336,10 @@ msgstr "Manage roles"
 #: src/features/access/permissions.ts
 msgid "Manage settings"
 msgstr "Manage settings"
+
+#: src/features/access/permissions.ts
+msgid "Manage teams"
+msgstr "Manage teams"
 
 #: src/features/access/permissions.ts
 msgid "Manage the catalog"
@@ -12841,6 +12916,7 @@ msgstr "name"
 #: src/features/access/RoleDialog.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/farm/Places.tsx
@@ -13197,6 +13273,11 @@ msgstr "New queue"
 msgid "New tag"
 msgstr "New tag"
 
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/calendar/TeamsSection.tsx
+msgid "New team"
+msgstr "New team"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "New token"
 msgstr "New token"
@@ -13321,6 +13402,8 @@ msgstr "Night at home"
 msgid "No"
 msgstr "No"
 
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/calendar/TeamsSection.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/queueText.ts
 msgid "no account"
@@ -13888,6 +13971,10 @@ msgstr "No profile"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "No queue names it."
+msgstr "No queue names it."
+
 #: src/features/scheduler/decisionText.tsx
 msgctxt "printer tile"
 msgid "No queues"
@@ -14109,7 +14196,7 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "none of {0}"
 msgstr "none of {0}"
@@ -14339,7 +14426,7 @@ msgstr "Not on the printer; stays listed until unticked"
 msgid "Not on this screen"
 msgstr "Not on this screen"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "not only {0}"
 msgstr "not only {0}"
@@ -15237,7 +15324,7 @@ msgstr "Online"
 msgid "online now"
 msgstr "online now"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "only {0}"
 msgstr "only {0}"
@@ -16053,6 +16140,8 @@ msgid "Pellets"
 msgstr "Pellets"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "People"
 msgstr "People"
 
@@ -17421,6 +17510,14 @@ msgctxt "printer tile"
 msgid "Queues are empty"
 msgstr "Queues are empty"
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "Queues that name it: {queues}. Its people take its place in their conditions: {members}. The queues work as they do now."
+msgstr "Queues that name it: {queues}. Its people take its place in their conditions: {members}. The queues work as they do now."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Queues that name this team: {queues}. They follow the change at once."
+msgstr "Queues that name this team: {queues}. They follow the change at once."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Quick limit (mm)"
 msgstr "Quick limit (mm)"
@@ -18405,6 +18502,7 @@ msgstr "Same as Monday on every day"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -19558,7 +19656,7 @@ msgstr "someone may be there: {0}"
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "someone of {0}"
 msgstr "someone of {0}"
@@ -20287,6 +20385,10 @@ msgid "Take {who} out of {name}"
 msgstr "Take {who} out of {name}"
 
 #: src/features/queues/ConditionTree.tsx
+msgid "Take a deleted team out of {name}"
+msgstr "Take a deleted team out of {name}"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "Take a removed account out of {name}"
 msgstr "Take a removed account out of {name}"
 
@@ -20298,6 +20400,10 @@ msgstr "Take it off {0} and use it"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Take NOT off"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Take the team {who} out of {name}"
+msgstr "Take the team {who} out of {name}"
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Take this spool"
@@ -20348,6 +20454,21 @@ msgstr "Target:"
 #: src/features/queues/queueColour.ts
 msgid "teal"
 msgstr "teal"
+
+#. placeholder {0}: team.name
+#: src/features/calendar/TeamDialog.tsx
+msgid "Team {0}"
+msgstr "Team {0}"
+
+#: src/features/queues/queueText.ts
+#: src/features/scheduler/decisionText.tsx
+msgid "team {name}"
+msgstr "team {name}"
+
+#: src/features/calendar/TeamsSection.tsx
+#: src/features/queues/ConditionTree.tsx
+msgid "Teams"
+msgstr "Teams"
 
 #: src/features/account/chatName.ts
 msgid "Telegram chat"
@@ -23342,6 +23463,14 @@ msgstr "The switch did not change."
 msgid "The tall table has no places to fold: it is always shown in full."
 msgstr "The tall table has no places to fold: it is always shown in full."
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "The team was not deleted."
+msgstr "The team was not deleted."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "The team was not saved."
+msgstr "The team was not saved."
+
 #: src/features/condition/columns.tsx
 msgid "The temperature of the printer’s computer now"
 msgstr "The temperature of the printer’s computer now"
@@ -24047,6 +24176,10 @@ msgstr "This start is no longer unclear. Reload the page."
 #: src/features/stops/StopExplanationDialog.tsx
 msgid "This stop is no longer in the log."
 msgstr "This stop is no longer in the log."
+
+#: src/app/api.ts
+msgid "This team no longer exists. Reload the page."
+msgstr "This team no longer exists. Reload the page."
 
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx

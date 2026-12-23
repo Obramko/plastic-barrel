@@ -311,6 +311,33 @@ async function catWeek(farm: DocsFarm): Promise<void> {
   await t.printerLog.setStretch(printerIds.Smudge, 'offline', null, at(3, 14));
 }
 
+/** The team Evening, the operator and the admin, and a queue "Evening work" for it alone. */
+async function eveningTeam(farm: DocsFarm): Promise<void> {
+  const ids = await Promise.all(
+    (['operator', 'admin'] as const).map(
+      async (who) => ((await farm.send(who, 'GET', '/api/auth/me')) as { id: string }).id,
+    ),
+  );
+  // A person with a week has a colour of their own in the calendar.
+  await farm.send('admin', 'PUT', `/api/schedules/me/${farm.locationId}`, {
+    weekly: [2, 4].map((day) => ({ day, from: '14:00', to: '21:00' })),
+  });
+  const team = (await farm.send('admin', 'POST', '/api/teams', {
+    name: 'Evening',
+    userIds: ids,
+  })) as { id: string };
+  await farm.send('admin', 'POST', '/api/queues', {
+    owner: { kind: 'location', id: farm.locationId },
+    name: 'Evening work',
+    conditions: {
+      type: 'group',
+      op: 'and',
+      not: false,
+      children: [{ type: 'only', not: false, userIds: [], teamIds: [team.id] }],
+    },
+  });
+}
+
 /**
  * Night's conditions as a tree (queue condition groups spec): Saturday and Sunday while someone is
  * here, or any other day without people while the spool lasts.
@@ -2127,6 +2154,16 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'calendar-teams',
+    route: '/calendar?view=people',
+    viewport: 'desktop',
+    crop: 'section:has(> div > h2:text-matches("^(Teams|Команди)$"))',
+    setUp: async (farm) => {
+      await operatorWeek(farm);
+      await eveningTeam(farm);
+    },
+  },
+  {
     name: 'needs-you-checks',
     route: '/',
     viewport: 'phone',
@@ -2495,6 +2532,26 @@ export const shots: readonly Shot[] = [
       },
     }),
   ),
+  {
+    name: 'queue-dialog-team',
+    route: '/queues',
+    viewport: 'desktop',
+    crop: 'fieldset:has(> legend:text-matches("^(Conditions|Умови)$"))',
+    setUp: async (farm) => {
+      await operatorWeek(farm);
+      await eveningTeam(farm);
+    },
+    prepare: async (_farm, page) => {
+      const queue = page.getByRole('region', { name: 'Evening work' });
+      await queue.getByRole('button', { name: /^(Queue actions|Дії з чергою)$/ }).click();
+      await page
+        .getByRole('menuitem', { name: /^(Name, colour and conditions|Назва, колір і умови)$/ })
+        .click();
+      const section = page.locator('fieldset:has(> legend:text-matches("^(Conditions|Умови)$"))');
+      await section.waitFor();
+      await section.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: 'print-schedule',
     route: '/print-schedule',

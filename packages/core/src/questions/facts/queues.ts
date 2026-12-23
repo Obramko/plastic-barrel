@@ -1,5 +1,6 @@
 import type { ConditionGroup } from '../../queue-conditions.ts';
-import { conditionsShort } from '../../queue-conditions-text.ts';
+import { conditionsShort, namesWithTeams } from '../../queue-conditions-text.ts';
+import type { Team } from '../../teams.ts';
 import { cutLines, type FactContext, lasting, line, when } from './common.ts';
 
 /** A queue from `GET /api/locations/{id}/queues` or `GET /api/printers/{id}/queues`. */
@@ -7,6 +8,8 @@ export interface QueueFacts {
   preset: string | null;
   name: string | null;
   conditions: ConditionGroup;
+  /** The teams the conditions name. */
+  teams: readonly Team[];
   rows: readonly {
     orderId: string | null;
     plateIds: readonly string[];
@@ -40,7 +43,10 @@ export function queuesText(input: QueuesInput, ctx: FactContext): string {
     queues.flatMap((queue) => {
       const title = queue.name ?? PRESETS[queue.preset ?? ''] ?? 'no name';
       const rows = queue.rows.filter((row) => !row.done);
-      const conditions = line(conditionsShort(queue.conditions, ctx.timeZone, input.people), 300);
+      const conditions = line(
+        conditionsShort(queue.conditions, ctx.timeZone, namesWithTeams(input.people, queue.teams)),
+        300,
+      );
       const end =
         queue.end == null
           ? ''

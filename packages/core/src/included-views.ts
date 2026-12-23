@@ -10,6 +10,7 @@ export const INCLUDED_VIEWS: Readonly<Record<string, string>> = {
   'prints.reject': 'rejects.view',
   'presence.manage': 'presence.view',
   'presence.report': 'presence.view',
+  'teams.manage': 'presence.view',
 };
 
 /** The permissions held plus the views they include, each once, sorted by name. */
