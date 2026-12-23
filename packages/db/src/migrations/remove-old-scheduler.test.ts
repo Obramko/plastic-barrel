@@ -114,7 +114,8 @@ describe('migration 0124-remove-old-scheduler', () => {
         ('order', gen_random_uuid(), 'deadlineMarginPct', '30', now()),
         ('location', ${locationId}, 'cameraAccess', '"direct"', now())`.execute(db);
 
-    await migrateToLatest(db);
+    // No further: a later migration may store values of its own.
+    await migrateTo(db, '0124-remove-old-scheduler');
 
     const keys = await sql<{ key: string }>`
       select key from farm_settings union all select key from user_settings

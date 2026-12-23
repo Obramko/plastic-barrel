@@ -37,7 +37,8 @@ describe('migration 0136-unread-fields', () => {
     await sql`insert into setting_values (level, target_id, key, value, updated_at)
       values ('location', ${locationId}, 'spoolChangeMinS', '60', now())`.execute(db);
 
-    await migrateToLatest(db);
+    // No further: a later migration may store values of its own.
+    await migrateTo(db, '0136-unread-fields');
 
     const keys = await sql<{ key: string }>`
       select key from farm_settings union all select key from user_settings
