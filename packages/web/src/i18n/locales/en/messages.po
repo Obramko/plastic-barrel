@@ -3226,6 +3226,11 @@ msgstr "A product is a kit of parts"
 msgid "a program on a computer"
 msgstr "a program on a computer"
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a queue"
+msgstr "a queue"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "A red dot, and “Trouble” in the title. A printer in service is in error."
@@ -4451,6 +4456,10 @@ msgstr "Are you at the farm? Until when?"
 msgid "As by day"
 msgstr "As by day"
 
+#: src/features/settings/GroupPickField.tsx
+msgid "As in the location"
+msgstr "As in the location"
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "As in the model"
 msgstr "As in the model"
@@ -4462,6 +4471,10 @@ msgstr "As in the profile"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "As in version {version}."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "As on the farm"
+msgstr "As on the farm"
 
 #: src/features/calendar/DayList.tsx
 msgid "As scheduled"
@@ -8295,6 +8308,10 @@ msgid "ends after today’s presence"
 msgstr "ends after today’s presence"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}"
+msgstr "ends at {ends}"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "ends at {ends} with {others}, in the visit at {visit}"
 
@@ -8341,6 +8358,10 @@ msgstr "ends at {ends}, the longest while people are here"
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
 msgstr "ends at {ends}, the only plate that fits"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the part its order has the fewest kits of"
+msgstr "ends at {ends}, the part its order has the fewest kits of"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "ends before today’s presence ends"
@@ -8482,6 +8503,10 @@ msgstr "error"
 msgctxt "before an error on the console"
 msgid "Error:"
 msgstr "Error:"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "Even if the printer then stands idle longer."
+msgstr "Even if the printer then stands idle longer."
 
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "Evening report"
@@ -11006,6 +11031,10 @@ msgstr "its own queue"
 msgid "its own tool"
 msgstr "its own tool"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "its part has more kits made"
+msgstr "its part has more kits made"
+
 #: src/features/queues/RowDialog.tsx
 msgid "Its prints count for no order."
 msgstr "Its prints count for no order."
@@ -11514,6 +11543,10 @@ msgstr "Legend"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Less"
 msgstr "Less"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "Less idle time"
+msgstr "Less idle time"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -12598,6 +12631,10 @@ msgstr "make, change and delete the teams that queue conditions name in place of
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Maker"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "makes what the order lacks for {day} and {why}"
+msgstr "makes what the order lacks for {day} and {why}"
 
 #: src/features/access/permissions.ts
 msgid "Manage debug logs"
@@ -14753,6 +14790,10 @@ msgstr "Not more than from this queue"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Not more than: {0}"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "not needed for the nearest date"
+msgstr "not needed for the nearest date"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
@@ -22309,6 +22350,10 @@ msgstr "The MCU board is overheating: {temperature} °C"
 msgid "The measurement did not start."
 msgstr "The measurement did not start."
 
+#: src/features/settings/GroupPickField.tsx
+msgid "The missing part first"
+msgstr "The missing part first"
+
 #: src/features/notifications/kinds.tsx
 msgid "the mode changed"
 msgstr "the mode changed"
@@ -22619,6 +22664,10 @@ msgstr "The place’s printers follow this location’s clock and people."
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
 msgstr "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "The plate after which the printer waits less for a person."
+msgstr "The plate after which the printer waits less for a person."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the plate changed"
@@ -23267,6 +23316,14 @@ msgstr "the question, and up to three earlier ones with their answers while farm
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "The queue did not change."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "The queue is added, but what it takes first was not saved. {why}"
+msgstr "The queue is added, but what it takes first was not saved. {why}"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "The queue is saved, but what it takes first was not. {why}"
+msgstr "The queue is saved, but what it takes first was not. {why}"
 
 #: src/features/queues/QueueSection.tsx
 msgid "The queue was not deleted."
@@ -24199,6 +24256,22 @@ msgstr "There is nothing to save to the printer's config."
 msgid "There is nothing you could let it see."
 msgstr "There is nothing you could let it see."
 
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: less idle time, as on the farm."
+msgstr "There now: less idle time, as on the farm."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: less idle time."
+msgstr "There now: less idle time."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: the missing part first, as on the farm."
+msgstr "There now: the missing part first, as on the farm."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: the missing part first."
+msgstr "There now: the missing part first."
+
 #: src/features/access/BlockUserDialog.tsx
 msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
 msgstr "These access tokens stop working. If a bot runs on one of them, it stops too:"
@@ -24457,6 +24530,10 @@ msgstr "This form sets the printer’s value."
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the profile’s value."
 msgstr "This form sets the profile’s value."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the queue’s value."
+msgstr "This form sets the queue’s value."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."
@@ -25117,6 +25194,10 @@ msgstr "Try {failedName} again"
 #: src/features/stops/StopExplanationDialog.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Try again in a moment."
+msgstr "Try again in a moment."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Try again later."
@@ -26230,6 +26311,10 @@ msgstr "What to make"
 msgid "What to show"
 msgstr "What to show"
 
+#: src/features/settings/GroupPickField.tsx
+msgid "What to take from a group first"
+msgstr "What to take from a group first"
+
 #: src/features/account/TokensPanel.tsx
 msgid "What uses it, such as shelf-display."
 msgstr "What uses it, such as shelf-display."
@@ -26249,6 +26334,10 @@ msgstr "When"
 #: src/features/condition/columns.tsx
 msgid "When a configuration file last changed after the farm first saw it"
 msgstr "When a configuration file last changed after the farm first saw it"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "When a group has several rows of one order, this decides which of them prints first. Other orders and the order of groups are not affected."
+msgstr "When a group has several rows of one order, this decides which of them prints first. Other orders and the order of groups are not affected."
 
 #: src/features/condition/columns.tsx
 msgid "When a person last marked a check as done"

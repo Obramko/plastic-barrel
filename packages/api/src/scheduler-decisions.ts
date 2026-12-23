@@ -174,13 +174,25 @@ const StartSchema = Type.Object({
         Type.Literal('later_in_order'),
         Type.Literal('shorter'),
         Type.Literal('ends_without_people'),
+        Type.Literal('not_for_date'),
+        Type.Literal('more_kits_made'),
       ]),
     }),
     {
       description:
         'The candidates of the same group that lost, and why. `shorter` and `ends_without_people`: ' +
-        'a longer variant of the same row, ready while people are here, stood for the row (spec 7.3d).',
+        'a longer variant of the same row, ready while people are here, stood for the row (spec ' +
+        '7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date, and another ' +
+        'plate of the order does. `more_kits_made`: it was as good as the chosen plate, whose part ' +
+        'has fewer kits in the order they share.',
     },
+  ),
+  lackingBy: Type.Optional(
+    Type.Union([DateTime, Type.Null()], {
+      description:
+        'The date the order lacks parts for, when that dropped other plates of the order from the ' +
+        'choice; null otherwise. Absent in log entries from before orders had several dates.',
+    }),
   ),
   measurementFirst: Type.Union(
     [Type.Object({ endsAt: DateTime, forced: Type.Boolean() }), Type.Null()],
@@ -454,6 +466,7 @@ export function decisionOut(
               ...other,
               plateName: plateName(other.plateId),
             })),
+            lackingBy: decision.lackingBy,
             measurementFirst: decision.measurementFirst,
             awaitsConfirmation: decision.awaitsConfirmation,
             loadedSpool: acted?.details?.loadedSpool ?? null,

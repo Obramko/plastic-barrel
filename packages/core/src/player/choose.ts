@@ -1,4 +1,5 @@
-import type { Candidate } from './candidates.ts';
+import type { Candidate, RowLeft } from './candidates.ts';
+import { kitShare } from './dates.ts';
 import type { ChoiceRule, DecideLocation, LostCandidate, PlannedVisitTime } from './model.ts';
 
 /**
@@ -157,10 +158,35 @@ export function standing(
   return { kept: pool.filter((candidate) => !dropped.has(candidate)), dropped };
 }
 
+/**
+ * The first of tied candidates in the order of rows and variants (rule 4); when it is from an order,
+ * the one of that order whose part has the fewest kits made or printing (order dates spec).
+ */
+function firstOf(ordered: Candidate[], left: RowLeft): Candidate {
+  const [first] = ordered;
+  if (first === undefined) throw new Error('No candidate to choose from');
+  if (first.row.orderId === null) return first;
+  let best = first;
+  for (const candidate of ordered) {
+    if (candidate.row.orderId === first.row.orderId && moreKits(best, candidate, left)) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+/** Whether `one` and `other` are from one order that has more kits of the part `one` makes. */
+function moreKits(one: Candidate, other: Candidate, left: RowLeft): boolean {
+  if (one.row.orderId === null || one.row.orderId !== other.row.orderId) return false;
+  const [a, b] = [kitShare(one, left), kitShare(other, left)];
+  return a !== null && b !== null && a > b;
+}
+
 /** The nearest of `pool` to a planned visit (rule 3), the order breaking a tie (rule 4). */
 function nearest(
   pool: Candidate[],
   location: DecideLocation,
+  left: RowLeft,
 ): {
   chosen: Candidate;
   visitAt: Date | null;
@@ -172,14 +198,12 @@ function nearest(
   const ordered = [...pool].sort(byOrder);
   const known = ordered.filter((candidate) => distanceOf.get(candidate) != null);
   if (known.length === 0) {
-    const [first] = ordered;
-    if (first === undefined) throw new Error('No candidate to choose from');
+    const first = firstOf(ordered, left);
     return { chosen: first, visitAt: null, distanceS: null, tie: ordered.length > 1, distanceOf };
   }
   const minS = Math.min(...known.map((candidate) => distanceOf.get(candidate) ?? Infinity));
   const best = known.filter((candidate) => distanceOf.get(candidate) === minS);
-  const [first] = best;
-  if (first === undefined) throw new Error('No candidate to choose from');
+  const first = firstOf(best, left);
   return {
     chosen: first,
     visitAt: distanceTo(first.readyAt, location)?.visitAt ?? null,
@@ -192,14 +216,21 @@ function nearest(
 /**
  * The variant a single ready printer takes from its candidates (spec 7.3 rules 1, 3 and 4): one
  * that lands in a planned visit; else the one that ends nearest a planned visit; on a tie, the order
- * of rows in the group, then of variants in the row. Within a row, the longest variant cleared today
- * stands for the row in either case (7.3d). Says which rule decided and why the others lost.
+ * of rows in the group, then of variants in the row, and between plates of one order the part with
+ * the fewest kits, with what this run gave out in `left`. Within a row, the longest variant cleared
+ * today stands for the row in either case (7.3d). Says which rule decided and why the others lost.
  */
-export function chooseOne(candidates: Candidate[], location: DecideLocation): Choice {
+export function chooseOne(
+  candidates: Candidate[],
+  location: DecideLocation,
+  left: RowLeft = new Map(),
+): Choice {
+  const tied = (candidate: Candidate, chosen: Candidate) =>
+    moreKits(candidate, chosen, left) ? 'more_kits_made' : 'later_in_order';
   const landing = candidates.filter((candidate) => lands(candidate.readyAt, location) !== null);
   if (landing.length > 0) {
     const { kept, dropped } = standing(landing, location);
-    const pick = nearest(kept, location);
+    const pick = nearest(kept, location, left);
     const visitAt = lands(pick.chosen.readyAt, location)?.at ?? null;
     const others = candidates
       .filter((candidate) => candidate !== pick.chosen)
@@ -211,14 +242,14 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
             ? 'misses_visit'
             : (dropped.get(candidate) ??
                 (pick.distanceOf.get(candidate) === pick.distanceS
-                  ? 'later_in_order'
+                  ? tied(candidate, pick.chosen)
                   : 'farther_from_visit')),
         ),
       );
     return { chosen: pick.chosen, rule: 'planned_visit', visitAt, others };
   }
   const { kept, dropped } = standing(candidates, location);
-  const pick = nearest(kept, location);
+  const pick = nearest(kept, location, left);
   const rule: ChoiceRule = pick.distanceS === null || pick.tie ? 'order' : 'nearest_visit';
   const others = candidates
     .filter((candidate) => candidate !== pick.chosen)
@@ -229,7 +260,7 @@ export function chooseOne(candidates: Candidate[], location: DecideLocation): Ch
         dropped.get(candidate) ??
           (pick.distanceS !== null && pick.distanceOf.get(candidate) !== pick.distanceS
             ? 'farther_from_visit'
-            : 'later_in_order'),
+            : tied(candidate, pick.chosen)),
       ),
     );
   return { chosen: pick.chosen, rule, visitAt: pick.visitAt, others };

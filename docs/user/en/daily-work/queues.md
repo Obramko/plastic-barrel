@@ -226,6 +226,24 @@ count parts made earlier for the order, use **Correct the parts made** on the or
 **Priority** starts on the group the row is in. A row with a group of its own reads **Group 2, this print
 alone**.
 
+### What a queue takes from a group first
+
+When a group has several rows of one order, the queue decides which of them prints first. Open the menu
+beside the queue and choose **Name, colour and conditions**. **What to take from a group first** has three
+choices:
+
+- **As in the location**, with the value that applies there now;
+- **The missing part first**: the part the order lacks for its nearest date, even if the printer then
+  stands idle longer;
+- **Less idle time**: the plate after which the printer waits less for a person.
+
+![The queue dialog of Night on a phone: What to take from a group first, with Less idle time chosen](../../screenshots/en/queue-dialog-pick.png)
+
+**Night** starts with **Less idle time**, since a printer that ends at 23:00 stands until morning. The
+other queues follow their location. The setting never moves a row in front of another order's rows. How
+the player uses it is on
+[Let the farm start prints](scheduler.md#the-part-an-order-lacks-comes-first).
+
 ## Put an order into a queue
 
 An order page has **Put into queue**. Its dialog lists the parts the order still needs and the plates

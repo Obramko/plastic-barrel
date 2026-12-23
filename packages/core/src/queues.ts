@@ -69,6 +69,11 @@ export interface OrderCounter {
   made: number;
   printing: number;
   left: number;
+  /**
+   * What each date of the order needs with the dates before it, spares included, in time order; set
+   * only for an order with several dates (order dates spec).
+   */
+  dates?: ReadonlyArray<{ deadline: Date | null; needed: number }>;
 }
 
 /**

@@ -130,6 +130,8 @@ function Entry({ entry }: { entry: DecisionLogEntry }) {
     later_in_order: t`later in the row order`,
     shorter: t`shorter`,
     ends_without_people: t`ends without people`,
+    not_for_date: t`not needed for the nearest date`,
+    more_kits_made: t`its part has more kits made`,
   };
   const passed = decision?.passedOver ?? [];
   const details = [

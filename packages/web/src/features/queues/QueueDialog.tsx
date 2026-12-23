@@ -1,26 +1,35 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { nextQueueColour } from '@plastic-barrel/core';
+import { type GroupPick, nextQueueColour } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
+import { locationSettingsQuery } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { colours, useCalendar } from '../calendar/data.ts';
 import { teamsQuery } from '../calendar/teams.ts';
+import { GroupPickField } from '../settings/GroupPickField.tsx';
 import { type ConditionPerson, ConditionsField } from './ConditionTree.tsx';
 import { badWindow, type EditGroup, firstEmpty, keyed, plain } from './conditionTree.ts';
 import { QueueColourField } from './QueueColourField.tsx';
-import { locationQueuesQuery, printerQueuesQuery, QUEUES_KEY, type Queue } from './queries.ts';
+import {
+  locationQueuesQuery,
+  printerQueuesQuery,
+  QUEUES_KEY,
+  type Queue,
+  queueSettingsQuery,
+} from './queries.ts';
 import { useQueueName } from './queueText.ts';
 
 /**
  * A queue's name, colour and conditions (queue condition groups spec): the conditions are a tree of
  * AND, OR and NOT, sent whole. A new queue starts with an empty root AND. Adds a queue when `queue`
- * is null.
+ * is null. What the queue takes from a group first is a setting of its own (order dates spec), sent
+ * after the queue and only when it changed.
  */
 export function QueueDialog({
   isOpen,
@@ -67,6 +76,22 @@ export function QueueDialog({
   const teams = useQuery(teamsQuery(api));
   const empty = firstEmpty(conditions) !== null;
   const wrongWindow = badWindow(conditions);
+  // What the queue takes from a group first. A queue not stored yet has only its location to follow.
+  const stored = useQuery({
+    ...queueSettingsQuery(api, queue?.id ?? 'new'),
+    enabled: queue !== null && queue.schedulerId === 'player',
+  }).data?.groupPick;
+  const locationId = located ? owner.id : printerQueues.data?.location[0]?.owner.id;
+  const above = useQuery({
+    ...locationSettingsQuery(api, locationId ?? 'unknown'),
+    enabled: queue === null && locationId !== undefined,
+  }).data?.groupPick;
+  const levels = queue === null ? above : stored;
+  const ownPick = stored?.queue ?? null;
+  const [picked, setPicked] = useState<GroupPick | null | undefined>(undefined);
+  const pick = picked === undefined ? ownPick : picked;
+  // A new queue that is stored while its setting is not: saving again changes that queue.
+  const [added, setAdded] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function save() {
@@ -80,7 +105,8 @@ export function QueueDialog({
           ? null
           : trimmed;
       let failure: unknown;
-      if (queue === null) {
+      let id = queue?.id ?? added;
+      if (id === null) {
         const made = await api.POST('/api/queues', {
           body: {
             owner,
@@ -90,10 +116,14 @@ export function QueueDialog({
           },
         });
         failure = made.error;
+        id = made.data?.id ?? null;
+        setAdded(id);
+        // The queue is a neighbour of itself from here on, so the suggestion would move on.
+        setChosen(colour);
       } else {
         failure = (
           await api.PATCH('/api/queues/{id}', {
-            params: { path: { id: queue.id } },
+            params: { path: { id } },
             body: {
               name: named,
               conditions: plain(conditions),
@@ -105,6 +135,22 @@ export function QueueDialog({
       if (failure !== undefined) {
         setError(errorMessage(failure as never) ?? t`The queue did not change.`);
         return;
+      }
+      if (id !== null && pick !== ownPick) {
+        const { error: refused } = await api.PUT('/api/settings/queue/{id}', {
+          params: { path: { id } },
+          body: { groupPick: pick },
+        });
+        if (refused !== undefined) {
+          await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
+          const why = errorMessage(refused as never) ?? t`Try again in a moment.`;
+          setError(
+            queue === null
+              ? t`The queue is added, but what it takes first was not saved. ${why}`
+              : t`The queue is saved, but what it takes first was not. ${why}`,
+          );
+          return;
+        }
       }
       await queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
       onClose();
@@ -122,6 +168,18 @@ export function QueueDialog({
     >
       <TextField label={t`Name`} labelSize="small" value={name} onChange={setName} isRequired />
       {colour !== undefined && <QueueColourField value={colour} onChange={setChosen} />}
+      {levels !== undefined && (
+        <GroupPickField
+          editing="queue"
+          value={pick}
+          inherited={
+            levels.location === null
+              ? { value: levels.farm, from: 'farm' }
+              : { value: levels.location, from: 'location' }
+          }
+          onChange={setPicked}
+        />
+      )}
       <ConditionsField
         value={conditions}
         onChange={setConditions}
@@ -143,7 +201,7 @@ export function QueueDialog({
           isDisabled={name.trim() === '' || wrongWindow || empty}
           onPress={() => void save()}
         >
-          {queue === null ? <Trans>Add the queue</Trans> : <Trans>Save</Trans>}
+          {queue === null && added === null ? <Trans>Add the queue</Trans> : <Trans>Save</Trans>}
         </Button>
       </div>
     </Modal>

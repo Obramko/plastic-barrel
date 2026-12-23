@@ -1,14 +1,20 @@
 import {
   type Candidate,
   type CandidateSet,
-  candidatesOf,
   leftOf,
   passes,
   plateReadyAt,
   type RowLeft,
   takeLeft,
 } from './candidates.ts';
-import { type Choice, chooseOne, lands, standing, visitDistance } from './choose.ts';
+import { type Choice, chooseOne, type Dropped, lands, standing, visitDistance } from './choose.ts';
+import {
+  type ForDate,
+  followsDates,
+  missingFirst,
+  type PlayerSet,
+  playerCandidates,
+} from './dates.ts';
 import { nothingSentence, startSentence } from './explain.ts';
 import type {
   ConfirmReason,
@@ -34,7 +40,7 @@ export interface DecideOptions {
 class Candidates {
   readonly #input: DecideInput;
   readonly #alike: boolean;
-  readonly #cache = new Map<string, CandidateSet>();
+  readonly #cache = new Map<string, PlayerSet>();
   readonly left: RowLeft = new Map();
 
   constructor(input: DecideInput, alike: boolean) {
@@ -42,13 +48,13 @@ class Candidates {
     this.#alike = alike;
   }
 
-  of(printer: DecidePrinter): CandidateSet {
-    if (!this.#alike) return candidatesOf(printer, this.#input, this.left);
+  of(printer: DecidePrinter): PlayerSet {
+    if (!this.#alike) return playerCandidates(printer, this.#input, this.left);
     const { kind, loop } = printer;
     const key = loop === undefined ? kind : JSON.stringify([kind, loop.versionId, loop.freeAt]);
     const cached = this.#cache.get(key);
     if (cached !== undefined) return cached;
-    const set = candidatesOf(printer, this.#input, this.left);
+    const set = playerCandidates(printer, this.#input, this.left);
     this.#cache.set(key, set);
     return set;
   }
@@ -71,6 +77,16 @@ export interface Assignment {
   set: CandidateSet;
   choice: Choice;
   withPrinterIds: string[];
+  /** What the nearest date of an order dropped from the choice; nothing when left out. */
+  forDate?: Omit<ForDate, 'kept'>;
+}
+
+/** A printer that ends together with others: its candidate, and what dropped out before it. */
+interface Member {
+  printer: DecidePrinter;
+  candidate: Candidate;
+  standsOut: Map<Candidate, Dropped>;
+  forDate: Omit<ForDate, 'kept'>;
 }
 
 /**
@@ -80,18 +96,23 @@ export interface Assignment {
  * 3 and 4 prefer, while its row still needs the plate. The window with the most printers wins, then
  * the smallest spread of their ready times, then the smallest summed distance to planned visits,
  * then the order the windows were found in (printers by name, candidates in row and variant order).
+ *
+ * The windows are built from the variants that stand for their rows (7.3d). What the nearest date of
+ * an order drops is worked out again in each window for each printer, since a plate given out there
+ * may be the last one the date lacked (order dates spec).
  */
 function commonEnd(
   printers: DecidePrinter[],
-  sets: Map<string, CandidateSet>,
+  sets: Map<string, PlayerSet>,
   pool: Candidates,
+  input: DecideInput,
   location: DecideLocation,
 ): {
-  members: Array<{ printer: DecidePrinter; candidate: Candidate }>;
+  members: Member[];
   visitAt: Date | null;
 } {
   let best: {
-    members: Array<{ printer: DecidePrinter; candidate: Candidate }>;
+    members: Member[];
     spreadMs: number;
     distanceS: number;
   } | null = null;
@@ -110,29 +131,55 @@ function commonEnd(
     clears.set(candidate, at);
     return at;
   };
+  const choices = new Map(
+    [...sets].map(([id, set]) => {
+      const all = [...set.candidates, ...set.dropped];
+      const stands = standing(set.candidates, location);
+      return [id, { set, all, stands, dated: followsDates(all, input) }] as const;
+    }),
+  );
+  const standingIn = (id: string, left: RowLeft) => {
+    const choice = choices.get(id);
+    if (choice === undefined) return null;
+    if (!choice.dated) return { ...choice.stands, forDate: choice.set };
+    const open = choice.all.filter((candidate) => pool.open(candidate, left));
+    const { kept, ...forDate } = missingFirst(open, input, left);
+    // Once the date let go of a plate that lands in a planned visit, rule 1 comes first again.
+    const landing = kept.filter((candidate) => lands(candidate.readyAt, location) !== null);
+    return { ...standing(landing.length > 0 ? landing : kept, location), forDate };
+  };
   // A window depends only on where it opens, so an anchor that opens one already tried adds
   // nothing: the first window found keeps winning its ties.
   const tried = new Set<number>();
   for (const anchorPrinter of printers) {
-    for (const anchor of sets.get(anchorPrinter.id)?.candidates ?? []) {
+    const own = choices.get(anchorPrinter.id);
+    const anchors = own?.set.dropped.length === 0 ? own.stands.kept : own?.all;
+    for (const anchor of anchors ?? []) {
       const from = clearAt(anchor);
       if (tried.has(from)) continue;
       tried.add(from);
       const left: RowLeft = new Map(pool.left);
-      const members: Array<{ printer: DecidePrinter; candidate: Candidate }> = [];
+      const members: Member[] = [];
       for (const printer of printers) {
-        const candidates = sets.get(printer.id)?.candidates ?? [];
-        const inside = candidates.filter(
+        const stands = standingIn(printer.id, left);
+        if (stands === null) continue;
+        const inside = stands.kept.filter(
           (candidate) =>
             clearAt(candidate) >= from &&
             clearAt(candidate) <= from + toleranceMs &&
             pool.open(candidate, left),
         );
         if (inside.length === 0) continue;
-        const { chosen } = chooseOne(inside, location);
+        const { chosen } = chooseOne(inside, location, left);
         pool.take(chosen, left);
-        members.push({ printer, candidate: chosen });
+        members.push({
+          printer,
+          candidate: chosen,
+          standsOut: stands.dropped,
+          forDate: stands.forDate,
+        });
       }
+      if (members.length === 0) continue;
       const times = members.map((member) => clearAt(member.candidate));
       const spreadMs = Math.max(...times) - Math.min(...times);
       const distanceS = members.reduce(
@@ -266,7 +313,8 @@ export function startOf(
     rule: choice.rule,
     visitAt: choice.visitAt,
     withPrinterIds: assignment.withPrinterIds,
-    others: choice.others,
+    others: [...choice.others, ...lostTo(assignment.forDate?.dropped ?? [], 'not_for_date')],
+    lackingBy: assignment.forDate?.lackingBy.get(candidate.row.orderId ?? '') ?? null,
     measurementFirst: measurement,
     awaitsConfirmation: confirm,
     passedOver: set.passedOver,
@@ -297,6 +345,12 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
     pool.take(assignment.choice.chosen);
     decisions.set(assignment.printer.id, startOf(assignment, input, location));
   };
+  /** Rules 1, 3 and 4 for one printer: its best plate, whatever the others do. */
+  const assignOne = (printer: DecidePrinter, set: PlayerSet, location: DecideLocation) => {
+    const choice = chooseOne(set.candidates, location, pool.left);
+    const withPrinterIds = lands(choice.chosen.readyAt, location)?.printerIds ?? [];
+    assign({ printer, set, choice, withPrinterIds, forDate: set }, location);
+  };
   const nothing = (printer: DecidePrinter, set: CandidateSet) => {
     const decision: NothingDecision = {
       kind: 'nothing',
@@ -320,44 +374,47 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
     for (const printer of group) {
       const set = pool.of(printer);
       if (set.candidates.some((candidate) => lands(candidate.readyAt, location) !== null)) {
-        const choice = chooseOne(set.candidates, location);
-        const visit = lands(choice.chosen.readyAt, location);
-        assign({ printer, set, choice, withPrinterIds: visit?.printerIds ?? [] }, location);
+        assignOne(printer, set, location);
       } else {
         rest.push(printer);
       }
     }
     // Rule 2 for the rest when several are ready together.
     let alone = rest;
-    if (rest.length >= 2) {
-      const sets = new Map(rest.map((printer) => [printer.id, pool.of(printer)]));
-      // The windows are built from the variants that stand for their rows (7.3d).
-      const stands = new Map(
-        [...sets].map(([id, set]) => [id, standing(set.candidates, location)] as const),
-      );
-      const kept = new Map(
-        [...sets].map(([id, set]) => [id, { ...set, candidates: stands.get(id)?.kept ?? [] }]),
-      );
-      const { members, visitAt } = commonEnd(rest, kept, pool, location);
+    while (alone.length >= 2) {
+      const sets = new Map(alone.map((printer) => [printer.id, pool.of(printer)]));
+      const { members, visitAt } = commonEnd(alone, sets, pool, input, location);
+      if (members.length === 0) {
+        // The nearest date of an order may keep them apart: one printer serves it alone, and the
+        // rest look for a common end again with what that leaves (order dates spec).
+        const first = alone.find((printer) => pool.of(printer).dropped.length > 0);
+        if (first === undefined) break;
+        assignOne(first, pool.of(first), location);
+        alone = alone.filter((printer) => printer !== first);
+        continue;
+      }
       const ids = members.map((member) => member.printer.id);
       for (const member of members) {
-        const set = sets.get(member.printer.id) as CandidateSet;
-        const dropped = stands.get(member.printer.id)?.dropped ?? new Map();
-        const others = set.candidates
-          .filter((candidate) => candidate !== member.candidate)
-          .map((candidate) => lostTo([candidate], dropped.get(candidate) ?? 'not_in_common_end')[0])
-          .filter((other) => other !== undefined);
+        const set = sets.get(member.printer.id) as PlayerSet;
+        const { candidate: chosen, standsOut, forDate } = member;
+        const others = [...set.candidates, ...set.dropped]
+          .filter((candidate) => candidate !== chosen && !forDate.dropped.includes(candidate))
+          .flatMap((candidate) =>
+            lostTo([candidate], standsOut.get(candidate) ?? 'not_in_common_end'),
+          );
         assign(
           {
             printer: member.printer,
             set,
-            choice: { chosen: member.candidate, rule: 'common_end', visitAt, others },
+            choice: { chosen, rule: 'common_end', visitAt, others },
             withPrinterIds: ids.filter((id) => id !== member.printer.id),
+            forDate,
           },
           location,
         );
       }
-      alone = rest.filter((printer) => !ids.includes(printer.id));
+      alone = alone.filter((printer) => !ids.includes(printer.id));
+      break;
     }
     // Rules 3 and 4 one by one, each walking again with what the others took.
     for (const printer of alone) {
@@ -366,10 +423,7 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
         nothing(printer, set);
         continue;
       }
-      assign(
-        { printer, set, choice: chooseOne(set.candidates, location), withPrinterIds: [] },
-        location,
-      );
+      assignOne(printer, set, location);
     }
   }
   return printers.flatMap((printer) => {

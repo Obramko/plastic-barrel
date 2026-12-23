@@ -1,5 +1,6 @@
 import { type Candidate, type CandidateSet, candidatesOf } from './candidates.ts';
 import { lands, standing } from './choose.ts';
+import { playerCandidates } from './dates.ts';
 import { togetherSentence } from './explain.ts';
 import type {
   DecideInput,
@@ -63,12 +64,13 @@ export function waitsTogether(input: DecideInput): NothingDecision[] {
       other.id === printer.id || other.locationId !== printer.locationId ? [] : [other.id],
     );
     if (withPrinterIds.length === 0) return [];
-    const set = candidatesOf(printer, input, new Map());
+    const set = playerCandidates(printer, input, new Map());
     const plateIds = couldWin(printer, set, until.getTime() - now, input, location).map(
       (one) => one.plateId,
     );
     if (new Set(plateIds).size < 2) return [];
-    const temperatures = set.candidates.flatMap((candidate) => {
+    // With the plates the nearest date set aside: another printer may take the last one it lacks.
+    const temperatures = [...set.candidates, ...set.dropped].flatMap((candidate) => {
       const bedTempC = input.plates.get(candidate.plateId)?.bedTempC;
       return bedTempC === undefined || bedTempC <= 0 ? [] : [bedTempC];
     });

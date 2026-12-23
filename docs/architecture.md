@@ -94,8 +94,8 @@ Starts by hand take the same path from step 3, from the print dialog of a plate,
 ## Settings
 
 Settings live in `core/src/settings.ts` as one registry with defaults and descriptions. A value can be
-set on several levels: farm, location, place, model, profile, printer, order, user and kiosk; the most
-specific one wins (ADR 0013). Environment variables are only for infrastructure and first-start values
+set on several levels: farm, location, place, model, profile, printer, order, queue, user and kiosk; the
+most specific one wins (ADR 0013, ADR 0027). Environment variables are only for infrastructure and first-start values
 (ADR 0011); everything else is a setting in the UI.
 
 ## Access

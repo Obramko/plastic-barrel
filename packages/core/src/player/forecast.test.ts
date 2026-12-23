@@ -7,6 +7,7 @@ import {
   at,
   BASE,
   CLIP,
+  datedRow,
   H,
   HANDLE,
   input,
@@ -101,6 +102,47 @@ describe('playing the player forward (rethink spec 11.2, 14.1a)', () => {
     );
     const result = playForward({ ...played, orders: new Map([['wands', 'active']]) });
     expect(result.starts).toHaveLength(3);
+  });
+
+  it('plays what the nearest date lacks first, then the rest (order dates spec)', () => {
+    const dates = [
+      { deadline: at('21:59', 4), needed: 40 },
+      { deadline: null, needed: 50 },
+    ];
+    const day = queue('Day', [
+      datedRow('Day', ['Two hours'], 'wands', { made: 40, dates }),
+      datedRow(
+        'Day',
+        ['Feather clips'],
+        'wands',
+        { made: 0, dates },
+        {
+          targets: { [CLIP]: null },
+          progress: {
+            [CLIP]: {
+              target: null,
+              made: 0,
+              printing: 0,
+              left: 50,
+              order: { needed: 50, made: 0, printing: 0, left: 50, dates },
+            },
+          },
+        },
+      ),
+    ]);
+    const played = forecast(
+      at('08:00'),
+      [printer('Whiskers', { queueIds: ['Day'] })],
+      [day],
+      at('18:00', 1),
+    );
+    const result = playForward({ ...played, orders: new Map([['wands', 'active']]) });
+    expect(result.starts.map((start) => start.plateId)).toEqual([
+      'Feather clips',
+      'Feather clips',
+      'Two hours',
+      'Feather clips',
+    ]);
   });
 
   it('a Night queue takes one long plate per printer per night', () => {

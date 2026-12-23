@@ -225,7 +225,7 @@ export async function readRows(
       order.target.kind === 'product' ? order.target.productId : null,
     ]),
   );
-  /** Each order's counter by part (shared order counter spec 5.2). */
+  /** Each order's counter by part (shared order counter spec 5.2), with its dates when several. */
   const countersOf = new Map(
     orders.map((order) => [
       order.id,
@@ -237,6 +237,14 @@ export async function readRows(
             made: need.made,
             printing: need.printing,
             left: need.left,
+            ...(order.dates.length < 2
+              ? {}
+              : {
+                  dates: order.dates.map(({ deadline, parts }) => ({
+                    deadline,
+                    needed: parts[need.partId]?.needed ?? 0,
+                  })),
+                }),
           },
         ]),
       ),
@@ -607,11 +615,16 @@ export class QueueRepository {
     return this.list(owner);
   }
 
-  /** Deletes a queue and its rows; Manual stays. The others close the gap. */
+  /** Deletes a queue, its rows and its setting values; Manual stays. The others close the gap. */
   async remove(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'queue')
+        .where('target_id', '=', id)
+        .execute();
       await trx.deleteFrom('queues').where('id', '=', id).execute();
       const owner = ownerOf(queue);
       await sql`update queues set position = numbered.position

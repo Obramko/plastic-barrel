@@ -104,6 +104,36 @@ export function orderRow(
   };
 }
 
+/** How much of a part an order has: made, printing, and what each of its dates needs. */
+export interface DatedCount {
+  made: number;
+  printing?: number;
+  dates: Array<{ deadline: Date | null; needed: number }>;
+}
+
+/**
+ * An uncapped row from order `orderId` with several dates, for the first part its first plate makes
+ * (order dates spec); the last date needs the whole order.
+ */
+export function datedRow(
+  queueId: string,
+  plateIds: string[],
+  orderId: string,
+  { made, printing = 0, dates }: DatedCount,
+  change: Partial<QueueRow> = {},
+): QueueRow {
+  const needed = dates.at(-1)?.needed ?? 0;
+  const left = Math.max(0, needed - made - printing);
+  const base = orderRow(queueId, plateIds, orderId, left);
+  const partId = Object.keys(base.targets)[0] ?? HANDLE;
+  const order = { needed, made, printing, left, dates };
+  return {
+    ...base,
+    progress: { [partId]: { target: null, made: 0, printing: 0, left, order } },
+    ...change,
+  };
+}
+
 export function queue(
   id: string,
   rows: QueueRow[],

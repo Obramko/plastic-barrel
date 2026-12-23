@@ -1,4 +1,4 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { FakeClock, nextQueueColour } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -160,8 +160,12 @@ function serve(
   pauses: object[] = [],
   queues: Queue[] = QUEUES,
   teams: object[] = [],
+  /** Answers a request before the farm does; null leaves it to the farm. */
+  first: (method: string, path: string) => { status: number; body?: unknown } | null = () => null,
 ) {
   return fakeFetch((method, path) => {
+    const answer = first(method, path);
+    if (answer !== null) return answer;
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
     if (path === '/api/schedulers') return { status: 200, body: { schedulers } };
     if (path === '/api/pauses' && method === 'GET') return { status: 200, body: { pauses } };
@@ -1130,5 +1134,144 @@ describe('plate actions on the Print tab', () => {
         },
       ]),
     );
+  });
+});
+
+describe('what a queue takes from a group first (order dates spec)', () => {
+  type Pick = 'missing_part' | 'least_idle';
+  const FIELD = 'What to take from a group first';
+
+  /** The page over a farm whose queues and location hold these values. */
+  function open(
+    own: { queue?: Pick; location?: Pick },
+    options: { queues?: Queue[]; settingRefused?: boolean } = {},
+  ) {
+    let refused = options.settingRefused === true;
+    const suggested = nextQueueColour(QUEUES.map((one) => one.colour));
+    const gifts = { ...queue('gifts', null, 'any', [], 4), name: 'Gifts', colour: suggested };
+    let added = false;
+    const above = own.location ?? 'missing_part';
+    const levels = { farm: 'missing_part', location: own.location ?? null };
+    const first = (method: string, path: string) => {
+      if (path.startsWith('/api/settings/queue/')) {
+        if (method === 'PUT' && refused) {
+          refused = false;
+          return { status: 500, body: {} };
+        }
+        const value = own.queue ?? above;
+        return {
+          status: 200,
+          body: { groupPick: { value, from: 'farm', ...levels, queue: own.queue ?? null } },
+        };
+      }
+      if (path === `/api/settings/location/${CAT_ROOM}`) {
+        return { status: 200, body: { groupPick: { value: above, from: 'farm', ...levels } } };
+      }
+      if (method === 'POST' && path === '/api/queues') {
+        added = true;
+        return { status: 201, body: gifts };
+      }
+      if (added && path === `/api/locations/${CAT_ROOM}/queues`) {
+        return { status: 200, body: [...QUEUES, gifts] };
+      }
+      return null;
+    };
+    const fetch = serve(
+      ['printers.view', ...PRODUCTION_VIEWS, 'queues.manage'],
+      [PLAYER],
+      [],
+      options.queues ?? QUEUES,
+      [],
+      first,
+    );
+    renderInApp(<QueuesView />, { clock, fetch });
+    return fetch;
+  }
+
+  async function dialogOf(user: ReturnType<typeof userEvent.setup>, name: string) {
+    const region = await screen.findByRole('region', { name });
+    await user.click(within(region).getByRole('button', { name: 'Queue actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Name, colour and conditions' }));
+    return screen.findByRole('dialog', { name: `Queue ${name}` });
+  }
+
+  const settingsSent = (fetch: ReturnType<typeof serve>) =>
+    fetch.calls.filter((call) => call.method === 'PUT' && call.path.includes('/settings/queue/'));
+
+  it('Night has less idle time of its own, and follows its location on request', async () => {
+    const user = userEvent.setup();
+    const fetch = open({ queue: 'least_idle' });
+    const dialog = await dialogOf(user, 'Night');
+    const field = await within(dialog).findByRole('radiogroup', { name: FIELD });
+    expect(field).toHaveAccessibleDescription(/several rows of one order/);
+    expect(within(field).getByRole('radio', { name: /Less idle time/ })).toBeChecked();
+    await user.click(within(field).getByRole('radio', { name: /As in the location/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(settingsSent(fetch)).toEqual([
+        { method: 'PUT', path: '/api/settings/queue/night', body: { groupPick: null } },
+      ]),
+    );
+  });
+
+  it('Day follows its location, says what applies there, and sends nothing unchanged', async () => {
+    const user = userEvent.setup();
+    const fetch = open({});
+    const dialog = await dialogOf(user, 'Day');
+    const inherit = await within(dialog).findByRole('radio', { name: /As in the location/ });
+    expect(inherit).toBeChecked();
+    expect(inherit).toHaveAccessibleName(/There now: the missing part first, as on the farm\.$/);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(settingsSent(fetch)).toEqual([]);
+  });
+
+  it('names the value the location holds itself', async () => {
+    const user = userEvent.setup();
+    open({ location: 'least_idle' });
+    const dialog = await dialogOf(user, 'Day');
+    expect(
+      await within(dialog).findByRole('radio', { name: /As in the location/ }),
+    ).toHaveAccessibleName(/There now: less idle time\.$/);
+  });
+
+  it('a queue another scheduler picks for has no such choice', async () => {
+    const user = userEvent.setup();
+    const outside = QUEUES.map((one) =>
+      one.id === 'day' ? { ...one, schedulerId: 'longest-plate-first' } : one,
+    );
+    const fetch = open({}, { queues: outside });
+    const dialog = await dialogOf(user, 'Day');
+    await within(dialog).findByRole('listbox', { name: 'Colour' });
+    expect(within(dialog).queryByRole('radiogroup', { name: FIELD })).toBeNull();
+    expect(fetch.calls.some((call) => call.path.includes('/settings/queue/'))).toBe(false);
+  });
+
+  it('stores the choice of a new queue after it, and a failure does not add the queue twice', async () => {
+    const user = userEvent.setup();
+    const fetch = open({}, { settingRefused: true });
+    await user.click(await screen.findByRole('button', { name: 'New queue' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New queue' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Gifts');
+    await user.click(await within(dialog).findByRole('radio', { name: /Less idle time/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add the queue' }));
+    expect(
+      await within(dialog).findByText(/The queue is added, but what it takes first was not saved/),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const [post, ...more] = fetch.calls.filter((call) => call.method === 'POST');
+    expect(more).toEqual([]);
+    // The queue it stored already took the colour the form suggested, which stays.
+    const patch = fetch.calls.find((call) => call.method === 'PATCH');
+    const suggested = nextQueueColour(QUEUES.map((one) => one.colour));
+    expect([post, patch]).toMatchObject([
+      { body: { colour: suggested } },
+      { body: { colour: suggested } },
+    ]);
+    expect(settingsSent(fetch)).toEqual([
+      { method: 'PUT', path: '/api/settings/queue/gifts', body: { groupPick: 'least_idle' } },
+      { method: 'PUT', path: '/api/settings/queue/gifts', body: { groupPick: 'least_idle' } },
+    ]);
   });
 });

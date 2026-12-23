@@ -9,6 +9,7 @@ import type { ConditionResult } from '../queue-conditions.ts';
 import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
 import type { Queue, QueueRow } from '../queues.ts';
 import type { MeasurementNeed } from '../scheduler/model.ts';
+import type { GroupPick } from '../settings.ts';
 import type { Span } from '../visit.ts';
 import type { PersonStretch } from './shift.ts';
 
@@ -199,6 +200,8 @@ export interface DecideInput {
   personNames?: ReadonlyMap<string, string>;
   /** What is paused (spec 11.7); nothing when left out. */
   paused?: Paused;
+  /** What each queue takes from a group first, by queue id; `missing_part` for one left out. */
+  groupPick?: ReadonlyMap<string, GroupPick>;
 }
 
 /** A queue a printer passed over, and why (spec 12.1). */
@@ -242,7 +245,9 @@ export interface LostCandidate {
   readyAt: Date;
   /**
    * `shorter` and `ends_without_people`: another variant of its row stood for the row while people
-   * are here (spec 7.3d).
+   * are here (spec 7.3d). `not_for_date`: it makes nothing its order lacks for the nearest date,
+   * and another candidate of the order does. `more_kits_made`: it was as good as the chosen plate,
+   * whose part has fewer kits in the order they share (order dates spec).
    */
   why:
     | 'misses_visit'
@@ -250,7 +255,9 @@ export interface LostCandidate {
     | 'not_in_common_end'
     | 'later_in_order'
     | 'shorter'
-    | 'ends_without_people';
+    | 'ends_without_people'
+    | 'not_for_date'
+    | 'more_kits_made';
 }
 
 /** A start a scheduler asks for. */
@@ -282,6 +289,11 @@ export interface StartDecision {
   /** Printers whose plates end in the same visit, for "with Mittens". */
   withPrinterIds: string[];
   others: LostCandidate[];
+  /**
+   * The date its order lacks parts for, when that dropped other plates of the order from the choice
+   * (order dates spec); null otherwise.
+   */
+  lackingBy: Date | null;
   /** A due or forced bed measurement goes first (spec 10.6); null when none. */
   measurementFirst: { endsAt: Date; forced: boolean } | null;
   /** Why the start waits for a person; empty when it starts by itself. */

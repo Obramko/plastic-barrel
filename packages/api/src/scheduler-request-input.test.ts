@@ -138,4 +138,22 @@ describe('a decision request’s input as data (rethink spec 11.6e)', () => {
     expect(out.plates.find((plate) => plate.id === 'Post base')?.printS).toBe(3723);
     expect([...Value.Errors(RequestInputSchema, out)]).toEqual([]);
   });
+
+  it('leaves out the dates of an order, which only the player reads (order dates spec)', async () => {
+    const dates = [
+      { deadline: cats.at('21:59', 4), needed: 10 },
+      { deadline: null, needed: 40 },
+    ];
+    const dated = cats.datedRow('Night', ['Post base'], 'order-cat-cafe', { made: 0, dates });
+    const farm = cats.input(cats.at('10:00'), [whiskers], [{ ...night, rows: [dated] }], {
+      orders: { 'order-cat-cafe': 'active' },
+    });
+    const out = await requestInputOut(farm, snapshot());
+    expect(out.queues[0]?.rows[0]?.progress[cats.BASE]?.order).toEqual({
+      needed: 40,
+      made: 0,
+      printing: 0,
+      left: 40,
+    });
+  });
 });

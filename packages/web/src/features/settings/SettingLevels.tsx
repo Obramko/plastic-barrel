@@ -1,6 +1,7 @@
 import {
   type CarbonIconType,
   Industry,
+  ListNumbered,
   Location,
   Printer,
   Product,
@@ -23,6 +24,7 @@ const ORDER: readonly SettingScope[] = [
   'profile',
   'printer',
   'order',
+  'queue',
   'user',
   'kiosk',
 ];
@@ -35,6 +37,7 @@ const ICONS: Record<SettingScope, CarbonIconType> = {
   profile: SettingsAdjust,
   printer: Printer,
   order: Receipt,
+  queue: ListNumbered,
   user: User,
   kiosk: Screen,
 };
@@ -47,7 +50,8 @@ export interface SettingLevelsProps {
 
 /**
  * The levels a setting can be set at, read from the settings registry, as a row of icons beside its
- * label: farm, location, place, printer model, printer profile, printer, order, person, kiosk (spec 9.4b). The level the form sets has a frame, not
+ * label: farm, location, place, printer model, printer profile, printer, order,
+ * queue, person, kiosk (spec 9.4b). The level the form sets has a frame, not
  * only another colour. Hover, keyboard focus or a press (touch screens have no hover) shows a
  * tooltip that says it in words.
  */
@@ -63,6 +67,7 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
     profile: t({ context: 'set for', message: 'a printer profile' }),
     printer: t({ context: 'set for', message: 'a printer' }),
     order: t({ context: 'set for', message: 'an order' }),
+    queue: t({ context: 'set for', message: 'a queue' }),
     user:
       editing === 'user'
         ? t({ context: 'set for', message: 'yourself' })
@@ -86,6 +91,7 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
     profile: t`This form sets the profile’s value.`,
     printer: t`This form sets the printer’s value.`,
     order: t`This form sets the order’s value.`,
+    queue: t`This form sets the queue’s value.`,
     user: t`This form sets your own value.`,
     kiosk: t`This form sets the kiosk’s value.`,
   };

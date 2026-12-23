@@ -2850,6 +2850,25 @@ export const shots: readonly Shot[] = [
     }),
   ),
   {
+    name: 'queue-dialog-pick',
+    route: '/queues',
+    viewport: 'phone',
+    crop: '[role="radiogroup"]:has-text("first"), [role="radiogroup"]:has-text("першим")',
+    setUp: (farm) => catQueues(farm),
+    prepare: async (_farm, page) => {
+      const night = page.getByRole('region', { name: /^(Night|Ніч)$/ });
+      await night.getByRole('button', { name: /^(Queue actions|Дії з чергою)$/ }).click();
+      await page
+        .getByRole('menuitem', { name: /^(Name, colour and conditions|Назва, колір і умови)$/ })
+        .click();
+      const field = page.getByRole('radiogroup', {
+        name: /^(What to take from a group first|Що брати з групи першим)$/,
+      });
+      await field.waitFor();
+      await field.scrollIntoViewIfNeeded();
+    },
+  },
+  {
     name: 'queue-dialog-team',
     route: '/queues',
     viewport: 'desktop',

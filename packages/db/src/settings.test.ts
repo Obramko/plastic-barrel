@@ -8,6 +8,7 @@ import { migrateTo, migrateToLatest } from './migrations.ts';
 import { PlaceRepository } from './places.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
+import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import {
   createTestDatabase,
@@ -236,6 +237,33 @@ describe('location, place and order values', () => {
     await insertRow('location', attic.id);
     await locations.remove(attic.id, now);
     expect(await count(attic.id)).toBe(0);
+  });
+
+  it('removing a queue, its location or its printer removes the values of the queue', async () => {
+    const queues = new QueueRepository(test.db);
+    const locations = new LocationRepository(test.db);
+    const attic = await locations.create({ name: 'Attic', timeZone: null });
+    const printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
+    const cat = await printers.create({
+      name: 'Napper',
+      adapter: 'moonraker',
+      baseUrl: 'http://napper.local',
+      apiKey: null,
+      profileId: null,
+    });
+    const gifts = await queues.create({ kind: 'location', id: attic.id }, { name: 'Gifts' });
+    const toys = await queues.create({ kind: 'location', id: attic.id }, { name: 'Toys' });
+    const own = await queues.create({ kind: 'printer', id: cat.id }, { name: 'Trials' });
+    for (const queue of [gifts, toys, own]) await insertRow('queue', queue.id);
+    await queues.remove(gifts.id);
+    expect(await count(gifts.id)).toBe(0);
+    expect(await count(toys.id)).toBe(1);
+    await locations.remove(attic.id, now);
+    expect(await count(toys.id)).toBe(0);
+    expect(await count(own.id)).toBe(1);
+    await printers.archive(cat.id, { at: now });
+    await printers.deleteArchived(cat.id, now);
+    expect(await count(own.id)).toBe(0);
   });
 
   it('gathers the values a context reaches, by level and target', async () => {

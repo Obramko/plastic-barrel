@@ -688,6 +688,12 @@ describe('location and place values', () => {
     expect(location.statusCode).toBe(200);
     expect(location.json()).toEqual({
       chooseTogetherMin: { value: 10, from: 'farm', farm: 10, location: null },
+      groupPick: {
+        value: 'missing_part',
+        from: 'farm',
+        farm: 'missing_part',
+        location: null,
+      },
       cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
     });
     const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
@@ -772,9 +778,92 @@ describe('location and place values', () => {
     );
   });
 
-  it('answers 404 for an unknown location or place', async () => {
+  it('a queue takes its own value, then its location’s, then the farm’s', async () => {
+    const queues = await t.queues.list({ kind: 'location', id: locationId });
+    const idOf = (preset: string) => queues.find((queue) => queue.preset === preset)?.id ?? '';
+    const day = `/api/settings/queue/${idOf('day')}`;
+    const night = `/api/settings/queue/${idOf('night')}`;
+    const pickOf = async (url: string) => (await request(viewer, 'GET', url)).json();
+    expect(await pickOf(day)).toEqual({
+      groupPick: {
+        value: 'missing_part',
+        from: 'farm',
+        farm: 'missing_part',
+        location: null,
+        queue: null,
+      },
+    });
+    expect((await pickOf(night)).groupPick).toMatchObject({ value: 'least_idle', from: 'queue' });
+
+    const place = `/api/settings/location/${locationId}`;
+    await request(admin, 'PUT', place, { groupPick: 'least_idle' });
+    expect((await pickOf(day)).groupPick).toMatchObject({ value: 'least_idle', from: 'location' });
+    const changed: string[] = [];
+    t.hooks.queueChanged.tap('test', ({ queueId }) => void changed.push(queueId));
+    const set = await request(admin, 'PUT', day, { groupPick: 'missing_part' });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().groupPick).toEqual({
+      value: 'missing_part',
+      from: 'queue',
+      farm: 'missing_part',
+      location: 'least_idle',
+      queue: 'missing_part',
+    });
+    expect(changed).toEqual([idOf('day')]);
+    const cleared = await request(admin, 'PUT', day, { groupPick: null });
+    expect(cleared.json().groupPick).toMatchObject({
+      value: 'least_idle',
+      from: 'location',
+      queue: null,
+    });
+    await request(admin, 'PUT', place, { groupPick: null });
+  });
+
+  it('a printer’s own queue takes the value of the printer’s location', async () => {
+    const own = await t.queues.create({ kind: 'printer', id: printerId }, { name: 'Trials' });
+    const place = `/api/settings/location/${locationId}`;
+    await request(admin, 'PUT', place, { groupPick: 'least_idle' });
+    const answer = await request(viewer, 'GET', `/api/settings/queue/${own.id}`);
+    expect(answer.json().groupPick).toMatchObject({ value: 'least_idle', from: 'location' });
+    await request(admin, 'PUT', place, { groupPick: null });
+  });
+
+  it('whoever may change a queue may change its settings, and nobody those of Manual', async () => {
+    const queues = await t.queues.list({ kind: 'location', id: locationId });
+    const day = queues.find((queue) => queue.preset === 'day')?.id;
+    const manual = queues.find((queue) => queue.preset === 'manual')?.id;
+    const own = await t.queues.create({ kind: 'printer', id: printerId }, { name: 'Naps' });
+    await t.accounts.createRole('starter_cat', {
+      labels: { en: 'Starter cat' },
+      permissions: ['queues.view', 'prints.start'],
+    });
+    await t.createUser('ryzhyk', 'ryzhyk-pass', ['starter_cat']);
+    const starter = await t.login('ryzhyk', 'ryzhyk-pass');
+    const put = async (session: string, id: string | undefined) => {
+      const answer = await request(session, 'PUT', `/api/settings/queue/${id}`, {
+        groupPick: 'least_idle',
+      });
+      return [answer.statusCode, answer.json().code];
+    };
+    expect(await put(viewer, day)).toEqual([403, 'missing_permission']);
+    expect(await put(starter, day)).toEqual([403, 'missing_permission']);
+    expect(await put(starter, own.id)).toEqual([200, undefined]);
+    expect(await put(admin, manual)).toEqual([409, 'manual_fixed']);
+  });
+
+  it('refuses any other setting at a queue', async () => {
+    const [queue] = await t.queues.list({ kind: 'location', id: locationId });
+    const answer = await request(admin, 'PUT', `/api/settings/queue/${queue?.id}`, {
+      chooseTogetherMin: 1,
+    });
+    expect(answer.statusCode).toBe(400);
+    expect(answer.json().code).toBe('not_overridable_setting');
+  });
+
+  it('answers 404 for an unknown location, place or queue', async () => {
     const unknown = '00000000-0000-4000-8000-000000000000';
-    for (const url of [`/api/settings/location/${unknown}`, `/api/settings/place/${unknown}`]) {
+    for (const kind of ['location', 'place', 'queue']) {
+      const url = `/api/settings/${kind}/${unknown}`;
       expect((await request(viewer, 'GET', url)).statusCode).toBe(404);
       expect((await request(admin, 'PUT', url, {})).statusCode).toBe(404);
     }

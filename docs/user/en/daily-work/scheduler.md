@@ -49,8 +49,9 @@ When a printer in **Auto** is free and cleared:
    waits least for: a plate that ends before the visit waits for it, and one that ends after the
    visit's time, while the visit can still take it, is cleared at once. Without such a visit, it takes
    the plate that ends nearest to one. A plate that ends while someone is here, with no visit planned
-   after it, counts as near as the nearest. On a tie, the order of the rows in the group decides, then
-   the order of the variants in the row.
+   after it, counts as near as the nearest. On a tie between rows of one order, the part the order has
+   the fewest kits of comes first. After that the order of the rows in the group decides, then the order
+   of the variants in the row.
 4. While people are here, a row's variants that end before they leave give way to the longest of
    them. A row with wand handles x6 and x10, both cleared today, gives the printer x10; x6 drops out, and
    so does any variant of the row that would end after people leave. A variant that ends in a visit
@@ -77,6 +78,34 @@ A printer whose heaters someone left on takes nothing either, and says "Its heat
 behind them". Press **Turn the heaters off** on its page, and it chooses a plate at once. The heat a
 printer's own screen leaves after **Cleared** does not count (see [Clear a
 plate](clear-plates.md)).
+
+### The part an order lacks comes first
+
+A group can hold several rows of one order, such as the handles and the clips of a cat wand. Before it
+looks at when the plates end, the player leaves out those that make nothing the order still lacks for
+its nearest date, as long as another plate the printer could take does. Rows of other orders keep their
+place, and so does the order of the groups.
+
+For example, an order for 1000 cat wands has 100 due on Monday and the rest at the end of January. 200
+handles are made and no clips. Both rows stand in one group of Day. A free printer takes clips, even when
+a plate of handles would end closer to a visit. A printer that fits only the handles prints handles. Once
+the clips on the beds cover Monday, the next printer looks at January, for which the order lacks both,
+and chooses by when the plates end.
+
+The decision says so, such as "makes what the order lacks for December 28", and the decision log lists the
+handles as "not needed for the nearest date".
+
+**What to take from a group first** turns this off where idle printers matter more. It has two values:
+
+- **The missing part first**, the rule above. It applies on every farm, including one updated from an
+  older version, except in the **Night** queues.
+- **Less idle time**: the player goes straight to when the plates end. The **Night** queues start with
+  it.
+
+Set it for the farm in the scheduler settings under **Mode**, for a location in its dialog, or for one
+queue (see [What a queue takes from a group first](queues.md#what-a-queue-takes-from-a-group-first)). The
+queue's own value wins over the location's, and that one over the farm's. An outside scheduler does not
+read it.
 
 ### Printers cleared in one visit choose together
 

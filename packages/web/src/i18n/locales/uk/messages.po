@@ -3226,6 +3226,11 @@ msgstr "Виріб — це комплект деталей"
 msgid "a program on a computer"
 msgstr "програма на комп’ютері"
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a queue"
+msgstr "черги"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "Червона крапка і слово «Біда» в заголовку. Принтер у роботі стоїть із помилкою."
@@ -4451,6 +4456,10 @@ msgstr "Ви на фермі? До котрої?"
 msgid "As by day"
 msgstr "Як удень"
 
+#: src/features/settings/GroupPickField.tsx
+msgid "As in the location"
+msgstr "Як у локації"
+
 #: src/features/settings/QuirksSettings.tsx
 msgid "As in the model"
 msgstr "Як у моделі"
@@ -4462,6 +4471,10 @@ msgstr "Як у профілі"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "Як у версії {version}."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "As on the farm"
+msgstr "Як на фермі"
 
 #: src/features/calendar/DayList.tsx
 msgid "As scheduled"
@@ -8295,6 +8308,10 @@ msgid "ends after today’s presence"
 msgstr "закінчиться після сьогоднішньої присутності"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}"
+msgstr "закінчиться о {ends}"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends} with {others}, in the visit at {visit}"
 msgstr "закінчиться о {ends}, в обхід о {visit}, як і {others}"
 
@@ -8341,6 +8358,10 @@ msgstr "закінчиться о {ends}; найдовша, поки люди н
 #: src/features/scheduler/decisionText.tsx
 msgid "ends at {ends}, the only plate that fits"
 msgstr "закінчиться о {ends}; єдина плита, що підходить"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "ends at {ends}, the part its order has the fewest kits of"
+msgstr "закінчиться о {ends}; цієї деталі в замовленні зроблено найменше"
 
 #: src/features/queues/ConditionTree.tsx
 msgid "ends before today’s presence ends"
@@ -8482,6 +8503,10 @@ msgstr "помилка"
 msgctxt "before an error on the console"
 msgid "Error:"
 msgstr "Помилка:"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "Even if the printer then stands idle longer."
+msgstr "Навіть якщо принтер потім довше простоїть."
 
 #: src/features/notification-settings/QuietSettings.tsx
 msgid "Evening report"
@@ -11006,6 +11031,10 @@ msgstr "власна черга принтера"
 msgid "its own tool"
 msgstr "свій інструмент"
 
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "its part has more kits made"
+msgstr "її деталі зроблено більше"
+
 #: src/features/queues/RowDialog.tsx
 msgid "Its prints count for no order."
 msgstr "Його друк не йде в жодне замовлення."
@@ -11514,6 +11543,10 @@ msgstr "Легенда"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Less"
 msgstr "Менше"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "Less idle time"
+msgstr "Менший простій"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -12598,6 +12631,10 @@ msgstr "створювати, змінювати й видаляти коман�
 #: src/features/spools/SpoolFilters.tsx
 msgid "Maker"
 msgstr "Виробник"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "makes what the order lacks for {day} and {why}"
+msgstr "друкує те, чого замовленню бракує до {day}; {why}"
 
 #: src/features/access/permissions.ts
 msgid "Manage debug logs"
@@ -14753,6 +14790,10 @@ msgstr "Не більше з цієї черги"
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "Not more than: {0}"
 msgstr "Не більше: {0}"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "not needed for the nearest date"
+msgstr "не потрібна до найближчої дати"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
@@ -22309,6 +22350,10 @@ msgstr "Плата MCU перегрівається: {temperature} °C"
 msgid "The measurement did not start."
 msgstr "Вимірювання не почалося."
 
+#: src/features/settings/GroupPickField.tsx
+msgid "The missing part first"
+msgstr "Спершу деталь, якої бракує"
+
 #: src/features/notifications/kinds.tsx
 msgid "the mode changed"
 msgstr "режим змінено"
@@ -22619,6 +22664,10 @@ msgstr "Принтери цього місця живуть за часом і �
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "The Plastic Barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
 msgstr "Плагін Plastic Barrel надсилає файли стиснутими й частинами, тож великі теж доходять, і каже, що сталося з кожним."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "The plate after which the printer waits less for a person."
+msgstr "Плита, після якої принтер менше чекає на людину."
 
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "the plate changed"
@@ -23267,6 +23316,14 @@ msgstr "запитання, а поки запитання про ферму в�
 #: src/features/queues/QueueDialog.tsx
 msgid "The queue did not change."
 msgstr "Черга не змінилася."
+
+#: src/features/queues/QueueDialog.tsx
+msgid "The queue is added, but what it takes first was not saved. {why}"
+msgstr "Чергу додано, але що вона бере першим, не збережено. {why}"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "The queue is saved, but what it takes first was not. {why}"
+msgstr "Чергу збережено, але що вона бере першим, не збережено. {why}"
 
 #: src/features/queues/QueueSection.tsx
 msgid "The queue was not deleted."
@@ -24199,6 +24256,22 @@ msgstr "У конфіг принтера нічого зберігати."
 msgid "There is nothing you could let it see."
 msgstr "Немає нічого, що ви могли б йому показати."
 
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: less idle time, as on the farm."
+msgstr "Зараз там, як і на фермі: менший простій."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: less idle time."
+msgstr "Зараз там: менший простій."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: the missing part first, as on the farm."
+msgstr "Зараз там, як і на фермі: спершу деталь, якої бракує."
+
+#: src/features/settings/GroupPickField.tsx
+msgid "There now: the missing part first."
+msgstr "Зараз там: спершу деталь, якої бракує."
+
 #: src/features/access/BlockUserDialog.tsx
 msgid "These access tokens stop working. If a bot runs on one of them, it stops too:"
 msgstr "Ці токени доступу перестануть працювати. Якщо на одному з них працює бот, він теж зупиниться:"
@@ -24457,6 +24530,10 @@ msgstr "Ця форма задає значення принтера."
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the profile’s value."
 msgstr "Ця форма задає значення профілю."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the queue’s value."
+msgstr "Ця форма задає значення черги."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."
@@ -25117,6 +25194,10 @@ msgstr "Спробувати {failedName} ще раз"
 #: src/features/stops/StopExplanationDialog.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
+
+#: src/features/queues/QueueDialog.tsx
+msgid "Try again in a moment."
+msgstr "Спробуйте ще раз за мить."
 
 #: src/features/models/CatalogStopMessage.tsx
 msgid "Try again later."
@@ -26230,6 +26311,10 @@ msgstr "Що робити"
 msgid "What to show"
 msgstr "Що показувати"
 
+#: src/features/settings/GroupPickField.tsx
+msgid "What to take from a group first"
+msgstr "Що брати з групи першим"
+
 #: src/features/account/TokensPanel.tsx
 msgid "What uses it, such as shelf-display."
 msgstr "Що ним користуватиметься, наприклад shelf-display."
@@ -26249,6 +26334,10 @@ msgstr "Коли"
 #: src/features/condition/columns.tsx
 msgid "When a configuration file last changed after the farm first saw it"
 msgstr "Коли востаннє змінився файл конфігурації, відколи ферма вперше його побачила"
+
+#: src/features/settings/GroupPickField.tsx
+msgid "When a group has several rows of one order, this decides which of them prints first. Other orders and the order of groups are not affected."
+msgstr "Коли в групі є кілька рядків з одного замовлення, черга вирішує, який друкувати першим. На інші замовлення й порядок груп це не впливає."
 
 #: src/features/condition/columns.tsx
 msgid "When a person last marked a check as done"

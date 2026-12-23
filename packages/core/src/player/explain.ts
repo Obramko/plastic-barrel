@@ -65,6 +65,19 @@ export function longestOfRow(decision: Pick<StartDecision, 'rowId' | 'others'>):
   );
 }
 
+/** One formatter per time zone, as for the clock. */
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** "28 December" in the location's time zone. */
+function dayName(at: Date, zone: string): string {
+  let format = dayFormats.get(zone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: zone });
+    dayFormats.set(zone, format);
+  }
+  return format.format(at);
+}
+
 /** Why the chosen variant won, the half of the sentence after the colon. */
 function why(decision: StartDecision, input: DecideInput, zone: string): string {
   const ends = `it ends at ${clockTime(decision.endsAt, zone)}`;
@@ -84,6 +97,10 @@ function why(decision: StartDecision, input: DecideInput, zone: string): string 
     case 'order':
       if (longest) return `${ends}${here}`;
       if (decision.others.length === 0) return `${ends}, the only plate that fits`;
+      if (decision.others.every((other) => other.why === 'not_for_date')) return ends;
+      if (decision.others.some((other) => other.why === 'more_kits_made')) {
+        return `${ends}, the part its order has the fewest kits of`;
+      }
       return decision.others.every((other) => other.rowId === decision.rowId)
         ? `${ends}, first in its row`
         : `${ends}, first in its group`;
@@ -101,7 +118,11 @@ export function startSentence(
   const queue = input.queues.get(decision.queueId);
   const branch = queue === undefined ? null : branchOf(queue, decision, printer, input, zone);
   const from = branch === null ? queueName(queue) : `${queueName(queue)} (${branch})`;
-  let sentence = `${printer.name} takes ${plate} from ${from}: ${why(decision, input, zone)}.`;
+  const lacks =
+    decision.lackingBy === null
+      ? ''
+      : `the order lacks its parts for ${dayName(decision.lackingBy, zone)}; `;
+  let sentence = `${printer.name} takes ${plate} from ${from}: ${lacks}${why(decision, input, zone)}.`;
   if (decision.measurementFirst !== null) sentence += ' A bed measurement goes first.';
   if (decision.awaitsConfirmation.length > 0) sentence += ' It waits for someone to confirm.';
   return sentence;

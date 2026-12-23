@@ -35,3 +35,4 @@ Context, Decision and Consequences. One page at most.
 | [0024](0024-console-sends-free-gcode.md) | A console sends free G-code through a check of its own; every other line stays a typed step (the check superseded by 0025) |
 | [0025](0025-console-checks-nothing.md) | The console sends whatever a person types, unchecked, as Fluidd's does |
 | [0026](0026-the-farm-signs-ai-clients-in.md) | The farm is the authorization server for AI clients and takes no registrations |
+| [0027](0027-settings-on-a-queue.md) | A queue holds settings of its own: farm, location, queue |

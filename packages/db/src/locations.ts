@@ -1,5 +1,11 @@
-import { conditionsToJson, fromLegacy, type Location, PRESET_COLOURS } from '@plastic-barrel/core';
-import type { Kysely, Selectable } from 'kysely';
+import {
+  conditionsToJson,
+  fromLegacy,
+  type GroupPick,
+  type Location,
+  PRESET_COLOURS,
+} from '@plastic-barrel/core';
+import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, LocationsTable } from './database.ts';
 import { checkSourceIn } from './power-sources.ts';
 import { liftBlocksOn } from './print-blocks.ts';
@@ -100,7 +106,7 @@ export class LocationRepository {
         .returningAll()
         .executeTakeFirstOrThrow();
       // Manual, Day, Night and The rest, in this order (scheduler rethink spec 4.4).
-      await trx
+      const queues = await trx
         .insertInto('queues')
         .values([
           { location_id: added.id, preset: 'manual', position: 0, colour: PRESET_COLOURS.manual },
@@ -124,6 +130,22 @@ export class LocationRepository {
           },
           { location_id: added.id, preset: 'rest', position: 3, colour: PRESET_COLOURS.rest },
         ])
+        .returning(['id', 'preset'])
+        .execute();
+      // At night an idle printer costs more than the order of parts (order dates spec).
+      await trx
+        .insertInto('setting_values')
+        .values(
+          queues
+            .filter((queue) => queue.preset === 'night')
+            .map((queue) => ({
+              level: 'queue' as const,
+              target_id: queue.id,
+              key: 'groupPick',
+              value: JSON.stringify('least_idle' satisfies GroupPick),
+              updated_at: sql<Date>`now()`,
+            })),
+        )
         .execute();
       return added;
     });
@@ -156,7 +178,7 @@ export class LocationRepository {
   /**
    * Deletes a location. The default location and a location that still has places are refused, so
    * no place and no printer is left without one, and so is one whose power source a printer
-   * elsewhere still uses. Its setting values and power sources go with it, and the print blocks on
+   * elsewhere still uses. Its setting values, those of its queues and its power sources go with it, and the print blocks on
    * it are lifted at `now`. Answers the ids of the blocks lifted; deleting one that does not exist
    * does nothing.
    */
@@ -199,8 +221,19 @@ export class LocationRepository {
       }
       await trx
         .deleteFrom('setting_values')
-        .where('level', '=', 'location')
-        .where('target_id', '=', id)
+        .where((eb) =>
+          eb.or([
+            eb.and([eb('level', '=', 'location'), eb('target_id', '=', id)]),
+            eb.and([
+              eb('level', '=', 'queue'),
+              eb(
+                'target_id',
+                'in',
+                eb.selectFrom('queues').select('id').where('location_id', '=', id),
+              ),
+            ]),
+          ]),
+        )
         .execute();
       const lifted = await liftBlocksOn(trx, { id }, now);
       await trx.deleteFrom('locations').where('id', '=', id).execute();

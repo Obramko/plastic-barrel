@@ -40,6 +40,13 @@ export type ServiceThumbnailStyle = (typeof SERVICE_THUMBNAIL_STYLES)[number];
 export const PLACES_OPEN = ['all', 'first', 'none'] as const;
 export type PlacesOpen = (typeof PLACES_OPEN)[number];
 
+/**
+ * What a queue takes first when a group has several rows of one order (order dates spec): the part
+ * the order lacks for its nearest date, or the plate that leaves the printer idle least.
+ */
+export const GROUP_PICKS = ['missing_part', 'least_idle'] as const;
+export type GroupPick = (typeof GROUP_PICKS)[number];
+
 /** A switch with two values, for settings that are either on or off. */
 export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
@@ -182,6 +189,8 @@ export interface Settings {
    * plate, in minutes; 0 lets it choose at once (scheduler rethink spec 7.3a).
    */
   chooseTogetherMin: number;
+  /** What a queue takes first from a group with several rows of one order (order dates spec). */
+  groupPick: GroupPick;
   /**
    * The longest time a person takes to clear one printer, in seconds. The scheduler will use it to
    * plan starts within a visit (spec 4.3.4); nothing reads it yet.
@@ -677,9 +686,10 @@ export interface Settings {
 export type SettingKey = keyof Settings;
 /**
  * A level a setting value is stored at (ADR 0013): the farm, a location, a place, a printer, a
- * printer model, a printer profile, an order, or a person. A setting's scopes pick one chain of them
- * (`resolveSetting`): where a printer stands (farm, location, place, printer), what a printer is
- * (farm, model, profile, printer), one order (farm, order) or a person (farm, user). No setting
+ * printer model, a printer profile, an order, a queue (ADR 0027), or a person. A setting's scopes
+ * pick one chain of them (`resolveSetting`): where a printer stands (farm, location, place, printer),
+ * what a printer is (farm, model, profile, printer), one order (farm, order), one queue (farm,
+ * location, queue) or a person (farm, user). No setting
  * belongs to the person's chain and a printer's at once, except the light scale of the camera
  * light (farm, model, profile, printer, user), where a person's own value wins over the printer's.
  */
@@ -691,6 +701,7 @@ export type SettingScope =
   | 'model'
   | 'profile'
   | 'order'
+  | 'queue'
   | 'user'
   | 'kiosk';
 /** The settings a person may override for themselves, or hold alone. */
@@ -749,6 +760,7 @@ export type KioskOwnSettings = Pick<Settings, KioskOwnSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
 export type PrinterSettingKey =
   | 'chooseTogetherMin'
+  | 'groupPick'
   | 'hostTemperatureLimitC'
   | 'mcuTemperatureLimitC'
   | 'coolingMin'
@@ -917,6 +929,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 60 },
     default: 10,
     scopes: ['farm', 'location'],
+  },
+  groupPick: {
+    type: { kind: 'choice', values: GROUP_PICKS },
+    default: 'missing_part',
+    scopes: ['farm', 'location', 'queue'],
   },
   clearMaxS: {
     type: { kind: 'integer', minimum: 0, maximum: 1800 },
@@ -1780,6 +1797,8 @@ export interface SettingContext {
   model?: string;
   profile?: string;
   order?: string;
+  /** A queue leads to its location, a printer's own queue to the printer's. */
+  queue?: string;
   user?: string;
   /** A kiosk's user id; a kiosk holds its own values in the place a person holds theirs. */
   kiosk?: string;
@@ -1803,6 +1822,7 @@ const SPECIFICITY: readonly SettingScope[] = [
   'profile',
   'model',
   'place',
+  'queue',
   'location',
   'farm',
 ];

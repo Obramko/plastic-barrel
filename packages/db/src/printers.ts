@@ -1051,8 +1051,19 @@ export class PrinterRepository {
       }
       await trx
         .deleteFrom('setting_values')
-        .where('level', '=', 'printer')
-        .where('target_id', '=', id)
+        .where((eb) =>
+          eb.or([
+            eb.and([eb('level', '=', 'printer'), eb('target_id', '=', id)]),
+            eb.and([
+              eb('level', '=', 'queue'),
+              eb(
+                'target_id',
+                'in',
+                eb.selectFrom('queues').select('id').where('printer_id', '=', id),
+              ),
+            ]),
+          ]),
+        )
         .execute();
       const versions = await trx
         .selectFrom('config_versions')

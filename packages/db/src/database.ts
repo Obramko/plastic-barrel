@@ -828,7 +828,7 @@ export interface UserSettingsTable {
 }
 
 export interface SettingValuesTable {
-  level: 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order';
+  level: 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order' | 'queue';
   target_id: string;
   key: string;
   value: unknown;

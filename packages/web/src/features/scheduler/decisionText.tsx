@@ -45,13 +45,15 @@ function useTogether(): (decision: Decision) => string | null {
 
 /**
  * Why the scheduler chose the plate, the half of its sentence after the plate (rethink spec 12.1):
- * "ends at 16:40 with Mittens, in the visit at 16:45".
+ * "ends at 16:40 with Mittens, in the visit at 16:45". A plate that won for the nearest date of its
+ * order says the date first (order dates spec).
  */
 export function useStartWhy(): (start: StartDecision, now: Date) => string {
   const { t } = useLingui();
   const time = useTimeText();
   const names = useNames();
-  return (start, now) => {
+  const dates = useDates();
+  const byVisit = (start: StartDecision, now: Date) => {
     const ends = time.clock(new Date(start.endsAt), now);
     const visit = time.clock(new Date(start.visitAt ?? start.readyAt), now);
     const others = names(start.withPrinters.map((printer) => printer.name));
@@ -82,10 +84,20 @@ export function useStartWhy(): (start: StartDecision, now: Date) => string {
       case 'order':
         if (longest) return t`ends at ${ends}, the longest while people are here`;
         if (start.others.length === 0) return t`ends at ${ends}, the only plate that fits`;
+        if (start.others.every((other) => other.why === 'not_for_date')) return t`ends at ${ends}`;
+        if (start.others.some((other) => other.why === 'more_kits_made')) {
+          return t`ends at ${ends}, the part its order has the fewest kits of`;
+        }
         return start.others.every((other) => other.rowId === start.rowId)
           ? t`ends at ${ends}, first in its row`
           : t`ends at ${ends}, first in its group`;
     }
+  };
+  return (start, now) => {
+    const why = byVisit(start, now);
+    if (start.lackingBy == null) return why;
+    const day = dates.format(new Date(start.lackingBy), { day: 'numeric', month: 'long' });
+    return t`makes what the order lacks for ${day} and ${why}`;
   };
 }
 

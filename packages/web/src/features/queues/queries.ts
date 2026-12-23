@@ -53,6 +53,22 @@ export function rowColourRefusalsQuery(api: Api, printerId: string) {
   });
 }
 
+/**
+ * A queue's own settings, with its location's and the farm's values. Read again each time a dialog
+ * opens, since a change on the location or the farm moves them too.
+ */
+export function queueSettingsQuery(api: Api, queueId: string) {
+  return queryOptions({
+    queryKey: [...QUEUES_KEY, 'settings', queueId],
+    staleTime: 0,
+    queryFn: () =>
+      read(
+        'GET /api/settings/queue/{id}',
+        api.GET('/api/settings/queue/{id}', { params: { path: { id: queueId } } }),
+      ),
+  });
+}
+
 export function printerQueuesQuery(api: Api, printerId: string) {
   return queryOptions({
     queryKey: [...QUEUES_KEY, 'printer', printerId],

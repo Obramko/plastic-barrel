@@ -2,6 +2,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   effectiveSettings,
   FARM_TARGET,
+  type FarmHooks,
   type FarmRuntime,
   isSettingKey,
   isValidSetting,
@@ -9,6 +10,7 @@ import {
   klipperConfigProblem,
   PRINTER_SETTING_KEYS,
   type PrinterSettingKey,
+  type Queue,
   resolveSettings,
   SETTINGS,
   type SettingContext,
@@ -23,6 +25,7 @@ import type {
   PrinterRecord,
   PrinterRepository,
   PrinterSettingChanges,
+  QueueRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type, { type TSchema } from 'typebox';
@@ -30,6 +33,7 @@ import type { Principal } from '../auth/plugin.ts';
 import { type ErrorCode, fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
+import { announceQueues, findQueue, may, STRUCTURE } from './queues.ts';
 import { settingChangeSchema, settingDescription, settingValueSchema } from './settings.ts';
 
 /** The own value of a level: the setting's type, or null when the level has none. */
@@ -38,7 +42,7 @@ function Own(key: PrinterSettingKey, what: string) {
 }
 
 /** A level whose own values these routes show and change. */
-type Level = 'location' | 'place' | 'model' | 'profile' | 'printer';
+type Level = 'location' | 'place' | 'model' | 'profile' | 'printer' | 'queue';
 
 /** The levels each level's answer reaches, from the least specific; the farm covers the default. */
 const REACH: Record<Level, readonly SettingScope[]> = {
@@ -47,6 +51,7 @@ const REACH: Record<Level, readonly SettingScope[]> = {
   model: ['farm', 'model'],
   profile: ['farm', 'model', 'profile'],
   printer: ['farm', 'location', 'place', 'model', 'profile', 'printer'],
+  queue: ['farm', 'location', 'queue'],
 };
 
 /** How each answer describes the value of a level it reaches. */
@@ -61,6 +66,11 @@ const OWN: Record<Level, Partial<Record<SettingScope, string>>> = {
     model: 'The value of the model of the printer’s profile; also null without a profile',
     profile: 'The value of the printer’s profile; also null without a profile',
     printer: 'The printer’s own value',
+  },
+  queue: {
+    location:
+      'The value of the queue’s location; for a printer’s own queue, of the printer’s location',
+    queue: 'The queue’s own value',
   },
 };
 
@@ -109,6 +119,7 @@ const BODIES: Record<Level, TSchema> = {
   model: levelsBody('model'),
   profile: levelsBody('profile'),
   printer: levelsBody('printer'),
+  queue: levelsBody('queue'),
 };
 
 /** A value sets an override, null clears it; each level takes the settings it may hold. */
@@ -164,9 +175,9 @@ function problem(
 }
 
 /**
- * A printer model's, a printer profile's and a printer's own values of the settings they may
- * override (ADR 0013), with the farm values and what applies, so no client merges levels itself. A
- * printer resolves along its own value, its profile's, its profile's model's, the farm's.
+ * The own values of a location, a place, a queue, a printer model, a printer profile and a printer,
+ * for the settings each may override (ADR 0013, ADR 0027), with the farm values and what applies, so
+ * no client merges levels itself. A printer resolves along its own value, its profile's, its profile's model's, the farm's.
  */
 export function settingOverrideRoutes(
   app: FastifyInstance,
@@ -176,7 +187,10 @@ export function settingOverrideRoutes(
     models: PrinterModelRepository;
     places: PlaceRepository;
     locations: LocationRepository;
+    queues: Pick<QueueRepository, 'get'>;
     settings: SettingsService;
+    hooks: FarmHooks;
+    onHookError: (error: unknown, tap: string) => void;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -185,6 +199,7 @@ export function settingOverrideRoutes(
   const ProfileNotFound = fail('profile_not_found', 'No such printer profile');
   const PlaceNotFound = fail('place_not_found', 'No such place');
   const LocationNotFound = fail('location_not_found', 'No such location');
+  const QueueNotFound = fail('queue_not_found', 'No such queue');
 
   /**
    * What applies at `level` for each setting it may hold, where it comes from, the farm value and
@@ -470,6 +485,76 @@ export function settingOverrideRoutes(
       await deps.settings.setOverrides('place', place.id, request.body as PrinterSettingChanges);
       await deps.farm.refreshAll();
       return answer('place', { place: place.id, location: place.locationId });
+    },
+  );
+
+  /** A location's queue reaches its location, a printer's own queue the printer's. */
+  async function queueAnswer(queue: Queue) {
+    const { owner } = queue;
+    const location =
+      owner.kind === 'location' ? owner.id : (await deps.printers.get(owner.id))?.location.id;
+    return answer('queue', { queue: queue.id, ...(location === undefined ? {} : { location }) });
+  }
+
+  api.get(
+    '/api/settings/queue/:id',
+    {
+      config: { permission: 'queues.view' },
+      schema: {
+        tags: ['queues'],
+        description:
+          'The settings a queue may hold (ADR 0027): the queue’s own value, its location’s, the ' +
+          'farm value and which applies. A printer’s own queue takes the values of the printer’s ' +
+          'location.',
+        params: IdParams,
+        response: { 200: BODIES.queue, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const queue = await findQueue(deps.queues, request.params.id);
+      if (queue === null) return reply.code(404).send(QueueNotFound);
+      return queueAnswer(queue);
+    },
+  );
+
+  api.put(
+    '/api/settings/queue/:id',
+    {
+      config: { permission: STRUCTURE },
+      schema: {
+        tags: ['queues'],
+        description:
+          'Changes the queue’s own values; whoever may change the queue may change them. Keys left ' +
+          'out keep their value; null clears one, so the location’s or the farm value applies ' +
+          'again. Other settings are refused (`not_overridable_setting`). 409 `manual_fixed` for ' +
+          'the Manual queue.',
+        params: IdParams,
+        body: changesBody('queue'),
+        response: {
+          200: BODIES.queue,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const queue = await findQueue(deps.queues, request.params.id);
+      if (queue === null) return reply.code(404).send(QueueNotFound);
+      if (!may(request, queue.owner, 'structure')) {
+        return reply
+          .code(403)
+          .send(fail('missing_permission', 'Missing permission for this queue'));
+      }
+      const refused = problem(request.body, 'queue', request.principal);
+      if (refused !== null) return reply.code(refused.status).send(refused.body);
+      if (queue.preset === 'manual') {
+        return reply.code(409).send(fail('manual_fixed', 'The Manual queue cannot be changed'));
+      }
+      await deps.settings.setOverrides('queue', queue.id, request.body as PrinterSettingChanges);
+      await announceQueues(deps.hooks, [queue.id], deps.onHookError);
+      return queueAnswer(queue);
     },
   );
 }

@@ -1647,7 +1647,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', () => repack.stop());
   fileRepackRoutes(app, { service: repack });
   versionFileCleanupRoutes(app, { service: deps.versionCleanup });
-  settingOverrideRoutes(app, { ...deps, settings });
+  settingOverrideRoutes(app, { ...deps, settings, onHookError });
   visitRoutes(app, { ...deps, settings, blocks, presenceInputs });
   // The preparation starts further down, with the dispatcher; the visit message asks it then.
   let preparation: VisitPreparation | null = null;
