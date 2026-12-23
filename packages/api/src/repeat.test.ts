@@ -568,13 +568,11 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
       'the wait for power',
       async () => (await farm.t.runs.get(repeat.runId))?.state === 'waiting_for_power',
     );
-    // The other bed reaches its target, the unit comes free, and the repeat heats up by itself.
+    // The other bed reaches its target, the unit comes free, and the repeat goes on by itself. Luna's
+    // bed is still warm from the print before, so its pre-heat is over in a moment: wait for the print.
     heater.sim.setHeatRate('heater_bed', 100);
     heater.sim.tick(1000);
-    await until(
-      'the pre-heat of the repeat',
-      async () => (await farm.t.runs.get(repeat.runId))?.state === 'preheating',
-    );
+    await repeatPrinting(luna, repeat.runId);
     expect(await repeatNotifications(luna.id)).toEqual([]);
   });
 
