@@ -53,6 +53,7 @@ const KNOWN = [
   'roles.manage',
   'scheduler.mode',
   'settings.manage',
+  'teams.manage',
   'tokens.own',
   'users.manage',
 ];

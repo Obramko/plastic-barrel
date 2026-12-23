@@ -10,6 +10,7 @@ import {
   type DecidePrinter,
   plateRefusal,
   queueCandidates,
+  writeOutTeams,
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
 import { type PlayerSnapshot, takesRow } from './player-input.ts';
@@ -295,7 +296,8 @@ export async function requestInputOut(
       name: queue.name,
       preset: queue.preset,
       owner: queue.owner,
-      conditions: conditionsToJson(queue.conditions),
+      // An outside scheduler gets people, so it needs to know nothing about teams.
+      conditions: conditionsToJson(writeOutTeams(queue.conditions, queue.teams)),
       schedulerId: queue.schedulerId,
       rows: queue.rows.map((row) => ({
         id: row.id,

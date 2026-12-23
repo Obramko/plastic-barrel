@@ -79,6 +79,7 @@ import {
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
   SystemStateRepository,
+  TeamRepository,
   takeServerLock,
   VersionCleanupRepository,
 } from '@plastic-barrel/db';
@@ -313,6 +314,7 @@ const app = await buildApp({
   playerDecisions: new PlayerDecisionRepository(db),
   outsideSchedulers: new OutsideSchedulerRepository(db),
   pauses: new PauseRepository(db),
+  teams: new TeamRepository(db),
   filamentChanges: new FilamentChangeRepository(db),
   channelRecord: new ChannelMessageRepository(db),
   pushDevices: new PushDeviceRepository(db),

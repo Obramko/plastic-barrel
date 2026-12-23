@@ -17,7 +17,7 @@ import {
 } from '@plastic-barrel/core';
 import Type, { type Static } from 'typebox';
 import type { ActedDecision } from './player-runtime.ts';
-import { ConditionsJson, DateTime, LinkSuggestionSchema } from './schemas.ts';
+import { ConditionsJson, DateTime, LinkSuggestionSchema, TeamSchema } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 
@@ -85,6 +85,12 @@ export const PassedOverSchema = Type.Object(
             description: 'When the plate can be taken off: its end plus cooling.',
           }),
           conditions: ConditionsJson,
+          teams: Type.Optional(
+            Type.Array(TeamSchema, {
+              description:
+                'The teams the tree names, with their people at the decision; left out of decisions made before teams.',
+            }),
+          ),
           result: Type.Unsafe<ConditionResultJson>({
             type: 'object',
             additionalProperties: true,
@@ -392,6 +398,7 @@ function triedOut(tried: TriedConditions, queue: Queue | undefined) {
     endsAt: tried.endsAt.toISOString(),
     readyAt: tried.readyAt.toISOString(),
     conditions: conditionsToJson(queue?.conditions ?? emptyConditions()),
+    teams: queue?.teams ?? [],
     result: resultOut(tried.result),
   };
 }

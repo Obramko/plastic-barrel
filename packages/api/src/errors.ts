@@ -266,6 +266,11 @@ export const ERROR_CODES = [
   'bad_window',
   'bad_condition',
   'pause_not_found',
+  // Teams
+  'team_not_found',
+  'team_exists',
+  'bad_team',
+  'unknown_team',
   // Queues (M2c spec 3.4)
   'queue_not_found',
   'last_queue',

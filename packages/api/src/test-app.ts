@@ -78,6 +78,7 @@ import {
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
   SystemStateRepository,
+  TeamRepository,
   type UserRecord,
   VersionCleanupRepository,
 } from '@plastic-barrel/db';
@@ -205,6 +206,7 @@ export interface TestApp {
   playerDecisions: PlayerDecisionRepository;
   outsideSchedulers: OutsideSchedulerRepository;
   pauses: PauseRepository;
+  teams: TeamRepository;
   filamentChanges: FilamentChangeRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -381,6 +383,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const playerDecisions = new PlayerDecisionRepository(database.db);
   const outsideSchedulers = new OutsideSchedulerRepository(database.db);
   const pauses = new PauseRepository(database.db);
+  const teams = new TeamRepository(database.db);
   const filamentChanges = new FilamentChangeRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
@@ -501,6 +504,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     playerDecisions,
     outsideSchedulers,
     pauses,
+    teams,
     filamentChanges,
     channelRecord,
     pushDevices: new PushDeviceRepository(database.db),
@@ -660,6 +664,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     playerDecisions,
     outsideSchedulers,
     pauses,
+    teams,
     filamentChanges,
     schedules,
     models,

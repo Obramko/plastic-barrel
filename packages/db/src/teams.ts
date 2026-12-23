@@ -90,7 +90,12 @@ async function readUses(db: Db): Promise<Array<{ use: TeamUse; teamIds: string[]
     .filter((one) => one.teamIds.length > 0);
 }
 
-function checked(input: { name: string; userIds: string[] }): { name: string; userIds: string[] } {
+interface TeamInput {
+  name: string;
+  userIds: string[];
+}
+
+function checked(input: TeamInput): TeamInput {
   const name = input.name.trim();
   const userIds = [...new Set(input.userIds)];
   if (name === '' || name.length > MAX_TEAM_NAME) {
@@ -137,7 +142,7 @@ export class TeamRepository {
     return team;
   }
 
-  async create(input: { name: string; userIds: string[] }): Promise<TeamRecord> {
+  async create(input: TeamInput): Promise<TeamRecord> {
     const { name, userIds } = checked(input);
     const id = await nameTaken(() =>
       this.#db.transaction().execute(async (trx) => {
@@ -153,18 +158,15 @@ export class TeamRepository {
     return this.get(id);
   }
 
-  /** Renames a team and gives it these people in place of the ones it had. */
-  async update(id: string, input: { name: string; userIds: string[] }): Promise<TeamRecord> {
-    const { name, userIds } = checked(input);
+  /** Renames a team or gives it other people; what is left out stays. */
+  async update(id: string, changes: Partial<TeamInput>): Promise<TeamRecord> {
     await nameTaken(() =>
       this.#db.transaction().execute(async (trx) => {
-        const row = await trx
-          .updateTable('teams')
-          .set({ name })
-          .where('id', '=', id)
-          .returning('id')
-          .executeTakeFirst();
-        if (row === undefined) throw notFound();
+        await trx.selectFrom('teams').select('id').where('id', '=', id).forUpdate().execute();
+        const team = (await readTeams(trx, [id])).get(id);
+        if (team === undefined) throw notFound();
+        const { name, userIds } = checked({ ...team, ...changes });
+        await trx.updateTable('teams').set({ name }).where('id', '=', id).execute();
         await setPeople(trx, id, userIds);
       }),
     );
@@ -177,14 +179,9 @@ export class TeamRepository {
    */
   async delete(id: string): Promise<string[]> {
     return this.#db.transaction().execute(async (trx) => {
-      const row = await trx
-        .selectFrom('teams')
-        .select('id')
-        .where('id', '=', id)
-        .forUpdate()
-        .executeTakeFirst();
+      await trx.selectFrom('teams').select('id').where('id', '=', id).forUpdate().execute();
       const team = (await readTeams(trx, [id])).get(id);
-      if (row === undefined || team === undefined) throw notFound();
+      if (team === undefined) throw notFound();
       // Nobody changes a queue between reading its conditions and writing them back. The table's lock
       // comes before the rows', as where the queues are put in order.
       await sql`lock table queues in row exclusive mode`.execute(trx);
