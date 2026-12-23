@@ -11,7 +11,7 @@ Ukrainian. `.desk.png` is 1440 px wide, `.phone.png` 390 px. Everything is cats 
 | `4-table` | Shared table: sorting, page numbers, cards on a phone | Taken |
 | `5-crumbs` | The path above the title, a back link on a phone | Taken |
 | `6-drawer` | A side panel with a printer's details | Later, on a printer list page about upkeep |
-| `7-palette` | Quick search on Ctrl+K | Later |
+| `7-palette` | Quick search on Ctrl+K | Built (`features/search`); it opens things and has no actions |
 | `8-calendar` | Our own date picker | Taken |
 | `9-stepper` | Steps in a dialog, on the add-printer example | Only for four or more dependent steps; no flow needs it today |
 
