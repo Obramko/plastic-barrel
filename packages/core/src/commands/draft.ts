@@ -77,7 +77,11 @@ function listIn<T>(value: unknown, read: (entry: unknown) => T | null): T[] | nu
 function thingIn(value: unknown): WorkThing | null {
   if (!isFields(value)) return null;
   const what = namedIn(value.what);
-  return what === null ? null : { what, queue: namedIn(value.queue) };
+  if (what === null) return null;
+  const queue = namedIn(value.queue);
+  // A model may name the queue it pauses as the thing and as the place of the thing.
+  const twice = queue?.names.some((name) => what.names.includes(name)) === true;
+  return { what, queue: twice ? null : queue };
 }
 
 /** A real local day or time in the form a draft has; null for none, undefined for something else. */

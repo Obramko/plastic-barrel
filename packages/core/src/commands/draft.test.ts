@@ -81,6 +81,16 @@ describe('readDraft', () => {
     });
   });
 
+  it('takes a queue named twice once', () => {
+    const what = { words: 'the night queue', names: ['Night', 'Ніч'] };
+    const queue = { words: 'night', names: ['Night'] };
+    expect(readDraft('pause_work', { things: [{ what, queue }] })).toEqual({
+      action: 'pause_work',
+      things: [{ what, queue: null }],
+      until: null,
+    });
+  });
+
   it('reads a counted number, a total unless it says more', () => {
     const part = { words: 'handles', names: [] };
     expect(readDraft('set_parts_made', { part, count: 0 })).toEqual({

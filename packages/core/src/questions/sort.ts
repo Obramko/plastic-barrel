@@ -93,7 +93,7 @@ const CAMERA_RULE = `"camera" says whether the person asks to see a printer with
 - true, with the name of any printer: "show me Luna", "let me look at Luna", "what does Luna's camera see?", "покажи Luna", "дай глянути на Luna"; without a name, about the printer the conversation or the page is about: "show it to me", "покажи його", "покажи камеру". The manager shows the picture, so the kind is "farm" and the topic "printers", never "action" or "off_topic".
 - false: what a printer prints, how it is doing, when it ends; the look of a plate or a part, a queue or a list; how to open or set up a camera; its light.`;
 
-const COMMANDS_RULE = `This person can give the farm commands, so "action" is every message that wants something done: print or queue parts, pause, stop, resume or cancel a print or work, in any words ("кинь 40 держаків у ніч", "Tiger на паузу"). It is also a report of parts somebody counted ("37 handles", "порахував, 37 держаків"). A message that asks how to do it is not one.`;
+const COMMANDS_RULE = `This person can give the farm commands, so "action" is every message that wants something done: print or queue parts, pause, stop, resume or cancel a print or work, in any words ("кинь 40 держаків у ніч", "Tiger на паузу"). Saying that parts are needed, or not to print something for a while, wants it done too ("we need 20 bells for tomorrow", "мишей поки не друкуй"). So is a report of parts somebody counted, found or corrected ("37 handles", "порахував, 37 держаків", "there are really 12 bells"): it tells a number and asks none. A message that asks how to do it, or how things are, is not one.`;
 
 /** The first request of a question: what it is about and what it needs. */
 export function sortPrompt(input: SortInput): TextPrompt {

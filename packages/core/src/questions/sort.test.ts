@@ -35,6 +35,7 @@ describe('sortPrompt', () => {
   it('takes a report of a count for a command only where commands are given', () => {
     expect(sortPrompt(input).user).not.toContain('report of parts');
     expect(sortPrompt({ ...input, commands: true }).user).toContain('report of parts');
+    expect(sortPrompt({ ...input, commands: true }).user).toContain('not to print something');
   });
 
   it('holds a forwarded text as data', () => {
