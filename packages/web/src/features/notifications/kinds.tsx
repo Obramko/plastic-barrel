@@ -480,6 +480,7 @@ function useAiKeyText(): (notification: {
     part_suggestions: t`Part suggestions`,
     farm_questions: t`Farm questions`,
     docs_questions: t`Documentation questions`,
+    commands: t`Commands in the bot`,
   };
   return ({ kind, detail }) => {
     if (kind !== 'ai_key_expiring' && kind !== 'ai_key_rejected') return null;

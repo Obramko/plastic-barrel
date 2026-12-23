@@ -6239,6 +6239,10 @@ msgctxt "before a command on the console"
 msgid "Command:"
 msgstr "Command:"
 
+#: src/features/notifications/kinds.tsx
+msgid "Commands in the bot"
+msgstr "Commands in the bot"
+
 #: src/features/console/ConsoleTab.tsx
 msgid "Commands of this printer"
 msgstr "Commands of this printer"
@@ -9887,6 +9891,10 @@ msgstr "GitHub refused the farm’s GitHub token. Someone who manages the farm s
 #: src/features/settings/system/BackupSection.tsx
 msgid "GitHub token"
 msgstr "GitHub token"
+
+#: src/features/access/permissions.ts
+msgid "Give commands to the bot"
+msgstr "Give commands to the bot"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Give someone a week"
@@ -21053,6 +21061,10 @@ msgstr "Tell dispatchers of free printers after (minutes)"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Tell people"
 msgstr "Tell people"
+
+#: src/features/access/permissions.ts
+msgid "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
+msgstr "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell the group chats too"

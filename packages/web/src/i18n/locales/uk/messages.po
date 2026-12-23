@@ -6239,6 +6239,10 @@ msgctxt "before a command on the console"
 msgid "Command:"
 msgstr "Команда:"
 
+#: src/features/notifications/kinds.tsx
+msgid "Commands in the bot"
+msgstr "Команди в боті"
+
 #: src/features/console/ConsoleTab.tsx
 msgid "Commands of this printer"
 msgstr "Команди цього принтера"
@@ -9887,6 +9891,10 @@ msgstr "GitHub відхилив токен GitHub ферми. Його може 
 #: src/features/settings/system/BackupSection.tsx
 msgid "GitHub token"
 msgstr "Токен GitHub"
+
+#: src/features/access/permissions.ts
+msgid "Give commands to the bot"
+msgstr "Давати команди боту"
 
 #: src/features/calendar/PeopleView.tsx
 msgid "Give someone a week"
@@ -21053,6 +21061,10 @@ msgstr "Повідомляти диспетчерів про вільні при
 #: src/features/blocks/BlockDialog.tsx
 msgid "Tell people"
 msgstr "Повідомити"
+
+#: src/features/access/permissions.ts
+msgid "tell the bot in plain words what to do; the bot does it after a button is pressed, and only what their other permissions allow"
+msgstr "казати боту своїми словами, що зробити; бот робить це після натискання кнопки й лише те, що дозволяють інші дозволи"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "Tell the group chats too"

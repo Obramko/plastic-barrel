@@ -13,6 +13,7 @@ const KNOWN = [
   'catalog.view',
   'channels.link',
   'clearing.hold',
+  'commands.give',
   'filaments.density',
   'filaments.map',
   'files.confirm',

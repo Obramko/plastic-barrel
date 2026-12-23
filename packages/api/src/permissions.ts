@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   'channels.credentials',
   'channels.link',
   'clearing.hold',
+  'commands.give',
   'farm.backup',
   'farm.restore',
   'filaments.density',
@@ -91,6 +92,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'channels.credentials': false,
   'channels.link': false,
   'clearing.hold': false,
+  // Never on a kiosk: a command is a person's word, and nobody signed in stands behind a screen.
+  'commands.give': false,
   'farm.backup': false,
   'farm.restore': false,
   'filaments.density': false,

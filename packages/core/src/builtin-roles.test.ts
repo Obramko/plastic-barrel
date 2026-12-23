@@ -27,6 +27,7 @@ describe('built-in roles', () => {
   it('lists the default permissions of operator and viewer', () => {
     expect(builtinRole('operator')?.permissions).toEqual([
       'catalog.view',
+      'commands.give',
       'filaments.map',
       'files.confirm',
       'files.distribute',
@@ -66,6 +67,11 @@ describe('built-in roles', () => {
     expect(builtinRole('admin')?.permissions).toEqual([]);
   });
 
+  it('gives commands to those who work at the farm, not to a viewer or a screen', () => {
+    const may = BUILTIN_ROLES.filter((role) => role.permissions.includes('commands.give'));
+    expect(may.map((role) => role.name)).toEqual(['manager', 'operator', 'dispatcher']);
+  });
+
   it('lists the roles from the strongest to the weakest', () => {
     expect(BUILTIN_ROLES.map((role) => role.name)).toEqual([
       'admin',
@@ -84,6 +90,7 @@ describe('built-in roles', () => {
       'catalog.manage',
       'catalog.view',
       'clearing.hold',
+      'commands.give',
       'filaments.density',
       'filaments.map',
       'files.confirm',

@@ -159,6 +159,8 @@ describe('settings registry', () => {
       questionsPerFarmDay: 200,
       questionsSendLog: 'off',
       questionsAllowPhotos: 'off',
+      commandsMode: 'simple',
+      smartCommandsPerFarmDay: 50,
       visitNoticeDelayMin: 15,
       visitCallGatherMin: 5,
       visitNextNearMin: 15,

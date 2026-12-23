@@ -416,6 +416,18 @@ const FARM_FIELDS = {
     description:
       'Whether a question may carry a photo that goes to the AI (`photo` of `POST /api/questions`). The farm keeps no copy.',
   },
+  commandsMode: {
+    type: 'string',
+    enum: choices('commandsMode'),
+    description:
+      'How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.',
+  },
+  smartCommandsPerFarmDay: {
+    type: 'integer',
+    ...bounds('smartCommandsPerFarmDay'),
+    description:
+      'How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way.',
+  },
   configBackupIntervalH: {
     type: 'integer',
     ...bounds('configBackupIntervalH'),
@@ -1157,6 +1169,8 @@ const AllSettings = Type.Object({
   questionsPerFarmDay: field('questionsPerFarmDay'),
   questionsSendLog: field('questionsSendLog'),
   questionsAllowPhotos: field('questionsAllowPhotos'),
+  commandsMode: field('commandsMode'),
+  smartCommandsPerFarmDay: field('smartCommandsPerFarmDay'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
   visitCallGatherMin: field('visitCallGatherMin'),
   visitNextNearMin: field('visitNextNearMin'),
@@ -1324,6 +1338,8 @@ const FARM_ONLY = [
   'questionsPerFarmDay',
   'questionsSendLog',
   'questionsAllowPhotos',
+  'commandsMode',
+  'smartCommandsPerFarmDay',
   'configBackupIntervalH',
   'configBackupKeepVersions',
   'fileBackendImage',
@@ -1482,6 +1498,8 @@ const AllChanges = Type.Object({
   questionsPerFarmDay: nullable('questionsPerFarmDay'),
   questionsSendLog: nullable('questionsSendLog'),
   questionsAllowPhotos: nullable('questionsAllowPhotos'),
+  commandsMode: nullable('commandsMode'),
+  smartCommandsPerFarmDay: nullable('smartCommandsPerFarmDay'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
   visitCallGatherMin: nullable('visitCallGatherMin'),
   visitNextNearMin: nullable('visitNextNearMin'),

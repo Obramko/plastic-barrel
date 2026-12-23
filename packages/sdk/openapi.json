@@ -30662,6 +30662,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "commands.give"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "farm.backup"
                           ]
                         },
@@ -303576,6 +303582,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -303844,6 +303852,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -305459,6 +305481,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -305739,6 +305763,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -307239,6 +307277,27 @@
                       "off",
                       null
                     ]
+                  },
+                  "commandsMode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                    "enum": [
+                      "simple",
+                      "smart",
+                      null
+                    ]
+                  },
+                  "smartCommandsPerFarmDay": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                   },
                   "visitNoticeDelayMin": {
                     "type": [
@@ -308819,6 +308878,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -309087,6 +309148,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -310702,6 +310777,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -310982,6 +311059,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -313358,6 +313449,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -313626,6 +313719,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",
@@ -315241,6 +315348,8 @@
                         "questionsPerFarmDay",
                         "questionsSendLog",
                         "questionsAllowPhotos",
+                        "commandsMode",
+                        "smartCommandsPerFarmDay",
                         "visitNoticeDelayMin",
                         "visitCallGatherMin",
                         "visitNextNearMin",
@@ -315521,6 +315630,20 @@
                             "on",
                             "off"
                           ]
+                        },
+                        "commandsMode": {
+                          "type": "string",
+                          "description": "How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.",
+                          "enum": [
+                            "simple",
+                            "smart"
+                          ]
+                        },
+                        "smartCommandsPerFarmDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000,
+                          "description": "How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way."
                         },
                         "visitNoticeDelayMin": {
                           "type": "integer",

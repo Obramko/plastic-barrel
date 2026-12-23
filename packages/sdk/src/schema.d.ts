@@ -3738,7 +3738,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("ai.connect" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.credentials" | "channels.link" | "clearing.hold" | "farm.backup" | "farm.restore" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "passwords.reset" | "power.manage" | "presence.manage" | "presence.report" | "presence.view" | "printers.archive" | "printers.console" | "printers.control" | "printers.delete" | "printers.klipper_config" | "printers.macros" | "printers.maintain" | "printers.manage" | "printers.measure" | "printers.operate" | "printers.view" | "prints.cancel" | "prints.dispatch" | "prints.override" | "prints.pause" | "prints.reject" | "prints.start" | "questions.ask" | "queues.manage" | "queues.rows" | "queues.view" | "rejects.view" | "roles.manage" | "scheduler.decide" | "scheduler.mode" | "settings.manage" | "system.view" | "teams.manage" | "tokens.own" | "users.manage")[];
+                        permissions: ("ai.connect" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.credentials" | "channels.link" | "clearing.hold" | "commands.give" | "farm.backup" | "farm.restore" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "passwords.reset" | "power.manage" | "presence.manage" | "presence.report" | "presence.view" | "printers.archive" | "printers.console" | "printers.control" | "printers.delete" | "printers.klipper_config" | "printers.macros" | "printers.maintain" | "printers.manage" | "printers.measure" | "printers.operate" | "printers.view" | "prints.cancel" | "prints.dispatch" | "prints.override" | "prints.pause" | "prints.reject" | "prints.start" | "questions.ask" | "queues.manage" | "queues.rows" | "queues.view" | "rejects.view" | "roles.manage" | "scheduler.decide" | "scheduler.mode" | "settings.manage" | "system.view" | "teams.manage" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -35313,6 +35313,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -36063,6 +36070,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -36730,6 +36744,13 @@ export interface paths {
                          * @enum {string|null}
                          */
                         questionsAllowPhotos?: "on" | "off" | null;
+                        /**
+                         * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                         * @enum {string|null}
+                         */
+                        commandsMode?: "simple" | "smart" | null;
+                        /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                        smartCommandsPerFarmDay?: number | null;
                         /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                         visitNoticeDelayMin?: number | null;
                         /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -37279,6 +37300,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -38029,6 +38057,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -38884,6 +38919,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */
@@ -39634,6 +39676,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 questionsAllowPhotos: "on" | "off";
+                                /**
+                                 * @description How a command in plain words is understood: `simple` with one request that gets the names the farm uses, `smart` with several, in which the model looks things up with the farm’s reading tools. Nothing is done before a person presses the button.
+                                 * @enum {string}
+                                 */
+                                commandsMode: "simple" | "smart";
+                                /** @description How many commands the whole farm may give in 24 hours with `commandsMode` `smart`; one over it is understood the `simple` way. */
+                                smartCommandsPerFarmDay: number;
                                 /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
                                 visitNoticeDelayMin: number;
                                 /** @description How long no other printer of the next visit may become ready after a first group of them before the chats call people, in minutes. For example, with 5, Mittens, Socks and Tiger ready at 10:40 and Luna at 10:50 call at 10:40. */

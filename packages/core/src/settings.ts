@@ -168,6 +168,8 @@ export type AttentionGroup = (typeof ATTENTION_GROUPS)[number];
 export const SCHEDULER_MODES = ['off', 'on'] as const;
 export type SchedulerModeSetting = (typeof SCHEDULER_MODES)[number];
 
+export type CommandsMode = 'simple' | 'smart';
+
 /** Everything configured in the UI rather than the environment (spec 9.4, 9.4a, ADR 0011). */
 export interface Settings {
   language: Language;
@@ -231,6 +233,10 @@ export interface Settings {
   questionsSendLog: 'on' | 'off';
   /** Whether people may send a photo with a question to the AI (the same spec, "Photos"). */
   questionsAllowPhotos: 'on' | 'off';
+  /** How a command in plain words is understood: with one request, or with the farm's tools. */
+  commandsMode: CommandsMode;
+  /** How many commands the farm may give in 24 hours the smart way. */
+  smartCommandsPerFarmDay: number;
   /**
    * How many minutes after the last work at a location's printers (a visit or a print start) a chat
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
@@ -1028,6 +1034,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   questionsAllowPhotos: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'off',
+    scopes: ['farm'],
+  },
+  commandsMode: {
+    type: { kind: 'choice', values: ['simple', 'smart'] },
+    default: 'simple',
+    scopes: ['farm'],
+  },
+  smartCommandsPerFarmDay: {
+    type: { kind: 'integer', minimum: 1, maximum: 1000 },
+    default: 50,
     scopes: ['farm'],
   },
   configBackupIntervalH: {
