@@ -18,6 +18,7 @@ const WANDS = {
   id: 'wands',
   name: 'Cat wands',
   deadline: null,
+  dates: [],
   customerId: null,
   target: { kind: 'part', partId: HANDLE, count: 40 },
   state: 'active',

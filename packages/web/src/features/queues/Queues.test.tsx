@@ -754,12 +754,16 @@ describe('the queues of a location', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Show' })).toBeNull();
   });
 
-  it('a row of an order the forecast ends after its deadline says so', async () => {
+  it('a row of an order names its nearest date, and says when the forecast misses it', async () => {
     const base = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.rows']);
     const order = {
       id: 'wands',
       name: 'Wands for the cat café',
-      deadline: '2026-11-25T23:59:00.000Z',
+      deadline: '2027-01-31T23:59:00.000Z',
+      dates: [
+        { deadline: '2026-11-25T23:59:00.000Z', quantity: 5, made: 2, covered: false, left: {} },
+        { deadline: '2027-01-31T23:59:00.000Z', quantity: 9, made: 0, covered: false, left: {} },
+      ],
     };
     const queues = QUEUES.map((one) =>
       one.id === 'day'
@@ -771,7 +775,16 @@ describe('the queues of a location', () => {
     );
     const answers: Record<string, unknown> = {
       '/api/orders': [{ ...order, state: 'active', needs: [] }],
-      '/api/orders/forecast': [{ orderId: 'wands', at: '2026-11-27T10:00:00.000Z', late: true }],
+      '/api/orders/forecast': [
+        {
+          orderId: 'wands',
+          at: '2026-12-30T10:00:00.000Z',
+          late: true,
+          dates: [
+            { deadline: '2026-11-25T23:59:00.000Z', at: '2026-11-27T10:00:00.000Z', late: true },
+          ],
+        },
+      ],
       [`/api/locations/${CAT_ROOM}/queues`]: queues,
     };
     const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -785,7 +798,10 @@ describe('the queues of a location', () => {
     }) as typeof globalThis.fetch;
     renderInApp(<QueuesView />, { clock, fetch });
     const day = await screen.findByRole('region', { name: 'Day' });
-    expect(await within(day).findByText('Late: the forecast ends it Nov 27')).toBeInTheDocument();
+    expect(
+      await within(day).findByText('Nov 25 will be late: the forecast ends it Nov 27'),
+    ).toBeInTheDocument();
+    expect(within(day).getByText(/due Nov 25/)).toBeInTheDocument();
   });
 
   it('an operator adds prints but has no queue menu', async () => {
@@ -869,6 +885,7 @@ describe('the queues of a location', () => {
       id: 'wands',
       name: 'Cat wands',
       deadline: null,
+      dates: [],
       customerId: null,
       target: { kind: 'part', partId: HANDLE, count: 40 },
       state: 'active',
@@ -965,6 +982,7 @@ describe('the queues of a location', () => {
       id: 'wands',
       name: 'Cat wands',
       deadline: null,
+      dates: [],
       customerId: null,
       target: { kind: 'part', partId: HANDLE, count: 40 },
       state: 'active',

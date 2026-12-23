@@ -252,7 +252,9 @@ shelf, press **Correct the parts made**.
 The farm plays its queues forward four weeks, the same forecast the time bars draw. When the order's rows
 end after its deadline, the order is marked **Late: the forecast ends it** with the day they end, for
 example an order of 20 cat wands due on Friday whose rows end on Monday. The mark stands on the orders
-list, on the order's page and on its rows in the queues. **Late: not done within four weeks** means the
+list, on the order's page and on its rows in the queues. An order with
+[several dates](orders.md#split-an-order-by-dates) is late when any of them is, and the mark names the
+first late one: **Oct 30 will be late: the forecast ends it Nov 2**. **Late: not done within four weeks** means the
 forecast does not finish the rows at all, and the deadline comes before the four weeks are over.
 
 Each location is forecast on its own. When an order has rows in two locations, each location is played

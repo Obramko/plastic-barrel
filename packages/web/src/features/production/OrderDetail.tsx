@@ -1,7 +1,7 @@
 import { Add, Edit, Pause, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { madeQuantity, orderQuantity } from '@plastic-barrel/core';
+import { madeQuantity, nearestDate, orderQuantity } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { OrderRuns } from '../printing/RunHistory.tsx';
 import { useQueueCatalog } from '../queues/catalog.ts';
 import { PutIntoQueueDialog } from '../queues/PutIntoQueueDialog.tsx';
@@ -22,7 +23,10 @@ import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { useShownColours } from './deleted.ts';
 import { useEffectsText } from './effects.ts';
 import { MadeDialog } from './MadeDialog.tsx';
+import { OrderDatesView } from './OrderDatesView.tsx';
 import { OrderLate } from './OrderLate.tsx';
+import { nearestDeadline } from './orderDates.ts';
+import { storedOrderView, storeOrderView } from './orderViewMemory.ts';
 import {
   customersQuery,
   ORDERS_KEY,
@@ -67,6 +71,7 @@ function OrderView({ order }: { order: Order }) {
   const [putting, setPutting] = useState(false);
   const mayQueue = me != null && (can(me, 'queues.rows') || can(me, 'prints.start'));
   const catalog = useQueueCatalog();
+  const [view, setView] = useState(storedOrderView);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +81,13 @@ function OrderView({ order }: { order: Order }) {
   const total = orderQuantity(order);
   const made = madeQuantity(order);
   const customer = customers.data?.find((candidate) => candidate.id === order.customerId)?.name;
+  const day = (at: string) => dates.format(new Date(at), { day: 'numeric', month: 'short' });
+  const deadline = nearestDeadline(order);
+  const split = order.dates.length > 1;
+  const byDates = split && view === 'dates';
+  /** The date the parts table says what is missing for, in the view by dates. */
+  const nearest = byDates ? nearestDate(order.dates) : null;
+  const missingFor = nearest?.deadline == null ? null : day(nearest.deadline);
   const live = order.state === 'active' || order.state === 'paused';
   const stateLabel = {
     active: t({ message: 'Active', context: 'order state' }),
@@ -115,13 +127,10 @@ function OrderView({ order }: { order: Order }) {
         summary={
           <span className="flex flex-wrap gap-2">
             <Chip tone="brass">{stateLabel}</Chip>
-            {order.deadline !== null && (
-              <Chip>
-                {t`Deadline ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}
-              </Chip>
-            )}
+            {deadline !== null && <Chip>{t`Deadline ${day(deadline)}`}</Chip>}
             {customer !== undefined && <Chip>{customer}</Chip>}
-            <OrderLate orderId={order.id} />
+            {/* By dates each row says it itself. */}
+            {!byDates && <OrderLate order={order} />}
           </span>
         }
         actions={
@@ -167,12 +176,31 @@ function OrderView({ order }: { order: Order }) {
         }
       />
       {error !== null && <Alert tone="error">{error}</Alert>}
+      {split && (
+        <SegmentedControl
+          label={t`View`}
+          labelHidden
+          fill
+          options={[
+            { id: 'short', label: t`In short` },
+            { id: 'dates', label: t`By dates` },
+          ]}
+          value={view}
+          onChange={(next) => {
+            setView(next);
+            storeOrderView(next);
+          }}
+        />
+      )}
       <div className="flex w-64 flex-col gap-1.5">
         <span className="font-semibold">
           {kits ? t`${made} of ${total} kits made` : t`${made} of ${total} parts made`}
         </span>
-        <ProgressBar label={t`Made`} value={total === 0 ? 0 : made / total} size="medium" />
+        {!byDates && (
+          <ProgressBar label={t`Made`} value={total === 0 ? 0 : made / total} size="medium" />
+        )}
       </div>
+      {byDates && <OrderDatesView order={order} />}
       <Section
         title={t`Parts`}
         aside={
@@ -204,43 +232,63 @@ function OrderView({ order }: { order: Order }) {
                 <th className={`${TH} text-right`}>
                   <Trans>Left</Trans>
                 </th>
+                {missingFor !== null && (
+                  <th className={`${TH} hidden text-right desk:table-cell`}>
+                    <Trans>Missing for {missingFor}</Trans>
+                  </th>
+                )}
                 <th className={`${TH} hidden desk:table-cell`}>
                   <Trans>Queue</Trans>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {order.needs.map((need) => (
-                <tr key={need.partId} className={ROW}>
-                  <td className="px-3 py-2">
-                    <span className="font-medium">{partName(need.partId)}</span>
-                    {/* On a phone the printing count and the queues go under the part's name. */}
-                    <span className="flex flex-col desk:hidden">
-                      {need.printing > 0 && (
-                        <span className="text-meta text-busy">{t`${need.printing} printing`}</span>
-                      )}
+              {order.needs.map((need) => {
+                const missing = nearest?.left[need.partId] ?? 0;
+                return (
+                  <tr key={need.partId} className={ROW}>
+                    <td className="px-3 py-2">
+                      <span className="font-medium">{partName(need.partId)}</span>
+                      {/* On a phone the printing count, the missing one and the queues go under the name. */}
+                      <span className="flex flex-col desk:hidden">
+                        {missingFor !== null && missing > 0 && (
+                          <span className="text-brass-hi text-meta">
+                            {t`${missing} missing for ${missingFor}`}
+                          </span>
+                        )}
+                        {need.printing > 0 && (
+                          <span className="text-meta text-busy">{t`${need.printing} printing`}</span>
+                        )}
+                        <QueueLinks places={need.queues} />
+                      </span>
+                    </td>
+                    <td className="mono whitespace-nowrap px-3 py-2 text-right">
+                      {need.margin === 0 ? need.required : `${need.required} + ${need.margin}`}
+                    </td>
+                    <td className="mono px-3 py-2 text-right">{need.made}</td>
+                    <td
+                      className={`mono hidden px-3 py-2 text-right desk:table-cell ${need.printing > 0 ? 'text-busy' : 'text-muted'}`}
+                    >
+                      {need.printing}
+                    </td>
+                    <td
+                      className={`mono px-3 py-2 text-right ${missingFor !== null ? '' : need.left === 0 ? 'font-semibold text-done' : 'font-semibold text-brass-hi'}`}
+                    >
+                      {need.left}
+                    </td>
+                    {missingFor !== null && (
+                      <td
+                        className={`mono hidden px-3 py-2 text-right font-semibold desk:table-cell ${missing === 0 ? 'text-done' : 'text-brass-hi'}`}
+                      >
+                        {missing}
+                      </td>
+                    )}
+                    <td className="hidden px-3 py-2 desk:table-cell">
                       <QueueLinks places={need.queues} />
-                    </span>
-                  </td>
-                  <td className="mono whitespace-nowrap px-3 py-2 text-right">
-                    {need.margin === 0 ? need.required : `${need.required} + ${need.margin}`}
-                  </td>
-                  <td className="mono px-3 py-2 text-right">{need.made}</td>
-                  <td
-                    className={`mono hidden px-3 py-2 text-right desk:table-cell ${need.printing > 0 ? 'text-busy' : 'text-muted'}`}
-                  >
-                    {need.printing}
-                  </td>
-                  <td
-                    className={`mono px-3 py-2 text-right font-semibold ${need.left === 0 ? 'text-done' : 'text-brass-hi'}`}
-                  >
-                    {need.left}
-                  </td>
-                  <td className="hidden px-3 py-2 desk:table-cell">
-                    <QueueLinks places={need.queues} />
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

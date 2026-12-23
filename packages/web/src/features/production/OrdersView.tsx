@@ -4,15 +4,17 @@ import { madeQuantity, orderQuantity } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Tooltip, TooltipTrigger } from 'react-aria-components';
 import { useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
-import { buttonClass } from '../../ui/Button.tsx';
+import { Button, buttonClass } from '../../ui/Button.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Chip, LoadState, ROW, TH } from './bits.tsx';
 import { OrderLate } from './OrderLate.tsx';
+import { laterDates, nearestDeadline } from './orderDates.ts';
 import {
   type Order,
   type OrderState,
@@ -44,7 +46,6 @@ function inTab(tab: Tab, state: OrderState): boolean {
 export function OrdersView() {
   const { t } = useLingui();
   const api = useApi();
-  const dates = useDates();
   const me = useMe().data;
   const manage = me != null && can(me, 'orders.manage');
   const orders = useQuery(ordersQuery(api));
@@ -134,7 +135,7 @@ export function OrdersView() {
                       </span>
                     </Link>
                     {/* In the name's cell, since the deadline's column is gone on a phone. */}
-                    <OrderLate orderId={order.id} />
+                    <OrderLate order={order} />
                   </td>
                   <td className="hidden px-3 py-2 sm:table-cell">
                     {targetName(order, products.data ?? [], parts.data ?? [])}
@@ -150,9 +151,7 @@ export function OrdersView() {
                     </span>
                   </td>
                   <td className="hidden px-3 py-2 md:table-cell">
-                    {order.deadline === null
-                      ? '—'
-                      : dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}
+                    <Deadline order={order} />
                   </td>
                 </tr>
               );
@@ -161,5 +160,50 @@ export function OrdersView() {
         </table>
       )}
     </>
+  );
+}
+
+/** The nearest date of an order, with a plus that names the ones after it. */
+function Deadline({ order }: { order: Order }) {
+  const { t } = useLingui();
+  const dates = useDates();
+  const day = (at: string) => dates.format(new Date(at), { day: 'numeric', month: 'short' });
+  const nearest = nearestDeadline(order);
+  const later = laterDates(order)
+    .map(({ deadline, quantity }) =>
+      deadline === null
+        ? t`${quantity} without a deadline`
+        : t({ message: `${quantity} by ${day(deadline)}`, context: 'a quantity by a date' }),
+    )
+    .join(', ');
+  const label = t`Later: ${later}`;
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <span className="flex min-h-11 items-center">
+      {nearest === null ? '—' : day(nearest)}
+      {later !== '' && (
+        <TooltipTrigger
+          isOpen={isOpen}
+          onOpenChange={setOpen}
+          delay={300}
+          shouldCloseOnPress={false}
+        >
+          <Button
+            variant="quiet"
+            size="icon"
+            aria-label={label}
+            // A finger has no hover to open it by; under a mouse it is open already and stays.
+            onPress={(event) =>
+              event.pointerType === 'mouse' ? setOpen(true) : setOpen((open) => !open)
+            }
+          >
+            <Add size={16} aria-hidden="true" />
+          </Button>
+          <Tooltip offset={4} className="surface max-w-72 px-3 py-2 text-meta shadow-surface">
+            {label}
+          </Tooltip>
+        </TooltipTrigger>
+      )}
+    </span>
   );
 }

@@ -12,7 +12,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
-import { orderForecast } from '../order-forecast.ts';
+import { datedForecast } from '../order-forecast.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DisplayName, ErrorBody, IdParams, RuleEffects, RuleEffectsIn } from '../schemas.ts';
 import { ForecastSchema, PreviewRows } from './queue-forecast.ts';
@@ -66,10 +66,51 @@ const Target = Type.Union([
   }),
 ]);
 
+/** The dates of an order before its last one, as they are sent and answered. */
+const Earlier = Type.Array(
+  Type.Object({
+    deadline: Type.String({ format: 'date-time' }),
+    quantity: Type.Integer({
+      minimum: 1,
+      maximum: 1_000_000,
+      description: 'The kits, or the parts of an order for one part, due by this date.',
+    }),
+  }),
+  {
+    maxItems: 50,
+    description:
+      'The dates by which a share of the order is due before `deadline`, in time order; `deadline` is the date of what they leave of the quantity.',
+  },
+);
+
 const OrderSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   name: Type.String(),
-  deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+  deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'When all of the order is due; null for no deadline.',
+  }),
+  earlier: Earlier,
+  dates: Type.Array(
+    Type.Object({
+      deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+      quantity: Type.Integer(),
+      made: Type.Integer({
+        description:
+          'The whole kits or parts made for this date, once the dates before it have theirs with the spares.',
+      }),
+      covered: Type.Boolean({
+        description: 'Everything for this date and the ones before it is made, with the spares.',
+      }),
+      left: Type.Record(Type.String(), Type.Integer(), {
+        description:
+          'By part id, what is still to start for this date and the ones before it, spares included: what is made and what prints is taken off.',
+      }),
+    }),
+    {
+      description:
+        'Every date of the order in time order, the last one included; what is made fills them in that order. The first one not covered is the nearest.',
+    },
+  ),
   customerId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
   target: Target,
   state: Type.Union([
@@ -193,11 +234,14 @@ const MATERIALS_REQUIRED = fail(
 export interface OrderRouteDeps {
   orders: OrderRepository;
   queues: QueueRepository;
-  outlook: Pick<QueueOutlook, 'preview' | 'rowEnds' | 'horizon'>;
+  outlook: Pick<QueueOutlook, 'preview' | 'rowForecast' | 'horizon'>;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
   onHookError: (error: unknown, tap: string) => void;
 }
+
+const earlierIn = (earlier: ReadonlyArray<{ deadline: string; quantity: number }>) =>
+  earlier.map(({ deadline, quantity }) => ({ deadline: new Date(deadline), quantity }));
 
 /** The status and code of an order change the rules refused. */
 function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply {
@@ -213,6 +257,9 @@ function sendRuleError(reply: FastifyReply, error: OrderRuleError): FastifyReply
     case 'invalid_rule':
     case 'unknown_effect':
     case 'unknown_colour':
+    case 'dates_over_total':
+    case 'dates_repeat':
+    case 'dates_after_deadline':
       return answer(400, error.code);
   }
 }
@@ -223,6 +270,17 @@ function orderOut(order: OrderWithNeeds, places: OrderRowPlace[] = []) {
     id: order.id,
     name: order.name,
     deadline: order.deadline?.toISOString() ?? null,
+    earlier: (order.earlier ?? []).map(({ deadline, quantity }) => ({
+      deadline: deadline.toISOString(),
+      quantity,
+    })),
+    dates: order.dates.map(({ deadline, quantity, made, covered, parts }) => ({
+      deadline: deadline?.toISOString() ?? null,
+      quantity,
+      made,
+      covered,
+      left: Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, part.left])),
+    })),
     customerId: order.customerId,
     target: order.target,
     state: order.state,
@@ -322,10 +380,11 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          "Creates an active order. It takes its product's customer unless `customerId` is sent; an archived product or part answers 400 `archived_target`. Each colour rule needs its materials (400 `materials_required`).",
+          "Creates an active order. It takes its product's customer unless `customerId` is sent; an archived product or part answers 400 `archived_target`. Each colour rule needs its materials (400 `materials_required`). `earlier` splits it by dates: they leave something of the quantity for the last date (400 `dates_over_total`), differ (400 `dates_repeat`) and come before `deadline` when there is one (400 `dates_after_deadline`).",
         body: Type.Object({
           name: DisplayName,
           deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+          earlier: Type.Optional(Earlier),
           customerId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])),
           target: Target,
           parts: Type.Array(PartSchema, { maxItems: 200 }),
@@ -342,6 +401,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           {
             name: body.name,
             deadline: body.deadline === null ? null : new Date(body.deadline),
+            ...(body.earlier === undefined ? {} : { earlier: earlierIn(body.earlier) }),
             ...(body.customerId === undefined ? {} : { customerId: body.customerId }),
             target: body.target,
             parts,
@@ -360,24 +420,41 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
               orderId: Type.String({ format: 'uuid' }),
               at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
               late: Type.Boolean(),
+              dates: Type.Array(
+                Type.Object({
+                  deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+                  at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+                    description:
+                      'When everything for the date and the ones before it is made; null when that is not within the forecast.',
+                  }),
+                  late: Type.Boolean(),
+                }),
+                {
+                  description:
+                    'The dates not covered yet of which the forecast can say something, in time order.',
+                },
+              ),
             }),
           ),
         },
       },
     },
     async () => {
-      const orders = (await deps.orders.list({ state: 'active' })).filter(
-        (order) => order.deadline !== null,
+      const orders = (await deps.orders.list({ state: 'active' })).filter((order) =>
+        order.dates.some((date) => date.deadline !== null),
       );
-      const places = await deps.queues.orderRows(orders.map((order) => order.id));
-      const rowEnds = await deps.outlook.rowEnds([...places.values()].flat());
+      const ids = orders.map((order) => order.id);
+      const [places, prints] = await Promise.all([
+        deps.queues.orderRows(ids),
+        deps.orders.prints(ids),
+      ]);
       const horizon = deps.outlook.horizon();
       /** The location each queue owner plays in, for an order with rows in two (spec 9.3). */
       const locations = new Map<string, string>();
@@ -388,13 +465,48 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           owner.kind === 'location' ? owner.id : await deps.queues.locationOf(owner.id),
         );
       }
+      const located = new Map(
+        [...places].map(([orderId, rows]) => [
+          orderId,
+          rows.map((place) => ({
+            ...place,
+            locationId: locations.get(place.owner.id) ?? place.owner.id,
+          })),
+        ]),
+      );
+      const { ends, planned, ready } = await deps.outlook.rowForecast([...located.values()].flat());
       return orders.flatMap((order) => {
-        const located = (places.get(order.id) ?? []).map((place) => ({
-          ...place,
-          locationId: locations.get(place.owner.id) ?? place.owner.id,
-        }));
-        const forecast = orderForecast(order, located, rowEnds, horizon);
-        return forecast === null ? [] : [{ ...forecast, at: forecast.at?.toISOString() ?? null }];
+        const rows = located.get(order.id) ?? [];
+        const rowIds = new Set(rows.map((row) => row.rowId));
+        /** When the last running print of each part is ready; null once one has no known end. */
+        const printing = new Map<string, Date | null>();
+        for (const print of prints.filter((one) => one.orderId === order.id)) {
+          const at = print.printerId === null ? null : (ready.get(print.printerId) ?? null);
+          for (const partId of print.partIds) {
+            const known = printing.get(partId);
+            const later = known === undefined || (known !== null && at !== null && at > known);
+            if (at === null || later) printing.set(partId, at);
+          }
+        }
+        const forecast = datedForecast(
+          order,
+          rows,
+          { ends, planned: planned.filter((one) => rowIds.has(one.rowId)), printing },
+          horizon,
+        );
+        if (forecast === null) return [];
+        const iso = (at: Date | null) => at?.toISOString() ?? null;
+        return [
+          {
+            ...forecast,
+            at: iso(forecast.at),
+            dates: forecast.dates.map((date) => ({
+              ...date,
+              deadline: iso(date.deadline),
+              at: iso(date.at),
+            })),
+          },
+        ];
       });
     },
   );
@@ -424,11 +536,12 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'Changes an order; fields left out stay. `parts` replaces the margins and colour rules; the new rules of a part reach the order’s rows in queues that still hold its old rules, and a row whose rules were changed by hand keeps them. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active.',
+          'Changes an order; fields left out stay. `earlier` replaces the dates before the last one; it, `quantity` and `deadline` are judged by what the change makes of them (400 `dates_over_total`, `dates_repeat`, `dates_after_deadline`). `parts` replaces the margins and colour rules; the new rules of a part reach the order’s rows in queues that still hold its old rules, and a row whose rules were changed by hand keeps them. `made` corrects the good parts made of the parts it names (scheduler rethink spec 16.2); 0 clears one, and a part the order does not make answers 400 `invalid_rule`. An active order whose parts are all made becomes done, and a done one that needs more again becomes active.',
         params: IdParams,
         body: Type.Object({
           name: Type.Optional(DisplayName),
           deadline: Type.Optional(Type.Union([Type.String({ format: 'date-time' }), Type.Null()])),
+          earlier: Type.Optional(Earlier),
           customerId: Type.Optional(Type.Union([Type.String({ format: 'uuid' }), Type.Null()])),
           quantity: Type.Optional(Type.Integer({ minimum: 1, maximum: 1_000_000 })),
           parts: Type.Optional(Type.Array(PartSchema, { maxItems: 200 })),
@@ -443,7 +556,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       },
     },
     async (request, reply) => {
-      const { parts: rawParts, deadline, ...rest } = request.body;
+      const { parts: rawParts, deadline, earlier, ...rest } = request.body;
       const parts = rawParts === undefined ? undefined : partsIn(rawParts);
       if (parts === null) return reply.code(400).send(MATERIALS_REQUIRED);
       return guarded(reply, async () => {
@@ -452,6 +565,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           ...(deadline === undefined
             ? {}
             : { deadline: deadline === null ? null : new Date(deadline) }),
+          ...(earlier === undefined ? {} : { earlier: earlierIn(earlier) }),
           ...(parts === undefined ? {} : { parts }),
         });
         return changed(order);

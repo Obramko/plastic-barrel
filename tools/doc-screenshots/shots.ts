@@ -429,6 +429,45 @@ async function wandsOrderInQueues(farm: DocsFarm): Promise<void> {
   }
 }
 
+/**
+ * An order of 30 cat wands, 12 of them by Friday and the rest in two weeks (order dates spec), in
+ * the Day queue, with handles for all of Friday's wands and clips for a third of them.
+ */
+async function wandsByDates(farm: DocsFarm): Promise<string> {
+  const { parts, plates, products } = farm.catalog;
+  const order = (await farm.send('admin', 'POST', '/api/orders', {
+    name: 'Cat wands for the shelter',
+    deadline: '2026-11-13T23:59:00.000Z',
+    earlier: [{ deadline: '2026-10-30T23:59:00.000Z', quantity: 12 }],
+    target: { kind: 'product', productId: products.wand, kits: 30 },
+    parts: [],
+  })) as { id: string };
+  await farm.send('admin', 'PATCH', `/api/orders/${order.id}`, {
+    made: { [parts.handle]: 16, [parts.clipA]: 4, [parts.clipB]: 4 },
+  });
+  const queues = (await farm.send(
+    'admin',
+    'GET',
+    `/api/locations/${farm.locationId}/queues`,
+  )) as Array<{ id: string; preset: string | null }>;
+  const day = queues.find((one) => one.preset === 'day');
+  if (day === undefined) throw new Error('The docs farm has no Day queue');
+  await farm.send('admin', 'POST', `/api/orders/${order.id}/queue`, {
+    queueId: day.id,
+    group: { newAt: 1 },
+    rows: [
+      { plateIds: [plates.handles], targets: { [parts.handle]: null } },
+      { plateIds: [plates.clips], targets: { [parts.clipA]: null, [parts.clipB]: null } },
+    ],
+  });
+  return order.id;
+}
+
+/** Opens the order of `wandsByDates` from the list, where the forecast is already in. */
+async function openWandsByDates(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Cat wands for the shelter' }).click();
+}
+
 /** Ends a print on a simulated printer and waits until the farm asks for the plate to be cleared. */
 async function finish(farm: DocsFarm, name: 'Luna' | 'Tom'): Promise<void> {
   farm.sims[name].finishPrint('complete');
@@ -2739,6 +2778,40 @@ export const shots: readonly Shot[] = [
     viewport: 'desktop',
     height: 1300,
     setUp: monthOfRejects,
+  },
+
+  // Orders.
+  {
+    name: 'order-form-dates',
+    route: '/orders',
+    viewport: 'desktop',
+    crop: 'section:has(> div > h2:text-matches("^(How many and when|Скільки і коли)$"))',
+    setUp: async (farm) => {
+      await wandsByDates(farm);
+    },
+    prepare: async (_farm, page) => {
+      await openWandsByDates(page);
+      await page.getByRole('link', { name: /^(Edit|Змінити)$/ }).click();
+      await page.getByRole('textbox', { name: /^(Quantity|Кількість) 2$/ }).waitFor();
+    },
+  },
+  {
+    name: 'order-dates',
+    route: '/orders',
+    viewport: 'desktop',
+    setUp: async (farm) => {
+      await catQueues(farm, { player: true });
+      await wandsByDates(farm);
+    },
+    prepare: async (_farm, page) => {
+      await openWandsByDates(page);
+      // The radio itself is hidden; its label takes the press.
+      await page.getByText(/^(By dates|За датами)$/).click();
+      await page
+        .getByText(/^(The forecast|On time|Late|За прогнозом|Встигає|Запізниться)/)
+        .first()
+        .waitFor();
+    },
   },
 
   // Queues and the scheduler.

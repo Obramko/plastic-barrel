@@ -3,6 +3,11 @@ import {
   type Clock,
   type ColourRule,
   type ColourWorld,
+  type DateProgress,
+  type DatesProblem,
+  dateProgress,
+  datesProblem,
+  type EarlierDate,
   type Order,
   type OrderNeed,
   type OrderPart,
@@ -10,6 +15,7 @@ import {
   type OrderTarget,
   orderComplete,
   orderNeeds,
+  orderQuantity,
   runCounts,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
@@ -35,7 +41,8 @@ export type OrderRuleCode =
   | 'archived'
   | 'invalid_rule'
   | 'unknown_effect'
-  | 'unknown_colour';
+  | 'unknown_colour'
+  | DatesProblem;
 
 /** An order change the rules refuse (M2a spec 2.6). */
 export class OrderRuleError extends Error {
@@ -51,6 +58,8 @@ export class OrderRuleError extends Error {
 /** An order with what it needs of each part and how much is made (scheduler rethink spec 9.2). */
 export interface OrderWithNeeds extends Order {
   needs: OrderNeed[];
+  /** How each of its dates is doing, in time order (order dates spec). */
+  dates: DateProgress[];
 }
 
 /** The BOM lines of the given products, by product id. */
@@ -107,7 +116,13 @@ export async function readOrders(
 ): Promise<OrderWithNeeds[]> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return [];
-  const [parts, rules, frozen, runs, bom] = await Promise.all([
+  const [dates, parts, rules, frozen, runs, bom] = await Promise.all([
+    db
+      .selectFrom('order_dates')
+      .selectAll()
+      .where('order_id', 'in', ids)
+      .orderBy('deadline')
+      .execute(),
     db.selectFrom('order_parts').selectAll().where('order_id', 'in', ids).execute(),
     db
       .selectFrom('order_colour_rules')
@@ -145,6 +160,9 @@ export async function readOrders(
       id: row.id,
       name: row.name,
       deadline: row.deadline,
+      earlier: dates
+        .filter((date) => date.order_id === row.id)
+        .map(({ deadline, quantity }) => ({ deadline, quantity })),
       customerId: row.customer_id,
       target:
         row.product_id !== null
@@ -162,8 +180,17 @@ export async function readOrders(
       ).printing,
       createdAt: row.created_at,
     };
-    return { ...order, needs: orderNeeds(order, bomFor(bom, order)) };
+    const needs = orderNeeds(order, bomFor(bom, order));
+    return { ...order, needs, dates: dateProgress(order, needs) };
   });
+}
+
+/** A print that runs now for an order: the parts it makes for it, on which printer. */
+export interface OrderPrint {
+  orderId: string;
+  /** Null when the printer is gone. */
+  printerId: string | null;
+  partIds: string[];
 }
 
 /** Every order with the BOM lines and the colour world the scheduler's catalog input reads. */
@@ -208,7 +235,7 @@ export async function loadOrders(db: Db): Promise<OrderShelf> {
   // jsonb arrives parsed.
   const farmDeltaE = typeof farm?.value === 'number' ? farm.value : 5;
   return {
-    orders: orders.map(({ needs: _needs, ...order }) => order),
+    orders: orders.map(({ needs: _needs, dates: _dates, ...order }) => order),
     bom,
     world: (orderId) => ({
       namedFilaments,
@@ -233,6 +260,8 @@ function settledParts(parts: readonly OrderPartInput[], stored: readonly OrderPa
 export interface NewOrder {
   name: string;
   deadline: Date | null;
+  /** The dates before the last one, in any order; none when left out. */
+  earlier?: readonly EarlierDate[];
   customerId?: string | null;
   target: OrderTarget;
   parts: OrderPartInput[];
@@ -242,6 +271,8 @@ export interface NewOrder {
 export type OrderChanges = Partial<{
   name: string;
   deadline: Date | null;
+  /** Replaces the dates before the last one. */
+  earlier: readonly EarlierDate[];
   customerId: string | null;
   quantity: number;
   parts: OrderPartInput[];
@@ -261,7 +292,8 @@ export class OrderRepository {
 
   /**
    * Creates an active order. An archived product or part is refused (`archived`), and so is a rule
-   * for a colour the part does not have or with an empty materials list (`invalid_rule`).
+   * for a colour the part does not have or with an empty materials list (`invalid_rule`). Dates
+   * that do not hold together are refused by the rule they break.
    */
   async create(input: NewOrder, by: string | null): Promise<OrderWithNeeds> {
     const id = await this.#db.transaction().execute(async (trx) => {
@@ -289,6 +321,9 @@ export class OrderRepository {
       }
       const parts = settledParts(input.parts, []);
       await checkParts(trx, partIds, parts, null);
+      const quantity = orderQuantity(input);
+      const earlier = input.earlier ?? [];
+      checkDates({ quantity, deadline: input.deadline, earlier });
       const row = await trx
         .insertInto('orders')
         .values({
@@ -297,7 +332,7 @@ export class OrderRepository {
           customer_id: customerId,
           product_id: input.target.kind === 'product' ? input.target.productId : null,
           part_id: input.target.kind === 'part' ? input.target.partId : null,
-          quantity: input.target.kind === 'product' ? input.target.kits : input.target.count,
+          quantity,
           state: 'active',
           created_at: this.#clock.now(),
           created_by: by,
@@ -305,6 +340,7 @@ export class OrderRepository {
         .returning('id')
         .executeTakeFirstOrThrow();
       await writeOrderParts(trx, row.id, parts);
+      await writeOrderDates(trx, row.id, earlier);
       return row.id;
     });
     return this.#getOrThrow(id);
@@ -317,6 +353,11 @@ export class OrderRepository {
   async update(id: string, changes: OrderChanges): Promise<OrderWithNeeds> {
     await this.#db.transaction().execute(async (trx) => {
       const order = await this.#locked(trx, id);
+      checkDates({
+        quantity: changes.quantity ?? orderQuantity(order),
+        deadline: changes.deadline === undefined ? order.deadline : changes.deadline,
+        earlier: changes.earlier ?? order.earlier ?? [],
+      });
       const plain: Record<string, unknown> = {};
       if (changes.name !== undefined) plain.name = changes.name;
       if (changes.deadline !== undefined) plain.deadline = changes.deadline;
@@ -325,6 +366,7 @@ export class OrderRepository {
       if (Object.keys(plain).length > 0) {
         await trx.updateTable('orders').set(plain).where('id', '=', id).execute();
       }
+      if (changes.earlier !== undefined) await writeOrderDates(trx, id, changes.earlier);
       const partIds = order.needs.map((need) => need.partId);
       if (changes.parts !== undefined) {
         const parts = settledParts(changes.parts, order.parts);
@@ -446,6 +488,29 @@ export class OrderRepository {
     return (await readOrders(this.#db, [row]))[0] ?? null;
   }
 
+  /** The prints that run now for these orders, the ones their `printing` counts. */
+  async prints(ids: readonly string[]): Promise<OrderPrint[]> {
+    const running = (await runPartCounts(this.#db, { orderIds: [...ids] })).flatMap((run) => {
+      const partIds = Object.keys(runCounts([run]).printing);
+      return partIds.length === 0 ? [] : [{ orderId: run.key, runId: run.runId, partIds }];
+    });
+    if (running.length === 0) return [];
+    const runs = await this.#db
+      .selectFrom('print_runs')
+      .select(['id', 'printer_id'])
+      .where(
+        'id',
+        'in',
+        running.map((run) => run.runId),
+      )
+      .execute();
+    const printerOf = new Map(runs.map((run) => [run.id, run.printer_id]));
+    return running.map(({ runId, ...print }) => ({
+      ...print,
+      printerId: printerOf.get(runId) ?? null,
+    }));
+  }
+
   /** The orders among `ids`, in no order; one that is gone has no entry. */
   async some(ids: readonly string[]): Promise<OrderWithNeeds[]> {
     if (ids.length === 0) return [];
@@ -562,6 +627,32 @@ async function followOrderRules(
       .values(next.map((rule) => ({ row_id: rowId, part_id: partId, ...ruleColumns(rule) })))
       .execute();
   }
+}
+
+const DATES_PROBLEMS: Record<DatesProblem, string> = {
+  dates_over_total: 'The earlier dates leave nothing of the quantity for the last one',
+  dates_repeat: 'Two dates of the order are the same',
+  dates_after_deadline: 'An earlier date is not before the deadline',
+};
+
+/** Refuses dates that do not hold together (order dates spec). */
+function checkDates(order: Parameters<typeof datesProblem>[0]): void {
+  const problem = datesProblem(order);
+  if (problem !== null) throw new OrderRuleError(problem, DATES_PROBLEMS[problem]);
+}
+
+/** Replaces an order's dates before the last one. */
+async function writeOrderDates(
+  trx: Transaction<Database>,
+  orderId: string,
+  earlier: readonly EarlierDate[],
+): Promise<void> {
+  await trx.deleteFrom('order_dates').where('order_id', '=', orderId).execute();
+  if (earlier.length === 0) return;
+  await trx
+    .insertInto('order_dates')
+    .values(earlier.map(({ deadline, quantity }) => ({ order_id: orderId, deadline, quantity })))
+    .execute();
 }
 
 /** Replaces an order's part margins and colour rules. */

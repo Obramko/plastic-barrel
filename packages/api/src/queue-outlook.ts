@@ -12,6 +12,7 @@ import {
 } from '@plastic-barrel/core';
 import type { PlateRepository, PlateWithVersions, QueueRepository } from '@plastic-barrel/db';
 import type { ForecastRunner } from './forecast-runner.ts';
+import type { PlannedPart } from './order-forecast.ts';
 import { FORECAST_AHEAD_MS, type ImagineDeps, playLocation } from './player-forecast.ts';
 import type { PlayerSnapshot } from './player-input.ts';
 
@@ -35,6 +36,20 @@ export interface QueueOutlookDeps {
   imagine?: ImagineDeps;
   /** Whether auto starts are on; while off, no queue has an end (spec 11.6c). On when left out. */
   autoStarts?: () => Promise<boolean>;
+}
+
+/** What the locations' forecasts say of some rows. */
+export interface RowForecast {
+  /**
+   * When each row ends in its location's forecast (spec 9.5): the end of its last plate, or null
+   * when it is not done within the 28 days. A row with nothing left to start is not here, nor is any
+   * row while auto starts are off.
+   */
+  ends: Map<string, Date | null>;
+  /** The parts the plates planned for the rows make. */
+  planned: PlannedPart[];
+  /** By printer id, when the plate it prints now is ready; one nobody knows is not here. */
+  ready: Map<string, Date>;
 }
 
 /** What the scheduler would take next on a printer, with what a screen needs to name it. */
@@ -216,37 +231,48 @@ export class QueueOutlook {
     );
   }
 
-  /**
-   * When each of these rows ends in its location's forecast (spec 9.5): the end of its last plate,
-   * or null when it is not done within the 28 days. A row with nothing left to start is not in the
-   * answer, nor is any row while auto starts are off.
-   */
-  async rowEnds(
-    rows: ReadonlyArray<{ rowId: string; owner: Queue['owner'] }>,
-  ): Promise<Map<string, Date | null>> {
-    const byLocation = new Map<string, string[]>();
-    for (const { rowId, owner } of rows) {
-      const locationId =
-        owner.kind === 'location' ? owner.id : await this.#deps.queues.locationOf(owner.id);
-      byLocation.set(locationId, [...(byLocation.get(locationId) ?? []), rowId]);
-    }
-    const found = new Map<string, Date | null>();
-    for (const [locationId, rowIds] of byLocation) {
+  /** What each row's location makes of it, played from now; `partIds` are the parts the row makes. */
+  async rowForecast(
+    rows: ReadonlyArray<{ rowId: string; locationId: string; partIds: readonly string[] }>,
+  ): Promise<RowForecast> {
+    const found: RowForecast = { ends: new Map(), planned: [], ready: new Map() };
+    for (const locationId of new Set(rows.map((row) => row.locationId))) {
       const played = await this.#play(locationId, []);
-      for (const rowId of rowIds) {
-        const end = played?.rowEnds.get(rowId);
-        if (end !== undefined) found.set(rowId, end);
+      if (played === null) continue;
+      const here = new Map(
+        rows.filter((row) => row.locationId === locationId).map((row) => [row.rowId, row]),
+      );
+      for (const rowId of here.keys()) {
+        const end = played.rowEnds.get(rowId);
+        if (end !== undefined) found.ends.set(rowId, end);
+      }
+      for (const { rowId, plateId, endsAt } of played.starts) {
+        const row = here.get(rowId);
+        if (row === undefined) continue;
+        const yields = played.snapshot.input.plates.get(plateId)?.yields ?? {};
+        for (const partId of row.partIds) {
+          const count = yields[partId] ?? 0;
+          if (count > 0) found.planned.push({ locationId, rowId, partId, count, endsAt });
+        }
+      }
+      // A plate nobody clears, such as a pass of a file that repeats, is ready when it ends.
+      const { waiting, busyUntil = [] } = played.snapshot;
+      for (const [printerId, readyAt] of [...busyUntil, ...waiting]) {
+        found.ready.set(printerId, readyAt);
       }
     }
     return found;
   }
 
-  /** The horizon of the forecast that `ends` and `rowEnds` play from now. */
+  /** The horizon of the forecast that `ends` and `rowForecast` play from now. */
   horizon(): Date {
     return new Date(this.#deps.clock.now().getTime() + FORECAST_AHEAD_MS);
   }
 
-  /** A location's forecast with `queueList` in place of stored queues; null while auto starts are off. */
+  /**
+   * A location's forecast with `queueList` in place of stored queues, and the snapshot it was played
+   * from; null while auto starts are off.
+   */
   async #play(locationId: string, queueList: Queue[]) {
     const now = this.#deps.clock.now();
     // While auto starts are off no scheduler runs, and no queue has an end (spec 11.6c).
@@ -255,7 +281,7 @@ export class QueueOutlook {
       this.#deps.snapshot(),
       this.#deps.presenceAt?.(locationId, now, new Date(now.getTime() + FORECAST_AHEAD_MS)),
     ]);
-    return playLocation(
+    const forecast = await playLocation(
       this.#deps.forecasts,
       snapshot,
       locationId,
@@ -266,5 +292,6 @@ export class QueueOutlook {
       },
       this.#deps.imagine,
     );
+    return { ...forecast, snapshot };
   }
 }

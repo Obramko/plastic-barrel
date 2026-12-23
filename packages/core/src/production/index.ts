@@ -10,6 +10,7 @@ export * from './filament-maps.ts';
 export * from './filament-need.ts';
 export * from './margins.ts';
 export * from './model.ts';
+export * from './order-dates.ts';
 export * from './order-needs.ts';
 export * from './plates.ts';
 export * from './print-time.ts';

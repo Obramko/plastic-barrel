@@ -11,6 +11,7 @@ import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { Chip } from '../production/bits.tsx';
 import { useEffectsText } from '../production/effects.ts';
 import { OrderLate } from '../production/OrderLate.tsx';
+import { nearestDeadline } from '../production/orderDates.ts';
 import type { QueueCatalog } from './catalog.ts';
 import { type Pause, usePauses } from './pauses.ts';
 import { progressWhole } from './progress.ts';
@@ -299,6 +300,7 @@ export function RowLine({
   });
   const ruleLine = useRuleLine();
   const order = catalog.order(row.orderId);
+  const deadline = order === undefined ? null : nearestDeadline(order);
   const parts = Object.keys(row.progress);
   return (
     <div className="flex items-start gap-1 py-3 desk:gap-3">
@@ -316,11 +318,11 @@ export function RowLine({
                 >
                   {order.name}
                 </Link>
-                {order.deadline !== null &&
-                  ` · ${t`due ${dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })}`}`}
+                {deadline !== null &&
+                  ` · ${t`due ${dates.format(new Date(deadline), { day: 'numeric', month: 'short' })}`}`}
               </span>
             )}
-            {order !== undefined && <OrderLate orderId={order.id} />}
+            {order !== undefined && <OrderLate order={order} />}
             {rowPause !== undefined && (
               <StatusMark
                 icon={PauseOutline}

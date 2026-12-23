@@ -71,6 +71,48 @@ describe('order routes', () => {
     expect(heard.filter((h) => h.type === 'order')).toEqual([{ type: 'order', id: orderId }]);
   });
 
+  it('an order takes several dates and says how each is doing', async () => {
+    const [first, last] = ['2026-12-28T10:00:00.000Z', '2027-01-31T10:00:00.000Z'];
+    const handle = seeded.parts.handle;
+    const created = await send('POST', '/api/orders', admin, {
+      ...handleOrder({ name: 'Handles by dates', deadline: last }),
+      earlier: [{ deadline: first, quantity: 2 }],
+    });
+    expect(created.statusCode).toBe(201);
+    const { id } = created.json();
+    const made = await send('PATCH', `/api/orders/${id}`, admin, { made: { [handle]: 3 } });
+    expect(made.json()).toMatchObject({
+      earlier: [{ deadline: first, quantity: 2 }],
+      dates: [
+        { deadline: first, quantity: 2, made: 2, covered: true, left: { [handle]: 0 } },
+        { deadline: last, quantity: 4, made: 1, covered: false, left: { [handle]: 3 } },
+      ],
+    });
+    const changed = await send('PATCH', `/api/orders/${id}`, admin, { deadline: null });
+    expect(changed.json().dates.at(-1).deadline).toBeNull();
+    const cleared = await send('PATCH', `/api/orders/${id}`, admin, { earlier: [] });
+    expect(cleared.json()).toMatchObject({
+      earlier: [],
+      dates: [{ deadline: null, quantity: 6, made: 3, covered: false }],
+    });
+    await send('POST', `/api/orders/${id}/cancel`, admin);
+  });
+
+  it('dates that do not hold together are refused by name', async () => {
+    const [first, last] = ['2026-12-28T10:00:00.000Z', '2027-01-31T10:00:00.000Z'];
+    for (const [earlier, code] of [
+      [[{ deadline: first, quantity: 6 }], 'dates_over_total'],
+      [[{ deadline: last, quantity: 1 }], 'dates_after_deadline'],
+      [[1, 2].map((quantity) => ({ deadline: first, quantity })), 'dates_repeat'],
+    ] as const) {
+      const refused = await send('POST', '/api/orders', admin, {
+        ...handleOrder({ deadline: last }),
+        earlier,
+      });
+      expect([refused.statusCode, refused.json().code]).toEqual([400, code]);
+    }
+  });
+
   it('an operator cannot create an order or correct what it made', async () => {
     expect((await send('POST', '/api/orders', operator, handleOrder())).statusCode).toBe(403);
     const made = { made: { [seeded.parts.handle]: 2 } };

@@ -1,3 +1,4 @@
+import { nearestDate } from '../../production/order-dates.ts';
 import { cutLines, type FactContext, hidden, line, when } from './common.ts';
 
 export interface OrdersInput {
@@ -7,6 +8,13 @@ export interface OrdersInput {
     name: string;
     customerId?: string | null;
     deadline: string | null;
+    /** Every date of the order in time order; the last one may have no deadline. */
+    dates: readonly {
+      deadline: string | null;
+      quantity: number;
+      made: number;
+      covered: boolean;
+    }[];
     target:
       | { kind: 'product'; productId: string; kits: number }
       | { kind: 'part'; partId: string; count: number };
@@ -19,7 +27,13 @@ export interface OrdersInput {
     }[];
   }[];
   /** `GET /api/orders/forecast`. */
-  forecast: readonly { orderId: string; at: string | null; late: boolean }[];
+  forecast: readonly {
+    orderId: string;
+    at: string | null;
+    late: boolean;
+    /** The dates not covered yet of which the forecast can say something. */
+    dates: readonly { deadline: string | null; at: string | null; late: boolean }[];
+  }[];
   partNames: ReadonlyMap<string, string>;
   productNames: ReadonlyMap<string, string>;
   /** Whose order each is; absent for the farm's own AI, which is told no customers. */
@@ -36,12 +50,21 @@ export function ordersText(input: OrdersInput, ctx: FactContext): string {
         ? `${target.kits} × ${input.productNames.get(target.productId) ?? 'a product'}`
         : `${target.count} × ${part(target.partId)}`;
     const forecast = input.forecast.find((one) => one.orderId === order.id);
-    const done =
-      forecast === undefined
-        ? null
-        : forecast.at === null
-          ? 'its end is beyond what the farm can foresee'
-          : `about done ${when(forecast.at, ctx)}`;
+    const doneAt = (at: string | null) =>
+      at === null ? 'its end is beyond what the farm can foresee' : `about done ${when(at, ctx)}`;
+    const nearest = nearestDate(order.dates);
+    const deadline = nearest === null ? order.deadline : nearest.deadline;
+    const split = order.dates.length > 1;
+    const dates = order.dates.map((date) => {
+      const foreseen = forecast?.dates.find((one) => one.deadline === date.deadline);
+      return [
+        date.deadline === null ? 'without a deadline' : `by ${when(date.deadline, ctx)}`,
+        `${date.made} of ${date.quantity} made`,
+        ...(date.covered ? ['ready'] : []),
+        ...(foreseen === undefined ? [] : [doneAt(foreseen.at)]),
+        ...(foreseen?.late === true ? ['late'] : []),
+      ].join(', ');
+    });
     const parts = order.needs.map(
       (need) =>
         `${part(need.partId)}: ${need.made} of ${need.required} made, ${need.printing} printing, ${need.left} left to start`,
@@ -52,9 +75,15 @@ export function ordersText(input: OrdersInput, ctx: FactContext): string {
         : input.customerNames?.get(order.customerId);
     const whose = customer === undefined ? '' : ` customer "${line(customer, 120)}",`;
     return `- order "${line(order.name, 120)}" for${whose} ${what}; ${[
-      order.deadline === null ? 'no deadline' : `deadline ${when(order.deadline, ctx)}`,
-      ...(done === null ? [] : [done]),
-      ...(forecast?.late === true ? ['late for its deadline'] : []),
+      deadline === null
+        ? 'no deadline'
+        : `${split ? 'nearest deadline' : 'deadline'} ${when(deadline, ctx)}`,
+      ...(split
+        ? dates
+        : [
+            ...(forecast === undefined ? [] : [doneAt(forecast.at)]),
+            ...(forecast?.late === true ? ['late for its deadline'] : []),
+          ]),
       ...parts,
     ].join('; ')}`;
   });

@@ -350,6 +350,11 @@ msgstr "{0} left of {1}"
 msgid "{0} looks at its own queues and at those of {1}, in the order below."
 msgstr "{0} looks at its own queues and at those of {1}, in the order below."
 
+#. placeholder {0}: i18n.number(state.count)
+#: src/features/production/OrderDatesFields.tsx
+msgid "{0} missing."
+msgstr "{0} missing."
+
 #. placeholder {0}: i18n.number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "{0} mm"
@@ -463,6 +468,11 @@ msgstr "{0} takes it once it is free."
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "{0} takes nothing from the queues of {1}."
 msgstr "{0} takes nothing from the queues of {1}."
+
+#. placeholder {0}: i18n.number(state.count)
+#: src/features/production/OrderDatesFields.tsx
+msgid "{0} too many."
+msgstr "{0} too many."
 
 #. placeholder {0}: texts.visitLightsHelp
 #: src/features/settings/MySettings.tsx
@@ -948,6 +958,14 @@ msgstr "{done} got it"
 msgid "{done} of {files} files, {doneMegabytes} of {total}"
 msgstr "{done} of {files} files, {doneMegabytes} of {total}"
 
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: not done within four weeks"
+msgstr "{due} will be late: not done within four weeks"
+
+#: src/features/production/OrderLate.tsx
+msgid "{due} will be late: the forecast ends it {end}"
+msgstr "{due} will be late: the forecast ends it {end}"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "{facts}, {printerName} has version {heldVersion}"
 msgstr "{facts}, {printerName} has version {heldVersion}"
@@ -1204,6 +1222,7 @@ msgstr "{made} made, {printing} printing of {cap}"
 msgid "{made} made, {printing} printing of {target}"
 msgstr "{made} made, {printing} printing of {target}"
 
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrdersView.tsx
 msgid "{made} of {total}"
 msgstr "{made} of {total}"
@@ -1253,6 +1272,10 @@ msgstr "{minutes} min left"
 #: src/features/control/ScrewsDialog.tsx
 msgid "{minutes} min of a turn"
 msgstr "{minutes} min of a turn"
+
+#: src/features/production/OrderDetail.tsx
+msgid "{missing} missing for {missingFor}"
+msgstr "{missing} missing for {missingFor}"
 
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a mixed number of turns, such as 1¼"
@@ -1956,6 +1979,16 @@ msgstr "{profiles, plural, one {# profile} other {# profiles}}"
 #: src/features/printer/SpoolHistory.tsx
 msgid "{put} · {0}"
 msgstr "{put} · {0}"
+
+#. placeholder {0}: day(deadline)
+#: src/features/production/OrdersView.tsx
+msgctxt "a quantity by a date"
+msgid "{quantity} by {0}"
+msgstr "{quantity} by {0}"
+
+#: src/features/production/OrdersView.tsx
+msgid "{quantity} without a deadline"
+msgstr "{quantity} without a deadline"
 
 #: src/ui/Table.tsx
 msgid "{range} of {total}"
@@ -3493,6 +3526,10 @@ msgstr "Add a colour"
 msgid "Add a condition"
 msgstr "Add a condition"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Add a date"
+msgstr "Add a date"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Add a filament"
 msgstr "Add a filament"
@@ -4101,6 +4138,10 @@ msgstr "An archived plate does not print. Choose another plate."
 msgid "An archived product or part cannot go in a new order."
 msgstr "An archived product or part cannot go in a new order."
 
+#: src/app/api.ts
+msgid "An earlier date has to come before the last one."
+msgstr "An earlier date has to come before the last one."
+
 #: src/features/production/EffectsSection.tsx
 msgid "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
 msgstr "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
@@ -4231,6 +4272,10 @@ msgstr "Another printer on the farm is called {refused}. Choose a new name."
 #: src/features/queues/NextRowPanel.tsx
 msgid "Another row"
 msgstr "Another row"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Another row has this date."
+msgstr "Another row has this date."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Another spool"
@@ -5081,9 +5126,18 @@ msgstr "Browsers allow push only over HTTPS, and this page is open without it. A
 msgid "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> and turn push on there."
 msgstr "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> and turn push on there."
 
+#: src/features/production/OrderDatesFields.tsx
+msgctxt "a quantity by a date"
+msgid "by"
+msgstr "by"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "by {day}"
+
+#: src/features/production/OrderDetail.tsx
+msgid "By dates"
+msgstr "By dates"
 
 #: src/features/control/MoveDialog.tsx
 msgid "By force: {forced}"
@@ -5692,6 +5746,10 @@ msgstr "Choose a colour"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Choose a colour."
 msgstr "Choose a colour."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Choose a date."
+msgstr "Choose a date."
 
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Choose a filament profile for each line, or remove the empty ones."
@@ -7280,10 +7338,6 @@ msgstr "customer"
 msgid "Customer"
 msgstr "Customer"
 
-#: src/features/production/OrderForm.tsx
-msgid "Customer and deadline"
-msgstr "Customer and deadline"
-
 #: src/features/production/ProductDetail.tsx
 msgid "Customer:"
 msgstr "Customer:"
@@ -7337,6 +7391,15 @@ msgstr "Database"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Date"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Date {number}"
+msgstr "Date {number}"
+
+#: src/features/production/OrderDatesFields.tsx
+#: src/features/production/OrderDatesView.tsx
+msgid "Dates"
+msgstr "Dates"
 
 #: src/features/queues/PauseDialog.tsx
 msgid "Day"
@@ -7402,12 +7465,12 @@ msgstr "Days since the last print"
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Days without contact before the screen has to be connected again."
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/OrdersView.tsx
 msgid "Deadline"
 msgstr "Deadline"
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: day(deadline)
 #: src/features/production/OrderDetail.tsx
 msgid "Deadline {0}"
 msgstr "Deadline {0}"
@@ -7867,7 +7930,7 @@ msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Dropping by…"
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: dates.format(new Date(deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
 msgid "due {0}"
@@ -10361,6 +10424,10 @@ msgstr "How long without a touch or key press before your screen lets go of the 
 msgid "How many {name} in one product"
 msgstr "How many {name} in one product"
 
+#: src/features/production/OrderForm.tsx
+msgid "How many and when"
+msgstr "How many and when"
+
 #: src/features/condition/columns.tsx
 msgid "How many cameras the printer has"
 msgstr "How many cameras the printer has"
@@ -10637,6 +10704,10 @@ msgstr "In repair: {why} · {who}"
 #: src/features/files/orca-plugin/OrcaPlugin.tsx
 msgid "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
 msgstr "In Send, pick {profileName} on the farm. If OrcaSlicer asks for an access code, leave it empty and confirm."
+
+#: src/features/production/OrderDetail.tsx
+msgid "In short"
+msgstr "In short"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³"
@@ -11089,9 +11160,9 @@ msgstr "Kiosks: {count}. They are managed in <0>Farm settings → Kiosks</0>."
 msgid "kit"
 msgstr "kit"
 
-#: src/features/production/OrderForm.tsx
-msgid "Kits"
-msgstr "Kits"
+#: src/features/production/OrderDatesFields.tsx
+msgid "Kits in total"
+msgstr "Kits in total"
 
 #: src/features/production/BomEditor.tsx
 msgid "kits; the last column follows it"
@@ -11315,14 +11386,15 @@ msgstr "Last request from Google on {day} at {time}"
 msgid "Last visit"
 msgstr "Last visit"
 
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
 msgid "Late: not done within four weeks"
 msgstr "Late: not done within four weeks"
 
-#. placeholder {0}: dates.format(new Date(mine.at), { day: 'numeric', month: 'short' })
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrderLate.tsx
-msgid "Late: the forecast ends it {0}"
-msgstr "Late: the forecast ends it {0}"
+msgid "Late: the forecast ends it {end}"
+msgstr "Late: the forecast ends it {end}"
 
 #: src/features/queues/bars/TimeBars.tsx
 msgid "Later"
@@ -11335,6 +11407,10 @@ msgstr "later in the row order"
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Later starts with this filament need no confirmation."
 msgstr "Later starts with this filament need no confirmation."
+
+#: src/features/production/OrdersView.tsx
+msgid "Later: {later}"
+msgstr "Later: {later}"
 
 #: src/features/rejects/RejectsView.tsx
 msgid "Latest prints with rejects"
@@ -12903,6 +12979,10 @@ msgstr "misses the {missed} visit by {by}"
 msgid "misses the planned visit"
 msgstr "misses the planned visit"
 
+#: src/features/production/OrderDetail.tsx
+msgid "Missing for {missingFor}"
+msgstr "Missing for {missingFor}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
 msgstr "Mittens waits for her plate: the dot is green until it is time, then orange."
@@ -13184,6 +13264,10 @@ msgstr "Name"
 msgctxt "files sorted"
 msgid "Name"
 msgstr "Name"
+
+#: src/features/production/OrderForm.tsx
+msgid "Name and customer"
+msgstr "Name and customer"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
@@ -13763,6 +13847,10 @@ msgstr "No customers yet. A product or an order may name the customer it is made
 #: src/features/settings/LinkedGroups.tsx
 msgid "no day thread"
 msgstr "no day thread"
+
+#: src/features/production/OrderDatesView.tsx
+msgid "No deadline"
+msgstr "No deadline"
 
 #: src/features/settings/MaintenanceSettings.tsx
 msgid "No description in Klipper"
@@ -14576,6 +14664,10 @@ msgstr "Not connected"
 msgid "Not copied this time: {unread}. The last copies stay."
 msgstr "Not copied this time: {unread}. The last copies stay."
 
+#: src/features/production/OrderDatesView.tsx
+msgid "Not done within four weeks"
+msgstr "Not done within four weeks"
+
 #: src/app/api.ts
 msgid "Not every part of the file has arrived yet."
 msgstr "Not every part of the file has arrived yet."
@@ -15378,6 +15470,10 @@ msgstr "On the printer now"
 msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 msgstr "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
 
+#: src/features/production/OrderDatesView.tsx
+msgid "On time: the forecast ends it {end}"
+msgstr "On time: the forecast ends it {end}"
+
 #: src/features/settings/FeaturesForm.tsx
 msgid "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
 msgstr "On: whoever may connect AI clients can let Claude or another AI read printers, queues and prints, orders and customers, people, spools and catalog, as far as they see them themselves. It changes nothing at the farm, and what it reads goes to that AI’s company. Off: every connected client is cut off, and works again when you turn this on."
@@ -15453,7 +15549,7 @@ msgstr "One kind apart from its shelf, such as “Print paused: silent in Telegr
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 msgstr "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One less"
@@ -15483,7 +15579,7 @@ msgstr "One minute more"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/ProductCards.tsx
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One more"
@@ -15773,7 +15869,7 @@ msgstr "Operate printers"
 msgid "Operating system"
 msgstr "Operating system"
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 msgid "Optional."
 msgstr "Optional."
 
@@ -16114,7 +16210,6 @@ msgstr "parts"
 #: src/app/navItems.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderDetail.tsx
-#: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
 #: src/features/search/SearchResults.tsx
@@ -16125,6 +16220,10 @@ msgstr "Parts"
 #: src/features/production/ProductDetail.tsx
 msgid "Parts in one kit"
 msgstr "Parts in one kit"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Parts in total"
+msgstr "Parts in total"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Parts of the file settings"
@@ -17714,6 +17813,10 @@ msgctxt "condition columns"
 msgid "Quality in the period"
 msgstr "Quality in the period"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Quantity {number}"
+msgstr "Quantity {number}"
+
 #: src/features/settings/AiConnections.tsx
 msgid "Question limits"
 msgstr "Question limits"
@@ -17947,6 +18050,10 @@ msgstr "Reads how flat each bed is, keeps the history and warns when a bed drift
 msgid "ready"
 msgstr "ready"
 
+#: src/features/production/OrderDatesView.tsx
+msgid "Ready"
+msgstr "Ready"
+
 #: src/features/farm/NextVisit.tsx
 msgid "ready at <0>{clock}</0>"
 msgstr "ready at <0>{clock}</0>"
@@ -18177,6 +18284,10 @@ msgstr "Remove colour {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Remove colour {name}"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Remove date {number}"
+msgstr "Remove date {number}"
 
 #: src/features/settings/CameraFeeds.tsx
 msgid "Remove entry"
@@ -18966,6 +19077,10 @@ msgstr "Save…"
 msgid "Saved"
 msgstr "Saved"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Saved like this, they will have no deadline."
+msgstr "Saved like this, they will have no deadline."
+
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved on {savedOn}"
@@ -18994,6 +19109,10 @@ msgstr "Say for them what they would say themselves. It counts as theirs and sho
 #: src/app/api.ts
 msgid "Say how many parts to make, more than 0 of each."
 msgstr "Say how many parts to make, more than 0 of each."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Say how many."
+msgstr "Say how many."
 
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
@@ -20060,6 +20179,10 @@ msgstr "Split"
 #: src/features/queues/SplitDialog.tsx
 msgid "Split «{title}»"
 msgstr "Split «{title}»"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Split by dates"
+msgstr "Split by dates"
 
 #: src/features/queues/RowLine.tsx
 msgid "Split…"
@@ -21419,7 +21542,7 @@ msgstr "The current password is wrong."
 msgid "The customer was not added."
 msgstr "The customer was not added."
 
-#. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
+#. placeholder {0}: dates.format(new Date(deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "the deadline is {0}"
 msgstr "the deadline is {0}"
@@ -21427,6 +21550,10 @@ msgstr "the deadline is {0}"
 #: src/app/api.ts
 msgid "The default location cannot be deleted."
 msgstr "The default location cannot be deleted."
+
+#: src/app/api.ts
+msgid "The earlier dates leave nothing of the total for the last one."
+msgstr "The earlier dates leave nothing of the total for the last one."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
@@ -21880,6 +22007,10 @@ msgstr "The folder is shared with {sharers}: this printer’s path prefix and fi
 #: src/features/settings/FilesSettings.tsx
 msgid "The folder on the printers for one-off files, such as {example}."
 msgstr "The folder on the printers for one-off files, such as {example}."
+
+#: src/features/production/OrderDatesView.tsx
+msgid "The forecast ends it {end}"
+msgstr "The forecast ends it {end}"
 
 #: src/app/SignIn.tsx
 msgid "The Google account <0>{email}</0> is not linked to any farm account. Sign in with your password and link Google on your account page."
@@ -23121,6 +23252,10 @@ msgstr "The provider rejected the AI key"
 msgid "the provider rejected the key"
 msgstr "the provider rejected the key"
 
+#: src/features/production/OrderForm.tsx
+msgid "The quantities and dates of the order do not add up yet."
+msgstr "The quantities and dates of the order do not add up yet."
+
 #: src/features/settings/AiConnections.tsx
 msgid "the question and up to three earlier ones with their answers;"
 msgstr "the question and up to three earlier ones with their answers;"
@@ -23886,6 +24021,10 @@ msgstr "The stripe of this queue’s plates on the time bars."
 #: src/features/files/PartHints.tsx
 msgid "The suggestions are below, under the objects."
 msgstr "The suggestions are below, under the objects."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "The sum of the dates. You can type your own number."
+msgstr "The sum of the dates. You can type your own number."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
@@ -25053,6 +25192,10 @@ msgstr "Turn-on delay, s"
 msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 msgstr "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 
+#: src/app/api.ts
+msgid "Two dates of the order are the same."
+msgstr "Two dates of the order are the same."
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
@@ -25673,6 +25816,7 @@ msgstr "Versions"
 
 #: src/features/calendar/CalendarPage.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/production/OrderDetail.tsx
 #: src/features/production/PlateBrowser.tsx
 msgid "View"
 msgstr "View"

@@ -18,7 +18,7 @@ export const FARM_TOPICS: readonly { id: FarmTopic; holds: string }[] = [
   { id: 'people', holds: 'planned visits, who is at the farm today and tomorrow and until when' },
   {
     id: 'orders',
-    holds: 'active orders: what is made, printing and left, deadline, when each will be done',
+    holds: 'active orders: what is made, printing and left, its dates, when each will be done',
   },
   {
     id: 'queues',

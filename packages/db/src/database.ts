@@ -580,6 +580,13 @@ export interface OrdersTable {
   created_by: string | null;
 }
 
+/** A date of an order before its last one. */
+export interface OrderDatesTable {
+  order_id: string;
+  deadline: Date;
+  quantity: number;
+}
+
 export interface OrderMadePartsTable {
   order_id: string;
   part_id: string;
@@ -1347,6 +1354,7 @@ export interface Database {
   queue_row_targets: QueueRowTargetsTable;
   queue_row_colour_rules: QueueRowColourRulesTable;
   orders: OrdersTable;
+  order_dates: OrderDatesTable;
   order_parts: OrderPartsTable;
   order_made_parts: OrderMadePartsTable;
   order_colour_rules: OrderColourRulesTable;
