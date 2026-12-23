@@ -38,6 +38,11 @@ export interface PlayedRows {
    * forecast.
    */
   ends: ReadonlyMap<string, Date | null>;
+  /**
+   * By row id, the parts the row has plates left to start for, none once it reached its caps. A row
+   * nothing plays is not here.
+   */
+  makes: ReadonlyMap<string, ReadonlySet<string>>;
   /** What the plates planned for the order's rows make, in any order. */
   planned: readonly PlannedPart[];
   /** By part id, when the last print of it that runs now is ready; null when nobody knows. */
@@ -75,10 +80,10 @@ export interface OrderForecast extends ForecastEnd {
  * make its missing parts alone have brought them all, and the prints it waits for are done; with
  * capped rows only, when the plates of all of them have, and never when the caps stop before.
  *
- * What is known gives the earliest possible end. A date is late when that alone misses its deadline;
- * past the forecast's end at `horizon` nothing is known. With a part whose end nobody knows, a date
- * is late or not in `dates`, and never on time. The order is late when any date is, and ends with
- * its last one.
+ * What is known gives the earliest possible end, and nothing missing is made before the forecast
+ * starts at `span.from`. A date is late when that alone misses its deadline; past `span.until`
+ * nothing is known. With a part whose end nobody knows, a date is late or not in `dates`, and never
+ * on time. The order is late when any date is, and ends with its last one.
  *
  * Each location's forecast plays the order's counter as if no other location printed (shared order
  * counter spec 9.3). A location alone is no faster than all of them together, so the mark may warn
@@ -88,11 +93,13 @@ export function datedForecast(
   order: DatedForecastOrder,
   places: readonly ForecastPlace[],
   played: PlayedRows,
-  horizon: Date,
+  span: { from: Date; until: Date },
 ): OrderForecast | null {
   if (order.state !== 'active' || order.dates.every((date) => date.deadline === null)) return null;
   const found = order.dates.map(({ deadline, covered, parts }) =>
-    covered ? null : against(deadline, dateEnd(order, parts, places, played), horizon),
+    covered
+      ? null
+      : against(deadline, dateEnd(order, parts, places, played, span.from), span.until),
   );
   const dates = order.dates.flatMap(({ deadline }, index): DateForecast[] => {
     const end = found[index] ?? null;
@@ -119,11 +126,11 @@ interface Known {
 function against(
   deadline: Date | null,
   { earliest, noEnd }: Known,
-  horizon: Date,
+  until: Date,
 ): ForecastEnd | null {
   const missed = deadline !== null && earliest > deadline.getTime();
   if (noEnd === 'unknown') return missed ? { at: null, noEnd, late: true } : null;
-  if (noEnd !== null) return { at: null, noEnd, late: deadline !== null && deadline < horizon };
+  if (noEnd !== null) return { at: null, noEnd, late: deadline !== null && deadline < until };
   return { at: new Date(earliest), noEnd, late: missed };
 }
 
@@ -132,7 +139,8 @@ function dateEnd(
   order: DatedForecastOrder,
   parts: DatedForecastOrder['dates'][number]['parts'],
   places: readonly ForecastPlace[],
-  { ends, planned, printing }: PlayedRows,
+  played: PlayedRows,
+  from: Date,
 ): Known {
   const known: number[] = [];
   const reasons = new Set<NoEndReason>();
@@ -141,24 +149,22 @@ function dateEnd(
     if (needed <= made) continue;
     // What prints now counts as made in `left`, so the date waits for those prints as well.
     if (left < needed - made) {
-      const ready = printing.get(partId) ?? null;
+      const ready = played.printing.get(partId) ?? null;
       if (ready === null) reasons.add('unknown');
       else known.push(ready.getTime());
     }
     if (left > 0) {
-      const rows = places.filter(
-        (place) => place.partIds.includes(partId) && ends.has(place.rowId),
-      );
-      const end = rows.length === 0 ? 'unknown' : partEnd(partId, left, rows, ends, planned);
+      const end = partEnd(partId, left, places, played);
       if (typeof end === 'number') known.push(end);
       else reasons.add(end);
     }
   }
+  // Nothing is missing: an order whose product has no parts.
+  if (known.length === 0 && reasons.size === 0) {
+    return { earliest: Number.NEGATIVE_INFINITY, noEnd: 'unknown' };
+  }
   const noEnd = (['caps', 'horizon', 'unknown'] as const).find((reason) => reasons.has(reason));
-  return {
-    earliest: Math.max(...known),
-    noEnd: noEnd ?? (known.length === 0 ? 'unknown' : null),
-  };
+  return { earliest: Math.max(from.getTime(), ...known), noEnd: noEnd ?? null };
 }
 
 /**
@@ -168,12 +174,13 @@ function dateEnd(
 function partEnd(
   partId: string,
   count: number,
-  rows: readonly ForecastPlace[],
-  ends: PlayedRows['ends'],
-  planned: PlayedRows['planned'],
-): number | 'caps' | 'horizon' {
+  places: readonly ForecastPlace[],
+  { ends, makes, planned }: PlayedRows,
+): number | NoEndReason {
+  const rows = places.filter((place) => place.partIds.includes(partId));
+  const making = rows.filter((row) => makes.get(row.rowId)?.has(partId));
   const plates = planned
-    .filter((plate) => plate.partId === partId && rows.some((row) => row.rowId === plate.rowId))
+    .filter((plate) => plate.partId === partId && making.some((row) => row.rowId === plate.rowId))
     .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime());
   const reached = (some: readonly PlannedPart[]) => {
     let missing = count;
@@ -184,7 +191,9 @@ function partEnd(
     return Number.POSITIVE_INFINITY;
   };
   const alone = new Set(
-    rows.filter((row) => (row.caps?.[partId] ?? null) === null).map((row) => row.locationId ?? ''),
+    making
+      .filter((row) => (row.caps?.[partId] ?? null) === null)
+      .map((row) => row.locationId ?? ''),
   );
   const end =
     alone.size === 0
@@ -195,5 +204,7 @@ function partEnd(
           ),
         );
   if (end !== Number.POSITIVE_INFINITY) return end;
-  return alone.size === 0 && rows.every((row) => ends.get(row.rowId) !== null) ? 'caps' : 'horizon';
+  if (alone.size > 0 || making.some((row) => ends.get(row.rowId) === null)) return 'horizon';
+  // Every row stops at its cap, unless one of them is a row nothing plays.
+  return rows.length > 0 && rows.every((row) => makes.has(row.rowId)) ? 'caps' : 'unknown';
 }

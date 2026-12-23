@@ -234,7 +234,7 @@ const MATERIALS_REQUIRED = fail(
 export interface OrderRouteDeps {
   orders: OrderRepository;
   queues: QueueRepository;
-  outlook: Pick<QueueOutlook, 'preview' | 'rowForecast' | 'horizon'>;
+  outlook: Pick<QueueOutlook, 'preview' | 'rowForecast' | 'span'>;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
   onHookError: (error: unknown, tap: string) => void;
@@ -427,7 +427,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An end counts the prints that run now. What is known gives the earliest possible end, and a date is late when that alone misses its deadline: `at` is then null when the end itself is not known, and `noEnd` says why. An order is left out when there is nothing to say: nothing it needs has a known end, a part of it has none and the rest is in time, or auto starts are off. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An end counts the prints that run now. What is known gives the earliest possible end, and a date is late when that alone misses its deadline: `at` is then null when the end itself is not known, and `noEnd` says why. An order is left out when there is nothing to say: a part of it has no known end and the rest is in time. While auto starts are off no end is known, so only a deadline that passed makes an order late. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
@@ -464,7 +464,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
         deps.queues.orderRows(ids),
         deps.orders.prints(ids),
       ]);
-      const horizon = deps.outlook.horizon();
+      const span = deps.outlook.span();
       /** The location each queue owner plays in, for an order with rows in two (spec 9.3). */
       const locations = new Map<string, string>();
       for (const { owner } of [...places.values()].flat()) {
@@ -483,7 +483,9 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           })),
         ]),
       );
-      const { ends, planned, ready } = await deps.outlook.rowForecast([...located.values()].flat());
+      const { ends, makes, planned, ready } = await deps.outlook.rowForecast(
+        [...located.values()].flat(),
+      );
       return orders.flatMap((order) => {
         const rows = located.get(order.id) ?? [];
         const rowIds = new Set(rows.map((row) => row.rowId));
@@ -500,8 +502,8 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
         const forecast = datedForecast(
           order,
           rows,
-          { ends, planned: planned.filter((one) => rowIds.has(one.rowId)), printing },
-          horizon,
+          { ends, makes, planned: planned.filter((one) => rowIds.has(one.rowId)), printing },
+          span,
         );
         if (forecast === null) return [];
         const iso = (at: Date | null) => at?.toISOString() ?? null;

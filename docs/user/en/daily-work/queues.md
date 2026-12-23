@@ -279,9 +279,10 @@ Without a day, the mark says why there is none:
 - **Late: not done within four weeks**: the queues bring the parts later than that, and the deadline comes
   sooner.
 - **Late: the queues print fewer than it needs**: every row of a part has a cap, and together they stop
-  short. Raise a cap or add a row. You see it also when you queued only a part of the order on purpose.
-- **Late: the end is not known**: one part already misses the deadline, and nobody knows when another is
-  made. Its print is paused, its rows start nothing more, or it is in no queue.
+  short. The mark stays when the rows have reached their caps. Raise a cap or add a row. You see it also
+  when you queued only a part of the order on purpose.
+- **Late: the end is not known**: nobody knows when a part is made, because its print is paused or it is
+  in no queue. The mark stands when another part misses the deadline, or when the day has passed.
 
 Each location is forecast on its own. When an order has rows in two locations, each location is played
 as if the other printed nothing, and the order ends at the first location that would finish it alone.
@@ -290,7 +291,8 @@ location whose rows all have a cap cannot finish an order alone and does not cou
 
 The scheduler does not move a late order forward on its own: the order of the rows is yours. To start it
 earlier, move its rows to a higher priority group, or into the Manual queue. The forecast says nothing
-while auto starts are off, or while the end of a part is not known and the others are in time.
+while auto starts are off, or while the end of a part is not known and the others are in time. Once the
+deadline has passed, the order is late in any case.
 
 ## Pause a queue, a row, a part or a product
 

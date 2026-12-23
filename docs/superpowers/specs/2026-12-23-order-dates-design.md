@@ -154,9 +154,10 @@ already is covered when the last of those prints ends, not at the next planned s
 never too early.
 
 What is known gives the earliest possible end, and a date is late when that alone misses its deadline. So a part
-whose end nobody knows (its print is paused, its rows start nothing more, or it is in no queue) does not hide that
-another part is late; with the rest in time, the forecast says nothing of the date. Caps that stop short of the need
-make a date late, and the mark gives the reason in place of the day. An order with one date follows the same rules, so
+whose end nobody knows (its print is paused, or it is in no queue) does not hide that another part is late; with the
+rest in time, the forecast says nothing of the date. Nothing that is missing is made before now, so a date that passed
+is late whatever else is known. Caps that stop short of the need make a date late, also once the rows have reached
+them, and the mark gives the reason in place of the day. An order with one date follows the same rules, so
 it waits for running prints too. **[changed 23 December: one date had the rules of rethink 9.5]**
 
 An order is late when any of its dates is. The mark names the first late date: "28 Dec will be late: the forecast ends

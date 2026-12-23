@@ -29,6 +29,7 @@ function send(method: 'GET' | 'PUT' | 'POST', url: string, payload?: Record<stri
 interface Forecast {
   orderId: string;
   at: string | null;
+  noEnd: string | null;
   late: boolean;
   dates: Array<{ deadline: string | null; at: string | null; late: boolean }>;
 }
@@ -89,5 +90,46 @@ describe('the forecast of an order with several dates', () => {
     expect(ends[1]).toBeGreaterThan((ends[0] ?? 0) + 3000_000);
     expect(ends[2]).toBeGreaterThan((ends[1] ?? 0) + 3000_000);
     expect(forecast?.at).toBe(rest?.at);
+  });
+
+  it('stays late because of a cap while the last plate up to it prints', async () => {
+    const mittens = await farm.addPrinter('Mittens');
+    const manual = (await farm.t.queues.forPrinter(mittens.id)).location.find(
+      (queue) => queue.preset === 'manual',
+    );
+    if (manual === undefined) throw new Error('No Manual queue');
+    // Eight handles are due in a day, and the queue may make four of them: one plate.
+    const created = await send('POST', '/api/orders', {
+      name: 'Half of the handles',
+      deadline: new Date(farm.t.clock.now().getTime() + 24 * 3_600_000).toISOString(),
+      target: { kind: 'part', partId: farm.handle, count: 8 },
+      parts: [],
+    });
+    const orderId = created.json().id as string;
+    await farm.t.queues.addRow(
+      manual.id,
+      { orderId, plateIds: [plate.id], targets: { [farm.handle]: 4 }, rules: {} },
+      { newAt: 1 },
+    );
+    const forecast = async () => {
+      const all = (await send('GET', '/api/orders/forecast')).json() as Forecast[];
+      return all.find((one) => one.orderId === orderId);
+    };
+    const late = { at: null, noEnd: 'caps', late: true };
+    await farm.t.farm.setMode(mittens.id, 'auto');
+    await until('the start on Mittens to wait', async () =>
+      (await send('GET', '/api/scheduler/decisions'))
+        .json()
+        .decisions.some(
+          (one: { printerId: string; outcome: string }) =>
+            one.printerId === mittens.id && one.outcome === 'waiting',
+        ),
+    );
+    await send('POST', `/api/printers/${mittens.id}/start-confirmation`, {});
+    await until('the only plate to print', async () => {
+      const order = (await send('GET', `/api/orders/${orderId}`)).json();
+      return order.needs[0].printing === 4;
+    });
+    expect(await forecast()).toMatchObject(late);
   });
 });
