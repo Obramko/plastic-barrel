@@ -287,3 +287,73 @@ describe('a look at the bed before the farm starts a print', () => {
     expect(view(id).needsCheck).toBeNull();
   });
 });
+
+describe('the farm’s own look, from the camera to the answer', () => {
+  it('asks the picked AI about the camera’s picture, holds the start and shows that picture', async () => {
+    const asked: string[] = [];
+    const cats = await printFarm({
+      aiFetch: async (_url, init) => {
+        asked.push(String(init?.body));
+        return Response.json({ choices: [{ message: { content: 'not_empty' } }] });
+      },
+    });
+    try {
+      const { t } = cats;
+      await t.createUser('tiger', 'purr-purr', ['admin']);
+      const cookie = await t.login('tiger', 'purr-purr');
+      const send = async (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) => {
+        const answer = await t.app.inject({
+          method,
+          url,
+          cookies: { pb_session: cookie },
+          ...(payload === undefined ? {} : { payload }),
+        });
+        expect(answer.statusCode).toBeLessThan(300);
+        return answer;
+      };
+      const { id: connectionId } = (
+        await send('POST', '/api/settings/ai-connections', {
+          name: 'Whisker mini',
+          preset: 'kilo',
+          model: 'tabby/whisker-mini',
+          acceptsImages: true,
+        })
+      ).json();
+      await send('PUT', '/api/settings/ai-uses/bed_check', { connectionId });
+      const { versionId } = await cats.plateOf('Wand handles x4');
+      const { id, sim } = await cats.addPrinter('Whiskers');
+      sim.setWebcams([
+        {
+          name: 'Cam',
+          service: 'mjpegstreamer',
+          stream_url: '',
+          snapshot_url: '/webcam/?action=snapshot',
+        },
+      ]);
+      await until('the camera', () => t.farm.view(id)?.cameras.length === 1);
+      asked.length = 0;
+
+      const runId = await t.printStarts.start({
+        printerId: id,
+        target: { kind: 'version', versionId },
+        slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+        by: null,
+        overrideBlock: false,
+        power: 'wait',
+      });
+      // The second picture comes a second after the first; they agree.
+      await until('the first picture', () => t.lightSchedule.delays.includes(1_000));
+      await t.lightSchedule.advance(1_000);
+      await until('the end', async () => (await t.runs.get(runId))?.state === 'ended');
+      expect(t.farm.view(id)?.needsCheck).toEqual({ reason: 'bed_not_empty' });
+      expect(sim.printStarts).toEqual([]);
+
+      const { rawPayload } = await send('GET', `/api/printers/${id}/bed-check/picture`);
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toContain(rawPayload.toString('base64'));
+      expect(asked[0]).not.toContain('Whiskers');
+    } finally {
+      await cats.close();
+    }
+  });
+});
