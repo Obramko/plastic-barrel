@@ -1,4 +1,4 @@
-import type { SpoolsUnloaded } from '@plastic-barrel/core';
+import type { SpoolsMoved } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import { archiveEmptySpools, type EmptySpoolArchiveDeps } from './empty-spool-archive.ts';
 
@@ -34,7 +34,7 @@ function farm(
   return { deps, archived, logged, warnings };
 }
 
-const change = (spoolIds: string[], cause: SpoolsUnloaded['cause'] = 'replaced') => ({
+const change = (spoolIds: string[], cause: SpoolsMoved['cause'] = 'replaced') => ({
   printerId: 'mittens',
   spoolIds,
   cause,

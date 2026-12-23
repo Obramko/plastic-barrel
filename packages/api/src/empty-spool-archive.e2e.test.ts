@@ -57,7 +57,12 @@ afterAll(async () => {
 async function replace(from: number, to: number, time: string) {
   const loaded = (id: number) => [{ tool: null, spool: { id: String(id), filamentId: '1' } }];
   await t.spoolHistory.record(mittens, loaded(from), at(time), 'printer');
-  const spoolIds = await t.spoolHistory.record(mittens, loaded(to), at(time), 'replaced');
+  const { unloaded: spoolIds } = await t.spoolHistory.record(
+    mittens,
+    loaded(to),
+    at(time),
+    'replaced',
+  );
   await t.hooks.spoolsUnloaded.promise({
     printerId: mittens,
     spoolIds,

@@ -31,8 +31,8 @@ export interface SpoolmanClientOptions {
 }
 
 /**
- * What the farm reads from its Spoolman, and the two things it writes: a filament's density and a
- * spool's archive mark.
+ * What the farm reads from its Spoolman, and the three things it writes: a filament's density, a
+ * spool's used weight and its archive mark.
  */
 export interface SpoolmanClient {
   info(): Promise<{ version: string }>;
@@ -45,6 +45,11 @@ export interface SpoolmanClient {
   spool(spoolId: string): Promise<SpoolmanStockSpool & { archived: boolean }>;
   /** Writes a filament's density in g/cm³ (`PATCH /api/v1/filament/{id}`), no other field. */
   setFilamentDensity(filamentId: string, density: number): Promise<void>;
+  /**
+   * Writes a spool's used weight in grams (`PATCH /api/v1/spool/{id}` with `used_weight`), no other
+   * field, and answers the spool as Spoolman has it then. Unlike adding use, it can be repeated.
+   */
+  setSpoolUsed(spoolId: string, usedG: number): Promise<SpoolmanStockSpool>;
   /** Archives a spool (`PATCH /api/v1/spool/{id}` with `archived: true`), no other field. */
   archiveSpool(spoolId: string): Promise<void>;
 }
@@ -240,6 +245,9 @@ export function stockSpoolFrom(raw: unknown): SpoolmanStockSpool | null {
     filamentId,
     remainingG: numberOf(spool.remaining_weight),
     usedG: numberOf(spool.used_weight) ?? 0,
+    wholeG: numberOf(spool.initial_weight) ?? numberOf(fields(spool.filament).weight),
+    firstUsedAt: dateOf(spool.first_used),
+    lastUsedAt: dateOf(spool.last_used),
     registeredAt: dateOf(spool.registered),
     comment: textOf(spool.comment),
   };
@@ -263,6 +271,7 @@ export function archivedSpoolFrom(raw: unknown): ArchivedSpool | null {
     usedG: numberOf(spool.used_weight) ?? 0,
     firstUsedAt: dateOf(spool.first_used),
     lastUsedAt: dateOf(spool.last_used),
+    registeredAt: dateOf(spool.registered),
   };
 }
 
@@ -270,9 +279,10 @@ export function archivedSpoolFrom(raw: unknown): ArchivedSpool | null {
  * Reads a Spoolman over HTTP (M2a plan, Task 6): `GET /api/v1/info`, `/api/v1/filament` and
  * `/api/v1/spool`; 3 s per request, no redirects, at most 4 MB per reply, with HTTP Basic
  * credentials when a login is given. Any address the farm's admin set is allowed (owner,
- * 4 November 2026). It writes two things: a filament's density (spec 4.5.12), only when a person
- * with `filaments.density` asks for it, and a spool's archive mark (spec 4.5.15), only for a spool
- * that left a printer with nothing left on it while the farm setting `spoolAutoArchive` is on.
+ * 4 November 2026). It writes three things: a filament's density (spec 4.5.12), only when a person
+ * with `filaments.density` asks for it, and for a spool that left a printer its archive mark (spec
+ * 4.5.15) while the farm setting `spoolAutoArchive` is on and nothing is left on it, or its used
+ * weight (corrected grams design) while `spoolWeightWrite` is on.
  */
 export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanClient {
   const base = parseSpoolmanUrl(options.url);
@@ -311,6 +321,15 @@ export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanCl
       const spool = stockSpoolFrom(raw);
       if (spool === null) throw new SpoolmanError('Spoolman sent no spool');
       return { ...spool, archived: fields(raw).archived === true };
+    },
+    async setSpoolUsed(spoolId, usedG) {
+      if (!/^\d+$/.test(spoolId)) throw new SpoolmanError(`${spoolId} is not a spool id`);
+      const path = `/api/v1/spool/${spoolId}`;
+      const spool = stockSpoolFrom(
+        await call(base, 'PATCH', path, options, { used_weight: usedG }),
+      );
+      if (spool === null) throw new SpoolmanError('Spoolman sent no spool');
+      return spool;
     },
     async archiveSpool(spoolId) {
       if (!/^\d+$/.test(spoolId)) throw new SpoolmanError(`${spoolId} is not a spool id`);

@@ -46,7 +46,7 @@ export interface SimSpoolmanRequest {
  * A Spoolman server for tests and development: `GET /api/v1/info`, `/api/v1/filament` and
  * `/api/v1/spool` (archived spools only with `allow_archived=true`), answered from the lists it was
  * given, `/api/v1/spool/{id}`, `PATCH /api/v1/filament/{id}` for the density and
- * `PATCH /api/v1/spool/{id}` for the archive mark. It records every request and every
+ * `PATCH /api/v1/spool/{id}` for the used weight and the archive mark. It records every request and every
  * body, can be taken down (503) and can answer every request with a redirect.
  */
 export class SimSpoolmanServer {
@@ -179,6 +179,11 @@ export class SimSpoolmanServer {
       if (spool === undefined) return undefined;
       const archived = (body as { archived?: unknown } | null)?.archived;
       if (typeof archived === 'boolean') spool.archived = archived;
+      const used = (body as { used_weight?: unknown } | null)?.used_weight;
+      if (typeof used === 'number') {
+        spool.usedG = used;
+        spool.remainingG = Math.max(0, spool.initialG - used);
+      }
       return this.spool(spool);
     }
     const one = /^\/api\/v1\/filament\/(\d+)$/.exec(bare);

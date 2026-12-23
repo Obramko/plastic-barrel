@@ -46,3 +46,24 @@ describe('PrinterDensities.forSpool', () => {
     expect(await farm.forSpool('whiskers', { id: '99', filamentId: '8' })).toBeNull();
   });
 });
+
+describe('PrinterDensities', () => {
+  it('tells densities that were not read from a filament that has none', async () => {
+    const unread = new PrinterDensities({
+      spoolman: { filaments: async () => [pla], archivedSpools: async () => null },
+      corrections: { list: async () => [] },
+      history: { printersBySpool: async () => new Map() },
+    });
+    expect(await unread.densityOf()).toBeNull();
+    expect((await densities({}).densityOf())?.('whiskers', '7')).toBeNull();
+    expect((await unread.on())('whiskers', '7')).toBe(1.24);
+  });
+
+  it('counts on a printer with its own density, else with Spoolman’s', async () => {
+    const on = await densities({ '1': ['whiskers'], '2': ['whiskers'] }).on();
+    expect(on('whiskers', '7')).toBe(1.27);
+    expect(on('tom', '7')).toBe(1.24);
+    expect(on('whiskers', '8')).toBeNull();
+    expect(on('whiskers', null)).toBeNull();
+  });
+});

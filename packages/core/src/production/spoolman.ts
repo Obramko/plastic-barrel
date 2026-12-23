@@ -1,4 +1,5 @@
 import { parseHex } from './colour.ts';
+import type { SpoolCorrection } from './spool-weight.ts';
 
 /** A filament as the farm's Spoolman lists it (M2a spec 2.4). */
 export interface SpoolmanFilament {
@@ -25,14 +26,28 @@ export interface SpoolmanFilament {
   diameterMm?: number | null;
 }
 
+/** A correction with the name of its printer, which is null where the printer is. */
+export interface NamedSpoolCorrection extends SpoolCorrection {
+  printerName: string | null;
+}
+
 /** A spool as the farm's Spoolman lists it. */
 export interface SpoolmanStockSpool {
   id: string;
   filamentId: string;
-  /** Grams left; null when Spoolman does not say. */
+  /** Grams left, corrected for the printers it was on where the farm can; null when unknown. */
   remainingG: number | null;
-  /** Grams used from it; 0 for a new spool. */
+  /** Grams used from it as Spoolman counts them; 0 for a new spool. */
   usedG: number;
+  /** Grams on it when it was new; null when Spoolman does not say. Left out by lists that do not carry it. */
+  wholeG?: number | null;
+  /** Grams left as Spoolman has them. Left out where `remainingG` is that number. */
+  spoolmanG?: number | null;
+  /** Why `remainingG` is not Spoolman's; null or left out while it is. */
+  correction?: NamedSpoolCorrection | null;
+  /** Spoolman's `first_used` and `last_used`; null when it has none. Left out by lists that do not carry them. */
+  firstUsedAt?: Date | null;
+  lastUsedAt?: Date | null;
   /** When it was registered in Spoolman; null when Spoolman does not say. */
   registeredAt: Date | null;
   /** The spool's comment in Spoolman; null when it has none. Left out by lists that do not carry it. */

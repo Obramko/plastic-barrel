@@ -249,18 +249,20 @@ class MemoryStore implements FarmStore {
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<string[]> {
+  ): Promise<{ unloaded: string[]; loaded: string[] }> {
     this.spoolRecords.push({ printerId, loaded, at, cause });
     const unloaded: string[] = [];
+    const put: string[] = [];
     for (const { tool, spool } of loaded) {
       const key = `${printerId}/${tool}`;
       const current = this.loadedSpools.get(key);
       const id = spool !== null && 'id' in spool ? spool.id : null;
       if (current !== undefined && current !== id) unloaded.push(current);
+      if (id !== null && current !== id) put.push(id);
       if (id === null) this.loadedSpools.delete(key);
       else this.loadedSpools.set(key, id);
     }
-    return unloaded;
+    return { unloaded, loaded: put };
   }
   /** The spool on each `printerId/tool`, as `recordSpools` keeps it. */
   loadedSpools = new Map<string, string>();
@@ -6355,26 +6357,28 @@ describe('spool history', () => {
     ]);
   });
 
-  it('says which spools a change took off the printer', async () => {
+  it('says which spools a change took off the printer, then which it put on', async () => {
     const { adapters, farm, hooks, clock } = await setup([printer('a')]);
-    const unloaded: unknown[] = [];
-    hooks.spoolsUnloaded.tapPromise('test', async (change) => {
-      unloaded.push(change);
-    });
+    const moved: unknown[] = [];
+    for (const which of ['spoolsUnloaded', 'spoolsLoaded'] as const) {
+      hooks[which].tapPromise('test', async (change) => {
+        moved.push([which, change]);
+      });
+    }
+    const at = (time: string) => new Date(`2026-10-26T${time}:00Z`);
     const adapter = fakeAdapter(adapters, 'a');
     adapter.emit({ type: 'spool', spool });
     await farm.whenIdle();
-    expect(unloaded).toEqual([]);
+    expect(moved).toEqual([
+      ['spoolsLoaded', { printerId: 'a', spoolIds: ['7'], cause: 'printer', at: at('01:00') }],
+    ]);
+    moved.length = 0;
     clock.advance(60_000);
     adapter.emit({ type: 'spool', spool: { ...spool, id: '12', filamentId: '5' } });
     await farm.whenIdle();
-    expect(unloaded).toEqual([
-      {
-        printerId: 'a',
-        spoolIds: ['7'],
-        cause: 'printer',
-        at: new Date('2026-10-26T01:01:00Z'),
-      },
+    expect(moved).toEqual([
+      ['spoolsUnloaded', { printerId: 'a', spoolIds: ['7'], cause: 'printer', at: at('01:01') }],
+      ['spoolsLoaded', { printerId: 'a', spoolIds: ['12'], cause: 'printer', at: at('01:01') }],
     ]);
   });
 

@@ -117,7 +117,7 @@ export function filamentDensityRoutes(
     return {
       filaments,
       rows: (filaments ?? []).map((filament) =>
-        row(filament, archived ?? [], corrections, printers.get(filament.id) ?? []),
+        row(filament, archived ?? [], corrections, printers?.get(filament.id) ?? []),
       ),
     };
   }

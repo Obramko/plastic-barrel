@@ -1,4 +1,4 @@
-import { type PrinterDensity, printerDensities } from '@plastic-barrel/core';
+import { type PrinterDensity, type PrinterDensityOf, printerDensities } from '@plastic-barrel/core';
 import type { DensityCorrectionLog } from './routes/filament-density.ts';
 import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
 
@@ -20,17 +20,21 @@ export class PrinterDensities {
     this.#deps = deps;
   }
 
-  /** Each filament's densities on printers, by filament id; a filament without any is left out. */
-  async byFilament(): Promise<Map<string, PrinterDensity[]>> {
+  /**
+   * Each filament's densities on printers, by filament id; a filament without any is left out. Null
+   * while Spoolman's filaments or archived spools were never read: that is not "none".
+   */
+  async byFilament(): Promise<Map<string, PrinterDensity[]> | null> {
     const [filaments, archived, corrections, stood] = await Promise.all([
       this.#deps.spoolman.filaments(),
       this.#deps.spoolman.archivedSpools(),
       this.#deps.corrections.list(),
       this.#deps.history.printersBySpool(),
     ]);
+    if (filaments === null || archived === null) return null;
     const out = new Map<string, PrinterDensity[]>();
-    for (const filament of filaments ?? []) {
-      const own = (archived ?? []).filter((spool) => spool.filamentId === filament.id);
+    for (const filament of filaments) {
+      const own = archived.filter((spool) => spool.filamentId === filament.id);
       const densities = printerDensities(
         filament.density ?? null,
         own,
@@ -40,6 +44,25 @@ export class PrinterDensities {
       if (densities.length > 0) out.set(filament.id, densities);
     }
     return out;
+  }
+
+  /** The density of its own a filament has on a printer; null while the densities were never read. */
+  async densityOf(): Promise<PrinterDensityOf | null> {
+    const densities = await this.byFilament();
+    if (densities === null) return null;
+    return (printerId, filamentId) =>
+      densities.get(filamentId)?.find((entry) => entry.printerId === printerId)?.density ?? null;
+  }
+
+  /** What a gram the printer takes is counted at: its own density of the filament, else Spoolman's. */
+  async on(): Promise<(printerId: string, filamentId: string | null) => number | null> {
+    const filaments = (await this.#deps.spoolman.filaments()) ?? [];
+    const densityOf = (await this.densityOf()) ?? (() => null);
+    return (printerId, filamentId) => {
+      if (filamentId === null) return null;
+      const filament = filaments.find((candidate) => candidate.id === filamentId);
+      return densityOf(printerId, filamentId) ?? filament?.density ?? null;
+    };
   }
 
   /**
@@ -53,7 +76,7 @@ export class PrinterDensities {
     const stood = await this.#deps.history.printersBySpool();
     if ((stood.get(spool.id) ?? []).some((other) => other !== printerId)) return null;
     const densities = await this.byFilament();
-    const own = densities.get(spool.filamentId)?.find((entry) => entry.printerId === printerId);
+    const own = densities?.get(spool.filamentId)?.find((entry) => entry.printerId === printerId);
     return own?.density ?? null;
   }
 }

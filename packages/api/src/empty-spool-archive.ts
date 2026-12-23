@@ -1,4 +1,4 @@
-import type { SpoolsUnloaded } from '@plastic-barrel/core';
+import type { SpoolsMoved } from '@plastic-barrel/core';
 
 export interface EmptySpoolArchiveDeps {
   /** Whether the farm setting `spoolAutoArchive` is on now. */
@@ -22,7 +22,7 @@ export interface EmptySpoolArchiveDeps {
  * the next spool is tried; it never fails the spool change.
  */
 export async function archiveEmptySpools(
-  change: SpoolsUnloaded,
+  change: SpoolsMoved,
   deps: EmptySpoolArchiveDeps,
 ): Promise<void> {
   if (change.cause === 'taken' || change.cause === 'archived') return;

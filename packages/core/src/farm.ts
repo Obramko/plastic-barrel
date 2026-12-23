@@ -335,14 +335,14 @@ export interface FarmStore {
   /**
    * Records what the tools of a printer hold at `at` (spec 4.5.13): a tool whose spool changed
    * starts a new stretch, one that holds none ends its stretch, the same spool changes nothing.
-   * Returns the ids of the spools whose stretch ended.
+   * Returns the ids of the spools whose stretch ended, and of those a stretch began for.
    */
   recordSpools(
     printerId: string,
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<string[]>;
+  ): Promise<{ unloaded: string[]; loaded: string[] }>;
   /** The last time a person acted at each location, by location id; none for a location never visited. */
   lastVisits(): Promise<Map<string, Date>>;
   /** Keeps the last visit of a location across restarts. */
@@ -2516,7 +2516,8 @@ export class FarmRuntime {
    * printer for its tool macros holds up none of its events. A printer with tool macros records each
    * tool and no active spool, which follows the tool printing; one without records `active` when
    * the caller knows it. While the printer uses another Spoolman, whose ids mean nothing to the
-   * farm, nothing is recorded. Spools the record took off a tool raise `spoolsUnloaded`.
+   * farm, nothing is recorded. Spools the record took off a tool raise `spoolsUnloaded`,
+   * those it put on one `spoolsLoaded`.
    */
   #recordSpools(entry: Entry, cause: SpoolChangeCause, active?: LoadedSpool['spool']): void {
     const at = this.#deps.clock.now();
@@ -2580,7 +2581,10 @@ export class FarmRuntime {
       .catch((error: unknown) => this.#hookError(error, 'spool-history'));
   }
 
-  /** Writes a record of the printer's tools and raises `spoolsUnloaded` for the spools it took off. */
+  /**
+   * Writes a record of the printer's tools and raises `spoolsUnloaded` for the spools it took off, then
+   * `spoolsLoaded` for those it put on.
+   */
   async #storeSpools(
     entry: Entry,
     loaded: LoadedSpool[],
@@ -2588,13 +2592,17 @@ export class FarmRuntime {
     cause: SpoolChangeCause,
   ): Promise<void> {
     const printerId = entry.printer.id;
-    const spoolIds = await this.#deps.store.recordSpools(printerId, loaded, at, cause);
-    if (spoolIds.length === 0) return;
-    await callSafely(
-      this.#deps.hooks.spoolsUnloaded,
-      { printerId, spoolIds, cause, at },
-      (error, tap) => this.#hookError(error, tap),
-    );
+    const { hooks, store } = this.#deps;
+    const moved = await store.recordSpools(printerId, loaded, at, cause);
+    for (const [hook, spoolIds] of [
+      [hooks.spoolsUnloaded, moved.unloaded],
+      [hooks.spoolsLoaded, moved.loaded],
+    ] as const) {
+      if (spoolIds.length === 0) continue;
+      await callSafely(hook, { printerId, spoolIds, cause, at }, (error, tap) =>
+        this.#hookError(error, tap),
+      );
+    }
   }
 
   /**

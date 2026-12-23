@@ -145,7 +145,7 @@ describe('SpoolHistoryRepository', () => {
     const salem = await newPrinter('Salem');
     expect(
       await history.record(felix, [{ tool: 0, spool: spool('50') }], at('09:00'), 'printer'),
-    ).toEqual([]);
+    ).toEqual({ unloaded: [], loaded: ['50'] });
     await history.record(salem, [{ tool: null, spool: spool('51') }], at('09:00'), 'printer');
     // Spool 50 moves to tool 1 and 52 goes on tool 0: 50 left tool 0, yet it is still loaded.
     expect(
@@ -158,12 +158,16 @@ describe('SpoolHistoryRepository', () => {
         at('10:00'),
         'replaced',
       ),
-    ).toEqual(['50']);
+    ).toEqual({ unloaded: ['50'], loaded: ['52', '50'] });
     expect(await history.isLoaded('50')).toBe(true);
+    const holders = await history.holders();
+    expect(holders.get('50')).toEqual([felix]);
+    expect(holders.get('51')).toEqual([salem]);
     expect(
       await history.record(salem, [{ tool: null, spool: null }], at('11:00'), 'printer'),
-    ).toEqual(['51']);
+    ).toEqual({ unloaded: ['51'], loaded: [] });
     expect(await history.isLoaded('51')).toBe(false);
+    expect((await history.holders()).has('51')).toBe(false);
     expect(await history.isLoaded('999')).toBe(false);
   });
   it('keeps a filament entered by hand as a stretch without a spool, by its material and colour', async () => {
@@ -175,7 +179,7 @@ describe('SpoolHistoryRepository', () => {
         at('09:00'),
         'picked',
       ),
-    ).toEqual([]);
+    ).toEqual({ unloaded: [], loaded: [] });
     // The same material and colour again, as when only the weight changed, is no change.
     await history.record(
       id,
@@ -192,7 +196,7 @@ describe('SpoolHistoryRepository', () => {
     // A spool after it ends it; the stretch it ends names no spool to the caller.
     expect(
       await history.record(id, [{ tool: null, spool: spool('60') }], at('11:00'), 'picked'),
-    ).toEqual([]);
+    ).toEqual({ unloaded: [], loaded: ['60'] });
     expect(await history.list({ printerId: id })).toEqual([
       {
         id: expect.any(String),
@@ -248,7 +252,7 @@ describe('SpoolHistoryRepository', () => {
         at('10:00'),
         'unlinked',
       ),
-    ).toEqual(['70']);
+    ).toEqual({ unloaded: ['70'], loaded: [] });
     // A new list while tracking stays off changes the open line; no new one starts.
     expect(
       await history.record(
@@ -257,7 +261,7 @@ describe('SpoolHistoryRepository', () => {
         at('10:30'),
         'unlinked',
       ),
-    ).toEqual([]);
+    ).toEqual({ unloaded: [], loaded: [] });
     await history.record(id, [{ tool: null, spool: spool('71') }], at('11:00'), 'picked');
     const base = { id: expect.any(String), printerId: id, tool: null };
     expect(await history.list({ printerId: id })).toEqual([
