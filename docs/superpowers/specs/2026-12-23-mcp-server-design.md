@@ -122,7 +122,7 @@ A tick decides about the data its line describes, in every tool, or the page wou
 | `production` | what a printer starts next, and the recent prints in `describe_printer` |
 | `orders` | the order a queue's row belongs to |
 | `customers` | the customer of an order. The order's own name stays as people wrote it |
-| `people` | logins everywhere ("started by a person"), planned visits, and the times that follow from them, such as when a plate will be cleared. The scheduler's sentence about the next start may hold both, so only the name of the next plate is left |
+| `people` | logins everywhere ("started by a person"), names of teams in the conditions of queues, planned visits, and the times that follow from them, such as when a plate will be cleared. The scheduler's sentence about the next start may hold both, so only the name of the next plate is left |
 | `stock` | what filament a printer holds and how much is left. The scheduler's sentence may name it, so only the name of the next plate is left |
 
 Names of printers, plates and parts stay, since the rest means nothing without them. The page says so.
@@ -223,7 +223,8 @@ fall back to the token.
   were shown, and for a day at most.
 - The return address must equal one in the document. For `localhost` and `127.0.0.1` the port is not compared.
   Until both the client and the return address are checked, an error is shown on the farm's page and nobody is
-  redirected. After that, errors go back to the client.
+  redirected. After that the page still shows the error, and a button that names the host takes the person back with
+  it. Nobody is sent on by the link alone: anyone can publish a client, and the farm must not be an open redirect.
 - A return address is `https`, or `http` on `localhost` or `127.0.0.1`. Other schemes, which some editors use, are
   refused; such a client connects with a token.
 - PKCE with `S256` is required. `resource`, when sent, must be the farm's. The answer carries `iss`.

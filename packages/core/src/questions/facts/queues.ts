@@ -39,13 +39,15 @@ const PRESETS: Record<string, string> = {
 
 /** The queues with what is left to print in each. Rows that are done are only counted. */
 export function queuesText(input: QueuesInput, ctx: FactContext): string {
-  const people = hidden(ctx, 'people') ? new Map<string, string>() : input.people;
+  // A team's name says who works here as a login does, so without people both are left out.
+  const namesFor = (queue: QueueFacts) =>
+    hidden(ctx, 'people') ? new Map<string, string>() : namesWithTeams(input.people, queue.teams);
   const lines = input.owners.flatMap(({ name, kind, queues }) =>
     queues.flatMap((queue) => {
       const title = queue.name ?? PRESETS[queue.preset ?? ''] ?? 'no name';
       const rows = queue.rows.filter((row) => !row.done);
       const conditions = line(
-        conditionsShort(queue.conditions, ctx.timeZone, namesWithTeams(people, queue.teams)),
+        conditionsShort(queue.conditions, ctx.timeZone, namesFor(queue)),
         300,
       );
       const end =

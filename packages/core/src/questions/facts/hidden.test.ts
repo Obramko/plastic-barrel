@@ -106,8 +106,12 @@ const queues: QueuesInput = {
             type: 'group',
             op: 'and',
             not: false,
-            children: [{ type: 'only', not: false, userIds: ['u1'] }],
+            children: [
+              { type: 'only', not: false, userIds: ['u1'] },
+              { type: 'someOf', not: false, userIds: [], teamIds: ['t1'] },
+            ],
           },
+          teams: [{ id: 't1', name: 'Night cats', userIds: ['u1'] }],
           rows: [{ orderId: 'o1', plateIds: ['a'], progress: {}, done: false }],
         },
       ],
@@ -174,8 +178,11 @@ describe('facts without people', () => {
 
   it('names nobody in the conditions of a queue', () => {
     expect(queuesText(queues, without())).toContain('only whiskers');
+    expect(queuesText(queues, without())).toContain('someone of team Night cats');
     const text = queuesText(queues, without('people'));
     expect(text).toContain('only someone');
+    expect(text).toContain('someone of a team');
+    expect(text).not.toContain('Night cats');
     expect(text).not.toContain('whiskers');
   });
 
