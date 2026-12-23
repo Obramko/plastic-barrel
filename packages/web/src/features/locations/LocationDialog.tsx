@@ -1,6 +1,6 @@
 import { TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import type { CameraAccess } from '@plastic-barrel/core';
+import type { CameraAccess, GroupPick } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Form } from 'react-aria-components';
@@ -9,6 +9,7 @@ import { useNow } from '../../app/clock.ts';
 import {
   LOCATIONS_KEY,
   type LocationView,
+  locationSettingsQuery,
   POWER_SOURCES_KEY,
   powerSourcesQuery,
 } from '../../app/locations.ts';
@@ -23,6 +24,7 @@ import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { CameraAccessField } from '../settings/CameraAccessField.tsx';
+import { GroupPickField } from '../settings/GroupPickField.tsx';
 import { SettingLevels } from '../settings/SettingLevels.tsx';
 import { bounds, useSettingTexts } from '../settings/texts.ts';
 
@@ -49,24 +51,16 @@ function LocationForm({
   const [follow, setFollow] = useState((editing?.timeZone ?? null) === null);
   const [zone, setZone] = useState(editing?.timeZone ?? farmZone);
   const [source, setSource] = useState(editing?.powerSourceId ?? NO_SOURCE);
-  // The location's own settings: the camera access (spec 4.9.6).
-  const settingsKey = [...LOCATIONS_KEY, editing?.id ?? 'new', 'settings'];
-  const levels = useQuery({
-    queryKey: settingsKey,
-    enabled: editing !== null,
-    queryFn: async () => {
-      const { data } = await api.GET('/api/settings/location/{id}', {
-        params: { path: { id: editing?.id ?? '' } },
-      });
-      if (data === undefined) throw new Error('GET location settings');
-      return data;
-    },
-  }).data;
+  // The location's own settings, such as the camera access (spec 4.9.6).
+  const settings = locationSettingsQuery(api, editing?.id ?? 'new');
+  const levels = useQuery({ ...settings, enabled: editing !== null }).data;
   const own = levels?.cameraAccess;
   const [access, setAccess] = useState<CameraAccess | null | undefined>(undefined);
   // How long a cleared printer here waits for its visit (spec 7.3a); empty follows the farm.
   const together = levels?.chooseTogetherMin;
   const [togetherMin, setTogetherMin] = useState<number | null | undefined>(undefined);
+  const picks = levels?.groupPick;
+  const [pick, setPick] = useState<GroupPick | null | undefined>(undefined);
   const texts = useSettingTexts();
   const value = together === undefined ? '' : texts.minutes(together.farm);
   const [pending, setPending] = useState(false);
@@ -101,24 +95,27 @@ function LocationForm({
         setError(errorMessage(refused) ?? t`The server did not take the location.`);
         return;
       }
-      const settings = {
+      const changes = {
         ...(own !== undefined && access !== undefined && access !== own.location
           ? { cameraAccess: access }
           : {}),
         ...(together !== undefined && togetherMin !== undefined && togetherMin !== together.location
           ? { chooseTogetherMin: togetherMin }
           : {}),
+        ...(picks !== undefined && pick !== undefined && pick !== picks.location
+          ? { groupPick: pick }
+          : {}),
       };
-      if (editing !== null && Object.keys(settings).length > 0) {
+      if (editing !== null && Object.keys(changes).length > 0) {
         const { data: taken, error: settingRefused } = await api.PUT(
           '/api/settings/location/{id}',
-          { params: { path: { id: editing.id } }, body: settings },
+          { params: { path: { id: editing.id } }, body: changes },
         );
         if (taken === undefined) {
           setError(errorMessage(settingRefused) ?? t`The server did not take the location.`);
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: settingsKey });
+        await queryClient.invalidateQueries({ queryKey: settings.queryKey });
         // A printer there may follow the location's values.
         await refreshPrinterSettings(queryClient);
       }
@@ -210,6 +207,14 @@ function LocationForm({
           incrementLabel={t`A minute more`}
           decrementLabel={t`A minute less`}
           description={`${t`Empty uses the farm value: ${value}.`} ${texts.chooseTogetherHelp}`}
+        />
+      )}
+      {editing !== null && picks !== undefined && (
+        <GroupPickField
+          editing="location"
+          value={pick === undefined ? picks.location : pick}
+          inherited={{ value: picks.farm, from: 'farm' }}
+          onChange={setPick}
         />
       )}
       {editing !== null && own !== undefined && (

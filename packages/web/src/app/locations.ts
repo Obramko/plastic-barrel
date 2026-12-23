@@ -37,6 +37,22 @@ export function locationsQuery(api: Api) {
   });
 }
 
+/** A location's own settings, with the farm's values and what applies. */
+export function locationSettingsQuery(api: Api, locationId: string) {
+  return queryOptions({
+    queryKey: [...LOCATIONS_KEY, locationId, 'settings'],
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/settings/location/{id}', {
+        params: { path: { id: locationId } },
+      });
+      if (data === undefined) {
+        throw new ApiError('GET /api/settings/location/{id}', response.status);
+      }
+      return data;
+    },
+  });
+}
+
 export function powerSourcesQuery(api: Api) {
   return queryOptions({
     queryKey: POWER_SOURCES_KEY,

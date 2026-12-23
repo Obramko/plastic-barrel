@@ -31,6 +31,7 @@ export const PERSONALISATION_KEYS = [
 /** The settings on the Scheduler tab; the General form leaves them alone. */
 export const SCHEDULER_TAB_KEYS = [
   'schedulerMode',
+  'groupPick',
   'dropInMin',
   'fullSpoolG',
   'spoolChangeMaxS',

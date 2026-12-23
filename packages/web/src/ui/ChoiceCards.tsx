@@ -23,6 +23,8 @@ export interface ChoiceCardsProps<K extends string> {
   labelAside?: ReactNode;
   /** Names the group for screen readers only, where a heading above already says it. */
   labelHidden?: boolean;
+  /** A line under the label, read with the group: what the choice is about. */
+  description?: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function ChoiceCards<K extends string>({
   columns = 1,
   labelAside,
   labelHidden = false,
+  description,
 }: ChoiceCardsProps<K>) {
   return (
     <RadioGroup
@@ -54,6 +57,11 @@ export function ChoiceCards<K extends string>({
           {labelAside}
         </div>
       )}
+      {description !== undefined && (
+        <Text slot="description" className="text-meta text-muted">
+          {description}
+        </Text>
+      )}
       <div className={`grid gap-2 ${columns === 2 ? 'desk:grid-cols-2' : ''}`}>
         {options.map((option) => (
           <Radio
@@ -70,9 +78,8 @@ export function ChoiceCards<K extends string>({
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="font-medium">{option.label}</span>
               {option.description !== undefined && (
-                <Text slot="description" className="text-meta text-muted">
-                  {option.description}
-                </Text>
+                // Part of the card's name; a description slot here would take the group's id.
+                <span className="text-meta text-muted">{option.description}</span>
               )}
               {option.example !== undefined && (
                 <span aria-hidden="true" className="mt-1.5 flex flex-wrap gap-1.5">

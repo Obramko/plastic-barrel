@@ -299,6 +299,42 @@ describe('how long a cleared printer of a location waits for its visit (rethink 
   });
 });
 
+describe('what the queues of a location take from a group first (order dates spec)', () => {
+  it('follows the farm until the location sets its own, and saves only a change', async () => {
+    const user = userEvent.setup();
+    const url = `/api/settings/location/${CAT_ROOM.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`) {
+        return { status: 200, body: CAT_ROOM };
+      }
+      if (path !== url) return null;
+      const groupPick = {
+        value: 'missing_part',
+        from: 'farm',
+        farm: 'missing_part',
+        location: null,
+      };
+      return { status: 200, body: { groupPick } };
+    });
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    const inherit = await within(dialog).findByRole('radio', { name: /^As on the farm/ });
+    expect(inherit).toBeChecked();
+    expect(inherit).toHaveAccessibleName(/There now: the missing part first\.$/);
+    await user.click(within(dialog).getByRole('radio', { name: /Less idle time/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { groupPick: 'least_idle' },
+      }),
+    );
+  });
+});
+
 describe('the place dialog', () => {
   it('offers every location and defaults to the default one', async () => {
     const user = userEvent.setup();

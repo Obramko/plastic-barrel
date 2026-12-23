@@ -11,6 +11,7 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { useSchedulerModeChanges } from '../scheduler/queries.ts';
 import { SCHEDULER_TAB_KEYS } from './farmSettingsKeys.ts';
+import { GroupPickField } from './GroupPickField.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
@@ -99,6 +100,12 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
                   description: t`Printers in auto take plates from their queues by themselves as they are cleared, each by the scheduler of its queue.`,
                 },
               ]}
+            />
+            <GroupPickField
+              editing="farm"
+              value={draft.groupPick}
+              inherited={null}
+              onChange={(value) => value !== null && set('groupPick', value)}
             />
             <ModeChanges />
           </>

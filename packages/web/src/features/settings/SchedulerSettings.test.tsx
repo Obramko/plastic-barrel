@@ -47,6 +47,25 @@ describe('the scheduler tab', () => {
     ).toEqual(['Mode', 'Visits', 'Clearing', 'Print start', 'Presence and spools']);
   });
 
+  it('sets what the queues of the farm take from a group first, of two values', async () => {
+    const user = userEvent.setup();
+    const fetch = renderTab(saving());
+    const field = await screen.findByRole('radiogroup', {
+      name: 'What to take from a group first',
+    });
+    expect(within(field).getAllByRole('radio')).toHaveLength(2);
+    expect(within(field).getByRole('radio', { name: /The missing part first/ })).toBeChecked();
+    await user.click(within(field).getByRole('radio', { name: /Less idle time/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { groupPick: 'least_idle' },
+      }),
+    );
+  });
+
   it('sets when people are called for a visit', async () => {
     const user = userEvent.setup();
     const fetch = renderTab(saving());
