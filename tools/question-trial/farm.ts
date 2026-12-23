@@ -35,7 +35,7 @@ const loaded = (material: string, colour: string, remainingG: number) => ({
   spool: { material, colour, remainingG, filamentName: null, vendor: 'Purr' },
 });
 
-const PRINTERS = [
+export const PRINTERS = [
   printer('Luna', { ...printing(0.42, at(22, '18:40')), ...loaded('PETG', 'black', 640) }),
   printer('Tiger', {
     state: 'awaiting_clear',
@@ -148,13 +148,19 @@ const row = (
 const NO_CONDITIONS = { type: 'group', op: 'and', not: false, children: [] };
 const QUEUES = [
   {
+    id: 'q-day',
     name: null,
     preset: 'day',
     conditions: NO_CONDITIONS,
     rows: [row('p1', 'o1', 24, 8, 28), row('p2', 'o1', 60, 30, 30)],
     end: { at: at(23, '16:30'), printS: 41_400, plates: 5 },
   },
-  { name: null, preset: 'night', conditions: NO_CONDITIONS, rows: [], end: null },
+  { id: 'q-manual', name: null, preset: 'manual', conditions: NO_CONDITIONS, rows: [], end: null },
+  { id: 'q-night', name: null, preset: 'night', conditions: NO_CONDITIONS, rows: [], end: null },
+];
+
+const PAUSED_ORDERS = [
+  { id: 'o2', name: 'Scratching posts', state: 'paused', deadline: null, target: null, needs: [] },
 ];
 
 /** What each route of the farm answers, by its path without the query. */
@@ -198,6 +204,7 @@ const ROUTES: Record<string, unknown> = {
     {
       id: 'o1',
       name: 'Holiday wands',
+      state: 'active',
       deadline: at(24, '12:00'),
       target: { kind: 'product', productId: 'wand', kits: 60 },
       needs: [
@@ -206,6 +213,13 @@ const ROUTES: Record<string, unknown> = {
       ],
     },
   ],
+  '/api/pauses': { pauses: [] },
+  '/api/named-colours': ['black', 'white', 'red', 'orange'].map((name) => ({
+    id: name,
+    name,
+    otherNames: [],
+    deleted: false,
+  })),
   '/api/orders/forecast': [{ orderId: 'o1', at: at(23, '16:30'), late: false }],
   '/api/locations/home/queues': QUEUES,
   '/api/spools': {
@@ -281,6 +295,9 @@ export const readFarm: ReadAs = async (_, url) => {
       status: 200,
       body: runs.filter((one) => printerId === null || one.printerId === printerId),
     };
+  }
+  if (path === '/api/orders' && new URLSearchParams(query).get('state') === 'paused') {
+    return { status: 200, body: PAUSED_ORDERS };
   }
   if (/^\/api\/printers\/\w+\/queues$/.test(path)) return { status: 200, body: { own: [] } };
   const body = ROUTES[path];

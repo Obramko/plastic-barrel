@@ -274,7 +274,7 @@ export interface ToolModel { start(prompt: { system: string; user: string; tools
 - [ ] `tools/question-trial`: at least 60 commands in English and Ukrainian, sorting included, both modes, with the
       cost printed. Run it on a paid model only after the owner's yes to the sum.
 - [ ] `docs/user` in both languages: the chat bot, AI connections, queues, orders, the list of permissions; screenshots
-      of the settings page; `--stamp`. ADR 0027 on proposals, `docs/architecture.md`, the main spec.
+      of the settings page; `--stamp`. ADR 0028 on proposals, `docs/architecture.md`, the main spec.
 - [ ] Commit `docs: commands to the farm in plain words`.
 
 ### Task 13: the simulator and the hand-over

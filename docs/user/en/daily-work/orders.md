@@ -33,6 +33,10 @@ Making or changing an order needs the `orders.manage` permission; admins and man
 
 **Edit** on an order's page opens the same form; what the order makes stays as it is.
 
+After you counted the parts on the shelf, press **Correct the parts made** on the order's page, or write the
+number to the Telegram bot: "we have 37 handles" (see
+[Tell the farm what to do](chat-bot.md#tell-the-farm-what-to-do)).
+
 ## Split an order by dates
 
 One order can be due in parts: 30 cat wands, 12 of them by the end of October and 18 two weeks later. It

@@ -179,6 +179,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | kiosk | кіоск | a shared screen signed in by pairing, with capped permissions |
 | walk-through | обхід принтерів | looking over the printers one after another, camera first |
 | AI client | ШІ-клієнт | a program outside the farm, such as Claude, that reads the farm over MCP as the person who let it in |
+| proposal | пропозиція | a change the farm worked out from a person's words and does only after their press (ADR 0028) |
 | extension | розширення | a separate process on the public API, such as a bot |
 | shelf | | where a notification belongs: now, visit, dispatcher or log |
 
@@ -208,6 +209,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | accounts, roles, sign-in | `builtin-roles.ts` | `auth/`, `permissions.ts` | `features/access`, `features/account` |
 | kiosks | | `routes/kiosks.ts`, `kiosk-*.ts` | `features/kiosk` |
 | questions in plain words | `questions/` (prompts, facts as text, the search in `docs/user`, the check of an answer) | `questions/desk.ts`, `questions/facts.ts`, `routes/questions.ts` | `features/help` |
+| commands in plain words | `commands/` (the catalog of actions, prompts of both modes, reading what a model gave, names, texts) | `commands/reader.ts` (words to proposals), `commands/desk.ts` (questions, cards, presses), `commands/{prints,rows,work,made}.ts`, `routes/proposals.ts` | `features/settings` (the connection and the mode); the messages are in `channel-kit` and `ext-telegram` |
 | quick search | `search/` (how a text matches a name) | `search.ts`, `routes/search.ts` | `features/search` |
 | AI clients over MCP | `questions/` (the same facts, and which parts to leave out) | `ai-clients/`, `routes/mcp.ts`, `routes/oauth.ts`, `routes/ai-clients.ts` | `features/aiClients` |
 | backups | `config-backups.ts` | `backup/`, `routes/backup.ts` | `features/settings` |

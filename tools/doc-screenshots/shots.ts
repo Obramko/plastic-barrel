@@ -1882,11 +1882,11 @@ export const shots: readonly Shot[] = [
     name: 'ai-connections',
     route: '/settings?tab=external-services&section=ai',
     viewport: 'desktop',
-    height: 1500,
+    height: 1920,
     setUp: async (farm) => {
       const whisker = await addWhiskerMini(farm);
       await addWhiskerLarge(farm);
-      for (const use of ['colour_suggestions', 'farm_questions']) {
+      for (const use of ['colour_suggestions', 'farm_questions', 'commands']) {
         await farm.send('admin', 'PUT', `/api/settings/ai-uses/${use}`, { connectionId: whisker });
       }
       await farm.send('admin', 'PUT', '/api/settings/ai-uses/part_suggestions', {
