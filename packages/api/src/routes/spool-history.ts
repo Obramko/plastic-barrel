@@ -13,7 +13,7 @@ export interface SpoolHistoryLog {
   /** The printers each Spoolman spool stood on, by spool id, each printer once. */
   printersBySpool(): Promise<Map<string, string[]>>;
   /** The printers each loaded Spoolman spool sits on now, by spool id. */
-  holders(): Promise<Map<string, string[]>>;
+  holders(leftSince?: Date): Promise<Map<string, string[]>>;
   /** Builds a printer's past from its job history, once; how many stretches it added. */
   fillFromHistory(
     printerId: string,

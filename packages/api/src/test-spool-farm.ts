@@ -62,6 +62,8 @@ export function spoolFarm() {
   /** The spool on each printer, and every printer each spool stood on. */
   const loaded = new Map<string, string>();
   const stood = new Map<string, Set<string>>();
+  const left: Array<{ id: string; printer: string; at: Date }> = [];
+  const offline = new Set<string>();
   const records = new Map<string, SpoolWeightRecord>();
 
   const stockSpool = (id: string, spool: FakeSpool): SpoolmanStockSpool => ({
@@ -136,9 +138,16 @@ export function spoolFarm() {
   };
   const history = {
     printersBySpool: async () => new Map([...stood].map(([id, on]) => [id, [...on]])),
-    async holders() {
+    async holders(leftSince?: Date) {
       const holders = new Map<string, string[]>();
-      for (const [printer, id] of loaded) holders.set(id, [...(holders.get(id) ?? []), printer]);
+      const add = (id: string, printer: string) => {
+        const on = holders.get(id) ?? [];
+        if (!on.includes(printer)) holders.set(id, [...on, printer]);
+      };
+      for (const [printer, id] of loaded) add(id, printer);
+      for (const { id, printer, at } of left) {
+        if (leftSince !== undefined && at.getTime() > leftSince.getTime()) add(id, printer);
+      }
       return holders;
     },
     isLoaded: async (id: string) => [...loaded.values()].includes(id),
@@ -150,7 +159,7 @@ export function spoolFarm() {
     return {
       id,
       name: NAMES[id],
-      state: job === 'printing' || job === 'paused' ? job : 'idle',
+      state: offline.has(id) ? 'offline' : job === 'printing' || job === 'paused' ? job : 'idle',
       tools: [],
       spool:
         spoolId === undefined
@@ -233,9 +242,22 @@ export function spoolFarm() {
       if (now !== null) await hooks.printerUpdated.promise(now);
       await farm.weights.whenIdle();
     },
+    /** Publishes the printer without a connection, as when the farm starts. */
+    async disconnected(printer: string) {
+      offline.add(printer);
+      await farm.job(printer, 'standby');
+      offline.delete(printer);
+    },
+    /** Ends a spool's stretch in the history alone: what hears of it has not run yet. */
+    leavesHistory(printer: string) {
+      const id = loaded.get(printer);
+      if (id !== undefined) left.push({ id, printer, at: clock.now() });
+      loaded.delete(printer);
+    },
     /** Puts a spool on a printer in place of what it held; null takes it off. */
     async load(printer: string, id: string | null) {
       const before = loaded.get(printer);
+      farm.leavesHistory(printer);
       if (id === null) loaded.delete(printer);
       else farm.stands(id, printer);
       const change = { printerId: printer, cause: 'picked' as const, at: clock.now() };

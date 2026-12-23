@@ -224,6 +224,27 @@ describe('createSpoolmanDirectory', () => {
     expect(order).toEqual(['list', 'spool']);
   });
 
+  it('reads one spool only after a write under way', async () => {
+    const { spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.reload();
+    const write = spoolman.client.setSpoolUsed;
+    const order: string[] = [];
+    let reply = () => {};
+    const slow = new Promise<void>((resolve) => {
+      reply = resolve;
+    });
+    spoolman.client.setSpoolUsed = async (id, usedG) => {
+      await slow;
+      order.push('write');
+      return write(id, usedG);
+    };
+    const written = directory.setSpoolUsed('11', 210);
+    const one = directory.spool('11').then(() => order.push('spool'));
+    reply();
+    await Promise.all([written, one]);
+    expect(order).toEqual(['write', 'spool']);
+  });
+
   it('reloading drops the cached lists', async () => {
     const { spoolman, directory } = setup('http://10.0.0.5:7912');
     await directory.reload();

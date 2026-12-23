@@ -784,10 +784,12 @@ async function lunaOnCorrectedSpool(farm: DocsFarm): Promise<void> {
       'printer',
     );
   }
-  // Registered at another time it is another spool for the farm, which then learns where it was used.
-  const spool = farm.spoolman.spools.get(11);
-  if (spool === undefined) throw new Error('No spool 11 in Spoolman');
-  farm.spoolman.spools.set(11, { ...spool, registered: '2026-09-01T09:00:00Z' });
+  // All that was used of spool 11 was used on Luna.
+  const record = (await farm.t.spoolWeights.all()).get('11');
+  if (record === undefined) throw new Error('The farm knows no spool 11');
+  await farm.t.spoolWeights.put([
+    { ...record, printerId: luna, density: 1.24, pointUsedG: 0, realG: 0, legs: [] },
+  ]);
   // The farm keeps Spoolman's lists for a minute.
   farm.t.clock.advance(61_000);
   await farm.send('admin', 'GET', '/api/spools?limit=1');

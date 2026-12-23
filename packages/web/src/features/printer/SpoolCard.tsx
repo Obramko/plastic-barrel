@@ -206,7 +206,7 @@ function Loaded({
       ) : (
         <>
           <SpoolLine spool={spool} named={named} />
-          <Grams spool={spool} printerId={printer.id} />
+          <Grams key={spool.id} spool={spool} printerId={printer.id} />
           {advice !== undefined && <Advice advice={advice} />}
           {asked && (
             <p className="m-0 font-medium">

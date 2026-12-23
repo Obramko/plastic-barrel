@@ -3,6 +3,7 @@ import type { PrinterLogEventEntry } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
 import { SpoolSettling } from './spool-settling.ts';
 import { spoolFarm } from './test-spool-farm.ts';
+import { countedArchive } from './weighed-directory.ts';
 
 const WHISKERS = 1.256 / 1.213;
 const TOM = 1.219 / 1.213;
@@ -178,6 +179,80 @@ describe('SpoolSettling', () => {
       expect(farm.state.writes).toHaveLength(taken ? 1 : 0);
       await farm.print('tom', 500);
       expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1500 * WHISKERS - 500 * TOM, 1);
+    }
+  });
+
+  it('keeps a weight a person enters just after taking the spool off an idle printer', async () => {
+    const { farm, settle } = setup();
+    farm.add('57');
+    await farm.look();
+    await farm.load('whiskers', '57');
+    await farm.print('whiskers', 1000);
+    await farm.look();
+    await farm.look();
+    await farm.load('whiskers', null);
+    // Weighed: 1900 g left, not 2000 g.
+    farm.use('57', 100);
+    await settle();
+    expect(farm.state.writes).toEqual([]);
+    expect(await farm.left('57')).toMatchObject({ remainingG: 1900, correction: null });
+  });
+
+  it('a spool loaded while its write is on the way gets it once', async () => {
+    const { farm, settle, leaves } = setup();
+    await leaves('57', 1500);
+    const write = farm.client.setSpoolUsed;
+    let loading: Promise<void> | null = null;
+    farm.client.setSpoolUsed = async (id, usedG) => {
+      loading = farm.load('tom', '57');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return write(id, usedG);
+    };
+    await settle();
+    await loading;
+    farm.client.setSpoolUsed = write;
+    await farm.print('tom', 500);
+    expect(farm.state.writes).toHaveLength(1);
+    expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1500 * WHISKERS - 500 * TOM, 1);
+  });
+
+  it('knows its own write when the spool is loaded and used before Spoolman answers again', async () => {
+    const { farm, settle, leaves } = setup();
+    await leaves('57', 1500);
+    farm.state.loseAnswer = true;
+    await settle();
+    farm.state.down = true;
+    await farm.load('tom', '57');
+    farm.state.down = false;
+    await farm.print('tom', 200);
+    expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1500 * WHISKERS - 200 * TOM, 1);
+    expect(farm.records.get('57')?.notPrintedG).toBeCloseTo(1500 * (WHISKERS - 1), 1);
+  });
+
+  it('learns the same density of a printer whether its spools were written or not', async () => {
+    for (const write of [true, false]) {
+      const { farm, settle } = setup({ archive: false, write });
+      for (const id of ['1', '2']) {
+        farm.add(id);
+        await farm.look();
+        await farm.load('whiskers', id);
+        await farm.print('whiskers', 1000);
+        await farm.load('whiskers', null);
+        await settle();
+        await farm.load('whiskers', id);
+        await farm.print('whiskers', 1897);
+        await farm.load('whiskers', null);
+        await settle();
+      }
+      expect(farm.state.writes).toHaveLength(write ? 4 : 0);
+      const archived = await countedArchive(
+        {
+          archivedSpools: async () =>
+            [...farm.spools].map(([id, spool]) => ({ id, ...spool, initialG: 3000 })),
+        },
+        farm.store,
+      )();
+      expect(archived?.map(({ usedG }) => Math.round(usedG))).toEqual([2897, 2897]);
     }
   });
 

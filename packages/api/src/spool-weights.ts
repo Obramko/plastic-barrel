@@ -36,8 +36,8 @@ export interface SpoolWeightsDeps {
   history: {
     /** The printers each spool ever stood on. */
     printersBySpool(): Promise<Map<string, string[]>>;
-    /** The printers each loaded spool sits on now. */
-    holders(): Promise<Map<string, string[]>>;
+    /** The printers each loaded spool sits on now, and those it left after `leftSince`, if given. */
+    holders(leftSince?: Date): Promise<Map<string, string[]>>;
   };
   corrections: { list(): Promise<DensityCorrection[]> };
   densities: { densityOf(): Promise<PrinterDensityOf | null> };
@@ -73,14 +73,15 @@ export class SpoolWeights {
   readonly #deps: SpoolWeightsDeps;
   /** What the hooks asked for, one after another; it may wait for Spoolman. */
   #events: Promise<void> = Promise.resolve();
-  /** Reads and writes of the records, one after another; it never waits for Spoolman. */
+  /** Reads and writes of the records, one after another. */
   #records: Promise<unknown> = Promise.resolve();
   #version = 0;
   #weighed: Weighed | null = null;
   /** The last list whose used weights were taken in, and when. */
   #taken: { list: SpoolmanStockSpool[]; at: Date } | null = null;
-  /** When each printer was last seen printing. */
+  /** When each printer was last known to print, and those that print now. */
   readonly #printedAt = new Map<string, Date>();
+  readonly #printing = new Set<string>();
   /** The printers seen without a runout, and those in a pause for one. */
   readonly #runout = new Map<string, boolean>();
 
@@ -153,6 +154,13 @@ export class SpoolWeights {
     );
   }
 
+  /** Takes in a used weight just read from Spoolman; null when the farm has no record of the spool. */
+  async saw(spoolId: string, usedG: number): Promise<SpoolWeightRecord | null> {
+    const at = this.#deps.clock.now();
+    const mayUse = await this.#mayUse();
+    return this.update(spoolId, (record) => sawUsed(record, usedG, { mayUse: mayUse(record), at }));
+  }
+
   /** Changes a spool's record and answers it; null when the farm has none. */
   async update(
     spoolId: string,
@@ -187,8 +195,13 @@ export class SpoolWeights {
   }
 
   #seen(view: PrinterView): void {
+    // Until the printer is heard from, its snapshot is empty and says nothing of a pause.
+    if (view.state === 'offline') return;
     const { job } = view.snapshot;
-    if (printing(view)) this.#printedAt.set(view.id, this.#deps.clock.now());
+    const now = printing(view);
+    if (now || this.#printing.has(view.id)) this.#printedAt.set(view.id, this.#deps.clock.now());
+    if (now) this.#printing.add(view.id);
+    else this.#printing.delete(view.id);
     const runout =
       job.state === 'paused' && (view.pauseCause ?? job.pauseCause ?? null) === 'runout';
     const before = this.#runout.get(view.id);
@@ -209,20 +222,24 @@ export class SpoolWeights {
    * spool on the shelf is not used.
    */
   async #loaded(printerId: string, spoolId: string): Promise<void> {
-    const { spoolman, clock } = this.#deps;
+    const { spoolman, clock, store } = this.#deps;
+    const before = (await this.#alone(() => store.all())).get(spoolId);
     const read = await spoolman.spool(spoolId).catch(() => null);
     const filaments = await spoolman.filaments().catch(() => null);
     await this.#alone(async () => {
       const at = clock.now();
-      const stored = (await this.#deps.store.all()).get(spoolId);
+      const stored = (await store.all()).get(spoolId);
       let record = stored;
-      if (read !== null && (stored === undefined || !sameSpool(stored, read))) {
+      // A list that came in meanwhile is newer than this read.
+      const isNewer = stored?.seenUsedG === before?.seenUsedG;
+      if (read !== null && isNewer && (stored === undefined || !sameSpool(stored, read))) {
         if (filaments === null) return;
         // Nobody saw it before, so nobody knows where it was used.
         record = (await this.#news(filaments, at))(read, { knownPrinters: false });
-      } else if (read !== null && record !== undefined) {
+      } else if (read !== null && isNewer && record !== undefined) {
         const mayUse = await this.#mayUse();
-        record = sawUsed(record, read.usedG, { mayUse: mayUse(record), at });
+        // This read waited for a write under way, so one that does not show in it never arrived.
+        record = { ...sawUsed(record, read.usedG, { mayUse: mayUse(record), at }), write: null };
       }
       if (record === undefined) return;
       const settled = closeLeg(record, record.seenUsedG, at);
@@ -247,7 +264,8 @@ export class SpoolWeights {
       let record: SpoolWeightRecord;
       if (stored === undefined || !sameSpool(stored, spool)) {
         create ??= await this.#news(filaments, at);
-        record = create(spool, { knownPrinters: true });
+        // The history of an id tells of the spool that had it before, not of this one.
+        record = create(spool, { knownPrinters: stored === undefined });
       } else {
         record =
           mayUse === null ? stored : sawUsed(stored, spool.usedG, { mayUse: mayUse(stored), at });
@@ -285,19 +303,21 @@ export class SpoolWeights {
   }
 
   /**
-   * Whether a rise of a spool's used weight can be use: anything while its printer prints, printed
-   * lately or cannot be seen, and for a spool that has just left one, until the farm wrote its weight
-   * to Spoolman; a little on a printer that
-   * prints nothing, where filament is loaded; nothing on the shelf. Until the farm has looked once
-   * since it started it cannot tell, and takes it as use.
+   * Whether a rise of a spool's used weight since the last look can be use: anything while its printer
+   * prints, printed lately or cannot be seen; a little on a printer that prints nothing, where filament
+   * is loaded; nothing on the shelf, or once the farm began to write the spool's weight. A spool that
+   * left a printer counts as on it for as long as Spoolman may still hear of its use. Until the farm has
+   * looked once since it started it does not know what printed, and takes a rise on a printer as use.
    */
   async #mayUse(): Promise<(record: SpoolWeightRecord) => 'any' | 'little' | 'none'> {
     const since = this.#taken?.at.getTime();
-    const holders = await this.#deps.history.holders();
+    const { clock, history } = this.#deps;
+    const leftSince = new Date((since ?? clock.now().getTime()) - LAST_REPORT_MS);
+    const [holders, lately] = await Promise.all([history.holders(), history.holders(leftSince)]);
     return ({ spoolId, dueAt, write }) => {
-      const on = holders.get(spoolId) ?? [];
-      if (on.length === 0 && write !== null) return 'none';
-      if (since === undefined || dueAt !== null) return 'any';
+      if (write !== null && !holders.has(spoolId)) return 'none';
+      const on = lately.get(spoolId) ?? [];
+      if (since === undefined) return on.length > 0 || dueAt !== null ? 'any' : 'none';
       if (on.length === 0) return 'none';
       const used = on.some((printerId) => {
         const view = this.#deps.farm.view(printerId);

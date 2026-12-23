@@ -168,6 +168,8 @@ describe('SpoolHistoryRepository', () => {
     ).toEqual({ unloaded: ['51'], loaded: [] });
     expect(await history.isLoaded('51')).toBe(false);
     expect((await history.holders()).has('51')).toBe(false);
+    expect((await history.holders(at('10:59'))).get('51')).toEqual([salem]);
+    expect((await history.holders(at('11:00'))).has('51')).toBe(false);
     expect(await history.isLoaded('999')).toBe(false);
   });
   it('keeps a filament entered by hand as a stretch without a spool, by its material and colour', async () => {

@@ -173,7 +173,6 @@ describe('SpoolWeights', () => {
     await farm.raw.reload();
     expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1000 * WHISKERS, 3);
     farm.add('57', { usedG: 100, registeredAt: new Date('2026-12-19T08:00:00Z') });
-    farm.stoodOn('57', 'tom');
     await farm.look();
     expect(farm.records.get('57')).toMatchObject({ seenUsedG: 100, notPrintedG: 0 });
     expect((await farm.left('57')).remainingG).toBeCloseTo(2900, 6);
@@ -195,6 +194,71 @@ describe('SpoolWeights', () => {
     };
     expect((await farm.left('57')).remainingG).toBe(118);
     expect(farm.state.errors).toHaveLength(1);
+  });
+});
+
+describe('SpoolWeights around a spool that changes hands', () => {
+  it('counts a few grams reported between two printers as the first one’s', async () => {
+    const farm = spoolFarm();
+    farm.add('57');
+    await farm.look();
+    await farm.load('whiskers', '57');
+    await farm.print('whiskers', 1000);
+    await farm.look();
+    await farm.look();
+    // The history has closed the stretch, and nothing that hears of it has run yet.
+    farm.leavesHistory('whiskers');
+    farm.use('57', 2);
+    await farm.look();
+    await farm.load('tom', '57');
+    await farm.print('tom', 100);
+    expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1002 * WHISKERS - 100 * TOM, 3);
+    expect(farm.records.get('57')?.notPrintedG).toBe(0);
+  });
+
+  it('takes a weight entered on the shelf while the manager was down as set by hand', async () => {
+    const farm = spoolFarm();
+    farm.add('57');
+    await farm.look();
+    await farm.load('whiskers', '57');
+    await farm.print('whiskers', 1000);
+    await farm.load('whiskers', null);
+    await farm.look();
+    await farm.weights.update('57', (record) => ({ ...record, dueAt: null }));
+    farm.use('57', 100);
+    farm.restart();
+    await farm.look();
+    expect(await farm.left('57')).toMatchObject({ remainingG: 1900, correction: null });
+  });
+
+  it('overlooks a weight read before a newer list arrived', async () => {
+    const farm = spoolFarm();
+    farm.add('57');
+    await farm.look();
+    await farm.load('whiskers', '57');
+    await farm.print('whiskers', 1000);
+    await farm.look();
+    const read = farm.client.spool;
+    farm.client.spool = async (id) => {
+      const old = await read(id);
+      farm.use('57', 1);
+      await farm.look();
+      return old;
+    };
+    await farm.load('tom', '57');
+    farm.client.spool = read;
+    expect((await farm.left('57')).remainingG).toBeCloseTo(3000 - 1001 * WHISKERS, 3);
+  });
+
+  it('names nobody for a runout pause that was there when the manager started', async () => {
+    const farm = spoolFarm();
+    farm.add('57', { usedG: 1000 });
+    farm.stands('57', 'whiskers');
+    await farm.look();
+    farm.restart();
+    await farm.disconnected('whiskers');
+    await farm.job('whiskers', 'paused', 'runout');
+    expect(farm.records.get('57')?.runoutAt).toBeNull();
   });
 });
 

@@ -198,6 +198,7 @@ export function createSpoolmanDirectory(
       await ensureLoaded();
       if (client === null) throw new Error('The farm has no Spoolman it can reach');
       await spools.pending;
+      if (writing !== null) await writing;
       return client.spool(spoolId);
     },
     async setSpoolUsed(spoolId, usedG) {

@@ -6,7 +6,6 @@ import {
   type SpoolmanFilament,
   type SpoolmanStockSpool,
   type SpoolWeightRecord,
-  sawUsed,
   setByHand,
   spoolLeft,
 } from '@plastic-barrel/core';
@@ -25,7 +24,7 @@ const NOTHING_G = 0.005;
 const SAME_G = 0.05;
 
 export interface SpoolSettlingDeps {
-  weights: Pick<SpoolWeights, 'due' | 'update'>;
+  weights: Pick<SpoolWeights, 'due' | 'update' | 'saw'>;
   history: { isLoaded(spoolId: string): Promise<boolean> };
   /** The farm's Spoolman as it is, without the corrections. */
   spoolman: {
@@ -116,10 +115,7 @@ export class SpoolSettling {
     const { archive, write } = await this.#deps.settings();
     const densityOf = await densities.densityOf();
 
-    // A write was under way: Spoolman has heard of the last use before it, so a rise is a person's.
-    const record = await weights.update(spoolId, (r) =>
-      sawUsed(r, spool.usedG, { mayUse: r.write === null ? 'any' : 'none', at: clock.now() }),
-    );
+    const record = await weights.saw(spoolId, spool.usedG);
     if (record === null) return true;
     if (due.write !== null && Math.abs(spool.usedG - due.write.toG) < SAME_G) {
       await this.#done(due);

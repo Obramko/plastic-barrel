@@ -1,6 +1,7 @@
 import { FakeClock } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Me, PrinterView } from '../../app/api.ts';
 import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
@@ -199,6 +200,19 @@ function card() {
   return screen.getByRole('region', { name: 'Filament' });
 }
 
+/** Luna's card on a page left open while its spool is changed. */
+function SwappedSpool({ old, next }: { old: Spool; next: Spool }) {
+  const [spool, setSpool] = useState(old);
+  return (
+    <>
+      <button type="button" onClick={() => setSpool(next)}>
+        Swap
+      </button>
+      <SpoolCard printer={luna(spool)} canOperate />
+    </>
+  );
+}
+
 describe('spool card', () => {
   it('says the printer has no known filament and offers to choose a spool', async () => {
     await renderCard(null);
@@ -257,6 +271,19 @@ describe('spool card', () => {
     expect(meter).toHaveAttribute('aria-valuenow', '12');
     expect(within(card()).queryByText(/Nearly empty/)).toBeNull();
     expect(await screen.findByText(/Corrected for this printer: 16/)).toBeInTheDocument();
+  });
+
+  it('starts a new spool on the corrected grams, whatever the last one showed', async () => {
+    const user = userEvent.setup();
+    const correction = { printerId: LUNA_ID, printerName: 'Luna', share: 0.035 };
+    const old = { ...mustardSpool, remainingG: 16, spoolmanG: 118, correction };
+    const next = { ...old, id: '43', remainingG: 627, spoolmanG: 640 };
+    renderInApp(<SwappedSpool old={old} next={next} />, { fetch: serve({}), clock });
+    await screen.findByRole('region', { name: 'Filament' });
+    await user.click(within(card()).getByRole('button', { name: 'Corrected weight' }));
+    expect(within(card()).getByText('118 g')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Swap', hidden: true }));
+    expect(await within(card()).findByText('627 g')).toBeInTheDocument();
   });
 
   it('says when nobody knows how much is left', async () => {

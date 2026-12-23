@@ -517,9 +517,9 @@ export interface AppDeps {
   /** The cameras other apps watch through the farm (cameras in other apps spec). */
   cameraFeeds: CameraFeedRepository;
   /** The timers lights and print starts run on; the real ones by default, a fake one in tests. */
-  /** Told the running services, for tests that reach them. */
   /** Hands a test the app's own keeper of spool weights and what settles them in Spoolman. */
   onSpoolSettling?: (settling: SpoolSettling, weights: SpoolWeights) => void;
+  /** Told the running services, for tests that reach them. */
   onDistributions?: (service: PrinterDistributions, files: PrinterFileService) => void;
   lightSchedule?: Scheduler;
   /** Hears the scheduler at work once it is built; tests wait for its runs. */

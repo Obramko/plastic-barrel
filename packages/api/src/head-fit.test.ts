@@ -181,6 +181,12 @@ describe('when the spools of a plate run out (untracked filament per head 10.5)'
     expect(on(null)).toEqual([period(236, 230)]);
   });
 
+  it('a corrected 0 g runs out at the start, and Spoolman’s own 0 g, which is unknown, has none', () => {
+    const [first] = of({ spool: spool('f-white', 0) }, [slot(0, 200)], 200);
+    expect(first?.from).toEqual(printAt);
+    expect(of({ spool: spool('f-white', null) }, [slot(0, 200)], 200)).toEqual([]);
+  });
+
   it('one head goes by the grams of the plate, as before', () => {
     expect(of({ spool: spool('f-white', 25) }, [slot(0, 30)], 44)).toEqual([period(44, 25)]);
   });

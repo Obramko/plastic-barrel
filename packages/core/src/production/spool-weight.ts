@@ -116,7 +116,8 @@ export function setByHand(record: SpoolWeightRecord, usedG: number, at: Date): S
 /**
  * Takes in the used weight Spoolman shows now. A drop is a person's doing. A rise is use, unless
  * nothing could use the spool (`none`), or the printer prints nothing and it is more than loading
- * filament takes (`little`). The farm's own write that arrived counts as neither.
+ * filament takes (`little`). The farm's own write that arrived counts as neither; on a printer it may
+ * show with use already on top of it.
  */
 export function sawUsed(
   record: SpoolWeightRecord,
@@ -127,6 +128,9 @@ export function sawUsed(
   if (write !== null && Math.abs(usedG - write.toG) < SAME_G) {
     return setByHand(record, usedG, now.at);
   }
+  if (write !== null && now.mayUse !== 'none' && isPast(write, usedG)) {
+    return sawUsed(setByHand(record, write.toG, now.at), usedG, now);
+  }
   const riseG = usedG - record.seenUsedG;
   if (Math.abs(riseG) < SAME_G) return record;
   const byHandFromG =
@@ -135,10 +139,16 @@ export function sawUsed(
   return { ...record, seenUsedG: usedG, write: null };
 }
 
+/** Whether a used weight says that a write arrived and use followed: use alone would not get there. */
+function isPast({ fromG, toG }: { fromG: number; toG: number }, usedG: number): boolean {
+  return usedG > toG && (toG > fromG || usedG < fromG - SAME_G);
+}
+
 /**
  * What is left on a spool. `densityOf` is null while the densities were not read: where the number
  * depends on them it is Spoolman's then, and `realG` null. `realG` is what was really used, which may
- * be more than the whole spool. `correction` is null while the number is Spoolman's.
+ * be more than the whole spool. `correction` is null while the number is Spoolman's; its share is left
+ * out when it does not explain the difference, as when Spoolman's density changed after the use.
  */
 export function spoolLeft(
   record: SpoolWeightRecord,
@@ -160,8 +170,11 @@ export function spoolLeft(
   const same = from.size === 0 && Math.abs(realG - record.seenUsedG) < NAMED_MIN_G;
   if (wholeG === null || same) return { leftG: remainingG, realG, correction: null };
   const [only] = from;
-  const share =
+  const ownShare =
     from.size === 1 && only !== undefined ? ratio(only, density, filamentId, known) - 1 : 0;
+  // The grams that share would have to come from: more than Spoolman counted, or less than none?
+  const fromG = ownShare === 0 ? 0 : (realG - record.seenUsedG) / ownShare;
+  const share = fromG < 0 || fromG > record.seenUsedG + 1 ? 0 : ownShare;
   return {
     leftG: Math.max(0, wholeG - realG),
     realG,

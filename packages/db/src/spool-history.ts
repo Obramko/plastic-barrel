@@ -216,14 +216,21 @@ export class SpoolHistoryRepository {
     return printersOf(rows);
   }
 
-  /** The printers each loaded Spoolman spool sits on now, by the spool's id. */
-  async holders(): Promise<Map<string, string[]>> {
+  /**
+   * The printers each loaded Spoolman spool sits on now, by the spool's id; with `leftSince`, also those
+   * a spool left after it.
+   */
+  async holders(leftSince?: Date): Promise<Map<string, string[]>> {
     const rows = await this.#db
       .selectFrom('printer_spool_history')
       .select(['spool_id', 'printer_id'])
       .distinct()
       .where('spool_id', 'is not', null)
-      .where('unloaded_at', 'is', null)
+      .where((eb) =>
+        leftSince === undefined
+          ? eb('unloaded_at', 'is', null)
+          : eb.or([eb('unloaded_at', 'is', null), eb('unloaded_at', '>', leftSince)]),
+      )
       .execute();
     return printersOf(rows);
   }

@@ -185,6 +185,43 @@ describe('sawUsed', () => {
   });
 });
 
+describe('a write Spoolman took unheard, with use after it', () => {
+  it('is told from the use, up or down', () => {
+    const any = { mayUse: 'any', at: at('14:00') } as const;
+    const up = { ...used(record(), 1000), write: { fromG: 1000, toG: 1035 } };
+    expect(sawUsed(up, 1135, any)).toMatchObject({
+      write: null,
+      pointUsedG: 1035,
+      realG: 1035,
+      seenUsedG: 1135,
+      notPrintedG: 35,
+    });
+    // Below the weight written, Spoolman never took it.
+    expect(sawUsed(up, 1020, any)).toMatchObject({ seenUsedG: 1020, notPrintedG: 0 });
+    const down = { ...used(record(), 1000), write: { fromG: 1000, toG: 960 } };
+    expect(sawUsed(down, 990, any)).toMatchObject({
+      pointUsedG: 960,
+      realG: 960,
+      seenUsedG: 990,
+      notPrintedG: -40,
+    });
+  });
+});
+
+describe('the share a printer takes', () => {
+  it('is left out when it cannot explain the difference, as after a new density in Spoolman', () => {
+    // 1000 g counted at 1.213, then the density in Spoolman became 1.27.
+    const settled = workOutLegs(
+      closeLeg(used(record(), 1000), 1000, at('13:00')),
+      CATNIP,
+      densityOf,
+    );
+    const left = spoolLeft({ ...settled, density: 1.27 }, spool(3000, 2000), densityOf);
+    expect(left.leftG).toBeCloseTo(1964.55, 1);
+    expect(left.correction).toEqual({ printerId: null, share: null });
+  });
+});
+
 describe('setByHand', () => {
   it('forgets what the printers added before', () => {
     const before = record({
