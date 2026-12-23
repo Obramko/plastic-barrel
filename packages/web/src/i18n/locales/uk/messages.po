@@ -20977,8 +20977,8 @@ msgid "The 3MF holds too many files to read."
 msgstr "У 3MF забагато файлів, щоб його прочитати."
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat and links in bot messages need it."
-msgstr "Адреса, за якою відкривають ферму, наприклад https://farm.catfarm.example. Вона потрібна для входу через Google, для Google Chat і для посилань у повідомленнях ботів."
+msgid "The address people open the farm at, such as https://farm.catfarm.example. Sign in with Google, Google Chat, AI clients and links in bot messages need it."
+msgstr "Адреса, за якою відкривають ферму, наприклад https://farm.catfarm.example. Вона потрібна для входу через Google, для Google Chat, ШІ-клієнтів і посилань у повідомленнях ботів."
 
 #: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."

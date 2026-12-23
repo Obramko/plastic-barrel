@@ -1493,6 +1493,10 @@ image. Any of them can be switched off, and the core keeps working without it. A
 plain words is part of the server instead of an AI bot: the app and every channel ask it, and permissions,
 limits and provider keys stay in one place (`2026-12-21-ask-the-farm-design.md`).
 
+{5.3.4a} A person's own AI client, such as Claude, reads the farm over MCP. The server answers it at `/mcp` and
+signs it in itself; the person ticks what it sees, and it changes nothing. The feature is off by default
+(`2026-12-23-mcp-server-design.md`).
+
 {5.3.5} Extensions and adapters declare their own permissions (6.2).
 
 ### 5.4 External services
