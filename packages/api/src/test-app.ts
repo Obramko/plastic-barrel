@@ -72,6 +72,7 @@ import {
   RejectReasonRepository,
   ScheduleRepository,
   SchedulerModeChangeRepository,
+  SearchRepository,
   SettingsRepository,
   ShiftEndQuestionRepository,
   SlicerEndpointRepository,
@@ -333,6 +334,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const locations = new LocationRepository(database.db);
   const powerSources = new PowerSourceRepository(database.db);
   const customers = new CustomerRepository(database.db);
+  const search = new SearchRepository(database.db);
   const parts = new PartRepository(database.db, storage.files);
   const products = new ProductRepository(database.db);
   const plates = new PlateRepository(database.db);
@@ -437,6 +439,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     locations,
     powerSources,
     customers,
+    search,
     parts,
     products,
     plates,

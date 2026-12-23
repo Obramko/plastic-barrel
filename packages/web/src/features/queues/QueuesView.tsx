@@ -1,7 +1,7 @@
 import { Add, ChevronRight } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { useApi } from '../../app/api.ts';
@@ -10,12 +10,14 @@ import { locationsQuery } from '../../app/locations.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useArrival } from '../../app/useArrival.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { useQueueCatalog } from './catalog.ts';
 import { QueueDialog } from './QueueDialog.tsx';
 import { QueueSection } from './QueueSection.tsx';
 import { locationQueuesQuery, QUEUES_KEY, type Queue, type QueueRow } from './queries.ts';
+import type { QueuesSearch } from './queuesSearch.ts';
 import { useQueueName } from './queueText.ts';
 import { RowDialog } from './RowDialog.tsx';
 
@@ -40,7 +42,7 @@ export async function moveQueue(
 export type Editing = { queue: Queue; row: QueueRow | null; copyOf?: QueueRow } | null;
 
 /** The queues of one location, in order, with their dialogs (scheduler rethink spec 14.1). */
-function LocationQueues({ locationId }: { locationId: string }) {
+function LocationQueues({ locationId, arriveAt }: { locationId: string; arriveAt: string | null }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -50,6 +52,7 @@ function LocationQueues({ locationId }: { locationId: string }) {
   const queues = useQuery(locationQueuesQuery(api, locationId));
   const printers = useQuery(printersQuery(api));
   const name = useQueueName();
+  const arrival = useArrival(queues.data === undefined ? null : arriveAt);
   const [editing, setEditing] = useState<Editing>(null);
   const [changing, setChanging] = useState<Queue | null>(null);
   const canStructure = me != null && can(me, 'queues.manage');
@@ -85,6 +88,7 @@ function LocationQueues({ locationId }: { locationId: string }) {
         <QueueSection
           key={queue.id}
           queue={queue}
+          arrival={arrival(queue.id)}
           catalog={catalog}
           now={now}
           canStructure={canStructure}
@@ -145,18 +149,27 @@ function LocationQueues({ locationId }: { locationId: string }) {
 
 /**
  * Production > Queues: one tab per location with its queues (scheduler rethink spec 14.1). Each
- * queue's scheduler plays them, and the start window offers their next row.
+ * queue's scheduler plays them, and the start window offers their next row. Opened with a location and
+ * a queue, it goes to that queue.
  */
-export function QueuesView() {
+export function QueuesView({ location, queue }: QueuesSearch) {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
   const locations = useQuery(locationsQuery(api));
-  const [selected, setSelected] = useState<string | null>(null);
+  // A tab chosen by hand holds until the page is opened with a queue again.
+  const visit = useLocation({ select: ({ state }) => state.key });
+  const [selected, setSelected] = useState<{ id: string; visit: typeof visit } | null>(null);
   const [adding, setAdding] = useState(false);
-  const panel = (locationId: string) => <LocationQueues locationId={locationId} />;
+  const chosen = selected !== null && selected.visit === visit ? selected.id : null;
+  const panel = (locationId: string) => (
+    // Once a tab is chosen by hand the link has done its part: coming back to its tab must not take
+    // the focus out of the tabs again.
+    <LocationQueues locationId={locationId} arriveAt={chosen === null ? (queue ?? null) : null} />
+  );
   const list = locations.data ?? [];
-  const current = selected ?? list[0]?.id ?? null;
+  const asked = list.find((one) => one.id === location)?.id;
+  const current = chosen ?? asked ?? list[0]?.id ?? null;
   return (
     <>
       <PageHeader
@@ -193,7 +206,7 @@ export function QueuesView() {
       ) : (
         <Tabs
           selectedKey={current ?? ''}
-          onSelectionChange={(key) => setSelected(String(key))}
+          onSelectionChange={(key) => setSelected({ id: String(key), visit })}
           className="flex min-w-0 flex-col gap-6"
         >
           <TabList aria-label={t`Locations`} className={PAGE_TAB_LIST_CLASS}>

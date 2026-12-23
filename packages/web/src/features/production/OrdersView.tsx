@@ -1,5 +1,6 @@
 import { Add } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { madeQuantity, orderQuantity } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -21,22 +22,6 @@ import {
   partsQuery,
   productsQuery,
 } from './queries.ts';
-
-/** The kits or parts an order asks for. */
-export function orderQuantity(order: Order): number {
-  return order.target.kind === 'product' ? order.target.kits : order.target.count;
-}
-
-/**
- * The whole kits or parts the order has made: for a product, the kits its least made part covers;
- * spare parts on top of a kit do not count.
- */
-export function madeQuantity(order: Order): number {
-  const total = orderQuantity(order);
-  if (total === 0 || order.needs.length === 0) return 0;
-  const kits = order.needs.map((need) => Math.floor((need.made * total) / need.required));
-  return Math.min(total, ...kits);
-}
 
 /** What the order makes, such as "Cat wand ×20". */
 export function targetName(order: Order, products: Product[], parts: Part[]): string {

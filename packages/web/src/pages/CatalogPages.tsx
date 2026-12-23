@@ -29,10 +29,11 @@ export function PartPage() {
 }
 
 export function ProductsPage() {
+  const search = useSearch({ from: '/products' });
   const { t } = useLingui();
   return (
     <RequireView permission="catalog.view" title={t`Products`}>
-      <ProductsView />
+      <ProductsView {...search} />
     </RequireView>
   );
 }

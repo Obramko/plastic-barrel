@@ -347,9 +347,12 @@ msgctxt "bed mesh point"
 msgid "{0} mm at X {1}, Y {2}"
 msgstr "{0} мм у точці X {1}, Y {2}"
 
+#. placeholder {0}: progress.made
 #. placeholder {0}: stats.failed
+#. placeholder {1}: progress.quantity
 #. placeholder {1}: stats.ended
 #: src/features/condition/columns.tsx
+#: src/features/search/SearchResults.tsx
 msgid "{0} of {1}"
 msgstr "{0} з {1}"
 
@@ -384,6 +387,11 @@ msgstr "зайнято {0} з {1}, вільно {2}"
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "{0} of {1}; the oldest go first, and a restart empties the log."
 msgstr "{0} з {1}; найстаріші записи йдуть першими, а перезапуск очищує журнал."
+
+#. placeholder {0}: rows.length
+#: src/features/search/SearchResults.tsx
+msgid "{0} of {tooMany}, type more to narrow it"
+msgstr "{0} із {tooMany}, допишіть назву, щоб звузити"
 
 #. placeholder {0}: duration(end.printS)
 #: src/features/queues/queueText.ts
@@ -982,6 +990,10 @@ msgstr "{file} чекає на прив’язку до плити: {why}"
 msgid "{file} waits to be printed once"
 msgstr "{file} чекає на разовий друк"
 
+#: src/features/search/SearchResults.tsx
+msgid "{found, plural, one {# result} other {# results}}"
+msgstr "{found, plural, one {# результат} few {# результати} many {# результатів} other {# результату}}"
+
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a fraction of a turn, such as ¼"
 msgid "{fraction} turn"
@@ -1252,6 +1264,10 @@ msgstr "{more, plural, one {{shown} і ще #} few {{shown} і ще #} many {{sh
 #: src/features/files/OneOffFiles.tsx
 msgid "{more, plural, other {Show # more}}"
 msgstr "{more, plural, other {Показати ще #}}"
+
+#: src/features/search/SearchResults.tsx
+msgid "{more} more"
+msgstr "Ще {more}"
 
 #: src/features/queues/bars/PastSheet.tsx
 msgid "{moreChanges, plural, one {and # more spool change} other {and # more spool changes}}"
@@ -4272,6 +4288,7 @@ msgid "Archive printer…"
 msgstr "Архівувати принтер…"
 
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/search/SearchResults.tsx
 msgid "archived"
 msgstr "в архіві"
 
@@ -5012,6 +5029,10 @@ msgstr "Хвилинами"
 msgid "by name"
 msgstr "за назвою"
 
+#: src/features/settings/Personalisation.tsx
+msgid "By section"
+msgstr "За розділами"
+
 #: src/features/kiosk/PairView.tsx
 msgid "By the rack"
 msgstr "Біля стелажа"
@@ -5193,6 +5214,7 @@ msgstr "Скасовано"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Cancelled"
 msgstr "Скасоване"
@@ -5888,6 +5910,7 @@ msgstr "Забилось сопло"
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
 #: src/features/printing/PrintFlow.tsx
+#: src/features/search/QuickSearch.tsx
 #: src/features/walk/WalkScreen.tsx
 #: src/ui/Modal.tsx
 #: src/ui/PictureViewer.tsx
@@ -6940,6 +6963,10 @@ msgstr "Не вдалося зберегти допуск: {error}"
 msgid "Could not save the tolerance."
 msgstr "Не вдалося зберегти допуск."
 
+#: src/features/search/SearchResults.tsx
+msgid "Could not search the farm."
+msgstr "Не вдалося пошукати на фермі."
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Could not send the file."
 msgstr "Не вдалося надіслати файл."
@@ -7083,6 +7110,11 @@ msgstr "Інший тип сопла"
 msgid "Custom nozzle variant"
 msgstr "Інший варіант сопла"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "customer"
+msgstr "замовник"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
@@ -7099,6 +7131,7 @@ msgid "Customer:"
 msgstr "Замовник:"
 
 #: src/features/production/CustomersPanel.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Customers"
 msgstr "Замовники"
 
@@ -7583,6 +7616,7 @@ msgstr "Готово"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Done"
 msgstr "Виконане"
@@ -10209,6 +10243,10 @@ msgstr "Як часто перевіряти, чи змінилися файли
 msgid "How swatches draw this colour. Optional."
 msgstr "Яким цей колір показують зразки. Необовʼязково."
 
+#: src/features/settings/Personalisation.tsx
+msgid "How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first."
+msgstr "Як пошук показує знайдене: принтери, замовлення, плити й решта окремими розділами або все разом, найсхожіше згори."
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "How to create a GitHub token"
 msgstr "Як створити токен GitHub"
@@ -11990,6 +12028,7 @@ msgstr "Завантажуємо ваш розклад…"
 #: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/search/QuickSearch.tsx
 #: src/ui/LoadingModal.tsx
 msgid "Loading…"
 msgstr "Завантаження…"
@@ -14505,6 +14544,10 @@ msgctxt "printer tile"
 msgid "Nothing for its {loaded}"
 msgstr "Нічого під {loaded}"
 
+#: src/features/search/SearchResults.tsx
+msgid "Nothing found for “{wanted}”."
+msgstr "За запитом «{wanted}» нічого не знайдено."
+
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
@@ -15156,6 +15199,10 @@ msgstr "Одна лампа чи стрічка, яку використовує
 msgid "One less"
 msgstr "На один менше"
 
+#: src/features/settings/Personalisation.tsx
+msgid "One list"
+msgstr "Одним списком"
+
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB less"
@@ -15514,6 +15561,11 @@ msgstr "помаранчевий"
 msgid "OrcaSlicer 2.5 and newer"
 msgstr "OrcaSlicer 2.5 і новіші"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "order"
+msgstr "замовлення"
+
 #: src/features/production/OrdersView.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/queues/RowLine.tsx
@@ -15546,6 +15598,7 @@ msgstr "Замовлення призупинено: рядок пропуска
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/OrderPages.tsx
 msgid "Orders"
 msgstr "Замовлення"
@@ -15727,10 +15780,16 @@ msgstr "Власні налаштування"
 msgid "Own values for this light"
 msgstr "Власні значення цього світла"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "page"
+msgstr "сторінка"
+
 #: src/pages/NotFoundPage.tsx
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
 
+#: src/features/search/SearchResults.tsx
 #: src/ui/Table.tsx
 msgid "Pages"
 msgstr "Сторінки"
@@ -15738,6 +15797,11 @@ msgstr "Сторінки"
 #: src/features/settings/AiConnections.tsx
 msgid "pages of the documentation."
 msgstr "сторінки документації."
+
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "part"
+msgstr "деталь"
 
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderDetail.tsx
@@ -15784,6 +15848,7 @@ msgstr "шт."
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Parts"
 msgstr "Деталі"
@@ -15988,6 +16053,7 @@ msgstr "На паузі"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
+#: src/features/search/SearchResults.tsx
 msgctxt "order state"
 msgid "Paused"
 msgstr "На паузі"
@@ -16332,6 +16398,11 @@ msgstr "Планування бере нижню межу оцінки."
 msgid "plastic-barrel.cfg changed. Restart Klipper to apply it: Restart after the print, in the menu at the top."
 msgstr "plastic-barrel.cfg змінився. Перезапустіть Klipper, щоб застосувати його: «Перезапустити після друку» в меню вгорі."
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "plate"
+msgstr "плита"
+
 #: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -16402,6 +16473,7 @@ msgstr "Плита: {name} ×{count}"
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/RowDialog.tsx
 #: src/features/rejects/RejectsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Плити"
@@ -16791,6 +16863,11 @@ msgstr "Друкуються без плити й деталей. Ферма т�
 msgid "Printed: {label}"
 msgstr "Надруковано: {label}"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "printer"
+msgstr "принтер"
+
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/condition/ConditionPage.tsx
 #: src/features/farm/display.ts
@@ -16915,6 +16992,7 @@ msgstr "Значення принтера"
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/rejects/RejectsView.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Printers"
 msgstr "Принтери"
 
@@ -17112,6 +17190,11 @@ msgstr "Друки з браком"
 msgid "Priority"
 msgstr "Пріоритет"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "product"
+msgstr "виріб"
+
 #: src/features/files/ProductCards.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
@@ -17160,6 +17243,7 @@ msgstr "вироби"
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/CatalogPages.tsx
 msgid "Products"
 msgstr "Вироби"
@@ -17372,6 +17456,11 @@ msgstr "На запитання відповідає {farm}."
 msgid "Questions the whole farm may ask in 24 hours"
 msgstr "Скільки запитань уся ферма може поставити за 24 години"
 
+#: src/features/search/SearchResults.tsx
+msgctxt "a search result"
+msgid "queue"
+msgstr "черга"
+
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/PlatesIntoQueue.tsx
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -17402,6 +17491,7 @@ msgstr "Цю плиту друкують рядки черг. Скажіть, щ
 
 #: src/app/navItems.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/features/search/SearchResults.tsx
 #: src/pages/QueuesPage.tsx
 msgid "Queues"
 msgstr "Черги"
@@ -18224,6 +18314,11 @@ msgstr "Обмежені дозволи такі ж сильні, як роль 
 msgid "Result"
 msgstr "Результат"
 
+#. placeholder {0}: findings.query
+#: src/features/search/SearchResults.tsx
+msgid "Results for “{0}”: as typed there are none."
+msgstr "Результати для «{0}»: так, як набрано, нічого немає."
+
 #: src/features/printing/PauseChange.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Resume"
@@ -18714,6 +18809,7 @@ msgid "Screws level"
 msgstr "Гвинти вирівняно"
 
 #: src/features/models/OrcaPicker.tsx
+#: src/features/search/QuickSearch.tsx
 msgid "Search"
 msgstr "Пошук"
 
@@ -18733,6 +18829,11 @@ msgstr "Шукати плити"
 msgid "Search profiles"
 msgstr "Шукати профілі"
 
+#: src/features/search/SearchResults.tsx
+#: src/features/settings/Personalisation.tsx
+msgid "Search results"
+msgstr "Результати пошуку"
+
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "Search Spoolman filaments"
@@ -18750,6 +18851,10 @@ msgstr "Пошук команд"
 #: src/features/models/OrcaPicker.tsx
 msgid "Search vendors and models"
 msgstr "Пошук виробників і моделей"
+
+#: src/features/search/SearchResults.tsx
+msgid "Searching…"
+msgstr "Пошук…"
 
 #: src/features/settings/SpoolDisplay.tsx
 msgid "Second line"
@@ -19176,6 +19281,7 @@ msgid "Show fewer"
 msgstr "Показати менше"
 
 #: src/features/printer/SpoolHistory.tsx
+#: src/features/search/SearchResults.tsx
 msgid "Show more"
 msgstr "Показати ще"
 
@@ -24500,6 +24606,10 @@ msgstr "Введіть {name} для підтвердження"
 msgid "Type it"
 msgstr "Введіть"
 
+#: src/features/search/SearchResults.tsx
+msgid "Type part of a name: a printer, a plate, an order, a page."
+msgstr "Наберіть частину назви: принтера, плити, замовлення, сторінки."
+
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
 msgstr "Наберіть цей код на кіоску. Він спрацює один раз і діє 10 хвилин."
@@ -24871,6 +24981,10 @@ msgstr "Використати найменший проміжок ферми"
 #: src/features/settings/Personalisation.tsx
 msgid "Use the farm’s order"
 msgstr "Використати порядок ферми"
+
+#: src/features/settings/Personalisation.tsx
+msgid "Use the farm’s search results"
+msgstr "Показувати, як на фермі"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s shortest clearing time"

@@ -1611,6 +1611,17 @@ export const shots: readonly Shot[] = [
     route: '/printers/{Smudge}',
     viewport: 'desktop',
   },
+  {
+    name: 'quick-search',
+    route: '/orders',
+    viewport: 'desktop',
+    height: 640,
+    prepare: async (_farm, page) => {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('combobox').fill('laser');
+      await page.getByRole('option').first().waitFor();
+    },
+  },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
     name: 'filaments-effects',

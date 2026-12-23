@@ -128,6 +128,10 @@ export function isConditionColumns(value: string): boolean {
   );
 }
 
+/** How the quick search shows what it found: under a heading per kind, or all together, best first. */
+export const SEARCH_RESULTS = ['sections', 'list'] as const;
+export type SearchResults = (typeof SEARCH_RESULTS)[number];
+
 /** How a bed mesh is drawn: flat cells with their heights, or a surface. */
 export const BED_MESH_VIEWS = ['2d', '3d'] as const;
 export type BedMeshView = (typeof BED_MESH_VIEWS)[number];
@@ -337,6 +341,8 @@ export interface Settings {
    * needs a person (favicon badge spec).
    */
   tabBadge: OnOff;
+  /** How the quick search shows what it found (quick search spec 4). */
+  searchResults: SearchResults;
   /** How a person sees a printer's bed mesh, flat or as a surface; a person's own, with no farm value. */
   bedMeshView: BedMeshView;
   /**
@@ -705,6 +711,7 @@ export type UserSettingKey =
   | 'attentionGroupOrder'
   | 'animations'
   | 'tabBadge'
+  | 'searchResults'
   | 'bedMeshView'
   | 'wakeOnFailure'
   | 'conditionColumns'
@@ -1099,6 +1106,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   tabBadge: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
+    scopes: BOTH,
+  },
+  searchResults: {
+    type: { kind: 'choice', values: SEARCH_RESULTS },
+    default: 'sections',
     scopes: BOTH,
   },
   bedMeshView: {

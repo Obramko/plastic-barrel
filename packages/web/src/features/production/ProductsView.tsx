@@ -19,8 +19,11 @@ import {
   productsQuery,
 } from './queries.ts';
 
-/** The products list (spec 2.2): each product, its customer and the parts in one kit; then customers. */
-export function ProductsView() {
+/**
+ * The products list (spec 2.2): each product, its customer and the parts in one kit; then customers.
+ * Opened with a customer, it goes to that customer's line.
+ */
+export function ProductsView({ customer }: { customer?: string }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -116,7 +119,8 @@ export function ProductsView() {
           </tbody>
         </table>
       )}
-      <CustomersPanel />
+      {/* The products stand above the customers, so their line has its place once they are here. */}
+      <CustomersPanel arriveAt={products.isPending ? null : (customer ?? null)} />
       <NameDialog
         title={t`Add product`}
         isOpen={adding}

@@ -7,6 +7,8 @@ import {
   type OnOff,
   PLACES_OPEN,
   type PlacesOpen,
+  SEARCH_RESULTS,
+  type SearchResults,
   WALK_BUTTONS,
   type WalkButtons,
 } from '@plastic-barrel/core';
@@ -299,6 +301,10 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
     order.map((group) => looks[group].label).join(' → ');
   const orderLabel = t`Order of the “Needs you” groups`;
   const onOffWords: Record<OnOff, string> = { on: t`On`, off: t`Off` };
+  const searchWords: Record<SearchResults, string> = {
+    sections: t`By section`,
+    list: t`One list`,
+  };
   const lightAheadWords = (ahead: number) =>
     ahead === 0 ? t`Off` : ahead === 1 ? t`1 on each side` : t`2 on each side`;
   const farmInterval = farm.walkIntervalS;
@@ -383,6 +389,31 @@ function PersonalisationForm({ settings, level }: { settings: SettingsBody; leve
             value={value('animations')}
             onChange={(next) => set('animations', next)}
             options={ON_OFF.map((id) => ({ id, label: onOffWords[id] }))}
+          />
+        </InGroupContext.Provider>
+      </Section>
+      <Section
+        title={t`Search results`}
+        aside={<SettingLevels setting="searchResults" editing={level} />}
+      >
+        <p className="m-0 max-w-prose text-meta text-muted">
+          {t`How the search shows what it found: printers, orders, plates and the rest each under a heading, or everything together with the best match first.`}
+        </p>
+        {level === 'user' && (
+          <FarmLine
+            own={draft.searchResults !== null}
+            farmValue={searchWords[farm.searchResults]}
+            resetLabel={t`Use the farm’s search results`}
+            onReset={() => set('searchResults', null)}
+          />
+        )}
+        <InGroupContext.Provider value={true}>
+          <SegmentedControl
+            label={t`Search results`}
+            layout="stacked"
+            value={value('searchResults')}
+            onChange={(next) => set('searchResults', next)}
+            options={SEARCH_RESULTS.map((id) => ({ id, label: searchWords[id] }))}
           />
         </InGroupContext.Provider>
       </Section>

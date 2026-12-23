@@ -15,8 +15,9 @@ signed in as socks, with the **Operator** role.
 ## The Farm page
 
 Open the manager on your phone. The **Farm** page comes first, and the bar at the bottom of the screen
-leads to **Farm**, **Notifications**, **More** and **Account**. Other pages, such as **Calendar** and
-**Printer condition**, are under **More**.
+leads to **Farm**, **Notifications**, **Search**, **More** and **Account**. Other pages, such as
+**Calendar** and **Printer condition**, are under **More**, and **Search** [finds anything by its
+name](#find-anything-by-name).
 
 ![The Farm page on a phone: Time to go, Smudge to check, the visit after at 10:22, I'm going, Presence, and Smudge under Needs you](../../screenshots/en/farm-phone.png)
 
@@ -51,6 +52,32 @@ you** always show the whole farm.
 Your browser remembers the filters: the **Farm** page opens with the ones you used last, until you clear
 them. A printer opened from a filtered page keeps them, so its previous and next buttons and
 **Walk-through** go through the filtered printers only.
+
+## Find anything by name
+
+**Search** opens a field over the page you are on. On a computer, press Ctrl+K (⌘K on a Mac) on any page,
+or use **Search** at the top of the menu; on a phone it is in the bar at the bottom.
+
+Type part of a name: a printer, an order, a product, a part, a plate, a customer, a queue or a page of
+the manager. For example, `mouse lid` finds the plate "Laser mouse: lid ×4". The words can come in any
+order, and capital letters do not matter. Pages are found by their English and Ukrainian names. If you
+typed with the wrong keyboard layout on, the search tries the other one and says so.
+
+![The search over the Orders page: typing laser finds the order Laser mice, the product and the part Laser mouse and a plate, each under its heading](../../screenshots/en/quick-search.png)
+
+- The first result is chosen already, so Enter opens it. The arrow keys choose another, and Escape
+  closes the search. Ctrl+Enter (⌘Enter on a Mac) opens the result in a new tab.
+- A heading shows five results at first; **8 more** under them shows the rest, up to 20. If there are
+  more still, type a little more of the name.
+- Archived things and closed orders come last, with a word that says so. An archived printer is not found.
+- You find only what you may see. Without the right to see orders, for example, you find no orders.
+- A customer opens at their line on the **Products** page, and a queue at its place among the queues.
+
+The results can also stand in one list, with the best match first and the kind beside each. Choose
+**One list** under **Search results** on the **Personalisation** tab of your account. The same setting
+on the **Personalisation** tab of the farm settings is for everyone who has not chosen.
+
+The search is not on a kiosk or in the walk-through.
 
 ## Next visit
 

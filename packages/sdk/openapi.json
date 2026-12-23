@@ -68533,6 +68533,291 @@
         }
       }
     },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "description": "Finds printers, orders, products, parts, plates, customers and queues by a part of their name, whatever the case, words in any order. The answer has only what the caller’s permissions show: `printers.view`, `orders.view`, `catalog.view` for the catalog and customers, `queues.view`. Archived printers are left out; other archived things and closed orders come last. When nothing matches, the text is tried as typed on the other keyboard layout (Ukrainian or US), and `query` says what was searched.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "q",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "query",
+                    "sections"
+                  ],
+                  "properties": {
+                    "query": {
+                      "type": "string",
+                      "description": "The text searched for."
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "total",
+                          "hits"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "printer"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "order"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "product"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "part"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "plate"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "customer"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "queue"
+                                ]
+                              }
+                            ]
+                          },
+                          "total": {
+                            "type": "integer",
+                            "description": "All matches; `hits` holds the first 20."
+                          },
+                          "hits": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name",
+                                "match",
+                                "archived",
+                                "aside"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a queue the farm made, which goes by its `preset`."
+                                },
+                                "match": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "start"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "word"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "inside"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "How well the name matches: it starts with the text, has a word that starts with its first word, or holds it inside."
+                                },
+                                "archived": {
+                                  "type": "boolean",
+                                  "description": "Archived; for an order, done or cancelled."
+                                },
+                                "aside": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The customer of an order or a product, the printer profile of a plate, the location or printer of a queue."
+                                },
+                                "state": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "active"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "paused"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "done"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "cancelled"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Orders only."
+                                },
+                                "progress": {
+                                  "type": "object",
+                                  "required": [
+                                    "made",
+                                    "quantity"
+                                  ],
+                                  "properties": {
+                                    "made": {
+                                      "type": "integer"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "description": "Orders only: whole kits or parts made of those ordered."
+                                },
+                                "preset": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "manual"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "day"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "night"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "rest"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Queues only."
+                                },
+                                "owner": {
+                                  "type": "object",
+                                  "required": [
+                                    "kind",
+                                    "id",
+                                    "name"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "location"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "printer"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "description": "Queues only: the location or printer the queue belongs to."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "description": "One per kind with a match, best matches first."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/parts": {
       "get": {
         "tags": [
@@ -297911,6 +298196,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -298553,6 +298839,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -299548,6 +299842,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -299761,6 +300063,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -300547,6 +300850,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -302080,6 +302391,18 @@
                       null
                     ]
                   },
+                  "searchResults": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                    "enum": [
+                      "sections",
+                      "list",
+                      null
+                    ]
+                  },
                   "walkButtonsComputer": {
                     "type": [
                       "string",
@@ -303026,6 +303349,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -303668,6 +303992,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -304663,6 +304995,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -304876,6 +305216,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -305662,6 +306003,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -307207,6 +307556,18 @@
                       null
                     ]
                   },
+                  "searchResults": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                    "enum": [
+                      "sections",
+                      "list",
+                      null
+                    ]
+                  },
                   "walkButtonsComputer": {
                     "type": [
                       "string",
@@ -307468,6 +307829,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -308110,6 +308472,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {
@@ -309105,6 +309475,14 @@
                             "off"
                           ]
                         },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
+                          ]
+                        },
                         "walkButtonsComputer": {
                           "type": "string",
                           "description": "Where the walk-through’s previous and next buttons sit on a wide screen: `beside`, `above` or `below` the camera.",
@@ -309318,6 +309696,7 @@
                         "attentionGroupOrder",
                         "animations",
                         "tabBadge",
+                        "searchResults",
                         "walkButtonsComputer",
                         "walkButtonsPhone",
                         "walkIntervalS",
@@ -310104,6 +310483,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "searchResults": {
+                          "type": "string",
+                          "description": "How the quick search shows what it found: `sections`, under a heading for each kind, or `list`, all together with the best match first.",
+                          "enum": [
+                            "sections",
+                            "list"
                           ]
                         },
                         "walkButtonsComputer": {

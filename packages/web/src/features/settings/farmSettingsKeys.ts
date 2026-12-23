@@ -21,6 +21,7 @@ export const PERSONALISATION_KEYS = [
   'attentionGroupOrder',
   'animations',
   'tabBadge',
+  'searchResults',
   'walkButtonsComputer',
   'walkButtonsPhone',
   'walkIntervalS',

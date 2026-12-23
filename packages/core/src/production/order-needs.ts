@@ -1,6 +1,6 @@
 import { type ColourWorld, type LotFilament, lotMatches } from './colour-rules.ts';
 import { marginFor, requiredFor } from './margins.ts';
-import { type BomLine, type Order, orderQuantity } from './model.ts';
+import { type BomLine, type Order, type OrderTarget, orderQuantity } from './model.ts';
 
 /** What an order needs of one part and how much of it is made (scheduler rethink spec 9.2). */
 export interface OrderNeed {
@@ -140,4 +140,18 @@ export function slotColourCheck(input: {
         undecided,
       ),
     );
+}
+
+/**
+ * The whole kits or parts an order has made: for a product, the kits its least made part covers;
+ * spare parts on top of a kit do not count.
+ */
+export function madeQuantity(order: {
+  target: OrderTarget;
+  needs: ReadonlyArray<Pick<OrderNeed, 'required' | 'made'>>;
+}): number {
+  const total = orderQuantity(order);
+  if (total === 0 || order.needs.length === 0) return 0;
+  const kits = order.needs.map((need) => Math.floor((need.made * total) / need.required));
+  return Math.min(total, ...kits);
 }

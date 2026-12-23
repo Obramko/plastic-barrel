@@ -16,6 +16,8 @@ import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
 import { platesSearch } from '../features/production/platesSearch.ts';
+import { productsSearch } from '../features/production/productsSearch.ts';
+import { queuesSearch } from '../features/queues/queuesSearch.ts';
 import { decisionLogSearch } from '../features/scheduler/decisionLogSearch.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { walkScreenSearch } from '../features/walk/walkSearch.ts';
@@ -179,7 +181,12 @@ const routeTree = rootRoute.addChildren([
     path: '/orders/$orderId/edit',
     component: EditOrderPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/queues', component: QueuesPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/queues',
+    validateSearch: queuesSearch,
+    component: QueuesPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/needs-details',
@@ -188,7 +195,12 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/rejects', component: RejectsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/parts', component: PartsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/parts/$partId', component: PartPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/products', component: ProductsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/products',
+    validateSearch: productsSearch,
+    component: ProductsPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/products/$productId',

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
+import { useArrival } from '../../app/useArrival.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
@@ -15,13 +16,14 @@ import { type Customer, customersQuery, putCustomer } from './queries.ts';
  * The farm's customers (spec 2.2): a name a product or an order may carry. Adding, renaming and
  * archiving need `catalog.manage`; an archived customer stays on what already names it.
  */
-export function CustomersPanel() {
+export function CustomersPanel({ arriveAt = null }: { arriveAt?: string | null }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const me = useMe().data;
   const manage = me != null && can(me, 'catalog.manage');
   const customers = useQuery(customersQuery(api));
+  const arrival = useArrival(customers.data === undefined ? null : arriveAt);
   const [target, setTarget] = useState<
     { kind: 'add' } | { kind: 'rename'; customer: Customer } | null
   >(null);
@@ -70,7 +72,8 @@ export function CustomersPanel() {
             return (
               <li
                 key={customer.id}
-                className="flex min-h-13 items-center gap-2 border-rule border-t px-1"
+                {...arrival(customer.id)}
+                className="flex min-h-13 items-center gap-2 border-rule border-t px-1 outline-brass-hi focus:outline-2"
               >
                 <span className="grow font-medium">{name}</span>
                 {customer.archived && <Chip>{t`Archived`}</Chip>}

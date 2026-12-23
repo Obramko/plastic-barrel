@@ -195,6 +195,7 @@ describe('settings registry', () => {
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
       animations: 'on',
       tabBadge: 'on',
+      searchResults: 'sections',
       bedMeshView: '2d',
       wakeOnFailure: 'off',
       conditionColumns: 'state,warnings,bed,spool,rejects,failed,time',
@@ -693,6 +694,7 @@ describe('settings registry', () => {
       'attentionGroupOrder',
       'animations',
       'tabBadge',
+      'searchResults',
       'bedMeshView',
       'wakeOnFailure',
       'conditionColumns',
@@ -781,6 +783,13 @@ describe('settings registry', () => {
     expect(isValidSetting('tabBadge', 'auto')).toBe(false);
     expect(isValidSetting('tabBadge', true)).toBe(false);
     expect(isValidSetting('tabBadge', null)).toBe(false);
+  });
+
+  it('shows search results by section or in one list, for the farm and for each person', () => {
+    expect(SETTINGS.searchResults.scopes).toEqual(['farm', 'user']);
+    expect(DEFAULT_SETTINGS.searchResults).toBe('sections');
+    expect(isValidSetting('searchResults', 'list')).toBe(true);
+    expect(isValidSetting('searchResults', 'grid')).toBe(false);
   });
 
   it('lets a printer model, a profile and a printer override the temperature limits, cooling, offline and bed level settings', () => {

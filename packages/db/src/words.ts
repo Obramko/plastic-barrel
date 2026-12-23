@@ -32,3 +32,8 @@ export function wordsFreeOrThrow(
     }
   }
 }
+
+/** A text for a `like` pattern, its `%`, `_` and `\` taken as they are. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
