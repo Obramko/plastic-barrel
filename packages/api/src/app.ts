@@ -1369,7 +1369,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await uploadSessions.stop();
   });
   uploadSessionRoutes(app, { uploadSessions });
-  backupRoutes(app, { backups: deps.backups, uploadSessions });
+  backupRoutes(app, { backups: deps.backups, uploadSessions, farm: deps.farm });
   uploadRoutes(app, {
     ...deps,
     uploadService,

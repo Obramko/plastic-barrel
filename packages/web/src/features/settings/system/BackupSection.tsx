@@ -1,7 +1,8 @@
 import { Download, Restart } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { FileTrigger } from 'react-aria-components';
 import {
@@ -18,17 +19,20 @@ import { can, signedOut, useMe } from '../../../app/session.ts';
 import { useBytes } from '../../../app/units.ts';
 import { Alert } from '../../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../../ui/Button.tsx';
+import { Checkbox } from '../../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../../ui/ChoiceCards.tsx';
 import { ProgressBar } from '../../../ui/ProgressBar.tsx';
 import { Section } from '../../../ui/Section.tsx';
 import { TextField } from '../../../ui/TextField.tsx';
 import { sendInParts } from '../../files/sendInParts.ts';
 import { DocsLink } from '../../help/DocsLink.tsx';
+import type { ExternalServiceSection } from '../settingsTabs.ts';
 import { type ArchiveManifest, readArchiveManifest } from './backupArchive.ts';
 
 type RestoreState =
   paths['/api/backup/restore']['get']['responses'][200]['content']['application/json'];
 type Outcome = NonNullable<RestoreState['outcome']>;
+type MissingSecret = RestoreState['missingSecrets'][number];
 
 /** What the finish of a restore answers (`POST /api/backup/restore/sessions`). */
 interface Accepted {
@@ -202,6 +206,7 @@ function RestorePart({
   return (
     <Section title={title} divider={divider}>
       {state.outcome !== null && <LastOutcome outcome={state.outcome} />}
+      {state.missingSecrets.length > 0 && <MissingSecrets secrets={state.missingSecrets} />}
       {state.waiting ? (
         <p className="m-0 max-w-prose text-muted">
           <Trans>An archive is checked and waits for the server to restart and restore it.</Trans>
@@ -216,6 +221,78 @@ function RestorePart({
         />
       )}
     </Section>
+  );
+}
+
+/** What a restore without the key cleared, each with the page where it is entered (6). */
+function MissingSecrets({ secrets }: { secrets: MissingSecret[] }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const hide = useMutation({
+    mutationFn: async () => {
+      const { response, error } = await api.DELETE('/api/backup/restore/missing-secrets');
+      if (!response.ok) {
+        throw new Error(errorMessage(error) ?? t`The server did not hide the list.`);
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: RESTORE_KEY }),
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="m-0 font-semibold text-label">
+        <Trans>Secrets to enter again</Trans>
+      </h3>
+      <p className="m-0 max-w-prose text-muted">
+        <Trans>
+          This farm was restored without the encryption key of the old server, so these were
+          cleared. Each goes from the list once it is entered.
+        </Trans>
+      </p>
+      <ul aria-label={t`Secrets to enter again`} className="m-0 flex list-none flex-col p-0">
+        {secrets.map((secret) => (
+          <li key={`${secret.kind} ${secret.id}`}>
+            <SecretLink secret={secret} />
+          </li>
+        ))}
+      </ul>
+      {hide.error !== null && <Alert tone="error">{hide.error.message}</Alert>}
+      <div>
+        <Button isDisabled={hide.isPending} onPress={() => hide.mutate()}>
+          <Trans>Hide this list</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const SECRET_LINK =
+  'inline-flex min-h-11 items-center text-text underline decoration-control-edge underline-offset-4 [overflow-wrap:anywhere] hover:decoration-text';
+
+function SecretLink({ secret }: { secret: MissingSecret }) {
+  const { t } = useLingui();
+  const { id, name } = secret;
+  if (secret.kind === 'printer') {
+    return (
+      <Link to="/printers/$printerId/settings" params={{ printerId: id }} className={SECRET_LINK}>
+        {t`API key of ${name}`}
+      </Link>
+    );
+  }
+  const farmSecrets: Record<string, { label: string; section: ExternalServiceSection }> = {
+    github_token: { label: t`GitHub token`, section: 'github' },
+    spoolman_password: { label: t`Spoolman password`, section: 'spoolman' },
+    google_client_secret: { label: t`Google client secret`, section: 'google' },
+    google_service_account_key: { label: t`Key of the Google service account`, section: 'google' },
+  };
+  const { label, section } =
+    secret.kind === 'ai_connection'
+      ? { label: t`Key of the AI connection ${name}`, section: 'ai' as const }
+      : (farmSecrets[id] ?? { label: id, section: undefined });
+  return (
+    <Link to="/settings" search={{ tab: 'external-services', section }} className={SECRET_LINK}>
+      {label}
+    </Link>
   );
 }
 
@@ -289,6 +366,7 @@ function RestoreForm({
   const bytes = useBytes();
   const backupError = useBackupErrors();
   const [key, setKey] = useState('');
+  const [keyLost, setKeyLost] = useState(false);
   const [notArchive, setNotArchive] = useState<string | null>(null);
 
   async function choose(file: File) {
@@ -300,13 +378,14 @@ function RestoreForm({
     }
     setNotArchive(null);
     setKey('');
+    setKeyLost(false);
     onPhase({ kind: 'chosen', file, manifest, askKey: false, keyError: null, problem: null });
   }
 
   async function start(chosen: Extract<Phase, { kind: 'chosen' }>) {
     const { file, manifest } = chosen;
     const { hasKey: _hasKey, ...sent } = manifest;
-    const secretKey = key.trim();
+    const secretKey = keyLost ? '' : key.trim();
     onStart?.();
     onPhase({ kind: 'sending', file, sent: 0 });
     const answer = await sendInParts<Accepted>(api, file, {
@@ -317,6 +396,7 @@ function RestoreForm({
             sizeBytes: archive.size,
             manifest: sent,
             ...(secretKey === '' ? {} : { secretKey }),
+            ...(keyLost ? { withoutSecrets: true } : {}),
           },
         }),
       onProgress: (sentBytes) =>
@@ -410,14 +490,30 @@ function RestoreForm({
         </dl>
       )}
       {chosen?.askKey === true && (
-        <TextField
-          label={t`Encryption key of the archive’s farm`}
-          description={t`PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read.`}
-          secret
-          value={key}
-          onChange={setKey}
-          errorMessage={chosen.keyError}
-        />
+        <div className="flex flex-col gap-2">
+          {!keyLost && (
+            <TextField
+              label={t`Encryption key of the archive’s farm`}
+              description={t`PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read.`}
+              secret
+              value={key}
+              onChange={setKey}
+              errorMessage={chosen.keyError}
+            />
+          )}
+          <Checkbox isSelected={keyLost} onChange={setKeyLost}>
+            <Trans>I no longer have this key</Trans>
+          </Checkbox>
+          {keyLost && (
+            <p className="m-0 max-w-prose text-muted">
+              <Trans>
+                Everything else is restored. The API keys of printers and the passwords and keys of
+                outside services will have to be entered again; this page lists them after the
+                restore.
+              </Trans>
+            </p>
+          )}
+        </div>
       )}
       {notArchive !== null && (
         <Alert tone="error">
@@ -440,7 +536,7 @@ function RestoreForm({
         {chosen !== null && (
           <Button
             variant="brass"
-            isDisabled={chosen.askKey && key.trim() === ''}
+            isDisabled={chosen.askKey && !keyLost && key.trim() === ''}
             onPress={() => void start(chosen)}
           >
             <Restart size={16} aria-hidden="true" />

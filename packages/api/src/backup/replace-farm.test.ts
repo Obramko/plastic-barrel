@@ -23,6 +23,7 @@ import {
   fileDigests,
   folder,
   KEY,
+  printerKey,
   query,
   restore,
   seededFarm,
@@ -102,6 +103,16 @@ describe('replacing a farm that holds data', SLOW, () => {
     await query(current.test.url, (db) =>
       new DiskBackend({ dir: current.farm.filesDir }).claim(db),
     );
+  });
+
+  it('takes an archive whose key is lost, and still keeps the copy of the old farm', async () => {
+    const current = await currentFarm();
+    const farm = { ...current.farm, secretKey: Buffer.alloc(32, 9) };
+    const copy = await copyPath();
+    const result = await restore(farm, archive, { ...replacing(copy), withoutSecrets: true });
+    expect(result).toMatchObject({ replaced: true, missing: [{ kind: 'printer', name: 'Luna' }] });
+    expect(existsSync(copy)).toBe(true);
+    expect(await printerKey(current.test, farm.secretKey)).toBeNull();
   });
 
   it('first writes a copy that brings the replaced farm back', async () => {
@@ -382,7 +393,10 @@ describe('recoverRestore, after the process was killed', SLOW, () => {
     const target = await emptyFarm();
     const upload = join(await folder(), 'upload');
     await writeFile(upload, archive);
-    await stagePendingRestore(target.farm.filesDir, upload, null);
+    await stagePendingRestore(target.farm.filesDir, upload, {
+      archiveKey: null,
+      withoutSecrets: false,
+    });
     // The first start loads the archive and dies before the files are in place.
     const onStep = (step: RestoreStep) => {
       if (step === 'committed') throw new Error('the cat pulled the plug');

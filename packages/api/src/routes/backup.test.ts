@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import type { Clock } from '@plastic-barrel/core';
-import { PrinterRepository } from '@plastic-barrel/db';
+import { clearSecrets, MissingSecretRepository, PrinterRepository } from '@plastic-barrel/db';
 import {
   createTestDatabase,
   createTestFiles,
@@ -109,7 +109,7 @@ async function fileDigests(dir: string): Promise<Record<string, string>> {
 function openRestore(
   t: TestApp,
   cookie: string,
-  body: { manifest: unknown; sizeBytes?: number; secretKey?: string },
+  body: { manifest: unknown; sizeBytes?: number; secretKey?: string; withoutSecrets?: boolean },
 ) {
   return t.app.inject({
     method: 'POST',
@@ -196,7 +196,12 @@ describe('restoring an archive', SLOW, () => {
     const cookie = await signIn(t);
     const read = () =>
       t.app.inject({ method: 'GET', url: '/api/backup/restore', cookies: { pb_session: cookie } });
-    expect((await read()).json()).toEqual({ refusal: null, waiting: false, outcome: null });
+    expect((await read()).json()).toEqual({
+      refusal: null,
+      waiting: false,
+      outcome: null,
+      missingSecrets: [],
+    });
     await t.printers.create({
       name: 'Tom',
       adapter: 'moonraker',
@@ -343,6 +348,67 @@ describe('restoring an archive', SLOW, () => {
     const [luna] = await printers.list();
     expect(luna?.name).toBe('Luna');
     expect(await printers.getSecret(luna?.id as string)).toBe('luna-api-key');
+  });
+
+  it('restores without the key when it is lost, and carries that to the next start', async () => {
+    const source = await sourceFarm();
+    const archive = await archiveOf(source.farm);
+    const t = await app();
+    const cookie = await signIn(t);
+    const opened = await openRestore(t, cookie, {
+      manifest: await manifestOf(archive),
+      sizeBytes: archive.length,
+      withoutSecrets: true,
+    });
+    expect(opened.statusCode, opened.body).toBe(201);
+    const session = await sendInParts(t, cookie, opened.json().id, archive, 2);
+    expect(session.state, JSON.stringify(session.error)).toBe('done');
+
+    const next = await createTestDatabase({ empty: true });
+    cleanups.push(next.drop);
+    const filesDir = await mkdtemp(join(tmpdir(), 'pb-next-start-'));
+    cleanups.push(() => rm(filesDir, { recursive: true, force: true }));
+    await mkdir(join(filesDir, 'tmp'));
+    await rename(pendingRestoreDir(t.filesDir), pendingRestoreDir(filesDir));
+    const farm = { databaseUrl: next.url, secretKey: t.secretKey, filesDir };
+    expect(await runPendingRestore(farm, { clock, env: tools.env })).toMatchObject({
+      state: 'restored',
+    });
+    expect(await new MissingSecretRepository(next.db).list(() => false)).toMatchObject([
+      { kind: 'printer', name: 'Luna' },
+    ]);
+  });
+
+  it('lists the secrets to enter again until they are entered or the list is hidden', async () => {
+    const t = await app();
+    const cookie = await signIn(t);
+    const printer = (name: string) =>
+      t.printers.create({
+        name,
+        adapter: 'moonraker',
+        baseUrl: `http://127.0.0.1:1710${name.length}`,
+        apiKey: 'purr',
+      });
+    const luna = await printer('Luna');
+    await printer('Tigger');
+    await clearSecrets(t.database.db);
+    const send = (method: 'GET' | 'DELETE', as = cookie) =>
+      t.app.inject({
+        method,
+        url: `/api/backup/restore${method === 'GET' ? '' : '/missing-secrets'}`,
+        cookies: { pb_session: as },
+      });
+    const listed = async () =>
+      (await send('GET')).json().missingSecrets.map((secret: { name: string }) => secret.name);
+    expect(await listed()).toEqual(['Luna', 'Tigger']);
+    await t.printers.update(luna.id, { apiKey: 'new-purr' });
+    expect(await listed()).toEqual(['Tigger']);
+
+    await t.createUser('mittens', 'catnip-catnip', ['operator']);
+    const operator = await t.login('mittens', 'catnip-catnip');
+    expect((await send('DELETE', operator)).statusCode).toBe(403);
+    expect((await send('DELETE')).statusCode).toBe(204);
+    expect(await listed()).toEqual([]);
   });
 
   it('refuses at the finish an archive other than the one it was started with', async () => {

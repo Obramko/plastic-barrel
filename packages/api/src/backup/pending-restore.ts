@@ -11,6 +11,12 @@ import { BackupRefused, type FarmLocation, type RefusalCode, restoreFarm } from 
 const ARCHIVE = 'archive.tar';
 const REQUEST = 'request.json';
 
+/** What `request.json` holds; one written before an upgrade has no `withoutSecrets`. */
+interface Request {
+  archiveKey: string | null;
+  withoutSecrets?: boolean;
+}
+
 /** How a restore at start went; the server keeps it until it stops. */
 export interface RestoreOutcome {
   state: 'restored' | 'failed';
@@ -28,19 +34,22 @@ export function pendingRestoreDir(filesDir: string): string {
 
 /**
  * Moves an archive the server has checked to where the next start finds it, with the key of the
- * archive's farm when the archive's secrets need one (null otherwise). The request is written last:
- * a start finds it only when the archive is in place.
+ * archive's farm when the archive's secrets need one (null otherwise), or word that nobody has it. The
+ * request is written last: a start finds it only when the archive is in place.
  */
 export async function stagePendingRestore(
   filesDir: string,
   archive: string,
-  archiveKey: Buffer | null,
+  secrets: { archiveKey: Buffer | null; withoutSecrets: boolean },
 ): Promise<void> {
   const dir = pendingRestoreDir(filesDir);
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await rename(archive, join(dir, ARCHIVE));
-  const request = { archiveKey: archiveKey?.toString('base64') ?? null };
+  const request: Request = {
+    archiveKey: secrets.archiveKey?.toString('base64') ?? null,
+    withoutSecrets: secrets.withoutSecrets,
+  };
   await writeFile(join(dir, REQUEST), JSON.stringify(request), { mode: 0o600 });
 }
 
@@ -53,7 +62,7 @@ export async function runPendingRestore(
   options: { clock: { now(): Date }; env?: NodeJS.ProcessEnv },
 ): Promise<RestoreOutcome | null> {
   const dir = pendingRestoreDir(farm.filesDir);
-  let request: { archiveKey: string | null };
+  let request: Request;
   try {
     request = JSON.parse(await readFile(join(dir, REQUEST), 'utf8'));
   } catch (error) {
@@ -65,6 +74,7 @@ export async function runPendingRestore(
     const { manifest } = await restoreFarm(farm, createReadStream(join(dir, ARCHIVE)), {
       ...(options.env === undefined ? {} : { env: options.env }),
       archiveKey: request.archiveKey === null ? null : Buffer.from(request.archiveKey, 'base64'),
+      withoutSecrets: request.withoutSecrets === true,
       sameArchive: true,
     });
     return {

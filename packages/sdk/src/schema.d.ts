@@ -11031,7 +11031,7 @@ export interface paths {
         };
         /**
          * Whether the farm can take a restore, and how the last one went
-         * @description `refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none.
+         * @description `refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none. `missingSecrets` lists what a restore without the archive’s key cleared and nobody has entered yet; an entry goes once the secret is set, its printer is archived or answers without a key, or its connection is removed.
          */
         get: {
             parameters: {
@@ -11069,6 +11069,14 @@ export interface paths {
                                 /** @description Why it failed, in English; null after a restore. */
                                 message: string | null;
                             } | null;
+                            missingSecrets: {
+                                /** @description What the secret belongs to. */
+                                kind: "printer" | "ai_connection" | "farm_secret";
+                                /** @description The id of the printer or AI connection; for a secret of the farm, which one: `github_token`, `spoolman_password`, `google_client_secret` or `google_service_account_key`. */
+                                id: string;
+                                /** @description The name of the printer or connection; null for a secret of the farm. */
+                                name: string | null;
+                            }[];
                         };
                     };
                 };
@@ -11077,6 +11085,43 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore/missing-secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hide the list of secrets to enter again
+         * @description Drops `missingSecrets` of `GET /api/backup/restore`, for secrets the farm no longer needs. No secret changes.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -11135,7 +11180,7 @@ export interface paths {
         put?: never;
         /**
          * Start restoring an archive into this empty farm
-         * @description Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). The disk needs room for the archive twice (507 `storage_full`).
+         * @description Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). `withoutSecrets: true` says that key is lost: where it is needed and not given, the restore clears the secrets nobody can read, such as printer API keys, and `missingSecrets` of `GET /api/backup/restore` then lists them. The disk needs room for the archive twice (507 `storage_full`).
          */
         post: {
             parameters: {
@@ -11154,6 +11199,7 @@ export interface paths {
                             [key: string]: unknown;
                         };
                         secretKey?: string;
+                        withoutSecrets?: boolean;
                     };
                 };
             };
