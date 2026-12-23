@@ -94,6 +94,10 @@ describe('FilamentCurveRepository', () => {
     const skipped = await runs.create(newRun({ at: at(8), ended: complete(8) }));
     await curves.addPoint(skipped.id, { s: 0, mm: 61, tool: null });
     await runs.setExcluded(skipped.id, ['feather clip A']);
+    // The record of a file that repeats its plate spans its passes.
+    const loop = { pass: 1, markMm: 0, markS: 0 };
+    const repeated = await runs.create(newRun({ at: at(8), ended: complete(8), loop }));
+    await curves.addPoint(repeated.id, { s: 0, mm: 61, tool: null });
     // A complete run without a record is not counted.
     await runs.create(newRun({ at: at(9), ended: complete(9) }));
 

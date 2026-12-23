@@ -82,6 +82,8 @@ export class FilamentCurveRepository {
       .select('filament_curve')
       .where('version_id', '=', versionId)
       .where('outcome', '=', 'complete')
+      // The record of a file that repeats its plate spans several passes.
+      .where('loop_id', 'is', null)
       .where('filament_curve', 'is not', null)
       .where(sql<boolean>`coalesce(jsonb_array_length(excluded_objects), 0) = 0`)
       .orderBy('created_at', 'desc')

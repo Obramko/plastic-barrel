@@ -630,6 +630,7 @@ erDiagram
     jsonb pause_changes
     timestamptz files_deleted_at
     timestamptz deleted_at
+    jsonb repeat
   }
   plates {
     uuid id PK
@@ -640,6 +641,7 @@ erDiagram
     timestamptz created_at
     boolean service
     uuid chosen_version_id FK
+    boolean clears_itself
   }
   player_decisions {
     uuid id PK
@@ -755,6 +757,10 @@ erDiagram
     uuid row_id FK
     boolean credits_orders
     uuid reject_reason_id FK
+    uuid loop_id
+    integer loop_pass
+    double_precision loop_mark_mm
+    double_precision loop_mark_s
   }
   printer_downtime {
     uuid id PK
@@ -2640,6 +2646,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 | `pause_changes` | `jsonb` | no | `'[]'::jsonb` | The filament changes at a pause, in file order, as JSON: the slot each changes to and the share of the print time before it (M2b spec 2.2). |
 | `files_deleted_at` | `timestamp with time zone` | yes |  | When a person deleted the files of this version; null while it has them. |
 | `deleted_at` | `timestamp with time zone` | yes |  | When a person deleted this version. It keeps its row and number for history but leaves the plate and never prints. |
+| `repeat` | `jsonb` | yes |  | The loop with which its file prints the plate several times: "passes" (null for no end), "from" and "to" as shares of the file, "filamentMm" of one pass (null when the file does not say) and "inner", the loops inside a pass. Null for a file that prints once and for versions from before loops were read. |
 
 - Primary key: `id`
 - Unique: `plate_id`, `number`
@@ -2661,6 +2668,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 | `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
 | `service` | `boolean` | no | `false` | True for a service plate, such as a bed-cleaning print: it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. |
 | `chosen_version_id` | `uuid` | yes |  | The version a person marked as current; null while the newest printable version is current. |
+| `clears_itself` | `boolean` | no | `false` | Whether a person said that the code of the plate takes the parts off the bed; it counts while the file of the version printed has a loop. |
 
 - Primary key: `id`
 - `chosen_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
@@ -2858,6 +2866,10 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `row_id` | `uuid` | yes |  | The queue row the run started from (scheduler rethink spec 8.4); null for a run started without one. Removing the row clears it; the order the parts were for stays on the allocation lines. |
 | `credits_orders` | `boolean` | no | `false` | Whether the parts on the run’s allocation lines add to the progress of their orders (scheduler rethink spec 8.5, 9.2): true for a run started from a queue row. False for every run from before queues and rows, whose parts the frozen count in order_made_parts holds already; their lines keep the order for history. Removing the row keeps it. |
 | `reject_reason_id` | `uuid` | yes |  | Why its parts were rejected, picked by a person; null when nobody said or nothing was rejected. |
+| `loop_id` | `uuid` | yes |  | The id of the first run of the loop: a file that repeats its plate is one run for each pass, and they share this id. Null for a file that does not repeat. |
+| `loop_pass` | `integer` | yes |  | Which pass of its loop the run is, from 1; null for a file that does not repeat. |
+| `loop_mark_mm` | `double precision` | yes |  | The filament the printer's job had used when the pass began, in millimetres; null for a file that does not repeat. |
+| `loop_mark_s` | `double precision` | yes |  | How long the printer's job had printed when the pass began, in seconds; null for a file that does not repeat. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -2869,6 +2881,8 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((details = ANY (ARRAY['needs_details'::text, 'check_rejects'::text])))`
 - Check: `CHECK ((jsonb_typeof(filament_curve) = 'array'::text))`
 - Check: `CHECK ((jsonb_typeof(runout_check) = 'object'::text))`
+- Check: `CHECK ((loop_pass >= 1))`
+- Check: `CHECK ((num_nulls(loop_id, loop_pass, loop_mark_mm, loop_mark_s) = ANY (ARRAY[0, 4])))`
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
 - Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`

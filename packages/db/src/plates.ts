@@ -2,6 +2,7 @@ import {
   autoRoleMap,
   copyRoleMap,
   currentVersion,
+  type FileRepeat,
   materialKey,
   type Part,
   type Plate,
@@ -93,6 +94,8 @@ export interface NewPlate {
   requiredTags: string[];
   /** A service plate yields no parts (plain printing 9.1); fixed for good when the plate is made. */
   service?: boolean;
+  /** Whether its code takes the parts off the bed (repeated G-code design 5.3); no when left out. */
+  clearsItself?: boolean;
 }
 
 export interface NewPlateVersion {
@@ -111,6 +114,7 @@ export interface NewPlateVersion {
   durationS?: number | null;
   bedTempC?: number | null;
   pauseChanges?: StoredPlateVersion['pauseChanges'];
+  repeat?: FileRepeat | null;
 }
 
 function toPlate(row: Selectable<PlatesTable>): Plate {
@@ -122,6 +126,7 @@ function toPlate(row: Selectable<PlatesTable>): Plate {
     archived: row.archived_at !== null,
     chosenVersionId: row.chosen_version_id,
     service: row.service,
+    clearsItself: row.clears_itself,
   };
 }
 
@@ -206,6 +211,7 @@ export class PlateRepository {
           printer_profile_id: input.printerProfileId,
           required_tags: input.requiredTags,
           service: input.service ?? false,
+          clears_itself: input.clearsItself ?? false,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -215,13 +221,20 @@ export class PlateRepository {
 
   async update(
     id: string,
-    changes: Partial<{ name: string; requiredTags: string[]; archived: boolean }>,
+    changes: Partial<{
+      name: string;
+      requiredTags: string[];
+      archived: boolean;
+      clearsItself: boolean;
+    }>,
+    within?: Transaction<Database>,
   ): Promise<PlateWithVersions> {
-    return this.#db.transaction().execute(async (trx) => {
+    return this.#transaction(within, async (trx) => {
       await this.#lock(trx, id);
       const values: Record<string, unknown> = {};
       if (changes.name !== undefined) values.name = changes.name;
       if (changes.requiredTags !== undefined) values.required_tags = changes.requiredTags;
+      if (changes.clearsItself !== undefined) values.clears_itself = changes.clearsItself;
       if (changes.archived !== undefined) {
         values.archived_at = changes.archived ? sql`coalesce(archived_at, now())` : null;
       }
@@ -382,6 +395,7 @@ export class PlateRepository {
           duration_s: input.durationS ?? null,
           bed_temp_c: input.bedTempC ?? null,
           pause_changes: JSON.stringify(input.pauseChanges ?? []),
+          repeat: input.repeat == null ? null : JSON.stringify(input.repeat),
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -677,6 +691,7 @@ export class PlateRepository {
           roleId: entry.role_id,
           slot: entry.slot,
         })),
+        repeat: version.repeat as FileRepeat | null,
         hasFile: withFile.has(version.id),
       };
       return [

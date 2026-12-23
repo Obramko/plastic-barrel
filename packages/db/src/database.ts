@@ -280,6 +280,7 @@ export interface PlatesTable {
   created_at: Generated<Date>;
   service: Generated<boolean>;
   chosen_version_id: Generated<string | null>;
+  clears_itself: Generated<boolean>;
 }
 
 export interface PlateVersionsTable {
@@ -290,6 +291,7 @@ export interface PlateVersionsTable {
   bed_temp_c: number | null;
   created_at: Generated<Date>;
   pause_changes: JsonWithDefault;
+  repeat: NullableJson;
   files_deleted_at: Generated<Date | null>;
   deleted_at: Generated<Date | null>;
 }
@@ -389,6 +391,10 @@ export interface PrintRunsTable {
   row_id: Generated<string | null>;
   credits_orders: Generated<boolean>;
   reject_reason_id: Generated<string | null>;
+  loop_id: Generated<string | null>;
+  loop_pass: Generated<number | null>;
+  loop_mark_mm: Generated<number | null>;
+  loop_mark_s: Generated<number | null>;
 }
 
 export interface RejectReasonsTable {

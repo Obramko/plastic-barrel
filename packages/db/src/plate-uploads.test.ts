@@ -62,6 +62,7 @@ const ANALYSIS: GcodeAnalysis = {
   pauseChanges: [],
   objects: [{ name: 'handle_1', outline: [[1, 2]] }],
   idexMode: null,
+  repeat: null,
   thumbnail: { width: 300, height: 300, mediaType: 'image/png', bytes: new Uint8Array(PNG) },
   thumbnailSizes: [{ width: 300, height: 300, format: 'PNG' }],
   settings: {
