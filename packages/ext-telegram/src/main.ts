@@ -29,7 +29,7 @@ import {
 import { systemClock } from '@plastic-barrel/core';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
-import { notifierOutbox } from './clear-buttons.ts';
+import { bedPictureOutbox, notifierOutbox } from './clear-buttons.ts';
 import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { DayReplies, LeftOut } from './day-replies.ts';
@@ -188,6 +188,7 @@ const notifier = new Notifier({
   apologies,
   links,
   ...notifierOutbox(bot.api),
+  picture: bedPictureOutbox(bot.api, pictureFrom(config)),
   locationName: locationNameOf(client),
   waitingRuns: waitingRunsOf(client),
   farmStartsNext: farmStartsNextOf(client),

@@ -66,6 +66,16 @@ export interface NotifierOptions<Ref extends MessageRef = number> {
    */
   remove?: (address: string, messageId: Ref) => Promise<unknown>;
   /**
+   * Follows a message with the picture `event` rests on, such as the bed a start was held for, and
+   * returns the picture's message; null when there is none any more. Without it, or when it fails,
+   * the message stands alone.
+   */
+  picture?: (
+    address: string,
+    messageId: Ref,
+    event: FarmEvent,
+  ) => Promise<{ message_id: Ref } | null>;
+  /**
    * How a message ref the record kept reads back as the channel's own; `Number` by default, as
    * Telegram numbers its messages.
    */
@@ -198,6 +208,8 @@ interface Sent<Ref extends MessageRef> {
   editing: Promise<void> | null;
   /** A line closed since the edit in flight rendered the message. */
   dirty: boolean;
+  /** The pictures that follow it, deleted with it. */
+  pictures: Ref[];
   /** It was deleted from its chat: it is never edited or joined again. */
   removed: boolean;
   /** The shelf of its notifications; null for those of a server before routes. */
@@ -207,6 +219,10 @@ interface Sent<Ref extends MessageRef> {
   /** When each closed notification in it closed, written in the chat's time zone, for a Now message. */
   closedTimes: Map<string, string>;
 }
+
+/** A check the camera asked for: something is on the bed (empty bed check spec). */
+const isBedCheck = ({ kind, reason }: Pick<FarmEvent, 'kind' | 'reason'>): boolean =>
+  kind === 'needs_check' && reason === 'bed_not_empty';
 
 /** Whether the chat gets notifications: its user may see them and the chat has them on. */
 function canReceive(link: ChannelLink | null): link is ChannelLink {
@@ -517,6 +533,9 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       message.removed = true;
       this.#byMessage.delete(`${message.address}/${message.messageId}`);
       await this.#retrying(() => remove(message.address, message.messageId));
+      for (const picture of message.pictures.splice(0)) {
+        await this.#retrying(() => remove(message.address, picture));
+      }
       this.#options.record?.removed(message.address, message.messageId);
       return;
     }
@@ -574,6 +593,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
         rows: [],
         editing: null,
         dirty: false,
+        pictures: [],
         removed: false,
         shelf: recorded.shelf,
         events: carried,
@@ -786,7 +806,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
    * The buttons for the notifications in a message: clearing under "print finished", "Rejects…"
    * under "say how many parts were rejected", "Spool replaced" under a runout, "Yes" and "No"
    * under "Spool replaced?", "Switch off" under a left-on warning and "Back to auto" under a
-   * printer left in manual. A private chat gets them when its user may operate printers (the
+   * printer left in manual, and "The bed is empty, print" under a start the camera held. A private chat gets them when its user may operate printers (the
    * repeat when they may start prints too, and the farm does not start the printer's next print
    * itself), "Rejects…" when its user may report rejects, and "Explain" under a stop the farm
    * knows when its user sees printers; a group chat always, since whoever presses is judged on
@@ -873,6 +893,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
           : (event.kind === 'print_paused' && event.reason === 'runout') ||
               event.kind === 'spool_replaced_question' ||
               event.kind === 'manual_left' ||
+              isBedCheck(event) ||
               (event.kind === 'printer_warning' && event.reason === 'left_on')
             ? event.printerId
             : undefined;
@@ -886,9 +907,11 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
               : 'spool_question'
             : event.kind === 'manual_left'
               ? 'auto'
-              : event.kind === 'printer_warning'
-                ? 'switch_off'
-                : 'spool';
+              : event.kind === 'needs_check'
+                ? 'bed_empty'
+                : event.kind === 'printer_warning'
+                  ? 'switch_off'
+                  : 'spool';
       controls.set(`${kind}:${id}`, {
         kind,
         id,
@@ -943,6 +966,7 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       rows: [],
       editing: null,
       dirty: false,
+      pictures: [],
       removed: false,
       shelf: delivery.shelf,
       events,
@@ -992,6 +1016,28 @@ export class Notifier<Ref extends MessageRef = number> implements ControlHost {
       }
     }
     if (message.closed.size > 0) await this.#mark(message);
+    for (const event of events) if (isBedCheck(event)) await this.#sendPicture(message, event);
+  }
+
+  /**
+   * Sends the picture an event rests on after its message, to a chat that may see printers, as
+   * their cameras ask; the message stands without it.
+   */
+  async #sendPicture(message: Sent<Ref>, event: FarmEvent): Promise<void> {
+    const { picture, remove } = this.#options;
+    if (picture === undefined || message.closed.has(event.id)) return;
+    const { address, messageId } = message;
+    try {
+      const link = await this.#options.links.get(address);
+      if (link === null || !link.permissions.includes(PRINTERS_VIEW)) return;
+      const sent = await this.#retrying(() => picture(address, messageId, event));
+      if (sent === null) return;
+      // The message may have gone from the chat while its picture was on the way.
+      if (message.removed) await remove?.(address, sent.message_id);
+      else message.pictures.push(sent.message_id);
+    } catch (error) {
+      this.#options.onError?.(error);
+    }
   }
 
   /** Sends one message, waiting out a rate limit once. */

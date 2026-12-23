@@ -2,6 +2,7 @@ import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import {
   askStopButtonData,
   autoButtonData,
+  bedEmptyButtonData,
   type ControlHost,
   clearButtonData,
   detailsButtonData,
@@ -24,7 +25,7 @@ import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
-import { notifierOutbox } from './clear-buttons.ts';
+import { bedPictureOutbox, notifierOutbox } from './clear-buttons.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
 
@@ -39,6 +40,8 @@ let makeNotifier: (farmStartsNext?: () => Promise<ReadonlySet<string>>) => Notif
 /** The bot's clock, which a test moves to let a stepper's hour pass. */
 let botNow = new Date('2026-11-08T10:00:00Z');
 const errors: unknown[] = [];
+/** The farm's pictures of beds, by their path. */
+const pictures = new Map<string, Uint8Array>();
 /** Whether the farm answers questions about its printers. */
 let asksAi = false;
 const WEB = 'https://farm.example.cat';
@@ -98,10 +101,15 @@ async function flushUntil(check: () => boolean, what: string): Promise<void> {
 async function press(
   chatId: number,
   data: string,
-  options: { chatType?: 'private' | 'group'; fromId?: number; text?: string } = {},
+  options: {
+    chatType?: 'private' | 'group';
+    fromId?: number;
+    text?: string;
+    messageId?: number | undefined;
+  } = {},
 ): Promise<{ text: string | null; alert: boolean }> {
   const message = lastSent(chatId);
-  const id = telegram.press(chatId, message?.messageId ?? 1, data, options);
+  const id = telegram.press(chatId, options.messageId ?? message?.messageId ?? 1, data, options);
   // The bot's handler answers first and edits the messages after; it is done when the bot asks
   // for the updates after this one.
   await waitFor(() => telegram.handled(id), `the bot to handle ${data}`);
@@ -348,6 +356,11 @@ beforeAll(async () => {
     new Notifier({
       links,
       ...notifierOutbox(bot.api),
+      picture: bedPictureOutbox(bot.api, async (path) => {
+        const picture = pictures.get(path);
+        if (picture === undefined) throw new Error(`The farm answered 404 for ${path}`);
+        return picture;
+      }),
       waitingRuns: waitingRunsOf(client),
       detailsRun: detailsRunOf(client),
       explains: true,
@@ -876,6 +889,54 @@ describe('Switch off and Back to auto (printer control spec 11)', () => {
     });
     expect(answer.text).toBe('You may not do that.');
     expect(t.farm.view(printerId)?.mode).toBe('manual');
+  });
+});
+
+describe('The bed is empty, print (empty bed check spec)', () => {
+  /** The words of a held start and its button, as every chat gets them. */
+  const words = (name: string) =>
+    `${name}: needs a check: the camera sees something on the bed. The next print waits`;
+
+  it('shows the picture under the message, and a press lets the farm print again', async () => {
+    const name = cat();
+    const { printerId } = await waitingPlate(name);
+    const picture = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
+    pictures.set(`/api/printers/${printerId}/bed-check/picture`, picture);
+    await t.farm.latchNeedsCheck(printerId, 'bed_not_empty');
+    const before = sentTo(SOCKS).length;
+    await announce(event('needs_check', printerId, name, 'bed_not_empty'));
+    await waitFor(() => sentTo(SOCKS).length >= before + 2, 'the picture');
+    const [message, photo] = sentTo(SOCKS).slice(-2);
+    expect(message).toMatchObject({
+      text: words(name),
+      rows: [[{ text: 'The bed is empty, print', data: bedEmptyButtonData(printerId) }]],
+    });
+    expect(photo).toMatchObject({ photo: picture, silent: true });
+    // Who may only look at printers gets no button.
+    expect(sentTo(PUMPKIN).filter((one) => one.text === words(name))).toMatchObject([{ rows: [] }]);
+
+    expect(
+      await press(SOCKS, bedEmptyButtonData(printerId), { messageId: message?.messageId }),
+    ).toEqual({ text: 'The bed is empty. The farm can print again.', alert: false });
+    expect(t.farm.view(printerId)?.needsCheck).toBeNull();
+    expect(shown(SOCKS, message)).toEqual({
+      text: `${words(name)} ✓ the bed is empty, said socks`,
+      rows: [],
+    });
+    expect(
+      await press(SOCKS, bedEmptyButtonData(printerId), { messageId: message?.messageId }),
+    ).toEqual({ text: 'The printer no longer waits for this answer.', alert: false });
+  });
+
+  it('keeps the message when there is no picture, and other checks have no button', async () => {
+    const name = cat();
+    const { printerId } = await waitingPlate(name);
+    await announce(event('needs_check', printerId, name, 'bed_not_empty'));
+    expect(shown(SOCKS).text).toBe(words(name));
+    await waitFor(() => errors.length > 0, 'the missing picture');
+    errors.length = 0;
+    await announce(event('needs_check', printerId, name, 'homing_failed'));
+    expect(shown(SOCKS).rows).toEqual([]);
   });
 });
 
