@@ -247,6 +247,8 @@ pg_dump --format=custom --file=plastic-barrel-before-files.dump "$DATABASE_URL"
 
 The backup command takes both into one archive, in the right order:
 `node packages/api/src/backup.ts backup <archive>`. [Backups](docker-compose.md#backups) shows how to run it.
+Restoring such an archive puts both back together, also
+[over a farm that holds data](docker-compose.md#replacing-a-farm-that-holds-data).
 By hand, take the `pg_dump` first, then copy the volume.
 
 ```sh

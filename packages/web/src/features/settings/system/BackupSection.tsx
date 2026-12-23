@@ -13,6 +13,7 @@ import {
 } from '../../../app/api.ts';
 import { useClock } from '../../../app/clock.ts';
 import { useDates } from '../../../app/dates.ts';
+import { helpHref } from '../../../app/HelpLink.tsx';
 import { can, signedOut, useMe } from '../../../app/session.ts';
 import { useBytes } from '../../../app/units.ts';
 import { Alert } from '../../../ui/Alert.tsx';
@@ -22,6 +23,7 @@ import { ProgressBar } from '../../../ui/ProgressBar.tsx';
 import { Section } from '../../../ui/Section.tsx';
 import { TextField } from '../../../ui/TextField.tsx';
 import { sendInParts } from '../../files/sendInParts.ts';
+import { DocsLink } from '../../help/DocsLink.tsx';
 import { type ArchiveManifest, readArchiveManifest } from './backupArchive.ts';
 
 type RestoreState =
@@ -65,7 +67,7 @@ function useBackupErrors(): (body: unknown) => string | null {
     backup_changed: t`The file sent is not the archive that was chosen. Choose it again.`,
     secret_key_needed: t`The archive’s secrets need the encryption key of the farm it came from.`,
     secret_key_mismatch: t`This is not the encryption key of the archive’s farm.`,
-    farm_not_empty: t`This farm holds data, and an archive goes into an empty farm only.`,
+    farm_not_empty: t`This farm holds data, and this page restores an empty farm only.`,
     farm_in_use: t`Something else was connected to the database, so the restore did not run.`,
   };
   return (body) => {
@@ -205,12 +207,7 @@ function RestorePart({
           <Trans>An archive is checked and waits for the server to restart and restore it.</Trans>
         </p>
       ) : state.refusal !== null ? (
-        <p className="m-0 max-w-prose text-muted">
-          <Trans>
-            This farm holds data, and an archive goes into an empty farm only. To move this farm to
-            another server, download it here and restore it there before anything else is added.
-          </Trans>
-        </p>
+        <HoldsData />
       ) : (
         <RestoreForm
           phase={phase}
@@ -219,6 +216,32 @@ function RestorePart({
         />
       )}
     </Section>
+  );
+}
+
+/** The section on replacing a farm, by its heading in each language. */
+export const REPLACING = {
+  en: 'replacing-a-farm-that-holds-data',
+  uk: 'заміна-ферми-на-якій-є-дані',
+};
+
+/** Why there is no restore here, and the way that there is: the command (restore over a farm, 7). */
+function HoldsData() {
+  const { i18n } = useLingui();
+  const section = i18n.locale === 'uk' ? REPLACING.uk : REPLACING.en;
+  return (
+    <>
+      <p className="m-0 max-w-prose text-muted">
+        <Trans>
+          This farm holds data, and this page restores an empty farm only. The restore command can
+          replace this farm with an archive while the server is stopped. That deletes everything
+          added since the archive was made.
+        </Trans>
+      </p>
+      <DocsLink href={helpHref(i18n.locale, `running-the-server/docker-compose#${section}`)}>
+        <Trans>How to replace a farm that holds data</Trans>
+      </DocsLink>
+    </>
   );
 }
 
@@ -234,7 +257,7 @@ function LastOutcome({ outcome }: { outcome: Outcome }) {
       <Alert tone="info">
         <Trans>
           At the last start the farm was restored from the archive of {made}. You are signed in with
-          an account of the restored farm.
+          an account of the restored farm. Every printer needs a check before it prints.
         </Trans>
       </Alert>
     );

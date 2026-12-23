@@ -72,7 +72,7 @@ msgid "«{title}» moved in {name}."
 msgstr "«{title}» moved in {name}."
 
 #: src/features/help/AnswerText.tsx
-#: src/features/help/AskPanel.tsx
+#: src/features/help/DocsLink.tsx
 msgid "(opens in a new tab)"
 msgstr "(opens in a new tab)"
 
@@ -4502,8 +4502,8 @@ msgid "At the farm until…"
 msgstr "At the farm until…"
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
-msgstr "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
+msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm. Every printer needs a check before it prints."
+msgstr "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm. Every printer needs a check before it prints."
 
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "At the printer"
@@ -10361,6 +10361,10 @@ msgstr "How to create a GitHub token"
 msgid "How to do that is in the documentation."
 msgstr "How to do that is in the documentation."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "How to replace a farm that holds data"
+msgstr "How to replace a farm that holds data"
+
 #: src/features/settings/SpoolDisplay.tsx
 msgid "How to show a spool"
 msgstr "How to show a spool"
@@ -13250,6 +13254,10 @@ msgstr "Needs a check: the bed did not heat in time"
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed measurement failed"
 msgstr "Needs a check: the bed measurement failed"
+
+#: src/features/notifications/kinds.tsx
+msgid "Needs a check: the farm was restored from an archive"
+msgstr "Needs a check: the farm was restored from an archive"
 
 #: src/features/notifications/kinds.tsx
 msgid "Needs a check: the printer's config changed while the server was off"
@@ -21397,6 +21405,10 @@ msgstr "The farm reads on the internet who asks to connect, and could not. Nothi
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 
+#: src/features/farm/states.tsx
+msgid "The farm was restored from an archive"
+msgstr "The farm was restored from an archive"
+
 #: src/app/api.ts
 msgid "The farm’s AI connection does not take photos."
 msgstr "The farm’s AI connection does not take photos."
@@ -24013,12 +24025,12 @@ msgid "This farm has no Spoolman, so you say what you put in at the end."
 msgstr "This farm has no Spoolman, so you say what you put in at the end."
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "This farm holds data, and an archive goes into an empty farm only."
-msgstr "This farm holds data, and an archive goes into an empty farm only."
+msgid "This farm holds data, and this page restores an empty farm only."
+msgstr "This farm holds data, and this page restores an empty farm only."
 
 #: src/features/settings/system/BackupSection.tsx
-msgid "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
-msgstr "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
+msgid "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
+msgstr "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
 
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"
