@@ -23,7 +23,14 @@ export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSett
 export class UnknownSettingTargetError extends Error {}
 
 /** What a setting value can be set for besides the farm and a person. */
-export type OverrideLevel = 'location' | 'place' | 'printer' | 'model' | 'profile' | 'order';
+export type OverrideLevel =
+  | 'location'
+  | 'place'
+  | 'printer'
+  | 'model'
+  | 'profile'
+  | 'order'
+  | 'queue';
 
 const OVERRIDE_LEVELS: readonly OverrideLevel[] = [
   'location',
@@ -32,12 +39,13 @@ const OVERRIDE_LEVELS: readonly OverrideLevel[] = [
   'model',
   'profile',
   'order',
+  'queue',
 ];
 
 /**
  * The storage layers of settings: the farm and a person (ADR 0011), a location, a place, a printer,
- * a printer model, a printer profile and an order (ADR 0013). Values are validated before they are stored; what is read back is
- * filtered again, so a value that a newer rule rejects falls back to the default.
+ * a printer model, a printer profile, an order (ADR 0013) and a queue (ADR 0027). Values are
+ * validated before they are stored; what is read back is filtered again, so a value that a newer rule rejects falls back to the default.
  */
 export class SettingsRepository {
   readonly #db: Kysely<Database>;

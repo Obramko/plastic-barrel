@@ -615,11 +615,16 @@ export class QueueRepository {
     return this.list(owner);
   }
 
-  /** Deletes a queue and its rows; Manual stays. The others close the gap. */
+  /** Deletes a queue, its rows and its setting values; Manual stays. The others close the gap. */
   async remove(id: string): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const queue = await lockQueue(trx, id);
       if (queue.preset === 'manual') throw manualFixed();
+      await trx
+        .deleteFrom('setting_values')
+        .where('level', '=', 'queue')
+        .where('target_id', '=', id)
+        .execute();
       await trx.deleteFrom('queues').where('id', '=', id).execute();
       const owner = ownerOf(queue);
       await sql`update queues set position = numbered.position

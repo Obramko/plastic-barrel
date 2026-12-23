@@ -3226,6 +3226,11 @@ msgstr "A product is a kit of parts"
 msgid "a program on a computer"
 msgstr "a program on a computer"
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "a queue"
+msgstr "a queue"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "A red dot, and “Trouble” in the title. A printer in service is in error."
 msgstr "A red dot, and “Trouble” in the title. A printer in service is in error."
@@ -24477,6 +24482,10 @@ msgstr "This form sets the printer’s value."
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets the profile’s value."
 msgstr "This form sets the profile’s value."
+
+#: src/features/settings/SettingLevels.tsx
+msgid "This form sets the queue’s value."
+msgstr "This form sets the queue’s value."
 
 #: src/features/settings/SettingLevels.tsx
 msgid "This form sets your own value."

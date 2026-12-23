@@ -179,6 +179,7 @@ import * as m0173 from './migrations/0173-restored-reason.ts';
 import * as m0174 from './migrations/0174-spool-weights.ts';
 import * as m0175 from './migrations/0175-repeated-gcode.ts';
 import * as m0176 from './migrations/0176-order-dates.ts';
+import * as m0177 from './migrations/0177-queue-settings.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -406,6 +407,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0174-spool-weights': m0174,
   '0175-repeated-gcode': m0175,
   '0176-order-dates': m0176,
+  '0177-queue-settings': m0177,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

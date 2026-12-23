@@ -3451,18 +3451,18 @@ Browser sign-in sessions behind the `pb_session` cookie.
 
 ## setting_values
 
-Setting values of a location, a place, a printer, a printer model, a printer profile or an order, over the farm value (ADR 0013); a missing row means the next level up applies.
+Setting values of a location, a place, a printer, a printer model, a printer profile, an order or a queue, over the farm value (ADR 0013, ADR 0027); a missing row means the next level up applies.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `level` | `text` | no |  | What the value is set for: `location`, `place`, `printer`, `model`, `profile` or `order`. |
-| `target_id` | `uuid` | no |  | The id of that location, place, printer, printer model, printer profile or order. Deleting it deletes its rows in the same transaction. |
+| `level` | `text` | no |  | What the value is set for: `location`, `place`, `printer`, `model`, `profile`, `order` or `queue`. |
+| `target_id` | `uuid` | no |  | The id of that location, place, printer, printer model, printer profile, order or queue. Deleting it deletes its rows in the same transaction. |
 | `key` | `text` | no |  | Setting name, for example `coolingMin`. |
 | `value` | `jsonb` | no |  | JSON value; ignored when it is no longer valid for the setting or the level. |
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `level`, `target_id`, `key`
-- Check: `CHECK ((level = ANY (ARRAY['location'::text, 'place'::text, 'printer'::text, 'model'::text, 'profile'::text, 'order'::text])))`
+- Check: `CHECK ((level = ANY (ARRAY['location'::text, 'place'::text, 'printer'::text, 'model'::text, 'profile'::text, 'order'::text, 'queue'::text])))`
 
 ## shared_light_printers
 

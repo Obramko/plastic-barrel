@@ -405,7 +405,21 @@ export function may(
   return own || (owner.kind === 'printer' && has('prints.start'));
 }
 
-const STRUCTURE: readonly Permission[] = ['queues.manage', 'prints.start'];
+/** The queue, or null when there is none. */
+export async function findQueue(
+  queues: Pick<QueueRepository, 'get'>,
+  id: string,
+): Promise<Queue | null> {
+  try {
+    return await queues.get(id);
+  } catch (error) {
+    if (error instanceof QueueRuleError) return null;
+    throw error;
+  }
+}
+
+/** Who may reach the routes that change a queue; `may` then looks at whose queue it is. */
+export const STRUCTURE: readonly Permission[] = ['queues.manage', 'prints.start'];
 const ROWS: readonly Permission[] = ['queues.rows', 'prints.start'];
 
 /**
@@ -466,14 +480,7 @@ export function queueRoutes(
     });
   };
 
-  const queueOf = async (id: string): Promise<Queue | null> => {
-    try {
-      return await deps.queues.get(id);
-    } catch (error) {
-      if (error instanceof QueueRuleError) return null;
-      throw error;
-    }
-  };
+  const queueOf = (id: string) => findQueue(deps.queues, id);
 
   api.get(
     '/api/locations/:id/queues',

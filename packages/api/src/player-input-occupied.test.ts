@@ -4,6 +4,8 @@ import {
   type SchedulerInput,
   type SchedulerPrinter,
   type SchedulerPrinterState,
+  type SettingContext,
+  type SettingValues,
   waitsTogether,
 } from '@plastic-barrel/core';
 import { playerFixtures as cats } from '@plastic-barrel/core/testing';
@@ -63,6 +65,8 @@ function snapshotOf(
     rows?: Parameters<typeof cats.queue>[1];
     /** The printers cleared a minute ago. */
     cleared?: string[];
+    /** The setting values the locations and queues hold. */
+    values?: SettingValues;
   } = {},
 ) {
   const whole: SchedulerInput = {
@@ -121,7 +125,10 @@ function snapshotOf(
       inForce: () => (block === undefined ? {} : { [block.printerId]: { until: block.until } }),
       schedule: { stretches: () => [], printFits: () => true },
     },
-    settings: { farm: async () => ({}) },
+    settings: {
+      farm: async () => ({}),
+      valuesForMany: async (contexts: SettingContext[]) => contexts.map(() => options.values ?? {}),
+    },
     farm: {
       view: (id: string) => ({ mode: 'auto', ...options.views?.[id] }),
       hold: () => null,
@@ -261,5 +268,25 @@ describe('whom a cleared printer waits for (rethink spec 7.3a)', () => {
     );
     const visits = input.locations.get(cats.LOCATION)?.visits ?? [];
     expect(visits.flatMap((visit) => visit.printerIds)).toEqual(['murka']);
+  });
+});
+
+describe('what a queue takes from a group first (order dates spec)', () => {
+  it('hands the player each queue’s value, the location’s where the queue has none', async () => {
+    const snapshot = await snapshotOf(
+      { Whiskers: { kind: 'ready' } },
+      { values: { location: { [cats.LOCATION]: { groupPick: 'least_idle' } } } },
+    );
+    expect(snapshot.input.groupPick).toEqual(new Map([['Day', 'least_idle']]));
+    const own = await snapshotOf(
+      { Whiskers: { kind: 'ready' } },
+      {
+        values: {
+          location: { [cats.LOCATION]: { groupPick: 'least_idle' } },
+          queue: { Day: { groupPick: 'missing_part' } },
+        },
+      },
+    );
+    expect(own.input.groupPick).toEqual(new Map([['Day', 'missing_part']]));
   });
 });

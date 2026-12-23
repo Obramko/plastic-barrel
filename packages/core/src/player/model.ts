@@ -9,6 +9,7 @@ import type { ConditionResult } from '../queue-conditions.ts';
 import type { PassedOverWhy, WalkPlate } from '../queue-walk.ts';
 import type { Queue, QueueRow } from '../queues.ts';
 import type { MeasurementNeed } from '../scheduler/model.ts';
+import type { GroupPick } from '../settings.ts';
 import type { Span } from '../visit.ts';
 import type { PersonStretch } from './shift.ts';
 
@@ -176,12 +177,6 @@ export function pausedAt(pauses: ReadonlyMap<string, Date | null>, id: string, a
   const until = pauses.get(id) ?? null;
   return until === null || until.getTime() > at.getTime();
 }
-
-/**
- * What a queue takes first when a group has several rows of one order (order dates spec): the part
- * the order lacks for its nearest date, or the plate that leaves the printer idle least.
- */
-export type GroupPick = 'missing_part' | 'least_idle';
 
 /** Everything one decision run reads, as a snapshot taken at `now` (spec 11.1). */
 export interface DecideInput {

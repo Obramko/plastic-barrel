@@ -368,6 +368,12 @@ const FARM_FIELDS = {
     description:
       'How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location.',
   },
+  groupPick: {
+    type: 'string',
+    enum: choices('groupPick'),
+    description:
+      'What a queue takes first when a group has several rows of one order: `missing_part` is the part the order lacks for its nearest date, `least_idle` the plate that leaves the printer idle least. Other orders and the order of groups are not affected. Set for the farm, a location or a queue.',
+  },
   freePrintersNoticeMin: {
     type: 'integer',
     ...bounds('freePrintersNoticeMin'),
@@ -1138,6 +1144,7 @@ const AllSettings = Type.Object({
   visitIdleAllowance: field('visitIdleAllowance'),
   clearMinS: field('clearMinS'),
   chooseTogetherMin: field('chooseTogetherMin'),
+  groupPick: field('groupPick'),
   clearMaxS: field('clearMaxS'),
   spoolChangeMaxS: field('spoolChangeMaxS'),
   notificationGroupS: field('notificationGroupS'),
@@ -1306,6 +1313,7 @@ const AllSettings = Type.Object({
  */
 const FARM_ONLY = [
   'chooseTogetherMin',
+  'groupPick',
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
@@ -1461,6 +1469,7 @@ const AllChanges = Type.Object({
   visitIdleAllowance: nullable('visitIdleAllowance'),
   clearMinS: nullable('clearMinS'),
   chooseTogetherMin: nullable('chooseTogetherMin'),
+  groupPick: nullable('groupPick'),
   clearMaxS: nullable('clearMaxS'),
   spoolChangeMaxS: nullable('spoolChangeMaxS'),
   notificationGroupS: nullable('notificationGroupS'),

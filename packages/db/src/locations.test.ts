@@ -105,6 +105,22 @@ describe('LocationRepository', () => {
     expect(await locations.get(home.id)).toBeNull();
   });
 
+  it('gives the Night of a new location less idle time, and its other queues nothing', async () => {
+    const den = await locations.create({ name: 'Den', timeZone: null });
+    const { rows } = await sql<{ preset: string; value: string | null }>`
+      select queues.preset, v.value #>> '{}' as value from queues
+        left join setting_values v
+          on v.level = 'queue' and v.target_id = queues.id and v.key = 'groupPick'
+      where queues.location_id = ${den.id} order by queues.position`.execute(test.db);
+    expect(rows).toEqual([
+      { preset: 'manual', value: null },
+      { preset: 'day', value: null },
+      { preset: 'night', value: 'least_idle' },
+      { preset: 'rest', value: null },
+    ]);
+    await locations.remove(den.id, now);
+  });
+
   it('saves the last visit per location', async () => {
     const farm = await locations.default();
     await locations.saveLastVisitAt(farm.id, new Date('2026-10-31T08:00:00Z'));

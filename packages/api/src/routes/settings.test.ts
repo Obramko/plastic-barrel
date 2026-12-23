@@ -13,6 +13,7 @@ const DEFAULTS = {
   visitIdleAllowance: 0,
   clearMinS: 15,
   chooseTogetherMin: 10,
+  groupPick: 'missing_part',
   clearMaxS: 90,
   notificationGroupS: 30,
   closedMessages: 'leave',

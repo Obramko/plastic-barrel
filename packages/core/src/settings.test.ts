@@ -139,6 +139,7 @@ describe('settings registry', () => {
       visitIdleAllowance: 0,
       clearMinS: 15,
       chooseTogetherMin: 10,
+      groupPick: 'missing_part',
       clearMaxS: 90,
       notificationGroupS: 30,
       closedMessages: 'leave',
@@ -799,6 +800,7 @@ describe('settings registry', () => {
   it('lets a printer model, a profile and a printer override the temperature limits, cooling, offline and bed level settings', () => {
     expect(PRINTER_SETTING_KEYS).toEqual([
       'chooseTogetherMin',
+      'groupPick',
       'hostTemperatureLimitC',
       'mcuTemperatureLimitC',
       'coolingMin',
@@ -1169,6 +1171,7 @@ describe('resolveSettings', () => {
     model: 'kitten',
     profile: 'kitten-fine',
     order: 'laser-mouse',
+    queue: 'night-shift',
     user: 'whiskers',
     kiosk: 'farm-screen',
   } as const satisfies Record<Exclude<SettingScope, 'farm'>, string>;
@@ -1181,6 +1184,7 @@ describe('resolveSettings', () => {
     'profile',
     'model',
     'place',
+    'queue',
     'location',
     'farm',
   ];
@@ -1209,7 +1213,7 @@ describe('resolveSettings', () => {
     ),
   );
 
-  /** Every context the eight levels below the farm make, one per subset of them: 256. */
+  /** Every context the nine levels below the farm make, one per subset of them: 512. */
   const contexts: SettingContext[] = Array.from({ length: 2 ** BELOW_FARM.length }, (_, mask) =>
     Object.fromEntries(
       BELOW_FARM.filter((_, bit) => mask & (1 << bit)).map((level) => [level, TARGETS[level]]),
@@ -1224,7 +1228,7 @@ describe('resolveSettings', () => {
   }
 
   it('gives what resolveSetting gives, for every key and every set of levels the context reaches', () => {
-    expect(contexts).toHaveLength(256);
+    expect(contexts).toHaveLength(512);
     for (const context of contexts) {
       expect(resolveSettings(SETTING_KEYS, full, context), JSON.stringify(context)).toEqual(
         oneByOne(SETTING_KEYS, full, context),
@@ -1609,6 +1613,27 @@ describe('the scheduler settings', () => {
     expect(isValidSetting('startCost', 0)).toBe(false);
     expect(isValidSetting('preheatMin', 0)).toBe(false);
     expect(isValidSetting('preheatMin', 60)).toBe(true);
+  });
+
+  it('what a queue takes from a group first comes from the queue, its location, then the farm', () => {
+    expect(SETTINGS.groupPick.scopes).toEqual(['farm', 'location', 'queue']);
+    expect(isValidSetting('groupPick', 'least_idle')).toBe(true);
+    expect(isValidSetting('groupPick', 'shortest')).toBe(false);
+    const pick = (values: SettingValues) =>
+      resolveSetting(settingDefinition('groupPick'), values, {
+        location: 'cattery',
+        queue: 'night',
+      });
+    const farm: SettingValues = { farm: { [FARM_TARGET]: { groupPick: 'least_idle' } } };
+    const location: SettingValues = { location: { cattery: { groupPick: 'missing_part' } } };
+    const queue: SettingValues = { queue: { night: { groupPick: 'least_idle' } } };
+    expect(pick({})).toEqual({ value: 'missing_part', from: 'farm' });
+    expect(pick(farm)).toEqual({ value: 'least_idle', from: 'farm' });
+    expect(pick({ ...farm, ...location })).toEqual({ value: 'missing_part', from: 'location' });
+    expect(pick({ ...farm, ...location, ...queue })).toEqual({
+      value: 'least_idle',
+      from: 'queue',
+    });
   });
 
   it('keeps one spool change time, the slowest, and no wait for the shift-end answer', () => {

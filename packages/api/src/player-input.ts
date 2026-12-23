@@ -12,6 +12,7 @@ import {
   type FarmAction,
   type FarmRuntime,
   type ForecastLoop,
+  type GroupPick,
   type HeldPrinter,
   leftOutByBlock,
   localDate,
@@ -28,11 +29,14 @@ import {
   presenceEndOf,
   type Queue,
   type QueueRow,
+  resolveSetting,
   type SchedulerInput,
   type SchedulerPlate,
   type SchedulerPrinter,
   SETTINGS,
+  type SettingContext,
   type Spool,
+  settingDefinition,
   spoolmanWeightOf,
   stretchAt,
   type UntrackedEntry,
@@ -89,7 +93,7 @@ export interface PlayerInputsDeps {
   orders: Pick<OrderRepository, 'shelf'>;
   spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
   blocks: Pick<PrintBlocks, 'schedule' | 'inForce' | 'featureOn'>;
-  settings: Pick<SettingsService, 'farm'>;
+  settings: Pick<SettingsService, 'farm' | 'valuesForMany'>;
   /** The density a gram of each filament is counted at on each printer; without it a plate takes the slicer's grams. */
   densities?: Pick<PrinterDensities, 'on'>;
   farm: Pick<FarmRuntime, 'view' | 'hold'> & Partial<Pick<FarmRuntime, 'printerSettings'>>;
@@ -447,6 +451,7 @@ export class PlayerInputs {
     );
     const players = [...new Set([...playing, ...chosen])];
     const queues = new Map<string, Queue>();
+    const contexts = new Map<string, SettingContext & { queue: string }>();
     const world = (orderId: string | null) => ({ ...shelf.world(orderId ?? ''), filaments });
     const plates = new Map(whole.plates.map((plate) => [plate.id, decidePlate(plate)]));
     const grams = new Map(whole.plates.map((plate) => [plate.id, plate.filamentG]));
@@ -497,7 +502,10 @@ export class PlayerInputs {
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
         const ordered = walkOrder(walk.own, walk.location, walk.ownOnly);
-        for (const queue of ordered) queues.set(queue.id, queue);
+        for (const queue of ordered) {
+          queues.set(queue.id, queue);
+          contexts.set(queue.id, { location: printer.locationId, queue: queue.id });
+        }
         return this.#printer(printer, ordered, now, {
           world,
           shelf,
@@ -513,6 +521,7 @@ export class PlayerInputs {
       }),
     );
     const cleared = await this.#clearedAt(chosen, now);
+    const groupPick = await this.#groupPicks([...contexts.values()]);
     const decided = auto
       .filter((printer) => chosen.some((one) => one.id === printer.id))
       .map((printer): DecidePrinter => {
@@ -558,6 +567,7 @@ export class PlayerInputs {
         printerNames,
         personNames: new Map(Object.entries(whole.people).map(([id, person]) => [id, person.name])),
         paused: pausedOf(pauses),
+        groupPick,
       },
       auto,
       busy,
@@ -577,6 +587,20 @@ export class PlayerInputs {
       },
       facts,
     };
+  }
+
+  /** What each queue takes from a group first (order dates spec), by queue id. */
+  async #groupPicks(
+    contexts: ReadonlyArray<SettingContext & { queue: string }>,
+  ): Promise<Map<string, GroupPick>> {
+    const values = await this.#deps.settings.valuesForMany(contexts);
+    const definition = settingDefinition('groupPick');
+    return new Map(
+      contexts.map((context, i) => [
+        context.queue,
+        resolveSetting(definition, values[i] ?? {}, context).value,
+      ]),
+    );
   }
 
   /**
