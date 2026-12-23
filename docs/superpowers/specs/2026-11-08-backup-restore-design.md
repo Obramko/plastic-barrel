@@ -118,9 +118,8 @@ If the restore stops after step 3, the database is empty again and the restore c
 
 ## 5. Not in this design
 
-- Restoring over a farm that holds data (`--replace`). The web app restores into an empty farm only too
-  (section 6.4); a later step can take a fresh archive of the current farm first and then replace it.
-- Restoring with a lost `PB_SECRET_KEY`: backlog {12.4bq}.
+- Restoring over a farm that holds data, and restoring with a lost `PB_SECRET_KEY`: designed later in
+  `2026-12-23-restore-over-farm-design.md`.
 - Compression. A later format can add `.tar.zst`; plain `.tar` archives stay readable.
 - The nightly backup, its file names and how many it keeps.
 
