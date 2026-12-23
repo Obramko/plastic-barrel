@@ -1503,6 +1503,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', () => aiKeys.stop());
   const ai = {
     connections: deps.aiConnections,
+    settings,
     fetchFn: aiFetch,
     limitMs: aiLimitMs,
     clock: deps.clock,

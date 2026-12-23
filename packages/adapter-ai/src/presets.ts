@@ -16,6 +16,8 @@ export interface AiPreset {
   trainingWarning: boolean;
   /** Models that sorted the colour test set well (colour suggestions spec, "The experiment"). */
   checkedModels: string[];
+  /** Models that passed the trial of commands in the bot, by its mode (bot commands spec, "The trial"). */
+  commandModels: { simple: string[]; smart: string[] };
 }
 
 const preset = (
@@ -26,6 +28,7 @@ const preset = (
   editableAddress: false,
   trainingWarning: false,
   checkedModels: [],
+  commandModels: { simple: [], smart: [] },
   ...values,
 });
 

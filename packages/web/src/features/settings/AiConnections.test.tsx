@@ -17,6 +17,7 @@ const PRESETS = [
     editableAddress: false,
     trainingWarning: true,
     checkedModels: ['tabby/whisker-mini'],
+    commandModels: { simple: ['tabby/whisker-mini'], smart: [] },
   },
   {
     id: 'anthropic',
@@ -28,6 +29,7 @@ const PRESETS = [
     editableAddress: false,
     trainingWarning: false,
     checkedModels: [],
+    commandModels: { simple: [], smart: [] },
   },
   {
     id: 'ollama',
@@ -39,6 +41,7 @@ const PRESETS = [
     editableAddress: true,
     trainingWarning: false,
     checkedModels: [],
+    commandModels: { simple: [], smart: [] },
   },
 ];
 
@@ -93,13 +96,15 @@ function open(
     usedBy?: string | null;
     use?: string;
     parts?: PartUse | null;
+    farm?: Partial<typeof DEFAULT_SETTINGS>;
+    checkTools?: { ok: boolean; reason: string | null; message: string | null };
   } = {},
 ) {
   const use = start.use ?? 'colour_suggestions';
   let connections = start.connections ?? [WHISKER];
   let usedBy = start.usedBy ?? null;
   let parts = start.parts ?? null;
-  let farm = DEFAULT_SETTINGS;
+  let farm = { ...DEFAULT_SETTINGS, ...start.farm };
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/settings' || path === '/api/settings/farm') {
       if (method === 'PUT') farm = { ...farm, ...(body as object) };
@@ -107,6 +112,10 @@ function open(
         status: 200,
         body: { farm, mine: {}, effective: { language: 'en', timeZone: 'UTC' } },
       };
+    }
+    if (path.endsWith('/check-tools')) {
+      const check = start.checkTools ?? { ok: true, reason: null, message: null };
+      return { status: 200, body: { ms: check.ok ? 900 : null, ...check } };
     }
     if (path === '/api/settings/ai-presets') return { status: 200, body: PRESETS };
     if (path === '/api/settings/ai-connections' && method === 'GET') {
@@ -366,6 +375,99 @@ describe('AI connections', () => {
     open({ use: 'farm_questions' });
     await screen.findByRole('button', { name: /Not used/ });
     expect(screen.queryByRole('checkbox', { name: /printer’s log/ })).not.toBeInTheDocument();
+  });
+
+  it('says what commands send, before Turn on', async () => {
+    const user = userEvent.setup();
+    open({ use: 'commands' });
+    expect(await screen.findByText(/Nobody can give the farm commands in the bot/)).toBeVisible();
+    expect(screen.queryByRole('radio', { name: /^Smart/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Commands in the bot/ }));
+    await user.click(await screen.findByRole('option', { name: 'Whisker mini' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('a text forwarded with it');
+    expect(dialog).toHaveTextContent('in the Smart mode');
+    expect(dialog).toHaveTextContent('Customers');
+  });
+
+  it('turns on Smart only after the model called a tool', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ use: 'commands', usedBy: WHISKER.id });
+    const simple = await screen.findByRole('radio', { name: /^Simple/ });
+    const smart = screen.getByRole('radio', { name: /^Smart/ });
+    expect(simple).toBeChecked();
+    expect(simple).toHaveAccessibleName(/Cheap\. .*“pause Tiger”.*Claude Haiku 5\.5/);
+    expect(smart).toHaveAccessibleName(/Much more expensive.*Claude Opus 5\.6/);
+    expect(screen.queryByText(/Nobody has checked/)).not.toBeInTheDocument();
+    await user.click(smart);
+    await waitFor(() => expect(smart).toBeChecked());
+    const sent = fetch.calls.filter(({ method }) => method !== 'GET');
+    expect(sent.map(({ path, body }) => [path, body])).toEqual([
+      [`/api/settings/ai-connections/${WHISKER.id}/check-tools`, undefined],
+      ['/api/settings/farm', { commandsMode: 'smart' }],
+    ]);
+    expect(await screen.findByText(/Nobody has checked tabby\/whisker-mini/)).toBeVisible();
+  });
+
+  it('stays on Simple when the model cannot call tools, and says why', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({
+      use: 'commands',
+      usedBy: WHISKER.id,
+      checkTools: { ok: false, reason: 'refused', message: 'No tools here.' },
+    });
+    await user.click(await screen.findByRole('radio', { name: /^Smart/ }));
+    expect(await screen.findByText(/stay on Simple/)).toHaveTextContent(
+      'tabby/whisker-mini did not pass the check for the Smart mode, so commands stay on Simple: the provider refused the request. No tools here.',
+    );
+    expect(screen.getByRole('radio', { name: /^Simple/ })).toBeChecked();
+    expect(fetch.calls.some(({ path }) => path === '/api/settings/farm')).toBe(false);
+  });
+
+  it('says in plain words that a model only talks', async () => {
+    const user = userEvent.setup();
+    open({
+      use: 'commands',
+      usedBy: WHISKER.id,
+      checkTools: { ok: false, reason: 'bad_answer', message: 'The AI did not call the tool.' },
+    });
+    await user.click(await screen.findByRole('radio', { name: /^Smart/ }));
+    expect(await screen.findByText(/stay on Simple/)).toHaveTextContent(
+      /stay on Simple: it answers, but does not call tools\.$/,
+    );
+  });
+
+  it('goes back to Simple without asking the model', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({
+      use: 'commands',
+      usedBy: WHISKER.id,
+      farm: { commandsMode: 'smart' },
+    });
+    await user.click(await screen.findByRole('radio', { name: /^Simple/ }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: /^Simple/ })).toBeChecked());
+    expect(fetch.calls.filter(({ method }) => method !== 'GET')).toMatchObject([
+      { path: '/api/settings/farm', body: { commandsMode: 'simple' } },
+    ]);
+  });
+
+  it('saves how many smart commands the farm may give', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    const field = await screen.findByRole('textbox', {
+      name: 'Smart commands the whole farm may give in 24 hours',
+    });
+    expect(field).toHaveValue('50');
+    await user.clear(field);
+    await user.type(field, '10{Tab}');
+    await user.click(screen.getByRole('button', { name: 'Save the limits' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { smartCommandsPerFarmDay: 10 },
+      }),
+    );
   });
 
   it('saves the question limits, never below one', async () => {

@@ -6,7 +6,12 @@ import { useEffect, useId, useState } from 'react';
 import { type Api, errorMessage, type SettingsBody, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { QUESTION_USES_KEY } from '../../app/questions.ts';
-import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
+import {
+  type FarmSettingsChanges,
+  SETTINGS_KEY,
+  useSaveSettings,
+  useSettings,
+} from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -137,6 +142,20 @@ function useUseTexts() {
           extras: {},
           notSent: t`Nothing else about the farm is sent, only what the person wrote in the question.`,
         };
+      case 'commands':
+        return {
+          label: t`Commands in the bot`,
+          off: t`Nobody can give the farm commands in the bot. Nothing leaves it.`,
+          when: t`each time someone writes a command to the bot`,
+          sends: [
+            t`the message, a text forwarded with it, and up to three earlier messages with their answers if this connection got them;`,
+            t`while both kinds of questions are off, every other message to the bot, to tell commands from the rest;`,
+            t`the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;`,
+            t`in the Smart mode also what the model looks up: printers and what they print, queues, orders, spools, the catalog, the last prints, holds and repairs, with their notes and the logins of people in them.`,
+          ],
+          extras: {},
+          notSent: t`Customers of the farm, email addresses, passwords and keys are not sent. A forwarded text is sent as it is written, with everything its author put into it.`,
+        };
       default:
         return { label: use, off: '', when: '', sends: [], extras: {}, notSent: '' };
     }
@@ -227,6 +246,13 @@ export function AiConnections() {
                   connection={connections.find(({ id }) => id === use.connectionId)}
                 />
               )}
+            {use.use === 'commands' && settings !== undefined && (
+              <CommandsMode
+                mode={settings.farm.commandsMode}
+                connection={connections.find(({ id }) => id === use.connectionId)}
+                presets={presets}
+              />
+            )}
           </div>
         ))}
       </section>
@@ -433,6 +459,8 @@ function UsePicker({
     if (!response.ok) return errorMessage(failure) ?? t`The server did not save the choice.`;
     await queryClient.invalidateQueries({ queryKey: AI_KEY });
     void queryClient.invalidateQueries({ queryKey: QUESTION_USES_KEY });
+    // Another connection for commands starts with the simple mode.
+    if (use.use === 'commands') void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
     return null;
   }
 
@@ -606,6 +634,114 @@ function QuestionConsents({
   );
 }
 
+/**
+ * How commands in the bot are understood (bot commands spec, "The switch"): **Smart** is saved only
+ * after the model showed that it can call tools.
+ */
+function CommandsMode({
+  mode,
+  connection,
+  presets,
+}: {
+  mode: SettingsBody['farm']['commandsMode'];
+  connection: Connection | undefined;
+  presets: Preset[];
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const save = useSaveSettings();
+  const failureText = useAiFailureText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (connection === undefined) return null;
+  const { id, model } = connection;
+  const checked =
+    presets.find((preset) => preset.id === connection.preset)?.commandModels[mode] ?? [];
+
+  /** Why the model cannot serve the smart mode; null when it can. */
+  async function toolsFail(): Promise<string | null> {
+    const { data, error: failure } = await api.POST(
+      '/api/settings/ai-connections/{id}/check-tools',
+      { params: { path: { id } } },
+    );
+    if (data === undefined) return errorMessage(failure) ?? t`The check failed.`;
+    if (data.ok) return null;
+    if (data.reason === 'bad_answer') return t`it answers, but does not call tools.`;
+    return `${failureText(data.reason ?? 'unreachable')}. ${data.message ?? ''}`.trim();
+  }
+
+  async function choose(next: typeof mode) {
+    if (busy || next === mode) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const why = next === 'smart' ? await toolsFail() : null;
+      if (why !== null) {
+        setError(
+          t`${model} did not pass the check for the Smart mode, so commands stay on Simple: ${why}`,
+        );
+        return;
+      }
+      const result = await save.farm({ commandsMode: next });
+      if (!result.ok) setError(result.error ?? t`The server did not save the choice.`);
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ChoiceCards
+        label={t`How commands are understood`}
+        value={mode}
+        columns={2}
+        options={[
+          {
+            id: 'simple',
+            label: t`Simple`,
+            description: t`Cheap. Does what the message names: “pause Tiger”. Fine with small models, such as Claude Haiku 5.5.`,
+          },
+          {
+            id: 'smart',
+            label: t`Smart`,
+            description: t`Looks around the farm first: “pause everything that prints PETG”. Much more expensive. Use it only with a strong model, such as Claude Sonnet 5.6 or Claude Opus 5.6.`,
+          },
+        ]}
+        onChange={(next) => void choose(next)}
+      />
+      {busy && (
+        <p role="status" className="m-0 text-meta text-muted">
+          <Trans>Checking {model}…</Trans>
+        </p>
+      )}
+      {error !== null && <Alert tone="error">{error}</Alert>}
+      {!checked.includes(model) && (
+        <Alert tone="warning">
+          {mode === 'smart' ? (
+            <Trans>
+              Nobody has checked {model} for the Smart mode. It may misread commands; nothing
+              happens until a person presses the button.
+            </Trans>
+          ) : (
+            <Trans>
+              Nobody has checked {model} for the Simple mode. It may misread commands; nothing
+              happens until a person presses the button.
+            </Trans>
+          )}
+          {checked.length > 0 && (
+            <>
+              {' '}
+              <Trans>Checked: {checked.join(', ')}.</Trans>
+            </>
+          )}
+        </Alert>
+      )}
+    </div>
+  );
+}
+
 /** How many questions people may ask: each one may cost money at the provider. */
 function QuestionLimits({ farm }: { farm: SettingsBody['farm'] }) {
   const { t } = useLingui();
@@ -614,7 +750,12 @@ function QuestionLimits({ farm }: { farm: SettingsBody['farm'] }) {
   const [state, setState] = useState<SaveState>('idle');
   const changes: FarmSettingsChanges = {};
   for (const key of QUESTION_LIMIT_KEYS) if (draft[key] !== farm[key]) changes[key] = draft[key];
-  const field = (key: (typeof QUESTION_LIMIT_KEYS)[number], label: string, help: string) => (
+  const field = (
+    key: (typeof QUESTION_LIMIT_KEYS)[number],
+    label: string,
+    help: string,
+    [more, less]: [string, string] = [t`One question more`, t`One question less`],
+  ) => (
     <NumberField
       label={label}
       value={draft[key]}
@@ -623,8 +764,8 @@ function QuestionLimits({ farm }: { farm: SettingsBody['farm'] }) {
         setState('idle');
       }}
       {...bounds(key)}
-      incrementLabel={t`One question more`}
-      decrementLabel={t`One question less`}
+      incrementLabel={more}
+      decrementLabel={less}
       description={help}
     />
   );
@@ -651,6 +792,12 @@ function QuestionLimits({ farm }: { farm: SettingsBody['farm'] }) {
           'questionsPerFarmDay',
           t`Questions the whole farm may ask in 24 hours`,
           t`For everyone together. Caps what the provider may charge.`,
+        )}
+        {field(
+          'smartCommandsPerFarmDay',
+          t`Smart commands the whole farm may give in 24 hours`,
+          t`Commands in the Smart mode cost the most. Over this number the farm reads them the simple way.`,
+          [t`One command more`, t`One command less`],
         )}
       </FieldGroup>
     </SettingsForm>

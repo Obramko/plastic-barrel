@@ -53,7 +53,8 @@ export async function checkTools(
   config: AiConnectionConfig,
   signal: AbortSignal,
   fetchFn: typeof fetch = fetch,
-): Promise<void> {
+): Promise<{ ms: number }> {
+  const started = performance.now();
   const ready = {
     name: 'ready',
     description: 'Says that you can call tools. It changes nothing.',
@@ -69,4 +70,5 @@ export async function checkTools(
   if (!calls.some(({ name }) => name === ready.name)) {
     throw new TextModelError('bad_answer', 'The AI did not call the tool it was asked to call.');
   }
+  return { ms: Math.round(performance.now() - started) };
 }

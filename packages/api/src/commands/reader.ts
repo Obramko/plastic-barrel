@@ -15,7 +15,6 @@ import {
   type SmartReason,
   simplePrompt,
   TextModelError,
-  type TextPrompt,
   typedPrompt,
   workOut,
 } from '@plastic-barrel/core';
