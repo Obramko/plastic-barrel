@@ -361,7 +361,8 @@ added since the archive are gone.
 
 An archive without its key keeps the printer API keys and other secrets encrypted with the `PB_SECRET_KEY` of the
 server it came from. If that `.env` is gone too, the farm can still come back without those secrets. Orders,
-the catalog, queues, print history, files, people and their passwords do not depend on the key.
+the catalog, queues, print history, files, people and their passwords do not depend on the key, and neither do
+the tokens of AI clients.
 
 On the page, choose the archive and press **Restore from the archive**. When it asks for the key, tick
 **I no longer have this key** and press the button again. The command does the same with `--without-secrets`,

@@ -234,6 +234,12 @@ describe('restoring an archive whose key is lost', () => {
           baseUrl: sims.Tigger.url,
           apiKey: 'tigger-key',
         });
+        // An AI client's token is kept as a hash, so it does not depend on the key.
+        await before.ask('PUT', '/api/settings/farm', { aiClientsFeature: 'on' });
+        const { token } = await before.ask('POST', '/api/ai-clients/tokens', {
+          name: 'Night helper',
+          parts: ['printers'],
+        });
         await expect
           .poll(async () => Object.values(await before.printers()).map((p) => p.state), {
             timeout: WAIT_MS,
@@ -266,6 +272,16 @@ describe('restoring an archive whose key is lost', () => {
           );
         await expect.poll(missing, { timeout: WAIT_MS }).toEqual(['Luna']);
         expect((await after.printers()).Luna?.state).toBe('offline');
+        const reads = await fetch(`${after.server.url}/mcp`, {
+          method: 'POST',
+          headers: {
+            accept: 'application/json, text/event-stream',
+            'content-type': 'application/json',
+            authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+        });
+        expect(reads.status).toBe(200);
         const { id } = (await after.ask('GET', '/api/printers')).find(
           (printer: { name: string }) => printer.name === 'Luna',
         );
