@@ -56,13 +56,16 @@ used and shows 118 g left. Really used is 2882 × 1.256 ÷ 1.213 = 2984 g, so 16
 
 A point is set:
 
-- when a spool comes on a printer, with what was really used until then, by the printer it was on before;
+- when a spool comes on a printer, new or used: the farm reads its weight from Spoolman then and remembers it with
+  what was really used until then, by the printer it was on before. This is what the correction starts from when
+  the spool leaves;
 - when the farm writes to Spoolman (next section);
 - when the farm writes a filament's density to Spoolman (4.5.12): every spool of the filament that is not
   archived gets one, worked out with the old density, because k changes at that moment.
 
-The farm keeps the used weight it last saw for each spool, from the list it reads every minute. A point set on
-loading takes that weight, so it needs no answer from Spoolman at that moment. The densities may be missing then,
+The farm also keeps the used weight it last saw for each spool, from the list it reads every minute. When Spoolman
+does not answer at loading, the point takes that weight: a spool on the shelf is not used, so it is still right
+unless a person changed it in between. The densities may be missing then,
 as when the archived spools were not read since a start. The used weight is stored at once and the really used one
 is worked out when the densities are known; until then the number is Spoolman's and has no icon. "Not read" must
 not pass for "no densities". When the farm learns of a change late (the manager was down, or a tool's spool was
@@ -216,6 +219,7 @@ Mockups agreed with the owner on 23 December 2026.
 - One spool through Whiskers, the shelf and Tom, with writing on and off: the same grams left in both.
 - The learned density of a printer is the same whether or not the farm wrote corrections.
 - The forecast's length for a spool of one printer is unchanged, but for the two cases named above.
+- A spool loaded at 1500 g left that leaves after 400 g by Spoolman's count is corrected for those 400 g only.
 - Spoolman down when a spool leaves and when one is loaded, a restart within the minute, and a spool loaded again
   within the minute.
 - A write that Spoolman took but the farm did not hear of is not applied twice.
