@@ -461,6 +461,11 @@ erDiagram
     text_array values
     text_array effects
   }
+  order_dates {
+    uuid order_id PK,FK
+    timestamptz deadline PK
+    integer quantity
+  }
   order_made_parts {
     uuid order_id PK,FK
     uuid part_id PK,FK
@@ -1229,6 +1234,7 @@ erDiagram
   orders ||--o{ order_colour_rules : "order_id"
   parts ||--o{ order_colour_rules : "part_id"
   part_roles ||--o{ order_colour_rules : "role_id"
+  orders ||--o{ order_dates : "order_id"
   orders ||--o{ order_made_parts : "order_id"
   parts ||--o{ order_made_parts : "part_id"
   orders ||--o{ order_parts : "order_id"
@@ -2271,6 +2277,20 @@ The colour rule of one colour (role) of a part in an order (M2a spec 2.6). A col
 - Check: `CHECK ((mode = ANY (ARRAY['any'::text, 'named'::text, 'hex'::text, 'filament'::text])))`
 - Check: `CHECK ((((mode = 'filament'::text) AND (materials IS NULL)) OR ((mode <> 'filament'::text) AND ((materials IS NULL) OR (cardinality(materials) > 0)))))`
 
+## order_dates
+
+The dates by which a share of an order is due before its last date, such as 100 of 1000 cat wands by Monday. An order with one date has no rows here.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `order_id` | `uuid` | no |  | The order. |
+| `deadline` | `timestamp with time zone` | no |  | When the share is due; before `orders.deadline`, which stays the date of the rest. |
+| `quantity` | `integer` | no |  | The kits, or the parts of an order for one part, due by it on top of the dates before. The quantities of an order add up to less than `orders.quantity`; the rest is due by the last date. |
+
+- Primary key: `order_id`, `deadline`
+- `order_id` → [`orders`](#orders)`.id` (on delete cascade)
+- Check: `CHECK ((quantity > 0))`
+
 ## order_made_parts
 
 The parts of an order made outside its queue rows, per part (scheduler rethink spec 9.2, 16.2): the count frozen from its batches when stock and batches were removed, adjusted by a person's corrections. The order's made parts are these plus what the runs of its rows made.
@@ -2329,7 +2349,7 @@ An order for a number of kits of a product or of one part (M2a spec 2.6, schedul
 - Check: `CHECK ((num_nonnulls(product_id, part_id) = 1))`
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
-- Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`queue_rows`](#queue_rows)`.order_id`
+- Referenced by: [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_dates`](#order_dates)`.order_id`, [`order_made_parts`](#order_made_parts)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`queue_rows`](#queue_rows)`.order_id`
 
 ## outside_schedulers
 

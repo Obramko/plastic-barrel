@@ -215,6 +215,9 @@ export const ERROR_CODES = [
   'density_changed',
   'density_not_correctable',
   'materials_required',
+  'dates_over_total',
+  'dates_repeat',
+  'dates_after_deadline',
   'unknown_effect',
   'unknown_colour',
   // Plates

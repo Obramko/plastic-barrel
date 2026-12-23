@@ -252,6 +252,79 @@ describe('orders in the database', () => {
   });
 });
 
+describe('the dates of an order', () => {
+  const DEC_28 = new Date('2026-12-28T10:00:00Z');
+  const JAN_10 = new Date('2027-01-10T10:00:00Z');
+  const JAN_31 = new Date('2027-01-31T10:00:00Z');
+  const create = (earlier?: { deadline: Date; quantity: number }[]) =>
+    orders.create(
+      {
+        name: 'Handles by dates',
+        deadline: JAN_31,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 1000 },
+        parts: [],
+        ...(earlier === undefined ? {} : { earlier }),
+      },
+      null,
+    );
+
+  it('come back in time order whatever order they were sent in', async () => {
+    const order = await create([
+      { deadline: JAN_10, quantity: 300 },
+      { deadline: DEC_28, quantity: 100 },
+    ]);
+    expect(order.earlier).toEqual([
+      { deadline: DEC_28, quantity: 100 },
+      { deadline: JAN_10, quantity: 300 },
+    ]);
+    expect(order.dates.map(({ deadline, quantity }) => [deadline, quantity])).toEqual([
+      [DEC_28, 100],
+      [JAN_10, 300],
+      [JAN_31, 600],
+    ]);
+  });
+
+  it('are one date without earlier ones', async () => {
+    const order = await create();
+    expect(order.earlier).toEqual([]);
+    expect(order.dates).toHaveLength(1);
+  });
+
+  it('stay when a change leaves them out, and go with an empty list', async () => {
+    const { id } = await create([{ deadline: DEC_28, quantity: 100 }]);
+    expect((await orders.update(id, { name: 'Handles' })).earlier).toHaveLength(1);
+    expect((await orders.update(id, { earlier: [] })).earlier).toEqual([]);
+  });
+
+  it('refuse a change they do not fit after, and nothing of it is stored', async () => {
+    const { id } = await create([{ deadline: DEC_28, quantity: 100 }]);
+    expect(await codeOf(orders.update(id, { name: 'Fewer', quantity: 100 }))).toBe(
+      'dates_over_total',
+    );
+    expect(await codeOf(orders.update(id, { deadline: DEC_28 }))).toBe('dates_after_deadline');
+    expect(await orders.get(id)).toMatchObject({
+      name: 'Handles by dates',
+      deadline: JAN_31,
+      target: { count: 1000 },
+      earlier: [{ deadline: DEC_28, quantity: 100 }],
+    });
+  });
+
+  it('are judged together with the total sent beside them', async () => {
+    const { id } = await create([{ deadline: DEC_28, quantity: 100 }]);
+    const order = await orders.update(id, { quantity: 50, earlier: [] });
+    expect(order.target).toMatchObject({ count: 50 });
+  });
+
+  it('are refused on a new order that breaks a rule', async () => {
+    const twice = [
+      { deadline: DEC_28, quantity: 1 },
+      { deadline: DEC_28, quantity: 2 },
+    ];
+    expect(await codeOf(create(twice))).toBe('dates_repeat');
+  });
+});
+
 describe('an order’s colour rules and its rows in queues', () => {
   const rule = (colourId: string, effects: string[] | null = null): ColourRule => ({
     roleId: seeded.roles.handle,
