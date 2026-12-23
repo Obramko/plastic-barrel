@@ -164,6 +164,17 @@ function morning(togetherS: number) {
   return decided;
 }
 
+describe('a printer whose file prints its plate again', () => {
+  it('waits for nobody: the pass that ends is decided for now', () => {
+    const now = at('10:00');
+    const whiskers = cat('Whiskers', now);
+    const waits = (one: DecidePrinter) =>
+      waitsTogether(snapshot(now, [one], { clearing: [MURKA] }, [choice()]));
+    expect(waits(whiskers)).toHaveLength(1);
+    expect(waits({ ...whiskers, loop: { versionId: 'v1', freeAt: now } })).toEqual([]);
+  });
+});
+
 describe('printers cleared in one visit choose together (rethink spec 7.3a)', () => {
   it('reproduces 4 December without the wait: identical printers take different variants', () => {
     const decided = morning(0);

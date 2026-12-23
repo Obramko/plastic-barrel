@@ -875,6 +875,32 @@ describe('a pass about to end of a file that repeats its plate (repeated G-code 
     expect(other.passes).toEqual(['pass-3 ends']);
   });
 
+  it('does not make the farm decide again at once while others wait to choose together', async () => {
+    // Murka waits for Barsik's plate; Whiskers' file goes on meanwhile.
+    const waiting = ['murka', 'barsik'].map((name) =>
+      cats.printer(name, { queueIds: ['day'], clearedAt: NOW }),
+    );
+    const day = [
+      cats.row('day', ['Wand handles x10'], 60),
+      cats.row('day', ['Feather clips x24'], 48),
+    ];
+    const input = cats.input(
+      NOW,
+      [cats.printer('whiskers', { queueIds: ['day'] }), ...waiting.slice(0, 1)],
+      [cats.queue('day', day)],
+      { location: { togetherS: 600 }, clearing: waiting.slice(1) },
+    );
+    let runs = 0;
+    const decisions = () => {
+      runs += 1;
+      return runs > 3 ? [] : [start()];
+    };
+    const f = farm({ passes: [pass()], input, decisions });
+    await f.runtime.run();
+    expect(f.runtime.last()?.decisions).toHaveLength(2);
+    expect(runs).toBe(1);
+  });
+
   it('ends with auto starts off, and on a printer the scheduler starts nothing on', async () => {
     const off = farm({ mode: 'off', passes: [pass()] });
     await off.runtime.run();

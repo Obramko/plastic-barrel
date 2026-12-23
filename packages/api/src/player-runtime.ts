@@ -528,8 +528,12 @@ export class PlayerRuntime {
     }
     await this.#heatWaits(together, acted);
     // A start may have taken the last plate of a printer the others wait for, or left one that
-    // waits a single plate to choose from: look again now, not at the next tick.
-    if (together.length > 0 && acted.some((one) => one.outcome === 'started')) this.#again = true;
+    // waits a single plate to choose from: look again now, not at the next tick. A file that goes on
+    // takes nothing it had not been decided for, and would say so again each time.
+    const starts = acted.some(
+      (one) => one.outcome === 'started' && !snapshot.ending?.has(one.printerId),
+    );
+    if (together.length > 0 && starts) this.#again = true;
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
     const asked = new Set(
