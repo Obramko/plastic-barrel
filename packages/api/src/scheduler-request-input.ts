@@ -15,7 +15,7 @@ import {
 import Type, { type Static } from 'typebox';
 import { type PlayerSnapshot, takesRow } from './player-input.ts';
 import { PassedOverSchema } from './scheduler-decisions.ts';
-import { ConditionsJson, SpoolmanWeightFields } from './schemas.ts';
+import { ConditionsJson, repeatsOut, SpoolmanWeightFields } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 const Time = Type.String({ format: 'date-time' });
@@ -158,6 +158,21 @@ export const RequestInputSchema = Type.Object(
         printS: Type.Union([Type.Integer(), Type.Null()]),
         filamentG: Type.Union([Type.Number(), Type.Null()]),
         yields: Type.Record(Type.String(), Type.Integer(), { description: 'Parts by part id.' }),
+        repeats: Type.Union(
+          [
+            Type.Object({
+              passes: Type.Union([Type.Integer(), Type.Null()], {
+                description:
+                  'How many times the file prints the plate; null for a file without an end.',
+              }),
+            }),
+            Type.Null(),
+          ],
+          {
+            description:
+              'Set for a file that prints its plate several times: `printS`, `filamentG` and `yields` are then for one time, and a start is one print of the plate. The farm asks again before each pass ends: the same plate goes on, any other answer ends the file. Null for any other file.',
+          },
+        ),
       }),
     ),
     orders: Type.Array(Type.Object({ id: Id, state: Type.String() })),
@@ -325,6 +340,7 @@ export async function requestInputOut(
           printS: plate.printS === null ? null : Math.round(plate.printS),
           filamentG: snapshot.facts?.plateGrams.get(plate.id) ?? null,
           yields: plate.yields,
+          repeats: repeatsOut(plate.repeat),
         },
       ];
     }),

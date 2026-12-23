@@ -1,4 +1,13 @@
-import { ArrowLeft, ArrowRight, ChartLine, InProgress, ZoomIn, ZoomOut } from '@carbon/icons-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChartLine,
+  InProgress,
+  Repeat,
+  ZoomIn,
+  ZoomOut,
+} from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +27,7 @@ import { can, useMe } from '../../../app/session.ts';
 import { useSettings } from '../../../app/settings.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { Modal } from '../../../ui/Modal.tsx';
+import { usePassWords } from '../../printing/PassBars.tsx';
 import { useQueueCatalog } from '../catalog.ts';
 import { QUEUES_KEY, type Queue, type QueueRow } from '../queries.ts';
 import { queueColourCss } from '../queueColour.ts';
@@ -26,6 +36,15 @@ import { rowTitle } from '../RowLine.tsx';
 import { atHour, dayStarts, hoursFrom, midnightOf } from './axis.ts';
 import { type Past, type PastRun, PIECE_MS, useHistory } from './history.ts';
 import { Legend, type LegendMark } from './Legend.tsx';
+import {
+  type Joined,
+  joinedClass,
+  type LoopBar,
+  type Loops,
+  loopsOf,
+  PASS_PX,
+  startKey,
+} from './loops.ts';
 import { dropMove, earlierMove, laterMove, type Move, undoMove } from './moves.ts';
 import { PastBand } from './PastBand.tsx';
 import { type OpenedPast, PastSheet } from './PastSheet.tsx';
@@ -99,6 +118,7 @@ export function TimeBars({
   const device = useDevice();
   const catalog = useQueueCatalog();
   const queueName = useQueueName();
+  const passWords = usePassWords();
   const farmTolerance = useSettings().data?.farm.visitToleranceMin;
   // A tolerance the bars play instead of the farm's, until it is saved or put back; null for none.
   const [previewMin, setPreviewMin] = useState<number | null>(null);
@@ -375,6 +395,7 @@ export function TimeBars({
       trigger,
       plate: {
         start,
+        loop: loops.get(start.printerId)?.totals.get(startKey(start)) ?? null,
         printerName: printerName.get(start.printerId) ?? '',
         queue,
         row,
@@ -589,6 +610,29 @@ export function TimeBars({
     </>
   );
 
+  // The files that repeat their plate, by printer: each is one bar over its passes.
+  const loops = new Map(
+    data.printers.map((printer) => [
+      printer.id,
+      loopsOf(
+        past.runs.filter((run) => run.printerId === printer.id),
+        barRuns.filter((run) => run.printerId === printer.id),
+        starts.filter((start) => start.printerId === printer.id),
+        data.now,
+      ),
+    ]),
+  );
+
+  /** "pass 3 of 7, all until 16:00", for a pass of a loop; null for any other print. */
+  const passText = (loop: { pass: number } | null, on: Loops | undefined, key: string) => {
+    const totals = on?.totals.get(key);
+    if (loop === null || totals === undefined) return null;
+    const words = passWords({ number: loop.pass, planned: totals.passes });
+    if (totals.endsAt === null || totals.passes === loop.pass) return words;
+    const last = time(totals.endsAt);
+    return t`${words}, all until ${last}`;
+  };
+
   const seen = (since: string, until: string) => within(view, since, until);
   const marks = new Set<LegendMark>();
   const mark = (name: LegendMark, shown: boolean) => {
@@ -610,6 +654,7 @@ export function TimeBars({
       past: {
         run,
         printerName,
+        loop: loops.get(run.printerId)?.totals.get(run.runId) ?? null,
         place:
           queue === undefined || row === undefined
             ? null
@@ -647,6 +692,9 @@ export function TimeBars({
     if (!seen(start.printAt, start.endsAt)) continue;
     seenQueues.add(start.queueId);
     mark(start.listOrder ? 'listOrder' : 'forecast', true);
+  }
+  for (const { bars: loopBarsOn } of loops.values()) {
+    for (const loop of loopBarsOn) mark('repeats', seen(loop.from, loop.endsAt ?? loop.to));
   }
   for (const check of past.checks) mark('check', seen(check.from, check.to ?? data.now));
   for (const one of past.offline) mark('offline', seen(one.from, one.to ?? data.now));
@@ -908,6 +956,8 @@ export function TimeBars({
                     x={x}
                     text={text}
                     stripe={(run) => queueColour(queueOfRow(run.rowId))}
+                    joined={(run) => loops.get(printer.id)?.joined.get(run.runId)}
+                    passOf={(run) => passText(run.loop, loops.get(printer.id), run.runId)}
                     onOpen={(run, trigger) => openPast(run, printer.name, trigger)}
                     nextStart={(after) =>
                       (begun.get(printer.id) ?? [])
@@ -936,12 +986,19 @@ export function TimeBars({
                         const to = pause.to ?? (run.ended ? ends : data.now);
                         return { from: pause.from, to, label: text.pause(pause, to) };
                       });
-                      const endUnknown = printing && run.endsAt === null;
+                      const place = loops.get(printer.id)?.joined.get(run.runId);
+                      const whole = printing && place?.after === false ? run.loop : null;
+                      const endUnknown =
+                        printing &&
+                        (run.endsAt === null || (whole !== null && whole.endsAt === null));
                       const began = time(run.startedAt);
+                      const pass = passText(run.loop, loops.get(printer.id), run.runId);
+                      const across = x(ends) - x(run.startedAt);
                       const label = [
-                        endUnknown
+                        printing && run.endsAt === null
                           ? t`${run.plateName}, since ${began}, end unknown`
                           : `${run.plateName}, ${began}–${time(ends)}`,
+                        ...(pass === null ? [] : [pass]),
                         ...paused.map((pause) => pause.label),
                       ].join(', ');
                       const bar = (
@@ -950,8 +1007,8 @@ export function TimeBars({
                           role="img"
                           aria-label={printing ? t`Printing: ${label}` : t`Printed: ${label}`}
                           title={label}
-                          className={`absolute inset-y-2 z-[2] flex min-w-1.5 items-center gap-1 overflow-hidden rounded-sm pr-1 text-meta ${printing ? 'border border-busy bg-surface-hover text-text' : 'bg-rule text-faint'}`}
-                          style={{ left: x(run.startedAt), width: x(ends) - x(run.startedAt) }}
+                          className={`absolute inset-y-2 z-[2] flex items-center gap-1 overflow-hidden rounded-sm text-meta ${place === undefined ? 'pr-1' : ''} ${printing ? 'border border-busy bg-surface-hover text-text' : `bg-rule text-faint ${place?.before === true ? 'border-ground border-l' : ''}`} ${joinedClass(place, across)} ${whole !== null && (whole.planned ?? 0) > whole.pass ? 'rounded-r-none border-r-0' : ''}`}
+                          style={{ left: x(run.startedAt), width: across }}
                         >
                           {printing && (
                             <span
@@ -972,19 +1029,23 @@ export function TimeBars({
                               }}
                             />
                           ))}
-                          <span
-                            aria-hidden="true"
-                            className="relative h-full w-1 shrink-0"
-                            style={queueColour(queue)}
-                          />
-                          {printing && (
+                          {place?.before !== true && (
+                            <span
+                              aria-hidden="true"
+                              className="relative h-full w-1 shrink-0"
+                              style={queueColour(queue)}
+                            />
+                          )}
+                          {printing && place === undefined && (
                             <InProgress
                               size={14}
                               aria-hidden="true"
                               className="relative shrink-0 text-busy"
                             />
                           )}
-                          <span className="relative truncate">{run.plateName}</span>
+                          {place === undefined && (
+                            <span className="relative truncate">{run.plateName}</span>
+                          )}
                         </span>
                       );
                       if (!endUnknown) return bar;
@@ -1010,12 +1071,16 @@ export function TimeBars({
                       );
                     })}
                   {starts.map((start, index) =>
-                    start.printerId !== printer.id ? null : (
+                    start.printerId !== printer.id ||
+                    // A file may have hundreds of passes, so only those near the screen are drawn.
+                    (start.loop !== null && !near(start.printAt, start.endsAt)) ? null : (
                       <PlateBar
                         key={`${start.rowId}-${start.printAt}`}
                         index={index}
                         start={start}
                         queue={queueOf.get(start.queueId)}
+                        joined={loops.get(printer.id)?.joined.get(startKey(start))}
+                        pass={passText(start.loop, loops.get(printer.id), startKey(start))}
                         x={x}
                         time={time}
                         queueLabel={queueName(
@@ -1042,6 +1107,17 @@ export function TimeBars({
                       />
                     ),
                   )}
+                  {loops.get(printer.id)?.bars.map((loop) => (
+                    <LoopMark
+                      key={`${loop.id} ${loop.from}`}
+                      loop={loop}
+                      queueLabel={(() => {
+                        const queue = queueOfRow(loop.rowId);
+                        return width < 30 || queue === undefined ? null : queueName(queue);
+                      })()}
+                      x={x}
+                    />
+                  ))}
                 </div>
               </div>
             ))}
@@ -1147,6 +1223,8 @@ function PlateBar({
   start,
   queue,
   queueLabel,
+  joined,
+  pass,
   x,
   time,
   wide,
@@ -1161,6 +1239,10 @@ function PlateBar({
   start: PlannedStart;
   queue: Queue | undefined;
   queueLabel: string;
+  /** How it stands in the bar of its loop, which says its name; undefined for any other plate. */
+  joined: Joined | undefined;
+  /** Which pass of how many it is, in words; null for any other plate. */
+  pass: string | null;
   x: (at: Date | string) => number;
   time: (at: Date | string) => string;
   wide: boolean;
@@ -1178,6 +1260,10 @@ function PlateBar({
   const name = start.plateName;
   const from = time(start.printAt);
   const to = time(start.endsAt);
+  const span = pass === null ? `${from}–${to}` : `${from}–${to}, ${pass}`;
+  const edge = joined?.printing
+    ? 'border-busy bg-surface-hover'
+    : `border-control-edge bg-ground ${start.listOrder ? 'border-dotted' : 'border-dashed'}`;
   return (
     <>
       <span
@@ -1197,18 +1283,86 @@ function PlateBar({
         data-start={index}
         aria-label={
           start.listOrder
-            ? t`${name}, ${queueLabel}, ${from}–${to}, in list order`
-            : t`${name}, ${queueLabel}, ${from}–${to}`
+            ? t`${name}, ${queueLabel}, ${span}, in list order`
+            : `${name}, ${queueLabel}, ${span}`
         }
-        title={`${name} · ${queueLabel} · ${from}–${to}`}
+        title={`${name} · ${queueLabel} · ${span}`}
         onPointerDown={onPointerDown}
         onClick={(event) => onOpen(event.currentTarget)}
-        className={`absolute inset-y-2 z-[2] flex min-w-1.5 cursor-pointer touch-pan-x items-center gap-1 overflow-hidden rounded-sm border border-control-edge bg-ground p-0 pr-1 text-left text-meta text-text outline-brass-hi focus-visible:outline-2 ${start.listOrder ? 'border-dotted' : 'border-dashed'} ${dim || held ? 'opacity-40' : ''}`}
+        className={`absolute inset-y-2 z-[2] flex cursor-pointer touch-pan-x items-center gap-1 overflow-hidden rounded-sm border p-0 text-left text-meta text-text outline-brass-hi focus-visible:outline-2 ${edge} ${joined === undefined ? 'pr-1' : ''} ${joinedClass(joined, right - left)} ${dim || held ? 'opacity-40' : ''}`}
         style={{ left, width: Math.max(0, right - left) }}
       >
-        <span aria-hidden="true" className="h-full w-1 shrink-0" style={queueColour(queue)} />
-        <span className="truncate">{wide ? `${name} · ${queueLabel}` : name}</span>
+        {joined?.before !== true && (
+          <span aria-hidden="true" className="h-full w-1 shrink-0" style={queueColour(queue)} />
+        )}
+        {joined === undefined && (
+          <span className="truncate">{wide ? `${name} · ${queueLabel}` : name}</span>
+        )}
       </button>
+    </>
+  );
+}
+
+/** The mark of a loop with the room around it: a bar narrower than this shows no part of it. */
+const MARK_PX = 30;
+
+/**
+ * What stands over the passes of a file that repeats its plate (repeated G-code design 5.7): the
+ * mark and the words of the whole bar, and the passes to come of a print a person started, which
+ * the forecast has no plates for.
+ */
+function LoopMark({
+  loop,
+  queueLabel,
+  x,
+}: {
+  loop: LoopBar;
+  queueLabel: string | null;
+  x: (at: Date | string) => number;
+}) {
+  const { t } = useLingui();
+  const passWords = usePassWords();
+  const { now, passes, plateName, tail } = loop;
+  const left = x(loop.from);
+  const known = x(loop.to);
+  const right = x(loop.endsAt ?? loop.to);
+  const pass = (right - known) / Math.max(1, tail);
+  const words =
+    now !== null
+      ? passWords({ number: now, planned: passes })
+      : t({ message: plural(passes ?? 0, { one: '# pass', other: '# passes' }) });
+  return (
+    <>
+      {tail > 0 && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-2 z-[2] rounded-r-sm border border-busy bg-surface-hover"
+          style={{
+            left: known,
+            width: right - known,
+            ...(pass < PASS_PX
+              ? { borderLeftWidth: 0 }
+              : {
+                  backgroundImage: `repeating-linear-gradient(90deg, transparent 0 ${pass - 1}px, var(--color-busy) ${pass - 1}px ${pass}px)`,
+                }),
+          }}
+        />
+      )}
+      {right - left >= MARK_PX && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-2 z-[3] flex items-center overflow-clip pl-2 text-meta"
+          style={{ left, width: Math.max(0, right - left) }}
+        >
+          {/* It stays in sight beside the names while a long bar scrolls by. */}
+          <span className="sticky left-28 flex min-w-0 items-center gap-1 rounded-sm bg-ground/80 px-1 text-text desk:left-38">
+            <Repeat size={14} className={`shrink-0 ${now === null ? 'text-muted' : 'text-busy'}`} />
+            <span className="truncate">
+              {[plateName, words, queueLabel].filter((part) => part !== null).join(' · ')}
+            </span>
+          </span>
+        </span>
+      )}
     </>
   );
 }

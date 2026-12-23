@@ -34,6 +34,7 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     rejects: {},
     rejectReasonId: null,
     excludedParts: {},
+    loop: null,
     details: null,
     allocation: [
       {
@@ -289,6 +290,18 @@ describe('a run on the printer’s page', () => {
     expect(await screen.findByText(/Wand handles x4, version 3/)).toBeInTheDocument();
     expect(screen.getByText('Finished')).toBeInTheDocument();
     expect(screen.getByText('4 × Wand handle: Cat wands')).toBeInTheDocument();
+  });
+
+  it('the history names the pass of a file that repeats its plate', async () => {
+    const plain = run({ state: 'ended', outcome: 'complete' });
+    const pass = { ...plain, id: 'run-3', loop: { id: 'run-1', pass: 3 } };
+    renderInApp(<RunHistory printerId={LUNA} />, {
+      fetch: serve([], [pass, { ...plain, id: 'run-0' }]),
+      clock: clock(),
+    });
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('pass 3');
+    expect(rows[1]).not.toHaveTextContent('pass');
   });
 
   it.each([

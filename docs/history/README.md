@@ -34,6 +34,7 @@ wrong, what we do now. Decisions that undid something are also recorded as ADRs 
 | [Read the printer's own logs first](lessons/printer-logs-first.md) | `klippy.log` and `moonraker.log` before any conclusion about a real printer |
 | [Firmware fixes are ticked, never detected](lessons/quirks-opt-in.md) | a quirk checkbox, never a guess from a macro name |
 | [A scheduler nobody can explain](lessons/scheduler-nobody-can-explain.md) | one sentence per decision, or it is a failure |
+| [A special case with rules of its own](lessons/special-case-with-its-own-rules.md) | ask what the ordinary print would do before writing a rule for an unusual one |
 | [Built before anyone used it](lessons/built-before-anyone-used-it.md) | build what the farm needs now; look at the data before keeping a feature |
 | [Half-built work leaves settings that do nothing](lessons/half-built-leaves-dead-settings.md) | remove a setting in the change that stops reading it |
 | [Migration numbers are taken at pull request time](lessons/migration-numbers.md) | the next free number on `main`, no gaps |

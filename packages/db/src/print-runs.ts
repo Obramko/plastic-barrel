@@ -1,12 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import {
   type ActionVia,
   type AllocationLine,
   excludedParts,
   type ManualFilament,
   type NozzleTargets,
+  type PlateVersion,
   type PrintRun,
   type RejectRun,
   type RunDetails,
+  type RunLoop,
   type RunOutcome,
   type RunOverrides,
   type RunSlot,
@@ -14,7 +17,7 @@ import {
   type RunSpoolChange,
   type RunState,
 } from '@plastic-barrel/core';
-import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
+import { type Kysely, type RawBuilder, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PrintRunsTable } from './database.ts';
 
 /** A run about to be created. A one-off print has no version, no yields and no allocation. */
@@ -53,6 +56,45 @@ export interface NewRun {
    * with this outcome, and never open.
    */
   ended?: { outcome: RunOutcome; reason?: string; at: Date; printedS?: number };
+  /**
+   * Its place in a file that repeats its plate; without an id it is the first of its loop. Left out
+   * for any other file.
+   */
+  loop?: Omit<RunLoop, 'id' | 'auto'> & { id?: string };
+}
+
+/** The version a run of a file unknown turns out to be of. */
+type BoundVersion = Pick<PlateVersion, 'id' | 'yields' | 'repeat'> & {
+  slots: Array<{ slot: number }>;
+};
+
+/**
+ * A run under way whose file turns out to repeat its plate is the first of its loop; the filament
+ * tells the passes before (repeated G-code design 5.5). One that ended stays a single print.
+ */
+function loopFrom({ repeat }: BoundVersion) {
+  if (repeat == null) return {};
+  const live = (value: RawBuilder<unknown>) =>
+    sql<never>`case when state <> 'ended' then ${value} end`;
+  return {
+    loop_id: live(sql`id`),
+    loop_pass: live(sql`1`),
+    loop_mark_mm: live(sql`0`),
+    loop_mark_s: live(sql`0`),
+  };
+}
+
+/** What a run of a loop hands to the next one when its pass ends (repeated G-code design 5.2). */
+export interface NextPass {
+  /** When the pass ended and the next one began. */
+  at: Date;
+  /** How long the pass printed, in seconds, when known. */
+  printedS?: number;
+  loop: Omit<RunLoop, 'auto'>;
+  /** The queue row the next pass prints for; null for none. */
+  row: { rowId: string; orderId: string | null } | null;
+  /** What the pass that ended settles with, read once its row is locked. */
+  settle(run: PrintRun, trx: Transaction<Database>): Promise<RunSettlement>;
 }
 
 /** A run with the names a screen shows beside its ids. */
@@ -118,6 +160,8 @@ export interface PastRun {
   /** Its plate still waits on the printer to be cleared. */
   waiting: boolean;
   spoolChanges: Array<{ slot: number; at: Date; from: PastSpool | null; to: PastSpool }>;
+  /** Its pass of a file that repeats its plate; null for any other print. */
+  loop: { id: string; pass: number } | null;
 }
 
 /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -169,9 +213,19 @@ export class PrintRunRepository {
     const id = await this.#db
       .transaction()
       .execute(async (trx) => {
+        const ownId = randomUUID();
         const { id } = await trx
           .insertInto('print_runs')
           .values({
+            id: ownId,
+            ...(input.loop === undefined
+              ? {}
+              : {
+                  loop_id: input.loop.id ?? ownId,
+                  loop_pass: input.loop.pass,
+                  loop_mark_mm: input.loop.markMm,
+                  loop_mark_s: input.loop.markS,
+                }),
             printer_id: input.printerId,
             printer_name: input.printerName,
             version_id: input.versionId,
@@ -239,6 +293,103 @@ export class PrintRunRepository {
   }
 
   /**
+   * A pass of a repeated file ended and the next one began: in one transaction the run ends complete
+   * and settles with every part it did not lose, since nobody clears a plate between passes, and a
+   * run of the same print opens for the next pass, with the filament the slots hold by now. Answers
+   * null and changes nothing when the run has ended.
+   */
+  async nextPass(
+    run: PrintRun,
+    next: NextPass,
+  ): Promise<{ ended: PrintRun; opened: PrintRun } | null> {
+    const openedId = await this.#db.transaction().execute(async (trx) => {
+      const old = await trx
+        .selectFrom('print_runs')
+        .selectAll()
+        .where('id', '=', run.id)
+        .where('state', '<>', 'ended')
+        .forUpdate()
+        .executeTakeFirst();
+      if (old === undefined) return null;
+      const at = next.at.toISOString();
+      await trx
+        .updateTable('print_runs')
+        .set({
+          state: 'ended',
+          outcome: 'complete',
+          reached_at: sql<string>`reached_at || ${JSON.stringify({ ended: at })}::jsonb`,
+          ...(next.printedS === undefined ? {} : { printed_s: next.printedS }),
+        })
+        .where('id', '=', run.id)
+        .execute();
+      const ended = await this.#readOrThrow(run.id, trx);
+      await this.#recordSettlement(ended.id, next.at, await next.settle(ended, trx), trx);
+      const id = randomUUID();
+      await trx
+        .insertInto('print_runs')
+        .values({
+          id,
+          printer_id: old.printer_id,
+          printer_name: old.printer_name,
+          version_id: old.version_id,
+          upload_id: old.upload_id,
+          source: old.source,
+          started_by: old.started_by,
+          started_via: old.started_via,
+          path: old.path,
+          job_id: old.job_id,
+          state: old.state,
+          yields: JSON.stringify(old.yields),
+          overrides: JSON.stringify(old.overrides),
+          excluded_objects:
+            old.excluded_objects === null ? null : JSON.stringify(old.excluded_objects),
+          reached_at: JSON.stringify({ printing: at, [old.state]: at }),
+          created_at: next.at,
+          row_id: next.row?.rowId ?? null,
+          credits_orders: next.row !== null,
+          loop_id: next.loop.id,
+          loop_pass: next.loop.pass,
+          loop_mark_mm: next.loop.markMm,
+          loop_mark_s: next.loop.markS,
+        })
+        .execute();
+      const orderId = next.row?.orderId ?? null;
+      const lines = Object.entries(ended.yields).map(([partId, count], position) => ({
+        run_id: id,
+        position,
+        order_id: orderId,
+        part_id: partId,
+        count,
+      }));
+      // A run of a file unknown has no lines, whatever pass it is.
+      if ((next.row !== null || ended.allocation.length > 0) && lines.length > 0) {
+        await trx.insertInto('print_run_allocations').values(lines).execute();
+      }
+      if (ended.slots.length > 0) {
+        await trx
+          .insertInto('print_run_slots')
+          .values(
+            ended.slots.map((slot) => {
+              const now =
+                ended.spoolChanges.findLast((change) => change.slot === slot.slot) ?? slot;
+              return {
+                run_id: id,
+                slot: slot.slot,
+                spool_id: now.spoolId,
+                filament_id: now.filamentId,
+                manual: now.manual === null ? null : JSON.stringify(now.manual),
+              };
+            }),
+          )
+          .execute();
+      }
+      return id;
+    });
+    if (openedId === null) return null;
+    return { ended: await this.#readOrThrow(run.id), opened: await this.#readOrThrow(openedId) };
+  }
+
+  /**
    * Moves a run on and records when; an ended run stays as it is and answers null. `printing` keeps
    * the first time the run reached it, so a resume after a pause does not move the start; every
    * other state keeps the latest time, so `paused` is the pause going on or the last one.
@@ -298,6 +449,8 @@ export class PrintRunRepository {
       .where('outcome', '=', 'complete')
       .where('version_id', 'is not', null)
       .where('job_id', 'is not', null)
+      // The job of a file that repeats its plate spans several runs.
+      .where('loop_id', 'is', null)
       .where('printed_s', 'is', null)
       .orderBy('created_at')
       .execute();
@@ -489,6 +642,8 @@ export class PrintRunRepository {
         'run.reached_at',
         'run.settled_at',
         'run.created_at',
+        'run.loop_id',
+        'run.loop_pass',
         'plate.name as plate_name',
         'version.duration_s',
         sql<boolean>`run.settled_at is null and not exists (
@@ -575,6 +730,10 @@ export class PrintRunRepository {
           on.set(change.slot, after);
           return { slot: change.slot, at: change.at, from: before, to: after };
         }),
+        loop:
+          row.loop_id === null || row.loop_pass === null
+            ? null
+            : { id: row.loop_id, pass: row.loop_pass },
       };
     });
   }
@@ -740,14 +899,34 @@ export class PrintRunRepository {
         .executeTakeFirst();
       if (row === undefined || row.settled_at !== null) return false;
       const record = await decide(await this.#readOrThrow(id, trx), trx);
-      if (!(await this.markSettled(id, at, trx))) return false;
-      if (record.rejects !== undefined) await this.setRejects(id, record.rejects, trx);
-      if (record.details !== undefined) await this.setDetails(id, record.details, trx);
-      if (record.rejectReasonId !== undefined) {
-        await this.setRejectReason(id, record.rejectReasonId, trx);
-      }
-      return true;
+      return this.#recordSettlement(id, at, record, trx);
     });
+  }
+
+  async #recordSettlement(
+    id: string,
+    at: Date,
+    record: RunSettlement,
+    trx: Transaction<Database>,
+  ): Promise<boolean> {
+    if (!(await this.markSettled(id, at, trx))) return false;
+    if (record.rejects !== undefined) await this.setRejects(id, record.rejects, trx);
+    if (record.details !== undefined) await this.setDetails(id, record.details, trx);
+    if (record.rejectReasonId !== undefined) {
+      await this.setRejectReason(id, record.rejectReasonId, trx);
+    }
+    return true;
+  }
+
+  /** The runs of a loop, one for each pass, in their order. */
+  async ofLoop(loopId: string): Promise<PrintRun[]> {
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .where('loop_id', '=', loopId)
+      .orderBy('loop_pass')
+      .execute();
+    return this.#withLines(rows);
   }
 
   /**
@@ -1035,15 +1214,16 @@ export class PrintRunRepository {
    * Names the version of a run that began as a file unknown, with a row for each of its slots.
    * `loaded` says what each slot prints with, in place of what the run recorded before.
    */
-  async identify(
-    id: string,
-    version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
-    loaded?: RunSlot[],
-  ): Promise<void> {
+  async identify(id: string, version: BoundVersion, loaded?: RunSlot[]): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
       const updated = await trx
         .updateTable('print_runs')
-        .set({ version_id: version.id, source: 'printer', yields: JSON.stringify(version.yields) })
+        .set({
+          version_id: version.id,
+          source: 'printer',
+          yields: JSON.stringify(version.yields),
+          ...loopFrom(version),
+        })
         .where('id', '=', id)
         .where('version_id', 'is', null)
         .executeTakeFirst();
@@ -1112,13 +1292,17 @@ export class PrintRunRepository {
    */
   async bind(
     id: string,
-    version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
+    version: BoundVersion,
     allocation: AllocationLine[],
     within: Transaction<Database>,
   ): Promise<boolean> {
     const updated = await within
       .updateTable('print_runs')
-      .set({ version_id: version.id, yields: JSON.stringify(version.yields) })
+      .set({
+        version_id: version.id,
+        yields: JSON.stringify(version.yields),
+        ...loopFrom(version),
+      })
       .where('id', '=', id)
       .where('version_id', 'is', null)
       .executeTakeFirst();
@@ -1190,6 +1374,17 @@ export class PrintRunRepository {
       versionId: row.version_id,
       ...(row.upload_id === null ? {} : { uploadId: row.upload_id }),
       ...(row.row_id === null ? {} : { rowId: row.row_id }),
+      ...(row.loop_id === null
+        ? {}
+        : {
+            loop: {
+              id: row.loop_id,
+              pass: row.loop_pass ?? 1,
+              markMm: row.loop_mark_mm ?? 0,
+              markS: row.loop_mark_s ?? 0,
+              auto: row.source === 'manager' && row.started_by === null && row.started_via === null,
+            },
+          }),
       source: row.source as RunSource,
       startedBy: row.started_by,
       path: row.path,

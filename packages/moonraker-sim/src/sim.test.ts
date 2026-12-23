@@ -1616,3 +1616,101 @@ describe('MoonrakerSim', () => {
     });
   });
 });
+
+describe('a file that prints its plate again and again (Klipper’s sdcard_loop)', () => {
+  /** The loop holds 80 bytes, its last line with them; 10 come after it. */
+  const looped = (begin: string, end = 'M808') =>
+    [begin.padEnd(9), 'G1 X1 E1'.padEnd(79 - end.length - 1), end, 'M84'.padEnd(10)].join('\n');
+
+  async function printing(file: string, loops = true) {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    if (loops) sim.addLoops();
+    sim.files.put('belt.gcode', new TextEncoder().encode(file));
+    sim.setFileMetadata('belt.gcode', { estimated_time: 100, filament_total: 800 });
+    sim.startPrint('belt.gcode');
+    const now = () => {
+      const { print_stats: job, virtual_sdcard: card } = sim.status() as {
+        print_stats: { state: string; print_duration: number; filament_used: number };
+        virtual_sdcard: { progress: number };
+      };
+      return {
+        state: job.state,
+        printS: job.print_duration,
+        filamentMm: job.filament_used,
+        progress: Math.round(card.progress * 1000) / 1000,
+      };
+    };
+    return { sim, client, now };
+  }
+
+  it.each(['M808 L3', 'SDCARD_LOOP_BEGIN COUNT=3'])(
+    '%s goes back twice, while time and filament grow',
+    async (begin) => {
+      const end = begin === 'M808 L3' ? 'M808' : 'SDCARD_LOOP_END';
+      const { sim, now } = await printing(looped(begin, end));
+      const { length } = looped(begin, end);
+      const from = (begin.padEnd(9).length + 1) / length;
+      const passS = (100 * 80) / length;
+      sim.tick(100 * from + passS / 2);
+      expect(now().filamentMm).toBeCloseTo(400, 0);
+      const half = now().progress;
+      sim.tick(passS);
+      expect(now()).toMatchObject({ state: 'printing', progress: half });
+      expect(now().filamentMm).toBeCloseTo(1200, 0);
+      sim.tick(passS);
+      expect(now()).toMatchObject({ state: 'printing', progress: half });
+      expect(now().printS).toBeCloseTo(100 * from + 2.5 * passS);
+      sim.tick(passS);
+      expect(now()).toMatchObject({ state: 'complete' });
+      expect(now().filamentMm).toBeCloseTo(2400, 0);
+    },
+  );
+
+  it('SDCARD_LOOP_DESIST ends the repeats after the pass under way', async () => {
+    const { sim, client, now } = await printing(looped('M808 L0'));
+    sim.tick(1000);
+    expect(now().state).toBe('printing');
+    await client.call('printer.gcode.script', { script: 'SDCARD_LOOP_DESIST' });
+    expect(now().state).toBe('printing');
+    sim.tick(100);
+    expect(now().state).toBe('complete');
+  });
+
+  it('SDCARD_LOOP_DESIST before the loop begins changes nothing', async () => {
+    const { sim, client, now } = await printing(looped('M808 L0'));
+    sim.tick(5);
+    await client.call('printer.gcode.script', { script: 'SDCARD_LOOP_DESIST' });
+    sim.tick(1000);
+    expect(now().state).toBe('printing');
+  });
+
+  it('a loop inside a pass is done with before the pass goes on', async () => {
+    const file = looped('M808 L2').replace('G1 X1 E1', 'M808 L3\nG4 P1\nM808\n');
+    const { sim, now } = await printing(file);
+    const inner = 'G4 P1\nM808\n'.length;
+    const pass = file.indexOf('M84') - file.indexOf('\n') - 1;
+    // The second pass, and two more turns of the inner loop in each of the two.
+    sim.tick((100 * (file.length + pass + 4 * inner)) / file.length - 1);
+    expect(now().state).toBe('printing');
+    sim.tick(2);
+    expect(now().state).toBe('complete');
+  });
+
+  it('refuses the command from the file itself, as Klipper does', async () => {
+    const { sim, client, now } = await printing(looped('M808 K'));
+    sim.tick(20);
+    expect(now().state).toBe('error');
+    await client.call('server.info');
+    expect(JSON.stringify(client.notifications)).toContain('Only permitted outside of a SD file.');
+  });
+
+  it('prints one pass on a printer without the module, which does not know the command', async () => {
+    const { sim, client, now } = await printing(looped('M808 L3'), false);
+    const answer = await client.call('printer.gcode.script', { script: 'SDCARD_LOOP_DESIST' });
+    expect(answer.error).toBeUndefined();
+    expect(JSON.stringify(client.notifications)).toContain('Unknown command');
+    sim.tick(100);
+    expect(now().state).toBe('complete');
+  });
+});

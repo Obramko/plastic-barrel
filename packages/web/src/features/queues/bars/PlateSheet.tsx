@@ -1,17 +1,21 @@
-import { ArrowDown, ArrowUp } from '@carbon/icons-react';
+import { ArrowDown, ArrowUp, Repeat } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Button } from '../../../ui/Button.tsx';
+import { usePassWords } from '../../printing/PassBars.tsx';
 import type { QueueCatalog } from '../catalog.ts';
 import { progressWhole } from '../progress.ts';
 import type { Queue, QueueRow } from '../queries.ts';
 import { useQueueName } from '../queueText.ts';
 import { rowTitle } from '../RowLine.tsx';
+import type { LoopTotals } from './loops.ts';
 import type { Move } from './moves.ts';
 import type { PlannedStart } from './queries.ts';
 
 /** The plate a person opened from the bars, with what is known around it. */
 export interface OpenedPlate {
   start: PlannedStart;
+  /** The other passes of its file; null for a file that prints its plate once. */
+  loop: LoopTotals | null;
   printerName: string;
   queue: Queue;
   row: QueueRow;
@@ -66,6 +70,13 @@ export function PlateSheet({
   const name = queueName(queue);
   const place = row.group;
   const places = Math.max(...queue.rows.map((one) => one.group));
+  const passWords = usePassWords();
+  const loop = opened.loop;
+  const pass =
+    start.loop === null || loop === null
+      ? null
+      : passWords({ number: start.loop.pass, planned: loop.passes });
+  const last = loop?.endsAt == null ? null : when(loop.endsAt, true);
   const ahead = opened.inFrontOf === null ? null : rowTitle(opened.inFrontOf, catalog);
   return (
     <div className="flex flex-col gap-4">
@@ -81,6 +92,18 @@ export function PlateSheet({
             </Trans>
           )}
         </span>
+        {pass !== null && (
+          <span className="flex items-start gap-1.5">
+            <Repeat size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            {last === null ? (
+              pass
+            ) : (
+              <Trans>
+                {pass}, all until {last}
+              </Trans>
+            )}
+          </span>
+        )}
         <span>
           <Trans>
             Row «{title}» · {left} left of {target} · {name}, {place} of {places}

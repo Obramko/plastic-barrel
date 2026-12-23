@@ -694,6 +694,15 @@ describe('useEvents', () => {
         maxPower: 1,
       },
     ];
+    const passes = {
+      number: 3,
+      planned: 5,
+      progress: 0.5,
+      remainingS: 60,
+      endsAt: '2026-10-26T23:00:00.000Z',
+      printProgress: 0.5,
+      clearsItself: false,
+    };
     act(() =>
       sockets[0]?.deliver({
         type: 'printer_readings',
@@ -713,6 +722,7 @@ describe('useEvents', () => {
             remainingS: 599,
             endsAt: '2026-10-27T00:00:00.000Z',
             spoolRunout: null,
+            passes,
           },
         ],
       }),
@@ -724,6 +734,7 @@ describe('useEvents', () => {
       state: 'printing',
       remainingS: 599,
       endsAt: '2026-10-27T00:00:00.000Z',
+      passes,
       snapshot: {
         heaters,
         job: {

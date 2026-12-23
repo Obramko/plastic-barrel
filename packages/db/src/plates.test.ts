@@ -163,6 +163,35 @@ describe('PlateRepository', () => {
     expect(tool.pauseChanges).toEqual([]);
   });
 
+  it('says whether the code of a plate clears it, off until somebody turns it on', async () => {
+    const input = { name: 'Belt wands', printerProfileId: luna, requiredTags: [] };
+    const plate = await plates.create(input);
+    expect(plate.clearsItself).toBe(false);
+    expect((await plates.update(plate.id, { clearsItself: true })).clearsItself).toBe(true);
+    expect((await plates.update(plate.id, { name: 'Belt wands 2' })).clearsItself).toBe(true);
+    expect((await plates.create({ ...input, clearsItself: true })).clearsItself).toBe(true);
+  });
+
+  it('a version keeps the loop of its file', async () => {
+    const mouse = await parts.create('Repeated mouse shell');
+    const plate = await plates.create({
+      name: 'Repeated wands',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const inner = [{ from: 0.8, to: 0.85 }];
+    const repeat = { passes: null, from: 0.1, to: 0.9, filamentMm: 1200, inner };
+    const input = {
+      yields: { [mouse.id]: 8 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 15 }],
+      roles: [{ partId: mouse.id, roleId: mouse.roles[0]?.id ?? '', slot: 0 }],
+    };
+    const looped = await plates.addVersion(plate.id, { ...input, repeat });
+    expect(looped.repeat).toEqual(repeat);
+    const plain = await plates.addVersion(plate.id, input);
+    expect(plain.repeat).toBeNull();
+  });
+
   it('the version keeps the nozzle temperature per slot', async () => {
     const mouse = await parts.create('Laser mouse ears');
     const plate = await plates.create({

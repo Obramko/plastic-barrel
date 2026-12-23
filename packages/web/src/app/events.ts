@@ -92,6 +92,7 @@ export interface PrinterReadings {
   remainingS: PrinterView['remainingS'];
   endsAt: PrinterView['endsAt'];
   spoolRunout: NonNullable<PrinterView['spoolRunout']> | null;
+  passes: NonNullable<PrinterView['passes']> | null;
 }
 
 export type EventMessage =
@@ -219,6 +220,7 @@ export function withReadings(view: PrinterView, readings: PrinterReadings): Prin
     remainingS: readings.remainingS,
     endsAt: readings.endsAt,
     spoolRunout: readings.spoolRunout,
+    passes: readings.passes,
     snapshot: {
       ...snapshot,
       heaters: readings.heaters,

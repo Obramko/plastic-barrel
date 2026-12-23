@@ -79,6 +79,7 @@ function serve(
             overrides: { block: null, overBudget: false },
             reachedAt: {},
             settledAt: null,
+            loop: null,
             createdAt: TEST_NOW.toISOString(),
             upload: null,
             changesPassed: 0,

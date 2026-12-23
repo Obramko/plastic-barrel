@@ -4673,6 +4673,11 @@ export interface paths {
                                                 ][] | null;
                                             }[];
                                             idexMode: ("copy" | "mirror") | null;
+                                            /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                            repeats: {
+                                                /** @description How many times it prints the plate; null for a file without an end. */
+                                                passes: number | null;
+                                            } | null;
                                             thumbnail: {
                                                 width: number;
                                                 height: number;
@@ -4769,6 +4774,11 @@ export interface paths {
                                                 ][] | null;
                                             }[];
                                             idexMode: ("copy" | "mirror") | null;
+                                            /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                            repeats: {
+                                                /** @description How many times it prints the plate; null for a file without an end. */
+                                                passes: number | null;
+                                            } | null;
                                             thumbnail: {
                                                 width: number;
                                                 height: number;
@@ -4812,6 +4822,11 @@ export interface paths {
                                         /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                         historyS: number | null;
                                         bedTempC: number | null;
+                                        /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times it prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                         /** @description How many of each part one print gives, by part id. */
                                         yields: {
                                             [key: string]: number;
@@ -5018,6 +5033,11 @@ export interface paths {
                                             ][] | null;
                                         }[];
                                         idexMode: ("copy" | "mirror") | null;
+                                        /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times it prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                         thumbnail: {
                                             width: number;
                                             height: number;
@@ -5114,6 +5134,11 @@ export interface paths {
                                             ][] | null;
                                         }[];
                                         idexMode: ("copy" | "mirror") | null;
+                                        /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times it prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                         thumbnail: {
                                             width: number;
                                             height: number;
@@ -5157,6 +5182,11 @@ export interface paths {
                                     /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                     historyS: number | null;
                                     bedTempC: number | null;
+                                    /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                    repeats: {
+                                        /** @description How many times it prints the plate; null for a file without an end. */
+                                        passes: number | null;
+                                    } | null;
                                     /** @description How many of each part one print gives, by part id. */
                                     yields: {
                                         [key: string]: number;
@@ -5607,6 +5637,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -9913,6 +9954,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -9925,6 +9968,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -10023,6 +10071,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -10035,6 +10085,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -10167,7 +10222,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** @description Renames a plate, changes its required tags, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`. */
+        /** @description Renames a plate, changes its required tags, says whether its code clears it, archives or restores it; fields left out stay. Archiving a plate that queue rows print (`GET /api/plates/{id}/rows`) answers 409 `plate_in_rows` unless `rows` says what they do, which also takes the permission to change those rows (403 `missing_permission`). A replacement that is archived answers 400 `plate_archived`, one that makes other parts 400 `mixed_parts`. */
         patch: {
             parameters: {
                 query?: never;
@@ -10183,6 +10238,7 @@ export interface paths {
                         name?: string;
                         requiredTags?: string[];
                         archived?: boolean;
+                        clearsItself?: boolean;
                         /** @description What the rows that print the plate do when it is archived: `remove` takes it out of them, and a row left with no plate leaves its queue; `replace` puts `plateId`, a plate that makes the same parts, in its place. Ignored unless the plate is being archived. */
                         rows?: {
                             /** @enum {string} */
@@ -10213,6 +10269,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -10225,6 +10283,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -10518,6 +10581,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -10530,6 +10595,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -11398,6 +11468,11 @@ export interface paths {
                                     ][] | null;
                                 }[];
                                 idexMode: ("copy" | "mirror") | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 thumbnail: {
                                     width: number;
                                     height: number;
@@ -11527,6 +11602,11 @@ export interface paths {
                                             ][] | null;
                                         }[];
                                         idexMode: ("copy" | "mirror") | null;
+                                        /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times it prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                         thumbnail: {
                                             width: number;
                                             height: number;
@@ -11623,6 +11703,11 @@ export interface paths {
                                             ][] | null;
                                         }[];
                                         idexMode: ("copy" | "mirror") | null;
+                                        /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times it prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                         thumbnail: {
                                             width: number;
                                             height: number;
@@ -11666,6 +11751,11 @@ export interface paths {
                                     /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                     historyS: number | null;
                                     bedTempC: number | null;
+                                    /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                    repeats: {
+                                        /** @description How many times it prints the plate; null for a file without an end. */
+                                        passes: number | null;
+                                    } | null;
                                     /** @description How many of each part one print gives, by part id. */
                                     yields: {
                                         [key: string]: number;
@@ -11992,6 +12082,11 @@ export interface paths {
                                     ][] | null;
                                 }[];
                                 idexMode: ("copy" | "mirror") | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 thumbnail: {
                                     width: number;
                                     height: number;
@@ -12041,6 +12136,8 @@ export interface paths {
                                     requiredTags: string[];
                                     /** @description A service plate: its versions yield no parts, so every object is no part. */
                                     service: boolean;
+                                    /** @description Whether its code takes the parts off the bed; see `Plate`. */
+                                    clearsItself: boolean;
                                     /** @description The version a re-slice is compared with: the current one, else the newest; null without versions. */
                                     current: {
                                         number: number;
@@ -12179,7 +12276,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`. */
+        /** @description Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` without `catalog.manage` for `products` and for `clearsItself` that changes an existing plate. */
         post: {
             parameters: {
                 query?: never;
@@ -12205,6 +12302,8 @@ export interface paths {
                             name: string;
                             requiredTags: string[];
                         };
+                        /** @description Whether the code of the plate takes the parts off the bed, for a file with `repeats`; left out, a plate that exists keeps what it says and a new one says no. */
+                        clearsItself?: boolean;
                         /** @description One entry per object of the file, in file order: a part, a new part or `partId` null for "not a part". For a file without objects, the parts it prints with `count` each. */
                         objects: ({
                             object: string;
@@ -12277,6 +12376,11 @@ export interface paths {
                             /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                             historyS: number | null;
                             bedTempC: number | null;
+                            /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                            repeats: {
+                                /** @description How many times it prints the plate; null for a file without an end. */
+                                passes: number | null;
+                            } | null;
                             /** @description How many of each part one print gives, by part id. */
                             yields: {
                                 [key: string]: number;
@@ -12497,6 +12601,11 @@ export interface paths {
                                     ][] | null;
                                 }[];
                                 idexMode: ("copy" | "mirror") | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 thumbnail: {
                                     width: number;
                                     height: number;
@@ -19158,6 +19267,13 @@ export interface paths {
                                 clearedAt: string | null;
                                 /** @description True when the queue’s outside scheduler gave no answer for this moment, so the forecast took the first fitting plate in list order (rethink spec 11.6i). */
                                 listOrder: boolean;
+                                /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                                loop: {
+                                    /** @description The same for all prints of one start of the file, begun and forecast. */
+                                    id: string;
+                                    /** @description Which print of the plate it is, from 1. */
+                                    pass: number;
+                                } | null;
                             }[];
                             /** @description The visits the forecast plays, in time order: those that clear the plates on the printers now and those of its own starts, grouped within the visit tolerance as the farm plans them. */
                             visits: {
@@ -19203,6 +19319,17 @@ export interface paths {
                                 settledAt: string | null;
                                 /** @description For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise. */
                                 clearedAt: string | null;
+                                /** @description Which print it is of a file that prints its plate several times. */
+                                loop: {
+                                    /** @description The same for all prints of one start of the file, begun and forecast. */
+                                    id: string;
+                                    /** @description Which print of the plate it is, from 1. */
+                                    pass: number;
+                                    /** @description How many prints of the plate the file makes, for one under way; null when nobody knows and for one that ended. */
+                                    planned: number | null;
+                                    /** @description When the last of them ends, for one under way; null when nobody knows and for one that ended. */
+                                    endsAt: string | null;
+                                } | null;
                             }[];
                             /** @description When someone is at the location, as the forecast plays it. */
                             presence: {
@@ -19684,7 +19811,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {
@@ -21694,6 +21821,13 @@ export interface paths {
                                 parts: {
                                     good: number;
                                     total: number;
+                                } | null;
+                                /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                                loop: {
+                                    /** @description The same for all prints of one start of the file, begun and forecast. */
+                                    id: string;
+                                    /** @description Which print of the plate it is, from 1. */
+                                    pass: number;
                                 } | null;
                             }[];
                             /** @description When printers waited for a check; `to` is null while one waits. */
@@ -26756,6 +26890,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -27261,6 +27406,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -27761,6 +27917,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -28286,6 +28453,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -48364,6 +48542,11 @@ export interface paths {
                                         yields: {
                                             [key: string]: number;
                                         };
+                                        /** @description Set for a file that prints its plate several times: `printS`, `filamentG` and `yields` are then for one time, and a start is one print of the plate. The farm asks again before each pass ends: the same plate goes on, any other answer ends the file. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times the file prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                     }[];
                                     orders: {
                                         /** @description An id; uuids on a running farm. */
@@ -48684,6 +48867,11 @@ export interface paths {
                                         yields: {
                                             [key: string]: number;
                                         };
+                                        /** @description Set for a file that prints its plate several times: `printS`, `filamentG` and `yields` are then for one time, and a start is one print of the plate. The farm asks again before each pass ends: the same plate goes on, any other answer ends the file. Null for any other file. */
+                                        repeats: {
+                                            /** @description How many times the file prints the plate; null for a file without an end. */
+                                            passes: number | null;
+                                        } | null;
                                     }[];
                                     orders: {
                                         /** @description An id; uuids on a running farm. */
@@ -48786,7 +48974,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {
@@ -49237,6 +49425,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -49688,6 +49887,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -50185,6 +50395,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -50719,6 +50940,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -51699,6 +51931,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -52219,6 +52462,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -52688,6 +52942,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -53160,6 +53425,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -53632,6 +53908,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -54102,6 +54389,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -54593,6 +54891,17 @@ export interface paths {
                                 remainingS: number | null;
                                 endsAt: string | null;
                                 historyTotalS?: number | null;
+                                passes?: {
+                                    /** @description The pass under way, from 1. */
+                                    number: number;
+                                    planned: number | null;
+                                    progress: number | null;
+                                    remainingS: number | null;
+                                    endsAt: string | null;
+                                    printProgress: number | null;
+                                    /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                    clearsItself: boolean;
+                                } | null;
                                 empty?: {
                                     /** Format: date-time */
                                     since: string;
@@ -54904,7 +55213,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {
@@ -55364,6 +55673,17 @@ export interface paths {
                                 remainingS: number | null;
                                 endsAt: string | null;
                                 historyTotalS?: number | null;
+                                passes?: {
+                                    /** @description The pass under way, from 1. */
+                                    number: number;
+                                    planned: number | null;
+                                    progress: number | null;
+                                    remainingS: number | null;
+                                    endsAt: string | null;
+                                    printProgress: number | null;
+                                    /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                    clearsItself: boolean;
+                                } | null;
                                 empty?: {
                                     /** Format: date-time */
                                     since: string;
@@ -55911,6 +56231,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -56438,6 +56769,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -58377,7 +58719,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file. */
+        /** @description What the start dialog shows for a version (`versionId`), for a file on the printer (`path`) or for a one-off file (`uploadId`): the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. For a one-off file `oneOff` gives the farm’s reading of it. `repeats` is set for a version whose file prints its plate several times. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file. */
         get: {
             parameters: {
                 query?: {
@@ -58513,6 +58855,11 @@ export interface paths {
                                     [key: string]: string;
                                 };
                             };
+                            /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                            repeats?: {
+                                /** @description How many times it prints the plate; null for a file without an end. */
+                                passes: number | null;
+                            } | null;
                             /** @description For a one-off file (`uploadId`), the farm’s reading of it (plain printing 4.2). The print has no plate and no parts. */
                             oneOff?: {
                                 durationS: number | null;
@@ -62792,6 +63139,17 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            passes?: {
+                                /** @description The pass under way, from 1. */
+                                number: number;
+                                planned: number | null;
+                                progress: number | null;
+                                remainingS: number | null;
+                                endsAt: string | null;
+                                printProgress: number | null;
+                                /** @description The code of the plate takes the parts off, so nobody clears it once the print ends complete. */
+                                clearsItself: boolean;
+                            } | null;
                             empty?: {
                                 /** Format: date-time */
                                 since: string;
@@ -63536,6 +63894,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -63699,6 +64064,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -64235,6 +64607,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -64438,6 +64817,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -64648,6 +65034,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -64975,6 +65368,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -65282,6 +65682,13 @@ export interface paths {
                             reason: string | null;
                             /** @description Why the printer stopped, for a failed run the farm can explain (`GET /api/print-runs/{id}/explanation`); null for any other run. */
                             stopCause: ("board_lost" | "board_unreachable" | "board_waiting" | "emergency_stop" | "heater_slow" | "sensor_out_of_range" | "driver_silent" | "driver_error" | "host_too_slow" | "no_trigger" | "probe_uneven" | "move_out_of_range" | "cold_extrude") | null;
+                            /** @description For a file that prints its plate several times, one print after another: which of them this is; null for any other file. */
+                            loop: {
+                                /** @description The same for all prints of one start of the file, begun and forecast. */
+                                id: string;
+                                /** @description Which print of the plate it is, from 1. */
+                                pass: number;
+                            } | null;
                             yields: {
                                 [key: string]: number;
                             };
@@ -65831,6 +66238,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -65843,6 +66252,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -65978,6 +66392,8 @@ export interface paths {
                             /** @description A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. */
                             service: boolean;
                             archived: boolean;
+                            /** @description Whether the code of the plate takes the parts off the bed by itself, as a person said. It counts while the current version has `repeats`: a print that ends complete then waits for no clear. Off for a plate nobody said it of. */
+                            clearsItself: boolean;
                             /** @description Every version that was not deleted, oldest first. */
                             versions: {
                                 /** Format: uuid */
@@ -65990,6 +66406,11 @@ export interface paths {
                                 /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
                                 historyS: number | null;
                                 bedTempC: number | null;
+                                /** @description Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file. */
+                                repeats: {
+                                    /** @description How many times it prints the plate; null for a file without an end. */
+                                    passes: number | null;
+                                } | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
                                     [key: string]: number;
@@ -66429,7 +66850,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {
@@ -66697,7 +67118,7 @@ export interface paths {
                                     kind: "start" | "nothing";
                                     /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                     sentence: string;
-                                    /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                    /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                     outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                     outcomeReason: string | null;
                                     passedOver: {
@@ -66964,7 +67385,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {
@@ -67307,7 +67728,7 @@ export interface paths {
                                 kind: "start" | "nothing";
                                 /** @description The decision in one English sentence (spec 12.1), such as “Whiskers takes Wand handles x10 from Day: it ends at 16:40 with Mittens, in the visit at 16:45.” Clients build their own text from the fields. */
                                 sentence: string;
-                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
+                                /** @description `started`: the farm started it; with `outcomeReason` `bed_measurement_first` it started the bed measurement in front of the plate, and the plate goes at a later decision, and with `repeats_end_first` it ends the repeated print on the printer, and the plate goes once its pass is over. `waiting`: it waits for a person to confirm. `dropped`: the server’s check refused it (`outcomeReason`). `none`: nothing to start. `suggested`: only asked, as the start dialog asks; the farm acts on nothing. */
                                 outcome: "started" | "waiting" | "dropped" | "none" | "suggested";
                                 outcomeReason: string | null;
                                 passedOver: {

@@ -2,7 +2,7 @@ import type { PrinterView } from '@plastic-barrel/core';
 
 /**
  * What moves all the time while a printer prints or heats: temperatures, heater power, the print's
- * progress and the time it has left. A client puts them over the printer's last whole view
+ * progress and the time it has left, for a repeated plate the pass's too. A client puts them over the printer's last whole view
  * (docs/api/events.md, `printer_readings`).
  */
 export interface PrinterReadings {
@@ -19,6 +19,7 @@ export interface PrinterReadings {
   remainingS: PrinterView['remainingS'];
   endsAt: PrinterView['endsAt'];
   spoolRunout: PrinterView['spoolRunout'] | null;
+  passes: PrinterView['passes'] | null;
 }
 
 export function readingsOf(view: PrinterView): PrinterReadings {
@@ -38,6 +39,7 @@ export function readingsOf(view: PrinterView): PrinterReadings {
     remainingS: view.remainingS,
     endsAt: view.endsAt,
     spoolRunout: view.spoolRunout ?? null,
+    passes: view.passes ?? null,
   };
 }
 
@@ -48,7 +50,7 @@ export function readingsOf(view: PrinterView): PrinterReadings {
  */
 export function stateKey(view: PrinterView): string {
   const { heaters, sensors, health, job } = view.snapshot;
-  const { remainingS, endsAt, spoolRunout, ...rest } = view;
+  const { remainingS, endsAt, spoolRunout, passes, ...rest } = view;
   return JSON.stringify({
     ...rest,
     snapshot: {
@@ -72,5 +74,17 @@ export function stateKey(view: PrinterView): string {
     endsAt: endsAt === null,
     spoolRunout:
       spoolRunout == null ? null : { untilEnd: spoolRunout.untilEnd, tool: spoolRunout.tool },
+    passes:
+      passes == null
+        ? null
+        : {
+            number: passes.number,
+            planned: passes.planned,
+            progress: passes.progress === null,
+            remainingS: passes.remainingS === null,
+            endsAt: passes.endsAt === null,
+            printProgress: passes.printProgress === null,
+            clearsItself: passes.clearsItself,
+          },
   });
 }

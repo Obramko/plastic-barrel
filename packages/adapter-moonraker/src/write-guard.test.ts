@@ -625,6 +625,24 @@ describe('the steps of printer control', () => {
     expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
   });
 
+  it('the end of the repeats passes only while a job prints or is paused', () => {
+    const line = stepLine({ kind: 'end_repeats' });
+    expect(line).toBe('SDCARD_LOOP_DESIST');
+    for (const job of ['printing', 'paused'] as const) {
+      expect(() => guard.gcode([line], { ...simba, job })).not.toThrow();
+    }
+    for (const job of ['standby', 'complete', 'cancelled', 'error', null] as const) {
+      expect(() => guard.gcode([line], { ...simba, job })).toThrow(WriteRefusedError);
+    }
+  });
+
+  it.each(['SDCARD_LOOP_DESIST X=1', 'SDCARD_LOOP_BEGIN COUNT=0', 'SDCARD_LOOP_END', 'M808 K'])(
+    'another line about repeats is refused: %s',
+    (line) => {
+      expect(() => guard.gcode([line], { ...simba, job: 'printing' })).toThrow(WriteRefusedError);
+    },
+  );
+
   it('a babystep passes only by the steps of the list', () => {
     expect(stepLine({ kind: 'babystep', adjustMm: -0.025 })).toBe(
       'SET_GCODE_OFFSET Z_ADJUST=-0.025 MOVE=1',

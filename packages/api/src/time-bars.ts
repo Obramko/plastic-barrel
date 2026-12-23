@@ -71,6 +71,11 @@ export interface TimeBarsRun {
    * printer's last run while it prints or waits; null for any other run or when no visit is known.
    */
   clearedAt: Date | null;
+  /**
+   * The pass of a file that repeats its plate, and while it prints how many passes come in all and
+   * when the last one ends, as far as known; null for any other print.
+   */
+  loop: { id: string; pass: number; planned: number | null; endsAt: Date | null } | null;
 }
 
 export interface RunPause {
@@ -220,8 +225,14 @@ export async function timeBars(
       if (!clearedAt.has(printerId)) clearedAt.set(printerId, doneAt);
     }
   }
-  const endsAt = new Map(views.map((view) => [view.id, view.endsAt]));
+  // The run of a pass ends with its pass, not with the whole print.
+  const endsAt = new Map(
+    views.map((view) => [view.id, view.passes == null ? view.endsAt : view.passes.endsAt]),
+  );
   const causes = new Map(views.map((view) => [view.id, view.pauseCause]));
+  const viewOf = new Map(views.map((view) => [view.id, view]));
+  // The loops the forecast goes on with: their printers are free when the pass ends.
+  const goesOn = new Set(played.starts.flatMap((start) => start.loop?.id ?? []));
   // The run a printer's next clear takes: its last one, while nobody has cleared it.
   const last = new Map<string, PrintRun>();
   for (const run of runs) {
@@ -247,6 +258,16 @@ export async function timeBars(
     runs: runs.flatMap((run): TimeBarsRun[] => {
       if (run.printerId === null) return [];
       const ended = endOf(run);
+      const end = ended ?? endsAt.get(run.printerId) ?? null;
+      const loop = loopOf(run, ended === null ? viewOf.get(run.printerId) : undefined);
+      const free =
+        ended !== null || loop === null
+          ? undefined
+          : goesOn.has(loop.id)
+            ? end
+            : viewOf.get(run.printerId)?.passes?.clearsItself === true
+              ? loop.endsAt
+              : undefined;
       return [
         {
           printerId: run.printerId,
@@ -258,13 +279,16 @@ export async function timeBars(
           rowId: run.rowId ?? null,
           startedAt: startOf(run),
           pauses: pausesOf(run, pauses, now, causes.get(run.printerId) ?? null),
-          endsAt: ended ?? endsAt.get(run.printerId) ?? null,
+          endsAt: end,
           ended: ended !== null,
           settledAt: run.settledAt,
           clearedAt:
             run.settledAt === null && last.get(run.printerId) === run
-              ? (clearedAt.get(run.printerId) ?? null)
+              ? free === undefined
+                ? (clearedAt.get(run.printerId) ?? null)
+                : free
               : null,
+          loop,
         },
       ];
     }),
@@ -280,5 +304,18 @@ export async function timeBars(
             })),
           ),
     queues: [...locationQueues, ...ownQueues.flat()],
+  };
+}
+
+/** The pass of a run, with what its printer's view says of the whole print while it goes on. */
+function loopOf({ loop }: PrintRun, view: PrinterView | undefined): TimeBarsRun['loop'] {
+  if (loop === undefined) return null;
+  const passes = view?.passes ?? null;
+  return {
+    id: loop.id,
+    pass: loop.pass,
+    planned: passes?.planned ?? null,
+    // The scheduler ends its own file with this pass unless the forecast goes on with it.
+    endsAt: passes === null ? null : (view?.endsAt ?? (loop.auto ? passes.endsAt : null)),
   };
 }

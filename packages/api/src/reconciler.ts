@@ -4,10 +4,10 @@ import {
   type HistoryJob,
   type PrinterView,
   type PrintRun,
-  type RunOutcome,
   serviceActionNamed,
 } from '@plastic-barrel/core';
 import type { PrintRunRepository } from '@plastic-barrel/db';
+import type { JobEnd } from './run-loops.ts';
 import type { RunTracker } from './run-tracker.ts';
 
 /** How much earlier than a run's start a job of it may begin, since the clocks of the two differ. */
@@ -51,7 +51,14 @@ export interface ReconcilerDeps {
 }
 
 /** How a job that ended is told to the run: its outcome and the reason, or "nobody can tell". */
-type Ending = { outcome: RunOutcome; reason?: string } | 'unknown';
+type Ending = Pick<JobEnd, 'outcome' | 'reason' | 'unsure'> | 'unknown';
+
+/** How a run ends whose job ended in a way nobody can tell. */
+const UNKNOWN_END = {
+  outcome: 'complete',
+  reason: 'the printer did not say how it ended',
+  unsure: true,
+} as const;
 
 /** A run the reconciliation closed, with the job that closed it. */
 interface Closed {
@@ -94,14 +101,13 @@ function isReady(view: PrinterView): boolean {
   return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
 }
 
-/**
- * How long a job printed, kept for a run only when the job completed: a print cut short says
- * nothing about the plate's print time (main design 4.2.4).
- */
-function printedOf(job: HistoryJob): { printedS?: number } {
-  return job.status === 'completed' && job.printDurationS !== null
-    ? { printedS: job.printDurationS }
-    : {};
+/** A job's own numbers; the tracker keeps the time of a complete run only (main design 4.2.4). */
+function numbersOf(job: HistoryJob): { jobS: number | null; filamentMm: number | null } {
+  // A job whose end the history does not know has no time either.
+  return {
+    jobS: job.status === 'interrupted' ? null : job.printDurationS,
+    filamentMm: job.filamentMm,
+  };
 }
 
 /** What the history says of a job that is over, for a run that waits to be closed. */
@@ -181,11 +187,14 @@ export class Reconciler {
         : new Date((endOf(newestEnded) ?? newestEnded.createdAt).getTime() - MARGIN_MS);
     let since: Date;
     if (open !== null) {
+      // The passes of a repeated file are one job, which began with the first of them.
+      const passes = open.loop === undefined ? [] : await runs.ofLoop(open.loop.id);
+      const began = passes[0]?.createdAt ?? open.createdAt;
       if (open.source === 'manager') {
-        since = new Date(open.createdAt.getTime() - MARGIN_MS);
+        since = new Date(began.getTime() - MARGIN_MS);
       } else {
         // Found already printing: the job began before the sighting, but after the run before it.
-        since = new Date(open.createdAt.getTime() - SIGHTED_LOOKBACK_MS);
+        since = new Date(began.getTime() - SIGHTED_LOOKBACK_MS);
         if (afterEnded !== null && afterEnded > since) since = afterEnded;
       }
     } else if (afterEnded !== null) {
@@ -220,6 +229,8 @@ export class Reconciler {
     // Jobs that belong to runs the manager has already: they are not new.
     const claimed = new Set<string>();
     for (const run of recent) {
+      // The job of the passes before the open one is the open run's.
+      if (run.loop !== undefined && run.loop.id === open?.loop?.id) continue;
       for (const job of real) {
         if (run.jobId === job.jobId || overlaps(run, job)) claimed.add(job.jobId);
       }
@@ -251,12 +262,10 @@ export class Reconciler {
         const result = await tracker.endFromHistory(
           open,
           {
-            ...(ending === 'unknown'
-              ? { outcome: 'complete' as const, reason: 'the printer did not say how it ended' }
-              : ending),
+            ...(ending === 'unknown' ? UNKNOWN_END : ending),
             at: job.endedAt ?? clock.now(),
             jobId: job.jobId,
-            ...printedOf(job),
+            ...numbersOf(job),
           },
           live,
         );
@@ -274,11 +283,9 @@ export class Reconciler {
         at: job.startedAt,
         jobId: job.jobId,
         ended: {
-          ...(ending === 'unknown'
-            ? { outcome: 'complete' as const, reason: 'the printer did not say how it ended' }
-            : ending),
+          ...(ending === 'unknown' ? UNKNOWN_END : ending),
           at: job.endedAt ?? clock.now(),
-          ...printedOf(job),
+          ...numbersOf(job),
         },
       });
       if (adopted === null) continue;
@@ -335,7 +342,11 @@ export class Reconciler {
       // Only a service file came after: a person was at the printer and the print was over. The
       // plate waits to be cleared and the rejects are for a person to check.
       if (serviceLater)
-        return { outcome: 'complete', reason: 'Moonraker restarted during the print' };
+        return {
+          outcome: 'complete',
+          reason: 'Moonraker restarted during the print',
+          unsure: true,
+        };
       return null;
     }
     return endingOf(job);

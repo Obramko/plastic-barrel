@@ -144,8 +144,65 @@ interface SimJob {
   filamentMm: number | null;
   /** The Spoolman spools set during the job, in order; null for a printer without Spoolman. */
   spoolIds: number[] | null;
-  /** Where the file changes filament, in order; see `pauseStops`. */
+  /** Where the file changes filament, in order, from the job's place on; see `pauseStops`. */
   pauses: Array<{ time: number; file: number }>;
+  /** Null for a job without loops, whose place in the file is its print time. */
+  loops: SimLoops | null;
+}
+
+/** Where a job with loops stands in its file, as Klipper's `[sdcard_loop]` moves it. */
+interface SimLoops {
+  marks: LoopMark[];
+  /** The mark it comes to next. */
+  next: number;
+  /** Its place in the file, in seconds of `lengthS`. */
+  placeS: number;
+  /** The loops it is in, the innermost last: where each goes back to, and the passes left. */
+  open: Array<{ next: number; share: number; left: number }>;
+  /** The longest loop, which holds the plate and all its filament, and how often it went back. */
+  plate: { from: number; to: number; done: number } | null;
+}
+
+/** A line of a file that opens a loop, closes one or asks to end them all, at its share of the file. */
+type LoopMark = { share: number } & (
+  | { kind: 'begin'; count: number }
+  | { kind: 'end' }
+  | { kind: 'desist' }
+);
+
+/**
+ * The loops of a file, by Klipper's own commands or the `M808` macro of its sample macros. A count
+ * of 0 has no end.
+ */
+function loopMarks(bytes: Uint8Array | null): LoopMark[] {
+  if (bytes === null) return [];
+  const marks: LoopMark[] = [];
+  let read = 0;
+  for (const line of Buffer.from(bytes).toString('latin1').split('\n')) {
+    read += line.length + 1;
+    const share = Math.min(1, read / bytes.length);
+    const code = line.replace(/;.*/, '').trim().toUpperCase();
+    const begin = /^(?:M808\s*L|SDCARD_LOOP_BEGIN\s+COUNT=)\s*(\d*)$/.exec(code);
+    if (begin !== null) marks.push({ kind: 'begin', share, count: Number(begin[1]) });
+    else if (/^(?:M808|SDCARD_LOOP_END)$/.test(code)) marks.push({ kind: 'end', share });
+    else if (/^(?:M808\s*K|SDCARD_LOOP_DESIST)$/.test(code)) marks.push({ kind: 'desist', share });
+  }
+  return marks;
+}
+
+function loopsOf(marks: LoopMark[]): SimLoops | null {
+  if (marks.length === 0) return null;
+  let plate: SimLoops['plate'] = null;
+  const begins: number[] = [];
+  for (const mark of marks) {
+    if (mark.kind === 'begin') begins.push(mark.share);
+    const from = mark.kind === 'end' ? begins.pop() : undefined;
+    if (from === undefined) continue;
+    if (plate === null || mark.share - from > plate.to - plate.from) {
+      plate = { from, to: mark.share, done: 0 };
+    }
+  }
+  return { marks, next: 0, placeS: 0, open: [], plate };
 }
 
 /**
@@ -730,6 +787,8 @@ export class MoonrakerSim {
   /** False for a printer whose Moonraker has no `history` component. */
   #hasHistory = true;
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
+  /** Whether Klipper has `[sdcard_loop]`; see `addLoops`. */
+  #loops: boolean | 'deaf' = false;
   /** What `G28` answers with instead of homing; null homes. */
   #homingFailure: string | null = null;
   /** The motors of the printer's axes, by their section names. */
@@ -1013,6 +1072,7 @@ export class MoonrakerSim {
       filamentMm: job.filamentMm ?? 0,
       spoolIds: job.spoolIds ?? null,
       pauses: [],
+      loops: null,
     });
   }
 
@@ -1024,10 +1084,15 @@ export class MoonrakerSim {
     const job = this.#job;
     if (job === null || this.#objects.print_stats?.state !== 'printing') return;
     job.printedS += seconds;
+    if (job.loops !== null) job.loops.placeS += seconds;
+    if (job.loops !== null && !this.#passLoops(job, job.loops)) return;
     const stop = job.pauses[0];
-    if (stop !== undefined && job.printedS >= stop.time * job.lengthS) {
+    const placeS = job.loops?.placeS ?? job.printedS;
+    if (stop !== undefined && placeS >= stop.time * job.lengthS) {
       job.pauses.shift();
-      job.printedS = stop.time * job.lengthS;
+      const overS = placeS - stop.time * job.lengthS;
+      job.printedS -= overS;
+      if (job.loops !== null) job.loops.placeS -= overS;
       this.#applyStatus({
         print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
         virtual_sdcard: { progress: stop.file },
@@ -1035,25 +1100,71 @@ export class MoonrakerSim {
       this.setStatus(this.#pausing());
       return;
     }
-    if (job.printedS >= job.lengthS) {
+    if (placeS >= job.lengthS) {
+      if (job.loops !== null) {
+        this.#applyStatus({ print_stats: { filament_used: this.#filamentUsed(job) } });
+      }
       this.finishPrint('complete');
       return;
     }
     this.#applyStatus({
       print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
-      virtual_sdcard: { progress: job.printedS / job.lengthS },
+      virtual_sdcard: { progress: placeS / job.lengthS },
     });
     this.#watchRunout();
   }
 
   /**
+   * Takes a job through the loop lines it passed since the last tick, back to where a loop with
+   * passes left begins. False when a line of the file ended the job with an error.
+   */
+  #passLoops(job: SimJob, loops: SimLoops): boolean {
+    for (;;) {
+      const mark = loops.marks[loops.next];
+      const markS = (mark?.share ?? Number.POSITIVE_INFINITY) * job.lengthS;
+      const stopS = (job.pauses[0]?.time ?? Number.POSITIVE_INFINITY) * job.lengthS;
+      if (mark === undefined || markS > loops.placeS || stopS < markS) return true;
+      loops.next += 1;
+      if (mark.kind === 'desist') {
+        const message = 'Only permitted outside of a SD file.';
+        this.emitConsole(`!! ${message}`);
+        this.failPrint(message);
+        return false;
+      }
+      if (mark.kind === 'begin') {
+        const left = mark.count === 0 ? Number.POSITIVE_INFINITY : mark.count;
+        loops.open.push({ next: loops.next, share: mark.share, left });
+        continue;
+      }
+      const loop = loops.open.at(-1);
+      if (loop === undefined) continue;
+      loop.left -= 1;
+      if (loop.left <= 0) {
+        loops.open.pop();
+        continue;
+      }
+      if (loops.plate?.from === loop.share) loops.plate.done += 1;
+      loops.next = loop.next;
+      loops.placeS -= markS - loop.share * job.lengthS;
+      job.pauses = pauseStops(this.files.get(job.filename)).filter(({ file }) => file > loop.share);
+    }
+  }
+
+  /**
    * The file's filament extruded so far: its `filament_total` (else 2 mm a second of its length)
-   * spread evenly over the job, as `print_stats.filament_used` counts it.
+   * spread evenly over the job, or over each pass of its plate, as `print_stats.filament_used`
+   * counts it.
    */
   #filamentUsed(job: SimJob): number {
     const total = this.#metadata.get(job.filename)?.filament_total;
     const totalMm = typeof total === 'number' ? total : job.lengthS * 2;
-    return job.lengthS <= 0 ? 0 : Math.round((totalMm * job.printedS * 10) / job.lengthS) / 10;
+    if (job.lengthS <= 0) return 0;
+    const plate = job.loops?.plate ?? null;
+    if (job.loops !== null && plate !== null) {
+      const share = (job.loops.placeS / job.lengthS - plate.from) / (plate.to - plate.from);
+      return Math.round(totalMm * (plate.done + Math.min(1, Math.max(0, share))) * 10) / 10;
+    }
+    return Math.round((totalMm * job.printedS * 10) / job.lengthS) / 10;
   }
 
   /** Klipper leaves, and whatever the printer was doing goes with it; `tick` brings it back. */
@@ -1319,6 +1430,7 @@ export class MoonrakerSim {
             ? []
             : [this.#spoolman.activeId],
       pauses: pauseStops(this.files.get(filename)),
+      loops: this.#loops !== false ? loopsOf(loopMarks(this.files.get(filename))) : null,
     };
     this.#history.push(this.#job);
     this.files.inUse = filename;
@@ -1343,6 +1455,20 @@ export class MoonrakerSim {
       this.startPrintPreparations.push(startPrint.prepare === 0 ? 'full' : 'skipped');
       this.#applyStatus({ [START_PRINT]: { prepare: 0 } });
     }
+  }
+
+  /**
+   * Gives the printer Klipper's `[sdcard_loop]` and the `M808` macro of its sample macros, so a file
+   * may print its plate again and again. Without it such a file prints one pass.
+   */
+  addLoops(): void {
+    this.#loops = true;
+    this.addMacros({ M808: {} });
+  }
+
+  /** The printer takes `SDCARD_LOOP_DESIST` from now on and goes on repeating all the same. */
+  ignoreLoopStop(): void {
+    this.#loops = 'deaf';
   }
 
   /**
@@ -2810,6 +2936,10 @@ export class MoonrakerSim {
       if (section === undefined) throw new RpcError(400, `Unknown LED '${args.LED}'`);
       const colour = ['RED', 'GREEN', 'BLUE', 'WHITE'].map((key) => Number(args[key] ?? 0));
       this.#objects[`${section} ${args.LED}`] = { color_data: [colour] };
+      return;
+    }
+    if (this.#loops !== false && command === 'SDCARD_LOOP_DESIST') {
+      if (this.#loops !== 'deaf' && this.#job?.loops != null) this.#job.loops.open = [];
       return;
     }
     if (lights?.macros.some((macro) => macro.toUpperCase() === command)) return;

@@ -274,10 +274,12 @@ export {
 export {
   type LabelledRun,
   type NewRun,
+  type NextPass,
   OpenRunError,
   type PastRun,
   type PastSpool,
   PrintRunRepository,
+  type RunSettlement,
 } from './print-runs.ts';
 export {
   type DowntimeKind,

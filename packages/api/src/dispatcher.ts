@@ -271,6 +271,7 @@ export class MoonrakerDispatcher implements Dispatcher {
         overrides: opening.overrides,
         rowId: opening.row?.rowId ?? null,
         creditsOrders: opening.row !== undefined,
+        ...(plate.repeat == null ? {} : { loop: { pass: 1, markMm: 0, markS: 0 } }),
         at: this.#deps.clock.now(),
       });
       await this.#raise(run.id, printerId);

@@ -10,6 +10,7 @@ export * from './printer-path.ts';
 export * from './printer-profiles.ts';
 export * from './reject-reasons.ts';
 export * from './repair.ts';
+export * from './repeat.ts';
 export * from './run.ts';
 export * from './service-files.ts';
 export * from './slicer-project.ts';

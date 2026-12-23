@@ -193,6 +193,7 @@ export function stateOf(
     parts: run?.parts ?? [],
     paused,
     needsSpool: paused && pausedForSpool(view),
+    ...(view.passes?.clearsItself === true ? { clearsItself: true } : {}),
   });
   /** The printer sits out, and a plate to clear or a check needs a person since then. */
   const waits = (

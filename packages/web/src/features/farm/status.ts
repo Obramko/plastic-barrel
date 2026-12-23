@@ -16,8 +16,15 @@ import {
 import { useLingui } from '@lingui/react/macro';
 import { otherHeat } from '@plastic-barrel/core';
 import type { PrinterView } from '../../app/api.ts';
+import { useInPass } from '../printing/PassBars.tsx';
 import { runTitle, useCurrentRun, useRunStep, useStrayHeat } from '../printing/useOpenRuns.ts';
-import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
+import {
+  coolingEnd,
+  jobProgress,
+  overrunS,
+  pausedFilamentStuck,
+  pausedWithoutFilament,
+} from './attention.ts';
 import {
   type StateLook,
   useCheckReason,
@@ -127,11 +134,13 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
   const runStep = useRunStep();
   const currentRun = useCurrentRun();
   const stray = useStrayHeat();
+  const inPass = useInPass();
   return (printer, now) => {
     const key = legendKey(printer, now, stray(printer));
     // The plate a person knows the print by; the file only when the manager knows no run.
     const run = key === 'out_of_service' ? undefined : currentRun(printer);
-    const { progress, filename } = printer.snapshot.job;
+    const { filename } = printer.snapshot.job;
+    const progress = jobProgress(printer);
     const over = key === 'overrun' ? overrunS(printer, now) : null;
     const running = key === 'printing' || key === 'overrun';
     const paused = key === 'paused' || key === 'no_filament';
@@ -152,12 +161,14 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
       look = runStep(printer) ?? stateLook('paused');
     } else look = runStep(printer) ?? printerLook(printer, now);
 
-    let text = look.label;
+    const { passes } = printer;
+    const said = passes != null && key === 'printing' ? inPass(look.label, passes) : look.label;
+    let text = said;
     if (key === 'no_filament') text = t`Paused, no filament`;
     else if (key === 'filament_stuck') text = t`Paused, filament stuck`;
     else if (percent !== null && ends !== null) {
-      text = t`${look.label}, ${percent}, ends at ${ends}`;
-    } else if (percent !== null && key !== 'overrun') text = t`${look.label}, ${percent}`;
+      text = t`${said}, ${percent}, ends at ${ends}`;
+    } else if (percent !== null && key !== 'overrun') text = t`${said}, ${percent}`;
 
     return {
       key,

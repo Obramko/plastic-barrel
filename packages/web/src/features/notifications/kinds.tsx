@@ -105,6 +105,11 @@ export function useKindLook(): (kind: string) => KindLook {
       tone: 'text-check',
     },
     repeat_not_started: { text: t`A repeat did not start`, icon: MisuseOutline, tone: 'text-err' },
+    repeats_go_on: {
+      text: t`The file goes on repeating the plate. Cancel the print when you have enough.`,
+      icon: Renew,
+      tone: 'text-check',
+    },
     spool_replaced_question: {
       text: t`The print went on after a runout. Spool replaced?`,
       icon: Renew,

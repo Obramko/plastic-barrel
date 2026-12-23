@@ -84,6 +84,24 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(items[0]).toHaveTextContent('Lost: Laser mouse x2, ends farther from a visit');
   });
 
+  it.each([
+    ['bed_measurement_first', 'Bed measurement first'],
+    ['repeats_end_first', 'Repeated print ends first'],
+  ])('a start that waits for something names it (%s)', async (outcomeReason, label) => {
+    const entries = [entry({ outcome: 'started', outcomeReason })];
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/scheduler/decision-log') return { status: 200, body: { entries } };
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<DecisionLogPage search={{}} />, { fetch, clock: new FakeClock(TEST_NOW) });
+    expect(await screen.findByText(label)).toBeVisible();
+  });
+
   it('a start whose row dropped shorter variants says it took the longest (rethink spec 7.3d)', async () => {
     const other = (plateName: string, why: 'shorter' | 'ends_without_people') => ({
       rowId: 'row-mice',

@@ -942,8 +942,47 @@ export const PrinterView = Type.Object({
         description:
           'The print’s whole time from the finished prints of the run’s plate version, in ' +
           'seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s ' +
-          'estimate; null or missing when they count with the slicer’s, or there is no end.',
+          'estimate; null or missing when they count with the slicer’s, or there is no end. ' +
+          'For a print with `passes` it is the time of one pass.',
       }),
+    ),
+  ),
+  passes: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          number: Type.Integer({ description: 'The pass under way, from 1.' }),
+          planned: Nullable(
+            Type.Integer({
+              description: 'The passes the print takes; null while their number is open.',
+            }),
+          ),
+          progress: Nullable(
+            Type.Number({ description: 'The share of the pass that is done, from 0 to 1.' }),
+          ),
+          remainingS: Nullable(Type.Number({ description: 'What is left of the pass.' })),
+          endsAt: Nullable(DateTime),
+          printProgress: Nullable(
+            Type.Number({
+              description:
+                'The share of the whole print that is done, from 0 to 1; null while the number of ' +
+                'passes is open.',
+            }),
+          ),
+          clearsItself: Type.Boolean({
+            description:
+              'The code of the plate takes the parts off, so nobody clears it once the print ends ' +
+              'complete.',
+          }),
+        },
+        {
+          description:
+            'A print whose file repeats its plate: the pass under way, with its own progress and ' +
+            'end. `remainingS` and `endsAt` beside it are the whole print’s, both null while the ' +
+            'number of passes is open. The progress in `snapshot` is the position in the file, ' +
+            'which goes back at the end of each pass. Null or missing for any other print.',
+        },
+      ),
     ),
   ),
   empty: Type.Optional(
@@ -1785,6 +1824,19 @@ export const PrinterProfile = Type.Object({
   ),
 });
 
+export const LoopPassFields = {
+  id: Type.String({
+    description: 'The same for all prints of one start of the file, begun and forecast.',
+  }),
+  pass: Type.Integer({ description: 'Which print of the plate it is, from 1.' }),
+};
+
+/** The place of a print in a file that repeats its plate (repeated G-code design). */
+export const LoopPass = Type.Union([Type.Object(LoopPassFields), Type.Null()], {
+  description:
+    'For a file that prints its plate several times, one print after another: which of them this is; null for any other file.',
+});
+
 /** One bed measurement as the history lists it: the numbers, without the probed points. */
 export const BedMeasurementSummary = Type.Object({
   id: Type.String({ format: 'uuid' }),
@@ -1922,6 +1974,26 @@ export const PrinterStatsList = Type.Object({
     }),
   ),
 });
+
+/** A file that prints its plate several times (repeated G-code design 5.1), as the API tells it. */
+export const RepeatsSchema = Type.Union(
+  [
+    Type.Object({
+      passes: Type.Union([Type.Integer(), Type.Null()], {
+        description: 'How many times it prints the plate; null for a file without an end.',
+      }),
+    }),
+    Type.Null(),
+  ],
+  {
+    description:
+      'Set for a file that prints its plate several times; the print time, the filament and the parts are then for one time. Null for any other file.',
+  },
+);
+
+export function repeatsOut(repeat: { passes: number | null } | null | undefined) {
+  return repeat == null ? null : { passes: repeat.passes };
+}
 
 /** What a repeat of a plate did (M2c spec 6): it started, or something stood in the way. */
 export const RepeatResult = Type.Union(

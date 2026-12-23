@@ -7,6 +7,7 @@ import { useNavigateAfterPaint } from '../../app/navigate-after-paint.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
+import { PassTileLine, useInPass } from '../printing/PassBars.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
@@ -130,6 +131,8 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       ? (step ?? printerLook)
       : { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' as const };
   const progress = printProgress(printer);
+  const { passes } = printer;
+  const passLabel = useInPass();
   // What the printer is about to print or has on the bed, the printer's photo otherwise.
   const picture = usePrintPicture()(printer);
   const over = overrunS(printer, now);
@@ -147,7 +150,8 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
     stateText = t`Needs a check`;
     state = <StatusMark icon={WarningAlt} tone="text-check" label={stateText} />;
   } else if (printingLine) {
-    stateText = over === null ? look.label : time.pastEstimate(over);
+    const inPass = passes == null ? look.label : passLabel(look.label, passes);
+    stateText = over === null ? inPass : time.pastEstimate(over);
     const end =
       over !== null ? (
         <span className="inline-flex items-center gap-1 text-check">
@@ -159,22 +163,25 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           <PrinterTimeSource printer={printer} interactive={false} />
         </span>
       );
-    state = (
-      <span className="flex w-full min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1">
-          <ProgressBar
-            value={progress ?? 1}
-            label={t`Progress`}
-            overrun={over !== null}
-            {...(over === null ? {} : { valueText: stateText })}
-          />
+    state =
+      passes != null && over === null ? (
+        <PassTileLine printer={printer} passes={passes} now={now} />
+      ) : (
+        <span className="flex w-full min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <ProgressBar
+              value={progress ?? 1}
+              label={t`Progress`}
+              overrun={over !== null}
+              {...(over === null ? {} : { valueText: stateText })}
+            />
+          </span>
+          <span className="mono inline-flex shrink-0 gap-2 text-body text-muted">
+            {percent !== null && <span>{percent}</span>}
+            {end}
+          </span>
         </span>
-        <span className="mono inline-flex shrink-0 gap-2 text-body text-muted">
-          {percent !== null && <span>{percent}</span>}
-          {end}
-        </span>
-      </span>
-    );
+      );
   } else if (noFilament || stuck) {
     stateText = noFilament ? t`Paused, no filament` : t`Paused, filament stuck`;
     state = (

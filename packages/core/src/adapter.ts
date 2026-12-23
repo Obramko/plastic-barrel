@@ -453,6 +453,11 @@ export interface PrinterAdapter {
   printObjects?(): Promise<PrintObjects | null>;
   /** Skips an object of the print for the rest of it, by its name (`EXCLUDE_OBJECT`). */
   excludeObject?(name: string): Promise<void>;
+  /**
+   * Has a file that repeats its plate (Klipper's `[sdcard_loop]`) end after the pass under way
+   * (`SDCARD_LOOP_DESIST`). A printer that does not know the command does nothing and does not say so.
+   */
+  endRepeats?(): Promise<void>;
   /** Switches the stepper motors off. */
   motorsOff?(): Promise<void>;
   /** Levels the gantry by the printer's own command. */

@@ -9,7 +9,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createFarmStore } from './store.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
-import { type ConfirmInput, UploadService } from './uploads.ts';
+import { type ConfirmInput, readStoredGcode, UploadService } from './uploads.ts';
 
 let t: TestApp;
 let uploads: UploadService;
@@ -199,6 +199,14 @@ describe('UploadService', () => {
       .where('ref_id', '=', received.upload.id)
       .execute();
     expect(uses).toEqual([]);
+  });
+
+  it('reads a loop only when its last line ends, as Klipper does', async () => {
+    const looped = ['M808 L5', ';LAYER_CHANGE', 'G1 X1 E1', 'M808'].join('\n');
+    const read = async (text: string) =>
+      (await readStoredGcode(t.files, await store(Buffer.from(text)))).repeat?.passes;
+    expect(await read(`${looped}\n`)).toBe(5);
+    expect(await read(looped)).toBeUndefined();
   });
 
   describe('the slicer settings of the file', () => {

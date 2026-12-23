@@ -449,7 +449,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       const { id, sim } = await newPrinter('Smokey');
       await leave(id, sim);
       const { run } = await runFor(id);
-      job(sim, PATH, 'purring' as SimJobStatus, 30_000, HOUR);
+      job(sim, PATH, 'purring' as SimJobStatus, 30_000, HOUR, 3240);
       shows(sim, PATH, 'complete');
 
       await returnTo(id, sim);
@@ -458,6 +458,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       expect(waiting).toMatchObject({
         state: 'ended',
         outcome: 'complete',
+        printedS: null,
         details: 'needs_details',
       });
       expect(waiting.settledAt).not.toBeNull();

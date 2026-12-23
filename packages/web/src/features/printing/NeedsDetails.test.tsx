@@ -89,6 +89,7 @@ function run(
     details: 'needs_details',
     reachedAt: {},
     settledAt: createdAt,
+    loop: null,
     createdAt,
     upload: null,
     changesPassed: 0,

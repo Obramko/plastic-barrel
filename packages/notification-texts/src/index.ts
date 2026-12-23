@@ -59,6 +59,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     printer_online: (printer) => `${printer}: back online`,
     run_needs_details: (printer) => `${printer}: say how many parts were rejected`,
     repeat_not_started: (printer) => `${printer}: the repeat did not start`,
+    repeats_go_on: (printer) => `${printer} goes on repeating the plate`,
     print_start_failed: (printer) => `${printer}: the print did not start`,
     spool_replaced_question: (printer) =>
       `${printer}: the print went on after a runout. Spool replaced?`,
@@ -76,6 +77,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     printer_online: (printer) => `${printer}: знову на зв’язку`,
     run_needs_details: (printer) => `${printer}: вкажіть, скільки деталей у браку`,
     repeat_not_started: (printer) => `${printer}: повтор друку не почався`,
+    repeats_go_on: (printer) => `${printer} далі повторює плиту`,
     print_start_failed: (printer) => `${printer}: друк не почався`,
     spool_replaced_question: (printer) =>
       `${printer}: друк продовжився після закінчення філаменту. Котушку замінено?`,

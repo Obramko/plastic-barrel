@@ -140,6 +140,7 @@ import { startLights } from './lights.ts';
 import { filamentNames } from './link-suggestions.ts';
 import { type LocationHistoryDeps, locationHistory } from './location-history.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
+import { LoopEnds } from './loop-ends.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { NowRepeats } from './now-repeats.ts';
 import { OneOffStarts } from './one-off-start.ts';
@@ -545,6 +546,8 @@ export interface AppDeps {
   onServiceFiles?: (serviceFiles: ServiceFiles) => void;
   /** Hands out the reconciler, for tests that reconcile a printer at a chosen moment. */
   onReconciler?: (reconciler: Reconciler) => void;
+  /** Hands out the run tracker, for tests that decide about the passes of a print themselves. */
+  onTracker?: (tracker: RunTracker) => void;
   /**
    * Lifts the private-network limit of WLED over HTTP (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`); off by
    * default, and the web interface cannot change it.
@@ -1120,6 +1123,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // The dispatcher comes after the scheduler's inputs; they ask it for the farm's bed targets late,
   // for the heat of a printer that waits for its visit (spec 7.3a).
   let dispatcherRef: MoonrakerDispatcher | null = null;
+  // So is the tracker.
+  let trackerRef: RunTracker | null = null;
   const bedTargets = (printerId: string) => dispatcherRef?.ourBedTargets(printerId) ?? null;
   const schedulerInputs = new SchedulerInputs({
     ...deps,
@@ -1139,6 +1144,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     pauses: deps.pauses,
     bedSchedule: (printer) => bedMeasureRef?.schedule(printer) ?? Promise.resolve(null),
+    loops: {
+      ending: (printerId) => trackerRef?.ending(printerId) ?? null,
+      loopUnderWay: (printerId) => trackerRef?.loopUnderWay(printerId) ?? null,
+    },
   });
   // The scheduler at work comes after the start sequence; routes registered before ask for it late.
   let playerRuntime: PlayerRuntime | null = null;
@@ -1385,7 +1394,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   searchRoutes(app, deps);
   partRoutes(app, deps);
   productRoutes(app, deps);
-  plateRoutes(app, { ...deps, onHookError });
+  plateRoutes(app, {
+    ...deps,
+    onHookError,
+    plateChanged: async (id) => trackerRef?.plateChanged(id),
+  });
   const uploadSessions = new UploadSessions({
     dir: deps.uploadSessionsDir,
     clock: deps.clock,
@@ -1665,6 +1678,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings, starts: visitStarts }),
   });
   const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
+  trackerRef = tracker;
+  deps.onTracker?.(tracker);
   // The service files are made further down; until then their names alone tell a job of one.
   let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();
   let ownFile: (printerId: string, path: string) => boolean = () => false;
@@ -1806,6 +1821,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       holds: (printerId) => printStarts.holds(printerId),
     }),
     starts: printStarts,
+    loops: tracker,
     heldByHeat: () => heldByHeat({ ...deps, bedTargets }),
     waitHeat: new WaitHeat({
       dispatcher,
@@ -1830,6 +1846,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     blocks,
     schedulerMode,
     bedTargets,
+    loops: tracker,
   });
   schedulerImagineRoutes(app, { outsideSchedulers: deps.outsideSchedulers, imagined, seen });
   const versionChecks = startChecks({ ...deps, spoolman, densities: printerDensities });
@@ -2142,6 +2159,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         },
         printerIds,
       ),
+  });
+  const loopEnds = new LoopEnds({
+    farm: deps.farm,
+    loops: tracker,
+    forecast: (snapshot, locationId) =>
+      locationForecast({ ...deps, forecasts, presenceAt, farmZone, imagine }, snapshot, locationId),
+    onError: (error) => app.log.error({ err: error }, 'The ends of repeated plates failed'),
+  });
+  const stopLoopEnds = player().onRun((run) => loopEnds.after(run));
+  app.addHook('onClose', async () => {
+    stopLoopEnds();
+    await loopEnds.idle();
   });
   const events = await registerEvents(app, {
     ...deps,

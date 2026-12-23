@@ -4,6 +4,7 @@ import {
   type Clock,
   type ConfirmReason,
   type DecideInput,
+  type DecidePrinter,
   type Decision,
   type FarmHooks,
   type FarmScheduler,
@@ -12,6 +13,8 @@ import {
   listOrderFor,
   type NothingDecision,
   type OutsideAnswer,
+  plateRefusal,
+  queueCandidates,
   type SchedulerModeSetting,
   type Situation,
   type StartDecision,
@@ -27,6 +30,8 @@ import type { PlayerSnapshot, SnapshotOptions } from './player-input.ts';
 import { type PreparationHeatDeps, screenPreparationHeat, waitHeat } from './preparation-heat.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { StartConflict, type StartRequest } from './print-start.ts';
+import type { EndingPass } from './run-loops.ts';
+import type { RunTracker } from './run-tracker.ts';
 import { decisionOut } from './scheduler-decisions.ts';
 import { choosesOnceCleared, type SchedulerInputs, stateOf } from './scheduler-input.ts';
 import type { SchedulerModeSwitch } from './scheduler-mode.ts';
@@ -137,6 +142,11 @@ export interface PlayerRuntimeDeps {
    * queue of an outside scheduler waits with nobody asked.
    */
   outside?: OutsideRequests;
+  /**
+   * The files under way that print their plate several times (repeated G-code design 5.4): the
+   * passes about to end, and what is decided about the next ones. None when left out.
+   */
+  loops?: Pick<RunTracker, 'endings' | 'nextRow' | 'endLoop'>;
   /** Notes that an outside scheduler read a request or answered. */
   seen?(schedulerId: string): void;
   /**
@@ -212,6 +222,10 @@ export class PlayerRuntime {
   #stopped = false;
   /** The queues an outside scheduler gave a printer nothing for, and when, until the next tick. */
   readonly #declined = new Map<string, Map<string, number>>();
+  /** What an outside scheduler answered for a pass about to end, by printer: it holds for that pass. */
+  readonly #kept = new Map<string, { runId: string; answer: OutsideAnswer }>();
+  /** What was last logged about the pass after the one under way, by printer. */
+  readonly #passes = new Map<string, string>();
 
   constructor(deps: PlayerRuntimeDeps) {
     this.#deps = deps;
@@ -438,6 +452,7 @@ export class PlayerRuntime {
       this.#waits.clear();
       this.#idle.clear();
       this.#deps.outside?.closeAll();
+      await this.#endOthers(null);
       this.#last = { at, mode, decisions: [], input: null, snapshot: null };
       this.#told(this.#last);
       return;
@@ -462,7 +477,9 @@ export class PlayerRuntime {
       (schedulerId, narrowed) => {
         if (schedulerId === player.id) return { kind: 'now', decisions: player.decide(narrowed) };
         const known = handed.get(schedulerId);
-        const asked = narrowed.printers.map((printer) => ({
+        const { settled, open } = this.#settled(narrowed, snapshot);
+        if (open.length === 0) return { kind: 'later', settled };
+        const asked = open.map((printer) => ({
           printerId: printer.id,
           queueIds: printer.queueIds,
           walked: printer.walked ?? [],
@@ -471,10 +488,10 @@ export class PlayerRuntime {
           printers: [...(known?.printers ?? []), ...asked],
           input: {
             ...narrowed,
-            printers: [...(known?.input.printers ?? []), ...narrowed.printers],
+            printers: [...(known?.input.printers ?? []), ...open],
           },
         });
-        return { kind: 'later' };
+        return { kind: 'later', settled };
       },
       this.#declinedAt(at),
     );
@@ -489,8 +506,18 @@ export class PlayerRuntime {
     }
     const acted: ActedDecision[] = [];
     for (const decision of decisions) {
-      acted.push(await this.#act(decision, snapshot.input, at, player.id));
+      acted.push(await this.#act(decision, snapshot, at, player.id));
     }
+    // A printer whose file could go on and that nobody decides for starts nothing: its file ends.
+    for (const pass of [...(snapshot.given ?? []), ...(snapshot.ending?.values() ?? [])]) {
+      const { printerId, runId } = pass;
+      const asked = [...handed.values()].some(({ printers }) =>
+        printers.some((one) => one.printerId === printerId),
+      );
+      if (asked || decisions.some((one) => one.printerId === printerId)) continue;
+      this.#deps.loops?.endLoop(printerId, runId);
+    }
+    await this.#endOthers(snapshot);
     for (const decision of together) {
       acted.push(await this.#wait(decision, snapshot.input, at, player.id));
     }
@@ -501,8 +528,12 @@ export class PlayerRuntime {
     }
     await this.#heatWaits(together, acted);
     // A start may have taken the last plate of a printer the others wait for, or left one that
-    // waits a single plate to choose from: look again now, not at the next tick.
-    if (together.length > 0 && acted.some((one) => one.outcome === 'started')) this.#again = true;
+    // waits a single plate to choose from: look again now, not at the next tick. A file that goes on
+    // takes nothing it had not been decided for, and would say so again each time.
+    const starts = acted.some(
+      (one) => one.outcome === 'started' && !snapshot.ending?.has(one.printerId),
+    );
+    if (together.length > 0 && starts) this.#again = true;
     // A wait the run no longer picks is dropped (Readings: confirmation); one an outside scheduler
     // is asked about again stays until it answers.
     const asked = new Set(
@@ -576,7 +607,9 @@ export class PlayerRuntime {
         continue;
       }
       takeFromRow(left, decision, snapshot.input);
-      const acted = await this.#act(decision, snapshot.input, at, schedulerId);
+      const pass = snapshot.ending?.get(printer.id);
+      if (pass !== undefined) this.#kept.set(printer.id, { runId: pass.runId, answer });
+      const acted = await this.#act(decision, snapshot, at, schedulerId);
       if (this.#last !== null) {
         this.#last = {
           ...this.#last,
@@ -672,12 +705,109 @@ export class PlayerRuntime {
     return acted;
   }
 
-  async #act(
+  /**
+   * The starts an outside scheduler has settled for passes about to end, still good now, and the
+   * printers to ask it about. Until it answers, the loop of one goes on for the first row in list
+   * order that takes the plate (repeated G-code design 5.4).
+   */
+  #settled(
+    input: DecideInput,
+    snapshot: PlayerSnapshot,
+  ): { settled: StartDecision[]; open: DecidePrinter[] } {
+    const left = new Map<string, Record<string, number>>();
+    const settled: StartDecision[] = [];
+    const open: DecidePrinter[] = [];
+    for (const printer of input.printers) {
+      const pass = snapshot.ending?.get(printer.id);
+      const kept = this.#kept.get(printer.id);
+      if (pass !== undefined && kept?.runId === pass.runId) {
+        const result = answerOf(input, printer, kept.answer, left);
+        if (result.ok && result.decision.kind === 'start') {
+          takeFromRow(left, result.decision, input);
+          settled.push(result.decision);
+          continue;
+        }
+      }
+      open.push(printer);
+      if (pass === undefined) continue;
+      const whole = snapshot.input.printers.find((one) => one.id === printer.id) ?? printer;
+      const next = whole.queueIds
+        .flatMap((id) => snapshot.input.queues.get(id) ?? [])
+        .flatMap((queue) => queueCandidates(queue, whole, snapshot.input, new Map()))
+        .find((one) => one.versionId === pass.versionId);
+      if (next === undefined) this.#deps.loops?.endLoop(printer.id, pass.runId);
+      else {
+        const row = { rowId: next.rowId, orderId: next.row.orderId };
+        this.#deps.loops?.nextRow(printer.id, pass.runId, row);
+      }
+    }
+    return { settled, open };
+  }
+
+  /**
+   * Ends the loops a person started for a queue row that takes no more, and with auto starts off
+   * (`snapshot` null) every one the scheduler started.
+   */
+  async #endOthers(snapshot: PlayerSnapshot | null): Promise<void> {
+    const { loops, inputs } = this.#deps;
+    const end = ({ printerId, runId }: EndingPass) => loops?.endLoop(printerId, runId);
+    let farm = snapshot;
+    for (const pass of loops?.endings() ?? []) {
+      if (pass.auto && snapshot === null) end(pass);
+      if (!pass.forRow) continue;
+      farm ??= await inputs.snapshot();
+      if (!rowTakes(farm, pass)) end(pass);
+    }
+  }
+
+  /**
+   * What is decided about the pass after the one that ends now (repeated G-code design 5.4): the
+   * same plate lets the file go on, for the row decided; anything else ends it, and the printer is
+   * decided for again once it is free. Logged once for each answer.
+   */
+  async #passAfter(
     decision: Decision,
+    pass: EndingPass,
     input: DecideInput,
     at: Date,
     schedulerId: string,
   ): Promise<ActedDecision> {
+    const { printerId } = decision;
+    // The filament was confirmed for the first pass, and nobody changed it since.
+    const goesOn =
+      decision.kind === 'start' &&
+      decision.versionId === pass.versionId &&
+      decision.measurementFirst === null &&
+      (decision.awaitsConfirmation.length === 0 || !pass.refilled);
+    if (goesOn) {
+      const row = { rowId: decision.rowId, orderId: decision.orderId };
+      this.#deps.loops?.nextRow(printerId, pass.runId, row);
+    } else this.#deps.loops?.endLoop(printerId, pass.runId);
+    const acted: ActedDecision = {
+      ...decision,
+      outcome: decision.kind === 'start' ? 'started' : 'none',
+      outcomeReason: decision.kind === 'start' && !goesOn ? 'repeats_end_first' : null,
+      confirmation: null,
+      details: null,
+    };
+    const start = decision.kind === 'start' ? [decision.rowId, decision.plateId] : [];
+    const key = JSON.stringify([pass.runId, goesOn, ...start]);
+    if (this.#passes.get(printerId) !== key) {
+      this.#passes.set(printerId, key);
+      await this.#write(acted, input, at, schedulerId);
+    }
+    return acted;
+  }
+
+  async #act(
+    decision: Decision,
+    snapshot: PlayerSnapshot,
+    at: Date,
+    schedulerId: string,
+  ): Promise<ActedDecision> {
+    const { input } = snapshot;
+    const pass = snapshot.ending?.get(decision.printerId);
+    if (pass !== undefined) return this.#passAfter(decision, pass, input, at, schedulerId);
     // The printer is decided for again: a wait held through its measurement goes back to normal.
     const held = this.#waits.get(decision.printerId);
     if (held !== undefined) held.held = false;
@@ -901,8 +1031,27 @@ export class PlayerRuntime {
 }
 
 /**
+ * Whether the queue row a person started a file for still takes the plate the printer prints
+ * (repeated G-code design 5.4). The printer, its filament and the plate were that person's choice.
+ */
+function rowTakes({ input, auto }: PlayerSnapshot, pass: EndingPass): boolean {
+  if (pass.rowId === null) return false;
+  const printer = auto.find((one) => one.id === pass.printerId);
+  const plate = [...input.plates.values()].find((one) => one.versionId === pass.versionId);
+  for (const queue of input.queues.values()) {
+    const row = queue.rows.find((one) => one.id === pass.rowId);
+    if (row === undefined || printer === undefined || plate === undefined) continue;
+    const refusal = plateRefusal(queue, row, plate.id, printer, input);
+    return refusal === null || refusal === 'no_fit' || refusal === 'colour';
+  }
+  // A row of a queue the printer does not walk: the tracker counts the passes until it has enough.
+  return true;
+}
+
+/**
  * What makes the player look again (spec 7.1): a printer in auto turning ready, a change of presence,
- * settings or queues, a print block, and the switch. A printer that others may wait for (7.3a) and
+ * settings or queues, a print block, the switch, and a pass about to end of a file that repeats its
+ * plate (repeated G-code design 5.4). A printer that others may wait for (7.3a) and
  * that will not choose at its location any more, such as one put in repair, ends their wait. The
  * minute timer of `start` covers time alone.
  * A printer that heats for its own preparation of a print counts as ready here without a look at its
@@ -915,9 +1064,12 @@ export function followPlayerTriggers(
     schedulerInputs: Pick<SchedulerInputs, 'onChange'>;
     blocks: Pick<PrintBlocks, 'schedule'>;
     schedulerMode: Pick<SchedulerModeSwitch, 'onChange'>;
+    loops?: Pick<RunTracker, 'ending'>;
   },
 ): void {
   const ready = new Set<string>();
+  /** The run of the pass each printer was last looked at for, as it was about to end. */
+  const ending = new Map<string, string>();
   /** The location of each printer whose clear the others there may wait for. */
   const awaited = new Map<string, string>();
   deps.hooks.printerUpdated.tapPromise('player', async (view) => {
@@ -928,6 +1080,11 @@ export function followPlayerTriggers(
     if (choosesOnceCleared(view, state)) awaited.set(view.id, view.location.id);
     else awaited.delete(view.id);
     const left = before !== undefined && before !== awaited.get(view.id);
+    const pass = deps.loops?.ending(view.id) ?? null;
+    if (pass !== null && ending.get(view.id) !== pass.runId) {
+      ending.set(view.id, pass.runId);
+      if (pass.auto || pass.forRow) void runtime.run();
+    }
     if (now && !ready.has(view.id)) {
       ready.add(view.id);
       void runtime.run();
@@ -938,6 +1095,7 @@ export function followPlayerTriggers(
   });
   deps.hooks.printerRemoved.tapPromise('player', async ({ id }) => {
     ready.delete(id);
+    ending.delete(id);
     if (awaited.delete(id)) void runtime.run();
   });
   deps.schedulerInputs.onChange(() => void runtime.run());

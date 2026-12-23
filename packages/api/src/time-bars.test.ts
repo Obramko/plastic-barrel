@@ -44,6 +44,7 @@ function bars(
   runs: PrintRun[],
   busy: Map<string, Date>,
   pauses: Array<{ printerId: string; from: Date; to: Date; cause: 'runout' | 'jam' | null }> = [],
+  passes: PrinterView['passes'] = null,
 ) {
   const views = ['whiskers', 'mittens'].map(
     (id) =>
@@ -53,6 +54,7 @@ function bars(
         mode: 'auto',
         location: { id: CAT_ROOM },
         endsAt: at('10:10'),
+        passes,
         pauseCause: id === 'whiskers' ? 'jam' : null,
       }) as unknown as PrinterView,
   );
@@ -109,6 +111,32 @@ describe('the time bars’ runs (scheduler rethink spec 14.2)', () => {
       ['run-1', null],
       ['run-2', at('09:20')],
     ]);
+  });
+});
+
+describe('the time bars of a file that repeats its plate', () => {
+  const passes = {
+    number: 2,
+    planned: 4,
+    progress: 0.5,
+    remainingS: 1200,
+    endsAt: at('09:20'),
+    printProgress: 0.4,
+    clearsItself: true,
+  };
+  const loop = { id: 'run-1', pass: 2, markMm: 0, markS: 0, auto: true };
+
+  it('its pass ends before the print does, and says which it is', async () => {
+    const busy = new Map([['whiskers', at('10:25')]]);
+    const [pass] = (await bars([run('run-2', 'whiskers', { loop })], busy, [], passes))?.runs ?? [];
+    expect(pass).toMatchObject({
+      endsAt: at('09:20'),
+      clearedAt: at('10:10'),
+      loop: { id: 'run-1', pass: 2, planned: 4, endsAt: at('10:10') },
+    });
+    const left = { ...passes, clearsItself: false };
+    const waits = await bars([run('run-2', 'whiskers', { loop })], busy, [], left);
+    expect(waits?.runs[0]?.clearedAt).toEqual(at('10:25'));
   });
 });
 

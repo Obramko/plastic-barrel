@@ -6,6 +6,7 @@ import {
   type JobSnapshot,
   type PlateVersion,
   type PrinterView,
+  type RunLoop,
   type SpoolRunoutNote,
   spoolLengthMm,
 } from '@plastic-barrel/core';
@@ -65,6 +66,8 @@ function setup(
     uploadCurves?: CurvePoint[][];
     /** What the run prints, in place of `version`. */
     prints?: PlateVersion;
+    /** The loop of a file that prints its plate again and again, when the run is a pass of it. */
+    loop?: RunLoop;
   } = {},
 ) {
   const hooks = createFarmHooks();
@@ -84,9 +87,12 @@ function setup(
       open: async () =>
         (options.oneOffRun === true
           ? { id: 'run-1', path: 'handles.gcode', versionId: null, uploadId: 'u1' }
-          : { id: 'run-1', path: 'handles.gcode', versionId: 'v1' }) as Awaited<
-          ReturnType<SpoolRunoutDepsRuns['open']>
-        >,
+          : {
+              id: 'run-1',
+              path: 'handles.gcode',
+              versionId: 'v1',
+              loop: options.loop,
+            }) as unknown as Awaited<ReturnType<SpoolRunoutDepsRuns['open']>>,
     },
     plates: { version: async () => (options.prints ?? version) as never },
     oneOffVersion: async (id) => (id === 'u1' ? oneOff : null),
@@ -184,6 +190,18 @@ describe('SpoolRunouts', () => {
     await show(view({ state: 'complete', printDurationS: 3700, filamentUsedMm: 33_000 }));
     expect(points.get('run-1')?.at(-1)).toEqual({ s: 3700, mm: 33_000, tool: null });
     expect(notes.at(-1)).toBeNull();
+    await runouts.stop();
+  });
+
+  it('counts the filament of a pass alone in a file that repeats its plate', async () => {
+    // Two passes went before this one, which has used 1000 mm.
+    const loop = { id: 'run-0', pass: 3, markMm: 67_000, markS: 7200, auto: true };
+    const { runouts, notes, points, show } = setup({ loop });
+    await show(view({ state: 'printing', printDurationS: 7210, filamentUsedMm: 67_020 }));
+    expect(points.get('run-1')).toBeUndefined();
+    await show(view({ state: 'printing', printDurationS: 7800, filamentUsedMm: 68_000 }));
+    expect(points.get('run-1')).toEqual([{ s: 7800, mm: 1000, tool: null }]);
+    expect(notes.at(-1)).toMatchObject({ atPrintS: 7800, fromS: 0, untilEnd: false });
     await runouts.stop();
   });
 

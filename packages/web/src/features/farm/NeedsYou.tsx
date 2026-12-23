@@ -37,6 +37,7 @@ import {
   type AttentionItem,
   type AttentionReason,
   attentionGroups,
+  jobProgress,
   type SightBatch,
   sightBatches,
 } from './attention.ts';
@@ -277,7 +278,7 @@ function AttentionRow({
   const loadText = useLoadText();
   const name = printer.name;
   const where = placeText(printer.place, places);
-  const done = printer.snapshot.job.progress;
+  const done = jobProgress(printer);
   const progress = done === null ? null : Math.round(done * 100);
   // The group heading names the state; a row keeps only what tells it apart.
   const muted = (text: string | null) =>

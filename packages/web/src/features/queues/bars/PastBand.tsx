@@ -1,6 +1,7 @@
 import { Restart } from '@carbon/icons-react';
 import type { CSSProperties } from 'react';
 import type { Past, PastRun } from './history.ts';
+import { type Joined, joinedClass } from './loops.ts';
 import type { PastText } from './pastText.ts';
 
 /** The fill of an ended plate: how its print ended (print history spec). */
@@ -29,6 +30,8 @@ export function PastBand({
   text,
   stripe,
   nextStart,
+  joined,
+  passOf,
   onOpen,
 }: Pick<Past, 'runs' | 'checks' | 'offline' | 'restarts'> & {
   now: string;
@@ -38,6 +41,10 @@ export function PastBand({
   stripe: (run: PastRun) => CSSProperties;
   /** When the printer started its next plate after this moment; null when it has not. */
   nextStart: (after: string) => string | null;
+  /** How a pass of a repeated plate stands in its loop's bar, which says its name; else undefined. */
+  joined: (run: PastRun) => Joined | undefined;
+  /** Which pass of how many it is, in words; null for any other print. */
+  passOf: (run: PastRun) => string | null;
   /** A person opened a plate, with the button the popover stands at. */
   onOpen: (run: PastRun, trigger: HTMLElement) => void;
 }) {
@@ -78,7 +85,9 @@ export function PastBand({
       ))}
       {runs.map((run) => {
         const left = x(run.startedAt);
-        const label = text.run(run);
+        const width = x(run.endedAt) - left;
+        const label = [text.run(run), passOf(run)].filter((part) => part !== null).join(', ');
+        const place = joined(run);
         return (
           <button
             key={run.runId}
@@ -86,8 +95,8 @@ export function PastBand({
             aria-label={label}
             title={label}
             onClick={(event) => onOpen(run, event.currentTarget)}
-            className={`absolute inset-y-2 z-[2] flex min-w-1.5 cursor-pointer items-center gap-1 overflow-hidden rounded-sm border-0 p-0 pr-1 text-left text-meta outline-brass-hi focus-visible:outline-2 ${END_FILL[run.outcome]}`}
-            style={{ left, width: x(run.endedAt) - left }}
+            className={`absolute inset-y-2 z-[2] flex cursor-pointer items-center gap-1 overflow-hidden rounded-sm p-0 text-left text-meta outline-brass-hi focus-visible:outline-2 ${place?.before === true ? 'border-0 border-ground border-l' : 'border-0 pr-1'} ${END_FILL[run.outcome]} ${joinedClass(place, width)}`}
+            style={{ left, width }}
           >
             {run.pauses.map((pause) => (
               <span
@@ -101,8 +110,14 @@ export function PastBand({
                 }}
               />
             ))}
-            <span aria-hidden="true" className="relative h-full w-1 shrink-0" style={stripe(run)} />
-            <span className="relative truncate">{run.plateName}</span>
+            {place?.before !== true && (
+              <span
+                aria-hidden="true"
+                className="relative h-full w-1 shrink-0"
+                style={stripe(run)}
+              />
+            )}
+            {place === undefined && <span className="relative truncate">{run.plateName}</span>}
           </button>
         );
       })}

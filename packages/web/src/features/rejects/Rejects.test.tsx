@@ -70,6 +70,7 @@ const run = {
   details: null,
   reachedAt: {},
   settledAt: TEST_NOW.toISOString(),
+  loop: null,
   createdAt: TEST_NOW.toISOString(),
   upload: null,
   changesPassed: 0,

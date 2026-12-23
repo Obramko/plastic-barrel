@@ -37,7 +37,8 @@ export interface VisitForecast {
  * their plate ends and cools; a paused printer needs a person now (`endsAt` reads as the end if it
  * resumed now, H13), to change its spool when it waits for one and to look at it otherwise; a plate
  * or a check that waits needs a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
- * whose end is unknown, and a printer a print block leaves out, as in the next visit (spec 5.12).
+ * whose end is unknown or whose plate clears itself, and a printer a print block leaves out, as in
+ * the next visit (spec 5.12).
  */
 export function visitReadyOf(
   input: SchedulerInput,
@@ -57,7 +58,7 @@ export function visitReadyOf(
     }
     if (leftOutByBlock(printer.id, input.now, options)) continue;
     if (state.kind === 'busy') {
-      if (Number.isNaN(state.endsAt.getTime())) continue;
+      if (state.clearsItself === true || Number.isNaN(state.endsAt.getTime())) continue;
       add(printer.locationId, {
         id: printer.id,
         action: 'clear',

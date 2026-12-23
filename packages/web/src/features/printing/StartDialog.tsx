@@ -1,4 +1,5 @@
-import { Play } from '@carbon/icons-react';
+import { Play, Repeat } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -260,7 +261,10 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
         <div className="flex min-w-0 flex-col gap-3">
           <Cameras printer={printer} compact />
           {target.kind === 'plate' ? (
-            <PlateLine choice={target.choice} />
+            <>
+              <PlateLine choice={target.choice} />
+              <RepeatsLine repeats={data?.repeats ?? null} forRow={credit !== null && counted} />
+            </>
           ) : target.kind === 'upload' ? (
             <OneOffLine
               upload={target.upload}
@@ -475,6 +479,43 @@ function PlateLine({ choice }: { choice: PlateTarget }) {
         </span>
       </span>
     </div>
+  );
+}
+
+/** How often the file of the version prints its plate, and when it stops (repeated G-code design 5.7). */
+function RepeatsLine({
+  repeats,
+  forRow,
+}: {
+  repeats: NonNullable<StartPreview['repeats']> | null;
+  forRow: boolean;
+}) {
+  const { t } = useLingui();
+  if (repeats === null) return null;
+  const { passes } = repeats;
+  return (
+    <p className="m-0 flex items-start gap-2 text-muted">
+      <Repeat size={16} aria-hidden="true" className="mt-1 shrink-0" />
+      <span>
+        {forRow
+          ? passes === null
+            ? t`The file repeats the plate until the row has enough.`
+            : t({
+                message: plural(passes, {
+                  one: 'The file repeats the plate until the row has enough, at most # time.',
+                  other: 'The file repeats the plate until the row has enough, at most # times.',
+                }),
+              })
+          : passes === null
+            ? t`The file repeats the plate without end. Cancel the print when you have enough.`
+            : t({
+                message: plural(passes, {
+                  one: 'The file repeats the plate # time.',
+                  other: 'The file repeats the plate # times.',
+                }),
+              })}
+      </span>
+    </p>
   );
 }
 

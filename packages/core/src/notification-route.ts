@@ -156,6 +156,7 @@ export function routeOf(
     case 'print_cancelled':
     case 'print_paused':
     case 'filament_change_needed':
+    case 'repeats_go_on':
       return NOW;
     case 'needs_check':
       return reason !== null && LOG_CHECK_REASONS.includes(reason) ? LOG : NOW;

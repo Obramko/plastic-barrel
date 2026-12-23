@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRemainingS } from './eta.ts';
+import { estimateRemainingS, passTimes } from './eta.ts';
 import type { JobSnapshot } from './printer.ts';
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {
@@ -69,5 +69,54 @@ describe('estimateRemainingS', () => {
     expect(estimateRemainingS(job({ state: 'paused', printDurationS: 1800, progress: 0.5 }))).toBe(
       1800,
     );
+  });
+});
+
+describe('passTimes', () => {
+  const repeat = { passes: 5, from: 0.1, to: 0.9, filamentMm: null, inner: [] };
+  // 40 % of a pass of two hours, the third of five.
+  const third = job({ progress: 0.42, printDurationS: 14_400 + 2880, estimatedTotalS: 7200 });
+  const note = { repeat, path: 'wands.gcode', clears: false, made: 2, planned: 5, markS: 14_400 };
+
+  it('tells the pass and the whole print apart', () => {
+    const times = passTimes(third, note);
+    expect(times?.progress).toBeCloseTo(0.4);
+    expect(times?.printProgress).toBeCloseTo(2.4 / 5);
+    // 72 minutes, and two more passes after them.
+    expect(times).toMatchObject({
+      number: 3,
+      planned: 5,
+      remainingS: 4320,
+      printRemainingS: 18_720,
+    });
+  });
+
+  it('counts a pass by its time from history', () => {
+    const longer = { ...third, progress: 0.1 };
+    expect(passTimes(longer, note, 10_000)).toMatchObject({
+      remainingS: 7120,
+      printRemainingS: 27_120,
+    });
+  });
+
+  it('counts a pass by its own pace when nothing else tells', () => {
+    expect(passTimes({ ...third, estimatedTotalS: null }, note)).toMatchObject({
+      remainingS: 4320,
+      printRemainingS: 18_720,
+    });
+  });
+
+  it('knows no end of a print whose number of passes is open', () => {
+    expect(passTimes(third, { ...note, planned: null })).toMatchObject({
+      number: 3,
+      planned: null,
+      remainingS: 4320,
+      printProgress: null,
+      printRemainingS: null,
+    });
+  });
+
+  it('is null when nothing prints', () => {
+    expect(passTimes(job({ state: 'complete' }), note)).toBeNull();
   });
 });

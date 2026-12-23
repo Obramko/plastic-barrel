@@ -152,6 +152,11 @@ msgstr "{0, plural, one {# left out} other {# left out}}"
 msgid "{0, plural, one {# open} other {# open}}"
 msgstr "{0, plural, one {# open} other {# open}}"
 
+#. placeholder {0}: passes ?? 0
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{0, plural, one {# pass} other {# passes}}"
+msgstr "{0, plural, one {# pass} other {# passes}}"
+
 #. placeholder {0}: end.plates
 #. placeholder {0}: hits.length
 #: src/features/printing/PlatePicker.tsx
@@ -212,6 +217,11 @@ msgstr "{0, plural, one {in # queue} other {in # queues}}"
 msgid "{0, plural, one {No colour suggestion for # filament} other {No colour suggestion for # filaments}}"
 msgstr "{0, plural, one {No colour suggestion for # filament} other {No colour suggestion for # filaments}}"
 
+#. placeholder {0}: repeats.passes
+#: src/features/production/PlateDetail.tsx
+msgid "{0, plural, one {one pass, the file repeats # time} other {one pass, the file repeats # times}}"
+msgstr "{0, plural, one {one pass, the file repeats # time} other {one pass, the file repeats # times}}"
+
 #. placeholder {0}: file.printedCount
 #: src/features/files/OneOffFiles.tsx
 msgid "{0, plural, one {Printed once, on {printerName} {ended}} other {Printed # times, last on {printerName} {ended}}}"
@@ -226,6 +236,11 @@ msgstr "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
 msgstr "{0, plural, one {The colour is set, an effect is possible: # filament} other {The colour is set, an effect is possible: # filaments}}"
+
+#. placeholder {0}: analysis.repeats.passes
+#: src/features/files/LinkFileDialog.tsx
+msgid "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
+msgstr "{0, plural, one {The file repeats the plate # time. The numbers are for one pass.} other {The file repeats the plate # times. The numbers are for one pass.}}"
 
 #. placeholder {0}: last.out
 #: src/features/control/ScrewsDialog.tsx
@@ -459,16 +474,6 @@ msgstr "{0} Your choice counts while you are the one on the way. {source}"
 #: src/features/queues/PlateActions.tsx
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
-
-#. placeholder {0}: look.label
-#: src/features/farm/status.ts
-msgid "{0}, {percent}"
-msgstr "{0}, {percent}"
-
-#. placeholder {0}: look.label
-#: src/features/farm/status.ts
-msgid "{0}, {percent}, ends at {ends}"
-msgstr "{0}, {percent}, ends at {ends}"
 
 #. placeholder {0}: percent(cpu.usagePercent)
 #. placeholder {1}: cpu.coreUsagePercent.map(percent).join(', ')
@@ -1553,12 +1558,8 @@ msgid "{name}, {place}: {full}"
 msgstr "{name}, {place}: {full}"
 
 #: src/features/queues/bars/TimeBars.tsx
-msgid "{name}, {queueLabel}, {from}–{to}"
-msgstr "{name}, {queueLabel}, {from}–{to}"
-
-#: src/features/queues/bars/TimeBars.tsx
-msgid "{name}, {queueLabel}, {from}–{to}, in list order"
-msgstr "{name}, {queueLabel}, {from}–{to}, in list order"
+msgid "{name}, {queueLabel}, {span}, in list order"
+msgstr "{name}, {queueLabel}, {span}, in list order"
 
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
@@ -1691,6 +1692,19 @@ msgstr "{part}: {count} rejected"
 #: src/features/printing/RepairDialog.tsx
 msgid "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
 msgstr "{parts, plural, one {The part goes to rejects and {printerName} leaves work.} other {All # parts go to rejects and {printerName} leaves work.}}"
+
+#: src/features/queues/bars/PastSheet.tsx
+#: src/features/queues/bars/PlateSheet.tsx
+msgid "{pass}, all until {last}"
+msgstr "{pass}, all until {last}"
+
+#: src/features/printing/StartDialog.tsx
+msgid "{passes, plural, one {The file repeats the plate # time.} other {The file repeats the plate # times.}}"
+msgstr "{passes, plural, one {The file repeats the plate # time.} other {The file repeats the plate # times.}}"
+
+#: src/features/printing/StartDialog.tsx
+msgid "{passes, plural, one {The file repeats the plate until the row has enough, at most # time.} other {The file repeats the plate until the row has enough, at most # times.}}"
+msgstr "{passes, plural, one {The file repeats the plate until the row has enough, at most # time.} other {The file repeats the plate until the row has enough, at most # times.}}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
@@ -1999,6 +2013,14 @@ msgstr "{retrying} tries again"
 msgid "{rows, plural, one {# row} other {# rows}}"
 msgstr "{rows, plural, one {# row} other {# rows}}"
 
+#: src/features/farm/status.ts
+msgid "{said}, {percent}"
+msgstr "{said}, {percent}"
+
+#: src/features/farm/status.ts
+msgid "{said}, {percent}, ends at {ends}"
+msgstr "{said}, {percent}, ends at {ends}"
+
 #: src/features/printing/BindRun.tsx
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
 msgstr "{sameFileTimes}. Their parts land as good, with “check rejects”."
@@ -2101,6 +2123,14 @@ msgstr "{start} until lifted"
 #: src/features/printing/NeedsDetails.tsx
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
+
+#: src/features/printing/PassBars.tsx
+msgid "{state}, pass {number}"
+msgstr "{state}, pass {number}"
+
+#: src/features/printing/PassBars.tsx
+msgid "{state}, pass {number} of {planned}"
+msgstr "{state}, pass {number} of {planned}"
 
 #: src/features/printer/warningText.ts
 msgid "{subject} started a print in repair"
@@ -2337,6 +2367,10 @@ msgstr "{width} × {depth} mm"
 #: src/app/models.ts
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
+
+#: src/features/queues/bars/TimeBars.tsx
+msgid "{words}, all until {last}"
+msgstr "{words}, all until {last}"
 
 #: src/features/calendar/MonthView.tsx
 msgid "+{hidden} more"
@@ -3806,6 +3840,10 @@ msgstr "After repair: {why} · {who}"
 msgid "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
 msgstr "After someone works a printer by hand from the Control tab, the farm reminds them to switch it back to Auto if it sits this long without a job or another action. 0 turns the reminder off."
 
+#: src/features/production/ClearsItselfTick.tsx
+msgid "After the print the farm starts the next one with nobody there. When it is off, the plate waits for a person."
+msgstr "After the print the farm starts the next one with nobody there. When it is off, the plate waits for a person."
+
 #: src/features/production/ColourSuggestionsDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "AI"
@@ -3861,6 +3899,11 @@ msgid "AI suggests: not a part"
 msgstr "AI suggests: not a part"
 
 #: src/features/printing/PlatePicker.tsx
+msgid "all"
+msgstr "all"
+
+#: src/features/printing/PassBars.tsx
+msgctxt "end of the whole print"
 msgid "all"
 msgstr "all"
 
@@ -13734,6 +13777,7 @@ msgid "No dot. Nobody has to go yet."
 msgstr "No dot. Nobody has to go yet."
 
 #: src/features/printer/panels.tsx
+#: src/features/printing/PassBars.tsx
 msgid "No end time yet"
 msgstr "No end time yet"
 
@@ -15379,6 +15423,10 @@ msgstr "One fewer rejected {name}"
 msgid "One fewer rejected {partName}"
 msgstr "One fewer rejected {partName}"
 
+#: src/features/queues/bars/Legend.tsx
+msgid "one file prints the plate several times"
+msgstr "one file prints the plate several times"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "One folder: the file goes once"
 msgstr "One folder: the file goes once"
@@ -15460,6 +15508,10 @@ msgstr "One of the roles no longer exists. Reload the page."
 #: src/app/api.ts
 msgid "One of the ticked prints is not waiting for any details. Untick it."
 msgstr "One of the ticked prints is not waiting for any details. Untick it."
+
+#: src/features/production/PlateDetail.tsx
+msgid "one pass, the file repeats without end"
+msgstr "one pass, the file repeats without end"
 
 #: src/features/models/ProfileDialog.tsx
 msgid "One per extruder, separated with commas."
@@ -16105,6 +16157,22 @@ msgstr "Parts per kit"
 #: src/features/access/permissions.ts
 msgid "parts, products, plates, customers, named colours, filament profiles"
 msgstr "parts, products, plates, customers, named colours, filament profiles"
+
+#: src/features/printing/PassBars.tsx
+msgid "pass {number}"
+msgstr "pass {number}"
+
+#: src/features/printing/PassBars.tsx
+msgid "Pass {number}"
+msgstr "Pass {number}"
+
+#: src/features/printing/PassBars.tsx
+msgid "pass {number} of {planned}"
+msgstr "pass {number} of {planned}"
+
+#: src/features/printing/PassBars.tsx
+msgid "Pass {number} of {planned}"
+msgstr "Pass {number} of {planned}"
 
 #: src/features/scheduler/PassedOverLine.tsx
 msgid "passes"
@@ -18313,6 +18381,10 @@ msgstr "Repeat did not start"
 #: src/features/account/PasswordPanel.tsx
 msgid "Repeat the new password"
 msgstr "Repeat the new password"
+
+#: src/features/scheduler/DecisionLogPage.tsx
+msgid "Repeated print ends first"
+msgstr "Repeated print ends first"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Repeating a plate"
@@ -21275,6 +21347,10 @@ msgstr "the client secret"
 msgid "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
 msgstr "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
 
+#: src/features/production/ClearsItselfTick.tsx
+msgid "The code clears the plate itself"
+msgstr "The code clears the plate itself"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
@@ -21662,6 +21738,10 @@ msgstr "The file does not say which slicer made it. The manager found {found}; f
 msgid "The file does not unpack. Send it again."
 msgstr "The file does not unpack. Send it again."
 
+#: src/features/notifications/kinds.tsx
+msgid "The file goes on repeating the plate. Cancel the print when you have enough."
+msgstr "The file goes on repeating the plate. Cancel the print when you have enough."
+
 #: src/app/api.ts
 msgid "The file grew while it was being sent. Send it again."
 msgstr "The file grew while it was being sent. Send it again."
@@ -21736,6 +21816,18 @@ msgstr "The file needs {needed}"
 #: src/features/notifications/repeatReasons.ts
 msgid "the file needs filament changes at a pause, which need a plate"
 msgstr "the file needs filament changes at a pause, which need a plate"
+
+#: src/features/printing/StartDialog.tsx
+msgid "The file repeats the plate until the row has enough."
+msgstr "The file repeats the plate until the row has enough."
+
+#: src/features/printing/StartDialog.tsx
+msgid "The file repeats the plate without end. Cancel the print when you have enough."
+msgstr "The file repeats the plate without end. Cancel the print when you have enough."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "The file repeats the plate without end. The numbers are for one pass."
+msgstr "The file repeats the plate without end. The numbers are for one pass."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "The file sent is not the archive that was chosen. Choose it again."
@@ -26236,6 +26328,10 @@ msgstr "Who will be there, with buttons to say it"
 #: src/features/blocks/scope.ts
 msgid "Whole farm"
 msgstr "Whole farm"
+
+#: src/features/printing/PassBars.tsx
+msgid "Whole print"
+msgstr "Whole print"
 
 #: src/features/farm/FilamentMark.tsx
 #: src/features/printer/PrinterSettings.tsx

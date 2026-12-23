@@ -142,6 +142,26 @@ describe('printersText', () => {
     );
   });
 
+  it.each([
+    [7, 'pass 3 of 7 of a file that repeats the plate, 42% of the pass done'],
+    [null, 'pass 3 of a file that repeats the plate, 42% of the pass done'],
+  ])('names the pass of a file that repeats its plate (%s)', (planned, words) => {
+    const looping = printer('Luna', {
+      state: 'printing',
+      endsAt: planned === null ? null : '2026-12-22T16:40:00Z',
+      passes: { number: 3, planned, progress: 0.42, endsAt: '2026-12-22T14:20:00Z' },
+      snapshot: { stateMessage: null, job: { progress: 0.9, pauseCause: null, message: null } },
+    });
+    const text = printersText({ ...farm, printers: [looping], runs: [run('luna')] }, ctx);
+    expect(lineOf(text, 'Luna')).toContain(
+      `${words}, it ends today 16:20 (in 20 min); ${
+        planned === null
+          ? 'the number of passes is open'
+          : 'the last pass ends today 18:40 (in 2 h 40 min)'
+      }`,
+    );
+  });
+
   it('says why a printer does nothing', () => {
     const text = printersText(
       {
@@ -560,6 +580,38 @@ describe('historyText', () => {
       '- Luna: "Handles 8", started yesterday 10:00 by the scheduler; finished yesterday 12:00 after 2 h; rejected 2 × Handle; cleared yesterday 13:00 by kit',
     );
     expect(text).toContain('by tom; failed yesterday 12:00 after 2 h; reason: nozzle clog');
+  });
+});
+
+describe('historyText of a file that repeats its plate', () => {
+  it('names the pass each print was', () => {
+    const text = historyText(
+      {
+        runs: [
+          {
+            id: 'r3',
+            printerName: 'Luna',
+            plate: { name: 'Handles 8' },
+            path: null,
+            source: 'manager',
+            startedByName: null,
+            state: 'ended',
+            outcome: 'complete',
+            reason: null,
+            yields: {},
+            rejects: {},
+            reachedAt: { printing: '2026-12-21T08:00:00Z', ended: '2026-12-21T10:00:00Z' },
+            createdAt: '2026-12-21T07:50:00Z',
+            loop: { pass: 3 },
+          },
+        ],
+        cut: false,
+        cleared: [],
+        partNames: new Map(),
+      },
+      ctx,
+    );
+    expect(text).toContain('- Luna: "Handles 8", pass 3 of a file that repeats the plate, started');
   });
 });
 

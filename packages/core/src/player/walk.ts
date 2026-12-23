@@ -1,6 +1,13 @@
 import { conditionsHold, evaluateConditions } from '../queue-conditions.ts';
 import { type Queue, type QueueRow, rowNeedsPlate } from '../queues.ts';
-import { type Candidate, leftOf, passes, printStart, type RowLeft } from './candidates.ts';
+import {
+  type Candidate,
+  leftOf,
+  passes,
+  plateReadyAt,
+  printStart,
+  type RowLeft,
+} from './candidates.ts';
 import {
   type DecideInput,
   type DecidePlate,
@@ -83,7 +90,6 @@ function judge(
     return { kind: held ? 'paused' : 'empty' };
   }
   const location = input.locations.get(printer.locationId);
-  const printAt = printStart(printer, input.now);
   let colour = false;
   let tried: TriedConditions | undefined;
   const tools = new Set<number>();
@@ -103,9 +109,10 @@ function judge(
           for (const tool of printer.misfits?.(row, plateId) ?? []) tools.add(tool);
           return;
         }
+        const printAt = printStart(printer, input.now, plate);
         const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
         if (!printer.fits(printAt, endsAt)) return;
-        const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
+        const readyAt = plateReadyAt(printer, plate, endsAt);
         const ctx = { plateId, printAt, endsAt, readyAt, location, printer, teams: queue.teams };
         if (!conditionsHold(queue.conditions, ctx)) {
           tried ??= { printAt, endsAt, readyAt, result: evaluateConditions(queue.conditions, ctx) };
@@ -253,10 +260,10 @@ export function plateRefusal(
   const plate = input.plates.get(plateId);
   if (!fitsPrinter(plate, printer)) return 'no_fit';
   if (!printer.takes(row, plateId)) return 'colour';
-  const printAt = printStart(printer, input.now);
+  const printAt = printStart(printer, input.now, plate);
   const endsAt = new Date(printAt.getTime() + (plate.printS ?? 0) * 1000);
   if (!printer.fits(printAt, endsAt)) return 'print_blocked';
-  const readyAt = new Date(endsAt.getTime() + printer.coolingS * 1000);
+  const readyAt = plateReadyAt(printer, plate, endsAt);
   const location = input.locations.get(printer.locationId);
   if (!passes(queue, plateId, printAt, endsAt, readyAt, location, printer)) return 'conditions';
   return null;

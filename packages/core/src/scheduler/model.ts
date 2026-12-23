@@ -7,6 +7,7 @@
 import type { ActionVia } from '../farm-action.ts';
 import type { Presence } from '../presence/model.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
+import type { FileRepeat } from '../printing/repeat.ts';
 import type { AllocationLine, RunOverrides, RunSlot } from '../printing/run.ts';
 import type { UntrackedEntry } from '../spool-history.ts';
 import type { Spool } from '../spools.ts';
@@ -67,6 +68,13 @@ export interface SchedulerPlate {
   slots: PlateSlot[];
   /** Which slot prints which colour of each part it yields. */
   roles: PlateRole[];
+  /**
+   * Set when the file prints the plate again and again; every number here is then of one pass
+   * (repeated G-code design 5.1).
+   */
+  repeat?: FileRepeat | null;
+  /** The code of the plate takes the parts off the bed (`clearsPlate`). */
+  clearsItself?: boolean;
 }
 
 /** What an order accepts for one colour role of a part (M2a spec section 7). */
@@ -230,6 +238,8 @@ export type SchedulerPrinterState =
       parts: string[];
       paused: boolean;
       needsSpool?: boolean;
+      /** The code of the plate takes the parts off, so no visit clears it once it ends. */
+      clearsItself?: boolean;
     }
   /** A bed measurement runs (bed level): busy for the visits, never ready. */
   | { kind: 'measuring'; endsAt: Date }

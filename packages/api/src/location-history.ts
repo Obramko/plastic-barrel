@@ -65,6 +65,8 @@ export interface HistoryRun {
   clearedBy: string | null;
   waiting: boolean;
   parts: { good: number; total: number } | null;
+  /** The pass of a file that repeats its plate; null for any other print. */
+  loop: { id: string; pass: number } | null;
 }
 
 /** What happened on the printers of a location in a range of time (print history spec). */
@@ -186,6 +188,7 @@ export async function locationHistory(
         run.counted && run.yielded > 0
           ? { good: run.yielded - run.rejected, total: run.yielded }
           : null,
+      loop: run.loop,
     };
   });
 

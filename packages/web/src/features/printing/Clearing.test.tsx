@@ -82,6 +82,7 @@ function run(printerId: string, overrides: Partial<PrintRun> = {}): PrintRun {
     details: null,
     reachedAt: { printing: TEST_NOW.toISOString() },
     settledAt: null,
+    loop: null,
     createdAt: TEST_NOW.toISOString(),
     upload: null,
     changesPassed: 0,

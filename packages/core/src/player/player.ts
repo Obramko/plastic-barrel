@@ -4,6 +4,7 @@ import {
   candidatesOf,
   leftOf,
   passes,
+  plateReadyAt,
   type RowLeft,
   takeLeft,
 } from './candidates.ts';
@@ -13,6 +14,7 @@ import type {
   ConfirmReason,
   DecideInput,
   DecideLocation,
+  DecidePlate,
   DecidePrinter,
   Decision,
   LostCandidate,
@@ -42,10 +44,12 @@ class Candidates {
 
   of(printer: DecidePrinter): CandidateSet {
     if (!this.#alike) return candidatesOf(printer, this.#input, this.left);
-    const cached = this.#cache.get(printer.kind);
+    const { kind, loop } = printer;
+    const key = loop === undefined ? kind : JSON.stringify([kind, loop.versionId, loop.freeAt]);
+    const cached = this.#cache.get(key);
     if (cached !== undefined) return cached;
     const set = candidatesOf(printer, this.#input, this.left);
-    this.#cache.set(printer.kind, set);
+    this.#cache.set(key, set);
     return set;
   }
 
@@ -162,14 +166,19 @@ function inPresence(at: Date, location: DecideLocation): boolean {
 }
 
 /** Moves a candidate's times to a print that begins at `printAt`. */
-function shifted(candidate: Candidate, printer: DecidePrinter, printAt: Date): Candidate {
+function shifted(
+  candidate: Candidate,
+  printer: DecidePrinter,
+  plate: DecidePlate | undefined,
+  printAt: Date,
+): Candidate {
   const lengthMs = candidate.endsAt.getTime() - candidate.printAt.getTime();
   const endsAt = new Date(printAt.getTime() + lengthMs);
   return {
     ...candidate,
     printAt,
     endsAt,
-    readyAt: new Date(endsAt.getTime() + printer.coolingS * MS),
+    readyAt: plateReadyAt(printer, plate, endsAt),
   };
 }
 
@@ -189,10 +198,12 @@ function withMeasurement(
   if (printer.block !== null && !printer.block.measurementsAllowed) {
     return { candidate, measurement: null };
   }
-  const endsAt = new Date(input.now.getTime() + (need.heatUpS + need.expectedS) * MS);
+  const from = printer.loop?.freeAt ?? input.now;
+  const endsAt = new Date(from.getTime() + (need.heatUpS + need.expectedS) * MS);
   const after = shifted(
     candidate,
     printer,
+    input.plates.get(candidate.plateId),
     new Date(Math.max(endsAt.getTime(), candidate.printAt.getTime())),
   );
   if (!need.forced) {

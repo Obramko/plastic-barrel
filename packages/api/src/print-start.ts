@@ -234,6 +234,7 @@ function plateFor(
       feed: slot.feed,
     })),
     roles: version.roles,
+    repeat: version.repeat ?? null,
   };
 }
 

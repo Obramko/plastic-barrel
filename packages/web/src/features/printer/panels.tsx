@@ -34,6 +34,7 @@ import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
 import { recentNotificationsQuery } from '../notifications/notifications.ts';
 import { ClearButton } from '../printing/ClearButton.tsx';
+import { PassProgress } from '../printing/PassBars.tsx';
 import { PlateTitle } from '../printing/PlateTitle.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { printerRunsQuery } from '../printing/queries.ts';
@@ -240,6 +241,14 @@ function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) 
   const progress = printProgress(printer);
   const over = overrunS(printer, now);
   const overText = over === null ? null : time.pastEstimate(over);
+  if (printer.passes != null && over === null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <PassProgress printer={printer} passes={printer.passes} now={now} />
+        <SpoolRunoutMark printer={printer} now={now} wide />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
       <ProgressBar
@@ -333,10 +342,23 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
   const title = run === undefined ? null : runTitle(run);
   const result = jobState(job.state);
   const printed = job.printDurationS === null ? null : time.duration(job.printDurationS);
+  // Of a past print that repeated its plate, the job's place in the file and its time for one pass
+  // say nothing.
+  const pastPasses = !current && run?.loop != null;
   // A print still on counts its progress like the end; a past one keeps the printer's own.
-  const shown = current ? printProgress(printer) : job.progress;
+  const shown = current ? printProgress(printer) : pastPasses ? null : job.progress;
   // The whole time the end counts with: from finished prints when it does, else the slicer's.
-  const totalS = (current ? printer.historyTotalS : null) ?? job.estimatedTotalS;
+  const onePassS = (current ? printer.historyTotalS : null) ?? job.estimatedTotalS;
+  const passes = current ? (printer.passes ?? null) : null;
+  // For a file that repeats its plate that time is of one pass, and the time printed is of all.
+  const totalS =
+    passes === null
+      ? pastPasses
+        ? null
+        : onePassS
+      : passes.planned === null || job.printDurationS === null || printer.remainingS === null
+        ? null
+        : job.printDurationS + printer.remainingS;
   const estimate = totalS === null ? null : time.duration(totalS);
   // What the file prints, while the plate is on the bed.
   const thumbnail = jobThumbnailUrl(printer);
@@ -372,6 +394,8 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
             >
               {printer.state === 'printing' && job.state === 'printing' ? (
                 <RunningProgress printer={printer} now={now} />
+              ) : passes !== null ? (
+                <PassProgress printer={printer} passes={passes} now={now} />
               ) : (
                 shown !== null && (
                   <div className="flex flex-col gap-1.5">

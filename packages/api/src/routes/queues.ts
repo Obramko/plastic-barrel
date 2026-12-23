@@ -21,6 +21,8 @@ import {
   CONDITIONS_SHAPE,
   ErrorBody,
   IdParams,
+  LoopPass,
+  LoopPassFields,
   RuleEffects,
   RuleEffectsIn,
   TeamSchema,
@@ -249,6 +251,7 @@ const TimeBarsSchema = Type.Object({
         description:
           'True when the queue’s outside scheduler gave no answer for this moment, so the forecast took the first fitting plate in list order (rethink spec 11.6i).',
       }),
+      loop: LoopPass,
     }),
     { description: 'The plates the forecast starts, in the order it starts them.' },
   ),
@@ -311,6 +314,23 @@ const TimeBarsSchema = Type.Object({
         description:
           'For the printer’s last run while it prints or waits for a person: when the visit forecast expects it cleared, as the forecast plays it; null otherwise.',
       }),
+      loop: Type.Union(
+        [
+          Type.Object({
+            ...LoopPassFields,
+            planned: Type.Union([Type.Integer(), Type.Null()], {
+              description:
+                'How many prints of the plate the file makes, for one under way; null when nobody knows and for one that ended.',
+            }),
+            endsAt: Type.Union([Instant, Type.Null()], {
+              description:
+                'When the last of them ends, for one under way; null when nobody knows and for one that ended.',
+            }),
+          }),
+          Type.Null(),
+        ],
+        { description: 'Which print it is of a file that prints its plate several times.' },
+      ),
     }),
     { description: 'Runs that ended since the start of today or have not ended.' },
   ),
@@ -524,6 +544,7 @@ export function queueRoutes(
           readyAt: at(start.readyAt),
           clearedAt: maybe(start.clearedAt),
           listOrder: start.listOrder,
+          loop: start.loop,
         })),
         visits: bars.visits.map((visit) => ({ at: at(visit.at), printerIds: visit.printerIds })),
         measurements: bars.measurements.map((one) => ({
@@ -543,6 +564,7 @@ export function queueRoutes(
           endsAt: maybe(run.endsAt),
           settledAt: maybe(run.settledAt),
           clearedAt: maybe(run.clearedAt),
+          loop: run.loop === null ? null : { ...run.loop, endsAt: maybe(run.loop.endsAt) },
         })),
         presence: bars.presence.map((window) => ({ from: at(window.from), to: at(window.to) })),
         blocks: bars.blocks.map((block) => ({

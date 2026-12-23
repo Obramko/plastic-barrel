@@ -92,7 +92,8 @@ export function overrunS(printer: PrinterView, now: Date): number | null {
   const { printDurationS, estimatedTotalS } = printer.snapshot.job;
   const totalS = printer.historyTotalS ?? estimatedTotalS;
   const overTotal =
-    printer.remainingS !== 0 || printDurationS === null || totalS === null
+    // The totals are of one pass, and the time printed is of all of them.
+    printer.passes != null || printer.remainingS !== 0 || printDurationS === null || totalS === null
       ? 0
       : Math.max(0, printDurationS - totalS);
   const over = Math.round(overTotal + pastEnd);
@@ -102,15 +103,25 @@ export function overrunS(printer: PrinterView, now: Date): number | null {
 /**
  * How far a print is, 0 to 1. With a time from finished prints it is the time printed over that time,
  * so the bar and the end time agree; without one it is the printer's own progress through the file.
- * It stays full once the print runs past that time: the overrun says how far.
+ * It stays full once the print runs past that time: the overrun says how far. For a file that repeats
+ * its plate it is the share of all the passes, or of the pass under way while their number is open.
  */
 export function printProgress(
-  printer: Pick<PrinterView, 'snapshot' | 'historyTotalS'>,
+  printer: Pick<PrinterView, 'snapshot' | 'historyTotalS' | 'passes'>,
 ): number | null {
+  if (printer.passes != null) return printer.passes.printProgress ?? printer.passes.progress;
   const { progress, printDurationS } = printer.snapshot.job;
   const totalS = printer.historyTotalS ?? null;
   if (totalS === null || totalS <= 0 || printDurationS === null) return progress;
   return Math.min(printDurationS / totalS, 1);
+}
+
+/**
+ * How far the job is by the printer's own count, for lists of many printers. A file that repeats its
+ * plate goes back at the end of each pass, so its passes count there.
+ */
+export function jobProgress(printer: PrinterView): number | null {
+  return printer.passes == null ? printer.snapshot.job.progress : printProgress(printer);
 }
 
 /** The filament sensors of the head that prints and of the whole printer (per-head design 11.2). */

@@ -3,6 +3,7 @@ import type { PartProgress, Queue, QueueRow } from '../queues.ts';
 import type {
   DecideInput,
   DecideLocation,
+  DecidePlate,
   DecidePrinter,
   NothingWhy,
   PassedQueue,
@@ -127,10 +128,29 @@ export function passes(
   });
 }
 
-/** When a print started by this decision would begin: after heating, never before a block ends. */
-export function printStart(printer: DecidePrinter, now: Date): Date {
-  const heated = now.getTime() + printer.startS * 1000;
+/**
+ * When a print of this version started by this decision would begin: after heating, never before a
+ * block ends. The next pass of the file it prints begins as soon as the one under way ends.
+ */
+export function printStart(
+  printer: DecidePrinter,
+  now: Date,
+  plate: Pick<DecidePlate, 'versionId'>,
+): Date {
+  const from = printer.loop?.freeAt ?? now;
+  if (printer.loop !== undefined && printer.loop.versionId === plate.versionId) return from;
+  const heated = from.getTime() + printer.startS * 1000;
   return new Date(Math.max(heated, printer.block?.endsAt.getTime() ?? 0));
+}
+
+/** When a person can take the plate of a print that ends at `endsAt`; at once when it clears itself. */
+export function plateReadyAt(
+  printer: Pick<DecidePrinter, 'coolingS'>,
+  plate: Pick<DecidePlate, 'clearsItself'> | undefined,
+  endsAt: Date,
+): Date {
+  const coolingS = plate?.clearsItself === true ? 0 : printer.coolingS;
+  return new Date(endsAt.getTime() + coolingS * 1000);
 }
 
 /**

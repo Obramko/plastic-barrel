@@ -34,7 +34,7 @@ import {
   stepManualReminder,
   takeForControl,
 } from './control.ts';
-import { estimateRemainingS } from './eta.ts';
+import { estimateRemainingS, type PassTimes, passTimes, type RepeatNote } from './eta.ts';
 import type { Actor, FarmAction, FarmActionKind, NewFarmAction } from './farm-action.ts';
 import type { FilamentChange } from './filament-change.ts';
 import {
@@ -70,6 +70,7 @@ import {
   type OnMyWayChange,
   type PauseChangeNotice,
   type PrinterLocation,
+  type PrinterPasses,
   type PrinterPhoto,
   type PrinterPlace,
   type PrinterPower,
@@ -627,6 +628,8 @@ interface Entry {
   queuedAction: QueuedAction | null;
   /** The print time from history of the plate version the printer's open run prints; see `notePrintTime`. */
   printTimeS: number | null;
+  /** How the print stands that repeats its plate; null for any other. */
+  repeat: RepeatNote | null;
   /** When the spool runs out, as last estimated; see `noteSpoolRunout`. */
   spoolRunout: SpoolRunoutNote | null;
   /** Where the farm's config file stands; see `noteFarmConfig`. In memory only. */
@@ -1092,6 +1095,15 @@ export interface SpoolRunoutNote {
   tool: number | null;
 }
 
+/** The pass under way as the view shows it, with its end by the server's clock. */
+function passesView({ printRemainingS: _, ...times }: PassTimes, now: number): PrinterPasses {
+  const { remainingS } = times;
+  return {
+    ...times,
+    endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
+  };
+}
+
 /**
  * The runout note as times from now: the printing done since the estimate comes off. The period
  * never passes the print's end as the view shows it (`endsAtMs`): a period that would begin after
@@ -1134,6 +1146,8 @@ export class FarmRuntime {
     string,
     { file: string | null; last: JobState | null; watching: boolean }
   >();
+  /** How the prints stand that repeat their plate, by printer; see `noteRepeat`. */
+  readonly #repeats = new Map<string, RepeatNote>();
   readonly #entries = new Map<string, Entry>();
   /** See `PrinterView.filamentChange`, by printer id. */
   readonly #filamentChanges = new Map<string, FilamentChange>();
@@ -1351,6 +1365,22 @@ export class FarmRuntime {
     if (entry === undefined || entry.printTimeS === printTimeS) return;
     await this.#enqueue(entry, async () => {
       entry.printTimeS = printTimeS;
+      await this.#publish(entry);
+    });
+  }
+
+  /**
+   * Records how a print that repeats its plate stands, null for any other print or once it ended.
+   * The view then has the pass under way beside the whole print (repeated G-code design 5.6). Taken
+   * before the farm starts too, so the first look at a printer knows whether its plate cleared itself.
+   */
+  async noteRepeat(id: string, note: RepeatNote | null): Promise<void> {
+    if (note === null) this.#repeats.delete(id);
+    else this.#repeats.set(id, note);
+    const entry = this.#entries.get(id);
+    if (entry === undefined || JSON.stringify(entry.repeat) === JSON.stringify(note)) return;
+    await this.#enqueue(entry, async () => {
+      entry.repeat = note;
       await this.#publish(entry);
     });
   }
@@ -3590,6 +3620,7 @@ export class FarmRuntime {
       startEndsAt: null,
       queuedAction: null,
       printTimeS: null,
+      repeat: this.#repeats.get(printer.id) ?? null,
       spoolRunout: null,
       farmConfig: null,
       sightLost,
@@ -3921,8 +3952,16 @@ export class FarmRuntime {
     ) {
       entry.sightLost = { reason: 'reconnected', since: now, before: entry.snapshot };
     }
-    // A plate that stops being clear holds a print that has just ended (spec 4.1.8).
-    if (previous.plateCleared && !next.plateCleared) {
+    // A plate that stops being clear holds a print that has just ended (spec 4.1.8), unless its own
+    // code took the parts off (repeated G-code design 5.3).
+    const clearedItself =
+      previous.plateCleared &&
+      !next.plateCleared &&
+      next.lastJobState === 'complete' &&
+      entry.repeat?.clears === true &&
+      entry.repeat.path === snapshot.job.filename;
+    if (clearedItself) next = { ...next, plateCleared: true };
+    else if (previous.plateCleared && !next.plateCleared) {
       next = { ...next, finishedAt: this.#deps.clock.now() };
     }
     const pause = stepPause(previous, next, snapshot, now);
@@ -4002,6 +4041,7 @@ export class FarmRuntime {
       await this.#notify(entry, 'needs_check');
     }
     const finished =
+      !clearedItself &&
       next.lastJobState !== previous.lastJobState &&
       (previous.lastJobState === 'printing' || previous.lastJobState === 'paused') &&
       next.lastJobState !== null
@@ -4378,7 +4418,11 @@ export class FarmRuntime {
       entry.startEndsAt === null
         ? null
         : Math.max(0, Math.round((entry.startEndsAt.getTime() - now) / 1000));
-    const remainingS = estimateRemainingS(entry.snapshot.job, entry.printTimeS) ?? startRemainingS;
+    const { job } = entry.snapshot;
+    const times = entry.repeat === null ? null : passTimes(job, entry.repeat, entry.printTimeS);
+    const remainingS =
+      (times === null ? estimateRemainingS(job, entry.printTimeS) : times.printRemainingS) ??
+      startRemainingS;
     const state = technicalState(entry.snapshot, entry.runtime);
     const { finishedAt, needsCheck } = entry.runtime;
     const coolingS = this.#settings(entry).coolingMin.value * 60;
@@ -4408,7 +4452,9 @@ export class FarmRuntime {
       cameraAccess: this.#settings(entry).cameraAccess.value,
       remainingS,
       endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
-      historyTotalS: remainingS === null ? null : entry.printTimeS,
+      historyTotalS:
+        remainingS === null && (times?.remainingS ?? null) === null ? null : entry.printTimeS,
+      passes: times === null ? null : passesView(times, now),
       spoolRunout: runoutView(
         entry.spoolRunout,
         entry.snapshot.job,

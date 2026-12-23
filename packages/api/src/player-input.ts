@@ -11,6 +11,7 @@ import {
   effectiveSettings,
   type FarmAction,
   type FarmRuntime,
+  type ForecastLoop,
   type HeldPrinter,
   leftOutByBlock,
   localDate,
@@ -62,6 +63,8 @@ import {
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import type { PrinterDensities } from './printer-densities.ts';
+import type { EndingPass } from './run-loops.ts';
+import type { RunTracker } from './run-tracker.ts';
 import { choosesOnceCleared, type SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
@@ -105,6 +108,11 @@ export interface PlayerInputsDeps {
    * one in front of a plate (spec 10.6). No printer measures when left out.
    */
   bedSchedule?(printer: { id: string; preheatS: number }): Promise<MeasurementSchedule | null>;
+  /**
+   * The files under way that print their plate several times (repeated G-code design 5.4): a pass
+   * about to end is decided about like a printer that turns free. None when left out.
+   */
+  loops?: Pick<RunTracker, 'ending' | 'loopUnderWay'>;
 }
 
 /**
@@ -112,7 +120,7 @@ export interface PlayerInputsDeps {
  * moment without one, from their state now: a printer that needs a check is free once a visit has
  * checked it; a paused print prints on from the visit that sees to it for as long as it had left
  * (its end is unknown when the printer gives no estimate); a bed measurement keeps its printer
- * until it ends.
+ * until it ends, and so does a print whose plate clears itself.
  */
 export function heldOf(
   printers: readonly Pick<SchedulerPrinter, 'id' | 'state'>[],
@@ -122,7 +130,9 @@ export function heldOf(
   const busyUntil = new Map<string, Date>();
   for (const { id, state } of printers) {
     if (state.kind === 'measuring') busyUntil.set(id, state.endsAt);
-    else if (state.kind === 'unavailable' && state.reason === 'needs_check') {
+    else if (state.kind === 'busy' && !state.paused && state.clearsItself === true) {
+      if (!Number.isNaN(state.endsAt.getTime())) busyUntil.set(id, state.endsAt);
+    } else if (state.kind === 'unavailable' && state.reason === 'needs_check') {
       held.set(id, { readyAt: state.readyAt ?? now, action: 'check', printsOnS: null });
     } else if (state.kind === 'busy' && state.paused) {
       const leftMs = state.endsAt.getTime() - now.getTime();
@@ -153,6 +163,10 @@ export function occupiedOf(
   const endUnknown = new Set<string>();
   for (const { id, state, coolingS } of printers) {
     let readyAt: number;
+    if (state.kind === 'busy' && !state.paused && state.clearsItself === true) {
+      if (Number.isNaN(state.endsAt.getTime())) endUnknown.add(id);
+      continue;
+    }
     if (state.kind === 'busy' && !state.paused) {
       readyAt = state.endsAt.getTime() + coolingS * 1000;
     } else if (
@@ -235,6 +249,12 @@ export interface PlayerSnapshot {
   held?: Map<string, HeldPrinter>;
   /** The printers busy until a moment without a person: a bed measurement that runs. */
   busyUntil?: Map<string, Date>;
+  /** The files the scheduler started that may print their plate once more, by printer. */
+  loops?: Map<string, ForecastLoop>;
+  /** The passes among them that are about to end: `input.printers` holds their printers too. */
+  ending?: Map<string, EndingPass>;
+  /** Such passes on printers the scheduler no longer starts anything on, so their files are to end. */
+  given?: EndingPass[];
   /** When the bed measurements of each printer in auto fall due; one not here measures nothing. */
   measurements?: Map<string, MeasurementSchedule>;
   /** What the farm plans its visits with (scheduler spec 4.6), for the forecast's own visits. */
@@ -294,6 +314,8 @@ export function decidePlate(plate: SchedulerPlate): DecidePlate {
     printS: printS > 0 ? printS : null,
     yields: plate.yields,
     confirm,
+    repeat: plate.repeat ?? null,
+    clearsItself: plate.clearsItself === true,
   };
 }
 
@@ -416,9 +438,12 @@ export class PlayerInputs {
     }
     const asked = options.asIfReady === undefined ? null : new Set(options.asIfReady);
     const playing = whole.printers.filter((printer) => this.#plays(printer));
+    const { ending, given } = this.#ending(asked === null ? whole.printers : []);
     // Only a printer in auto is ever `ready`: a manual one is unavailable to the scheduler.
     const chosen = whole.printers.filter((printer) =>
-      asked === null ? printer.state.kind === 'ready' : asked.has(printer.id),
+      asked === null
+        ? printer.state.kind === 'ready' || ending.has(printer.id)
+        : asked.has(printer.id),
     );
     const players = [...new Set([...playing, ...chosen])];
     const queues = new Map<string, Queue>();
@@ -462,6 +487,12 @@ export class PlayerInputs {
       return schedule === undefined ? null : measurementNeedAt(schedule, now);
     };
     const { held, busyUntil } = heldOf(players, now);
+    const loops = this.#loops(players, {
+      waiting,
+      held,
+      busyUntil,
+      endUnknown: occupied.endUnknown,
+    });
     const auto = await Promise.all(
       players.map(async (printer) => {
         const walk = await this.#deps.queues.forPrinter(printer.id);
@@ -484,7 +515,15 @@ export class PlayerInputs {
     const cleared = await this.#clearedAt(chosen, now);
     const decided = auto
       .filter((printer) => chosen.some((one) => one.id === printer.id))
-      .map((printer) => ({ ...printer, clearedAt: cleared.get(printer.id) ?? null }));
+      .map((printer): DecidePrinter => {
+        const pass = ending.get(printer.id);
+        const freeAt = this.#deps.farm.view(printer.id)?.passes?.endsAt ?? now;
+        return {
+          ...printer,
+          clearedAt: cleared.get(printer.id) ?? null,
+          ...(pass === undefined ? {} : { loop: { versionId: pass.versionId, freeAt } }),
+        };
+      });
     // Of the printers the visit under way sees to, those that choose a plate after it (spec 7.3a).
     const choosing = new Set(
       whole.printers.flatMap(({ id, state }) => {
@@ -527,6 +566,9 @@ export class PlayerInputs {
       ...(clearingHold === null ? {} : { clearingHold }),
       held,
       busyUntil,
+      loops,
+      ending,
+      given,
       measurements,
       visitValues: {
         farmValues: whole.farmValues,
@@ -535,6 +577,54 @@ export class PlayerInputs {
       },
       facts,
     };
+  }
+
+  /**
+   * The passes about to end of the files the scheduler started: those it decides about, on printers
+   * in auto, and those on printers it starts nothing on any more.
+   */
+  #ending(printers: readonly SchedulerPrinter[]) {
+    const ending = new Map<string, EndingPass>();
+    const given: EndingPass[] = [];
+    for (const { id, state } of printers) {
+      const pass = this.#deps.loops?.ending(id) ?? null;
+      if (pass === null || !pass.auto || (state.kind === 'busy' && state.paused)) continue;
+      if (state.kind === 'busy' && this.#deps.farm.view(id)?.mode === 'auto') ending.set(id, pass);
+      else given.push(pass);
+    }
+    return { ending, given };
+  }
+
+  /**
+   * The files the scheduler started that may go on, for the forecast. Their printers are busy until
+   * the pass under way ends and no longer, whatever the maps given say of the whole print.
+   */
+  #loops(
+    printers: readonly SchedulerPrinter[],
+    busy: {
+      waiting: Map<string, Date>;
+      held: Map<string, HeldPrinter>;
+      busyUntil: Map<string, Date>;
+      endUnknown: Set<string>;
+    },
+  ): Map<string, ForecastLoop> {
+    const loops = new Map<string, ForecastLoop>();
+    for (const { id, state } of printers) {
+      const loop = this.#deps.loops?.loopUnderWay(id) ?? null;
+      const pass = this.#deps.farm.view(id)?.passes ?? null;
+      if (loop === null || !loop.auto || loop.passesLeft === 0) continue;
+      if (state.kind !== 'busy' || pass?.endsAt == null) continue;
+      const { plateId, versionId, passesLeft } = loop;
+      loops.set(id, { id: loop.id, plateId, versionId, pass: loop.pass, passesLeft });
+      const hold = busy.held.get(id);
+      if (hold !== undefined) busy.held.set(id, { ...hold, printsOnS: pass.remainingS });
+      else {
+        busy.waiting.delete(id);
+        busy.endUnknown.delete(id);
+        busy.busyUntil.set(id, pass.endsAt);
+      }
+    }
+    return loops;
   }
 
   /**

@@ -110,6 +110,24 @@ describe('a decision request’s input as data (rethink spec 11.6e)', () => {
     });
   });
 
+  it('says which plates repeat themselves and how often', async () => {
+    const plates = new Map(input.plates);
+    const base = plates.get('Post base');
+    const mouse = plates.get('Laser mouse x4');
+    if (base === undefined || mouse === undefined) throw new Error('No plates');
+    const loop = { from: 0.1, to: 0.9, filamentMm: null, inner: [] };
+    plates.set('Post base', { ...base, repeat: { ...loop, passes: null } });
+    plates.set('Laser mouse x4', { ...mouse, repeat: { ...loop, passes: 3 } });
+    const out = await requestInputOut({ ...input, plates }, snapshot());
+    expect(Object.fromEntries(out.plates.map((one) => [one.id, one.repeats]))).toMatchObject({
+      'Post base': { passes: null },
+      'Laser mouse x4': { passes: 3 },
+    });
+    const plain = await requestInputOut(input, snapshot());
+    expect(plain.plates.map((one) => one.repeats)).toEqual(plain.plates.map(() => null));
+    expect([...Value.Errors(RequestInputSchema, out)]).toEqual([]);
+  });
+
   it('gives a plate’s print time in whole seconds, as its schema says', async () => {
     // A slicer estimate or a history median is rarely a whole number of seconds.
     const plates = new Map(input.plates);

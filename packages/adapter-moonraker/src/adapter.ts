@@ -1119,6 +1119,10 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'exclude_object', name }]);
   }
 
+  async endRepeats(): Promise<void> {
+    await this.#runSteps([{ kind: 'end_repeats' }]);
+  }
+
   async motorsOff(): Promise<void> {
     await this.#runSteps([{ kind: 'motors_off' }]);
   }

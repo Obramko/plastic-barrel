@@ -13,6 +13,7 @@ import { ExplainStop } from '../stops/ExplainStop.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
+import { usePassWords } from './PassBars.tsx';
 import { PlatePicture } from './PlatePicture.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, printRunQuery, runsQuery } from './queries.ts';
@@ -93,6 +94,7 @@ function RunRow({
   const runTime = useRunTime();
   const partName = usePartNames(run);
   const why = useReasonName(run.rejectReasonId ?? null);
+  const passWords = usePassWords();
   const me = useMe().data;
   const decide = me != null && can(me, 'prints.reject');
   const canStart = me != null && can(me, 'prints.start');
@@ -138,6 +140,12 @@ function RunRow({
         </span>
         {showPrinter && <span className="[overflow-wrap:anywhere] text-sm">{what}</span>}
         <span className="text-muted text-sm">{who === null ? when : t`${when}, ${who}`}</span>
+        {run.loop !== null && (
+          <span className="inline-flex items-center gap-1 text-muted text-sm">
+            <Repeat size={16} aria-hidden="true" />
+            {passWords({ number: run.loop.pass, planned: null })}
+          </span>
+        )}
       </span>
       <span className={`flex min-w-0 flex-col ${places.result}`}>
         <span>{result(run)}</span>

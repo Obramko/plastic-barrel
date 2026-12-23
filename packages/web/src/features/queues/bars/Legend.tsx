@@ -1,4 +1,4 @@
-import { Restart } from '@carbon/icons-react';
+import { Repeat, Restart } from '@carbon/icons-react';
 import { Trans } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
 import type { Queue } from '../queries.ts';
@@ -14,6 +14,7 @@ export type LegendMark =
   | 'printing'
   | 'forecast'
   | 'listOrder'
+  | 'repeats'
   | 'paused'
   | 'spool'
   | 'rejects'
@@ -62,6 +63,11 @@ export function Legend({ queues, marks }: { queues: Queue[]; marks: ReadonlySet<
       'listOrder',
       <span key="s" className={`border border-control-edge border-dotted ${SWATCH}`} />,
       <Trans key="t">in list order: its scheduler gave no forecast</Trans>,
+    ],
+    [
+      'repeats',
+      <Repeat key="s" size={14} className="text-muted" />,
+      <Trans key="t">one file prints the plate several times</Trans>,
     ],
     ['paused', <span key="s" className={`${SWATCH} bg-pause/40`} />, <Trans key="t">paused</Trans>],
     [

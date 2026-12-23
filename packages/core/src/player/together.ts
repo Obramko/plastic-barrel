@@ -51,6 +51,8 @@ export function waitsTogether(input: DecideInput): NothingDecision[] {
     (printer) => candidatesOf(printer, input, new Map()).candidates.length > 0,
   );
   return eligible(input).flatMap((printer) => {
+    // A file that goes on or ends with the pass under way cannot wait for anybody.
+    if (printer.loop !== undefined) return [];
     const location = input.locations.get(printer.locationId);
     const togetherS = location?.togetherS ?? 0;
     const clearedAt = printer.clearedAt ?? null;

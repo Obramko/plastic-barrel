@@ -120,6 +120,96 @@ describe('PrintRunRepository', () => {
     expect(await runs.get(created.id)).not.toHaveProperty('uploadId');
   });
 
+  describe('a file that repeats its plate', () => {
+    const at = (minutes: number) => new Date(clock.now().getTime() + minutes * 60_000);
+    const first = { pass: 1, markMm: 0, markS: 0 };
+
+    it('is the first of its loop, and any other run has none', async () => {
+      const looped = await runs.create(newRun(await printer('Loop 1'), { loop: first }));
+      expect(looped.loop).toEqual({ ...first, id: looped.id, auto: true });
+      const plain = await runs.create(newRun(await printer('Loop 2')));
+      expect(plain).not.toHaveProperty('loop');
+      const byHand = await runs.create(
+        newRun(await printer('Loop 3'), { loop: first, startedVia: 'web' }),
+      );
+      expect(byHand.loop?.auto).toBe(false);
+    });
+
+    it('ends and settles a pass and opens the next one on the same job', async () => {
+      const luna = await printer('Loop 4');
+      const slot = { slot: 0, spoolId: '7', filamentId: '12', manual: null };
+      const run = await runs.create(
+        newRun(luna, {
+          state: 'printing',
+          loop: first,
+          slots: [slot],
+          allocation: [{ orderId: null, partId: seeded.parts.handle, count: 4 }],
+        }),
+      );
+      await runs.setJobId(run.id, '000042');
+      const loop = { id: run.id, pass: 2, markMm: 1000, markS: 3600 };
+      const step = await runs.nextPass(run, {
+        at: at(60),
+        printedS: 3600,
+        loop,
+        row: null,
+        settle: async () => ({ rejects: { [seeded.parts.handle]: 1 } }),
+      });
+      expect(step?.ended).toMatchObject({
+        id: run.id,
+        state: 'ended',
+        outcome: 'complete',
+        settledAt: at(60),
+        rejects: { [seeded.parts.handle]: 1 },
+      });
+      expect(step?.opened).toMatchObject({
+        printerId: luna,
+        versionId,
+        state: 'printing',
+        outcome: null,
+        jobId: '000042',
+        yields: { [seeded.parts.handle]: 4 },
+        slots: [slot],
+        allocation: [{ orderId: null, partId: seeded.parts.handle, count: 4 }],
+        createdAt: at(60),
+        reachedAt: { printing: at(60) },
+        settledAt: null,
+        loop: { ...loop, auto: true },
+      });
+      expect(step?.opened.rejects).toEqual({});
+      expect((await runs.ofLoop(run.id)).map((one) => one.loop?.pass)).toEqual([1, 2]);
+      expect((await runs.open(luna))?.id).toBe(step?.opened.id);
+    });
+
+    it('is found only later: a run under way joins the loop, one that ended does not', async () => {
+      const repeat = { passes: 5, from: 0.1, to: 0.9, filamentMm: 1000, inner: [] };
+      const version = { id: versionId, yields: {}, slots: [{ slot: 0 }], repeat };
+      const unknown = { versionId: null, source: 'external' as const, state: 'printing' as const };
+      const live = await runs.create(newRun(await printer('Loop 6'), unknown));
+      await runs.identify(live.id, version);
+      expect((await runs.get(live.id))?.loop).toEqual({ ...first, id: live.id, auto: false });
+      const over = await runs.create(
+        newRun(await printer('Loop 7'), { ...unknown, ended: { outcome: 'complete', at: at(5) } }),
+      );
+      await runs.identify(over.id, version);
+      expect(await runs.get(over.id)).not.toHaveProperty('loop');
+    });
+
+    it('changes nothing for a run that ended already', async () => {
+      const luna = await printer('Loop 5');
+      const run = await runs.create(newRun(luna, { state: 'printing', loop: first }));
+      const next = {
+        at: at(60),
+        loop: { id: run.id, pass: 2, markMm: 0, markS: 0 },
+        row: null,
+        settle: async () => ({}),
+      };
+      expect(await runs.nextPass(run, next)).not.toBeNull();
+      expect(await runs.nextPass(run, next)).toBeNull();
+      expect(await runs.ofLoop(run.id)).toHaveLength(2);
+    });
+  });
+
   describe('a run of a one-off upload', () => {
     async function oneOffUpload(): Promise<string> {
       const row = await test.db
@@ -544,6 +634,7 @@ describe('PrintRunRepository', () => {
     // Nobody cleared it, but another print came after it: it waits no more.
     await ended(new Date('2026-11-04T08:00:00Z'), new Date('2026-11-04T09:00:00Z'), null);
     const changed = await ended(day('08:00'), day('12:00'), day('13:00'), {
+      loop: { pass: 3, markMm: 0, markS: 0 },
       slots: [{ slot: 0, spoolId: '9', filamentId: '3', manual: null }],
     });
     for (const [time, spoolId] of [
@@ -570,6 +661,7 @@ describe('PrintRunRepository', () => {
     expect(past[1]).toMatchObject({
       plateName: expect.any(String),
       startedAt: day('08:00'),
+      loop: { pass: 3 },
       printed: true,
       endedAt: day('12:00'),
       yielded: 4,
@@ -580,7 +672,7 @@ describe('PrintRunRepository', () => {
         { slot: 0, at: day('10:00'), from: { spoolId: '14' }, to: { spoolId: '15' } },
       ],
     });
-    expect(past[2]).toMatchObject({ plateName: null, slicedS: null, counted: false });
+    expect(past[2]).toMatchObject({ plateName: null, slicedS: null, counted: false, loop: null });
     // The plate that waits reaches into every later range.
     const later = await runs.past([whiskers], clock.now(), new Date('2026-12-01T00:00:00Z'));
     expect(later.map((run) => run.id)).toEqual([waits]);

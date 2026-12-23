@@ -246,6 +246,7 @@ const OVERRIDABLE_KINDS: readonly NotificationKind[] = [
   'run_needs_details',
   'print_start_failed',
   'repeat_not_started',
+  'repeats_go_on',
   'one_off_waiting',
   'sent_to_repair',
 ];
