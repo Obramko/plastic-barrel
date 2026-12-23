@@ -12,7 +12,7 @@ import {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
-import { orderForecast } from '../order-forecast.ts';
+import { datedForecast } from '../order-forecast.ts';
 import type { QueueOutlook } from '../queue-outlook.ts';
 import { DisplayName, ErrorBody, IdParams, RuleEffects, RuleEffectsIn } from '../schemas.ts';
 import { ForecastSchema, PreviewRows } from './queue-forecast.ts';
@@ -234,7 +234,7 @@ const MATERIALS_REQUIRED = fail(
 export interface OrderRouteDeps {
   orders: OrderRepository;
   queues: QueueRepository;
-  outlook: Pick<QueueOutlook, 'preview' | 'rowEnds' | 'horizon'>;
+  outlook: Pick<QueueOutlook, 'preview' | 'rowForecast' | 'horizon'>;
   settingsRepository: SettingsRepository;
   hooks: FarmHooks;
   onHookError: (error: unknown, tap: string) => void;
@@ -420,24 +420,41 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
       schema: {
         tags,
         description:
-          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
+          'When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).',
         response: {
           200: Type.Array(
             Type.Object({
               orderId: Type.String({ format: 'uuid' }),
               at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
               late: Type.Boolean(),
+              dates: Type.Array(
+                Type.Object({
+                  deadline: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
+                  at: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+                    description:
+                      'When everything for the date and the ones before it is made; null when that is not within the forecast.',
+                  }),
+                  late: Type.Boolean(),
+                }),
+                {
+                  description:
+                    'The dates not covered yet of which the forecast can say something, in time order.',
+                },
+              ),
             }),
           ),
         },
       },
     },
     async () => {
-      const orders = (await deps.orders.list({ state: 'active' })).filter(
-        (order) => order.deadline !== null,
+      const orders = (await deps.orders.list({ state: 'active' })).filter((order) =>
+        order.dates.some((date) => date.deadline !== null),
       );
-      const places = await deps.queues.orderRows(orders.map((order) => order.id));
-      const rowEnds = await deps.outlook.rowEnds([...places.values()].flat());
+      const ids = orders.map((order) => order.id);
+      const [places, prints] = await Promise.all([
+        deps.queues.orderRows(ids),
+        deps.orders.prints(ids),
+      ]);
       const horizon = deps.outlook.horizon();
       /** The location each queue owner plays in, for an order with rows in two (spec 9.3). */
       const locations = new Map<string, string>();
@@ -448,13 +465,48 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
           owner.kind === 'location' ? owner.id : await deps.queues.locationOf(owner.id),
         );
       }
+      const located = new Map(
+        [...places].map(([orderId, rows]) => [
+          orderId,
+          rows.map((place) => ({
+            ...place,
+            locationId: locations.get(place.owner.id) ?? place.owner.id,
+          })),
+        ]),
+      );
+      const { ends, planned, ready } = await deps.outlook.rowForecast([...located.values()].flat());
       return orders.flatMap((order) => {
-        const located = (places.get(order.id) ?? []).map((place) => ({
-          ...place,
-          locationId: locations.get(place.owner.id) ?? place.owner.id,
-        }));
-        const forecast = orderForecast(order, located, rowEnds, horizon);
-        return forecast === null ? [] : [{ ...forecast, at: forecast.at?.toISOString() ?? null }];
+        const rows = located.get(order.id) ?? [];
+        const rowIds = new Set(rows.map((row) => row.rowId));
+        /** When the last running print of each part is ready; null once one has no known end. */
+        const printing = new Map<string, Date | null>();
+        for (const print of prints.filter((one) => one.orderId === order.id)) {
+          const at = print.printerId === null ? null : (ready.get(print.printerId) ?? null);
+          for (const partId of print.partIds) {
+            const known = printing.get(partId);
+            const later = known === undefined || (known !== null && at !== null && at > known);
+            if (at === null || later) printing.set(partId, at);
+          }
+        }
+        const forecast = datedForecast(
+          order,
+          rows,
+          { ends, planned: planned.filter((one) => rowIds.has(one.rowId)), printing },
+          horizon,
+        );
+        if (forecast === null) return [];
+        const iso = (at: Date | null) => at?.toISOString() ?? null;
+        return [
+          {
+            ...forecast,
+            at: iso(forecast.at),
+            dates: forecast.dates.map((date) => ({
+              ...date,
+              deadline: iso(date.deadline),
+              at: iso(date.at),
+            })),
+          },
+        ];
       });
     },
   );

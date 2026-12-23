@@ -200909,7 +200909,7 @@
         "tags": [
           "orders"
         ],
-        "description": "When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).",
+        "description": "When the player played forward ends each active order with a deadline, and whether that is after the deadline (scheduler rethink spec 9.5). `dates` says the same of each date of the order that is not covered; the order is late when any of them is. An order is left out when the forecast cannot say: a part it still needs is in no queue, no row has a plate left to start, or auto starts are off. `at` is null when a row is not done within the 28 days of the forecast; such an order is late when its deadline comes before the forecast ends. Each location is played on its own; an order with rows in two ends at the earliest location that makes a part alone, which is never earlier than the real end (shared order counter spec 9.3).",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -200922,7 +200922,8 @@
                     "required": [
                       "orderId",
                       "at",
-                      "late"
+                      "late",
+                      "dates"
                     ],
                     "properties": {
                       "orderId": {
@@ -200942,6 +200943,46 @@
                       },
                       "late": {
                         "type": "boolean"
+                      },
+                      "dates": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "deadline",
+                            "at",
+                            "late"
+                          ],
+                          "properties": {
+                            "deadline": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "When everything for the date and the ones before it is made; null when that is not within the forecast."
+                            },
+                            "late": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "description": "The dates not covered yet of which the forecast can say something, in time order."
                       }
                     }
                   }

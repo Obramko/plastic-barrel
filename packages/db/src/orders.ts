@@ -185,6 +185,14 @@ export async function readOrders(
   });
 }
 
+/** A print that runs now for an order: the parts it makes for it, on which printer. */
+export interface OrderPrint {
+  orderId: string;
+  /** Null when the printer is gone. */
+  printerId: string | null;
+  partIds: string[];
+}
+
 /** Every order with the BOM lines and the colour world the scheduler's catalog input reads. */
 export interface OrderShelf {
   orders: Order[];
@@ -478,6 +486,29 @@ export class OrderRepository {
       .executeTakeFirst();
     if (row === undefined) return null;
     return (await readOrders(this.#db, [row]))[0] ?? null;
+  }
+
+  /** The prints that run now for these orders, the ones their `printing` counts. */
+  async prints(ids: readonly string[]): Promise<OrderPrint[]> {
+    const running = (await runPartCounts(this.#db, { orderIds: [...ids] })).flatMap((run) => {
+      const partIds = Object.keys(runCounts([run]).printing);
+      return partIds.length === 0 ? [] : [{ orderId: run.key, runId: run.runId, partIds }];
+    });
+    if (running.length === 0) return [];
+    const runs = await this.#db
+      .selectFrom('print_runs')
+      .select(['id', 'printer_id'])
+      .where(
+        'id',
+        'in',
+        running.map((run) => run.runId),
+      )
+      .execute();
+    const printerOf = new Map(runs.map((run) => [run.id, run.printer_id]));
+    return running.map(({ runId, ...print }) => ({
+      ...print,
+      printerId: printerOf.get(runId) ?? null,
+    }));
   }
 
   /** The orders among `ids`, in no order; one that is gone has no entry. */
