@@ -625,6 +625,26 @@ export interface PasswordResetsTable {
   expires_at: Date;
 }
 
+export interface AiClientConnectionsTable {
+  id: Generated<string>;
+  user_id: string;
+  kind: 'oauth' | 'token';
+  name: string;
+  client_id: string | null;
+  return_host: string | null;
+  parts: string[];
+  created_at: Date;
+  last_used_at: Date | null;
+}
+
+export interface AiClientTokensTable {
+  hash: string;
+  connection_id: string;
+  kind: 'access' | 'refresh' | 'static';
+  expires_at: Date | null;
+  used_at: Date | null;
+}
+
 export interface PasskeysTable {
   id: Generated<string>;
   user_id: string;
@@ -1342,6 +1362,8 @@ export interface Database {
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
+  ai_client_connections: AiClientConnectionsTable;
+  ai_client_tokens: AiClientTokensTable;
   filament_changes: FilamentChangesTable;
   quiet_hours: QuietHoursTable;
   push_devices: PushDevicesTable;

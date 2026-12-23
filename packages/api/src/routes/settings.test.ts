@@ -90,6 +90,7 @@ const DEFAULTS = {
   cameraAccess: 'server',
   colourMatchDeltaE: 5,
   printBlocksFeature: 'on',
+  aiClientsFeature: 'off',
   spoolAutoArchive: 'off',
   schedulerMode: 'off',
   plateAutoVersion: 'off',

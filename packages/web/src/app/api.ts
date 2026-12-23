@@ -84,6 +84,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   pairing_not_found: msg`This code has expired or was used. Show a new one on the screen.`,
   wrong_code: msg`Wrong code. Ask for a new one in Settings → Kiosks.`,
   session_required: msg`This works only from a signed-in browser, not with an API token.`,
+  feature_off: msg`This feature is switched off on the farm. Reload the page.`,
   not_found: msg`The server does not know this address. Reload the page.`,
   not_read_in_batch: msg`The server cannot send this together with other answers. Reload the page.`,
   cross_origin: msg`The server refused a connection from another site.`,

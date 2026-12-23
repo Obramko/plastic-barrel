@@ -9,6 +9,7 @@ import type { Labels } from '@plastic-barrel/core';
  * included. `lights.manage` is restricted too, because it chooses the addresses the server calls. See docs/api/permissions.md.
  */
 export const PERMISSIONS = [
+  'ai.connect',
   'blocks.manage',
   'catalog.manage',
   'catalog.view',
@@ -81,6 +82,8 @@ export function isPermission(value: string): value is Permission {
  * use it. `kiosks.manage` is not one: whoever holds it can connect a screen, and it goes to `admin`.
  */
 export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
+  // Never on a kiosk: it sends what a person sees at the farm to an AI company (MCP design).
+  'ai.connect': false,
   'blocks.manage': false,
   'catalog.manage': false,
   'catalog.view': false,

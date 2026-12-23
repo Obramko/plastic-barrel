@@ -247,6 +247,12 @@ describe('error codes', () => {
       'session_required',
     ],
     [
+      'AI clients while the farm has them off',
+      { method: 'GET', url: '/api/ai-clients' },
+      404,
+      'feature_off',
+    ],
+    [
       'an unknown API route',
       { method: 'GET', url: '/api/cat-toys', as: 'nobody' },
       404,

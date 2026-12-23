@@ -82,6 +82,7 @@ const app = await buildApp({
   colours: unused,
   effects: unused,
   aiConnections: unused,
+  aiClients: { prune: async () => {} } as never,
   densityCorrections: unused,
   spoolHistory: unused,
   farmActions: unused,

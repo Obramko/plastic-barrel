@@ -39,6 +39,11 @@ const PUBLIC = new Set([
   // (cameras in other apps spec, section 3).
   'GET /api/camera-feeds/:key/stream',
   'GET /api/camera-feeds/:key/snapshot',
+  // AI clients bring a token of their own, which opens nothing else; the route checks it itself, and
+  // no session or API token counts there (MCP design, "Protocol").
+  'POST /mcp',
+  'GET /mcp',
+  'DELETE /mcp',
 ]);
 
 /**

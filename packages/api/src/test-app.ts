@@ -15,6 +15,7 @@ import {
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
+  AiClientRepository,
   AiConnectionRepository,
   BedMeasurementRepository,
   CameraFeedRepository,
@@ -527,6 +528,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     }),
     secrets,
     aiConnections: new AiConnectionRepository(database.db, secretKey),
+    aiClients: new AiClientRepository(database.db),
     aiFetch:
       options.aiFetch ??
       (async () => {

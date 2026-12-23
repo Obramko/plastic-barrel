@@ -239,7 +239,7 @@ function reaches(notification: FarmNotification, principal: Principal): boolean 
 }
 
 /** Whether a browser's Origin header names this server, so another site cannot ride the cookie. */
-function sameOrigin(origin: string, host: string | undefined): boolean {
+export function sameOrigin(origin: string, host: string | undefined): boolean {
   try {
     return new URL(origin).host === host;
   } catch {

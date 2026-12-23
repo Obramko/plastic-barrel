@@ -38,10 +38,11 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `shows_not_found` | 400 | A location, place or printer a kiosk should show does not exist. |
 | `pairing_not_found` | 404 | A QR pairing that is unknown, expired or already used: approving it, or claiming it with a secret it does not have. |
 | `wrong_code` | 400 | A typed kiosk code that is wrong, used or expired (`POST /api/kiosk/redeem`). Five in a minute from one address answer `too_many_attempts` for a minute. |
-| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, managing your passkeys, marking notifications read, creating chat link codes. |
+| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, managing your passkeys, marking notifications read, creating chat link codes, connecting and disconnecting AI clients. |
+| `feature_off` | 404 | The address belongs to an optional feature that the farm has switched off, such as AI clients (`aiClientsFeature`). |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `not_read_in_batch` | 400 | A read of `POST /api/reads` names a route that does not answer with JSON, such as a picture, a file or a camera stream; it is not run. |
-| `cross_origin` | 403 | A browser opened the event stream from another site. |
+| `cross_origin` | 403 | A browser opened the event stream, or called `/mcp`, from another site. |
 | `password_required` | 409 | Unlinking your Google account (`DELETE /api/me/identities/google`) while your account has no password, which would leave nothing to sign in with. Set a password first. |
 | `identity_not_linked` | 404 | Unlinking a Google account when none is linked to yours. |
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
