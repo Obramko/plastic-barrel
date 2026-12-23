@@ -48,7 +48,7 @@ export interface RowForecast {
   ends: Map<string, Date | null>;
   /** The parts the plates planned for the rows make. */
   planned: PlannedPart[];
-  /** By printer id, when the plate it prints now is ready for a person; one nobody knows is not here. */
+  /** By printer id, when the plate it prints now is ready; one nobody knows is not here. */
   ready: Map<string, Date>;
 }
 
@@ -255,7 +255,9 @@ export class QueueOutlook {
           if (count > 0) found.planned.push({ locationId, rowId, partId, count, endsAt });
         }
       }
-      for (const [printerId, readyAt] of played.snapshot.waiting) {
+      // A plate nobody clears, such as a pass of a file that repeats, is ready when it ends.
+      const { waiting, busyUntil = [] } = played.snapshot;
+      for (const [printerId, readyAt] of [...busyUntil, ...waiting]) {
         found.ready.set(printerId, readyAt);
       }
     }
