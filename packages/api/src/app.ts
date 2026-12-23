@@ -1069,6 +1069,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   readRoutes(app);
   app.decorate('readAs', readers.through(app));
+  app.decorate('actAs', readers.acting(app));
   // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
   // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
   app.addHook('preHandler', async (request, reply) => {

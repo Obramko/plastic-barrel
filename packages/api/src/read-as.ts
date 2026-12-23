@@ -3,32 +3,39 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Principal } from './auth/plugin.ts';
 import { READ_HEADER } from './routes/reads.ts';
 
-/** Names the reader of a request the server makes to itself; from outside it names nobody. */
+/** Names the person of a request the server makes to itself; from outside it names nobody. */
 const READER_HEADER = 'x-pb-reader';
 
 /** Reads a GET route of this server as a person who has no session here, such as one in a chat. */
 export type ReadAs = (person: Principal, url: string) => Promise<{ status: number; body: unknown }>;
 
+/** Runs a route of this server that changes the farm, as such a person: with their permissions. */
+export type ActAs = (
+  person: Principal,
+  request: { method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; body?: object },
+) => Promise<{ status: number; body: unknown }>;
+
 declare module 'fastify' {
   interface FastifyInstance {
     readAs: ReadAs;
+    actAs: ActAs;
   }
 }
 
 /**
- * The readers of the reads that run now. Each read has an id of its own that exists only while it
- * runs, so the header of a request from outside finds nobody and the request signs in as usual.
+ * The people of the requests the server makes to itself now. Each has an id of its own that exists only
+ * while it runs, so the header of a request from outside finds nobody and signs in as usual.
  */
 export class Readers {
   readonly #running = new Map<string, Principal>();
 
-  /** The person the read runs as, or null for every other request. */
+  /** The person the request runs as, or null for every other one. */
   of(request: FastifyRequest): Principal | null {
     const id = request.headers[READER_HEADER];
     return typeof id === 'string' ? (this.#running.get(id) ?? null) : null;
   }
 
-  /** How many reads run now. */
+  /** How many of them run now. */
   get size(): number {
     return this.#running.size;
   }
@@ -38,17 +45,32 @@ export class Readers {
    * Only a GET that answers with JSON is read, as in `POST /api/reads`.
    */
   through(app: FastifyInstance): ReadAs {
-    return async (person, url) => {
-      const id = randomUUID();
-      this.#running.set(id, person);
-      try {
-        const headers = { [READ_HEADER]: '1', [READER_HEADER]: id };
-        const answer = await app.inject({ method: 'GET', url, headers });
-        const json = String(answer.headers['content-type'] ?? '').includes('application/json');
-        return { status: answer.statusCode, body: json ? answer.json() : null };
-      } finally {
-        this.#running.delete(id);
-      }
-    };
+    return (person, url) => this.#run(app, person, { method: 'GET', url });
+  }
+
+  /** Acts through `app`, so that the route refuses and logs as it does for the app's button. */
+  acting(app: FastifyInstance): ActAs {
+    return (person, { method, url, body }) =>
+      this.#run(app, person, { method, url, ...(body === undefined ? {} : { payload: body }) });
+  }
+
+  async #run(
+    app: FastifyInstance,
+    person: Principal,
+    request: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; payload?: object },
+  ): Promise<{ status: number; body: unknown }> {
+    const id = randomUUID();
+    this.#running.set(id, person);
+    try {
+      const headers = {
+        ...(request.method === 'GET' ? { [READ_HEADER]: '1' } : {}),
+        [READER_HEADER]: id,
+      };
+      const answer = await app.inject({ ...request, headers });
+      const json = String(answer.headers['content-type'] ?? '').includes('application/json');
+      return { status: answer.statusCode, body: json ? answer.json() : null };
+    } finally {
+      this.#running.delete(id);
+    }
   }
 }

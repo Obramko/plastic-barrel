@@ -251,13 +251,15 @@ export interface PrinterControlRouteDeps {
   printerControl: PrinterControl;
 }
 
-/** Who acts, from the request: a kiosk under its own name, a token, or a person in the web app. */
+/** Who acts, from the request: a kiosk under its own name, a token, or a person in the web app or a chat. */
 export function actorOf(request: FastifyRequest): ControlActor {
   const principal = request.principal;
   return {
     userId: principal?.userId ?? null,
     name: principal?.kiosk?.screenName ?? principal?.username ?? null,
-    via: principal?.kiosk != null ? 'kiosk' : principal?.via === 'token' ? 'api' : 'web',
+    via:
+      principal?.actsVia ??
+      (principal?.kiosk != null ? 'kiosk' : principal?.via === 'token' ? 'api' : 'web'),
   };
 }
 
