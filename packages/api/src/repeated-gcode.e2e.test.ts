@@ -1,6 +1,8 @@
 import { createGcodeReader, type PrintRun } from '@plastic-barrel/core';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cancelPrint, pausePrint } from './commands/prints.ts';
+import { chatPerson, commandContext } from './commands/test-support.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 /** How long a pass of the test's file takes on the simulator, in seconds. */
@@ -389,6 +391,61 @@ describe('a file that prints its plate again and again, started by a person', {
       'cancelled',
     ]);
     await until('the plate to wait', () => mittens.view?.state === 'awaiting_clear');
+  });
+
+  it('is one print for a command, whichever pass it is at', async () => {
+    const mittens = await cat();
+    const loop = await mittens.startedByHand(five);
+    await loop.passes(2);
+    await until('the view', () => mittens.view?.passes?.number === 3);
+    const name = mittens.view?.name ?? '';
+    const chat = () =>
+      commandContext(farm, chatPerson(person, ['printers.view', 'prints.pause', 'prints.cancel']));
+    const words = { printers: [{ words: name, names: [] }] };
+    const input = await cancelPrint.start({ action: 'cancel_print', ...words }, chat());
+    const card = await cancelPrint.resolve(input, chat());
+    if (card.kind !== 'card') throw new Error(JSON.stringify(card));
+    expect(card.text).toContain('It prints Belt handles five, pass 3 of 5, until about ');
+
+    await loop.passes(3);
+    await until('the view', () => mittens.view?.passes?.number === 4);
+    const later = await cancelPrint.resolve(input, chat());
+    if (later.kind !== 'card') throw new Error(JSON.stringify(later));
+    expect(later.text).toContain('pass 4 of 5');
+    expect(cancelPrint.holds?.(card.same, later.same)).toBe(true);
+
+    const paused = await cancelPrint.run(input, 'run', chat());
+    await until('the pause', () => mittens.job?.state === 'paused');
+    const next = await cancelPrint.resolve({ ...input, ...paused.patch }, chat());
+    expect(next).toMatchObject({
+      kind: 'card',
+      text:
+        `${name} is paused. What next?\n` +
+        'Cancelling stops the whole file, now at pass 4 of 5. The passes already printed count.',
+    });
+    await cancelPrint.run(input, 'cancel', chat());
+    expect((await loop.ended()).map(({ outcome }) => outcome)).toEqual([
+      'complete',
+      'complete',
+      'complete',
+      'cancelled',
+    ]);
+  });
+
+  it('is named by its pass alone while the number of passes is open', async () => {
+    const mittens = await cat();
+    const loop = await mittens.startedByHand(endless);
+    await loop.passes(1);
+    await until('the view', () => mittens.view?.passes?.number === 2);
+    const chat = commandContext(farm, chatPerson(person, ['printers.view', 'prints.pause']));
+    const words = { printers: [{ words: mittens.view?.name ?? '', names: [] }] };
+    const input = await pausePrint.start({ action: 'pause_print', ...words }, chat);
+    expect(await pausePrint.resolve(input, chat)).toMatchObject({
+      kind: 'card',
+      text: `Pause ${mittens.view?.name}? It prints Belt handles endless, pass 2.`,
+    });
+    mittens.sim.finishPrint('cancelled');
+    await loop.ended();
   });
 
   it('counts the passes that ended while the farm could not see the printer', async () => {

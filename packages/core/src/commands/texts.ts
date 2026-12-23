@@ -98,6 +98,10 @@ export interface CommandTexts {
     failed(name: string, answer: string): string;
     /** What a printer prints, and when it ends. */
     prints(what: string, endsAt: string | null): string;
+    /** The pass under way of a file that repeats its plate; `planned` is null while it is open. */
+    pass(number: number, planned: number | null): string;
+    /** What a cancel does to a file that repeats its plate. */
+    stopsPasses(pass: string): string;
     pauseOne(name: string, what: string): string;
     pauseMany(count: number): string;
     resumeOne(name: string, what: string): string;
@@ -320,6 +324,9 @@ const TEXTS: Record<Language, CommandTexts> = {
       failed: (name, answer) => `${name} did not do it. It says: ${answer}`,
       prints: (what, endsAt) =>
         endsAt === null ? `It prints ${what}.` : `It prints ${what}, until about ${endsAt}.`,
+      pass: (number, planned) => `pass ${number}${planned === null ? '' : ` of ${planned}`}`,
+      stopsPasses: (pass) =>
+        `Cancelling stops the whole file, now at ${pass}. The passes already printed count.`,
       pauseOne: (name, what) => `Pause ${name}? ${what}`,
       pauseMany: (count) => `Pause ${count} printers?`,
       resumeOne: (name, what) => `Go on with the print on ${name}? ${what}`,
@@ -493,6 +500,9 @@ const TEXTS: Record<Language, CommandTexts> = {
       failed: (name, answer) => `${name} цього не зробив. Відповідь принтера: ${answer}`,
       prints: (what, endsAt) =>
         endsAt === null ? `Друкує ${what}.` : `Друкує ${what}, приблизно до ${endsAt}.`,
+      pass: (number, planned) => `прохід ${number}${planned === null ? '' : ` з ${planned}`}`,
+      stopsPasses: (pass) =>
+        `Скасування зупинить увесь файл, зараз ${pass}. Уже надруковані проходи зарахуються.`,
       pauseOne: (name, what) => `Поставити ${name} на паузу? ${what}`,
       pauseMany: (count) => `Поставити на паузу принтери (${count})?`,
       resumeOne: (name, what) => `Продовжити друк на ${name}? ${what}`,

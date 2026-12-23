@@ -26,6 +26,8 @@ export interface BookPrinter {
   endsAt: string | null;
   /** When the pause it is in began. */
   pausedSince?: string | null;
+  /** The pass under way of a file that repeats its plate; `planned` is null while it is open. */
+  passes?: { number: number; planned: number | null } | null;
 }
 
 /** An open run from `GET /api/print-runs?open=true`. */
@@ -36,6 +38,8 @@ export interface BookRun {
   path: string | null;
   state: string;
   pauseChange: unknown;
+  /** Each pass of a file that repeats its plate is a run of its own; the id is the same for all. */
+  loop?: { id: string } | null;
 }
 
 /** An entry of a printer's log. */

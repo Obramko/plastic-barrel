@@ -68,9 +68,9 @@ const WHY: Partial<Record<string, PrintRefusal>> = {
 const runOn = (printer: BookPrinter, runs: BookRun[]) =>
   runs.find((run) => run.printerId === printer.id) ?? null;
 
-/** Tells one print from the next on the same printer. */
+/** Tells one print from the next on the same printer; the passes of a repeated plate are one print. */
 function printKey(printer: BookPrinter, run: BookRun | null): string {
-  return `${printer.id}/${run?.id ?? ''}/${printer.snapshot.job.filename ?? ''}`;
+  return `${printer.id}/${run?.loop?.id ?? run?.id ?? ''}/${printer.snapshot.job.filename ?? ''}`;
 }
 
 /** Whether two keys name one print; a print begun at the printer gets its run a moment later. */
@@ -95,9 +95,16 @@ function holds(before: string, now: string): boolean {
   return a.every((key, at) => key === b[at] || samePrint(key, b[at] ?? ''));
 }
 
-/** What a printer prints: the plate's name, else the file's. */
-function printed(printer: BookPrinter, run: BookRun | null): string {
-  if (run?.plate) return run.plate.name;
+/** What a printer prints: the plate's name, else the file's, and the pass of a repeated plate. */
+function printed(printer: BookPrinter, run: BookRun | null, ctx: CommandContext): string {
+  const name = run?.plate?.name ?? fileName(printer, run);
+  return printer.passes == null ? name : `${name}, ${passOf(printer.passes, ctx)}`;
+}
+
+const passOf = ({ number, planned }: NonNullable<BookPrinter['passes']>, ctx: CommandContext) =>
+  ctx.texts.prints.pass(number, planned);
+
+function fileName(printer: BookPrinter, run: BookRun | null): string {
   const path = run?.path ?? printer.snapshot.job.filename ?? '';
   return (path.split('/').at(-1) ?? path).replace(/\.(gcode|3mf|gco|g)$/i, '');
 }
@@ -119,7 +126,7 @@ function refusal(
 
 const sentence = (printer: BookPrinter, run: BookRun | null, ctx: CommandContext) =>
   ctx.texts.prints.prints(
-    printed(printer, run),
+    printed(printer, run, ctx),
     printer.endsAt === null ? null : clockAt(new Date(printer.endsAt), ctx.timeZone),
   );
 
@@ -340,7 +347,7 @@ function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, Pri
           ? [one(first.printer.name, sentence(first.printer, first.run, ctx))]
           : [
               many(able.length),
-              ...able.map(({ printer, run }) => `${printer.name}: ${printed(printer, run)}`),
+              ...able.map(({ printer, run }) => `${printer.name}: ${printed(printer, run, ctx)}`),
             ];
       if (action === 'resume' && heats) lines.push(prints.heats);
       return {
@@ -422,7 +429,10 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
     if (printer.snapshot.job.state === 'paused' || own) {
       return {
         kind: 'card',
-        text: prints.pausedNow(printer.name),
+        text: [
+          prints.pausedNow(printer.name),
+          ...(printer.passes == null ? [] : [prints.stopsPasses(passOf(printer.passes, ctx))]),
+        ].join('\n'),
         same: JSON.stringify([print, 'paused', ...(own ? [] : [printer.pausedSince ?? ''])]),
         rows: [
           [{ label: prints.goOn, do: { do: 'run', how: 'resume' } }],

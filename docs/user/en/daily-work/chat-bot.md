@@ -175,6 +175,8 @@ anything else, such as a new order, the bot says where it is in the app.
 - **A cancel begins with a pause.** The bot offers to pause the print first. Then it asks what next: **Continue
   the print** or **Cancel the print**. If you choose neither, it reminds you once after 30 minutes. If someone
   goes on with the print meanwhile, the old button does not cancel it: the bot offers the pause again.
+  When the file repeats its plate, the card names the pass. A cancel stops the whole file, and the passes already
+  printed count.
 - **Most of it can be undone.** For 24 hours the message keeps a button for that, such as **Remove from the
   queue**. A row that already prints stays, and a cancelled print does not come back. **Resume** ends only the
   pause the bot made; one that someone set later stays.
