@@ -29,6 +29,8 @@ other farms after the public release, and at that moment such a farm often has n
 ## Non-goals
 
 - Doing anything. The feature answers; it never starts, stops or changes. **[owner]**
+  Reopened by the owner on 2026-12-23: answers still change nothing, and commands with a button are designed in
+  `2026-12-23-bot-commands-design.md`.
 - Google Chat. The API below takes any channel, so its bot can follow later. **[default]**
 - Questions the farm asks itself, summaries on a schedule, notices written by a model.
 - Embeddings, a vector store or a search service.
