@@ -286,16 +286,18 @@ export class SpoolWeights {
 
   /**
    * Whether a rise of a spool's used weight can be use: anything while its printer prints, printed
-   * lately or cannot be seen, and for a spool that has just left one; a little on a printer that
+   * lately or cannot be seen, and for a spool that has just left one, until the farm wrote its weight
+   * to Spoolman; a little on a printer that
    * prints nothing, where filament is loaded; nothing on the shelf. Until the farm has looked once
    * since it started it cannot tell, and takes it as use.
    */
   async #mayUse(): Promise<(record: SpoolWeightRecord) => 'any' | 'little' | 'none'> {
     const since = this.#taken?.at.getTime();
     const holders = await this.#deps.history.holders();
-    return ({ spoolId, dueAt }) => {
-      if (since === undefined || dueAt !== null) return 'any';
+    return ({ spoolId, dueAt, write }) => {
       const on = holders.get(spoolId) ?? [];
+      if (on.length === 0 && write !== null) return 'none';
+      if (since === undefined || dueAt !== null) return 'any';
       if (on.length === 0) return 'none';
       const used = on.some((printerId) => {
         const view = this.#deps.farm.view(printerId);
@@ -356,6 +358,9 @@ function densityIn(filaments: readonly SpoolmanFilament[], filamentId: string): 
 }
 
 /** Whether a record is about this spool, not another Spoolman's with the same id. */
-function sameSpool(record: SpoolWeightRecord, spool: SpoolmanStockSpool): boolean {
+export function sameSpool(
+  record: Pick<SpoolWeightRecord, 'registeredAt'>,
+  spool: Pick<SpoolmanStockSpool, 'registeredAt'>,
+): boolean {
   return (record.registeredAt?.getTime() ?? null) === (spool.registeredAt?.getTime() ?? null);
 }

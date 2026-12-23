@@ -503,6 +503,11 @@ export interface Settings {
    */
   spoolAutoArchive: OnOff;
   /**
+   * Whether the farm writes to Spoolman what a spool really gave, by the density its printer uses,
+   * a minute after the spool left it (corrected grams design).
+   */
+  spoolWeightWrite: OnOff;
+  /**
    * Whether printers in auto take plates from their queues by themselves (scheduler rethink spec
    * 11.6c): `on` lets each queue's scheduler start them; `off` leaves every start to a person.
    */
@@ -1358,6 +1363,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   aiClientsFeature: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   spoolAutoArchive: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  spoolWeightWrite: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   schedulerMode: {
     type: { kind: 'choice', values: SCHEDULER_MODES },
     default: 'off',

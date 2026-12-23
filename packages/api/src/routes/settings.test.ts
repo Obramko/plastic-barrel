@@ -92,6 +92,7 @@ const DEFAULTS = {
   printBlocksFeature: 'on',
   aiClientsFeature: 'off',
   spoolAutoArchive: 'off',
+  spoolWeightWrite: 'off',
   schedulerMode: 'off',
   plateAutoVersion: 'off',
   plateNameModel: 'off',

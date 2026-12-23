@@ -17,6 +17,7 @@ const ABOUT_THINGS: ReadonlySet<string> = new Set<PrinterLogCondition>([
   'needs_check',
   'paused',
   'spool_archived',
+  'spool_corrected',
 ]);
 
 /** What the text needs of an entry of `GET /api/printers/{id}/log`. */

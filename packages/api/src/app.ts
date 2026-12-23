@@ -124,7 +124,6 @@ import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { docsInlineScriptHashes, registerDocsSite } from './docs-site.ts';
 import { DowntimeRecorder } from './downtime-recorder.ts';
-import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { fail, registerErrorHandler } from './errors.ts';
 import { type EventsPace, registerEvents } from './events.ts';
 import { FilamentChanges } from './filament-change.ts';
@@ -307,6 +306,8 @@ import { ShiftEndQuestions } from './shift-end-questions.ts';
 import { loadSlicerPlugin, type SlicerPlugin } from './slicer-plugin.ts';
 import { SpoolHistoryFill } from './spool-history-fill.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
+import { SpoolSettling } from './spool-settling.ts';
+import { type SpoolWeightStore, SpoolWeights } from './spool-weights.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { oneOffReading, startChecks } from './start-checks.ts';
@@ -325,6 +326,7 @@ import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-star
 import { VisitPreparation } from './visit-prep.ts';
 import { WAIT_HEAT_LOOK_MS, WaitHeat } from './wait-heat.ts';
 import { readWebBuildId } from './web-build.ts';
+import { countedArchive } from './weighed-directory.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -379,6 +381,8 @@ export interface AppDeps {
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
+  /** What the farm knows of the weight of each Spoolman spool. */
+  spoolWeights: SpoolWeightStore;
   /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
   farmActions: RunoutReplacementDeps['farmActions'] & LocationHistoryDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
@@ -514,6 +518,8 @@ export interface AppDeps {
   cameraFeeds: CameraFeedRepository;
   /** The timers lights and print starts run on; the real ones by default, a fake one in tests. */
   /** Told the running services, for tests that reach them. */
+  /** Hands a test the app's own keeper of spool weights and what settles them in Spoolman. */
+  onSpoolSettling?: (settling: SpoolSettling, weights: SpoolWeights) => void;
   onDistributions?: (service: PrinterDistributions, files: PrinterFileService) => void;
   lightSchedule?: Scheduler;
   /** Hears the scheduler at work once it is built; tests wait for its runs. */
@@ -981,21 +987,46 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock: deps.clock,
   });
   deps.farm.setSpoolman(spoolman);
-  deps.hooks.spoolsUnloaded.tapPromise('empty-spool-archive', (change) =>
-    archiveEmptySpools(change, {
-      enabled: async () => effectiveSettings(await settings.farm(), {}).spoolAutoArchive === 'on',
-      isLoaded: (spoolId) => deps.spoolHistory.isLoaded(spoolId),
-      spoolman,
-      record: async (printerId, spoolId, at) => {
-        await deps.printerLog.addEvent(
-          printerId,
-          { condition: 'spool_archived', subject: spoolId },
-          at,
-        );
-      },
-      warn: (message, error) => app.log.warn({ err: error }, message),
-    }),
-  );
+  const printerDensities = new PrinterDensities({
+    spoolman: {
+      filaments: () => spoolman.filaments(),
+      archivedSpools: countedArchive(spoolman, deps.spoolWeights),
+    },
+    corrections: deps.densityCorrections,
+    history: deps.spoolHistory,
+  });
+  const spoolWeights = new SpoolWeights({
+    ...deps,
+    store: deps.spoolWeights,
+    history: deps.spoolHistory,
+    corrections: deps.densityCorrections,
+    densities: printerDensities,
+    spoolman,
+    onError: (err, tap) => app.log.warn({ err, tap }, 'Could not follow the weight of a spool'),
+  });
+  spoolWeights.start();
+  const spoolSettling = new SpoolSettling({
+    weights: spoolWeights,
+    history: deps.spoolHistory,
+    spoolman,
+    densities: printerDensities,
+    runoutChecks: () => deps.filamentCurves.runoutChecks(),
+    settings: async () => {
+      const { spoolAutoArchive, spoolWeightWrite } = effectiveSettings(await settings.farm(), {});
+      return { archive: spoolAutoArchive === 'on', write: spoolWeightWrite === 'on' };
+    },
+    record: async (printerId, event, at) => {
+      await deps.printerLog.addEvent(printerId, event, at);
+    },
+    clock: deps.clock,
+    warn: (message, err) => app.log.warn({ err }, message),
+  });
+  spoolSettling.start();
+  deps.onSpoolSettling?.(spoolSettling, spoolWeights);
+  app.addHook('onClose', async () => {
+    await spoolSettling.stop();
+    await spoolWeights.whenIdle();
+  });
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
@@ -1510,11 +1541,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     runs: deps.runs,
     plates: deps.plates,
     orders: deps.orders,
-  });
-  const printerDensities = new PrinterDensities({
-    spoolman,
-    corrections: deps.densityCorrections,
-    history: deps.spoolHistory,
   });
   filamentDensityRoutes(app, {
     spoolman,

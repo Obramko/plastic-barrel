@@ -717,7 +717,13 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('spoolAutoArchive'),
     description:
-      'Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.',
+      'Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.',
+  },
+  spoolWeightWrite: {
+    type: 'string',
+    enum: choices('spoolWeightWrite'),
+    description:
+      'Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.',
   },
   schedulerMode: {
     type: 'string',
@@ -1233,6 +1239,7 @@ const AllSettings = Type.Object({
   printBlocksFeature: field('printBlocksFeature'),
   aiClientsFeature: field('aiClientsFeature'),
   spoolAutoArchive: field('spoolAutoArchive'),
+  spoolWeightWrite: field('spoolWeightWrite'),
   schedulerMode: field('schedulerMode'),
   plateAutoVersion: field('plateAutoVersion'),
   plateNameModel: field('plateNameModel'),
@@ -1360,6 +1367,7 @@ const FARM_ONLY = [
   'printBlocksFeature',
   'aiClientsFeature',
   'spoolAutoArchive',
+  'spoolWeightWrite',
   'schedulerMode',
   'plateAutoVersion',
   'plateNameModel',
@@ -1553,6 +1561,7 @@ const AllChanges = Type.Object({
   printBlocksFeature: nullable('printBlocksFeature'),
   aiClientsFeature: nullable('aiClientsFeature'),
   spoolAutoArchive: nullable('spoolAutoArchive'),
+  spoolWeightWrite: nullable('spoolWeightWrite'),
   schedulerMode: nullable('schedulerMode'),
   plateAutoVersion: nullable('plateAutoVersion'),
   plateNameModel: nullable('plateNameModel'),

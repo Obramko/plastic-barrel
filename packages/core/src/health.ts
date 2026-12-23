@@ -144,6 +144,11 @@ export type PrinterLogEvent =
    * Spoolman's id of the spool.
    */
   | 'spool_archived'
+  /**
+   * The farm wrote to Spoolman what a spool that left the printer really gave; the subject is
+   * Spoolman's id of the spool, the message the grams left before, the value the grams left after.
+   */
+  | 'spool_corrected'
   /** Klipper ran again after it had stopped, whoever restarted it, while the farm saw the printer. */
   | 'klipper_restarted'
   | PrinterLogStretch

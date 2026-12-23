@@ -2,6 +2,7 @@ import {
   createFarmHooks,
   type DensityCorrection,
   FakeClock,
+  type PrinterDensityOf,
   type PrinterView,
   type SpoolmanFilament,
   type SpoolmanStockSpool,
@@ -164,6 +165,13 @@ export function spoolFarm() {
       snapshot: { job: { state: job, pauseCause: null }, activeTool: null },
     } as unknown as PrinterView;
   };
+  const densities = {
+    async densityOf(): Promise<PrinterDensityOf | null> {
+      const own = state.densities;
+      if (own === null) return null;
+      return (printerId, filamentId) => (filamentId === '7' ? (own[printerId] ?? null) : null);
+    },
+  };
   const newWeights = () =>
     new SpoolWeights({
       farm: { view },
@@ -171,14 +179,7 @@ export function spoolFarm() {
       store,
       history,
       corrections: { list: async () => state.corrections },
-      densities: {
-        densityOf: async () => {
-          const { densities } = state;
-          if (densities === null) return null;
-          return (printerId, filamentId) =>
-            filamentId === '7' ? (densities[printerId] ?? null) : null;
-        },
-      },
+      densities,
       spoolman: raw,
       clock,
       onError: (error) => state.errors.push(error),
@@ -191,6 +192,9 @@ export function spoolFarm() {
     spools,
     filaments,
     records,
+    densities,
+    /** The Spoolman client under the directory; a test may replace its methods. */
+    client,
     raw,
     history,
     view,

@@ -282,7 +282,8 @@ const WarningFields = {
         'The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` ' +
         'when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the ' +
         'bed deviation in millimetres; for `file_deleted` the free space in bytes the manager ' +
-        'read on the printer before it began deleting.',
+        'read on the printer before it began deleting; for `spool_corrected` the whole grams left ' +
+        'on the spool after.',
     }),
   ),
   raisedAt: DateTime,
@@ -387,6 +388,7 @@ export const PrinterLogEntry = Type.Object({
       'print_resumed',
       'paused',
       'spool_archived',
+      'spool_corrected',
       'file_deleted',
       'print_paused',
       'print_cancelled',
@@ -468,7 +470,7 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
+        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` and `spool_corrected` Spoolman’s id of the spool; for `file_deleted` ' +
         'the path of the file under `gcodes`.',
     }),
   ),
@@ -478,7 +480,8 @@ export const PrinterLogEntry = Type.Object({
         "The printer's own words, when it gave any. For `light_command`, the device's message " +
         'when the command failed; null for callers without `lights.manage`, since it can name ' +
         'pins and addresses. For `file_deleted`, whose file it was: `own` for one the manager ' +
-        'uploaded, `others` for one it did not put there or that changed since.',
+        'uploaded, `others` for one it did not put there or that changed since. For ' +
+        '`spool_corrected`, the whole grams left on the spool before; `value` holds those after.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
