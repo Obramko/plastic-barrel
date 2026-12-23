@@ -1,4 +1,14 @@
-import { cutLines, dayOf, type FactContext, lasting, moment, OUTCOMES } from './common.ts';
+import {
+  by,
+  cutLines,
+  dayOf,
+  type FactContext,
+  hidden,
+  lasting,
+  moment,
+  OUTCOMES,
+  starter,
+} from './common.ts';
 import { printed } from './printers.ts';
 
 /** How far back the history goes. */
@@ -68,10 +78,13 @@ export function historyText(input: HistoryInput, ctx: FactContext): string {
       ([partId, { count, rejected }]) =>
         `${count} × ${input.partNames.get(partId) ?? 'a part'}${rejected === 0 ? '' : ` (${rejected} of them rejected)`}`,
     );
-    const by = cleared.filter(({ at }) => dayOf(at, ctx) === day).map((one) => one.by ?? 'unknown');
+    const who = cleared
+      .filter(({ at }) => dayOf(at, ctx) === day)
+      .map((one) => one.by ?? 'unknown');
+    const clears = hidden(ctx, 'people') ? `${who.length}` : counted(who);
     return `Prints that ended ${day}: ${list.length} (${counted(list.map((run) => OUTCOMES[run.outcome ?? ''] ?? 'result unknown'))})${
       parts.length === 0 ? '' : `; printed ${parts.join(', ')}`
-    }${by.length === 0 ? '' : `; plates cleared: ${counted(by)}`}`;
+    }${who.length === 0 ? '' : `; plates cleared: ${clears}`}`;
   });
 
   const lines = runs.map((run) => {
@@ -79,7 +92,7 @@ export function historyText(input: HistoryInput, ctx: FactContext): string {
     const end = endOf(run);
     const clear = cleared.find((one) => one.runId === run.id);
     const rejects = Object.entries(run.rejects).filter(([, count]) => count > 0);
-    const who = run.startedByName ?? (run.source === 'manager' ? 'the scheduler' : null);
+    const who = starter(run, ctx);
     return `- ${run.printerName}: ${printed(run)}, ${[
       `started ${moment(start, ctx)}${who === null ? '' : ` by ${who}`}`,
       end === null
@@ -93,7 +106,7 @@ export function historyText(input: HistoryInput, ctx: FactContext): string {
       ),
       ...(clear === undefined
         ? []
-        : [`cleared ${moment(clear.at, ctx)}${clear.by === null ? '' : ` by ${clear.by}`}`]),
+        : [`cleared ${moment(clear.at, ctx)}${by(clear.by, ctx, ' by ')}`]),
     ].join('; ')}`;
   });
 

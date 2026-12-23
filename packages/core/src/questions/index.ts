@@ -5,6 +5,7 @@ export * from './conversation.ts';
 export * from './facts/index.ts';
 export * from './format.ts';
 export * from './limits.ts';
+export * from './parts.ts';
 export * from './pictures.ts';
 export * from './sections.ts';
 export * from './sort.ts';

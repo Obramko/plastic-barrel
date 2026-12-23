@@ -1,7 +1,7 @@
 import type { ConditionGroup } from '../../queue-conditions.ts';
 import { conditionsShort, namesWithTeams } from '../../queue-conditions-text.ts';
 import type { Team } from '../../teams.ts';
-import { cutLines, type FactContext, lasting, line, when } from './common.ts';
+import { cutLines, type FactContext, hidden, lasting, line, when } from './common.ts';
 
 /** A queue from `GET /api/locations/{id}/queues` or `GET /api/printers/{id}/queues`. */
 export interface QueueFacts {
@@ -39,12 +39,13 @@ const PRESETS: Record<string, string> = {
 
 /** The queues with what is left to print in each. Rows that are done are only counted. */
 export function queuesText(input: QueuesInput, ctx: FactContext): string {
+  const people = hidden(ctx, 'people') ? new Map<string, string>() : input.people;
   const lines = input.owners.flatMap(({ name, kind, queues }) =>
     queues.flatMap((queue) => {
       const title = queue.name ?? PRESETS[queue.preset ?? ''] ?? 'no name';
       const rows = queue.rows.filter((row) => !row.done);
       const conditions = line(
-        conditionsShort(queue.conditions, ctx.timeZone, namesWithTeams(input.people, queue.teams)),
+        conditionsShort(queue.conditions, ctx.timeZone, namesWithTeams(people, queue.teams)),
         300,
       );
       const end =
@@ -59,7 +60,7 @@ export function queuesText(input: QueuesInput, ctx: FactContext): string {
         ...rows.map((row, i) => {
           const plates = row.plateIds.map((id) => input.plateNames.get(id) ?? 'a plate');
           const order =
-            row.orderId === null
+            row.orderId === null || hidden(ctx, 'orders')
               ? ''
               : `, for order "${input.orderNames.get(row.orderId) ?? 'unknown'}"`;
           const progress = Object.entries(row.progress).map(([partId, p]) => {

@@ -1,5 +1,6 @@
 import { addDays, localDate } from '../../local-time.ts';
 import { clockAt } from '../../queue-conditions-text.ts';
+import type { AccessPart } from '../parts.ts';
 import { wordScores } from '../sections.ts';
 
 /** What every fact text needs besides its data. */
@@ -11,6 +12,34 @@ export interface FactContext {
   search: string;
   /** Takes what must not leave the farm out of a printer's own words; they stay as they are without it. */
   clean?: (words: string) => string;
+  /** Takes the same out of a free note a person wrote; notes stay as they are without it. */
+  note?: (words: string) => string;
+  /** The parts the reader is not to see; unset, nothing is left out. */
+  hides?: ReadonlySet<AccessPart>;
+}
+
+/** Whether the reader is not to see the part. */
+export function hidden(ctx: FactContext, part: AccessPart): boolean {
+  return ctx.hides?.has(part) === true;
+}
+
+/** ", by tom", with `before` in front; nothing without a name or when people are left out. */
+export function by(name: string | null, ctx: FactContext, before = ', by '): string {
+  return name === null || hidden(ctx, 'people') ? '' : `${before}${name}`;
+}
+
+/** Who started a print: a login, "a person" when people are left out, the scheduler, or nobody known. */
+export function starter(
+  run: { startedByName: string | null; source: string },
+  ctx: FactContext,
+): string | null {
+  if (run.startedByName !== null) return hidden(ctx, 'people') ? 'a person' : run.startedByName;
+  return run.source === 'manager' ? 'the scheduler' : null;
+}
+
+/** A free note on one line, cleaned when the reader is outside the farm. */
+export function noteLine(note: string, ctx: FactContext): string {
+  return line(ctx.note?.(note) ?? note);
 }
 
 /** Characters of one fact text. */
