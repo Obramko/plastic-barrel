@@ -49,6 +49,11 @@ describe('what opens over the page', () => {
     expect(without).toEqual([]);
   });
 
+  it('scrolls when the screen is too low for it, instead of drawing past its edge', async () => {
+    const app = await readFile(join(src, 'styles', 'app.css'), 'utf8');
+    expect(app).toMatch(/@utility popup \{[^}]*overflow-y: auto;/);
+  });
+
   it('has an edge that shows on the page and on a dialog', async () => {
     const [tokens, app] = await Promise.all(
       ['tokens.css', 'app.css'].map((file) => readFile(join(src, 'styles', file), 'utf8')),
