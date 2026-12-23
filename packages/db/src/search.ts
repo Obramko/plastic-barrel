@@ -43,31 +43,31 @@ const SOURCES: Record<
     from: 'orders t left join customers a on a.id = t.customer_id',
     aside: 'a.name',
     archived: "t.state in ('done', 'cancelled')",
-    order: 't.created_at desc',
+    order: 'created_at desc',
   },
   product: {
     from: 'products t left join customers a on a.id = t.customer_id',
     aside: 'a.name',
     archived: 't.archived_at is not null',
-    order: 'lower(t.name)',
+    order: 'folded',
   },
   part: {
     from: 'parts t',
     aside: 'null::text',
     archived: 't.archived_at is not null',
-    order: 'lower(t.name)',
+    order: 'folded',
   },
   plate: {
     from: 'plates t join printer_profiles a on a.id = t.printer_profile_id',
     aside: 'a.name',
     archived: 't.archived_at is not null',
-    order: 'lower(t.name)',
+    order: 'folded',
   },
   customer: {
     from: 'customers t',
     aside: 'null::text',
     archived: 't.archived_at is not null',
-    order: 'lower(t.name)',
+    order: 'folded',
   },
 };
 
@@ -95,34 +95,30 @@ export class SearchRepository {
     const [first] = words;
     if (first === undefined) return { total: 0, hits: [] };
     const source = SOURCES[kind];
-    const name = folded('t.name');
-    const inName = sql.join(
-      words.map((word) => holds(name, word)),
-      sql` or `,
-    );
+    const inName = (word: string) => holds(sql.ref('folded'), word);
     // Only a plate is found by what stands beside its name (quick search spec 2).
-    const everywhere = sql.join(
-      words.map((word) =>
-        kind === 'plate'
-          ? sql`(${holds(name, word)} or ${holds(folded('a.name'), word)})`
-          : holds(name, word),
-      ),
-      sql` and `,
-    );
+    const anywhere = (word: string) =>
+      kind === 'plate' ? sql`(${inName(word)} or ${holds(sql.ref('beside'), word)})` : inName(word);
+    const start = `${escapeLike(foldText(text))}%`;
     const wordStart = `(^|[^[:alnum:]])${first.replace(/[^\p{L}\p{N}]/gu, '\\$&')}`;
+    // `offset 0` keeps PostgreSQL from folding each name again wherever the outer query reads it.
     const { rows } = await sql<StoredHit & { total: number }>`
-      select id, name, aside, archived, match, (count(*) over ())::int as total
+      select id, name, aside, archived, (count(*) over ())::int as total,
+        case when folded like ${start} then 'start'
+          when folded ~ ${wordStart} then 'word'
+          else 'inside' end as match
       from (
         select t.id, t.name, ${sql.raw(source.aside)} as aside,
-          ${sql.raw(source.archived)} as archived,
-          case when ${name} like ${`${escapeLike(foldText(text))}%`} then 'start'
-            when ${name} ~ ${wordStart} then 'word'
-            else 'inside' end as match,
-          row_number() over (order by ${sql.raw(source.order)}, t.id) as place
+          ${sql.raw(source.archived)} as archived, t.created_at,
+          ${folded('t.name')} as folded, ${folded(source.aside)} as beside
         from ${sql.raw(source.from)}
-        where (${inName}) and ${everywhere}
-      ) found
-      order by archived, array_position(array['start', 'word', 'inside'], match), place
+        offset 0
+      ) named
+      where (${sql.join(words.map(inName), sql` or `)})
+        and ${sql.join(words.map(anywhere), sql` and `)}
+      order by archived,
+        case when folded like ${start} then 0 when folded ~ ${wordStart} then 1 else 2 end,
+        ${sql.raw(source.order)}, id
       limit ${SEARCH_LIMIT}`.execute(this.#db);
     return {
       total: rows[0]?.total ?? 0,

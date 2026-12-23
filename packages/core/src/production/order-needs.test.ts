@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BomLine, Order } from './model.ts';
 import {
+  madeQuantity,
   orderAccepts,
   orderComplete,
   orderDemand,
@@ -236,5 +237,19 @@ describe('slotColourCheck', () => {
         allocation: [{ orderId: 'a', partId: 'clip' }],
       }),
     ).toBeNull();
+  });
+});
+
+describe('madeQuantity', () => {
+  const made = (order: Order) => madeQuantity({ ...order, needs: orderNeeds(order, BOM) });
+
+  it('counts the whole kits the least made part covers', () => {
+    expect(made(wands({ clip: 12, handle: 3 }))).toBe(3);
+    expect(made(wands({ clip: 5, handle: 10 }))).toBe(2);
+    expect(made(wands({}))).toBe(0);
+  });
+
+  it('does not count the spare parts on top', () => {
+    expect(made(wands({ clip: 22, handle: 11 }))).toBe(10);
   });
 });

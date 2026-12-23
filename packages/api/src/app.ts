@@ -86,6 +86,7 @@ import {
   type RejectReasonRepository,
   type ScheduleRepository,
   type SchedulerModeChangeRepository,
+  type SearchRepository,
   type SettingsRepository,
   type ShiftEndQuestionRepository,
   type SlicerEndpointRepository,
@@ -258,6 +259,7 @@ import { schedulerModeRoutes } from './routes/scheduler-mode.ts';
 import { schedulerRequestRoutes } from './routes/scheduler-requests.ts';
 import { outsideSchedulerRoutes } from './routes/schedulers.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
+import { searchRoutes } from './routes/search.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
@@ -329,6 +331,8 @@ export interface AppDeps {
   powerSources: PowerSourceRepository;
   /** The catalog of M2a: customers, parts with their colours, products with their BOM lines. */
   customers: CustomerRepository;
+  /** Finds orders and the catalog by name for the quick search. */
+  search: SearchRepository;
   parts: PartRepository;
   products: ProductRepository;
   /** Orders (M2a spec 2.6, scheduler rethink spec 9). */
@@ -1284,6 +1288,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   locationRoutes(app, { ...deps, blocks });
   powerSourceRoutes(app, { ...deps, power });
   customerRoutes(app, deps);
+  searchRoutes(app, deps);
   partRoutes(app, deps);
   productRoutes(app, deps);
   plateRoutes(app, { ...deps, onHookError });

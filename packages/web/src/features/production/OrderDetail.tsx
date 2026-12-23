@@ -1,6 +1,7 @@
 import { Add, Edit, Pause, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { madeQuantity, orderQuantity } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -22,7 +23,6 @@ import { useShownColours } from './deleted.ts';
 import { useEffectsText } from './effects.ts';
 import { MadeDialog } from './MadeDialog.tsx';
 import { OrderLate } from './OrderLate.tsx';
-import { madeQuantity, orderQuantity } from './OrdersView.tsx';
 import {
   customersQuery,
   ORDERS_KEY,

@@ -8568,6 +8568,81 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Finds printers, orders, products, parts, plates, customers and queues by a part of their name, whatever the case, words in any order. The answer has only what the caller’s permissions show: `printers.view`, `orders.view`, `catalog.view` for the catalog and customers, `queues.view`. Archived printers are left out; other archived things and closed orders come last. When nothing matches, the text is tried as typed on the other keyboard layout (Ukrainian or US), and `query` says what was searched. */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The text searched for. */
+                            query: string;
+                            /** @description One per kind with a match, best matches first. */
+                            sections: {
+                                kind: "printer" | "order" | "product" | "part" | "plate" | "customer" | "queue";
+                                /** @description All matches; `hits` holds the first 20. */
+                                total: number;
+                                hits: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Null for a queue the farm made, which goes by its `preset`. */
+                                    name: string | null;
+                                    /** @description How well the name matches: it starts with the text, has a word that starts with its first word, or holds it inside. */
+                                    match: "start" | "word" | "inside";
+                                    /** @description Archived; for an order, done or cancelled. */
+                                    archived: boolean;
+                                    /** @description The customer of an order or a product, the printer profile of a plate, the location or printer of a queue. */
+                                    aside: string | null;
+                                    /** @description Orders only. */
+                                    state?: "active" | "paused" | "done" | "cancelled";
+                                    /** @description Orders only: whole kits or parts made of those ordered. */
+                                    progress?: {
+                                        made: number;
+                                        quantity: number;
+                                    };
+                                    /** @description Queues only. */
+                                    preset?: "manual" | "day" | "night" | "rest" | null;
+                                    /** @description Queues only: the location or printer the queue belongs to. */
+                                    owner?: {
+                                        kind: "location" | "printer";
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    };
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/parts": {
         parameters: {
             query?: never;
