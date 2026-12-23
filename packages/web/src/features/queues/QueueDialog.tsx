@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { colours, useCalendar } from '../calendar/data.ts';
+import { teamsQuery } from '../calendar/teams.ts';
 import { type ConditionPerson, ConditionsField } from './ConditionTree.tsx';
 import { badWindow, type EditGroup, firstEmpty, keyed, plain } from './conditionTree.ts';
 import { QueueColourField } from './QueueColourField.tsx';
@@ -63,6 +64,7 @@ export function QueueDialog({
     name: one.username,
     colour: known?.get(one.userId)?.colour ?? 'var(--color-rule)',
   }));
+  const teams = useQuery(teamsQuery(api));
   const empty = firstEmpty(conditions) !== null;
   const wrongWindow = badWindow(conditions);
   const [pending, setPending] = useState(false);
@@ -120,7 +122,12 @@ export function QueueDialog({
     >
       <TextField label={t`Name`} labelSize="small" value={name} onChange={setName} isRequired />
       {colour !== undefined && <QueueColourField value={colour} onChange={setChosen} />}
-      <ConditionsField value={conditions} onChange={setConditions} people={people} />
+      <ConditionsField
+        value={conditions}
+        onChange={setConditions}
+        people={people}
+        teams={teams.data ?? queue?.teams}
+      />
       {wrongWindow && <Alert tone="error">{t`The window has to end after it starts.`}</Alert>}
       {empty && (
         <Alert tone="warning">{t`A condition has no value yet: fill it in or remove it.`}</Alert>

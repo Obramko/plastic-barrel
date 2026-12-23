@@ -224,7 +224,7 @@ export function hasValue(leaf: ConditionLeafJson): boolean {
     case 'notOnly':
     case 'someOf':
     case 'noneOf':
-      return leaf.userIds.length > 0;
+      return leaf.userIds.length > 0 || (leaf.teamIds ?? []).length > 0;
     default:
       return true;
   }

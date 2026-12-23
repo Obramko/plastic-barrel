@@ -73,6 +73,12 @@ function row(
 const BARSIK = '00000000-0000-4000-8000-0000000000b1';
 const MURKA = '00000000-0000-4000-8000-0000000000b2';
 
+const EVENING = {
+  id: '00000000-0000-4000-8000-0000000000f1',
+  name: 'Evening',
+  userIds: [BARSIK, MURKA],
+};
+
 type Condition = Queue['conditions']['children'][number];
 
 function tree(children: Condition[], op: 'and' | 'or' = 'and'): Queue['conditions'] {
@@ -96,6 +102,7 @@ function queue(
     position,
     conditions: tree(conditions),
     colour: 'series-2',
+    teams: [],
     schedulerId: 'player',
     rows,
     end: null,
@@ -152,6 +159,7 @@ function serve(
   schedulers: object[] = [PLAYER],
   pauses: object[] = [],
   queues: Queue[] = QUEUES,
+  teams: object[] = [],
 ) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: me({ permissions }) };
@@ -192,6 +200,7 @@ function serve(
         },
       };
     }
+    if (path === '/api/teams') return { status: 200, body: teams };
     if (path === '/api/plates') {
       return {
         status: 200,
@@ -257,8 +266,18 @@ describe('the scheduler of a queue (rethink spec 11.6b)', () => {
 });
 
 /** Opens Night's dialog and gives the PATCH it sends on Save. */
-async function editNight(user: ReturnType<typeof userEvent.setup>, extra: string[] = []) {
-  const fetch = serve(['printers.view', ...PRODUCTION_VIEWS, 'queues.manage', ...extra]);
+async function editNight(
+  user: ReturnType<typeof userEvent.setup>,
+  extra: string[] = [],
+  teams: object[] = [],
+) {
+  const fetch = serve(
+    ['printers.view', ...PRODUCTION_VIEWS, 'queues.manage', ...extra],
+    [PLAYER],
+    [],
+    QUEUES,
+    teams,
+  );
   renderInApp(<QueuesView />, { clock, fetch });
   const night = await screen.findByRole('region', { name: 'Night' });
   await user.click(within(night).getByRole('button', { name: 'Queue actions' }));
@@ -338,6 +357,34 @@ describe('the conditions of a queue as a tree (queue condition groups spec)', ()
     );
   });
 
+  it('takes a team in place of people, with no person at all', async () => {
+    const user = userEvent.setup();
+    const { dialog, patched } = await editNight(
+      user,
+      ['presence.view'],
+      [{ ...EVENING, queues: [] }],
+    );
+    await addCondition(user, dialog, 'Only these people');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: /Add a person or a team to Only these people/,
+      }),
+    );
+    expect(await screen.findByRole('option', { name: 'Barsik' })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Evening · 2' }));
+    expect(within(dialog).getByText('Evening · 2')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(patched()).toMatchObject({
+        conditions: tree([
+          { type: 'away', not: false },
+          { type: 'spoolLasts', not: false },
+          { type: 'only', not: false, userIds: [], teamIds: [EVENING.id] },
+        ]),
+      }),
+    );
+  });
+
   it('builds an OR of a group and a condition turned over, with duplicate, up and remove', async () => {
     const user = userEvent.setup();
     const { dialog, patched } = await editNight(user);
@@ -388,6 +435,32 @@ describe('the conditions line of a queue', () => {
       await within(rest).findByText(
         'not only Barsik · someone of Barsik, Murka +2 · none of Murka',
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('a team reads by its name, first, and counts as one', async () => {
+    const queues = QUEUES.map((one) =>
+      one.id === 'rest'
+        ? {
+            ...one,
+            teams: [EVENING],
+            conditions: tree([
+              { type: 'only', not: false, userIds: [BARSIK], teamIds: [EVENING.id] },
+              { type: 'noneOf', not: false, userIds: [BARSIK, MURKA], teamIds: [EVENING.id] },
+            ]),
+          }
+        : one,
+    );
+    const fetch = serve(
+      ['printers.view', ...PRODUCTION_VIEWS, 'presence.view'],
+      [PLAYER],
+      [],
+      queues,
+    );
+    renderInApp(<QueuesView />, { clock, fetch });
+    const rest = await screen.findByRole('region', { name: 'The rest' });
+    expect(
+      await within(rest).findByText('only team Evening, Barsik · none of team Evening, Barsik +1'),
     ).toBeInTheDocument();
   });
 

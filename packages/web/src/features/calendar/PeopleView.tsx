@@ -18,6 +18,7 @@ import { PersonPresence } from '../schedule/PersonPresence.tsx';
 import { useWeekSummary } from '../schedule/WeeklyEditor.tsx';
 import { Swatch } from './DayList.tsx';
 import { addDays, COLOURS, localDate, mondayOf } from './data.ts';
+import { TeamsSection } from './TeamsSection.tsx';
 import { WeekEditorDialog, type WeekOwner } from './WeekEditorDialog.tsx';
 
 const StaffedHoursDialog = lazy(() =>
@@ -393,6 +394,13 @@ export function PeopleView({
           )}
         </div>
       </Section>
+      <TeamsSection
+        people={operators.map(({ userId, username }) => ({
+          userId,
+          name: username,
+          colour: colourOf(userId) || 'var(--color-rule)',
+        }))}
+      />
       <WeekEditorDialog
         person={editing?.owner ?? null}
         locationId={editing?.locationId ?? ''}

@@ -9,6 +9,7 @@ import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useDuration } from '../../app/units.ts';
 import { useCalendar } from '../calendar/data.ts';
+import type { Team } from '../calendar/teams.ts';
 import type { Queue } from './queries.ts';
 
 /** A queue's name: the one a person gave, or its preset's in the reader's language. */
@@ -37,9 +38,10 @@ export function useQueueName(): (queue: Pick<Queue, 'name' | 'preset'>) => strin
  * any other tree in brackets with "and" and "or", NOT as "not (…)", the root without brackets. People
  * go by two names and "+2" past them.
  */
-export function useConditionsLine(): (queue: Pick<Queue, 'conditions'>) => string | null {
-  const words = useConditionWords();
+export function useConditionsLine(): (queue: Pick<Queue, 'conditions' | 'teams'>) => string | null {
+  const wordsWith = useConditionWords();
   return (queue) => {
+    const words = wordsWith(queue.teams);
     const root = queue.conditions;
     if (root.children.length === 0 && !root.not) return null;
     if (plainAnd(root)) {
@@ -84,7 +86,7 @@ export function useDayList(): (days: readonly number[]) => string {
 /**
  * The words of a tree: `leaf` for one condition, as the first of a list ("Ends while someone is
  * here"), further in a list or inside a tree ("while someone is here"); `node` for a node in the
- * short form, `top` without its brackets.
+ * short form, `top` without its brackets. A team reads by its name in `teams`, those the tree names.
  */
 export function useConditionWords() {
   const { t } = useLingui();
@@ -93,10 +95,6 @@ export function useConditionWords() {
   const today = dates.day(useClock().now());
   const operators = useCalendar(today, today).data?.operators ?? [];
   const nameOf = new Map(operators.map((one) => [one.userId, one.username]));
-  const people = (ids: string[]) => {
-    const named = ids.slice(0, 2).map((id) => nameOf.get(id) ?? t`no account`);
-    return ids.length > 2 ? `${named.join(', ')} +${ids.length - 2}` : named.join(', ');
-  };
   const when = (at: string) =>
     dates.format(new Date(at), {
       day: 'numeric',
@@ -105,46 +103,60 @@ export function useConditionWords() {
       minute: '2-digit',
       hourCycle: 'h23',
     });
-  const leaf = (one: ConditionLeafJson, place: 'first' | 'list' | 'tree'): string => {
-    switch (one.type) {
-      case 'here':
-        return place === 'tree' ? t`while someone is here` : t`Ends while someone is here`;
-      case 'away':
-        return place === 'tree' ? t`without people` : t`Ends without people`;
-      case 'spoolLasts':
-        return place === 'first'
-          ? t`Spool lasts until people come`
-          : t`spool lasts until people come`;
-      case 'days':
-        return days(one.days);
-      case 'window':
-        if (one.from !== null && one.to !== null) return `${when(one.from)} – ${when(one.to)}`;
-        if (one.from !== null) return t`from ${when(one.from)}`;
-        return t`until ${when(one.to ?? '')}`;
-      case 'only':
-        return t`only ${people(one.userIds)}`;
-      case 'notOnly':
-        return t`not only ${people(one.userIds)}`;
-      case 'someOf':
-        return t`someone of ${people(one.userIds)}`;
-      case 'noneOf':
-        return t`none of ${people(one.userIds)}`;
-    }
+  return (teams: readonly Team[]) => {
+    /** Teams and people by two names and "+2" past them; a team counts as one. */
+    const people = (one: { userIds: string[]; teamIds?: string[] | undefined }) => {
+      const listed = [
+        ...(one.teamIds ?? []).map((id) => {
+          const name = teams.find((team) => team.id === id)?.name;
+          return name === undefined ? t`a deleted team` : t`team ${name}`;
+        }),
+        ...one.userIds.map((id) => nameOf.get(id) ?? t`no account`),
+      ];
+      const named = listed.slice(0, 2).join(', ');
+      return listed.length > 2 ? `${named} +${listed.length - 2}` : named;
+    };
+    const leaf = (one: ConditionLeafJson, place: 'first' | 'list' | 'tree'): string => {
+      switch (one.type) {
+        case 'here':
+          return place === 'tree' ? t`while someone is here` : t`Ends while someone is here`;
+        case 'away':
+          return place === 'tree' ? t`without people` : t`Ends without people`;
+        case 'spoolLasts':
+          return place === 'first'
+            ? t`Spool lasts until people come`
+            : t`spool lasts until people come`;
+        case 'days':
+          return days(one.days);
+        case 'window':
+          if (one.from !== null && one.to !== null) return `${when(one.from)} – ${when(one.to)}`;
+          if (one.from !== null) return t`from ${when(one.from)}`;
+          return t`until ${when(one.to ?? '')}`;
+        case 'only':
+          return t`only ${people(one)}`;
+        case 'notOnly':
+          return t`not only ${people(one)}`;
+        case 'someOf':
+          return t`someone of ${people(one)}`;
+        case 'noneOf':
+          return t`none of ${people(one)}`;
+      }
+    };
+    const node = (one: ConditionNodeJson, top = false): string => {
+      if (one.type !== 'group') {
+        const text = leaf(one, 'tree');
+        return one.not ? t`not ${text}` : text;
+      }
+      const parts = one.children.map((child) => node(child));
+      const inner =
+        parts.length === 0
+          ? t`any plate`
+          : parts.join(one.op === 'and' ? ` ${t`and`} ` : ` ${t`or`} `);
+      if (one.not) return t`not (${inner})`;
+      return top || parts.length <= 1 ? inner : `(${inner})`;
+    };
+    return { leaf, node };
   };
-  const node = (one: ConditionNodeJson, top = false): string => {
-    if (one.type !== 'group') {
-      const text = leaf(one, 'tree');
-      return one.not ? t`not ${text}` : text;
-    }
-    const parts = one.children.map((child) => node(child));
-    const inner =
-      parts.length === 0
-        ? t`any plate`
-        : parts.join(one.op === 'and' ? ` ${t`and`} ` : ` ${t`or`} `);
-    if (one.not) return t`not (${inner})`;
-    return top || parts.length <= 1 ? inner : `(${inner})`;
-  };
-  return { leaf, node, people };
 }
 
 /** A queue's rough end as one line: "Ends ≈ Thu 26 Nov, in 3 days · 61 h of printing". */

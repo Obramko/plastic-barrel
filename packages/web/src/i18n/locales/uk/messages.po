@@ -80,7 +80,7 @@ msgstr "(відкриється в новій вкладці)"
 msgid "(with a photo)"
 msgstr "(з фото)"
 
-#. placeholder {0}: leaf.userIds.length
+#. placeholder {0}: (leaf.teamIds ?? []).length > 0 ? 2 : leaf.userIds.length
 #: src/features/scheduler/decisionText.tsx
 msgid "{0, plural, one {{listed} is not here when a plate is ready at {ready}} other {none of {listed} is here when a plate is ready at {ready}}}"
 msgstr "{0, plural, one {{listed} не буде тут, коли плита буде готова о {ready}} few {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} many {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}} other {нікого з цих людей не буде тут, коли плита буде готова о {ready}: {listed}}}"
@@ -200,6 +200,11 @@ msgstr "{0, plural, one {Контрольне вимірювання прост�
 #: src/features/queues/queueText.ts
 msgid "{0, plural, one {in # night} other {in # nights}}"
 msgstr "{0, plural, one {за # ніч} few {за # ночі} many {за # ночей} other {за # ночі}}"
+
+#. placeholder {0}: team.queues.length
+#: src/features/calendar/TeamsSection.tsx
+msgid "{0, plural, one {in # queue} other {in # queues}}"
+msgstr "{0, plural, one {у # черзі} few {у # чергах} many {у # чергах} other {у # черги}}"
 
 #. placeholder {0}: bare.length
 #: src/features/production/ColourSuggestionsDialog.tsx
@@ -2529,6 +2534,10 @@ msgstr "Цей ефект ще названо в правилі кольору �
 msgid "A condition has no value yet: fill it in or remove it."
 msgstr "Одна з умов ще без значення: заповніть її або вилучіть."
 
+#: src/app/api.ts
+msgid "A condition names a team that was deleted since. Take it out and save again."
+msgstr "Умова називає команду, яку вже видалили. Приберіть її й збережіть ще раз."
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
 msgstr "Копія, що потрапить у чужі руки, не відкриє ключів принтерів і паролів. Зберігайте PB_SECRET_KEY з файлу .env сервера окремо: відновлення попросить його."
@@ -2564,6 +2573,12 @@ msgstr "На градус менше"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "A degree more"
 msgstr "На градус більше"
+
+#: src/features/queues/ConditionTree.tsx
+#: src/features/queues/queueText.ts
+#: src/features/scheduler/decisionText.tsx
+msgid "a deleted team"
+msgstr "видалена команда"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A drop-in lasts, min"
@@ -3202,6 +3217,10 @@ msgstr "Сервісна плита не дає жодної деталі."
 msgid "A service plate, so the file gives no parts."
 msgstr "Сервісна плита, тож файл не дає деталей."
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "A set of people that a queue’s conditions can name in place of each person. Change the team, and every queue that names it follows."
+msgstr "Набір людей, який можна назвати в умовах черги замість кожної людини окремо. Змініть команду, і зміна подіє в кожній черзі, де вона названа."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
 msgstr "Скісна риска створює теку. Менеджер додає .gcode."
@@ -3253,6 +3272,10 @@ msgstr "Драйвер крокового двигуна перегрівся"
 #: src/features/notifications/kinds.tsx
 msgid "A stepper driver reports a short circuit"
 msgstr "Драйвер крокового двигуна повідомляє про коротке замикання"
+
+#: src/app/api.ts
+msgid "A team needs a name and from 1 to 100 people."
+msgstr "Команді потрібні назва й від 1 до 100 людей."
 
 #: src/features/farm/HoldDialog.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -3448,6 +3471,14 @@ msgid "Add a person on this day…"
 msgstr "Додати людину на цей день…"
 
 #: src/features/queues/ConditionTree.tsx
+msgid "Add a person or a team"
+msgstr "Додати людину або команду"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Add a person or a team to {name}"
+msgstr "Додати людину або команду до рядка «{name}»"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "Add a person to {name}"
 msgstr "Додати людину до рядка «{name}»"
 
@@ -3633,6 +3664,10 @@ msgstr "Додайте деталі, з яких складається один
 #: src/features/queues/QueueDialog.tsx
 msgid "Add the queue"
 msgstr "Додати чергу"
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Add the team"
+msgstr "Додати команду"
 
 #: src/features/printer/FarmConfigPanel.tsx
 msgid "Add this line once, at the very end of printer.cfg, before the SAVE_CONFIG block, and restart Klipper:"
@@ -4124,6 +4159,10 @@ msgstr "уже йшов інший старт"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Another stretch"
 msgstr "Ще один проміжок"
+
+#: src/app/api.ts
+msgid "Another team has this name. Choose another one."
+msgstr "Команда з такою назвою вже є. Виберіть іншу назву."
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/queues/RowLine.tsx
@@ -5045,6 +5084,7 @@ msgstr "Можна йти"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
@@ -5224,6 +5264,7 @@ msgstr "Центральний"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamsSection.tsx
 #: src/features/queues/RowColour.tsx
 #: src/features/queues/RowLine.tsx
 msgid "Change"
@@ -5382,6 +5423,10 @@ msgstr "Змінити котушку"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Змініть котушку зараз."
+
+#: src/features/calendar/TeamsSection.tsx
+msgid "Change the team {name}"
+msgstr "Змінити команду {name}"
 
 #: src/features/calendar/DayList.tsx
 msgid "Change the working hours"
@@ -5613,6 +5658,10 @@ msgstr "Виберіть щонайменше один матеріал або �
 #: src/features/account/TokensPanel.tsx
 msgid "Choose at least one permission."
 msgstr "Виберіть хоча б один дозвіл."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Choose at least one person."
+msgstr "Виберіть хоча б одну людину."
 
 #: src/app/api.ts
 msgid "Choose at least one plate."
@@ -6652,6 +6701,10 @@ msgstr "Не вдалося завантажити налаштування сл
 msgid "Could not load the spools."
 msgstr "Не вдалося завантажити котушки."
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "Could not load the teams."
+msgstr "Не вдалося завантажити команди."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Could not load the temperatures."
 msgstr "Не вдалося завантажити температури."
@@ -6779,6 +6832,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/calendar/changes.ts
 #: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
@@ -7337,6 +7391,15 @@ msgstr "Видалити чергу"
 #: src/features/queues/QueueSection.tsx
 msgid "Delete the queue {0}?"
 msgstr "Видалити чергу «{0}»?"
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Delete the team"
+msgstr "Видалити команду"
+
+#. placeholder {0}: team.name
+#: src/features/calendar/TeamDialog.tsx
+msgid "Delete the team “{0}”?"
+msgstr "Видалити команду «{0}»?"
 
 #: src/features/access/UsersPanel.tsx
 msgid "Delete user"
@@ -8258,8 +8321,8 @@ msgid "Everyone who works here is marked not coming, and so are the staffed hour
 msgstr "Усі, хто тут працює, позначаються як «не буде», так само й години з людьми. Планувальник тоді розраховує на ферму, яку в цей день ніхто не відвідує."
 
 #: src/features/access/permissions.ts
-msgid "everyone's week on the Schedules page; Manage presence and Report others’ presence include it"
-msgstr "тиждень усіх на сторінці «Розклади»; входить у «Керувати присутністю» і «Вказувати присутність інших»"
+msgid "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
+msgstr "тиждень усіх на сторінці «Розклади»; входить у «Керувати присутністю», «Вказувати присутність інших» і «Керувати командами»"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
@@ -11874,6 +11937,10 @@ msgstr "Завантаження вкладки «Система»…"
 msgid "Loading the tab…"
 msgstr "Завантаження вкладки…"
 
+#: src/features/calendar/TeamsSection.tsx
+msgid "Loading the teams…"
+msgstr "Завантаження команд…"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Loading the temperatures…"
 msgstr "Завантажуємо температури…"
@@ -12169,6 +12236,10 @@ msgstr "Зробити версією {next} тієї плити"
 msgid "Make version {number} current?"
 msgstr "Зробити версію {number} поточною?"
 
+#: src/features/access/permissions.ts
+msgid "make, change and delete the teams that queue conditions name in place of each person"
+msgstr "створювати, змінювати й видаляти команди, які умови черг називають замість кожної людини окремо"
+
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/settings/SpoolDisplay.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -12226,6 +12297,10 @@ msgstr "Керувати ролями"
 #: src/features/access/permissions.ts
 msgid "Manage settings"
 msgstr "Керувати налаштуваннями"
+
+#: src/features/access/permissions.ts
+msgid "Manage teams"
+msgstr "Керувати командами"
 
 #: src/features/access/permissions.ts
 msgid "Manage the catalog"
@@ -12802,6 +12877,7 @@ msgstr "назва"
 #: src/features/access/RoleDialog.tsx
 #: src/features/account/PasskeysPanel.tsx
 #: src/features/account/TokensPanel.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/farm/Places.tsx
@@ -13158,6 +13234,11 @@ msgstr "Нова черга"
 msgid "New tag"
 msgstr "Новий тег"
 
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/calendar/TeamsSection.tsx
+msgid "New team"
+msgstr "Нова команда"
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "New token"
 msgstr "Новий токен"
@@ -13282,6 +13363,8 @@ msgstr "Ніч удома"
 msgid "No"
 msgstr "Ні"
 
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/calendar/TeamsSection.tsx
 #: src/features/queues/ConditionTree.tsx
 #: src/features/queues/queueText.ts
 msgid "no account"
@@ -13849,6 +13932,10 @@ msgstr "Без профілю"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "No queue names it."
+msgstr "Жодна черга її не називає."
+
 #: src/features/scheduler/decisionText.tsx
 msgctxt "printer tile"
 msgid "No queues"
@@ -14070,7 +14157,7 @@ msgstr "немає"
 msgid "None"
 msgstr "Немає"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "none of {0}"
 msgstr "нікого з: {0}"
@@ -14300,7 +14387,7 @@ msgstr "Немає на принтері; лишиться в списку, до
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "not only {0}"
 msgstr "не лише: {0}"
@@ -15190,7 +15277,7 @@ msgstr "Онлайн"
 msgid "online now"
 msgstr "на зв’язку зараз"
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "only {0}"
 msgstr "лише: {0}"
@@ -15987,6 +16074,8 @@ msgid "Pellets"
 msgstr "Гранули"
 
 #: src/features/calendar/CalendarPage.tsx
+#: src/features/calendar/TeamDialog.tsx
+#: src/features/queues/ConditionTree.tsx
 msgid "People"
 msgstr "Люди"
 
@@ -17331,6 +17420,14 @@ msgctxt "printer tile"
 msgid "Queues are empty"
 msgstr "Черги порожні"
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "Queues that name it: {queues}. Its people take its place in their conditions: {members}. The queues work as they do now."
+msgstr "Її називають черги: {queues}. Замість команди в їхніх умовах стоятимуть її люди: {members}. Черги працюватимуть так само, як зараз."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "Queues that name this team: {queues}. They follow the change at once."
+msgstr "Цю команду називають черги: {queues}. Зміна подіє в них одразу."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Quick limit (mm)"
 msgstr "Межа швидкої сітки (мм)"
@@ -18310,6 +18407,7 @@ msgstr "Як у понеділок на всі дні"
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/TeamDialog.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
@@ -19452,7 +19550,7 @@ msgstr "хтось може бути: {0}"
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
 
-#. placeholder {0}: people(one.userIds)
+#. placeholder {0}: people(one)
 #: src/features/queues/queueText.ts
 msgid "someone of {0}"
 msgstr "хтось із: {0}"
@@ -20181,6 +20279,10 @@ msgid "Take {who} out of {name}"
 msgstr "Прибрати {who} з рядка «{name}»"
 
 #: src/features/queues/ConditionTree.tsx
+msgid "Take a deleted team out of {name}"
+msgstr "Прибрати видалену команду з рядка «{name}»"
+
+#: src/features/queues/ConditionTree.tsx
 msgid "Take a removed account out of {name}"
 msgstr "Прибрати видалений обліковий запис із рядка «{name}»"
 
@@ -20192,6 +20294,10 @@ msgstr "Зняти з {0} і взяти"
 #: src/features/queues/ConditionTree.tsx
 msgid "Take NOT off"
 msgstr "Прибрати НЕ"
+
+#: src/features/queues/ConditionTree.tsx
+msgid "Take the team {who} out of {name}"
+msgstr "Прибрати команду {who} з рядка «{name}»"
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Take this spool"
@@ -20242,6 +20348,21 @@ msgstr "Ціль:"
 #: src/features/queues/queueColour.ts
 msgid "teal"
 msgstr "бірюзовий"
+
+#. placeholder {0}: team.name
+#: src/features/calendar/TeamDialog.tsx
+msgid "Team {0}"
+msgstr "Команда {0}"
+
+#: src/features/queues/queueText.ts
+#: src/features/scheduler/decisionText.tsx
+msgid "team {name}"
+msgstr "команда {name}"
+
+#: src/features/calendar/TeamsSection.tsx
+#: src/features/queues/ConditionTree.tsx
+msgid "Teams"
+msgstr "Команди"
 
 #: src/features/account/chatName.ts
 msgid "Telegram chat"
@@ -23236,6 +23357,14 @@ msgstr "Перемикач не змінився."
 msgid "The tall table has no places to fold: it is always shown in full."
 msgstr "У високій таблиці немає місць, які можна згорнути: вона завжди показана повністю."
 
+#: src/features/calendar/TeamDialog.tsx
+msgid "The team was not deleted."
+msgstr "Команду не видалено."
+
+#: src/features/calendar/TeamDialog.tsx
+msgid "The team was not saved."
+msgstr "Команду не збережено."
+
 #: src/features/condition/columns.tsx
 msgid "The temperature of the printer’s computer now"
 msgstr "Температура комп’ютера принтера зараз"
@@ -23941,6 +24070,10 @@ msgstr "Цей запуск уже не є незрозумілим. Перез�
 #: src/features/stops/StopExplanationDialog.tsx
 msgid "This stop is no longer in the log."
 msgstr "Цієї зупинки вже немає в журналі."
+
+#: src/app/api.ts
+msgid "This team no longer exists. Reload the page."
+msgstr "Цієї команди вже немає. Оновіть сторінку."
 
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/scheduler/StartConfirmation.tsx

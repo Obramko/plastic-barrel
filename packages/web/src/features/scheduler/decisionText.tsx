@@ -1,5 +1,6 @@
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { listedPeople } from '@plastic-barrel/core';
 import { useClock } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useCalendar } from '../calendar/data.ts';
@@ -143,6 +144,7 @@ export function useNothingWhy(): (decision: Decision) => string {
 export type Tried = NonNullable<PassedOver['tried']>;
 type TreeNode = Tried['conditions']['children'][number];
 type TreeLeaf = Exclude<TreeNode, { type: 'group' }>;
+type PeopleLeaf = Extract<TreeLeaf, { userIds: string[] }>;
 export type NodeResult = { pass: boolean; children?: NodeResult[]; here?: Here };
 type Here = { at: string | null; userIds: string[]; unnamed: boolean };
 
@@ -157,7 +159,7 @@ const MAX_BRANCHES = 3;
 export function useConditionsWhy(): (tried: Tried) => string {
   const { t } = useLingui();
   const dates = useDates();
-  const words = useConditionWords();
+  const wordsWith = useConditionWords();
   const days = useDayList();
   const today = dates.day(useClock().now());
   const operators = useCalendar(today, today).data?.operators ?? [];
@@ -167,6 +169,15 @@ export function useConditionsWhy(): (tried: Tried) => string {
     if (unnamed) list.push(t`someone else`);
     return list.join(', ');
   };
+  /** Everyone a condition lists, its teams by name first. */
+  const listedBy = (leaf: PeopleLeaf, tried: Tried) =>
+    [
+      ...(leaf.teamIds ?? []).map((id) => {
+        const name = tried.teams?.find((team) => team.id === id)?.name;
+        return name === undefined ? t`a deleted team` : t`team ${name}`;
+      }),
+      ...leaf.userIds.map((id) => nameOf.get(id) ?? t`someone`),
+    ].join(', ');
   const when = (at: string) =>
     dates.format(new Date(at), {
       day: 'numeric',
@@ -214,14 +225,16 @@ export function useConditionsWhy(): (tried: Tried) => string {
         return t`it would end after ${to}`;
       }
       case 'only': {
-        const others = here.userIds.filter((id) => !leaf.userIds.includes(id));
+        const others = here.userIds.filter(
+          (id) => !listedPeople(leaf, tried.teams ?? []).includes(id),
+        );
         if (here.at === null || (others.length === 0 && !here.unnamed)) {
           return t`nobody is known to be here when a plate is ready at ${ready}`;
         }
         const who = names(others, here.unnamed);
         const count = others.length + (here.unnamed ? 1 : 0);
         const at = dates.time(new Date(here.at));
-        const listed = names(leaf.userIds);
+        const listed = listedBy(leaf, tried);
         if (inBranch) {
           return plural(count, {
             one: `${who} is here too at ${at}`,
@@ -234,18 +247,20 @@ export function useConditionsWhy(): (tried: Tried) => string {
         });
       }
       case 'notOnly': {
-        const listed = names(leaf.userIds);
+        const listed = listedBy(leaf, tried);
         return t`nobody but ${listed} is here when a plate is ready at ${ready}`;
       }
       case 'someOf': {
-        const listed = names(leaf.userIds);
-        return plural(leaf.userIds.length, {
+        const listed = listedBy(leaf, tried);
+        return plural((leaf.teamIds ?? []).length > 0 ? 2 : leaf.userIds.length, {
           one: `${listed} is not here when a plate is ready at ${ready}`,
           other: `none of ${listed} is here when a plate is ready at ${ready}`,
         });
       }
       case 'noneOf': {
-        const there = here.userIds.filter((id) => leaf.userIds.includes(id));
+        const there = here.userIds.filter((id) =>
+          listedPeople(leaf, tried.teams ?? []).includes(id),
+        );
         const who = names(there);
         return plural(there.length, {
           one: `${who} is here when a plate is ready at ${ready}`,
@@ -268,7 +283,7 @@ export function useConditionsWhy(): (tried: Tried) => string {
         return t`it prints only on ${list}`;
       }
       case 'window': {
-        const window = words.leaf(leaf, 'tree');
+        const window = wordsWith([]).leaf(leaf, 'tree');
         return t`it would print ${window}`;
       }
       default: {
@@ -294,7 +309,7 @@ export function useConditionsWhy(): (tried: Tried) => string {
       return node.not ? heldLeaf(node, result, tried) : failedLeaf(node, result, tried, inBranch);
     }
     if (node.not) {
-      const short = words.node({ ...node, not: false }, true);
+      const short = wordsWith(tried.teams ?? []).node({ ...node, not: false }, true);
       return t`${short} holds`;
     }
     const childResult = (index: number): NodeResult => result.children?.[index] ?? { pass: false };
@@ -306,7 +321,8 @@ export function useConditionsWhy(): (tried: Tried) => string {
         : failed(child, childResult(index), tried, inBranch);
     }
     const branches = node.children.map(
-      (child, i) => `${words.node(child, true)} — ${failed(child, childResult(i), tried, true)}`,
+      (child, i) =>
+        `${wordsWith(tried.teams ?? []).node(child, true)} — ${failed(child, childResult(i), tried, true)}`,
     );
     const shown = branches.slice(0, MAX_BRANCHES);
     if (branches.length > MAX_BRANCHES) shown.push(`+${branches.length - MAX_BRANCHES}`);

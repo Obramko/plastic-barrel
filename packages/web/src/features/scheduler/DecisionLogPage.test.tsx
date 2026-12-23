@@ -171,6 +171,17 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
         },
       },
     };
+    const team = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Evening', userIds: [barsik] };
+    const byTeam = (type: 'only' | 'someOf', userIds: string[]) => ({
+      queue: { id: `queue-${type}`, name: `Team ${type}`, preset: null },
+      why: 'conditions' as const,
+      tried: {
+        ...times,
+        conditions: group('and', [{ type, not: false, userIds: [], teamIds: [team.id] }]),
+        teams: [team],
+        result: { pass: false, children: [{ pass: false, here: { ...here, userIds } }] },
+      },
+    });
     // A decision stored before the tree has no `tried`: it says so in general words.
     const older = {
       queue: { id: 'queue-older', name: 'Older', preset: null },
@@ -181,7 +192,13 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
       entry({
         decision: schedulerDecision({
           printerId: 'luna',
-          passedOver: [evening, weekend, older],
+          passedOver: [
+            evening,
+            weekend,
+            byTeam('only', [barsik, murka]),
+            byTeam('someOf', [murka]),
+            older,
+          ],
           start: schedulerStart({}),
         }),
       }),
@@ -221,6 +238,12 @@ describe('the decision log (rethink spec 12.2, owner 24 November)', () => {
     expect(item).toHaveTextContent(
       'Weekend: Sat, Sun and while someone is here — it is Tuesday; ' +
         'none of Murka — Murka is here when a plate is ready at 20:30',
+    );
+    expect(item).toHaveTextContent(
+      'Team only: no plate is ready while only team Evening is here; Murka is here at 20:30',
+    );
+    expect(item).toHaveTextContent(
+      'Team someOf: none of team Evening is here when a plate is ready at 20:30',
     );
     expect(item).toHaveTextContent('Older: no plate passes its conditions now');
     const line = within(item as HTMLElement)
