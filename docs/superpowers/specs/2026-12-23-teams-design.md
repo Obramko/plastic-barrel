@@ -1,6 +1,6 @@
 # Teams: a named set of people for "Who is on shift"
 
-Date: 2026-12-23. Status: designed with the owner on 2026-12-23, waiting for approval.
+Date: 2026-12-23. Status: designed with the owner on 2026-12-23, approved by the owner the same day.
 
 ## Why
 
