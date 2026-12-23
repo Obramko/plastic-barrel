@@ -2030,6 +2030,12 @@ stood idle. The numbers come from the farm; if a model writes the text, it may u
 `2026-12-21-ask-the-farm-design.md` left summaries on a schedule out. Chosen by the owner for the backlog on
 23 December 2026.
 
+{12.4cb} The farm's own AI uses other programs over MCP. Someone asks the farm's bot a question, and it also
+reads a source outside the farm that the owner connected, such as a calendar: "will anyone be here on Friday
+to clear the scratching posts?" It is the other direction of the MCP server, where an outside AI client reads
+the farm. The answers of `2026-12-21-ask-the-farm-design.md` use no tools, so this needs its own design.
+Chosen by the owner for the backlog on 23 December 2026.
+
 {12.5} Removed: a customer portal (`docs/history/dropped/customer-portal.md`).
 
 ## 13. Left to the builder
