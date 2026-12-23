@@ -129,6 +129,22 @@ describe('the events endpoint', () => {
     await server?.stop();
   });
 
+  it('stops with its last answer, though the client keeps the connection open', async () => {
+    const asked = Promise.withResolvers<void>();
+    const reply = Promise.withResolvers<ChatMessage>();
+    const { url } = await start(() => {
+      asked.resolve();
+      return reply.promise;
+    });
+    const answer = post(url, google.signToken(AUDIENCE, new Date()), message('hello'));
+    await asked.promise;
+    const stopped = server?.stop().then(() => 'stopped');
+    reply.resolve({ text: 'Meow' });
+    expect(await (await answer).json()).toEqual({ text: 'Meow' });
+    const late = new Promise((resolve) => setTimeout(() => resolve('still open'), 3_000));
+    expect(await Promise.race([stopped, late])).toBe('stopped');
+  });
+
   it('answers 400 to a body that is not an event, and 404 elsewhere', async () => {
     const { url } = await start(async () => null);
     const token = google.signToken(AUDIENCE, new Date());

@@ -112,7 +112,13 @@ export async function startEventServer(options: EventServerOptions): Promise<Eve
     reply(response, 200, answer === 'late' || answer === null ? {} : answer);
   }
 
+  let stopping: Promise<void> | null = null;
   const server = createServer((request, response) => {
+    // Google keeps its connections open: one still being answered when the stop began would hold it
+    // up until its idle timeout.
+    response.once('finish', () => {
+      if (stopping !== null) server.closeIdleConnections();
+    });
     serve(request, response).catch((error: unknown) => {
       options.log('could not answer a request', error);
       reply(response, 500, { error: 'internal' });
@@ -126,7 +132,6 @@ export async function startEventServer(options: EventServerOptions): Promise<Eve
     });
   });
 
-  let stopping: Promise<void> | null = null;
   return {
     port: (server.address() as AddressInfo).port,
     stop() {
