@@ -127,7 +127,8 @@ describe('external service routes', () => {
     });
     expect(changed.json().url).toBe(`${spoolman.url}/`);
     await send('GET', '/api/external-services', operator);
-    expect(spoolman.requests.length).toBe(before + 2);
+    // The filaments, the spools and the archived ones the grams left are corrected from.
+    expect(spoolman.requests.length).toBe(before + 3);
   });
 
   it('deletes the Spoolman', async () => {

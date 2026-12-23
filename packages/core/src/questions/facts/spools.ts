@@ -17,6 +17,8 @@ export interface SpoolsInput {
       effect: { name: string } | null;
     };
     remainingG: number | null;
+    /** Grams left as Spoolman has them, where the farm corrects them; null or left out otherwise. */
+    spoolmanG?: number | null;
     state: string;
     printer: { name: string } | null;
   }[];
@@ -38,6 +40,16 @@ function amount(spools: readonly Spool[]): string {
   const count = `${spools.length} ${spools.length === 1 ? 'spool' : 'spools'}`;
   if (known.length === 0) return `${count}, weight unknown`;
   return `${count}, ${weight(grams)}${unknown === 0 ? '' : `, weight unknown for ${unknown}`}`;
+}
+
+/** What Spoolman counts on the same spools, where the farm's grams differ; '' otherwise. */
+function counted(spools: readonly Spool[]): string {
+  const known = spools.filter((spool) => spool.remainingG !== null);
+  const total = (of: (spool: Spool) => number | null) =>
+    Math.round(known.reduce((sum, spool) => sum + (of(spool) ?? 0), 0));
+  const left = total((spool) => spool.remainingG);
+  const spoolman = total((spool) => spool.spoolmanG ?? spool.remainingG);
+  return spoolman === left ? '' : ` (Spoolman counts ${weight(spoolman)})`;
 }
 
 const byName = (a: [string, Spool[]], b: [string, Spool[]]) => a[0].localeCompare(b[0]);
@@ -86,7 +98,7 @@ export function spoolsText(input: SpoolsInput, ctx: FactContext): string {
     .map(([name, group]) => {
       const started = group.filter((spool) => spool.state === 'started').length;
       const on = group.flatMap((spool) => (spool.printer === null ? [] : [spool.printer.name]));
-      return `- ${name}: ${amount(group)}, ${started} started${on.length === 0 ? '' : `, in ${on.join(', ')}`}`;
+      return `- ${name}: ${amount(group)}${counted(group)}, ${started} started${on.length === 0 ? '' : `, in ${on.join(', ')}`}`;
     });
   return cutLines(head, [...totals, ...withEffect, ...filaments], ctx.search);
 }

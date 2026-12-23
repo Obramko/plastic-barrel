@@ -3,6 +3,7 @@ import {
   type DecidePrinter,
   type FarmRuntime,
   listSpools,
+  neededG,
   openPlates,
   type PrintRun,
   type SpoolRow,
@@ -15,6 +16,7 @@ import type {
 } from '@plastic-barrel/db';
 import type { PlayerSnapshot, SnapshotOptions, TakesSpool } from './player-input.ts';
 import type { PrinterControl } from './printer-control.ts';
+import type { PrinterDensities } from './printer-densities.ts';
 import { pausedSlot, type SpoolRowsDeps, spoolRows } from './spool-rows.ts';
 
 /**
@@ -35,7 +37,7 @@ export interface FilamentSuggestion {
   plate: { id: string; name: string } | null;
   /** The filament profile of the plate's slot, for the spool list; null without one. */
   profileId: string | null;
-  /** What the plate takes from the spool, in grams; null when unknown. */
+  /** What the plate takes from `spool`, in grams, or by the slicer without one; null when unknown. */
   needsG: number | null;
   /** The spool to put in; null when no free spool suits. */
   spool: SpoolRow | null;
@@ -51,6 +53,7 @@ export interface FilamentSuggestionDeps extends SpoolRowsDeps {
   runs: Pick<PrintRunRepository, 'open' | 'lastNozzleTemps'>;
   control: Pick<PrinterControl, 'changeHeads'>;
   players: { snapshot(options: SnapshotOptions): Promise<PlayerSnapshot> };
+  densities: Pick<PrinterDensities, 'on'>;
 }
 
 /** The filament needed, before a spool of it is looked for. */
@@ -58,7 +61,8 @@ interface Wanted {
   reason: SuggestionReason;
   plate: { id: string; name: string } | null;
   profileId: string | null;
-  needsG: number | null;
+  /** What the plate takes of a filament with this density on the printer; null when unknown. */
+  needs: ((density: number | null) => number) | null;
   nozzleC: number | null;
   /** The spools that suit, in the order of the spool list. */
   spools: SpoolRow[];
@@ -93,23 +97,27 @@ export async function suggestFilament(
   const slotC =
     wanted?.nozzleC ?? (run === null ? null : ((await pausedSlot(deps, run))?.nozzleC ?? null));
   const temps = [lastC, slotC].filter((tempC) => tempC != null);
+  const on = await deps.densities.on();
+  const needs = (row: SpoolRow | null) =>
+    wanted?.needs?.(row === null ? null : on(printerId, row.filament.id)) ?? null;
+  const spool = wanted === null ? null : pick(wanted.spools, needs);
   return {
     tool,
     tools,
     reason: wanted?.reason ?? null,
     plate: wanted?.plate ?? null,
     profileId: wanted?.profileId ?? null,
-    needsG: wanted?.needsG ?? null,
-    spool: wanted === null ? null : pick(wanted),
+    needsG: needs(spool),
+    spool,
     tempC: temps.length === 0 ? null : Math.max(...temps),
   };
 }
 
 /** The first spool that no printer has and that holds enough; the fullest when none does. */
-function pick({ spools, needsG }: Wanted): SpoolRow | null {
+function pick(spools: SpoolRow[], needs: (row: SpoolRow) => number | null): SpoolRow | null {
   const free = spools.filter((row) => row.printer === null);
   const left = (row: SpoolRow) => row.remainingG ?? Number.POSITIVE_INFINITY;
-  const enough = free.find((row) => left(row) >= (needsG ?? 0) && left(row) > 0);
+  const enough = free.find((row) => left(row) >= (needs(row) ?? 0) && left(row) > 0);
   return enough ?? free.toSorted((a, b) => left(b) - left(a))[0] ?? null;
 }
 
@@ -140,13 +148,13 @@ async function atChange(deps: FilamentSuggestionDeps, run: PrintRun): Promise<Wa
   if (!run.atChange) return null;
   const slot = await pausedSlot(deps, run);
   if (slot === null || slot.profileId === null || run.versionId === null) return null;
-  const { colours } = slot;
+  const { colours, grams, slicerDensity } = slot;
   const spools = await ordered(deps, slot.profileId, null);
   return {
     reason: 'next_slot',
     plate: null,
     profileId: slot.profileId,
-    needsG: slot.grams,
+    needs: grams === null ? null : (density) => neededG(grams, slicerDensity, density),
     nozzleC: slot.nozzleC,
     spools: colours === null ? spools : spools.filter((row) => colours(row.filament.id)),
   };
@@ -207,7 +215,7 @@ async function forPlate(
     reason: 'next_plate',
     plate: { id: plate.id, name: plate.name },
     profileId: slot.filamentProfileId,
-    needsG: slot.grams,
+    needs: (density) => neededG(slot.grams, slot.slicerDensity, density),
     nozzleC: slot.nozzleC,
     spools: await ordered(deps, slot.filamentProfileId, (row) =>
       takes === null
@@ -231,7 +239,7 @@ async function sameFilament(
     reason: 'same_filament',
     plate: null,
     profileId: null,
-    needsG: null,
+    needs: null,
     nozzleC: null,
     spools: await ordered(deps, null, (row) => row.filament.id === filamentId),
   };

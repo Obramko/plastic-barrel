@@ -28,6 +28,8 @@ export interface PlateSlot {
   /** The material of the slot's filament profile, as the file states it. */
   material: string;
   filamentG: number;
+  /** The density the slicer counted `filamentG` with, g/cm³; left out when unknown. */
+  slicerDensity?: number;
   /** How the slot is fed: its own tool, a manual change at a pause, or a multi-material unit. */
   feed: SlotFeed;
 }

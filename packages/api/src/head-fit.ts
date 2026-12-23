@@ -1,14 +1,17 @@
 import {
   type ColourRule,
   type ConfirmReason,
+  type DensityOf,
   type FilamentFit,
   type FilamentProfile,
   filamentFit,
   type HeldFilament,
   headsForSlots,
   type LotFilament,
+  neededG,
   orderAccepts,
   type PlateRole,
+  type PlateSlot,
   type QueueRow,
   runoutPeriod,
   type SchedulerPrinter,
@@ -27,7 +30,9 @@ export type HeadFilament = Pick<SchedulerPrinter, 'spool' | 'untracked'> & { emp
 /** What a plate asks of the filament of a printer. */
 export interface PlateFilament {
   /** Which slots use filament, how each is fed and what its filament profile asks for. */
-  slots: ReadonlyArray<Parameters<typeof toolsOfSlots>[0][number] & SlotProfile>;
+  slots: ReadonlyArray<
+    Parameters<typeof toolsOfSlots>[0][number] & SlotProfile & Pick<PlateSlot, 'slicerDensity'>
+  >;
   /** Which slot prints which colour of each part. */
   roles: readonly PlateRole[];
   /** The filament of the whole plate. */
@@ -250,6 +255,8 @@ export function confirmsFilament(
 /**
  * When the tracked spools of a plate may run out in a print from `printAt` to `endsAt` (untracked
  * filament per head design 10.5): a period per head whose spool is short, the first to begin first.
+ * `densityOf` gives the density a gram of a filament has on the printer (corrected grams design);
+ * without it the plate takes the slicer's grams.
  */
 export function headRunouts(
   printer: HeadFilament & Pick<SchedulerPrinter, 'tools'>,
@@ -257,15 +264,21 @@ export function headRunouts(
   fullSpoolG: number,
   printAt: Date,
   endsAt: Date,
+  densityOf: DensityOf = () => null,
 ): Span[] {
   const heads = headsForSlots(printer, plate.slots);
   return heads
     .flatMap(({ holds, slots }) => {
+      const density = densityOf(holds.spool?.filamentId ?? null);
+      const slicerG = slots.reduce((grams, slot) => grams + slot.grams, 0);
+      const needG = slots.reduce(
+        (grams, slot) => grams + neededG(slot.grams, slot.slicerDensity, density),
+        0,
+      );
       const period = runoutPeriod({
         printAt,
         endsAt,
-        plateG:
-          heads.length === 1 ? plate.grams : slots.reduce((grams, slot) => grams + slot.grams, 0),
+        plateG: heads.length === 1 && slicerG > 0 ? (plate.grams * needG) / slicerG : needG,
         remainingG: holds.spool?.remainingG ?? null,
         wholeG: holds.spool?.initialG ?? fullSpoolG,
       });

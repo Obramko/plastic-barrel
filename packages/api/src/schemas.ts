@@ -164,6 +164,37 @@ export const SpoolLabelFields = {
   comment: Nullable(Type.String({ description: 'The spool’s comment in Spoolman.' })),
 };
 
+/**
+ * Beside every `remainingG` of a Spoolman spool (corrected grams design): the farm corrects the grams
+ * left with the density the filament has on the printers the spool was on.
+ */
+export const SpoolmanWeightFields = {
+  spoolmanG: Nullable(
+    Type.Number({
+      description:
+        'Grams left as Spoolman shows them; null when unknown and for a filament entered by hand.',
+    }),
+  ),
+  correction: Nullable(
+    Type.Object(
+      {
+        printerId: Nullable(Type.String()),
+        printerName: Nullable(Type.String()),
+        share: Nullable(
+          Type.Number({
+            description:
+              'How much more of it the printer takes than Spoolman counts: 0.035 is 3.5 % more, a negative number less.',
+          }),
+        ),
+      },
+      {
+        description:
+          'Why `remainingG` is not `spoolmanG`: the printer that takes more or less of the filament than Spoolman counts. All null when several printers make the difference.',
+      },
+    ),
+  ),
+};
+
 /** The most rows or columns a place has; keeps a typo from producing a huge layout (spec 3.1a). */
 export const MAX_PLACE_SIZE = 20;
 
@@ -653,13 +684,15 @@ const LoadedSpoolFields = {
   }),
   remainingG: Nullable(
     Type.Number({
-      description: 'Grams left, the low end of the estimate; null when unknown.',
+      description:
+        'Grams left, corrected for the printers the spool was on; null when unknown. `correction` is null while it is Spoolman’s own number.',
     }),
   ),
   initialG: Nullable(
     Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
   ),
   source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
+  ...SpoolmanWeightFields,
   ...SpoolLabelFields,
 };
 

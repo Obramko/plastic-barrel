@@ -5823,6 +5823,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -5842,6 +5848,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -14958,7 +14970,7 @@ export interface paths {
                                     colour: string;
                                     /** @description The Spoolman filament’s name; null for a filament entered by hand. */
                                     name: string | null;
-                                    /** @description The low end of what is left; null when unknown. */
+                                    /** @description What is left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
                                 } | null;
                                 /** @description Set when less is left on the spool than the file needs, all of `filamentG` together: the one loaded spool feeds every slot. A warning, never a refusal. */
@@ -17875,6 +17887,12 @@ export interface paths {
                                     spools: {
                                         id: string;
                                         remainingG: number | null;
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                     }[];
                                 }[];
                             }[];
@@ -24023,7 +24041,14 @@ export interface paths {
                                         /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                         ordinary: boolean;
                                     };
+                                    /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     /** @description The spool’s comment in Spoolman; null for none. */
                                     comment: string | null;
                                     /** @description `new` when nothing was used from it. */
@@ -24071,7 +24096,14 @@ export interface paths {
                                         /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                         ordinary: boolean;
                                     };
+                                    /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     /** @description The spool’s comment in Spoolman; null for none. */
                                     comment: string | null;
                                     /** @description `new` when nothing was used from it. */
@@ -26940,6 +26972,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -26959,6 +26997,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -27433,6 +27477,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -27452,6 +27502,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -27921,6 +27977,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -27940,6 +28002,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -28434,6 +28502,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -28453,6 +28527,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -48196,6 +48276,12 @@ export interface paths {
                                             material: string;
                                             colour: string | null;
                                             remainingG: number | null;
+                                            spoolmanG: number | null;
+                                            correction: {
+                                                printerId: string | null;
+                                                printerName: string | null;
+                                                share: number | null;
+                                            } | null;
                                         } | null;
                                         /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
@@ -48510,6 +48596,12 @@ export interface paths {
                                             material: string;
                                             colour: string | null;
                                             remainingG: number | null;
+                                            spoolmanG: number | null;
+                                            correction: {
+                                                printerId: string | null;
+                                                printerName: string | null;
+                                                share: number | null;
+                                            } | null;
                                         } | null;
                                         /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
@@ -49361,6 +49453,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -49380,6 +49478,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -49800,6 +49904,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -49819,6 +49929,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -50285,6 +50401,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -50304,6 +50426,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -50807,6 +50935,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -50826,6 +50960,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -51775,6 +51915,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -51794,6 +51940,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -52283,6 +52435,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -52302,6 +52460,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -52740,6 +52904,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -52759,6 +52929,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -53200,6 +53376,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -53219,6 +53401,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -53660,6 +53848,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -53679,6 +53873,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54118,6 +54318,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -54137,6 +54343,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54597,6 +54809,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54616,6 +54834,12 @@ export interface paths {
                                         remainingG: number | null;
                                         initialG: number | null;
                                         source: "spoolman" | "manual";
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                         filamentName: string | null;
                                         vendor: string | null;
                                         multiColourHexes: string[] | null;
@@ -55356,6 +55580,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -55375,6 +55605,12 @@ export interface paths {
                                         remainingG: number | null;
                                         initialG: number | null;
                                         source: "spoolman" | "manual";
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                         filamentName: string | null;
                                         vendor: string | null;
                                         multiColourHexes: string[] | null;
@@ -55891,6 +56127,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -55910,6 +56152,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -56406,6 +56654,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -56425,6 +56679,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -58149,6 +58409,12 @@ export interface paths {
                                 colour: string;
                                 remainingG: number | null;
                                 source: string;
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -58170,6 +58436,12 @@ export interface paths {
                                     colour: string;
                                     remainingG: number | null;
                                     source: string;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -61741,7 +62013,14 @@ export interface paths {
                                     /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                     ordinary: boolean;
                                 };
+                                /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                 remainingG: number | null;
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 /** @description The spool’s comment in Spoolman; null for none. */
                                 comment: string | null;
                                 /** @description `new` when nothing was used from it. */
@@ -62729,6 +63008,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -62748,6 +63033,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;

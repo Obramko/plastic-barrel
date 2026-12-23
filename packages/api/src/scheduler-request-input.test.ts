@@ -35,6 +35,8 @@ function snapshot(): Pick<PlayerSnapshot, 'waiting' | 'facts' | 'auto'> {
               material: 'PLA',
               colour: 'FFFFFF',
               remainingG: 420,
+              spoolmanG: 455,
+              correction: { printerId: 'whiskers', printerName: 'Whiskers', share: 0.035 },
             },
           },
         ],

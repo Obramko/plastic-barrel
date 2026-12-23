@@ -326,7 +326,7 @@ import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-star
 import { VisitPreparation } from './visit-prep.ts';
 import { WAIT_HEAT_LOOK_MS, WaitHeat } from './wait-heat.ts';
 import { readWebBuildId } from './web-build.ts';
-import { countedArchive } from './weighed-directory.ts';
+import { countedArchive, weighedDirectory } from './weighed-directory.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -975,7 +975,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     profileValuesFilled,
   });
   const connectSpoolman = (target: SpoolmanTarget) => createSpoolmanClient(target);
-  const spoolman = createSpoolmanDirectory({
+  // Spoolman as it is: only what works out and writes the corrections reads it.
+  const rawSpoolman = createSpoolmanDirectory({
     spoolman: async () => {
       const service = await deps.externalServices.spoolman();
       if (service === null) return null;
@@ -986,11 +987,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     connect: connectSpoolman,
     clock: deps.clock,
   });
-  deps.farm.setSpoolman(spoolman);
   const printerDensities = new PrinterDensities({
     spoolman: {
-      filaments: () => spoolman.filaments(),
-      archivedSpools: countedArchive(spoolman, deps.spoolWeights),
+      filaments: () => rawSpoolman.filaments(),
+      archivedSpools: countedArchive(rawSpoolman, deps.spoolWeights),
     },
     corrections: deps.densityCorrections,
     history: deps.spoolHistory,
@@ -1001,14 +1001,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     history: deps.spoolHistory,
     corrections: deps.densityCorrections,
     densities: printerDensities,
-    spoolman,
+    spoolman: rawSpoolman,
     onError: (err, tap) => app.log.warn({ err, tap }, 'Could not follow the weight of a spool'),
   });
   spoolWeights.start();
+  // Everything else reads the grams that are really left (corrected grams design).
+  const spoolman = weighedDirectory(rawSpoolman, spoolWeights, deps.spoolWeights);
+  deps.farm.setSpoolman(spoolman);
   const spoolSettling = new SpoolSettling({
     weights: spoolWeights,
     history: deps.spoolHistory,
-    spoolman,
+    spoolman: rawSpoolman,
     densities: printerDensities,
     runoutChecks: () => deps.filamentCurves.runoutChecks(),
     settings: async () => {
@@ -1132,6 +1135,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     schedulerInputs,
     settings,
     spoolman,
+    densities: printerDensities,
     blocks,
     pauses: deps.pauses,
     bedSchedule: (printer) => bedMeasureRef?.schedule(printer) ?? Promise.resolve(null),
@@ -1702,7 +1706,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return upload === null ? null : oneOffReading(deps, upload);
     },
     spoolman,
-    printerDensity: (printerId, spool) => printerDensities.forSpool(printerId, spool),
+    densities: printerDensities,
     onHookError,
   });
   spoolRunouts.start();
@@ -1796,6 +1800,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     check: playerCheck({
       ...deps,
       spoolman,
+      densities: printerDensities,
       blocks,
       bedTargets,
       holds: (printerId) => printStarts.holds(printerId),
@@ -1827,7 +1832,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     bedTargets,
   });
   schedulerImagineRoutes(app, { outsideSchedulers: deps.outsideSchedulers, imagined, seen });
-  const versionChecks = startChecks({ ...deps, spoolman });
+  const versionChecks = startChecks({ ...deps, spoolman, densities: printerDensities });
   schedulerRequestRoutes(app, {
     outsideSchedulers: deps.outsideSchedulers,
     outside: outsideRequests,
@@ -1847,7 +1852,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     player().stop();
     await player().idle();
   });
-  const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, spoolman });
+  const oneOffStarts = new OneOffStarts({
+    ...deps,
+    printStarts,
+    blocks,
+    spoolman,
+    densities: printerDensities,
+  });
   deps.onOneOffStarts?.(oneOffStarts);
   lateOneOffStarts = oneOffStarts;
   const runoutsOfStart: RepeatsDeps['startRunouts'] = (start) =>
@@ -1870,6 +1881,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     oneOffStarts,
     blocks,
     spoolman,
+    densities: printerDensities,
     startRunouts: runoutsOfStart,
     bedTargets,
   });
@@ -1957,6 +1969,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   startNowRepeats(app, deps, shiftResolver({ presenceInputs, settings }));
   printStartRoutes(app, {
     ...deps,
+    densities: printerDensities,
     printerFileService,
     printStarts,
     restartAfterPrint,
@@ -2015,7 +2028,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onFilamentChange?.(filamentChange);
   filamentChangeRoutes(app, {
     filamentChange,
-    suggestion: { ...deps, control: printerControl, spoolman, players: playerInputs },
+    suggestion: {
+      ...deps,
+      control: printerControl,
+      spoolman,
+      players: playerInputs,
+      densities: printerDensities,
+    },
   });
   channelControlRoutes(app, { ...deps, printStarts, printerControl });
   const stopExplanations = new StopExplanations(deps);

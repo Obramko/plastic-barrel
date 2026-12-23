@@ -7,6 +7,7 @@ import {
   type DecideLocation,
   type DecidePlate,
   type DecidePrinter,
+  type DensityOf,
   effectiveSettings,
   type FarmAction,
   type FarmRuntime,
@@ -17,6 +18,7 @@ import {
   type MeasurementNeed,
   type MeasurementSchedule,
   measurementNeedAt,
+  type NamedSpoolCorrection,
   type OrderState,
   type orderAccepts,
   type Paused,
@@ -30,6 +32,7 @@ import {
   type SchedulerPrinter,
   SETTINGS,
   type Spool,
+  spoolmanWeightOf,
   stretchAt,
   type UntrackedEntry,
   valuesInForce,
@@ -58,6 +61,7 @@ import {
   type PlateFilament,
 } from './head-fit.ts';
 import type { PrintBlocks } from './print-blocks.ts';
+import type { PrinterDensities } from './printer-densities.ts';
 import { choosesOnceCleared, type SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 import type { ServerSpoolmanDirectory } from './spoolman-directory.ts';
@@ -83,6 +87,8 @@ export interface PlayerInputsDeps {
   spoolman: Pick<ServerSpoolmanDirectory, 'filaments'>;
   blocks: Pick<PrintBlocks, 'schedule' | 'inForce' | 'featureOn'>;
   settings: Pick<SettingsService, 'farm'>;
+  /** The density a gram of each filament is counted at on each printer; without it a plate takes the slicer's grams. */
+  densities?: Pick<PrinterDensities, 'on'>;
   farm: Pick<FarmRuntime, 'view' | 'hold'> & Partial<Pick<FarmRuntime, 'printerSettings'>>;
   /**
    * The farm's actions at a location since a moment, for when each ready printer was cleared
@@ -174,6 +180,9 @@ export interface PrinterFacts {
     material: string;
     colour: string | null;
     remainingG: number | null;
+    /** What Spoolman shows, and why the farm's number differs (corrected grams design). */
+    spoolmanG: number | null;
+    correction: NamedSpoolCorrection | null;
   } | null;
 }
 
@@ -428,6 +437,7 @@ export class PlayerInputs {
     );
     const materials = new Map(filaments?.map((one) => [one.id, one.material]));
     const materialOf = (filamentId: string) => materials.get(filamentId) ?? null;
+    const densityOn = (await this.#deps.densities?.on()) ?? (() => null);
     const facts: SnapshotFacts = {
       printers: new Map(),
       plateGrams: grams,
@@ -466,6 +476,7 @@ export class PlayerInputs {
           lists,
           facts,
           fullSpoolG,
+          densityOn,
           measurement: needOf(printer.id),
         });
       }),
@@ -627,6 +638,7 @@ export class PlayerInputs {
       facts: SnapshotFacts;
       /** The farm's weight of a full spool, for a spool whose own Spoolman does not know. */
       fullSpoolG: number;
+      densityOn: (printerId: string, filamentId: string | null) => number | null;
       measurement: MeasurementNeed | null;
     },
   ): DecidePrinter {
@@ -647,9 +659,11 @@ export class PlayerInputs {
       untracked === null
         ? decideSpool(spool, context.colourNames)
         : untrackedSpool(untracked, context.lists.profiles, context.lists.named);
+    const densityOf: DensityOf = (id) => context.densityOn(printer.id, id);
     const weights = ({ spool }: HeadFilament) => [
       spool?.remainingG ?? null,
       spool?.initialG ?? context.fullSpoolG,
+      densityOf(spool?.filamentId ?? null),
     ];
     const blocksOn = blocks.featureOn();
     const stretches = blocksOn
@@ -691,6 +705,7 @@ export class PlayerInputs {
               material: printer.spool.material,
               colour: printer.spool.colour ?? null,
               remainingG: printer.spool.remainingG,
+              ...spoolmanWeightOf(printer.spool),
             },
     });
     return {
@@ -707,7 +722,7 @@ export class PlayerInputs {
       confirms: (row, plateId) => confirmsFilament(printer, useOf(plateId), row, fit),
       filament: JSON.stringify((heads.length === 0 ? [printer] : heads).map(filamentKey)),
       runouts: (plateId, printAt, endsAt) =>
-        headRunouts(printer, useOf(plateId), context.fullSpoolG, printAt, endsAt),
+        headRunouts(printer, useOf(plateId), context.fullSpoolG, printAt, endsAt, densityOf),
       fits: (from, to) => !blocksOn || blocks.schedule.printFits(printer.id, from, to),
       block,
       measurement: context.measurement,

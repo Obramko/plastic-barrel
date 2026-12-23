@@ -54,7 +54,7 @@ import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
-import { spoolLabelFactsOf } from './spools.ts';
+import { spoolLabelFactsOf, spoolmanWeightOf } from './spools.ts';
 import type { StoredTool } from './tool-spools.ts';
 import { nextVisits } from './visit.ts';
 
@@ -5883,6 +5883,7 @@ describe('spools', () => {
     expect(farm.view('a')?.spool).toEqual({
       ...spool,
       ...spoolLabelFactsOf({}),
+      ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
       source: 'spoolman',
     });
   });
@@ -5918,6 +5919,7 @@ describe('spools', () => {
       expect(farm.view('a')?.spool).toEqual({
         ...spool,
         ...spoolLabelFactsOf({}),
+        ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
         source: 'spoolman',
       });
       adapters.get('a')?.emit({ type: 'spool', spool });
@@ -5925,6 +5927,7 @@ describe('spools', () => {
       expect(farm.view('a')?.spool).toEqual({
         ...spool,
         ...spoolLabelFactsOf({}),
+        ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
         source: 'spoolman',
       });
       expect(store.spoolmanSpools.get('a')).toBeUndefined();
@@ -5966,6 +5969,8 @@ describe('spools', () => {
       ...filament,
       source: 'manual',
       ...spoolLabelFactsOf({}),
+      spoolmanG: null,
+      correction: null,
     });
     expect(store.filaments.get('a')).toEqual(filament);
     await farm.changeFilament('a', null);
@@ -6200,6 +6205,68 @@ describe('spools', () => {
       await farm.refreshSpoolWeights();
       await farm.whenIdle();
       expect(farm.view('a')?.spool).toMatchObject({ id: '7', remainingG: null });
+    });
+
+    /** 100 g more by Spoolman than there are, as Luna takes more than Spoolman counts. */
+    const corrected = (remainingG: number): SpoolmanStockSpool => ({
+      id: '7',
+      filamentId: '3',
+      remainingG,
+      spoolmanG: remainingG + 100,
+      usedG: 650 - remainingG,
+      wholeG: 750,
+      correction: { printerId: 'a', printerName: 'Luna', share: 0.035 },
+      registeredAt: null,
+    });
+
+    it('shows the corrected weight, Spoolman’s beside it and why, whatever the printer reports', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.emit({ type: 'spool', spool });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ spoolmanG: 40, correction: null });
+      const stock = [corrected(500)];
+      farm.setSpoolman(farmSpools(stock));
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      const shown = {
+        id: '7',
+        remainingG: 500,
+        spoolmanG: 600,
+        initialG: 750,
+        correction: { printerId: 'a', printerName: 'Luna', share: 0.035 },
+      };
+      expect(farm.view('a')?.spool).toMatchObject(shown);
+      // The printer connects again and says what Spoolman told it.
+      adapter.emit({ type: 'spool', spool: { ...spool, remainingG: 600 } });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject(shown);
+      // Written to Spoolman, the number stays and the reason goes.
+      stock[0] = { ...corrected(500), spoolmanG: 500, correction: null };
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({
+        remainingG: 500,
+        spoolmanG: 500,
+        correction: null,
+      });
+    });
+
+    it('a corrected 0 g stands while a sensor still sees filament', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push({
+        ...online(),
+        filamentSensors: [
+          { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
+        ],
+      });
+      adapter.emit({ type: 'spool', spool: { ...spool, remainingG: 100 } });
+      await farm.whenIdle();
+      farm.setSpoolman(farmSpools([corrected(0)]));
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ remainingG: 0, spoolmanG: 100 });
     });
   });
 

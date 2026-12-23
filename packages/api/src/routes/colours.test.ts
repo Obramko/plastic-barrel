@@ -407,7 +407,7 @@ describe('the colour rule preview', () => {
               name: 'Cat PLA Black',
               colourHex: '#000000',
               inSpoolman: true,
-              spools: [{ id: '21', remainingG: 640 }],
+              spools: [{ id: '21', remainingG: 640, spoolmanG: 640, correction: null }],
             },
           ],
         },

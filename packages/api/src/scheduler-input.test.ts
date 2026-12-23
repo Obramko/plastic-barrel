@@ -158,6 +158,8 @@ describe('the scheduler state of a printer', () => {
       initialG: 1000,
       source: 'manual' as const,
       ...spoolLabelFactsOf({}),
+      spoolmanG: null,
+      correction: null,
     };
     expect(stateOf({ ...paused, spool: empty }, now)).toMatchObject({ needsSpool: true });
   });

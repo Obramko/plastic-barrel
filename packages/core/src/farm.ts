@@ -168,7 +168,7 @@ import {
   SETTINGS,
 } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause, UntrackedEntry } from './spool-history.ts';
-import { type SpoolView, spoolLabelFactsOf } from './spools.ts';
+import { type SpoolView, spoolLabelFactsOf, spoolmanWeightOf, stockWeightOf } from './spools.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import {
   foldToolMarks,
@@ -836,7 +836,14 @@ function armedOf(runtime: PrinterRuntime): NonNullable<PrinterView['restartAfter
 function spoolOf(entry: Entry): SpoolView | null {
   const manual = entry.printer.manualFilament;
   if (manual !== null) {
-    return { id: null, filamentId: null, ...manual, source: 'manual', ...spoolLabelFactsOf({}) };
+    return {
+      id: null,
+      filamentId: null,
+      ...manual,
+      source: 'manual',
+      ...spoolLabelFactsOf({}),
+      ...spoolmanWeightOf({ source: 'manual', remainingG: null }),
+    };
   }
   const reading = entry.spoolman;
   const active = toolsOf(entry).find(({ tool }) => tool === activeToolOf(entry));
@@ -878,6 +885,20 @@ function readingOn(entry: Entry, tool: StoredTool): SpoolReading | null {
   // Another Spoolman's ids mean nothing to the farm's.
   const reading = usesOtherSpoolman(entry) ? undefined : entry.toolReadings.get(tool.spoolId);
   return reading ?? unknownSpool(tool.spoolId);
+}
+
+/** Whether two readings of a spool show the same weight and the same reason for it. */
+function sameWeight(
+  a: Pick<SpoolReading, 'remainingG' | 'spoolmanG' | 'correction'>,
+  b: Pick<SpoolReading, 'remainingG' | 'spoolmanG' | 'correction'>,
+): boolean {
+  const facts = (spool: typeof a) => {
+    const { spoolmanG, correction } = spoolmanWeightOf({ ...spool, source: 'spoolman' });
+    const { printerId = null, printerName = null, share = null } = correction ?? {};
+    return [spool.remainingG, spoolmanG, correction === null, printerId, printerName, share];
+  };
+  const other = facts(b);
+  return facts(a).every((fact, index) => fact === other[index]);
 }
 
 /** A spool of which nothing but the id is known. */
@@ -928,6 +949,7 @@ function spoolmanView(entry: Entry, reading: SpoolReading): SpoolView {
   return {
     ...reading,
     ...spoolLabelFactsOf(reading),
+    ...spoolmanWeightOf({ ...reading, source: 'spoolman' }),
     filamentId: usesOtherSpoolman(entry) ? null : reading.filamentId,
     source: 'spoolman',
   };
@@ -1124,6 +1146,8 @@ export class FarmRuntime {
   #onShift: ShiftResolver | undefined;
   #audiences: NotificationAudiences | undefined;
   #spoolman: SpoolmanDirectory | null = null;
+  /** The spools `refreshSpoolWeights` read last. */
+  #listedSpools: readonly SpoolmanStockSpool[] = [];
   /** The last visit of each location, by location id. */
   #lastVisits = new Map<string, Date>();
   #lastPrintStarts = new Map<string, Date>();
@@ -2434,19 +2458,29 @@ export class FarmRuntime {
       material: filament?.material ?? '',
       // Spoolman's own form: hex digits without `#`.
       colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
-      remainingG: spool.remainingG,
-      initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
+      ...stockWeightOf(spool),
     };
+  }
+
+  /**
+   * A spool as its printer reported it, with the corrected weight where the farm has one: the printer
+   * only knows Spoolman's. Goes by the list read last, so the printer's events never wait for Spoolman.
+   */
+  #corrected(entry: Entry, reading: SpoolReading | null): SpoolReading | null {
+    if (reading === null || usesOtherSpoolman(entry)) return reading;
+    const listed = this.#listedSpools.find((candidate) => candidate.id === reading.id);
+    return listed?.correction == null ? reading : { ...reading, ...stockWeightOf(listed) };
   }
 
   /**
    * Brings the weight left on each printer's active spool up to what the farm's Spoolman lists. A
    * printer reports its spool only when it connects or the spool changes, and Moonraker says nothing
    * when it reports to Spoolman what a print used, so without this a spool would keep the weight it
-   * had then, such as a full one after "Spool replaced". Only the weight changes. A spool the farm's
+   * had then, such as a full one after "Spool replaced". Only the weight changes, with what the farm
+   * corrected in it (corrected grams design). A spool the farm's
    * Spoolman does not list, a printer on another Spoolman and a filament entered by hand are left
-   * alone, and 0 g stays unknown while a filament sensor sees filament, as the printer's own report
-   * has it. Nothing changes while the farm's Spoolman does not answer. The runtime calls this every
+   * alone, and Spoolman's own 0 g stays unknown while a filament sensor sees filament, as the
+   * printer's own report has it; a corrected 0 g is the farm's best knowledge and stands. Nothing changes while the farm's Spoolman does not answer. The runtime calls this every
    * `holdCheckMs`; the farm's Spoolman lists are cached.
    */
   async refreshSpoolWeights(): Promise<void> {
@@ -2455,11 +2489,12 @@ export class FarmRuntime {
     const spools = await directory.spools();
     // While Spoolman does not answer, the list it gave last is older than what a printer reported.
     if (spools === null || directory.status() !== 'available') return;
+    this.#listedSpools = spools;
     const updates: Promise<void>[] = [];
     for (const entry of this.#entries.values()) {
       const stale = [...entry.toolReadings.values()].some((reading) => {
         const listed = spools.find((candidate) => candidate.id === reading.id);
-        return listed !== undefined && listed.remainingG !== reading.remainingG;
+        return listed !== undefined && !sameWeight(stockWeightOf(listed), reading);
       });
       if (!entry.retired && stale) {
         updates.push(
@@ -2477,14 +2512,18 @@ export class FarmRuntime {
       if (listed === undefined || listed.remainingG === null) continue;
       const sensors = sensorsOf(sensedEntry(entry), [activeToolOf(entry)]);
       const seen = sensors.some((s) => s.enabled && s.filamentDetected);
-      const remainingG = listed.remainingG === 0 && seen ? null : listed.remainingG;
-      if (remainingG === reading.remainingG) continue;
+      const weight = stockWeightOf(listed);
+      const { correction } = weight;
+      if (weight.remainingG === 0 && correction === null && seen) weight.remainingG = null;
+      if (sameWeight(weight, reading)) continue;
       updates.push(
         this.#enqueue(entry, async () => {
           // A spool the printer reported meanwhile is newer than the list.
           if (entry.retired || entry.spoolman?.id !== reading.id) return;
-          if (entry.spoolman.remainingG !== reading.remainingG) return;
-          entry.spoolman = { ...entry.spoolman, remainingG };
+          if (!sameWeight(entry.spoolman, reading)) return;
+          // The whole weight comes from the printer; a corrected spool goes by the farm's.
+          const initialG = correction === null ? entry.spoolman.initialG : weight.initialG;
+          entry.spoolman = { ...entry.spoolman, ...weight, initialG };
           await this.#publish(entry);
         }),
       );
@@ -3689,7 +3728,7 @@ export class FarmRuntime {
           await this.#publish(entry);
         } else if (event.type === 'spool') {
           const before = entry.spoolman?.id ?? null;
-          entry.spoolman = event.spool;
+          entry.spoolman = this.#corrected(entry, event.spool);
           await this.#rememberSpool(entry, event.spool?.id ?? null);
           const unlinked =
             (entry.printer.untracked ?? null) !== null || entry.runtime.emptied !== null;

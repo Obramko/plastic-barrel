@@ -10,6 +10,7 @@ import {
   parseHex,
   resolveRule,
   type SpoolmanDirectory,
+  stockWeightOf,
 } from '@plastic-barrel/core';
 import {
   CatalogRuleError,
@@ -24,7 +25,14 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { linkSuggestions } from '../link-suggestions.ts';
-import { DisplayName, ErrorBody, IdParams, LinkSuggestionSchema, RuleEffects } from '../schemas.ts';
+import {
+  DisplayName,
+  ErrorBody,
+  IdParams,
+  LinkSuggestionSchema,
+  RuleEffects,
+  SpoolmanWeightFields,
+} from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import {
   type CatalogSubject,
@@ -622,6 +630,7 @@ export function colourRoutes(
                       Type.Object({
                         id: Type.String(),
                         remainingG: Type.Union([Type.Number(), Type.Null()]),
+                        ...SpoolmanWeightFields,
                       }),
                     ),
                   }),
@@ -686,7 +695,10 @@ export function colourRoutes(
           inSpoolman: filament !== undefined,
           spools: spools
             .filter((spool) => spool.filamentId === id)
-            .map((spool) => ({ id: spool.id, remainingG: spool.remainingG })),
+            .map((spool) => {
+              const { remainingG, spoolmanG, correction } = stockWeightOf(spool);
+              return { id: spool.id, remainingG, spoolmanG, correction };
+            }),
         };
       };
       return {

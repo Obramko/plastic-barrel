@@ -129,7 +129,8 @@ const LookupPrinter = Type.Object({
           description: 'The Spoolman filament’s name; null for a filament entered by hand.',
         }),
         remainingG: Type.Union([Type.Number(), Type.Null()], {
-          description: 'The low end of what is left; null when unknown.',
+          description:
+            'What is left, corrected for the printers the spool was on; null when unknown.',
         }),
       }),
       Type.Null(),

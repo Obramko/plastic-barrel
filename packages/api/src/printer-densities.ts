@@ -33,8 +33,9 @@ export class PrinterDensities {
     ]);
     if (filaments === null || archived === null) return null;
     const out = new Map<string, PrinterDensity[]>();
+    const spools = Map.groupBy(archived, (spool) => spool.filamentId);
     for (const filament of filaments) {
-      const own = archived.filter((spool) => spool.filamentId === filament.id);
+      const own = spools.get(filament.id) ?? [];
       const densities = printerDensities(
         filament.density ?? null,
         own,
@@ -63,20 +64,5 @@ export class PrinterDensities {
       const filament = filaments.find((candidate) => candidate.id === filamentId);
       return densityOf(printerId, filamentId) ?? filament?.density ?? null;
     };
-  }
-
-  /**
-   * The density a spool's filament has on a printer, when the spool stood on that printer only or on
-   * none yet; null when it stood elsewhere too or the filament has no density on the printer.
-   */
-  async forSpool(
-    printerId: string,
-    spool: { id: string; filamentId: string },
-  ): Promise<number | null> {
-    const stood = await this.#deps.history.printersBySpool();
-    if ((stood.get(spool.id) ?? []).some((other) => other !== printerId)) return null;
-    const densities = await this.byFilament();
-    const own = densities?.get(spool.filamentId)?.find((entry) => entry.printerId === printerId);
-    return own?.density ?? null;
   }
 }
