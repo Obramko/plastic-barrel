@@ -7,9 +7,23 @@ import type { FastifyInstance } from 'fastify';
 export const STOP_REQUESTS_MS = 15_000;
 
 /**
+ * Makes a stop close each connection once its last answer is out. Node closes the connections that
+ * are idle when the stop begins; one that was still being answered then would stay open until its
+ * idle timeout, 72 seconds, and hold up the stop for as long.
+ */
+export function closeAnsweredConnections(app: FastifyInstance): void {
+  let stopping = false;
+  app.addHook('preClose', async () => {
+    stopping = true;
+  });
+  app.addHook('onResponse', async () => {
+    if (stopping) app.server.closeIdleConnections();
+  });
+}
+
+/**
  * Closes the app, dropping the connections still open after `limitMs`. `app.close` alone waits for
- * every one of them: a body that goes on arriving, and a keep-alive connection whose answer finished
- * after the stop began, which Node leaves open until its idle timeout.
+ * every one of them, such as one whose body goes on arriving.
  */
 export async function closeApp(app: FastifyInstance, limitMs = STOP_REQUESTS_MS): Promise<void> {
   const drop = setTimeout(() => app.server.closeAllConnections(), limitMs);

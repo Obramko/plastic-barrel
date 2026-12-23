@@ -2,7 +2,7 @@ import { connect, type Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { closeApp, stopInOrder } from './stop.ts';
+import { closeAnsweredConnections, closeApp, stopInOrder } from './stop.ts';
 
 const LIMIT_MS = 50;
 
@@ -52,6 +52,29 @@ describe('closeApp', () => {
     await delay(LIMIT_MS / 5);
     client.write('x'.repeat(7));
     await expect(closed).resolves.toBeUndefined();
+  });
+});
+
+describe('closeAnsweredConnections', () => {
+  it('lets a stop end with the last answer, whose client keeps the connection open', async () => {
+    const app = Fastify();
+    closeAnsweredConnections(app);
+    const asked = Promise.withResolvers<void>();
+    const answer = Promise.withResolvers<void>();
+    app.get('/toys', async () => {
+      asked.resolve();
+      await answer.promise;
+      return { toys: ['laser mouse'] };
+    });
+    const address = await app.listen({ port: 0, host: '127.0.0.1' });
+    // `fetch` keeps the connection for its next request, as a bot and a browser do.
+    const toys = fetch(`${address}/toys`).then((response) => response.json());
+    await asked.promise;
+    const closed = app.close().then(() => 'closed');
+    await delay(LIMIT_MS);
+    answer.resolve();
+    expect(await toys).toEqual({ toys: ['laser mouse'] });
+    expect(await Promise.race([closed, delay(3_000).then(() => 'still open')])).toBe('closed');
   });
 });
 
