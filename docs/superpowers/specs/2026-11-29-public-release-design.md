@@ -115,7 +115,8 @@ First after the release (owner, 2026-12-04):
 - counting parts right in a G-code file that repeats itself with `M808` loops: one file prints the same
   plate several times, on a belt printer or a home-made self-ejecting setup. The farm should count the
   plate's parts as printed at the end of each pass of the loop, not once for the whole file. This is not
-  F214, the self-ejecting printer that the manager would drive.
+  F214, the self-ejecting printer that the manager would drive. Designed in
+  `2026-12-23-repeated-gcode-design.md`.
 
 Then the next releases, in no fixed order:
 
