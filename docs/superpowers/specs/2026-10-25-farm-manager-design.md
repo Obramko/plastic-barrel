@@ -591,9 +591,12 @@ from gcode metadata are a fallback for adapters that cannot report live usage.
 
 {4.5.4} Remaining weight is an estimate with an error band. Spoolman tends to over-count usage: a 3000 g
 spool typically shows 3100 to 3300 g used. When Spoolman says 0 g but the filament sensor sees filament,
-the state is "remaining unknown", not empty. The sensor decides whether filament is present. A manual
-correction factor covers the gap until density calibration exists. Its first step, a filament's density
-from its used-up spools, is 4.5.12; the second, a filament's density on each printer, is 4.5.12a.
+the state is "remaining unknown", not empty. The sensor decides whether filament is present. Density
+calibration closes the gap. Its first step, a filament's density from its used-up spools, is 4.5.12; the
+second, a filament's density on each printer, is 4.5.12a. With the second the farm corrects the grams
+left on a spool for the printers it was on, and shows, plans and archives by the corrected number (owner,
+23 December 2026; design in `2026-12-23-corrected-grams-design.md`). A corrected 0 g is empty even when the
+sensor sees filament. A plate's need takes the density on the printer in place of the slicer's.
 
 {4.5.5} "Spool replaced" (from the UI, a bot, a macro, a service file, or by itself after a runout,
 4.5.16) binds a new, full spool of the
@@ -654,8 +657,11 @@ counted as used; the diameter cancels out.
   history and how many spools it comes from. "Correct" is offered where at least 2 spools remain and
   the two densities differ by 2 % or more. It asks first, then writes the density to Spoolman
   (`PATCH /api/v1/filament/{id}`, only `density`) and reads Spoolman again. It needs the permission
-  `filaments.density`, which only admin has by default. The farm writes one other thing to Spoolman:
-  the archive mark of an empty spool (4.5.15).
+  `filaments.density`, which only admin has by default. The farm writes two other things to Spoolman:
+  the archive mark of an empty spool (4.5.15) and, when the farm setting `spoolWeightWrite` is on, the
+  corrected weight of a spool that left a printer (`2026-12-23-corrected-grams-design.md`).
+- What the farm or a person changed in a spool's weight by other means than printing is left out of what
+  it used.
 - The farm records every density it writes (filament, old and new density, when, who). Spoolman
   recomputes a spool's length from its grams with the current density, so after a correction the old
   spools would show a new density again and again. The farm instead reads each spool at the density in
@@ -670,8 +676,8 @@ on one printer only, by the spool history (4.5.13), gives the filament's density
 formula and rules of 4.5.12. From 2 such spools on, their median, to three decimals, is the filament's
 density on the printer; it is kept per filament on each printer and worked out afresh, never stored or
 written to Spoolman. A spool the history does not know, or one that stood on several printers, counts
-for no printer. The runout forecast (4.5.14) counts a spool that stood on that printer only, or nowhere
-yet, with it. The Filaments page lists each printer's density under the filament's history.
+for no printer. The grams left on a spool, a plate's need and the runout forecast (4.5.14) count with it.
+The Filaments page lists each printer's density under the filament's history.
 
 {4.5.13} Spool history (owner, 12 November 2026). Spoolman does not record which printer a spool is
 on, so the farm keeps which Spoolman spool sat on which printer and tool, from when to when (table
@@ -716,14 +722,12 @@ runs out during a print and shows it as a period, not a minute.
   skipped no object, the same runs as its print time from history (4.2.4): at each extrusion, the
   median of the times the runs reached it. It answers how long the plate takes from one extrusion to
   another. A record that began past 120 mm missed its start, as when the manager was down, and does
-  not count. A version without a record spreads the slicer's grams of the slot, turned into length,
-  evenly over its print time from history, else the slicer's.
-- The spool's length left is Spoolman's remaining weight over the filament's density and the
-  cross-section of its diameter (1.75 mm when Spoolman gives none), with the density as Spoolman has
-  it, corrected or not (4.5.12); nothing else is added. Where the filament has a density on the
-  printer (4.5.12a) and the spool stood on no other printer, the length left is the whole spool (used
-  plus left) at that density less the used weight at Spoolman's density, and the whole spool counts at
-  that density too. The farm reads the remaining weight from its
+  not count. A version without a record spreads the slicer's grams of the slot, turned into length at the
+  slicer's density, evenly over its print time from history, else the slicer's.
+- The spool's length left is the grams really left on it (4.5.4) over the filament's density on the
+  printer (4.5.12a), or in Spoolman where the printer has none, and the cross-section of its diameter
+  (1.75 mm when Spoolman gives none). The whole spool counts at the same density. The farm reads the
+  weight from its
   own Spoolman each minute, because the printer's reading changes only when its spool does. A filament
   entered by hand, or one without a density, gets no estimate.
 - While a print runs at extrusion u with length L left, the spool runs out at extrusion u + L. Past
@@ -775,16 +779,17 @@ replaced" (`spoolAutoArchive`, farm only, off by default) lets the farm do it.
 - It acts when the spool history (4.5.13) ends a spool's stretch on a tool, which every spool change
   passes through: "spool replaced" from the web app or the bot, a spool picked from the list, and the
   active spool or tool spools Moonraker reports. A spool taken to another printer is not acted on.
-- The farm then reads the spool from Spoolman (`GET /api/v1/spool/{id}`, not the cached list). When
-  its `remaining_weight` is 0 or less and it is not archived yet, the farm archives it
+- A minute later the farm reads the spool from Spoolman (`GET /api/v1/spool/{id}`, not the cached list).
+  When nothing is left on it by the corrected weight (4.5.4), or a runout paused a print on it and what is
+  left is within the measurement error (4.5.16), and it is not archived yet, the farm archives it
   (`PATCH /api/v1/spool/{id}` with only `archived: true`) and writes `spool_archived` to the printer
   log, with the spool's id: "Spool #57 archived in Spoolman: nothing was left on it".
 - A spool that still has an open stretch on another printer or tool is left alone, and so is one whose
   remaining weight Spoolman does not know.
 - A Spoolman that cannot be read or refuses the write is logged on the server, and nothing else
   happens: the spool change itself is already recorded and never waits for Spoolman or fails with it.
-- Off by default, because Spoolman tends to over-count use (4.5.4): a spool it shows at 0 g may still
-  hold a little filament, and the owner turns this on knowing that. The switch sits under the farm's
+- Off by default, because without a density on the printer the weight is still Spoolman's estimate
+  (4.5.4): a spool at 0 g may hold a little filament. The switch sits under the farm's
   Spoolman in Farm settings > External services.
 
 {4.5.16} A spool replaced at a runout (owner, 14 November 2026). After a runout a person loads a new

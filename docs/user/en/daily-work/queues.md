@@ -69,8 +69,8 @@ not at who is here now: someone is almost always at a printer when it starts, be
 | **Who is on shift: None of these people** | nobody of the list is here then |
 
 **Spool lasts until people come** passes a spool that runs out while someone is there to change it. The
-farm counts when the spool runs out from its weight in Spoolman, give or take 5 % of a whole spool,
-since Spoolman's weight is never exact. Whiskers has 80 g left of a 1 kg spool, and a 4-hour plate of
+farm counts when the spool runs out from the grams left on it, give or take 5 % of a whole spool,
+since that weight is never exact. Whiskers has 80 g left of a 1 kg spool, and a 4-hour plate of
 wand handles takes 200 g. Started at 10:00 it runs out between about 10:40 and 12:40, while people are
 there, so it starts. Started at 16:00 it would run out between 16:40 and 18:40, and people leave at
 18:00, so it waits. A spool that lasts the whole plate always passes, and so does one that runs out

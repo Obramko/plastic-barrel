@@ -17,12 +17,14 @@ much is left on a spool. The printer's **History** tab keeps what you entered, a
 
 - The spools and filaments of the farm, read straight from Spoolman.
 - The spool loaded on each printer, which the printer reports through Moonraker's Spoolman support.
-- How much is left on a spool, so the manager can warn before a print runs out of filament. Spoolman
-  tends to count a little more than was used, so the manager treats what it says as an estimate.
+- How much is left on a spool, so the manager can warn before a print runs out of filament. The manager
+  corrects it for the printers the spool was on once it knows how much they really take, see
+  [Corrected grams](../daily-work/spools.md#corrected-grams). Until then it is Spoolman's estimate, which
+  tends to count a little more than was used.
 - **Spool replaced**: when you load a new spool of the same filament, the manager picks a full spool of
   that filament from Spoolman and never offers one it has already given to another printer.
-- If you want it, Spoolman's list stays clean: the manager can archive a spool at 0 g when it leaves a
-  printer.
+- If you want it, Spoolman's list stays clean and true: the manager can archive an empty spool when it
+  leaves a printer, and correct the weight of one that is not empty.
 - Which spool sat on which printer and when, under **Spools** on the printer's **History** tab. Spoolman
   does not keep this, so the manager does. It also reads it from each printer's own job history, back to
   before the manager was installed; such an older row gives only the first and the last print with the
@@ -32,8 +34,9 @@ much is left on a spool. The printer's **History** tab keeps what you entered, a
   spool weigh wrong. A used-up spool shows the real one, and **Correct** writes it to Spoolman once two
   spools show it and it is 2 % or more off. Printers also differ: a spool that stood on one printer only
   gives the density on that printer, with its extruder and flow in it. The page lists it under the
-  filament, such as `Whiskers: 1.271, 3 spools`, and the manager uses it by itself when it says when a
-  spool on that printer runs out. Nothing of it is written to Spoolman.
+  filament, such as `Whiskers: 1.271, 3 spools`, and the manager uses it by itself for the grams left on
+  a spool, for how much a plate needs and for when a spool runs out. The density itself is not written to
+  Spoolman.
 
 ## 1. Point the printers at Spoolman
 
@@ -56,8 +59,15 @@ printer's `[spoolman]` section and restart Moonraker. The manager checks the pri
 reconnects, and the mark and its warning go. **No Spoolman** means the printer reports none and uses a
 filament entered by hand.
 
-Under **Empty spools**, tick **Archive an empty spool when it is replaced** if the manager should archive
-spools at 0 g in Spoolman when they leave a printer.
+Under **Spools taken off a printer** you choose what the manager does in Spoolman a minute after a spool
+leaves a printer. Both are off at first, and both leave a line in the printer log:
+
+- **Archive an empty spool when it is replaced** archives a spool with nothing left on it. A spool that ran
+  out during a print counts as empty even while a few grams still show on it. For example, a spool runs out
+  at 14 g, you load a new one, and the old one leaves the spool lists.
+- **Correct the weight in Spoolman when a spool leaves a printer** writes the grams really left to Spoolman,
+  so Spoolman and the scales agree. For example, Spoolman counted 1501 g and the farm 1496 g: Spoolman now
+  shows 1496 g. A difference under 1 g is not written.
 
 ### How a spool is shown
 

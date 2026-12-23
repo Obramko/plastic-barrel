@@ -267,8 +267,9 @@ No spool warning stops a start.
   Choose **This time only**, or **Save the link** if you have `filaments.map`. For a new profile the farm may
   offer **Link as** and an earlier one, which links all of that profile's filaments
   (see [A new filament profile](../daily-work/confirm-starts.md#a-new-filament-profile)).
-- **A spool change during the print.** Spoolman says less is left than the plate needs. Spoolman tends to
-  count high, and the filament sensor pauses the printer if the filament runs out.
+- **A spool change during the print.** Less is left on the spool than the plate needs. Spoolman tends to
+  count high until the farm [corrects the grams](../daily-work/spools.md#corrected-grams), and the filament
+  sensor pauses the printer if the filament runs out.
 
 Two things can hold a start back:
 

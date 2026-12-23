@@ -28,6 +28,26 @@ A printer the manager knows nothing about shows that it **has no known filament*
 - Without Spoolman: press **Enter the filament** and fill in the **Material**, the **Colour** and how
   much is **Left on the spool**. Tick **I do not know how much is left** if you cannot weigh it.
 
+### Corrected grams
+
+Printers differ a little: one takes 3 % more plastic than another for the same length, and Spoolman counts
+them all the same. Once two spools of a filament were used up on one printer alone, the farm knows how much
+that printer really takes and corrects the grams left on the spool you see.
+
+A scales icon after the number says it is corrected. Hover over it to see for which printer and what
+Spoolman has. Press it, or tap it on a phone, to see Spoolman's number in its place; press again to go
+back. It changes only the number you pressed, and only until you leave the page. Warnings and plans always
+use the corrected one.
+
+For example, Spoolman shows 640 g left on the black spool on Luna. Luna takes 3.6 % more than Spoolman
+counts, so 627 g are really left, and that is what the panel shows.
+
+![The Filament panel on Luna: 627 g of 1000 g with the scales icon, and its explanation](../../screenshots/en/spool-corrected.png)
+
+If you weigh a spool and type its weight into Spoolman, the farm takes it as true and counts on from there.
+Do it while the printer is not printing: during a print the farm cannot tell a weight you lowered from
+filament the print used.
+
 ## Change the filament or the spool
 
 Swap a spool this way when it runs low, or to load another colour or material. The farm leads you through

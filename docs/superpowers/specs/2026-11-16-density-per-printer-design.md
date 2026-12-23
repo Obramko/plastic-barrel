@@ -55,9 +55,9 @@ The used weight is turned back with today's density in Spoolman. A spool in use 
 a new density was counted partly at the old one; the error is the size of that correction over the
 part counted before it, and the next spool is exact again.
 
-The remaining weight the farm shows elsewhere (spool card, spool lists, the start dialog's grams, the
-scheduler's check that a spool holds the plate) stays Spoolman's. Those compare grams with the
-slicer's grams, which carry the slicer's own density, so a printer density would not make them truer.
+Since 23 December 2026 the grams left are corrected with it everywhere, for a spool that stood on several
+printers too, and a plate's need is counted at it in place of the slicer's density. The forecast above
+starts from those grams (`2026-12-23-corrected-grams-design.md`).
 
 ## Where it shows
 

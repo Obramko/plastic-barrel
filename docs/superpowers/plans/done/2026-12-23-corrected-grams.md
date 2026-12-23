@@ -131,7 +131,7 @@ Rules the signatures do not settle:
   0.5 g: one names it with its present share (k − 1), several or a share that is not known give nulls. With legs
   waiting and `densityOf` null, or no `wholeG`, it answers Spoolman's `remainingG`.
 
-- [ ] **Write the failing tests.** `spool-weight.test.ts`, with `whiskers = 1.256`, `tom = 1.219`, Spoolman 1.213:
+- [x] **Write the failing tests.** `spool-weight.test.ts`, with `whiskers = 1.256`, `tom = 1.219`, Spoolman 1.213:
   - "corrects a spool that stood on one printer": 3000 g whole, 2882 used → `leftG` ≈ 15.8, `correction`
     `{ printerId: 'whiskers', share: ≈ 0.0354 }`.
   - "corrects only the use since the point": point at 1500 used and 1500 real, now 1900 → real ≈ 1914.2.
@@ -144,8 +144,8 @@ Rules the signatures do not settle:
   - "gives 0 g with a correction for a spool past its end"; "finishes, keeps or drops a write under way", with the
     finished one counted in `notPrintedG` once.
   - `filament-need.test.ts`: 236 g at 1.27 → 233.4 at 1.256 and 226.5 at 1.219; without either density 236.
-- [ ] Run them: they fail on the missing modules. Implement. Run them: they pass.
-- [ ] Commit `feat: work out what is really left on a spool`.
+- [x] Run them: they fail on the missing modules. Implement. Run them: they pass.
+- [x] Commit `feat: work out what is really left on a spool`.
 
 ### Task 2: What is stored
 
@@ -164,13 +164,13 @@ Rules the signatures do not settle:
 - `density: number | null` on the slots of a read file; `oneOffVersion` passes it on as `slicerDensity`, a missing one
   in an analysis stored earlier reads as null.
 
-- [ ] **Failing tests.** Repository: a record with legs and a write comes back equal; `put` twice replaces. Migration:
+- [x] **Failing tests.** Repository: a record with legs and a write comes back equal; `put` twice replaces. Migration:
   a version whose settings have `filament_density` `1.27,1.24` gets 1.27 on slot 0 and 1.24 on slot 1; a missing,
   empty, zero or non-numeric value leaves null. `gcode-read.test.ts`: `; filament_density: 1.27,1.24` fills both
   slots. `plates.test.ts`: `addVersion` keeps `slicerDensity`. `uploads.test.ts`: confirming a file takes the density
   from its reading, as it does `nozzleC`.
-- [ ] Implement; `pnpm docs:schema`; tests pass.
-- [ ] Commit `feat: keep the slicer's filament density with a plate`.
+- [x] Implement; `pnpm docs:schema`; tests pass.
+- [x] Commit `feat: keep the slicer's filament density with a plate`.
 
 ### Task 3: Keeping the records
 
@@ -215,7 +215,7 @@ Decisions:
 - `app.ts`: `PrinterDensities` and `SpoolWeights` use the raw directory, with `counted` for archived spools; every
   other consumer and `farm.setSpoolman` get the wrapped one.
 
-- [ ] **Failing tests.** `spool-weights.test.ts` on the database with a fake Spoolman and clock:
+- [x] **Failing tests.** `spool-weights.test.ts` on the database with a fake Spoolman and clock:
   - "counts 400 g only for a spool loaded with 1500 g left"; "Whiskers, the shelf, Tom" gives the same grams left as
     task 1's arithmetic; "takes the weight last seen when Spoolman is silent at loading"; "works out the use when the
     archived spools are read later".
@@ -226,8 +226,8 @@ Decisions:
   - `spoolman-directory.test.ts`: a list asked for before `setSpoolUsed` and answered after it does not bring the old
     weight back (focus 4).
   - `spool-history.test.ts` and `farm.test.ts`: which spools were loaded, and the order of the two hooks.
-- [ ] Implement; the tests pass, and so do the existing tests of the touched files.
-- [ ] Commit `feat: follow what each printer really takes from a spool`.
+- [x] Implement; the tests pass, and so do the existing tests of the touched files.
+- [x] Commit `feat: follow what each printer really takes from a spool`.
 
 ### Task 4: One number everywhere
 
@@ -243,7 +243,7 @@ Decisions:
 get both as optional fields, `SpoolView` always has them. `spoolWarnings` and `headRunouts` take
 `densityOf?: (filamentId: string | null) => number | null` for their printer.
 
-- [ ] **Failing tests**, then the change, place by place:
+- [x] **Failing tests**, then the change, place by place:
   - `farm.ts`: `#farmReading` and `refreshSpoolWeights` take weight, whole weight and correction from the list; a
     printer's own report of a spool whose listing has a correction takes them too. Test: a corrected 0 g with filament
     at the sensor stays 0; an uncorrected one is null.
@@ -259,7 +259,7 @@ get both as optional fields, `SpoolView` always has them. `spoolWarnings` and `h
     corrected 0 g waits for a spool.
   - Routes and `spool-rows.ts` pass the fields on; `initialG` is the whole weight. `slicer-farm.ts`: left corrected,
     need untouched, asserted in its test.
-- [ ] `pnpm api:generate`; run the touched tests; commit `feat: count with what is really left on a spool`.
+- [x] `pnpm api:generate`; run the touched tests; commit `feat: count with what is really left on a spool`.
 
 ### Task 5: When a spool leaves
 
@@ -288,7 +288,7 @@ A write still under way when the spool is loaded again is settled by the same `s
 The runout: on `printerUpdated`, when a print the farm saw running goes into a pause for a runout, the spool on the
 active tool gets `runoutAt`. The rest of that pause marks nothing. `notificationClosed` with `spool_kept` clears it.
 
-- [ ] **Failing tests.** Unit, with a fake Spoolman that can fail before and after taking a write:
+- [x] **Failing tests.** Unit, with a fake Spoolman that can fail before and after taking a write:
   - writing off: no request but reads, the number stays right; writing on: 1501 g becomes 1496 g, one log entry, and
     the grams left are the same as with writing off, also after Tom.
   - loaded again with a write under way: nothing more is written and the grams are right;
@@ -299,7 +299,7 @@ active tool gets `runoutAt`. The rest of that pause marks nothing. `notification
   - a new spool put on during the runout pause gets no mark (focus 3).
   - a spool deleted in Spoolman does not stop the next one and is given up after a day (focus 5).
   - `spool-settling.e2e.test.ts` with the simulator: load, print, replace, settle, read Spoolman.
-- [ ] Implement; `pnpm api:generate`; `pnpm docs:schema`; commit `feat: correct a spool's weight in Spoolman`.
+- [x] Implement; `pnpm api:generate`; `pnpm docs:schema`; commit `feat: correct a spool's weight in Spoolman`.
 
 ### Task 6: The number on screen
 
@@ -323,14 +323,14 @@ toggles and the popover opens together. Nothing shows when both numbers round to
 preview takes the mark when any spool in it has a correction. The switch "Correct the weight in Spoolman when a spool
 leaves a printer" sits under the archive one and is saved with it.
 
-- [ ] **Failing tests**: `Scales` right after the number; the three texts of the spec (this printer, another by name,
+- [x] **Failing tests**: `Scales` right after the number; the three texts of the spec (this printer, another by name,
   several); a click shows Spoolman's number and `DataBase` and opens the explanation, a second one goes back; the bar
   in `SpoolCard` follows; two numbers on a page switch apart; no icon for 118.2 against 118.4; a plain mark inside the
   picker and table links; "tends to count high" only without a correction; the setting is sent as `spoolWeightWrite`.
-- [ ] Implement; `pnpm i18n:extract`, Ukrainian by hand with «ви»; `pnpm colours:check`.
-- [ ] Render the filament panel, start dialog, picker, printer table and settings at desktop and phone width, light
+- [x] Implement; `pnpm i18n:extract`, Ukrainian by hand with «ви»; `pnpm colours:check`.
+- [x] Render the filament panel, start dialog, picker, printer table and settings at desktop and phone width, light
   and dark, and go through the style guide's Review section. Phone widths by the test browser, never the owner's window.
-- [ ] Commit `feat: show which spool weights are corrected`.
+- [x] Commit `feat: show which spool weights are corrected`.
 
 ### Task 7: Outside readers and documentation
 
@@ -339,18 +339,18 @@ leaves a printer" sits under the archive one and is saved with it.
 4.5.4, 4.5.12, 4.5.12a, 4.5.14, 4.5.15, the density per printer design's last paragraph of "What uses it",
 `docs/user/{en,uk}/daily-work/spools.md`, `getting-started/spoolman.md` and the pages that show a changed screen.
 
-- [ ] **Failing tests**: the facts say `16 g left (Spoolman counts 118 g)` for a corrected spool and stay as they are
+- [x] **Failing tests**: the facts say `16 g left (Spoolman counts 118 g)` for a corrected spool and stay as they are
   for others; the outside scheduler's input has `remainingG`, `spoolmanG`, `correction` and the slicer's grams.
-- [ ] Implement; `pnpm test:orca-plugin` if the plugin changed; `pnpm api:generate --check`.
-- [ ] User pages, English first: what the icon means and the switch; the setting; enter a weighed spool while the
+- [x] Implement; `pnpm test:orca-plugin` if the plugin changed; `pnpm api:generate --check`.
+- [x] User pages, English first: what the icon means and the switch; the setting; enter a weighed spool while the
   printer is not printing; archiving after a runout. Ukrainian in the same commit, `pnpm docs:user --stamp`.
-- [ ] Give the documentation farm one corrected spool, then `pnpm docs:screenshots --only` for the filament panel,
+- [x] Give the documentation farm one corrected spool, then `pnpm docs:screenshots --only` for the filament panel,
   start dialog, spool list, filament change and External services shots; look at each picture.
-- [ ] Commit `docs: explain corrected spool grams`. Move this plan to `plans/done/`.
+- [x] Commit `docs: explain corrected spool grams`. Move this plan to `plans/done/`.
 
 ### Before the pull request
 
-- [ ] Rebase, take the free migration number, `pnpm docs:schema`, `pnpm api:generate`, `pnpm i18n:check`,
+- [x] Rebase, take the free migration number, `pnpm docs:schema`, `pnpm api:generate`, `pnpm i18n:check`,
   `pnpm docs:user --check`, `pnpm lint`, `pnpm typecheck`, the tests of the touched files.
-- [ ] A fresh reviewer reads the branch against the spec's "Checks that must exist"; fix what holds.
-- [ ] Open the pull request with the disclosure line, without `ready to merge`; report the head commit.
+- [x] A fresh reviewer reads the branch against the spec's "Checks that must exist"; fix what holds.
+- [x] Open the pull request with the disclosure line, without `ready to merge`; report the head commit.
