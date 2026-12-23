@@ -10,7 +10,6 @@ import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { NumberField } from '../../ui/NumberField.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
@@ -26,6 +25,8 @@ import {
 } from './ColourRuleEditor.tsx';
 import { useShownColours } from './deleted.ts';
 import { NameDialog } from './NameDialog.tsx';
+import { OrderDatesFields } from './OrderDatesFields.tsx';
+import { type DatesDraft, datesBody, draftOf } from './orderDates.ts';
 import { PartSelect } from './PartSelect.tsx';
 import {
   customersQuery,
@@ -145,19 +146,15 @@ function OrderFormView({
   const [partId, setPartId] = useState(
     order?.target.kind === 'part' ? order.target.partId : (activeParts[0]?.id ?? ''),
   );
-  const [quantity, setQuantity] = useState(
+  const [due, setDue] = useState<DatesDraft>(() =>
     order === undefined
-      ? 10
-      : order.target.kind === 'product'
-        ? order.target.kits
-        : order.target.count,
+      ? { total: 10, deadline: '', rows: [] }
+      : draftOf(order, (at) => dates.day(new Date(at))),
   );
+  const [totalTyped, setTotalTyped] = useState(order !== undefined);
   const [name, setName] = useState(order?.name ?? '');
   const [customerId, setCustomerId] = useState<string | null>(
     order === undefined ? null : (order.customerId ?? NO_CUSTOMER),
-  );
-  const [deadline, setDeadline] = useState(
-    order?.deadline == null ? '' : dates.day(new Date(order.deadline)),
   );
   const [margins, setMargins] = useState<Record<string, Margin>>(() =>
     Object.fromEntries((order?.parts ?? []).map((part) => [part.partId, part.margin])),
@@ -223,15 +220,23 @@ function OrderFormView({
         : customerId;
   const unit = kind === 'product' ? 'kits' : 'parts';
   const problems = blocks.filter((block) => ruleProblem(ruleOf(block)) !== null);
+  const dueBody = datesBody(due);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTried(true);
     setError(null);
     if (name.trim() === '' || problems.length > 0 || blocks.length === 0) return;
+    if (dueBody === null) return;
+    const { quantity } = dueBody;
+    const endOf = (day: string) => dates.instant(day, '23:59').toISOString();
     const body = {
       name: name.trim(),
-      deadline: deadline === '' ? null : dates.instant(deadline, '23:59').toISOString(),
+      deadline: dueBody.deadline === null ? null : endOf(dueBody.deadline),
+      earlier: dueBody.earlier.map((date) => ({
+        deadline: endOf(date.day),
+        quantity: date.quantity,
+      })),
       customerId: chosenCustomer,
       parts: targetParts.map(({ part }) => ({
         partId: part.id,
@@ -310,11 +315,14 @@ function OrderFormView({
         <PageHeader
           title={order === undefined ? t`New order` : order.name}
           summary={
-            (error !== null || (tried && problems.length > 0)) && (
+            (error !== null || (tried && (problems.length > 0 || dueBody === null))) && (
               <Alert tone="error">
-                {error ?? (
-                  <Trans>Some colour rules are not finished. Each one says what it misses.</Trans>
-                )}
+                {error ??
+                  (dueBody === null ? (
+                    <Trans>The quantities and dates of the order do not add up yet.</Trans>
+                  ) : (
+                    <Trans>Some colour rules are not finished. Each one says what it misses.</Trans>
+                  ))}
               </Alert>
             )
           }
@@ -373,18 +381,19 @@ function OrderFormView({
                 {targetParts.map(({ part }) => part.name).join(', ')}
               </p>
             )}
-            <NumberField
-              label={unit === 'kits' ? t`Kits` : t`Parts`}
-              minValue={1}
-              maxValue={100000}
-              value={quantity}
-              onChange={setQuantity}
-              incrementLabel={t`One more`}
-              decrementLabel={t`One less`}
-            />
           </div>
         </Section>
-        <Section title={t`Customer and deadline`}>
+        <Section title={t`How many and when`}>
+          <OrderDatesFields
+            unit={unit}
+            draft={due}
+            onChange={setDue}
+            totalTyped={totalTyped}
+            onTotalTyped={() => setTotalTyped(true)}
+            showProblems={tried}
+          />
+        </Section>
+        <Section title={t`Name and customer`}>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label={t`Name`}
@@ -418,13 +427,6 @@ function OrderFormView({
                 </Button>
               )}
             </div>
-            <TextField
-              label={t`Deadline`}
-              type="date"
-              value={deadline}
-              onChange={setDeadline}
-              description={t`Optional.`}
-            />
           </div>
           <NameDialog
             title={t`Add customer`}

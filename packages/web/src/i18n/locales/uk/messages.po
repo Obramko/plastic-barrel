@@ -350,6 +350,11 @@ msgstr "ще {0} з {1}"
 msgid "{0} looks at its own queues and at those of {1}, in the order below."
 msgstr "{0} дивиться у свої черги й у черги локації «{1}» у порядку, як нижче."
 
+#. placeholder {0}: i18n.number(state.count)
+#: src/features/production/OrderDatesFields.tsx
+msgid "{0} missing."
+msgstr "Не вистачає {0}."
+
 #. placeholder {0}: i18n.number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 #: src/features/settings/ScrewToleranceField.tsx
 msgid "{0} mm"
@@ -463,6 +468,11 @@ msgstr "{0} візьме її, щойно звільниться."
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "{0} takes nothing from the queues of {1}."
 msgstr "{0} нічого не бере з черг локації «{1}»."
+
+#. placeholder {0}: i18n.number(state.count)
+#: src/features/production/OrderDatesFields.tsx
+msgid "{0} too many."
+msgstr "Забагато на {0}."
 
 #. placeholder {0}: texts.visitLightsHelp
 #: src/features/settings/MySettings.tsx
@@ -3493,6 +3503,10 @@ msgstr "Додати колір"
 msgid "Add a condition"
 msgstr "Додати умову"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Add a date"
+msgstr "Додати дату"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Add a filament"
 msgstr "Додати філамент"
@@ -4101,6 +4115,10 @@ msgstr "Архівна плита не друкується. Виберіть і
 msgid "An archived product or part cannot go in a new order."
 msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
 
+#: src/app/api.ts
+msgid "An earlier date has to come before the last one."
+msgstr "Проміжна дата має бути раніше за останню."
+
 #: src/features/production/EffectsSection.tsx
 msgid "An effect is what a filament has besides its colour, such as matte or glow. Colour rules can ask for it. A filament has one effect, and one without any counts as ordinary."
 msgstr "Ефект — це те, що філамент має, крім кольору: наприклад, матовий чи світний. Правила кольору можуть його вимагати. У філаменту один ефект, а філамент без ефекту вважається звичайним."
@@ -4231,6 +4249,10 @@ msgstr "На фермі вже є принтер із назвою {refused}. О
 #: src/features/queues/NextRowPanel.tsx
 msgid "Another row"
 msgstr "Інший рядок"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Another row has this date."
+msgstr "Ця дата вже є в іншому рядку."
 
 #: src/features/filament-change/FilamentChangeDialog.tsx
 msgid "Another spool"
@@ -5081,6 +5103,11 @@ msgstr "Браузери дозволяють push лише через HTTPS, а
 msgid "Browsers allow push only over HTTPS. Open the farm at <0>{httpsUrl}</0> and turn push on there."
 msgstr "Браузери дозволяють push лише через HTTPS. Відкрийте ферму за адресою <0>{httpsUrl}</0> і ввімкніть push там."
 
+#: src/features/production/OrderDatesFields.tsx
+msgctxt "a quantity by a date"
+msgid "by"
+msgstr "до"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "до {day}"
@@ -5692,6 +5719,10 @@ msgstr "Виберіть колір"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Choose a colour."
 msgstr "Виберіть колір."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Choose a date."
+msgstr "Виберіть дату."
 
 #: src/features/printer/UnlinkDialog.tsx
 msgid "Choose a filament profile for each line, or remove the empty ones."
@@ -7280,10 +7311,6 @@ msgstr "замовник"
 msgid "Customer"
 msgstr "Замовник"
 
-#: src/features/production/OrderForm.tsx
-msgid "Customer and deadline"
-msgstr "Замовник і дедлайн"
-
 #: src/features/production/ProductDetail.tsx
 msgid "Customer:"
 msgstr "Замовник:"
@@ -7337,6 +7364,14 @@ msgstr "База даних"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Дата"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Date {number}"
+msgstr "Дата {number}"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Dates"
+msgstr "Дати"
 
 #: src/features/queues/PauseDialog.tsx
 msgid "Day"
@@ -7402,7 +7437,7 @@ msgstr "Днів від останнього друку"
 msgid "Days without contact before the screen has to be connected again."
 msgstr "Скільки днів без зв’язку, перш ніж екран доведеться підключати знову."
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/OrdersView.tsx
 msgid "Deadline"
 msgstr "Дедлайн"
@@ -10361,6 +10396,10 @@ msgstr "Скільки часу без дотику чи натискання к
 msgid "How many {name} in one product"
 msgstr "Скільки {name} в одному виробі"
 
+#: src/features/production/OrderForm.tsx
+msgid "How many and when"
+msgstr "Скільки і коли"
+
 #: src/features/condition/columns.tsx
 msgid "How many cameras the printer has"
 msgstr "Скільки камер має принтер"
@@ -11089,9 +11128,9 @@ msgstr "Кіоски: {count}. Ними керують на сторінці <0>
 msgid "kit"
 msgstr "комплект"
 
-#: src/features/production/OrderForm.tsx
-msgid "Kits"
-msgstr "Комплектів"
+#: src/features/production/OrderDatesFields.tsx
+msgid "Kits in total"
+msgstr "Комплектів усього"
 
 #: src/features/production/BomEditor.tsx
 msgid "kits; the last column follows it"
@@ -13184,6 +13223,10 @@ msgstr "Назва"
 msgctxt "files sorted"
 msgid "Name"
 msgstr "Назва"
+
+#: src/features/production/OrderForm.tsx
+msgid "Name and customer"
+msgstr "Назва і замовник"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Name each new part and the new plate."
@@ -15453,7 +15496,7 @@ msgstr "Окремий вид не так, як його полиця, напр�
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
 msgstr "Одна лампа чи стрічка, яку використовує кілька принтерів. Погляд на камеру будь-якого з них вмикає її."
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One less"
@@ -15483,7 +15526,7 @@ msgstr "На хвилину більше"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/ProductCards.tsx
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/queues/SplitDialog.tsx
 msgid "One more"
@@ -15773,7 +15816,7 @@ msgstr "Працювати з принтерами"
 msgid "Operating system"
 msgstr "Операційна система"
 
-#: src/features/production/OrderForm.tsx
+#: src/features/production/OrderDatesFields.tsx
 msgid "Optional."
 msgstr "Необовʼязково."
 
@@ -16114,7 +16157,6 @@ msgstr "шт."
 #: src/app/navItems.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderDetail.tsx
-#: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
 #: src/features/search/SearchResults.tsx
@@ -16125,6 +16167,10 @@ msgstr "Деталі"
 #: src/features/production/ProductDetail.tsx
 msgid "Parts in one kit"
 msgstr "Деталі в одному комплекті"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Parts in total"
+msgstr "Деталей усього"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Parts of the file settings"
@@ -17714,6 +17760,10 @@ msgctxt "condition columns"
 msgid "Quality in the period"
 msgstr "Якість за період"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Quantity {number}"
+msgstr "Кількість {number}"
+
 #: src/features/settings/AiConnections.tsx
 msgid "Question limits"
 msgstr "Обмеження запитань"
@@ -18177,6 +18227,10 @@ msgstr "Прибрати колір {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Вилучити колір {name}"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Remove date {number}"
+msgstr "Прибрати дату {number}"
 
 #: src/features/settings/CameraFeeds.tsx
 msgid "Remove entry"
@@ -18966,6 +19020,10 @@ msgstr "Зберегти…"
 msgid "Saved"
 msgstr "Збережено"
 
+#: src/features/production/OrderDatesFields.tsx
+msgid "Saved like this, they will have no deadline."
+msgstr "Якщо так зберегти, вони будуть без дедлайну."
+
 #: src/features/settings/GoogleChatSettings.tsx
 #: src/features/settings/GoogleSettings.tsx
 msgid "Saved on {savedOn}"
@@ -18994,6 +19052,10 @@ msgstr "Вказуйте за людину те, що вона сказала б
 #: src/app/api.ts
 msgid "Say how many parts to make, more than 0 of each."
 msgstr "Вкажіть, скільки деталей зробити: більше 0 кожної."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Say how many."
+msgstr "Вкажіть кількість."
 
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
@@ -20060,6 +20122,10 @@ msgstr "Розділити"
 #: src/features/queues/SplitDialog.tsx
 msgid "Split «{title}»"
 msgstr "Розділити «{title}»"
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "Split by dates"
+msgstr "Розбити за датами"
 
 #: src/features/queues/RowLine.tsx
 msgid "Split…"
@@ -21418,6 +21484,10 @@ msgstr "Поточний пароль неправильний."
 #: src/features/production/OrderForm.tsx
 msgid "The customer was not added."
 msgstr "Замовника не додано."
+
+#: src/app/api.ts
+msgid "The dates of the order hold more than its total."
+msgstr "За датами розписано більше, ніж загальна кількість замовлення."
 
 #. placeholder {0}: dates.format(new Date(order.deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/PutIntoQueueDialog.tsx
@@ -23121,6 +23191,10 @@ msgstr "Постачальник відхилив ключ ШІ"
 msgid "the provider rejected the key"
 msgstr "постачальник відхилив ключ"
 
+#: src/features/production/OrderForm.tsx
+msgid "The quantities and dates of the order do not add up yet."
+msgstr "Кількості й дати замовлення ще не сходяться."
+
 #: src/features/settings/AiConnections.tsx
 msgid "the question and up to three earlier ones with their answers;"
 msgstr "запитання й до трьох попередніх із відповідями;"
@@ -23886,6 +23960,10 @@ msgstr "Смужка плит цієї черги на смугах принте
 #: src/features/files/PartHints.tsx
 msgid "The suggestions are below, under the objects."
 msgstr "Підказки нижче, під об’єктами."
+
+#: src/features/production/OrderDatesFields.tsx
+msgid "The sum of the dates. You can type your own number."
+msgstr "Сума за датами. Можна вписати своє число."
 
 #: src/features/queues/PrinterQueuesTab.tsx
 msgid "The switch did not change."
@@ -25052,6 +25130,10 @@ msgstr "Затримка ввімкнення, с"
 #: src/features/settings/Personalisation.tsx
 msgid "Turns on the camera light of the printers on each side of the one on screen, so the next picture is already bright. Works only while Auto light is on."
 msgstr "Вмикає світло камер у принтерів обабіч того, що на екрані, щоб наступна картинка вже була світлою. Працює, лише коли ввімкнено автосвітло."
+
+#: src/app/api.ts
+msgid "Two dates of the order are the same."
+msgstr "Дві дати замовлення однакові."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
