@@ -49,8 +49,22 @@ async function noticeKinds(): Promise<string[]> {
   return rows.map((row) => row.kind);
 }
 
+/** Loads the farm page and says how long that took, in milliseconds. */
+async function farmPage(): Promise<number> {
+  const started = performance.now();
+  const response = await farm.t.app.inject({
+    method: 'GET',
+    url: '/api/printers',
+    cookies: { pb_session: admin },
+  });
+  expect(response.statusCode).toBe(200);
+  return performance.now() - started;
+}
+
 it('sixty printers going dark together: one notice, a quick farm page, no reconnect storm', async () => {
   expect(connected()).toBe(PRINTERS);
+  // The first load compiles the schema of the answer, which takes longer than all the loads below.
+  await farmPage();
   const loop = monitorEventLoopDelay({ resolution: 10 });
   loop.enable();
 
@@ -61,14 +75,7 @@ it('sixty printers going dark together: one notice, a quick farm page, no reconn
   const pageMs: number[] = [];
   const darkUntil = Date.now() + 6_000;
   while (Date.now() < darkUntil) {
-    const started = performance.now();
-    const response = await farm.t.app.inject({
-      method: 'GET',
-      url: '/api/printers',
-      cookies: { pb_session: admin },
-    });
-    pageMs.push(performance.now() - started);
-    expect(response.statusCode).toBe(200);
+    pageMs.push(await farmPage());
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   loop.disable();

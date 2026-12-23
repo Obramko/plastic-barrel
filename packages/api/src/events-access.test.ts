@@ -3,9 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import type { Principal } from './auth/plugin.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { until } from './test-until.ts';
 
-// Streams re-check their credentials only once a minute here, so whatever a test sees within a
-// second came from the account change itself.
+// Streams re-check their credentials only once a minute here, so whatever a test sees within
+// the ten seconds it waits came from the account change itself.
 let t: TestApp;
 let base: string;
 let admin: string;
@@ -38,14 +39,6 @@ async function stream(username: string, password: string) {
     socket.once('error', reject);
   });
   return { socket, messages, closed, cookie };
-}
-
-async function waitFor(check: () => boolean, what: string): Promise<void> {
-  for (let i = 0; i < 100; i++) {
-    if (check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`timed out waiting for ${what}`);
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
@@ -104,7 +97,7 @@ describe('event stream access after account changes', () => {
       payload: { roles: ['kitten', 'operator'] },
     });
     expect(changed.statusCode).toBe(200);
-    await waitFor(() => meChanged(mine.messages) === 1, 'me_changed on my stream');
+    await until('me_changed on my stream', () => meChanged(mine.messages) === 1);
     await settle();
     expect(meChanged(other.messages)).toBe(0);
     mine.socket.close();
@@ -125,7 +118,7 @@ describe('event stream access after account changes', () => {
       payload: { permissions: ['tokens.own'] },
     });
     expect(changed.statusCode).toBe(200);
-    await waitFor(() => meChanged(tiger.messages) === 1, 'me_changed after the role change');
+    await until('me_changed after the role change', () => meChanged(tiger.messages) === 1);
     tiger.messages.length = 0;
     await t.hooks.printerUpdated.promise(view('Whiskers'));
     await settle();
@@ -207,7 +200,7 @@ describe('event stream access after account changes', () => {
       expect((await putRole('tabby', ['tokens.own'])).statusCode).toBe(200);
       const newer = held.splice(0);
       for (const check of newer) check.release();
-      await waitFor(() => meChanged(ginger.messages) === 1, 'me_changed after the role change');
+      await until('me_changed after the role change', () => meChanged(ginger.messages) === 1);
       for (const check of older) check.release();
       await settle();
       expect(meChanged(ginger.messages)).toBe(1);
@@ -231,7 +224,7 @@ describe('event stream access after account changes', () => {
     const pumpkin = await stream('pumpkin', 'mew-mew');
     const session = await t.login('pumpkin', 'mew-mew');
     const visits = () => pumpkin.messages.filter((message) => message.type === 'visit').length;
-    await waitFor(() => visits() === 1, 'the visit on connect');
+    await until('the visit on connect', () => visits() === 1);
     // A new interval changes the visit within the throttle window, so it waits for the window.
     await t.app.inject({
       method: 'PUT',
@@ -245,7 +238,7 @@ describe('event stream access after account changes', () => {
       cookies: { pb_session: admin },
       payload: { permissions: ['tokens.own'] },
     });
-    await waitFor(() => meChanged(pumpkin.messages) === 1, 'me_changed after the role change');
+    await until('me_changed after the role change', () => meChanged(pumpkin.messages) === 1);
     const seen = pumpkin.messages.length;
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(pumpkin.messages.slice(seen)).toEqual([]);

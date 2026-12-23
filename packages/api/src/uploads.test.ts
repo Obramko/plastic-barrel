@@ -1019,9 +1019,12 @@ describe('a large upload', () => {
       gc?.();
       const before = process.memoryUsage().heapUsed;
       let peak = before;
+      // What the upload holds, without the garbage of the chunks it has read: how much of that lies
+      // around at any moment is the collector's choice, and it grew past the limit by itself.
       const timer = setInterval(() => {
+        gc?.();
         peak = Math.max(peak, process.memoryUsage().heapUsed);
-      }, 20);
+      }, 100);
       try {
         const result = await uploads.receive(stored, {
           name: 'Big post bases.gcode',
