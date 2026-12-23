@@ -13,6 +13,7 @@ import { fail } from '../errors.ts';
 import { sameOrigin } from '../events.ts';
 import { goneAway } from '../gone-away.ts';
 import { VERSION } from '../version.ts';
+import { metadataUrl } from './oauth.ts';
 
 /** The longest request a client may send. */
 const BODY_MAX = 256 * 1024;
@@ -125,9 +126,11 @@ export function mcpRoutes(
         request.aiClient = caller;
         return payload;
       }
+      const origin = await deps.access.origin();
+      const how = origin === null ? '' : ` resource_metadata="${metadataUrl(origin)}"`;
       await reply
         .code(401)
-        .header('www-authenticate', 'Bearer')
+        .header('www-authenticate', `Bearer${how}`)
         .send(fail('authentication_required', 'Connect this client to the farm again'));
       return payload;
     },

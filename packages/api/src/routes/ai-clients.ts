@@ -10,6 +10,7 @@ import type { AiClientConnection, AiClientRepository } from '@plastic-barrel/db'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type, { type Static } from 'typebox';
 import type { AiClientAccess } from '../ai-clients/access.ts';
+import type { AuthorizeParams, ClientSignIn } from '../ai-clients/sign-in.ts';
 import type { Principal } from '../auth/plugin.ts';
 import { newToken } from '../auth/tokens.ts';
 import { fail } from '../errors.ts';
@@ -40,6 +41,20 @@ const Connection = Type.Object({
   lastUsedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()]),
 });
 
+const Param = Type.Optional(Type.String({ maxLength: 2048 }));
+const Params = Type.Object(
+  {
+    response_type: Param,
+    client_id: Param,
+    redirect_uri: Param,
+    code_challenge: Param,
+    code_challenge_method: Param,
+    state: Param,
+    resource: Param,
+  },
+  { description: 'The parameters the client sent the person to `/authorize` with, as they came.' },
+);
+
 const config = { permission: 'ai.connect' as const };
 const tags = ['ai-clients'];
 
@@ -48,10 +63,15 @@ const FEATURE_OFF = '404 `feature_off` while the farm setting `aiClientsFeature`
 /** The AI clients a person let read the farm (MCP design, "Looking after connections"). */
 export function aiClientRoutes(
   app: FastifyInstance,
-  deps: { access: AiClientAccess; clients: AiClientRepository; clock: Clock },
+  deps: {
+    access: AiClientAccess;
+    clients: AiClientRepository;
+    signIn: ClientSignIn;
+    clock: Clock;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
-  const { access, clients, clock } = deps;
+  const { access, clients, signIn, clock } = deps;
   const offered = (person: Principal) => offeredParts(access.topics(person));
   const onRequest = access.whenOn;
   /** Changing what reads the farm takes the person: a program with an API token may not. */
@@ -150,6 +170,112 @@ export function aiClientRoutes(
         .code(201)
         .header('cache-control', 'no-store')
         .send({ ...shown(connection, parts), token: token.value });
+    },
+  );
+
+  api.get(
+    '/api/ai-clients/request',
+    {
+      config,
+      onRequest: [onRequest, sessionOnly],
+      schema: {
+        tags,
+        description: `Checks the request of an AI client that sent you to \`/authorize\`, for the page that asks whether to let it in. 403 \`session_required\` for an API token. ${FEATURE_OFF}`,
+        querystring: Params,
+        response: {
+          200: Type.Object({
+            outcome: Type.Union(
+              [
+                Type.Literal('ask'),
+                Type.Literal('client_unreadable'),
+                Type.Literal('return_mismatch'),
+                Type.Literal('refused'),
+              ],
+              {
+                description:
+                  '`ask`: show who asks and let the person decide; `client_unreadable`: the document that says who the client is could not be read; `return_mismatch`: the request does not come from that client, so send nobody anywhere; `refused`: the client asked wrongly and hears of it at `redirectTo`.',
+              },
+            ),
+            client: Type.Union(
+              [
+                Type.Object({
+                  name: Type.String({
+                    description: 'What the client calls itself. Nobody checked it.',
+                  }),
+                  host: Type.String({ description: 'The host the farm read that at.' }),
+                  returnHost: Type.String({ description: 'The host the answer goes to.' }),
+                  local: Type.Boolean({
+                    description:
+                      'Whether it is a program on the person’s own computer, which could use any name.',
+                  }),
+                }),
+                Type.Null(),
+              ],
+              { description: 'Who asks; only with `ask`.' },
+            ),
+            parts: Type.Array(Part, { description: 'The parts you may let it see.' }),
+            redirectTo: Type.Union([Type.String(), Type.Null()], {
+              description: 'Where to send the browser; only with `refused`.',
+            }),
+          }),
+          403: ErrorBody,
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      const checked = await signIn.check(request.query as AuthorizeParams);
+      return {
+        outcome:
+          checked.kind === 'page_error'
+            ? checked.code
+            : checked.kind === 'ask'
+              ? ('ask' as const)
+              : ('refused' as const),
+        client: checked.kind === 'ask' ? checked.client : null,
+        parts: offered(request.principal as Principal),
+        redirectTo: checked.kind === 'client_error' ? checked.redirectTo : null,
+      };
+    },
+  );
+
+  api.post(
+    '/api/ai-clients/request',
+    {
+      config,
+      onRequest: [onRequest, sessionOnly],
+      schema: {
+        tags,
+        description: `Your answer to an AI client that asks to read the farm: the parts it may see, or null to refuse. The connection appears once the client has used the answer, within a minute. 400 \`permissions_not_held\` when you may see none of the parts, or the request is not one to answer. 403 \`session_required\` for an API token. ${FEATURE_OFF}`,
+        body: Type.Object({
+          request: Params,
+          parts: Type.Union([Type.Array(Part, { minItems: 1, uniqueItems: true }), Type.Null()]),
+        }),
+        response: {
+          200: Type.Object({
+            redirectTo: Type.String({ description: 'Where to send the browser now.' }),
+          }),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const person = request.principal as Principal;
+      const { request: params, parts } = request.body;
+      const redirectTo = await signIn.answer(params as AuthorizeParams, person, parts);
+      if (redirectTo === null) {
+        return reply
+          .code(400)
+          .send(fail('permissions_not_held', 'There is nothing you could let this client see'));
+      }
+      app.log.info(
+        { person: person.username, client: params.client_id, parts },
+        parts === null ? 'An AI client was refused' : 'An AI client was let in',
+      );
+      return reply.header('cache-control', 'no-store').send({ redirectTo });
     },
   );
 

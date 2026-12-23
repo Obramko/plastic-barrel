@@ -61,21 +61,13 @@ export class AiClientAccess {
     return offeredTopics(this.#deps.routes, person.permissions);
   }
 
-  /** The caller behind a token, or null when the token, or the person's right to it, is gone. */
-  async of(authorization: string | undefined): Promise<AiClientCaller | null> {
-    const bearer = /^Bearer +(\S+)$/i.exec(authorization ?? '')?.[1];
-    if (bearer === undefined) return null;
-    const { clients, accounts, clock, settings } = this.#deps;
-    const now = clock.now();
-    const connection = await clients.findByToken(hashToken(bearer), now);
-    if (connection === null) return null;
-    const user = await accounts.getUser(connection.userId);
+  /** The person as a client of theirs acts for them; null when they may not connect clients now. */
+  async person(userId: string): Promise<Principal | null> {
+    const user = await this.#deps.accounts.getUser(userId);
     if (user === null || user.blockedAt !== null || !user.permissions.includes('ai.connect')) {
       return null;
     }
-    const used = connection.lastUsedAt?.getTime() ?? 0;
-    if (now.getTime() - used >= TOUCH_MS) await clients.touch(connection.id, now);
-    const person: Principal = {
+    return {
       userId: user.id,
       username: user.username,
       roles: user.roles,
@@ -86,8 +78,22 @@ export class AiClientAccess {
       sessionHash: null,
       kiosk: null,
     };
+  }
+
+  /** The caller behind a token, or null when the token, or the person's right to it, is gone. */
+  async of(authorization: string | undefined): Promise<AiClientCaller | null> {
+    const bearer = /^Bearer +(\S+)$/i.exec(authorization ?? '')?.[1];
+    if (bearer === undefined) return null;
+    const { clients, clock, settings } = this.#deps;
+    const now = clock.now();
+    const connection = await clients.findByToken(hashToken(bearer), now);
+    if (connection === null) return null;
+    const person = await this.person(connection.userId);
+    if (person === null) return null;
+    const used = connection.lastUsedAt?.getTime() ?? 0;
+    if (now.getTime() - used >= TOUCH_MS) await clients.touch(connection.id, now);
     const topics = this.topics(person);
-    const { timeZone } = await settings.effective(user.id);
+    const { timeZone } = await settings.effective(person.userId);
     const parts = shownParts(connection.parts, offeredParts(topics));
     return { connection, person, parts, topics, timeZone };
   }

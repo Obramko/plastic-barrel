@@ -233,6 +233,7 @@ export interface TestApp {
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   /** Facts about the manager itself, the debug log categories among them. */
+  aiClients: AiClientRepository;
   system: SystemStateRepository;
   /** The app's recent log and debug categories. */
   logBook: LogBook;
@@ -280,6 +281,8 @@ export interface TestAppOptions {
   googleIssuer?: OidcIssuer;
   /** How the server reaches AI providers: by default a fetch that refuses, as no test reaches one. */
   aiFetch?: typeof fetch;
+  /** How the server reads what an AI client says about itself: by default a refusal, as no test reaches one. */
+  fetchClientDocument?: AppDeps['fetchClientDocument'];
   /** How long the farm waits for an AI; 60 s by default, tests that hang a provider shorten it. */
   aiLimitMs?: number;
   /** The public address the server's environment sets (`PB_WEB_URL`); none by default. */
@@ -329,6 +332,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const identities = new IdentityRepository(database.db);
   const passwordResets = new PasswordResetRepository(database.db);
   const passkeys = new PasskeyRepository(database.db);
+  const aiClients = new AiClientRepository(database.db);
   const places = new PlaceRepository(database.db);
   const models = new PrinterModelRepository(database.db, storage.files);
   const notifications = new NotificationRepository(database.db);
@@ -528,7 +532,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     }),
     secrets,
     aiConnections: new AiConnectionRepository(database.db, secretKey),
-    aiClients: new AiClientRepository(database.db),
+    aiClients,
+    fetchClientDocument:
+      options.fetchClientDocument ??
+      (async () => {
+        throw new TypeError('No test reaches an AI client');
+      }),
     aiFetch:
       options.aiFetch ??
       (async () => {
@@ -581,6 +590,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     system,
     permissions,
     database,
+    aiClients,
     accounts,
     kiosks,
     channels,

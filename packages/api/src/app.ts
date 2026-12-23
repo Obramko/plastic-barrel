@@ -99,6 +99,8 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { AiClientAccess } from './ai-clients/access.ts';
+import { ClientDocuments, type FetchDocument } from './ai-clients/client-document.ts';
+import { ClientSignIn } from './ai-clients/sign-in.ts';
 import { FarmTools } from './ai-clients/tools.ts';
 import { AiKeyWatch } from './ai-key-watch.ts';
 import { GOOGLE_ISSUER, GoogleSignIn, type OidcIssuer } from './auth/google.ts';
@@ -223,6 +225,7 @@ import { locationHistoryRoutes } from './routes/location-history.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { mcpRoutes } from './routes/mcp.ts';
 import { notificationRoutes } from './routes/notifications.ts';
+import { oauthRoutes } from './routes/oauth.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { partSuggestionRoutes } from './routes/part-suggestions.ts';
 import { partRoutes } from './routes/parts.ts';
@@ -410,6 +413,8 @@ export interface AppDeps {
   aiConnections: AiConnectionRepository;
   /** The AI clients people let read the farm, and their tokens. */
   aiClients: AiClientRepository;
+  /** How the server reads what an AI client says about itself; the internet unless a test fakes it. */
+  fetchClientDocument?: FetchDocument;
   /** How the server reaches AI providers; the real network unless a test fakes it. */
   aiFetch?: typeof fetch;
   /** How long the farm waits for an AI; `AI_LIMIT_MS` unless a test shortens it. */
@@ -666,7 +671,13 @@ async function startAiClients(
     onError: (error, what) => app.log.warn({ error }, `Could not read ${what} for an AI client`),
   });
   mcpRoutes(app, { access, tools, clock });
-  aiClientRoutes(app, { access, clients, clock });
+  const documents = new ClientDocuments({
+    clock,
+    ...(deps.fetchClientDocument && { fetchDocument: deps.fetchClientDocument }),
+  });
+  const signIn = new ClientSignIn({ access, clients, documents, clock });
+  await oauthRoutes(app, { access, signIn });
+  aiClientRoutes(app, { access, clients, signIn, clock });
   const prune = () =>
     clients
       .prune(clock.now())

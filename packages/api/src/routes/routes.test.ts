@@ -44,6 +44,11 @@ const PUBLIC = new Set([
   'POST /mcp',
   'GET /mcp',
   'DELETE /mcp',
+  // Where such a client learns how to sign in, and trades a one-time code for its tokens.
+  'GET /.well-known/oauth-protected-resource',
+  'GET /.well-known/oauth-protected-resource/mcp',
+  'GET /.well-known/oauth-authorization-server',
+  'POST /oauth/token',
 ]);
 
 /**
