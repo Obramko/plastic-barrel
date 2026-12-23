@@ -299,6 +299,7 @@ import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { oneOffReading, startChecks } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
+import { closeAnsweredConnections } from './stop.ts';
 import { StopExplanations } from './stop-explanations.ts';
 import { farmNotificationOf } from './store.ts';
 import { locationForecast, timeBars } from './time-bars.ts';
@@ -878,6 +879,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ? { schemaController: { compilersFactory: compileOnFirstUse() } }
       : {}),
   });
+  closeAnsweredConnections(app);
   const signInThrottle = new SignInThrottle({
     clock: deps.clock,
     onLock: ({ account, address, until }) =>
