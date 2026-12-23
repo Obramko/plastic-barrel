@@ -80,8 +80,11 @@ of grams, and "unknown" would let a plate start on a spool that is all but empty
 A person may weigh a spool and enter the result in Spoolman. Correcting that number again would be wrong.
 
 - The used weight went down: a person did it, whatever the printer does.
-- It went up while the spool was on no printer, or on one that has not printed since the farm last looked: a person
-  did it as well. Moonraker reports use within seconds, and the farm allows a minute after a print for that.
+- It went up while the spool was on no printer: a person did it as well. A spool that left a printer and is not
+  settled yet still counts as on it.
+- It went up by 10 g or more on a printer that has not printed since the farm last looked: a person did it.
+  Moonraker reports use within seconds, and the farm allows a minute after a print for that. Less than 10 g is use:
+  Moonraker counts everything the extruder pushes, so loading or purging filament without a print adds a few grams.
 - The point moves to the new weight, with really used equal to it.
 - An increase entered during a print cannot be told from use and is corrected as use. The user page says to enter a
   weighed spool while the printer is not printing.
@@ -207,7 +210,9 @@ Mockups agreed with the owner on 23 December 2026.
   due to be settled, and the write under way.
 - Column for the slicer's density on `plate_version_slots`.
 - The setting `spoolWeightWrite`; a printer log kind for a corrected spool.
-- When the farm's Spoolman is changed for another one, `spool_weights` is emptied: the ids mean other spools.
+- A row also keeps when Spoolman registered the spool. A spool with the same id and another date is a different one,
+  as after a change to another Spoolman, and starts from nothing. The same Spoolman under a new address or password
+  keeps its rows, and with them what the learning needs.
 
 ## Left to the builder
 
