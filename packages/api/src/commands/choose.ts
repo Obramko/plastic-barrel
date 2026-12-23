@@ -74,3 +74,10 @@ export function saidIn(ctx: CommandContext, said: Named | number): 'own' | 'forw
   if (has(ctx.own)) return 'own';
   return ctx.forwarded !== null && has(ctx.forwarded) ? 'forwarded' : 'guessed';
 }
+
+/** Whether an input still holds these words as a name that nothing at the farm has. */
+export function missed(input: unknown, words: string): boolean {
+  if (typeof input !== 'object' || input === null) return false;
+  if ('known' in input && 'words' in input) return !input.known && input.words === words;
+  return Object.values(input).some((value) => missed(value, words));
+}

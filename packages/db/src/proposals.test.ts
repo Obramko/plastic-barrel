@@ -74,7 +74,7 @@ describe('ProposalRepository', () => {
     await proposals.advance(late.id, from, { state: 'waiting', remindAt: at(30 * MINUTE) }, NOW);
     await proposals.advance(quiet.id, from, { state: 'done', newsAt: at(1000) }, at(1000));
     expect(await proposals.news('telegram', NOW)).toEqual([]);
-    expect((await proposals.waiting()).map(({ id }) => id)).toEqual([late.id]);
+    expect((await proposals.inState('waiting')).map(({ id }) => id)).toEqual([late.id]);
     expect(await proposals.toRemind(at(29 * MINUTE))).toEqual([]);
     expect((await proposals.toRemind(at(30 * MINUTE))).map(({ id }) => id)).toEqual([late.id]);
     await proposals.advance(

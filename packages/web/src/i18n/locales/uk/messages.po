@@ -21509,6 +21509,10 @@ msgstr "Заміна зупиниться, щойно принтер це зав
 msgid "The change was not saved."
 msgstr "Зміну не збережено."
 
+#: src/app/api.ts
+msgid "The chat no longer has this. Write it once more."
+msgstr "У чаті цього вже немає. Напишіть ще раз."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "The chat will get what you may see, and its buttons will act as you."
 msgstr "Чат отримуватиме те, що можете бачити ви, а його кнопки діятимуть від вашого імені."

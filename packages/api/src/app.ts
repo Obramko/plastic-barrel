@@ -81,6 +81,7 @@ import {
   type PrinterStatsRepository,
   type PrintRunRepository,
   type ProductRepository,
+  type ProposalRepository,
   type PushDeviceRepository,
   type QueueRepository,
   type QuietHoursRepository,
@@ -119,6 +120,7 @@ import {
   googleTokenMinter,
 } from './channel-credentials.ts';
 import { PlateClearing } from './clearing.ts';
+import { CommandDesk } from './commands/desk.ts';
 import { tapDebugLog } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -252,6 +254,7 @@ import { printerPathRoutes } from './routes/printer-path.ts';
 import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
+import { proposalRoutes } from './routes/proposals.ts';
 import { pushRoutes } from './routes/push.ts';
 import { questionRoutes } from './routes/questions.ts';
 import { queueForecastRoutes } from './routes/queue-forecast.ts';
@@ -439,6 +442,8 @@ export interface AppDeps {
   notifications: NotificationRepository;
   /** What channels sent and what people pressed in them (notifications plan R2). */
   channelRecord: ChannelMessageRepository;
+  /** What people asked the farm for in plain words (bot commands spec). */
+  proposals: ProposalRepository;
   /** The browsers people turned push notifications on in (Web Push spec). */
   pushDevices: PushDeviceRepository;
   /** Sends a push message; calls the browser's push service by default, a fake one in tests. */
@@ -1974,6 +1979,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
   });
   await startAiClients(app, deps, settings, factsDeps);
+  const commandDesk = new CommandDesk({
+    proposals: deps.proposals,
+    accounts: deps.accounts,
+    settings,
+    readAs: app.readAs,
+    actAs: app.actAs,
+    clock: deps.clock,
+    onError: (error) => app.log.warn({ error }, 'Could not finish what a person asked for'),
+    readAnswer: async () => null,
+  });
+  proposalRoutes(app, { ...deps, desk: commandDesk });
+  await commandDesk.start();
+  app.addHook('onClose', () => commandDesk.stop());
   channelRecordRoutes(app, deps);
   dispatcherMessageRoutes(app, {
     ...deps,

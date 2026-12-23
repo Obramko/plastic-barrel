@@ -21509,6 +21509,10 @@ msgstr "The change stops once the printer has finished this."
 msgid "The change was not saved."
 msgstr "The change was not saved."
 
+#: src/app/api.ts
+msgid "The chat no longer has this. Write it once more."
+msgstr "The chat no longer has this. Write it once more."
+
 #: src/features/account/ConnectChatView.tsx
 msgid "The chat will get what you may see, and its buttons will act as you."
 msgstr "The chat will get what you may see, and its buttons will act as you."

@@ -78,6 +78,8 @@ export interface ActionHandler<D extends Draft, I extends object> {
   resolve(input: I, ctx: CommandContext): Promise<Resolution>;
   /** The input with a typed answer to the open question; null when it says nothing to it. */
   typed(input: I, answer: number | Named, ctx: CommandContext): Promise<I | null>;
+  /** Whether two `same` of a card mean the same; equal ones by default. */
+  holds?(before: string, now: string): boolean;
   run(input: I, how: string, ctx: CommandContext): Promise<RunResult>;
   undo?(outcome: unknown, ctx: CommandContext): Promise<RunResult>;
   /** What became of a `waiting` action; null while it still waits. */

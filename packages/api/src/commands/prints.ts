@@ -77,6 +77,13 @@ function samePrint(a: string | undefined, b: string): boolean {
   return runA !== '' && runB !== '' ? runA === runB : fileA.join('/') === fileB.join('/');
 }
 
+/** Whether two cards are about the same prints in the same state. */
+function holds(before: string, now: string): boolean {
+  const [a, b] = [before, now].map((same) => JSON.parse(same) as string[]);
+  if (a === undefined || b === undefined || a.length !== b.length) return false;
+  return a.every((key, at) => key === b[at] || samePrint(key, b[at] ?? ''));
+}
+
 /** What a printer prints: the plate's name, else the file's. */
 function printed(printer: BookPrinter, run: BookRun | null): string {
   if (run?.plate) return run.plate.name;
@@ -287,6 +294,7 @@ function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, Pri
     },
     typed: (input, answer, ctx) => typed(action, input, answer, ctx),
     settle,
+    holds,
 
     async resolve(input, ctx) {
       const { prints } = ctx.texts;
@@ -323,7 +331,7 @@ function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, Pri
       return {
         kind: 'card',
         text: [...lines, ...cannot].join('\n'),
-        same: able.map(({ printer, run }) => printKey(printer, run)).join(' '),
+        same: JSON.stringify(able.map(({ printer, run }) => printKey(printer, run))),
         rows: yesOrNo(ctx, prints[action]),
       };
     },
@@ -369,6 +377,7 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
   start: async (draft, ctx) => ({ printers: await start('cancel', draft.printers, ctx) }),
   typed: (input, answer, ctx) => typed('cancel', input, answer, ctx),
   settle,
+  holds,
 
   async resolve(input, ctx) {
     const { prints } = ctx.texts;
@@ -387,7 +396,7 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
       return {
         kind: 'card',
         text: prints.pausedNow(printer.name),
-        same: `${print} paused`,
+        same: JSON.stringify([print, 'paused']),
         rows: [
           [{ label: prints.goOn, do: { do: 'run', how: 'resume' } }],
           [{ label: prints.cancel, danger: true, do: { do: 'run', how: 'cancel' } }],
@@ -399,7 +408,7 @@ export const cancelPrint: ActionHandler<PrintDraft, PrintsInput> = {
       lacks(ctx, 'prints.pause') ?? {
         kind: 'card',
         text: prints.pauseFirst(printer.name, sentence(printer, run, ctx)),
-        same: print,
+        same: JSON.stringify([print]),
         rows: yesOrNo(ctx, prints.pause),
       }
     );

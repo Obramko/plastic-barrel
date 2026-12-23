@@ -34,6 +34,7 @@ export interface Proposal extends NewProposal {
 export type ProposalChange = Partial<
   Pick<
     Proposal,
+    | 'action'
     | 'state'
     | 'input'
     | 'view'
@@ -100,6 +101,7 @@ export class ProposalRepository {
       .set((eb) => ({
         revision: eb('revision', '+', 1),
         changed_at: now,
+        ...(to.action === undefined ? {} : { action: to.action }),
         ...(to.state === undefined ? {} : { state: to.state }),
         ...(to.input === undefined ? {} : { input: JSON.stringify(to.input) }),
         ...(to.view === undefined ? {} : { view: JSON.stringify(to.view) }),
@@ -128,17 +130,18 @@ export class ProposalRepository {
       .where('channel', '=', channel)
       .where('news_at', '>', since)
       .orderBy('news_at')
+      .orderBy('created_at')
       .orderBy('id')
       .execute();
     return rows.map(toProposal);
   }
 
-  /** The proposals whose command Klipper has not taken yet. */
-  async waiting(): Promise<Proposal[]> {
+  /** The proposals in a state, the longest there first. */
+  async inState(state: ProposalState): Promise<Proposal[]> {
     const rows = await this.#db
       .selectFrom('proposals')
       .selectAll()
-      .where('state', '=', 'waiting')
+      .where('state', '=', state)
       .orderBy('changed_at')
       .execute();
     return rows.map(toProposal);

@@ -597,7 +597,8 @@ export const addToQueue: ActionHandler<RowDraft, RowInput> = {
     const { key } = found;
     const next = { ...input, asking: null };
     if (typeof answer === 'number') {
-      return key === 'count' && answer > 0 ? { ...next, count: answer, fromWords: false } : null;
+      const fromWords = ctx.own !== '' && saidIn(ctx, answer) === 'guessed';
+      return key === 'count' && answer > 0 ? { ...next, count: answer, fromWords } : null;
     }
     if (key === 'count' || key === 'meaning' || key === 'change') return null;
     const said = await addToQueue.start({ ...NOTHING, printer: null, [key]: answer } as RowDraft, {

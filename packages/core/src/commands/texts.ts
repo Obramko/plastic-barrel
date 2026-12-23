@@ -46,6 +46,22 @@ export interface CommandTexts {
   /** Several things have the name. */
   unclear(words: string, question: string): string;
   missing(permission: CommandPermission): string;
+  /** The person may not see what the action is about. */
+  noAccess: string;
+  writeNumber: string;
+  writeName: string;
+  notUnderstood(words: string): string;
+  /** The person said no. */
+  stopped: string;
+  outOfDate: string;
+  /** Above a new card, when the farm is not as the last one said. */
+  changed: string;
+  /** Under a command the printer has not taken for long. */
+  lookAtPrinter: string;
+  /** An act broke off, so nobody knows whether it was done. */
+  brokeOff: string;
+  /** In the place of a card that was sent once more. */
+  askedAgain: string;
   whichPrinter(words: string): string;
   noPrinter(words: string): string;
   prints: {
@@ -239,6 +255,16 @@ const TEXTS: Record<Language, CommandTexts> = {
     no: 'No',
     missing: (permission) =>
       `You may not do this: it takes the permission “${PERMISSIONS.en[permission]}”.`,
+    noAccess: 'You may not see what this is about, so I cannot do it for you.',
+    writeNumber: 'Write the number in digits.',
+    writeName: 'Write the name.',
+    notUnderstood: (words) => `I did not understand “${words}”.`,
+    stopped: 'All right, nothing changes.',
+    outOfDate: 'This is out of date. Write it once more.',
+    changed: 'This changed meanwhile, look once more.',
+    lookAtPrinter: 'It has been a while. Look at the printer.',
+    brokeOff: 'This broke off. Check in the app whether it was done.',
+    askedAgain: 'I ask about this once more below.',
     whichPrinter: (words) => `Which printer is “${words}”?`,
     noPrinter: (words) => `I know no printer “${words}”. Which one is it?`,
     prints: {
@@ -382,6 +408,16 @@ const TEXTS: Record<Language, CommandTexts> = {
     cancel: 'Скасувати',
     no: 'Ні',
     missing: (permission) => `Вам цього не можна: потрібен дозвіл «${PERMISSIONS.uk[permission]}».`,
+    noAccess: 'Вам не можна бачити те, про що тут мова, тож я не можу цього зробити.',
+    writeNumber: 'Напишіть число цифрами.',
+    writeName: 'Напишіть назву.',
+    notUnderstood: (words) => `Не зрозумів «${words}».`,
+    stopped: 'Гаразд, нічого не змінюю.',
+    outOfDate: 'Це вже неактуально. Напишіть ще раз.',
+    changed: 'Тим часом дещо змінилося, гляньте ще раз.',
+    lookAtPrinter: 'Минуло вже чимало часу. Гляньте на принтер.',
+    brokeOff: 'Дія обірвалася. Перевірте в застосунку, чи її виконано.',
+    askedAgain: 'Питаю про це ще раз нижче.',
     whichPrinter: (words) => `Який принтер «${words}»?`,
     noPrinter: (words) => `Не знаю принтера «${words}». Який це?`,
     prints: {
