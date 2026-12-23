@@ -70,8 +70,8 @@ export interface PrintersInput {
     printerId: string;
     sentence: string;
     clearedAt: string | null;
-    /** The plate it starts; null when it starts nothing. Only a reader without people needs it. */
-    plateName?: string | null;
+    /** What it starts; null when it starts nothing. */
+    start?: { plateName: string | null } | null;
   }[];
   /** `GET /api/hold`. */
   hold: { note: string; setBy: string; startedAt: string; endsAt: string | null } | null;
@@ -204,7 +204,8 @@ function heldBack(printer: PrinterFacts, ctx: FactContext): string[] {
 function startsNext(next: PrintersInput['next'][number], ctx: FactContext): string[] {
   if (hidden(ctx, 'production')) return [];
   if (hidden(ctx, 'people')) {
-    return next.plateName == null ? [] : [`next: "${line(next.plateName, 120)}"`];
+    const plate = next.start?.plateName;
+    return plate == null ? [] : [`next: "${line(plate, 120)}"`];
   }
   const cleared =
     next.clearedAt === null ? '' : `after it is cleared ${when(next.clearedAt, ctx)}: `;

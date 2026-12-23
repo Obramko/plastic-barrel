@@ -70,13 +70,13 @@ const printers: PrintersInput = {
       printerId: 'luna',
       sentence: 'Luna takes Wand handles x10 from Day, only whiskers.',
       clearedAt: '2026-12-22T15:00:00Z',
-      plateName: 'Wand handles x10',
+      start: { plateName: 'Wand handles x10' },
     },
     {
       printerId: 'mia',
       sentence: 'Nothing fits, only whiskers.',
       clearedAt: null,
-      plateName: null,
+      start: null,
     },
   ],
   hold: {

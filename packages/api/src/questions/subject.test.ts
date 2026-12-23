@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { Principal } from '../auth/plugin.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
 import { type FactsFor, subjectFacts } from './facts.ts';
-import { detailedSubject, type SubjectDeps } from './subject.ts';
+import { detailedSubject, noteCleaner, type SubjectDeps } from './subject.ts';
 
 const LOST = "Lost communication with MCU 'mcu'\nOnce the underlying issue is corrected, …";
 const MINUTE = 60_000;
@@ -308,5 +308,25 @@ describe('a question about a print', () => {
 
   it('is nothing when there is no such print', async () => {
     expect(await facts('print_run', '00000000-0000-4000-8000-000000000000')).toBeNull();
+  });
+});
+
+describe('for an AI client', () => {
+  it('leaves out the prints of a printer without queues and prints', async () => {
+    const titles = async (hides: FactContext['hides']) => {
+      const ctx = { ...to().ctx, ...(hides === undefined ? {} : { hides }) };
+      return (await facts('printer', luna, { ctx }))?.blocks.map(({ title }) => title) ?? [];
+    };
+    expect(await titles(undefined)).toContain('Prints on Luna');
+    expect(await titles(new Set(['production']))).not.toContain('Prints on Luna');
+    expect(await titles(new Set(['production']))).toContain('Printer Luna now');
+  });
+
+  it('cleans a note of hosts, addresses, keys and logins', () => {
+    const clean = noteCleaner(['tabby.lan', 'burrow'], ['day', 'cat+1', 'al']);
+    const text = clean('Ask Day, al or cat+1 on monday: 192.0.2.7, tabby.lan, Burrow, token=purr');
+    expect(text).toContain('monday');
+    expect(text).not.toMatch(/\bday\b|\bal\b|cat\+1|192\.0|tabby|burrow|purr/i);
+    expect(noteCleaner([], null)('Ask Day on monday')).toBe('Ask Day on monday');
   });
 });

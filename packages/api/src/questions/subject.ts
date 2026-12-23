@@ -221,6 +221,18 @@ export function detailedSubject(base: SubjectFacts, deps: SubjectDeps): SubjectF
   };
 }
 
+/**
+ * Cleans a note a person wrote for a reader outside the farm: the farm's hosts, addresses, paths and
+ * keys go, and the logins unless the reader may see people (`logins` null).
+ */
+export function noteCleaner(
+  hosts: readonly string[],
+  logins: readonly string[] | null,
+): (words: string) => string {
+  const hide = [...hosts, ...(logins ?? [])];
+  return (words) => redactText(hidePrivate(oneLine(words), hide));
+}
+
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 type Facts = NonNullable<Awaited<ReturnType<SubjectFacts>>>;
