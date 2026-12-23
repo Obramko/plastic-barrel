@@ -48,7 +48,7 @@ describe('the forecast of a location on the forecast runner', () => {
     expect(later).not.toBe(first);
   });
 
-  it('another tolerance or another row computes the forecast again', async () => {
+  it('another tolerance, another row or another first pick computes the forecast again', async () => {
     const runner = new ForecastRunner();
     const farm = snapshot(cats.at('09:00'));
     const first = await playLocation(runner, farm, cats.LOCATION, { until });
@@ -59,6 +59,9 @@ describe('the forecast of a location on the forecast runner', () => {
       queues: [cats.queue('Day', [cats.row('Day', ['Feather clips x24'], 48)], { ends: 'here' })],
     });
     expect(preview).not.toBe(first);
+    const groupPick = new Map([['Day', 'least_idle' as const]]);
+    const idle = { ...farm, input: { ...farm.input, groupPick } };
+    expect(await playLocation(runner, idle, cats.LOCATION, { until })).not.toBe(first);
     expect(await playLocation(runner, farm, cats.LOCATION, { until })).toBe(first);
   });
 });

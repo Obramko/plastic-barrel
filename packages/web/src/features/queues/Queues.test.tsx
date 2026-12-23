@@ -1,4 +1,4 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { FakeClock, nextQueueColour } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -1147,6 +1147,9 @@ describe('what a queue takes from a group first (order dates spec)', () => {
     options: { queues?: Queue[]; settingRefused?: boolean } = {},
   ) {
     let refused = options.settingRefused === true;
+    const suggested = nextQueueColour(QUEUES.map((one) => one.colour));
+    const gifts = { ...queue('gifts', null, 'any', [], 4), name: 'Gifts', colour: suggested };
+    let added = false;
     const above = own.location ?? 'missing_part';
     const levels = { farm: 'missing_part', location: own.location ?? null };
     const first = (method: string, path: string) => {
@@ -1165,7 +1168,11 @@ describe('what a queue takes from a group first (order dates spec)', () => {
         return { status: 200, body: { groupPick: { value: above, from: 'farm', ...levels } } };
       }
       if (method === 'POST' && path === '/api/queues') {
-        return { status: 201, body: { ...queue('gifts', null, 'any', [], 4), name: 'Gifts' } };
+        added = true;
+        return { status: 201, body: gifts };
+      }
+      if (added && path === `/api/locations/${CAT_ROOM}/queues`) {
+        return { status: 200, body: [...QUEUES, gifts] };
       }
       return null;
     };
@@ -1253,7 +1260,15 @@ describe('what a queue takes from a group first (order dates spec)', () => {
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(fetch.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    const [post, ...more] = fetch.calls.filter((call) => call.method === 'POST');
+    expect(more).toEqual([]);
+    // The queue it stored already took the colour the form suggested, which stays.
+    const patch = fetch.calls.find((call) => call.method === 'PATCH');
+    const suggested = nextQueueColour(QUEUES.map((one) => one.colour));
+    expect([post, patch]).toMatchObject([
+      { body: { colour: suggested } },
+      { body: { colour: suggested } },
+    ]);
     expect(settingsSent(fetch)).toEqual([
       { method: 'PUT', path: '/api/settings/queue/gifts', body: { groupPick: 'least_idle' } },
       { method: 'PUT', path: '/api/settings/queue/gifts', body: { groupPick: 'least_idle' } },

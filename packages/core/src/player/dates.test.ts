@@ -3,6 +3,7 @@ import type { QueueRow } from '../queues.ts';
 import { at, datedRow, input, MIN, PLATES, plate, printer, queue, row } from './fixtures.ts';
 import type { DecideInput, DecidePlate, DecidePrinter, StartDecision } from './model.ts';
 import { decide } from './player.ts';
+import { waitsTogether } from './together.ts';
 
 /** 100 wands of 1000 are due on 28 December, the rest has no deadline. */
 const MONDAY = new Date('2026-12-28T21:59:00Z');
@@ -15,6 +16,15 @@ const handles = (made: number, change: Partial<QueueRow> = {}) =>
   datedRow('Day', ['Wand handles x10'], 'wands', { made, dates: DATES }, change);
 const clips = (made: number, printing = 0, change: Partial<QueueRow> = {}) =>
   datedRow('Day', ['Feather clips x24'], 'wands', { made, printing, dates: DATES }, change);
+
+/** Monday lacks one plate of clips, and the queue may make no more than that. */
+function cappedClips(): QueueRow {
+  const base = clips(76);
+  const progress = Object.fromEntries(
+    Object.entries(base.progress).map(([id, part]) => [id, { ...part, target: 24, left: 24 }]),
+  );
+  return { ...base, progress };
+}
 
 /** At 10:00 handles are ready at 14:00, in a planned visit, and clips at 11:45, in none. */
 const visit = { at: at('14:15'), opensAt: at('14:00'), latestAt: at('14:30'), printerIds: ['tom'] };
@@ -116,11 +126,7 @@ describe('the part an order lacks for its nearest date goes first (order dates s
 
   it('does the same when they choose one by one', () => {
     const two = [printer('Mittens'), printer('Whiskers')];
-    const capped = clips(76);
-    const progress = Object.fromEntries(
-      Object.entries(capped.progress).map(([id, part]) => [id, { ...part, target: 24, left: 24 }]),
-    );
-    const starts = run([handles(200), { ...capped, progress }], {
+    const starts = run([handles(200), cappedClips()], {
       printers: two,
       visits: [],
       toleranceS: 0,
@@ -128,6 +134,21 @@ describe('the part an order lacks for its nearest date goes first (order dates s
     expect(starts.map((start) => [start.plateId, start.rule])).toEqual([
       ['Feather clips x24', 'order'],
       ['Wand handles x10', 'order'],
+    ]);
+  });
+
+  it('lets the others end together once one printer took Monday’s last clips', () => {
+    const three = [
+      printer('Luna'),
+      printer('Mittens'),
+      printer('Whiskers', { takes: (_, plateId) => plateId !== 'Wand handles x10' }),
+    ];
+    const six = datedRow('Day', ['Wand handles x6'], 'wands', { made: 200, dates: DATES });
+    const starts = run([handles(200), six, cappedClips()], { printers: three, visits: [] });
+    expect(starts.map((start) => [start.printerId, start.plateId, start.rule])).toEqual([
+      ['luna', 'Feather clips x24', 'order'],
+      ['mittens', 'Wand handles x6', 'common_end'],
+      ['whiskers', 'Wand handles x6', 'common_end'],
     ]);
   });
 
@@ -225,6 +246,24 @@ describe('a tie between plates of one order (order dates spec)', () => {
       printers: [printer('Mittens'), printer('Whiskers')],
     });
     expect(plates(starts)).toEqual(['Clips', 'Handles']);
+  });
+});
+
+describe('the bed while a printer waits for the others', () => {
+  it('stays at the coolest plate, since another printer may take the date’s last one', () => {
+    const cleared = printer('Mittens', { clearedAt: at('10:00') });
+    const warm = PLATES.map((one) =>
+      one.id.startsWith('Wand handles') ? { ...one, bedTempC: 55 } : { ...one, bedTempC: 70 },
+    );
+    const quick = plate('Feather clips x12', 1, { 'feather-clip': 12 }, { bedTempC: 70 });
+    const few = clips(0, 0, { plateIds: ['Feather clips x12'] });
+    const farm = input(at('10:00'), [cleared], [queue('Day', [handles(200), clips(0), few])], {
+      location: { togetherS: 10 * MIN },
+      orders: { wands: 'active' },
+      plates: [...warm, quick],
+      clearing: [printer('Whiskers')],
+    });
+    expect(waitsTogether(farm)).toMatchObject([{ together: { bedTempC: 55 } }]);
   });
 });
 

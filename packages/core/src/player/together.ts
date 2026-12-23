@@ -69,7 +69,8 @@ export function waitsTogether(input: DecideInput): NothingDecision[] {
       (one) => one.plateId,
     );
     if (new Set(plateIds).size < 2) return [];
-    const temperatures = set.candidates.flatMap((candidate) => {
+    // With the plates the nearest date set aside: another printer may take the last one it lacks.
+    const temperatures = [...set.candidates, ...set.dropped].flatMap((candidate) => {
       const bedTempC = input.plates.get(candidate.plateId)?.bedTempC;
       return bedTempC === undefined || bedTempC <= 0 ? [] : [bedTempC];
     });

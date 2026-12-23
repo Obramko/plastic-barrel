@@ -345,6 +345,12 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
     pool.take(assignment.choice.chosen);
     decisions.set(assignment.printer.id, startOf(assignment, input, location));
   };
+  /** Rules 1, 3 and 4 for one printer: its best plate, whatever the others do. */
+  const assignOne = (printer: DecidePrinter, set: PlayerSet, location: DecideLocation) => {
+    const choice = chooseOne(set.candidates, location, pool.left);
+    const withPrinterIds = lands(choice.chosen.readyAt, location)?.printerIds ?? [];
+    assign({ printer, set, choice, withPrinterIds, forDate: set }, location);
+  };
   const nothing = (printer: DecidePrinter, set: CandidateSet) => {
     const decision: NothingDecision = {
       kind: 'nothing',
@@ -368,19 +374,25 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
     for (const printer of group) {
       const set = pool.of(printer);
       if (set.candidates.some((candidate) => lands(candidate.readyAt, location) !== null)) {
-        const choice = chooseOne(set.candidates, location, pool.left);
-        const visit = lands(choice.chosen.readyAt, location);
-        const withPrinterIds = visit?.printerIds ?? [];
-        assign({ printer, set, choice, withPrinterIds, forDate: set }, location);
+        assignOne(printer, set, location);
       } else {
         rest.push(printer);
       }
     }
     // Rule 2 for the rest when several are ready together.
     let alone = rest;
-    if (rest.length >= 2) {
-      const sets = new Map(rest.map((printer) => [printer.id, pool.of(printer)]));
-      const { members, visitAt } = commonEnd(rest, sets, pool, input, location);
+    while (alone.length >= 2) {
+      const sets = new Map(alone.map((printer) => [printer.id, pool.of(printer)]));
+      const { members, visitAt } = commonEnd(alone, sets, pool, input, location);
+      if (members.length === 0) {
+        // The nearest date of an order may keep them apart: one printer serves it alone, and the
+        // rest look for a common end again with what that leaves (order dates spec).
+        const first = alone.find((printer) => pool.of(printer).dropped.length > 0);
+        if (first === undefined) break;
+        assignOne(first, pool.of(first), location);
+        alone = alone.filter((printer) => printer !== first);
+        continue;
+      }
       const ids = members.map((member) => member.printer.id);
       for (const member of members) {
         const set = sets.get(member.printer.id) as PlayerSet;
@@ -401,7 +413,8 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
           location,
         );
       }
-      alone = rest.filter((printer) => !ids.includes(printer.id));
+      alone = alone.filter((printer) => !ids.includes(printer.id));
+      break;
     }
     // Rules 3 and 4 one by one, each walking again with what the others took.
     for (const printer of alone) {
@@ -410,10 +423,7 @@ export function decide(input: DecideInput, options: DecideOptions = {}): Decisio
         nothing(printer, set);
         continue;
       }
-      const choice = chooseOne(set.candidates, location, pool.left);
-      const visit = lands(choice.chosen.readyAt, location);
-      const withPrinterIds = visit?.printerIds ?? [];
-      assign({ printer, set, choice, withPrinterIds, forDate: set }, location);
+      assignOne(printer, set, location);
     }
   }
   return printers.flatMap((printer) => {

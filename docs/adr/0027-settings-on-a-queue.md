@@ -26,5 +26,5 @@ say where an inherited value comes from, and the next setting of a queue would n
 ## Consequences
 
 A queue's next setting needs a definition with the scope `queue` and a control in the queue dialog. The
-player reads the values of all queues the printers walk in one query per snapshot. The value of a Night
+player reads the values of all queues the printers walk together, not queue by queue. The value of a Night
 queue does not follow the farm or its location until a person sets it to inherit.

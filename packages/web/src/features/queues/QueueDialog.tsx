@@ -118,6 +118,8 @@ export function QueueDialog({
         failure = made.error;
         id = made.data?.id ?? null;
         setAdded(id);
+        // The queue is a neighbour of itself from here on, so the suggestion would move on.
+        setChosen(colour);
       } else {
         failure = (
           await api.PATCH('/api/queues/{id}', {
