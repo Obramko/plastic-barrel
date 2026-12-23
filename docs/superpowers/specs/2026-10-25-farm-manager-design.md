@@ -1914,11 +1914,11 @@ at the places that read settings one by one (`effectiveSettings`, `resolvePrinte
 scheduler's input) and move them to the form that takes many keys where it saves work.
 
 {12.4as} Order groups: several orders under one name, for example one customer's cat wands and laser
-mice, shown and changed together.
+mice, shown and changed together. The owner put it off on 2026-12-23, after several dates in one order
+({12.4at}) covered the case it came from.
 
-{12.4at} Creating several orders at once: in the order form, a person adds dates with a quantity for
-each ("100 cat wands by Monday, 1900 by the end of the month"), and the form creates one order per
-date, in a group (12.4as) if the person wants.
+{12.4at} One order with several dates: "100 cat wands by Monday, 1900 by the end of the month". It took the
+place of creating several orders at once. See `2026-12-23-order-dates-design.md`.
 
 {12.4au} An integration with the Orca slicer's cloud, for example to read filament profiles from it.
 

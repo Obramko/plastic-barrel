@@ -368,14 +368,11 @@ msgctxt "bed mesh point"
 msgid "{0} mm at X {1}, Y {2}"
 msgstr "{0} mm at X {1}, Y {2}"
 
-#. placeholder {0}: date.made
 #. placeholder {0}: progress.made
 #. placeholder {0}: stats.failed
-#. placeholder {1}: date.quantity
 #. placeholder {1}: progress.quantity
 #. placeholder {1}: stats.ended
 #: src/features/condition/columns.tsx
-#: src/features/production/OrderDatesView.tsx
 #: src/features/search/SearchResults.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
@@ -1225,6 +1222,7 @@ msgstr "{made} made, {printing} printing of {cap}"
 msgid "{made} made, {printing} printing of {target}"
 msgstr "{made} made, {printing} printing of {target}"
 
+#: src/features/production/OrderDatesView.tsx
 #: src/features/production/OrdersView.tsx
 msgid "{made} of {total}"
 msgstr "{made} of {total}"

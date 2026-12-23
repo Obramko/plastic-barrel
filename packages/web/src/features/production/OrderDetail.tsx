@@ -233,7 +233,7 @@ function OrderView({ order }: { order: Order }) {
                   <Trans>Left</Trans>
                 </th>
                 {missingFor !== null && (
-                  <th className={`${TH} hidden text-right text-brass-hi desk:table-cell`}>
+                  <th className={`${TH} hidden text-right desk:table-cell`}>
                     <Trans>Missing for {missingFor}</Trans>
                   </th>
                 )}

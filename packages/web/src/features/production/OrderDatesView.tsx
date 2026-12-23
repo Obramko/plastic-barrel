@@ -22,21 +22,17 @@ export function OrderDatesView({ order }: { order: Order }) {
             date.deadline === null
               ? t`No deadline`
               : dates.format(new Date(date.deadline), { day: 'numeric', month: 'long' });
-          const count = t`${date.made} of ${date.quantity}`;
+          const { made, quantity: total } = date;
+          const count = t`${made} of ${total}`;
           return (
             <li
               key={date.deadline ?? 'open'}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-rule border-b py-3 desk:grid-cols-[9rem_1fr_7rem]"
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 border-rule border-b py-3 last:border-b-0 desk:grid-cols-[9rem_1fr_7rem]"
             >
               <span className="font-medium">{name}</span>
               <span className="mono text-right desk:order-last">{count}</span>
               <span className="col-span-2 desk:col-span-1">
-                <ProgressBar
-                  label={name}
-                  value={date.made / date.quantity}
-                  valueText={count}
-                  size="medium"
-                />
+                <ProgressBar label={name} value={made / total} valueText={count} size="medium" />
               </span>
               <span className="order-last col-span-2 text-meta empty:hidden desk:col-start-2">
                 <DateForecast
