@@ -10,7 +10,7 @@ import type {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { ErrorBody } from '../schemas.ts';
+import { ErrorBody, SpoolmanWeightFields } from '../schemas.ts';
 import { pausedSlot, spoolRows } from '../spool-rows.ts';
 import type { ServerSpoolmanDirectory } from '../spoolman-directory.ts';
 import { SpoolmanFilamentSchema } from './colours.ts';
@@ -23,7 +23,10 @@ export const SpoolRowSchema = Type.Object({
       description: 'The name of its named colour; null for none.',
     }),
   }),
-  remainingG: Type.Union([Type.Number(), Type.Null()]),
+  remainingG: Type.Union([Type.Number(), Type.Null()], {
+    description: 'Grams left, corrected for the printers the spool was on; null when unknown.',
+  }),
+  ...SpoolmanWeightFields,
   comment: Type.Union([Type.String(), Type.Null()], {
     description: 'The spool’s comment in Spoolman; null for none.',
   }),

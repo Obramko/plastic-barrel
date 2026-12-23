@@ -25,24 +25,23 @@ function densities(stood: Record<string, string[]>) {
   });
 }
 
-describe('PrinterDensities.forSpool', () => {
-  const stood = {
-    '1': ['whiskers'],
-    '2': ['whiskers'],
-    '40': ['whiskers'],
-    '41': ['tom', 'whiskers'],
-  };
-
-  it('gives the density on the printer for a spool that stood there alone or nowhere yet', async () => {
-    const farm = densities(stood);
-    expect(await farm.forSpool('whiskers', { id: '40', filamentId: '7' })).toBe(1.27);
-    expect(await farm.forSpool('whiskers', { id: '99', filamentId: '7' })).toBe(1.27);
+describe('PrinterDensities', () => {
+  it('tells densities that were not read from a filament that has none', async () => {
+    const unread = new PrinterDensities({
+      spoolman: { filaments: async () => [pla], archivedSpools: async () => null },
+      corrections: { list: async () => [] },
+      history: { printersBySpool: async () => new Map() },
+    });
+    expect(await unread.densityOf()).toBeNull();
+    expect((await densities({}).densityOf())?.('whiskers', '7')).toBeNull();
+    expect((await unread.on())('whiskers', '7')).toBe(1.24);
   });
 
-  it('gives none for a spool that stood on another printer too, or a printer without a density', async () => {
-    const farm = densities(stood);
-    expect(await farm.forSpool('whiskers', { id: '41', filamentId: '7' })).toBeNull();
-    expect(await farm.forSpool('tom', { id: '99', filamentId: '7' })).toBeNull();
-    expect(await farm.forSpool('whiskers', { id: '99', filamentId: '8' })).toBeNull();
+  it('counts on a printer with its own density, else with Spoolman’s', async () => {
+    const on = await densities({ '1': ['whiskers'], '2': ['whiskers'] }).on();
+    expect(on('whiskers', '7')).toBe(1.27);
+    expect(on('tom', '7')).toBe(1.24);
+    expect(on('whiskers', '8')).toBeNull();
+    expect(on('whiskers', null)).toBeNull();
   });
 });

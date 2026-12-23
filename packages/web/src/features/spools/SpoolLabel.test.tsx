@@ -47,7 +47,10 @@ function serve(settings: Record<string, string> = {}, effects: object[] = []) {
 
 describe('SpoolLabel', () => {
   it('shows the filament name, then the maker, the number and the grams left', async () => {
-    renderInApp(<SpoolLabel spool={WHISKERS} left={728} />, { clock, fetch: serve() });
+    renderInApp(<SpoolLabel spool={WHISKERS} left={{ remainingG: 728 }} />, {
+      clock,
+      fetch: serve(),
+    });
     expect(await screen.findByText('Whiskers Red PETG')).toBeInTheDocument();
     const second = screen.getByTestId('spool-label-details');
     expect(second).toHaveTextContent('Meow Filaments · №1378 · ≈ 728 g left');
@@ -89,7 +92,10 @@ describe('SpoolLabel', () => {
       vendor: null,
       comment: null,
     };
-    renderInApp(<SpoolLabel spool={manual} left={300} />, { clock, fetch: serve() });
+    renderInApp(<SpoolLabel spool={manual} left={{ remainingG: 300 }} />, {
+      clock,
+      fetch: serve(),
+    });
     expect(await screen.findByText('PETG, red')).toBeInTheDocument();
     expect(screen.getByTestId('spool-label-details')).toHaveTextContent(
       'Entered by hand · ≈ 300 g left',
@@ -97,7 +103,7 @@ describe('SpoolLabel', () => {
   });
 
   it('shows only the first line on a tile', async () => {
-    renderInApp(<SpoolLabel spool={WHISKERS} size="tile" left={728} />, {
+    renderInApp(<SpoolLabel spool={WHISKERS} size="tile" left={{ remainingG: 728 }} />, {
       clock,
       fetch: serve(),
     });

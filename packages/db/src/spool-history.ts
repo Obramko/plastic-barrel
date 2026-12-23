@@ -29,6 +29,17 @@ function same(
   return row.manual_material === held.material && row.manual_colour === held.colour;
 }
 
+function printersOf(
+  rows: ReadonlyArray<{ spool_id: string | null; printer_id: string }>,
+): Map<string, string[]> {
+  const printers = new Map<string, string[]>();
+  for (const row of rows) {
+    if (row.spool_id === null) continue;
+    printers.set(row.spool_id, [...(printers.get(row.spool_id) ?? []), row.printer_id]);
+  }
+  return printers;
+}
+
 /**
  * Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Spoolman spool or a
  * filament entered by hand.
@@ -45,16 +56,17 @@ export class SpoolHistoryRepository {
    * closes that tool's stretch and opens one, none closes it, the same spool changes nothing. Both
    * ends carry `cause`. A filament entered by hand counts as the same while its material and colour
    * stay; filament without tracking counts as the same and takes the new list. Tools left out of `loaded` are not touched. Returns the ids of the Spoolman spools whose
-   * stretch it closed, each once; such a spool may still be on another tool.
+   * stretch it closed and of those it opened one for, each once; a spool that went to another tool is in both.
    */
   async record(
     printerId: string,
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<string[]> {
+  ): Promise<{ unloaded: string[]; loaded: string[] }> {
     return this.#db.transaction().execute(async (trx) => {
       const unloaded = new Set<string>();
+      const opened = new Set<string>();
       // The printer's row is locked, so two records for one printer take turns.
       const printer = await trx
         .selectFrom('printers')
@@ -63,7 +75,7 @@ export class SpoolHistoryRepository {
         .where('archived_at', 'is', null)
         .forUpdate()
         .executeTakeFirst();
-      if (printer === undefined) return [];
+      if (printer === undefined) return { unloaded: [], loaded: [] };
       const open = await trx
         .selectFrom('printer_spool_history')
         .select(['id', 'tool', 'spool_id', 'manual_material', 'manual_colour', 'untracked'])
@@ -94,6 +106,7 @@ export class SpoolHistoryRepository {
         }
         if (spool === null) continue;
         const fromSpoolman = 'id' in spool ? spool : null;
+        if (fromSpoolman !== null) opened.add(fromSpoolman.id);
         const byHand = 'material' in spool ? spool : null;
         const untracked = 'untracked' in spool ? spool.untracked : null;
         await trx
@@ -111,7 +124,7 @@ export class SpoolHistoryRepository {
           })
           .execute();
       }
-      return [...unloaded];
+      return { unloaded: [...unloaded], loaded: [...opened] };
     });
   }
 
@@ -200,12 +213,26 @@ export class SpoolHistoryRepository {
       .distinct()
       .where('spool_id', 'is not', null)
       .execute();
-    const stood = new Map<string, string[]>();
-    for (const row of rows) {
-      if (row.spool_id === null) continue;
-      stood.set(row.spool_id, [...(stood.get(row.spool_id) ?? []), row.printer_id]);
-    }
-    return stood;
+    return printersOf(rows);
+  }
+
+  /**
+   * The printers each loaded Spoolman spool sits on now, by the spool's id; with `leftSince`, also those
+   * a spool left after it.
+   */
+  async holders(leftSince?: Date): Promise<Map<string, string[]>> {
+    const rows = await this.#db
+      .selectFrom('printer_spool_history')
+      .select(['spool_id', 'printer_id'])
+      .distinct()
+      .where('spool_id', 'is not', null)
+      .where((eb) =>
+        leftSince === undefined
+          ? eb('unloaded_at', 'is', null)
+          : eb.or([eb('unloaded_at', 'is', null), eb('unloaded_at', '>', leftSince)]),
+      )
+      .execute();
+    return printersOf(rows);
   }
 
   /**

@@ -54,7 +54,7 @@ import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
-import { spoolLabelFactsOf } from './spools.ts';
+import { spoolLabelFactsOf, spoolmanWeightOf } from './spools.ts';
 import type { StoredTool } from './tool-spools.ts';
 import { nextVisits } from './visit.ts';
 
@@ -249,18 +249,20 @@ class MemoryStore implements FarmStore {
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<string[]> {
+  ): Promise<{ unloaded: string[]; loaded: string[] }> {
     this.spoolRecords.push({ printerId, loaded, at, cause });
     const unloaded: string[] = [];
+    const put: string[] = [];
     for (const { tool, spool } of loaded) {
       const key = `${printerId}/${tool}`;
       const current = this.loadedSpools.get(key);
       const id = spool !== null && 'id' in spool ? spool.id : null;
       if (current !== undefined && current !== id) unloaded.push(current);
+      if (id !== null && current !== id) put.push(id);
       if (id === null) this.loadedSpools.delete(key);
       else this.loadedSpools.set(key, id);
     }
-    return unloaded;
+    return { unloaded, loaded: put };
   }
   /** The spool on each `printerId/tool`, as `recordSpools` keeps it. */
   loadedSpools = new Map<string, string>();
@@ -5881,6 +5883,7 @@ describe('spools', () => {
     expect(farm.view('a')?.spool).toEqual({
       ...spool,
       ...spoolLabelFactsOf({}),
+      ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
       source: 'spoolman',
     });
   });
@@ -5916,6 +5919,7 @@ describe('spools', () => {
       expect(farm.view('a')?.spool).toEqual({
         ...spool,
         ...spoolLabelFactsOf({}),
+        ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
         source: 'spoolman',
       });
       adapters.get('a')?.emit({ type: 'spool', spool });
@@ -5923,6 +5927,7 @@ describe('spools', () => {
       expect(farm.view('a')?.spool).toEqual({
         ...spool,
         ...spoolLabelFactsOf({}),
+        ...spoolmanWeightOf({ ...spool, source: 'spoolman' }),
         source: 'spoolman',
       });
       expect(store.spoolmanSpools.get('a')).toBeUndefined();
@@ -5964,6 +5969,8 @@ describe('spools', () => {
       ...filament,
       source: 'manual',
       ...spoolLabelFactsOf({}),
+      spoolmanG: null,
+      correction: null,
     });
     expect(store.filaments.get('a')).toEqual(filament);
     await farm.changeFilament('a', null);
@@ -6199,6 +6206,68 @@ describe('spools', () => {
       await farm.whenIdle();
       expect(farm.view('a')?.spool).toMatchObject({ id: '7', remainingG: null });
     });
+
+    /** 100 g more by Spoolman than there are, as Luna takes more than Spoolman counts. */
+    const corrected = (remainingG: number): SpoolmanStockSpool => ({
+      id: '7',
+      filamentId: '3',
+      remainingG,
+      spoolmanG: remainingG + 100,
+      usedG: 650 - remainingG,
+      wholeG: 750,
+      correction: { printerId: 'a', printerName: 'Luna', share: 0.035 },
+      registeredAt: null,
+    });
+
+    it('shows the corrected weight, Spoolman’s beside it and why, whatever the printer reports', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.emit({ type: 'spool', spool });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ spoolmanG: 40, correction: null });
+      const stock = [corrected(500)];
+      farm.setSpoolman(farmSpools(stock));
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      const shown = {
+        id: '7',
+        remainingG: 500,
+        spoolmanG: 600,
+        initialG: 750,
+        correction: { printerId: 'a', printerName: 'Luna', share: 0.035 },
+      };
+      expect(farm.view('a')?.spool).toMatchObject(shown);
+      // The printer connects again and says what Spoolman told it.
+      adapter.emit({ type: 'spool', spool: { ...spool, remainingG: 600 } });
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject(shown);
+      // Written to Spoolman, the number stays and the reason goes.
+      stock[0] = { ...corrected(500), spoolmanG: 500, correction: null };
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({
+        remainingG: 500,
+        spoolmanG: 500,
+        correction: null,
+      });
+    });
+
+    it('a corrected 0 g stands while a sensor still sees filament', async () => {
+      const { adapters, farm } = await setup([printer('a')]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push({
+        ...online(),
+        filamentSensors: [
+          { name: 'runout', kind: 'switch', enabled: true, filamentDetected: true },
+        ],
+      });
+      adapter.emit({ type: 'spool', spool: { ...spool, remainingG: 100 } });
+      await farm.whenIdle();
+      farm.setSpoolman(farmSpools([corrected(0)]));
+      await farm.refreshSpoolWeights();
+      await farm.whenIdle();
+      expect(farm.view('a')?.spool).toMatchObject({ remainingG: 0, spoolmanG: 100 });
+    });
   });
 
   describe('putting a spool on a printer', () => {
@@ -6355,26 +6424,28 @@ describe('spool history', () => {
     ]);
   });
 
-  it('says which spools a change took off the printer', async () => {
+  it('says which spools a change took off the printer, then which it put on', async () => {
     const { adapters, farm, hooks, clock } = await setup([printer('a')]);
-    const unloaded: unknown[] = [];
-    hooks.spoolsUnloaded.tapPromise('test', async (change) => {
-      unloaded.push(change);
-    });
+    const moved: unknown[] = [];
+    for (const which of ['spoolsUnloaded', 'spoolsLoaded'] as const) {
+      hooks[which].tapPromise('test', async (change) => {
+        moved.push([which, change]);
+      });
+    }
+    const at = (time: string) => new Date(`2026-10-26T${time}:00Z`);
     const adapter = fakeAdapter(adapters, 'a');
     adapter.emit({ type: 'spool', spool });
     await farm.whenIdle();
-    expect(unloaded).toEqual([]);
+    expect(moved).toEqual([
+      ['spoolsLoaded', { printerId: 'a', spoolIds: ['7'], cause: 'printer', at: at('01:00') }],
+    ]);
+    moved.length = 0;
     clock.advance(60_000);
     adapter.emit({ type: 'spool', spool: { ...spool, id: '12', filamentId: '5' } });
     await farm.whenIdle();
-    expect(unloaded).toEqual([
-      {
-        printerId: 'a',
-        spoolIds: ['7'],
-        cause: 'printer',
-        at: new Date('2026-10-26T01:01:00Z'),
-      },
+    expect(moved).toEqual([
+      ['spoolsUnloaded', { printerId: 'a', spoolIds: ['7'], cause: 'printer', at: at('01:01') }],
+      ['spoolsLoaded', { printerId: 'a', spoolIds: ['12'], cause: 'printer', at: at('01:01') }],
     ]);
   });
 

@@ -22,6 +22,8 @@ const spool: NonNullable<PrinterView['spool']> = {
   material: 'PLA',
   colour: 'F5F5F0',
   remainingG: 120,
+  spoolmanG: 120,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: null,

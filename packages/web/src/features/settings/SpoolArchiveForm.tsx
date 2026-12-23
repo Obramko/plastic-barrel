@@ -6,20 +6,28 @@ import { Switch } from '../../ui/Switch.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 
 /**
- * The farm setting `spoolAutoArchive` (spec 4.5.15): whether a spool that leaves a printer with
- * nothing left on it is archived in Spoolman by the farm.
+ * What the farm does in Spoolman with a spool that leaves a printer: `spoolAutoArchive` (spec
+ * 4.5.15) archives one with nothing left on it, `spoolWeightWrite` (corrected grams design) sets the
+ * weight of any other to what is really left.
  */
 export function SpoolArchiveForm({ farm }: { farm: SettingsBody['farm'] }) {
   const { t } = useLingui();
   const save = useSaveSettings();
   const [on, setOn] = useState(farm.spoolAutoArchive === 'on');
+  const [write, setWrite] = useState(farm.spoolWeightWrite === 'on');
   const [state, setState] = useState<SaveState>('idle');
-  const dirty = on !== (farm.spoolAutoArchive === 'on');
+  const dirty =
+    on !== (farm.spoolAutoArchive === 'on') || write !== (farm.spoolWeightWrite === 'on');
   const titleId = useId();
 
   async function submit(): Promise<boolean> {
     setState('pending');
-    const result = await runSave(() => save.farm({ spoolAutoArchive: on ? 'on' : 'off' }));
+    const result = await runSave(() =>
+      save.farm({
+        spoolAutoArchive: on ? 'on' : 'off',
+        spoolWeightWrite: write ? 'on' : 'off',
+      }),
+    );
     setState(result);
     return result === 'saved';
   }
@@ -27,10 +35,10 @@ export function SpoolArchiveForm({ farm }: { farm: SettingsBody['farm'] }) {
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
       <h2 id={titleId} className="m-0 font-semibold text-heading">
-        <Trans>Empty spools</Trans>
+        <Trans>Spools taken off a printer</Trans>
       </h2>
       <SettingsForm
-        label={t`Empty spools`}
+        label={t`Spools taken off a printer`}
         submitLabel={t`Save`}
         state={state}
         isDirty={dirty}
@@ -49,11 +57,31 @@ export function SpoolArchiveForm({ farm }: { farm: SettingsBody['farm'] }) {
           </Switch>
           <p id="spool-archive-help" className="m-0 max-w-prose text-meta text-muted">
             <Trans>
-              When a spool leaves a printer and Spoolman shows 0 g left on it, the farm archives it
-              in Spoolman and notes it in the printer log. For example, you load a new spool and the
-              old one, at 0 g, leaves the spool lists. A spool still on another printer is left
-              alone. Spoolman tends to count more than was used, so a spool it shows as empty may
-              still hold a little filament.
+              When a spool leaves a printer with nothing left on it, the farm archives it in
+              Spoolman and notes it in the printer log. A spool that ran out during a print counts
+              as empty even while a few grams still show on it. For example, a spool runs out, you
+              load a new one, and the old one leaves the spool lists. A spool still on another
+              printer is left alone.
+            </Trans>
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Switch
+            isSelected={write}
+            onChange={(value) => {
+              setWrite(value);
+              setState('idle');
+            }}
+            aria-describedby="spool-weight-help"
+          >
+            <Trans>Correct the weight in Spoolman when a spool leaves a printer</Trans>
+          </Switch>
+          <p id="spool-weight-help" className="m-0 max-w-prose text-meta text-muted">
+            <Trans>
+              Spoolman counts every printer the same, but one takes a little more plastic than
+              another. The farm shows what is really left either way. With this on it also writes
+              that weight to Spoolman a minute after the spool leaves the printer, and notes it in
+              the printer log. For example, 1501 g become 1496 g.
             </Trans>
           </p>
         </div>

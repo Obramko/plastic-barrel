@@ -429,6 +429,7 @@ describe('"Repeat" of a plate that both heads print', () => {
       return new Repeats({
         ...t,
         spoolman: { spools: async () => [], filaments: async () => [] },
+        densities: { on: async () => () => null },
         blocks: { schedule: { at: () => ({ blocking: [] }) } },
         startRunouts: async () => [
           { ...runout, slot: 0, advice: 'leave_it' },

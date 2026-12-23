@@ -7,7 +7,7 @@ import type {
   SpoolmanDirectory,
   SpoolStretch,
 } from '@plastic-barrel/core';
-import { runoutErrorG, viewOnActiveTool, viewOnTool } from '@plastic-barrel/core';
+import { runoutErrorG, stockWeightOf, viewOnActiveTool, viewOnTool } from '@plastic-barrel/core';
 
 const TAP = 'runout-replacement';
 
@@ -133,11 +133,8 @@ export class RunoutReplacements {
     if (spool.source === 'spoolman' && spool.id !== null) {
       const stock = (await this.#deps.spoolman.spools())?.find((s) => s.id === spool.id);
       if (stock !== undefined) {
-        return {
-          leftG: stock.remainingG,
-          // Spoolman stops the weight left at zero, so used plus left is the whole spool.
-          wholeG: stock.usedG + Math.max(0, stock.remainingG ?? 0),
-        };
+        const { remainingG, initialG } = stockWeightOf(stock);
+        return { leftG: remainingG, wholeG: initialG };
       }
     }
     return { leftG: spool.remainingG, wholeG: spool.initialG };

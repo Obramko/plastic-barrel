@@ -9,7 +9,7 @@ import {
 } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Button as AriaButton,
   Dialog,
@@ -33,6 +33,7 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { BedMeshPicture } from '../printer/BedMeshPicture.tsx';
 import { latestMeshesQuery } from '../printer/bedChart.ts';
+import { SpoolGramsSource } from '../spools/SpoolGrams.tsx';
 import { type ConditionColumnText, useConditionColumns } from './columns.tsx';
 import {
   type ConditionRow,
@@ -552,9 +553,11 @@ export function ConditionPage({ printerId }: { printerId?: string | undefined } 
       <ul aria-label={t`Printer condition`} className="m-0 flex list-none flex-col p-0">
         {sorted.map((row) => {
           const look = all[0]?.cell(row);
-          const facts = shown
-            .map((column) => column.short(row))
-            .filter((fact): fact is string => fact !== null);
+          const { spool } = row.printer;
+          const facts = shown.flatMap((column) => {
+            const text = column.short(row);
+            return text === null ? [] : [{ id: column.id, text }];
+          });
           return (
             <li key={row.printer.id} className="border-rule border-b">
               <AriaButton
@@ -568,7 +571,20 @@ export function ConditionPage({ printerId }: { printerId?: string | undefined } 
                     <span>{look}</span>
                   </span>
                   {facts.length > 0 && (
-                    <span className="text-meta text-muted">{facts.join(' · ')}</span>
+                    <span className="text-meta text-muted">
+                      {facts.map(({ id, text }, i) => (
+                        <Fragment key={id}>
+                          {i > 0 && ' · '}
+                          {text}
+                          {id === 'spool' && spool !== null && (
+                            <>
+                              {' '}
+                              <SpoolGramsSource spool={spool} printerId={row.printer.id} />
+                            </>
+                          )}
+                        </Fragment>
+                      ))}
+                    </span>
                   )}
                 </span>
               </AriaButton>

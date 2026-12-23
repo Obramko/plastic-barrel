@@ -8,7 +8,6 @@ import {
   type PrinterView,
   type SpoolRunoutNote,
   spoolLengthMm,
-  spoolLengthOnPrinter,
 } from '@plastic-barrel/core';
 import type { StoredRunoutCheck } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
@@ -57,7 +56,10 @@ const oneOff: PlateVersion = { ...version, id: 'u1', number: 0, yields: {} };
 
 function setup(
   options: {
-    printerDensity?: SpoolRunoutDeps['printerDensity'];
+    /** The density the PLA has on the printer, for a spool list corrected with it. */
+    density?: number | null;
+    /** Grams left on spool 57 by the farm; 20, which is Spoolman's, when left out. */
+    leftG?: number;
     /** The open run prints the one-off upload `u1` instead of the version `v1`. */
     oneOffRun?: boolean;
     uploadCurves?: CurvePoint[][];
@@ -116,12 +118,22 @@ function setup(
         },
       ],
       spools: async () => [
-        { id: '57', filamentId: '7', remainingG: 20, usedG: 980, registeredAt: null },
+        {
+          id: '57',
+          filamentId: '7',
+          remainingG: options.leftG ?? 20,
+          spoolmanG: 20,
+          usedG: 980,
+          wholeG: 1000,
+          registeredAt: null,
+        },
         { id: '58', filamentId: '7', remainingG: 70, usedG: 930, registeredAt: null },
         { id: '59', filamentId: '7', remainingG: 900, usedG: 100, registeredAt: null },
       ],
     },
-    ...(options.printerDensity === undefined ? {} : { printerDensity: options.printerDensity }),
+    ...(options.density === undefined
+      ? {}
+      : { densities: { on: async () => () => options.density ?? 1.24 } }),
     clock: new FakeClock(new Date('2026-11-12T20:00:00Z')),
     onHookError: (error) => {
       throw error;
@@ -288,30 +300,58 @@ describe('SpoolRunouts of a one-off file', () => {
 });
 
 describe('SpoolRunouts with a density per printer', () => {
-  it('counts the length left at the density the filament has on that printer', async () => {
-    const asked: unknown[] = [];
-    const { runouts, checks, show } = setup({
-      printerDensity: async (printerId, stood) => {
-        asked.push([printerId, stood]);
-        return printerId === 'socks' ? 1.26 : null;
-      },
-    });
-    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
-    expect(asked).toContainEqual(['socks', { id: '57', filamentId: '7' }]);
+  const first = view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 });
+
+  it('turns the grams left into length at the density the filament has on that printer', async () => {
     // 980 g used of 1000 g as Spoolman counted it at 1.24, on a printer where the PLA has 1.26.
-    expect(checks.get('run-1')?.leftMm).toBeCloseTo(
-      spoolLengthOnPrinter(1000, 980, 1.26, 1.24, 1.75),
-      0,
-    );
-    expect(checks.get('run-1')?.fullMm).toBeCloseTo(spoolLengthMm(1000, 1.26, 1.75), 0);
+    const leftG = 1000 - (980 * 1.26) / 1.24;
+    const { runouts, checks, show } = setup({ density: 1.26, leftG });
+    await show(first);
+    // The whole spool at 1.26 less what Moonraker reported, whatever the grams are called.
+    const usedMm = spoolLengthMm(980, 1.24, 1.75);
+    const wholeMm = spoolLengthMm(1000, 1.26, 1.75);
+    expect(Math.abs((checks.get('run-1')?.leftMm ?? 0) - (wholeMm - usedMm))).toBeLessThan(1);
+    expect(checks.get('run-1')?.fullMm).toBeCloseTo(wholeMm, 0);
+    await runouts.stop();
+  });
+
+  it('is right for a spool that stood on another printer before', async () => {
+    // 500 g by Spoolman on Tom at 1.22, then 480 g on Socks at 1.26.
+    const leftG = 1000 - (500 * 1.22) / 1.24 - (480 * 1.26) / 1.24;
+    const { runouts, checks, show } = setup({ density: 1.26, leftG });
+    await show(first);
+    expect(checks.get('run-1')?.leftMm).toBeCloseTo(spoolLengthMm(leftG, 1.26, 1.75), 0);
     await runouts.stop();
   });
 
   it("keeps Spoolman's density where the printer has none for the filament", async () => {
-    const { runouts, checks, show } = setup({ printerDensity: async () => null });
-    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    const { runouts, checks, show } = setup({ density: null });
+    await show(first);
     expect(checks.get('run-1')?.leftMm).toBeCloseTo(6705.8, 0);
     await runouts.stop();
+  });
+
+  it('spreads the slicer’s grams over the print as length at the slicer’s own density', async () => {
+    const printAt = new Date('2026-11-12T20:00:00Z');
+    const runoutS = async (slicerDensity?: number) => {
+      const slots = version.slots.map((slot) => ({
+        ...slot,
+        ...(slicerDensity === undefined ? {} : { slicerDensity }),
+      }));
+      const { runouts } = setup();
+      const [runout] = await runouts.forStart({
+        printerId: 'socks',
+        version: { ...version, slots },
+        spools: new Map([[0, spool]]),
+        printAt,
+        extrudeFactor: 1,
+      });
+      if (runout === undefined) throw new Error('No runout');
+      // The middle of the period, which its width does not move.
+      return (runout.from.getTime() + runout.to.getTime()) / 2000 - printAt.getTime() / 1000;
+    };
+    // Less length for the same grams, so the spool lasts longer.
+    expect((await runoutS(1.302)) / (await runoutS())).toBeCloseTo(1.302 / 1.24, 2);
   });
 });
 

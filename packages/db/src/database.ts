@@ -308,6 +308,7 @@ export interface PlateVersionSlotsTable {
   grams: string | number;
   feed: Generated<string>;
   nozzle_c: number | null;
+  slicer_density: number | null;
 }
 
 export interface PlateUploadsTable {
@@ -950,6 +951,24 @@ export interface FilamentDensityCorrectionsTable {
   corrected_by: string;
 }
 
+export interface SpoolWeightsTable {
+  spool_id: string;
+  registered_at: Date | null;
+  seen_used_g: number;
+  density: number | null;
+  printer_id: string | null;
+  point_used_g: number;
+  real_g: number;
+  legs: unknown;
+  real_from: unknown;
+  point_at: Date;
+  not_printed_g: number;
+  runout_at: Date | null;
+  due_at: Date | null;
+  write_from_g: number | null;
+  write_to_g: number | null;
+}
+
 export interface PrinterSpoolHistoryTable {
   id: Generated<string>;
   printer_id: string;
@@ -1360,6 +1379,7 @@ export interface Database {
   scheduler_mode_changes: SchedulerModeChangesTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
+  spool_weights: SpoolWeightsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
   ai_client_connections: AiClientConnectionsTable;

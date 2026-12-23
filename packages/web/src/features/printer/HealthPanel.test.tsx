@@ -347,6 +347,26 @@ describe('printer health', () => {
     expect(others).toHaveTextContent('80 MB was free');
   });
 
+  it('says what a spool’s weight in Spoolman was corrected from and to', async () => {
+    const corrected = {
+      ...shutdown,
+      id: '00000000-0000-4000-8000-0000000000c3',
+      condition: 'spool_corrected' as const,
+      subject: '57',
+      severity: 'info' as const,
+      message: '1501',
+      value: 1496,
+      raisedAt: '2026-10-26T21:00:00.000Z',
+      clearedAt: '2026-10-26T21:00:00.000Z',
+    };
+    renderInApp(<HealthPanel printer={printer()} />, { clock, fetch: serve([corrected]) });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('Spool №57 corrected in Spoolman: 1501 g to 1496 g left');
+    expect(within(item as HTMLElement).queryByText('1501')).toBeNull();
+    expect(item).not.toHaveTextContent('Cleared');
+  });
+
   it("a failed light command shows the device's message under it", async () => {
     renderInApp(<HealthPanel printer={printer()} />, {
       clock,

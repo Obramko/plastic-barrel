@@ -9,6 +9,7 @@ import { FILAMENT_STATE_ORDER } from '../farm/filamentSigns.ts';
 import { useCheckReason } from '../farm/states.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { useWarningSummary } from '../farm/WarningMark.tsx';
+import { SpoolGramsSource } from '../spools/SpoolGrams.tsx';
 import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import {
   bedOverLimit,
@@ -269,7 +270,12 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
         return (
           <span className="flex min-w-0 items-baseline gap-2">
             <span>{name}</span>
-            {left !== null && <span className="mono shrink-0 text-muted">{t`${left} g`}</span>}
+            {left !== null && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-muted">
+                <span className="mono">{t`${left} g`}</span>
+                <SpoolGramsSource spool={spool} printerId={printer.id} />
+              </span>
+            )}
           </span>
         );
       },

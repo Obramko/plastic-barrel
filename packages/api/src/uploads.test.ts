@@ -279,7 +279,10 @@ describe('UploadService', () => {
 
   it('the version keeps the nozzle temperature the file gives each filament, by hand and by itself', async () => {
     const hot = (note: string) =>
-      Buffer.concat([resliced(WAND, note), Buffer.from('; nozzle_temperature = 215\n')]);
+      Buffer.concat([
+        resliced(WAND, note),
+        Buffer.from('; nozzle_temperature = 215\n; filament_density = 1.27\n'),
+      ]);
     const first = await uploads.receive(await store(hot('nozzle 1')), {
       name: 'Hot wand x4.gcode',
       source: 'browser',
@@ -289,6 +292,7 @@ describe('UploadService', () => {
     if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
     const v1 = await uploads.confirm(first.upload.id, await confirmWand('Hot wand x4'), mittens);
     expect(v1.slots.map((slot) => slot.nozzleC)).toEqual([215]);
+    expect(v1.slots.map((slot) => slot.slicerDensity)).toEqual([1.27]);
     const second = await uploads.receive(await store(hot('nozzle 2')), {
       name: 'Hot wand x4 v1.gcode',
       source: 'slicer',
@@ -297,6 +301,7 @@ describe('UploadService', () => {
     });
     if (second.kind !== 'version_added') throw new Error(`answered ${second.kind}`);
     expect(second.version.slots.map((slot) => slot.nozzleC)).toEqual([215]);
+    expect(second.version.slots.map((slot) => slot.slicerDensity)).toEqual([1.27]);
   });
 
   it('the marked file differs from the original by one line', async () => {

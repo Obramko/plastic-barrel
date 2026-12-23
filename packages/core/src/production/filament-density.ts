@@ -9,6 +9,8 @@ export interface ArchivedSpool {
   /** Spoolman's `first_used` and `last_used`; null when it has none. */
   firstUsedAt: Date | null;
   lastUsedAt: Date | null;
+  /** When it was registered in Spoolman. Left out by lists that do not carry it. */
+  registeredAt?: Date | null;
 }
 
 /** A density the farm wrote to Spoolman for a filament. */
@@ -49,15 +51,24 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000;
  * the filament's density of that moment, and keeps only the grams. Before any correction by the farm
  * that is today's density; after one, the density in effect when the spool was last used. Null when
  * the spool was in use while the density changed, or its dates are unknown.
+ *
+ * @param all the densities the farm wrote, of any filament
  */
-function densityAtUse(
-  spool: ArchivedSpool,
-  current: number,
-  corrections: readonly DensityCorrection[],
+export function densityAtUse(
+  spool: {
+    filamentId: string;
+    firstUsedAt?: Date | null | undefined;
+    lastUsedAt?: Date | null | undefined;
+  },
+  current: number | null,
+  all: readonly DensityCorrection[],
 ): number | null {
+  const corrections = all
+    .filter((c) => c.filamentId === spool.filamentId)
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
   if (corrections.length === 0) return current;
   const { firstUsedAt, lastUsedAt } = spool;
-  if (firstUsedAt === null || lastUsedAt === null) return null;
+  if (firstUsedAt == null || lastUsedAt == null) return null;
   const first = firstUsedAt.getTime();
   const last = lastUsedAt.getTime();
   if (corrections.some((c) => c.at.getTime() > first && c.at.getTime() < last)) return null;
@@ -77,10 +88,7 @@ function spoolDensity(
   corrections: readonly DensityCorrection[],
 ): number | null {
   if (current === null || current <= 0 || spool.initialG === null || spool.usedG <= 0) return null;
-  const own = corrections
-    .filter((c) => c.filamentId === spool.filamentId)
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
-  const atUse = densityAtUse(spool, current, own);
+  const atUse = densityAtUse(spool, current, corrections);
   if (atUse === null) return null;
   const density = (spool.initialG * atUse) / spool.usedG;
   if (Math.abs(density / current - 1) > DENSITY_DISCARD_RATIO + EPSILON) return null;

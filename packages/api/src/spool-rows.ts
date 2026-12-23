@@ -11,6 +11,7 @@ import {
   type SpoolmanDirectory,
   type SpoolRow,
   slotColourCheck,
+  stockWeightOf,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
@@ -69,6 +70,7 @@ export async function spoolRows(
   return spools.flatMap((spool) => {
     const filament = filaments.get(spool.filamentId);
     if (filament === undefined) return [];
+    const { spoolmanG, correction } = stockWeightOf(spool);
     return [
       {
         id: spool.id,
@@ -78,6 +80,8 @@ export async function spoolRows(
           ...markOf(filament.id),
         },
         remainingG: spool.remainingG,
+        spoolmanG,
+        correction,
         comment: spool.comment ?? null,
         state: spool.usedG > 0 ? 'started' : 'new',
         link: linkOf(filament.id, filament.material),
@@ -114,6 +118,7 @@ export async function pausedSlot(
     slot,
     profileId: inFile?.filamentProfileId ?? null,
     grams: inFile?.grams ?? null,
+    slicerDensity: inFile?.slicerDensity,
     nozzleC: inFile?.nozzleC ?? null,
     colours: slotColourCheck({
       slot,

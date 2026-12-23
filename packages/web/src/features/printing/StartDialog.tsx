@@ -309,7 +309,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
           )}
           {data?.file !== undefined && <FileNote printerName={printerName} note={data.file.note} />}
           {tools.length > 0 ? (
-            <ToolSpools tools={tools} onPick={setChoosingFor} />
+            <ToolSpools tools={tools} printerId={printer.id} onPick={setChoosingFor} />
           ) : (
             <section className="flex min-w-0 flex-col gap-2">
               <h3 className="m-0 text-base">
@@ -327,7 +327,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
                     <Trans>No filament known on {printerName}.</Trans>
                   </p>
                 ) : (
-                  <SpoolLine spool={spool} />
+                  <SpoolLabel spool={spool} left={spool} printerId={printer.id} />
                 )}
                 {printer.capabilities.includes('spoolman') && (
                   <Button
@@ -520,10 +520,6 @@ function OneOffLine({
       </p>
     </div>
   );
-}
-
-function SpoolLine({ spool }: { spool: NonNullable<StartPreview['spool']> }) {
-  return <SpoolLabel spool={spool} left={spool.remainingG} />;
 }
 
 function FileNote({

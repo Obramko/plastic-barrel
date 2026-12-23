@@ -179,6 +179,11 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Offline`;
       case 'spool_archived':
         return t`Spool №${subject} archived in Spoolman: nothing was left on it`;
+      case 'spool_corrected': {
+        const before = warning.message ?? '?';
+        const after = String(warning.value ?? '?');
+        return t`Spool №${subject} corrected in Spoolman: ${before} g to ${after} g left`;
+      }
       case 'file_deleted':
         return warning.message === 'others'
           ? t`Deleted ${subject}, a file the manager did not put there, to keep space free`

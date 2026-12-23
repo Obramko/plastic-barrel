@@ -15,7 +15,7 @@ import {
 import Type, { type Static } from 'typebox';
 import { type PlayerSnapshot, takesRow } from './player-input.ts';
 import { PassedOverSchema } from './scheduler-decisions.ts';
-import { ConditionsJson } from './schemas.ts';
+import { ConditionsJson, SpoolmanWeightFields } from './schemas.ts';
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 const Time = Type.String({ format: 'date-time' });
@@ -83,6 +83,7 @@ const PrinterSchema = Type.Object({
       material: Type.String(),
       colour: Type.Union([Type.String(), Type.Null()]),
       remainingG: Type.Union([Type.Number(), Type.Null()]),
+      ...SpoolmanWeightFields,
     }),
     Type.Null(),
   ]),

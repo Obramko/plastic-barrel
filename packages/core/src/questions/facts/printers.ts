@@ -20,6 +20,8 @@ interface LoadedFacts {
     material: string;
     colour: string;
     remainingG: number | null;
+    /** Grams left as Spoolman has them, where the farm corrects them; null or left out otherwise. */
+    spoolmanG?: number | null;
     filamentName: string | null;
     vendor: string | null;
   } | null;
@@ -129,7 +131,12 @@ function holds({ spool, untracked, empty }: LoadedFacts): string {
   if (spool === null) return 'loaded filament unknown';
   const { material, colour, remainingG, filamentName, vendor } = spool;
   const name = [vendor, filamentName].filter((part) => part !== null).join(' ');
-  const left = remainingG === null ? 'weight left unknown' : `${weight(remainingG)} left`;
+  const counted = spool.spoolmanG ?? null;
+  const other =
+    remainingG !== null && counted !== null && Math.round(counted) !== Math.round(remainingG)
+      ? ` (Spoolman counts ${weight(counted)})`
+      : '';
+  const left = remainingG === null ? 'weight left unknown' : `${weight(remainingG)} left${other}`;
   return `loaded ${material}, ${colour}${name === '' ? '' : ` (${line(name, 80)})`}, ${left}`;
 }
 

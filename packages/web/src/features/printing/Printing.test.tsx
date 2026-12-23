@@ -827,6 +827,42 @@ describe('printing from a printer’s page', () => {
     });
     await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     expect(await screen.findByText(/About 30 g left, the plate needs 45 g/)).toBeInTheDocument();
+    expect(screen.getByText(/Spoolman tends to count high/)).toBeInTheDocument();
+  });
+
+  it('a corrected spool says so beside its grams, not that Spoolman counts high', async () => {
+    const user = userEvent.setup();
+    open({
+      preview: {
+        spool: {
+          id: '42',
+          filamentId: '7',
+          material: 'PLA',
+          colour: 'FFCC00',
+          remainingG: 30,
+          spoolmanG: 64,
+          correction: { printerId: null, printerName: 'Tom', share: 0.035 },
+          initialG: 1000,
+          source: 'spoolman',
+          filamentName: 'Whiskers Yellow',
+          vendor: 'Meow Filaments',
+          multiColourHexes: null,
+          multiColourKind: null,
+          comment: null,
+        },
+        warnings: [{ kind: 'may_run_short', slot: 0, remainingG: 30, neededG: 45 }],
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+    expect(await screen.findByText(/About 30 g left, the plate needs 45 g/)).toHaveTextContent(
+      /The filament sensor pauses Luna if it runs out/,
+    );
+    expect(screen.queryByText(/Spoolman tends to count high/)).toBeNull();
+    const details = screen.getByTestId('spool-label-details');
+    await user.click(within(details).getByRole('button', { name: 'Corrected weight' }));
+    expect(details).toHaveTextContent('≈ 64 g left');
+    // The warning keeps to what is really left.
+    expect(screen.getByText(/About 30 g left/)).toBeInTheDocument();
   });
 
   it('a spool that runs out says when, who comes and to change it now', async () => {

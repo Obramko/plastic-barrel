@@ -754,6 +754,52 @@ async function lunaOnSpool11(farm: DocsFarm): Promise<void> {
   });
 }
 
+/**
+ * Luna on spool 11, whose grams the farm corrects: Spoolman counted 965 g on each of three 1 kg
+ * spools Luna used up, so Luna takes 3.6 % more than Spoolman counts.
+ */
+async function lunaOnCorrectedSpool(farm: DocsFarm): Promise<void> {
+  const luna = farm.printerIds.Luna;
+  const black = farm.spoolman.filaments.get(1);
+  if (black === undefined) throw new Error('No Cat PLA Black in Spoolman');
+  farm.spoolman.filaments.set(1, { ...black, density: 1.24 });
+  for (const id of [31, 32, 33]) {
+    farm.spoolman.spools.set(id, {
+      id,
+      filamentId: 1,
+      usedG: 965,
+      remainingG: 35,
+      initialG: 1000,
+      registered: '2026-09-01T08:00:00Z',
+      firstUsed: '2026-09-02T08:00:00Z',
+      lastUsed: '2026-09-20T18:00:00Z',
+      archived: true,
+    });
+  }
+  for (const [day, id] of ['31', '32', '33', '11'].entries()) {
+    await farm.t.spoolHistory.record(
+      luna,
+      [{ tool: null, spool: { id, filamentId: '1' } }],
+      new Date(Date.UTC(2026, 8, 2 + day)),
+      'printer',
+    );
+  }
+  // All that was used of spool 11 was used on Luna.
+  const record = (await farm.t.spoolWeights.all()).get('11');
+  if (record === undefined) throw new Error('The farm knows no spool 11');
+  await farm.t.spoolWeights.put([
+    { ...record, printerId: luna, density: 1.24, pointUsedG: 0, realG: 0, legs: [] },
+  ]);
+  // The farm keeps Spoolman's lists for a minute.
+  farm.t.clock.advance(61_000);
+  await farm.send('admin', 'GET', '/api/spools?limit=1');
+  await farm.send('admin', 'PUT', `/api/printers/${luna}/filament`, { spoolId: '11' });
+  await farm.t.farm.refreshSpoolWeights();
+  await until('the grams on Luna to be corrected', () => {
+    return farm.t.farm.view(luna)?.spool?.correction != null;
+  });
+}
+
 /** Luna with a spool per tool: T0 prints from spool 11, T1 holds any Cat PETG without tracking. */
 export async function lunaWithTwoTools(farm: DocsFarm): Promise<void> {
   const ids = await catPlaColours(farm);
@@ -2419,6 +2465,22 @@ export const shots: readonly Shot[] = [
         return farm.t.farm.view(farm.printerIds.Luna)?.spool?.id === '11';
       });
       await farm.t.farm.askSpoolReplaced(farm.printerIds.Luna, '11');
+    },
+  },
+  {
+    // Grams corrected for Luna, with their explanation open (corrected grams design). A mouse shows it
+    // without switching the number, so this one is not on a phone.
+    name: 'spool-corrected',
+    route: '/printers/{Luna}',
+    viewport: 'desktop',
+    // The panel fits without a scroll, which would close the explanation.
+    height: 1300,
+    crop: 'section:has(h2:text-matches("^(Filament|Філамент)$"))',
+    setUp: lunaOnCorrectedSpool,
+    prepare: async (_farm, page) => {
+      await page.mouse.move(1, 1);
+      await page.getByRole('button', { name: /^(Corrected weight|Скоригована вага)$/ }).hover();
+      await page.getByRole('tooltip').waitFor();
     },
   },
   {

@@ -20,8 +20,9 @@ import {
   type SpoolRunoutNote,
   slicerConsumption,
   spoolLengthMm,
-  spoolLengthOnPrinter,
+  stockWeightOf,
   usedByTool,
+  type VersionSlot,
   versionPrintS,
 } from '@plastic-barrel/core';
 import type {
@@ -30,6 +31,7 @@ import type {
   PrintRunRepository,
   StoredRunoutCheck,
 } from '@plastic-barrel/db';
+import type { PrinterDensities } from './printer-densities.ts';
 
 const TAP = 'spool-runout';
 
@@ -52,14 +54,10 @@ export interface SpoolRunoutDeps {
   oneOffVersion?: (uploadId: string) => Promise<PlateVersion | null>;
   spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
   /**
-   * The density a spool's filament has on a printer (density per printer, F162 step 2), when the
-   * spool stood on that printer only, or nowhere yet; null otherwise. Without it Spoolman's density
-   * counts everywhere.
+   * The density a gram of each filament is counted at on each printer (density per printer, F162
+   * step 2); without it Spoolman's density counts everywhere.
    */
-  printerDensity?: (
-    printerId: string,
-    spool: { id: string; filamentId: string },
-  ) => Promise<number | null>;
+  densities?: Pick<PrinterDensities, 'on'>;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
 }
@@ -308,7 +306,7 @@ export class SpoolRunouts {
       const note = await this.#estimateHead(followed, view, version, {
         tool,
         spool,
-        grams: slot.grams,
+        slot,
         measured: tool === active,
       });
       if (note !== null) notes.push(note);
@@ -324,14 +322,14 @@ export class SpoolRunouts {
     followed: Followed,
     view: PrinterView,
     version: PlateVersion,
-    head: { tool: number | null; spool: RunoutSpool; grams: number; measured: boolean },
+    head: { tool: number | null; spool: RunoutSpool; slot: VersionSlot; measured: boolean },
   ): Promise<SpoolRunoutNote | null> {
     const { runId } = followed;
     const { job } = view.snapshot;
     const { tool } = head;
     const spool = await this.#spoolLength(view.id, head.spool);
     if (spool === null || runId === null) return null;
-    const consumption = consumptionFor(followed.curves, tool, version, head.grams, spool);
+    const consumption = consumptionFor(followed.curves, tool, version, head.slot, spool);
     if (consumption === null) return null;
     const usedMm = usedByTool(followed.points, tool, job.filamentUsedMm ?? 0);
     const first = followed.points[0];
@@ -369,48 +367,29 @@ export class SpoolRunouts {
 
   /**
    * A spool's length left in millimetres, from the farm's Spoolman: its remaining weight now (the
-   * printer's reading follows Spoolman only about once a minute) over the filament's density
-   * and cross-section. Where the filament has a density of its own on the printer and the spool
-   * stood on no other, the whole spool counts at that density, less what Spoolman counted as used.
-   * Null for a filament entered by hand, or when Spoolman lacks the spool's weight or the
-   * filament's density.
+   * printer's reading follows Spoolman only about once a minute), corrected for the printers it was
+   * on, over the density its filament has on this one and its cross-section. Null for a filament
+   * entered by hand, or when Spoolman lacks the spool's weight or the filament's density.
    */
   async #spoolLength(printerId: string, spool: RunoutSpool): Promise<SpoolLength | null> {
     if (spool.source !== 'spoolman' || spool.id === null || spool.filamentId === null) return null;
-    const { spoolman } = this.#deps;
+    const { spoolman, densities } = this.#deps;
     const [filaments, spools] = await Promise.all([spoolman.filaments(), spoolman.spools()]);
     const filament = filaments?.find((candidate) => candidate.id === spool.filamentId);
     const density = filament?.density ?? null;
     if (density === null || density <= 0) return null;
     const diameter = filament?.diameterMm ?? DEFAULT_DIAMETER_MM;
     const stock = spools?.find((candidate) => candidate.id === spool.id);
-    const remainingG = stock?.remainingG ?? spool.remainingG;
+    const { remainingG, initialG } =
+      stock === undefined ? { ...spool, initialG: null } : stockWeightOf(stock);
     if (remainingG === null) return null;
-    // Spoolman stops the weight left at zero, so used plus left is the whole spool, or what it has
-    // given so far when it ran on past its zero.
-    const fullG = stock === undefined ? remainingG : remainingG + stock.usedG;
-    const common = {
-      minWidthMm: spoolLengthMm(RUNOUT_MIN_WIDTH_G, density, diameter),
-      perGramMm: spoolLengthMm(1, density, diameter),
-    };
-    const own =
-      stock === undefined
-        ? null
-        : ((await this.#deps.printerDensity?.(printerId, {
-            id: spool.id,
-            filamentId: spool.filamentId,
-          })) ?? null);
-    if (stock !== undefined && own !== null && own > 0) {
-      return {
-        mm: spoolLengthOnPrinter(fullG, stock.usedG, own, density, diameter),
-        fullMm: spoolLengthMm(fullG, own, diameter),
-        ...common,
-      };
-    }
+    const here = (await densities?.on())?.(printerId, spool.filamentId) ?? density;
     return {
-      mm: spoolLengthMm(remainingG, density, diameter),
-      fullMm: spoolLengthMm(fullG, density, diameter),
-      ...common,
+      mm: spoolLengthMm(remainingG, here, diameter),
+      fullMm: spoolLengthMm(initialG ?? remainingG, here, diameter),
+      minWidthMm: spoolLengthMm(RUNOUT_MIN_WIDTH_G, density, diameter),
+      slicerMm: ({ grams, slicerDensity }) =>
+        spoolLengthMm(grams, slicerDensity ?? density, diameter),
     };
   }
 
@@ -445,7 +424,7 @@ export class SpoolRunouts {
       if (spool === undefined) continue;
       const length = await this.#spoolLength(input.printerId, spool);
       if (length === null) continue;
-      const consumption = consumptionFor(curves, tool ?? null, version, slot.grams, length);
+      const consumption = consumptionFor(curves, tool ?? null, version, slot, length);
       if (consumption === null) continue;
       const window = runoutWindow({
         consumption,
@@ -477,26 +456,27 @@ interface SpoolLength {
   fullMm: number;
   /** The narrowest half-width of the period, `RUNOUT_MIN_WIDTH_G` of this filament. */
   minWidthMm: number;
-  perGramMm: number;
+  /** The slicer's grams as length: at the density it counted them with, else Spoolman's. */
+  slicerMm: (slot: Pick<VersionSlot, 'grams' | 'slicerDensity'>) => number;
 }
 
 /**
  * The consumption a runout is placed on: the median of the version's recorded runs for the tool,
  * else the slicer's filament of the slot spread over the print time (from history, else the
- * slicer's), turned into length with the spool's filament.
+ * slicer's), turned into length with the slicer's density.
  */
 function consumptionFor(
   curves: readonly CurvePoint[][],
   tool: number | null,
   version: PlateVersion,
-  grams: number,
+  slot: VersionSlot,
   spool: SpoolLength,
 ): Consumption | null {
   const recorded = medianConsumption(curves.flatMap((points) => consumptionOf(points, tool) ?? []));
   if (recorded !== null && recorded.totalMm > 0) return recorded;
   const printS = versionPrintS(version);
-  if (printS === null || printS <= 0 || grams <= 0) return null;
-  return slicerConsumption(grams * spool.perGramMm, printS);
+  if (printS === null || printS <= 0 || slot.grams <= 0) return null;
+  return slicerConsumption(spool.slicerMm(slot), printS);
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;

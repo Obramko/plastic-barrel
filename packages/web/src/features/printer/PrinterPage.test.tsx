@@ -721,6 +721,8 @@ describe('printer page', () => {
       material: 'PLA',
       colour: '',
       remainingG: 640,
+      spoolmanG: 640,
+      correction: null,
       initialG: 1000,
       source: 'spoolman' as const,
       filamentName: null,

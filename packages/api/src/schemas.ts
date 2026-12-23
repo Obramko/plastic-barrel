@@ -164,6 +164,37 @@ export const SpoolLabelFields = {
   comment: Nullable(Type.String({ description: 'The spool’s comment in Spoolman.' })),
 };
 
+/**
+ * Beside every `remainingG` of a Spoolman spool (corrected grams design): the farm corrects the grams
+ * left with the density the filament has on the printers the spool was on.
+ */
+export const SpoolmanWeightFields = {
+  spoolmanG: Nullable(
+    Type.Number({
+      description:
+        'Grams left as Spoolman shows them; null when unknown and for a filament entered by hand.',
+    }),
+  ),
+  correction: Nullable(
+    Type.Object(
+      {
+        printerId: Nullable(Type.String()),
+        printerName: Nullable(Type.String()),
+        share: Nullable(
+          Type.Number({
+            description:
+              'How much more of it the printer takes than Spoolman counts: 0.035 is 3.5 % more, a negative number less.',
+          }),
+        ),
+      },
+      {
+        description:
+          'Why `remainingG` is not `spoolmanG`: the printer that takes more or less of the filament than Spoolman counts. All null when several printers make the difference.',
+      },
+    ),
+  ),
+};
+
 /** The most rows or columns a place has; keeps a typo from producing a huge layout (spec 3.1a). */
 export const MAX_PLACE_SIZE = 20;
 
@@ -282,7 +313,8 @@ const WarningFields = {
         'The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` ' +
         'when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the ' +
         'bed deviation in millimetres; for `file_deleted` the free space in bytes the manager ' +
-        'read on the printer before it began deleting.',
+        'read on the printer before it began deleting; for `spool_corrected` the whole grams left ' +
+        'on the spool after.',
     }),
   ),
   raisedAt: DateTime,
@@ -387,6 +419,7 @@ export const PrinterLogEntry = Type.Object({
       'print_resumed',
       'paused',
       'spool_archived',
+      'spool_corrected',
       'file_deleted',
       'print_paused',
       'print_cancelled',
@@ -468,7 +501,7 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
+        '`jam`, when known; for `needs_check` the reason, such as `print_failed`; for `spool_archived` and `spool_corrected` Spoolman’s id of the spool; for `file_deleted` ' +
         'the path of the file under `gcodes`.',
     }),
   ),
@@ -478,7 +511,8 @@ export const PrinterLogEntry = Type.Object({
         "The printer's own words, when it gave any. For `light_command`, the device's message " +
         'when the command failed; null for callers without `lights.manage`, since it can name ' +
         'pins and addresses. For `file_deleted`, whose file it was: `own` for one the manager ' +
-        'uploaded, `others` for one it did not put there or that changed since.',
+        'uploaded, `others` for one it did not put there or that changed since. For ' +
+        '`spool_corrected`, the whole grams left on the spool before; `value` holds those after.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
@@ -650,13 +684,15 @@ const LoadedSpoolFields = {
   }),
   remainingG: Nullable(
     Type.Number({
-      description: 'Grams left, the low end of the estimate; null when unknown.',
+      description:
+        'Grams left, corrected for the printers the spool was on; null when unknown. `correction` is null while it is Spoolman’s own number.',
     }),
   ),
   initialG: Nullable(
     Type.Number({ description: 'The weight of a full spool; null when unknown.' }),
   ),
   source: Type.Union([Type.Literal('spoolman'), Type.Literal('manual')]),
+  ...SpoolmanWeightFields,
   ...SpoolLabelFields,
 };
 

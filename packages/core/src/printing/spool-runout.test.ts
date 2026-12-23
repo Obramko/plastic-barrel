@@ -12,7 +12,6 @@ import {
   runoutWindow,
   slicerConsumption,
   spoolLengthMm,
-  spoolLengthOnPrinter,
   usedByTool,
 } from './spool-runout.ts';
 
@@ -36,20 +35,6 @@ describe('spoolLengthMm', () => {
 
   it('counts nothing below zero grams', () => {
     expect(spoolLengthMm(-5, 1.24, 1.75)).toBe(0);
-  });
-});
-
-describe('spoolLengthOnPrinter', () => {
-  it('takes the whole spool at the printer density less what Spoolman counted at its own', () => {
-    // 1000 g, 400 g used as Spoolman counted it at 1.24, on a printer where the filament has 1.27.
-    expect(spoolLengthOnPrinter(1000, 400, 1.27, 1.24, 1.75)).toBeCloseTo(
-      spoolLengthMm(1000, 1.27, 1.75) - spoolLengthMm(400, 1.24, 1.75),
-      6,
-    );
-  });
-
-  it('counts nothing below zero', () => {
-    expect(spoolLengthOnPrinter(1000, 1000, 1.3, 1.24, 1.75)).toBe(0);
   });
 });
 

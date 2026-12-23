@@ -9,6 +9,7 @@ import {
   nearMisses,
   nextVisits,
   type PlanOptions,
+  pausedForSpool,
   planVisits,
   type ReadyEntry,
   readyEntriesOf,
@@ -87,6 +88,23 @@ describe('nextVisits', () => {
     ]);
   });
 
+  it('a paused print waits for a spool when nothing is left by the corrected weight', () => {
+    const spool = (remainingG: number) => ({
+      id: '57',
+      filamentId: '7',
+      material: 'PETG',
+      colour: '33AA55',
+      remainingG,
+      initialG: 3000,
+      source: 'spoolman' as const,
+      ...spoolLabelFactsOf({}),
+      spoolmanG: remainingG + 98,
+      correction: { printerId: 'whiskers', printerName: 'Whiskers', share: 0.035 },
+    });
+    expect(pausedForSpool({ pauseCause: null, spool: spool(0) })).toBe(true);
+    expect(pausedForSpool({ pauseCause: null, spool: spool(12) })).toBe(false);
+  });
+
   it('changes the spool only on a print paused for a runout or with its spool empty; any other pause gets a look', () => {
     const plan = nextVisits(
       [
@@ -101,6 +119,8 @@ describe('nextVisits', () => {
             initialG: 1000,
             source: 'manual',
             ...spoolLabelFactsOf({}),
+            spoolmanG: null,
+            correction: null,
           },
         }),
         // Paused by its own firmware, for no reason it reports, with plenty of filament left.
@@ -115,6 +135,8 @@ describe('nextVisits', () => {
             initialG: 3000,
             source: 'manual',
             ...spoolLabelFactsOf({}),
+            spoolmanG: null,
+            correction: null,
           },
         }),
         view('Cleo', 'paused', { pauseCause: 'jam' }),

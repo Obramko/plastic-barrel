@@ -42,9 +42,16 @@ export interface ServerSpoolmanDirectory extends SpoolmanDirectory {
   setFilamentDensity(filamentId: string, density: number): Promise<void>;
   /**
    * One spool, archived or not, read from Spoolman now rather than from the cached lists. Throws
-   * when the farm has no Spoolman or the read fails.
+   * when the farm has no Spoolman or the read fails. It waits for a read of the list under way, so any
+   * list that comes after it is newer.
    */
   spool(spoolId: string): Promise<SpoolmanStockSpool & { archived: boolean }>;
+  /**
+   * Writes a spool's used weight in grams, and puts the spool as Spoolman has it then into the cached
+   * list. No list asked for before the write brings the old weight back. Throws when the farm has no
+   * Spoolman or the write fails.
+   */
+  setSpoolUsed(spoolId: string, usedG: number): Promise<SpoolmanStockSpool>;
   /**
    * Archives a spool in Spoolman and drops the cached lists, so the next read leaves it out. Throws
    * when the farm has no Spoolman or the write fails.
@@ -97,6 +104,8 @@ export function createSpoolmanDirectory(
   let spools = empty<SpoolmanStockSpool[]>();
   let archived = empty<ArchivedSpool[]>();
   let readAt: Date | null = null;
+  /** The write of a used weight under way; the lists wait for it. */
+  let writing: Promise<unknown> | null = null;
 
   async function ensureLoaded(): Promise<void> {
     if (!loaded) await reload();
@@ -121,6 +130,7 @@ export function createSpoolmanDirectory(
     fetch: (client: SpoolmanClient) => Promise<T>,
   ): Promise<T | null> {
     await ensureLoaded();
+    if (writing !== null) await writing;
     if (target === null) return null;
     const entry = cache();
     const now = options.clock.now().getTime();
@@ -187,7 +197,30 @@ export function createSpoolmanDirectory(
     async spool(spoolId) {
       await ensureLoaded();
       if (client === null) throw new Error('The farm has no Spoolman it can reach');
+      await spools.pending;
+      if (writing !== null) await writing;
       return client.spool(spoolId);
+    },
+    async setSpoolUsed(spoolId, usedG) {
+      await ensureLoaded();
+      const to = client;
+      if (to === null) throw new Error('The farm has no Spoolman it can reach');
+      const before = writing;
+      const write = (async () => {
+        await before;
+        await spools.pending;
+        const written = await to.setSpoolUsed(spoolId, usedG);
+        const list = spools.value?.map((spool) => (spool.id === spoolId ? written : spool));
+        if (list !== undefined) spools.value = list;
+        return written;
+      })();
+      const settled = write
+        .catch(() => undefined)
+        .then(() => {
+          if (writing === settled) writing = null;
+        });
+      writing = settled;
+      return write;
     },
     async archiveSpool(spoolId) {
       await ensureLoaded();

@@ -247,6 +247,7 @@ describe('settings registry', () => {
       printBlocksFeature: 'on',
       aiClientsFeature: 'off',
       spoolAutoArchive: 'off',
+      spoolWeightWrite: 'off',
       schedulerMode: 'off',
       plateAutoVersion: 'off',
       plateNameModel: 'off',
@@ -541,7 +542,9 @@ describe('settings registry', () => {
     expect(isValidSetting('klipperConfigText', `[fan]\n#${'x'.repeat(19_993)}`)).toBe(true);
   });
 
-  it('archiving an empty spool is a farm setting, off by default', () => {
+  it('archiving an empty spool and correcting its weight are farm settings, off by default', () => {
+    expect(DEFAULT_SETTINGS.spoolWeightWrite).toBe('off');
+    expect(SETTINGS.spoolWeightWrite.scopes).toEqual(['farm']);
     expect(DEFAULT_SETTINGS.spoolAutoArchive).toBe('off');
     expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
     expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');

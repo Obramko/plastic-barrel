@@ -420,6 +420,7 @@ export {
   SlicerPlateLinkRepository,
 } from './slicer-plate-links.ts';
 export { SpoolHistoryRepository } from './spool-history.ts';
+export { SpoolWeightRepository } from './spool-weights.ts';
 export { type DatabaseSize, SystemStateRepository } from './system.ts';
 export { type TeamRecord, TeamRepository, TeamRuleError, type TeamUse } from './teams.ts';
 export {

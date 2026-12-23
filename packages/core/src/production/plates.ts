@@ -11,6 +11,8 @@ export interface VersionSlot {
   feed: SlotFeed;
   /** The nozzle temperature the file gives the filament, in °C; null when it does not say. */
   nozzleC: number | null;
+  /** The density the slicer counted `grams` with, g/cm³; left out when the farm does not know it. */
+  slicerDensity?: number;
 }
 
 /** Which slot prints one colour (role) of a part the version yields: its only link to colour. */

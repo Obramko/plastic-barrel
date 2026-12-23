@@ -25,6 +25,7 @@ import {
   filamentReasons,
   type HeadReasons,
   notifiedReasons,
+  type StartCheckDeps,
   startChecks,
   startsPerTool,
   type ToolReasons,
@@ -82,6 +83,7 @@ export interface RepeatsDeps {
   models: PrinterModelRepository;
   colours: ColourRepository;
   spoolman: SpoolmanDirectory;
+  densities: StartCheckDeps['densities'];
   printStarts: PrinterStarts;
   /** Starts the one-off file of a run that printed one (plain printing 5.4). */
   oneOffStarts: Pick<OneOffStarts, 'start'>;
@@ -339,6 +341,7 @@ export class Repeats {
       printer,
       version,
       profiles.filter((profile) => profile !== null),
+      await this.#checks.densityOn(printerId),
     );
     // A person who watches the spools may let a repeat go ahead on a spool that may run short.
     const stopsOnShort =

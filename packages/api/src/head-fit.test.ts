@@ -164,6 +164,29 @@ describe('when the spools of a plate run out (untracked filament per head 10.5)'
     expect(of(tiger({ spool: white }, { spool: orange }))).toEqual([]);
   });
 
+  it('a plate takes its grams at the density of the printer, not of the slicer', () => {
+    const slots = [{ ...slot(0, 236), slicerDensity: 1.27 }];
+    const on = (density: number | null) =>
+      headRunouts(
+        { spool: spool('f-white', 230) },
+        { slots, grams: 236 },
+        1000,
+        printAt,
+        endsAt,
+        (filamentId) => (filamentId === 'f-white' ? density : null),
+      );
+    // 233 g on Whiskers, 227 g on Tom, and the slicer's 236 g where nobody knows the density.
+    expect(on(1.256)).toEqual([period((236 * 1.256) / 1.27, 230)]);
+    expect(on(1.219)).toEqual([]);
+    expect(on(null)).toEqual([period(236, 230)]);
+  });
+
+  it('a corrected 0 g runs out at the start, and Spoolman’s own 0 g, which is unknown, has none', () => {
+    const [first] = of({ spool: spool('f-white', 0) }, [slot(0, 200)], 200);
+    expect(first?.from).toEqual(printAt);
+    expect(of({ spool: spool('f-white', null) }, [slot(0, 200)], 200)).toEqual([]);
+  });
+
   it('one head goes by the grams of the plate, as before', () => {
     expect(of({ spool: spool('f-white', 25) }, [slot(0, 30)], 44)).toEqual([period(44, 25)]);
   });

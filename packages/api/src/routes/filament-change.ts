@@ -86,7 +86,8 @@ export function filamentChangeRoutes(
             profileId: Nullable(Uuid),
             needsG: Nullable(
               Type.Number({
-                description: 'What the plate takes of it, in grams; null when unknown.',
+                description:
+                  'What the plate takes of `spool` on this printer, in grams; the slicer’s grams without a spool, null when unknown.',
               }),
             ),
             spool: Nullable(SpoolRowSchema),

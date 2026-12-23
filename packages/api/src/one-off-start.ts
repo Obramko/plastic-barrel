@@ -21,6 +21,7 @@ import { type PrinterStarts, StartConflict } from './print-start.ts';
 import {
   filamentReasons,
   oneOffReading,
+  type StartCheckDeps,
   startChecks,
   startsPerTool,
   type ToolReasons,
@@ -37,6 +38,7 @@ export interface OneOffStartsDeps {
   models: PrinterModelRepository;
   colours: ColourRepository;
   spoolman: SpoolmanDirectory;
+  densities: StartCheckDeps['densities'];
   printStarts: PrinterStarts;
   blocks: PrintBlocks;
   clock: Clock;
@@ -107,7 +109,12 @@ export class OneOffStarts {
     if (this.#blocked(printerId)) reasons.push('print_blocked');
     let about: ToolReasons = {};
     if (request.spoolChecks === true) {
-      const { heads, short } = filamentReasons(printer, version, await colours.listProfiles());
+      const { heads, short } = filamentReasons(
+        printer,
+        version,
+        await colours.listProfiles(),
+        await this.#checks.densityOn(printerId),
+      );
       const stopsOnShort = farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
       const stopped = stopsOnShort ? withShort(heads, short) : heads;
       reasons.push(...stopped.flatMap((head) => head.reasons));

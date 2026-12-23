@@ -434,6 +434,26 @@ describe('spoolWarnings', () => {
       { kind: 'may_run_short', slot: 0, remainingG: 30, neededG: 45 },
     ]);
   });
+
+  it('counts the need with the density on the printer, not the slicer’s', () => {
+    const [slot] = slots;
+    if (slot === undefined) throw new Error('No slot');
+    const on = (density: number | null, remainingG: number | null = 230) =>
+      spoolWarnings({
+        slots: [{ ...slot, grams: 236, slicerDensity: 1.27 }],
+        spools: spoolOn({ filamentId: 'f-black', remainingG }),
+        profiles,
+        densityOf: () => density,
+      });
+    // Whiskers takes 233 g of the slicer's 236 g, Tom 227 g.
+    expect(on(1.256)).toEqual([
+      { kind: 'may_run_short', slot: 0, remainingG: 230, neededG: expect.closeTo(233.4, 1) },
+    ]);
+    expect(on(1.219)).toEqual([]);
+    expect(on(null)).toMatchObject([{ neededG: 236 }]);
+    expect(on(1.219, 0)).toMatchObject([{ remainingG: 0 }]);
+    expect(on(1.219, null)).toEqual([]);
+  });
 });
 
 describe('a one-off print', () => {

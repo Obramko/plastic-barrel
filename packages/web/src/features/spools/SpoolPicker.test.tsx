@@ -47,6 +47,8 @@ interface Spool {
   remainingG: number;
   state: 'new' | 'started';
   printer: { id: string; name: string; printing: boolean } | null;
+  /** Spoolman's grams of a spool the farm corrected for Tiger. */
+  spoolmanG?: number;
 }
 
 function spool(
@@ -219,6 +221,11 @@ function list(
         namedColour: entry.filament.namedColour,
       },
       remainingG: entry.remainingG,
+      spoolmanG: entry.spoolmanG ?? entry.remainingG,
+      correction:
+        entry.spoolmanG === undefined
+          ? null
+          : { printerId: TIGER.id, printerName: 'Tiger', share: 0.035 },
       state: entry.state,
       link: linkOf(entry),
       printer: entry.printer,
@@ -302,6 +309,17 @@ describe('the spool picker', () => {
     // The PETG spool is hidden by the material, which the line under the filters says.
     expect(within(dialog).queryByRole('radio', { name: /№70/ })).toBeNull();
     expect(dialog).toHaveTextContent('1 spool of other materials is hidden by it.');
+  });
+
+  it('marks a corrected weight inside the choice', async () => {
+    const [first, ...others] = fewSpools();
+    open(serve({ spools: [{ ...(first as Spool), remainingG: 16, spoolmanG: 118 }, ...others] }));
+    const row = (await screen.findByRole('radio', { name: /№42/ })).closest('label');
+    expect(row).toHaveTextContent('16 g');
+    const marks = screen.getAllByText('Corrected weight');
+    expect(marks).toHaveLength(1);
+    expect(row).toContainElement(marks[0] as HTMLElement);
+    expect(marks[0]?.parentElement?.title).toMatch(/^Corrected for Tiger: it takes 3.5.% more/);
   });
 
   it('the material filter starts as the profile’s and changing it does not persist', async () => {

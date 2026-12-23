@@ -1,3 +1,5 @@
+import type { NamedSpoolCorrection, SpoolmanStockSpool } from './production/spoolman.ts';
+
 /** The filament loaded on a printer (scheduler spec 8.1). */
 export interface Spool {
   /** The Spoolman spool id; null for a manual filament (I18). */
@@ -24,6 +26,10 @@ export interface Spool {
   multiColourKind?: 'coaxial' | 'longitudinal' | null;
   /** The spool's comment in Spoolman; null when it has none. */
   comment?: string | null;
+  /** Grams left as Spoolman has them; null when unknown. Left out where `remainingG` is that number. */
+  spoolmanG?: number | null;
+  /** Why `remainingG` is not Spoolman's (corrected grams design); null or left out while it is. */
+  correction?: NamedSpoolCorrection | null;
 }
 
 /** What the scheduler advises about a spool that will run out (scheduler spec 8.3). */
@@ -113,8 +119,8 @@ export function runoutAdvice(args: {
 
 type LabelFactKey = 'filamentName' | 'vendor' | 'multiColourHexes' | 'multiColourKind' | 'comment';
 
-/** A loaded spool as a printer's view shows it: every label fact present, null where unknown. */
-export type SpoolView = Spool & Required<Pick<Spool, LabelFactKey>>;
+/** A loaded spool as a printer's view shows it: every label and weight fact present, null where unknown. */
+export type SpoolView = Spool & Required<Pick<Spool, LabelFactKey | 'spoolmanG' | 'correction'>>;
 
 /** The label facts of a spool reading, each null where the reading has none (spool label design). */
 export function spoolLabelFactsOf(
@@ -127,4 +133,23 @@ export function spoolLabelFactsOf(
     multiColourKind: reading.multiColourKind ?? null,
     comment: reading.comment ?? null,
   };
+}
+
+/** Spoolman's own weight beside the farm's, for a spool of Spoolman's; null for both on any other. */
+export function spoolmanWeightOf(
+  spool: Pick<Spool, 'source' | 'remainingG' | 'spoolmanG' | 'correction'>,
+): Required<Pick<Spool, 'spoolmanG' | 'correction'>> {
+  if (spool.source === 'manual') return { spoolmanG: null, correction: null };
+  const { remainingG, spoolmanG = remainingG, correction = null } = spool;
+  return { spoolmanG, correction };
+}
+
+/** The weight of a spool in the farm's Spoolman, as a loaded spool shows it. */
+export function stockWeightOf(
+  stock: SpoolmanStockSpool,
+): Required<Pick<Spool, 'remainingG' | 'initialG' | 'spoolmanG' | 'correction'>> {
+  const { remainingG, usedG, spoolmanG = remainingG, correction = null } = stock;
+  // Spoolman stops the weight left at zero, so used plus left is the whole spool where it says none.
+  const initialG = stock.wholeG ?? (spoolmanG === null ? null : spoolmanG + usedG);
+  return { remainingG, initialG, spoolmanG, correction };
 }

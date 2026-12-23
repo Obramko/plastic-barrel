@@ -50,6 +50,8 @@ describe('spools', () => {
       remainingG: 120,
       initialG: null,
       source: 'manual',
+      spoolmanG: null,
+      correction: null,
       filamentName: null,
       vendor: null,
       multiColourHexes: null,

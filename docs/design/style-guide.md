@@ -250,6 +250,10 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
   `RecentlyViewed` for the time from the version's finished prints, `Layers` for the slicer's. Only
   the time the farm counts with is shown, never both. `PrintTimeSource` explains the mark on hover and
   on a tap; inside a link or a button it is a plain mark with a title.
+- Grams left on a spool that the farm corrects carry `Scales` in `muted` right after them (owner,
+  2026-12-23). A press shows Spoolman's number with `DataBase` in its place, for that number only and while
+  the page is open; the bar and the words under it follow. `SpoolGramsSource` explains whichever is shown on
+  hover and on a tap; inside a link, a choice or a table row it is a plain mark with a title.
 - Carbon has no nozzle and no heated bed. `ui/heaterIcons.tsx` draws the two on Carbon's 32-unit grid with
   its stroke weight (owner, 2026-11-10). The owner added a third on 2026-11-15, a spool for the filament
   button of the printer page (printer control design, 12.2), and on 2026-12-22 the spools of the filament

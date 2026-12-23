@@ -20,6 +20,7 @@ import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { hexOf } from '../production/bits.tsx';
 import { type NamedColour, namedColoursQuery } from '../production/queries.ts';
 import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
+import { SpoolGramsSource, useShownGrams } from '../spools/SpoolGrams.tsx';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { Panel } from './panels.tsx';
@@ -205,7 +206,7 @@ function Loaded({
       ) : (
         <>
           <SpoolLine spool={spool} named={named} />
-          <Grams spool={spool} />
+          <Grams key={spool.id} spool={spool} printerId={printer.id} />
           {advice !== undefined && <Advice advice={advice} />}
           {asked && (
             <p className="m-0 font-medium">
@@ -377,23 +378,27 @@ function SpoolLine({ spool, named }: { spool: Spool; named: NamedColour[] }) {
   );
 }
 
-function Grams({ spool }: { spool: Spool }) {
+function Grams({ spool, printerId }: { spool: Spool; printerId: string }) {
   const { t } = useLingui();
-  if (spool.remainingG === null) {
+  const shown = useShownGrams(spool);
+  if (shown.grams === null) {
     return (
       <p className="m-0 text-muted">
         <Trans>How much is left is not known. The scheduler assumes there is enough.</Trans>
       </p>
     );
   }
-  const left = Math.round(spool.remainingG);
+  const left = Math.round(shown.grams);
   const full = spool.initialG === null ? null : Math.round(spool.initialG);
-  const low = spool.remainingG < (spool.initialG === null ? LOW_G : spool.initialG * LOW_SHARE);
+  const low = shown.grams < (spool.initialG === null ? LOW_G : spool.initialG * LOW_SHARE);
   const share = full === null || full <= 0 ? null : Math.min(1, Math.max(0, left / full));
   return (
     <div className="flex flex-col gap-1.5">
       <p className="m-0 flex flex-wrap items-baseline gap-x-1.5">
-        <strong className="mono">{t`${left} g`}</strong>
+        <span className="inline-flex items-center gap-1">
+          <strong className="mono">{t`${left} g`}</strong>
+          <SpoolGramsSource spool={spool} printerId={printerId} shown={shown} />
+        </span>
         {full !== null && <span className="text-muted">{t`of ${full} g`}</span>}
       </p>
       {share !== null && (

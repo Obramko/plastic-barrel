@@ -675,7 +675,12 @@ export interface FarmHooks {
    * The spool history recorded that these Spoolman spools left a tool of the printer (spec 4.5.13),
    * for `cause` at `at`. A spool may still sit on another tool or printer.
    */
-  spoolsUnloaded: AsyncParallelHook<[SpoolsUnloaded]>;
+  spoolsUnloaded: AsyncParallelHook<[SpoolsMoved]>;
+  /**
+   * Spools went on a printer, by the spool history (spec 4.5.13); raised after `spoolsUnloaded` of the
+   * same change. A spool that only changed its tool is in both.
+   */
+  spoolsLoaded: AsyncParallelHook<[SpoolsMoved]>;
   /**
    * A schedule, the staffed hours, an exception or an announced change was written at a location;
    * carries the location and, for an announced change, the change.
@@ -796,8 +801,8 @@ export interface RepackStatus {
   } | null;
 }
 
-/** Spools the spool history took off one printer's tools at once. */
-export interface SpoolsUnloaded {
+/** Spools the spool history put on, or took off, one printer's tools at once. */
+export interface SpoolsMoved {
   printerId: string;
   /** Spoolman's ids of the spools, each once. */
   spoolIds: string[];
@@ -831,6 +836,7 @@ export function createFarmHooks(): FarmHooks {
     spoolReplaced: new AsyncParallelHook(['change']),
     runoutResumed: new AsyncParallelHook(['change']),
     spoolsUnloaded: new AsyncParallelHook(['change']),
+    spoolsLoaded: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
     pauseChange: new AsyncSeriesBailHook(['context']),

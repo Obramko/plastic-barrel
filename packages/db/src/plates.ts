@@ -409,6 +409,7 @@ export class PlateRepository {
               grams: slot.grams,
               feed: slot.feed,
               nozzle_c: slot.nozzleC,
+              slicer_density: slot.slicerDensity ?? null,
             })),
           )
           .execute();
@@ -669,6 +670,7 @@ export class PlateRepository {
           grams: Number(slot.grams),
           feed: slot.feed as SlotFeed,
           nozzleC: slot.nozzle_c,
+          ...(slot.slicer_density === null ? {} : { slicerDensity: slot.slicer_density }),
         })),
         roles: (rolesOf.get(version.id) ?? []).map((entry) => ({
           partId: entry.part_id,

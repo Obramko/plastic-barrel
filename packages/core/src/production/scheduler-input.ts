@@ -60,6 +60,7 @@ function plateFor(
         compatibleFilamentIds: links.length === 0 ? null : links,
         material: profile?.material ?? '',
         filamentG: slot.grams,
+        ...(slot.slicerDensity === undefined ? {} : { slicerDensity: slot.slicerDensity }),
         feed: slot.feed,
       };
     }),

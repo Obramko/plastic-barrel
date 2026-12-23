@@ -192,6 +192,25 @@ describe('PlateRepository', () => {
     expect(unknown.slots[0]?.nozzleC).toBeNull();
   });
 
+  it('the version keeps the slicer’s filament density per slot', async () => {
+    const mouse = await parts.create('Laser mouse wheels');
+    const plate = await plates.create({
+      name: 'Laser mouse wheels x8',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const stored = await plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 8 },
+      slots: [
+        { slot: 0, filamentProfileId: basic, grams: 12.1, feed: 'pause', slicerDensity: 1.27 },
+        { slot: 1, filamentProfileId: basic, grams: 3.4, feed: 'pause' },
+      ],
+      roles: [{ partId: mouse.id, roleId: mouse.roles[0]?.id ?? '', slot: 0 }],
+    });
+    const read = await plates.version(stored.id);
+    expect(read?.slots.map((slot) => slot.slicerDensity)).toEqual([1.27, undefined]);
+  });
+
   it('a version that leaves a colour unmapped is refused, and a mapped one copies on', async () => {
     const mouse = await parts.create('Laser mouse');
     const body = mouse.roles[0];

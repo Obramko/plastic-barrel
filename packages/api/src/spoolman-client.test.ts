@@ -185,6 +185,9 @@ describe('createSpoolmanClient', () => {
         filamentId: '1',
         remainingG: 800,
         usedG: 200,
+        wholeG: 1000,
+        firstUsedAt: new Date('2026-10-20T08:00:00Z'),
+        lastUsedAt: new Date('2026-10-20T08:00:00Z'),
         registeredAt: new Date('2026-10-01T10:00:00Z'),
         comment: 'dried 12.12',
       },
@@ -193,6 +196,9 @@ describe('createSpoolmanClient', () => {
         filamentId: '2',
         remainingG: 1000,
         usedG: 0,
+        wholeG: 1000,
+        firstUsedAt: null,
+        lastUsedAt: null,
         registeredAt: new Date('2026-10-02T10:00:00Z'),
         comment: null,
       },
@@ -210,6 +216,7 @@ describe('createSpoolmanClient', () => {
         usedG: 950,
         firstUsedAt: new Date('2026-09-02T08:00:00Z'),
         lastUsedAt: new Date('2026-09-20T18:00:00Z'),
+        registeredAt: new Date('2026-09-01T10:00:00Z'),
       },
     ]);
     expect(server.requests.at(-1)).toEqual({
@@ -240,6 +247,9 @@ describe('createSpoolmanClient', () => {
       filamentId: '1',
       remainingG: 800,
       usedG: 200,
+      wholeG: 1000,
+      firstUsedAt: new Date('2026-10-20T08:00:00Z'),
+      lastUsedAt: new Date('2026-10-20T08:00:00Z'),
       registeredAt: new Date('2026-10-01T10:00:00Z'),
       comment: 'dried 12.12',
       archived: false,
@@ -247,6 +257,18 @@ describe('createSpoolmanClient', () => {
     expect(await client.spool('13')).toMatchObject({ remainingG: 0, archived: true });
     expect(server.requests.at(-1)).toEqual({ method: 'GET', path: '/api/v1/spool/13' });
     await expect(client.spool('99')).rejects.toThrow(/404/);
+  });
+
+  it('writes a used weight with PATCH and answers the spool after it', async () => {
+    const server = await spoolman();
+    const client = createSpoolmanClient({ url: server.url });
+    expect(await client.setSpoolUsed('11', 207.5)).toMatchObject({
+      usedG: 207.5,
+      remainingG: 792.5,
+    });
+    expect(server.requests.at(-1)).toEqual({ method: 'PATCH', path: '/api/v1/spool/11' });
+    expect(server.bodies.at(-1)).toEqual({ used_weight: 207.5 });
+    await expect(client.setSpoolUsed('99', 1)).rejects.toThrow(/404/);
   });
 
   it('archives a spool with PATCH and nothing else of the spool', async () => {

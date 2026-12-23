@@ -2,6 +2,7 @@ import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
 import type { ProfileMode } from '../catalog.ts';
 import type { PrinterView } from '../hooks.ts';
 import { type AxisLimits, sensorReading, strayHeat } from '../printer.ts';
+import { neededG } from '../production/filament-need.ts';
 import type { FilamentProfile } from '../production/model.ts';
 import type { VersionSlot } from '../production/plates.ts';
 import { viewsPerHead } from '../tool-spools.ts';
@@ -296,6 +297,9 @@ export function spoolFits(
   return spool.material.trim().toLowerCase() === profile.material.trim().toLowerCase();
 }
 
+/** What a gram of a filament is counted at on one printer, g/cm³; null when unknown. */
+export type DensityOf = (filamentId: string | null) => number | null;
+
 /** What a warning needs of a spool. */
 export interface WarnedSpool {
   filamentId: string | null;
@@ -307,6 +311,7 @@ function slotWarnings(
   slot: VersionSlot,
   spool: WarnedSpool,
   profiles: FilamentProfile[],
+  densityOf: DensityOf,
 ): SpoolWarning[] {
   const warnings: SpoolWarning[] = [];
   const { filamentId, remainingG } = spool;
@@ -316,8 +321,9 @@ function slotWarnings(
       warnings.push({ kind: 'not_linked', slot: slot.slot, filamentId, profileId: profile.id });
     }
   }
-  if (remainingG !== null && remainingG < slot.grams) {
-    warnings.push({ kind: 'may_run_short', slot: slot.slot, remainingG, neededG: slot.grams });
+  const needG = neededG(slot.grams, slot.slicerDensity, densityOf(filamentId));
+  if (remainingG !== null && remainingG < needG) {
+    warnings.push({ kind: 'may_run_short', slot: slot.slot, remainingG, neededG: needG });
   }
   return warnings;
 }
@@ -325,15 +331,19 @@ function slotWarnings(
 /**
  * What to say about the spools a start would use (spec 5.5), which never stops a start. `spools`
  * holds what is known by slot: every tool's on several tools, else the first slot's alone.
+ * `densityOf` gives the density a gram of a filament has on the printer (corrected grams design);
+ * without it a slot needs the slicer's grams.
  */
 export function spoolWarnings(input: {
   slots: VersionSlot[];
   spools: ReadonlyMap<number, WarnedSpool>;
   profiles: FilamentProfile[];
+  densityOf?: DensityOf;
 }): SpoolWarning[] {
+  const { densityOf = () => null } = input;
   return input.slots.flatMap((slot) => {
     const spool = input.spools.get(slot.slot);
-    return spool === undefined ? [] : slotWarnings(slot, spool, input.profiles);
+    return spool === undefined ? [] : slotWarnings(slot, spool, input.profiles, densityOf);
   });
 }
 

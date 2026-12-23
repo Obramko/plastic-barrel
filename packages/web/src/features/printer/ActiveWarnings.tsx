@@ -23,8 +23,9 @@ export function useWarningDetail(): (
   const bytes = useBytes();
   return (warning, printer, open) => {
     const { subject, value } = warning;
-    // The message is the kind of restart, which the line above already tells.
+    // The message is the kind of restart or the weight before, which the line above already tells.
     if (
+      warning.condition === 'spool_corrected' ||
       warning.condition === 'restart_armed' ||
       warning.condition === 'restart_disarmed' ||
       warning.condition === 'restart_after_print'

@@ -618,6 +618,7 @@ erDiagram
     numeric grams
     text feed
     integer nozzle_c
+    double_precision slicer_density
   }
   plate_versions {
     uuid id PK
@@ -1086,6 +1087,23 @@ erDiagram
     text kind
     uuid one_off_printer_id FK
   }
+  spool_weights {
+    text spool_id PK
+    timestamptz registered_at
+    double_precision seen_used_g
+    double_precision density
+    uuid printer_id FK
+    double_precision point_used_g
+    double_precision real_g
+    jsonb legs
+    jsonb real_from
+    timestamptz point_at
+    double_precision not_printed_g
+    timestamptz runout_at
+    timestamptz due_at
+    double_precision write_from_g
+    double_precision write_to_g
+  }
   stored_file_bytes {
     text sha256 PK,FK
     bytea bytes
@@ -1312,6 +1330,7 @@ erDiagram
   printers |o--o{ slicer_plate_links : "one_off_printer_id"
   plates |o--o{ slicer_plate_links : "plate_id"
   printer_profiles ||--o{ slicer_plate_links : "printer_profile_id"
+  printers |o--o{ spool_weights : "printer_id"
   stored_files ||--o{ stored_file_bytes : "sha256"
   teams ||--o{ team_people : "team_id"
   users ||--o{ user_identities : "user_id"
@@ -2596,6 +2615,7 @@ The filament slots of a plate version as the file numbers them, each with the sl
 | `grams` | `numeric` | no |  | The grams of filament the slot uses. |
 | `feed` | `text` | no | `'tool'::text` | How the slot reaches the nozzle: `tool` (a tool of its own), `pause` (a change at a pause) or `unit` (a multi-material unit). |
 | `nozzle_c` | `integer` | yes |  | The nozzle temperature the file gives this filament after the first layer, in °C (the slicer's nozzle_temperature or temperature); null when the file does not say or the version is older than the column. |
+| `slicer_density` | `double precision` | yes |  | The density the slicer counted the slot's grams with, g/cm³ (the slicer's filament_density); null when the file does not say. |
 
 - Primary key: `version_id`, `slot`
 - `filament_profile_id` → [`filament_profiles`](#filament_profiles)`.id` (on delete no action)
@@ -3142,7 +3162,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((repair_via = ANY (ARRAY['web'::text, 'kiosk'::text, 'bot'::text, 'api'::text, 'printer'::text])))`
 - Check: `CHECK ((restart_after_print_kind = ANY (ARRAY['klipper'::text, 'firmware'::text])))`
 - Check: `CHECK (((restart_after_print_kind IS NULL) = (restart_after_print_since IS NULL)))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`filament_changes`](#filament_changes)`.printer_id`, [`filament_changes`](#filament_changes)`.take_from_printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printer_tools`](#printer_tools)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`camera_feeds`](#camera_feeds)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`filament_changes`](#filament_changes)`.printer_id`, [`filament_changes`](#filament_changes)`.take_from_printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`player_decisions`](#player_decisions)`.printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_downtime`](#printer_downtime)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printer_tools`](#printer_tools)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queues`](#queues)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`, [`spool_weights`](#spool_weights)`.printer_id`
 
 ## products
 
@@ -3516,6 +3536,32 @@ A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin des
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['plate'::text, 'one_off'::text])))`
 - Check: `CHECK ((((kind = 'plate'::text) AND (plate_id IS NOT NULL)) OR ((kind = 'one_off'::text) AND (plate_id IS NULL))))`
+
+## spool_weights
+
+What the farm knows of the weight of each Spoolman spool (corrected grams design). A printer pulls a little more or less filament than it reports; the farm corrects the use after a point where both weights were known.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `spool_id` | `text` | no |  | Spoolman's id of the spool, as text. |
+| `registered_at` | `timestamp with time zone` | yes |  | When Spoolman registered the spool. Another date under the same id is another spool, as after a change to another Spoolman. |
+| `seen_used_g` | `double precision` | no |  | Spoolman's used weight of the spool as last seen, in grams. |
+| `density` | `double precision` | yes |  | Spoolman's density of the filament that the use since the point is counted at, g/cm³; null when it has none. |
+| `printer_id` | `uuid` | yes |  | The printer the use since the point counts for: the one the spool is on or was on last; null when unknown. |
+| `point_used_g` | `double precision` | no |  | Spoolman's used weight at the point, in grams. |
+| `real_g` | `double precision` | no |  | What was really used by the point, in grams, without `legs`. |
+| `legs` | `jsonb` | no |  | Use before the point still to be added to `real_g`, because the densities on the printers were not known then: a list of `usedG`, `printerId` and `density`. |
+| `real_from` | `jsonb` | no |  | The ids of the printers whose use made `real_g` differ from Spoolman's, as a list. |
+| `point_at` | `timestamp with time zone` | no |  | When the point was set. |
+| `not_printed_g` | `double precision` | no |  | The sum of every change of the used weight that was not printing, up or down, in grams: what the farm wrote and what a person set. The learning of densities takes it off. |
+| `runout_at` | `timestamp with time zone` | yes |  | When a runout paused a print on the spool; null when none did since it was loaded. |
+| `due_at` | `timestamp with time zone` | yes |  | When the spool, having left a printer, is to be corrected or archived in Spoolman; null when nothing is due. |
+| `write_from_g` | `double precision` | yes |  | The used weight Spoolman had when the farm began to write another one, in grams; null when no write is under way. |
+| `write_to_g` | `double precision` | yes |  | The used weight being written, in grams; null when no write is under way. |
+
+- Primary key: `spool_id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- Check: `CHECK (((write_from_g IS NULL) = (write_to_g IS NULL)))`
 
 ## stored_file_bytes
 

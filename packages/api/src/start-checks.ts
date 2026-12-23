@@ -1,6 +1,7 @@
 import {
   type BedOverrun,
   bedOverrun,
+  type DensityOf,
   type FarmRuntime,
   type FilamentProfile,
   headNeedsFilament,
@@ -19,6 +20,7 @@ import {
   type StartRefusal,
   spoolWarnings,
   startRefusals,
+  stockWeightOf,
   toolsOfSlots,
   type UntrackedEntry,
   uploadStartRefusals,
@@ -32,6 +34,7 @@ import type {
   PrinterModelRepository,
   PrintRunRepository,
 } from '@plastic-barrel/db';
+import type { PrinterDensities } from './printer-densities.ts';
 
 /** What reading a version against a printer needs; the print routes and repeats share it. */
 export interface StartCheckDeps {
@@ -42,6 +45,8 @@ export interface StartCheckDeps {
   models: PrinterModelRepository;
   runs: PrintRunRepository;
   spoolman: SpoolmanDirectory;
+  /** The density a gram of each filament is counted at on each printer. */
+  densities: Pick<PrinterDensities, 'on'>;
 }
 
 /**
@@ -155,8 +160,7 @@ export function startChecks(deps: StartCheckDeps) {
       filamentId: spool.filamentId,
       material: filament?.material ?? '',
       colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
-      remainingG: spool.remainingG,
-      initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
+      ...stockWeightOf(spool),
       source: 'spoolman',
       filamentName: filament?.name ?? null,
       vendor: filament?.vendor ?? null,
@@ -305,7 +309,13 @@ export function startChecks(deps: StartCheckDeps) {
     return { refusals, bedOverrun: overrun };
   }
 
-  return { stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals };
+  /** The density a gram of each filament is counted at on a printer now. */
+  async function densityOn(printerId: string): Promise<DensityOf> {
+    const on = await deps.densities.on();
+    return (filamentId) => on(printerId, filamentId);
+  }
+
+  return { densityOn, stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals };
 }
 
 /**
@@ -353,13 +363,14 @@ export interface ShortSlot {
  * filament per head design 10.6): `no_filament`, `not_on_list`, `spool_unknown` or a spool warning.
  * Heads with nothing against the start are left out. Slots whose spool may run short are named in
  * `short` alone, since the runout advice decides about them. `spools` holds the spool each head
- * begins with, by slot. A plate for several tools on a printer that keeps one spool needs a person
+ * begins with, by slot. `densityOf` gives the density a gram of a filament has on the printer. A plate for several tools on a printer that keeps one spool needs a person
  * (`several_tools`).
  */
 export function filamentReasons(
   printer: PrinterView,
   version: Pick<PlateVersion, 'slots'>,
   profiles: FilamentProfile[],
+  densityOf?: DensityOf,
 ): {
   heads: HeadReasons[];
   short: ShortSlot[];
@@ -384,7 +395,12 @@ export function filamentReasons(
     const [first] = slots;
     if (holds.spool === null || first === undefined) return { tool, reasons: ['spool_unknown'] };
     spools.set(first.slot, holds.spool);
-    const warnings = spoolWarnings({ slots, spools, profiles });
+    const warnings = spoolWarnings({
+      slots,
+      spools,
+      profiles,
+      ...(densityOf === undefined ? {} : { densityOf }),
+    });
     if (warnings.some(({ kind }) => kind === 'may_run_short')) {
       short.push({ tool, slot: first.slot });
     }

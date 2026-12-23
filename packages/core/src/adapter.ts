@@ -11,6 +11,7 @@ import type { LiveVariable } from './printer-config/file.ts';
 import type { FarmConfigFacts } from './printer-config/state.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
 import type { CheckedDeletePath } from './printing/storage-cleanup.ts';
+import type { NamedSpoolCorrection } from './production/spoolman.ts';
 import type { ScrewResult, ScrewsTiltConfig } from './screws.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
@@ -122,6 +123,10 @@ export interface SpoolReading {
   filamentName?: string | null;
   /** The filament's maker in Spoolman; null when it has none. */
   vendor?: string | null;
+  /** Grams left as Spoolman has them. Left out where `remainingG` is that number. */
+  spoolmanG?: number | null;
+  /** Why `remainingG` is not Spoolman's; null or left out while it is. An adapter never says. */
+  correction?: NamedSpoolCorrection | null;
   /** Spoolman's `multi_color_hexes` as `#rrggbb` values; null for a single colour. */
   multiColourHexes?: string[] | null;
   /** Spoolman's `multi_color_direction`; null for a single colour. */

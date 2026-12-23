@@ -88,10 +88,14 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
               <Trans>
                 About {left} g left, the plate needs {needed} g: a spool change during the print.
               </Trans>{' '}
-              <Trans>
-                Spoolman tends to count high; the filament sensor pauses {printerName} if it runs
-                out.
-              </Trans>
+              {spoolOf(warning.slot)?.correction == null ? (
+                <Trans>
+                  Spoolman tends to count high; the filament sensor pauses {printerName} if it runs
+                  out.
+                </Trans>
+              ) : (
+                <Trans>The filament sensor pauses {printerName} if it runs out.</Trans>
+              )}
             </Alert>
           );
         }

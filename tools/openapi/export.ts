@@ -85,6 +85,7 @@ const app = await buildApp({
   aiClients: { prune: async () => {} } as never,
   densityCorrections: unused,
   spoolHistory: unused,
+  spoolWeights: unused,
   farmActions: unused,
   filamentCurves: unused,
   printBlocks: { listOpen: async () => [] } as never,

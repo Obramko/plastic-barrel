@@ -79,6 +79,7 @@ import {
   SlicerEndpointRepository,
   SlicerPlateLinkRepository,
   SpoolHistoryRepository,
+  SpoolWeightRepository,
   SystemStateRepository,
   TeamRepository,
   type UserRecord,
@@ -114,6 +115,8 @@ import type { Reconciler } from './reconciler.ts';
 import type { Repeats } from './repeat.ts';
 import type { ServiceFiles } from './service-files.ts';
 import type { ShiftEndQuestions } from './shift-end-questions.ts';
+import type { SpoolSettling } from './spool-settling.ts';
+import type { SpoolWeights } from './spool-weights.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
 import { VersionFileCleanup } from './version-file-cleanup.ts';
@@ -177,6 +180,9 @@ export interface TestApp {
   densityCorrections: DensityCorrectionRepository;
   filamentCurves: FilamentCurveRepository;
   spoolHistory: SpoolHistoryRepository;
+  spoolWeights: SpoolWeightRepository;
+  /** The app's own keeper of spool weights and what settles them in Spoolman. */
+  spools: () => { settling: SpoolSettling; weights: SpoolWeights };
   farmActions: FarmActionRepository;
   lights: LightRepository;
   /** The lights' timers, on the test clock: `advance` moves both. */
@@ -368,6 +374,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const densityCorrections = new DensityCorrectionRepository(database.db);
   const filamentCurves = new FilamentCurveRepository(database.db);
   const spoolHistory = new SpoolHistoryRepository(database.db);
+  const spoolWeights = new SpoolWeightRepository(database.db);
+  let spools: { settling: SpoolSettling; weights: SpoolWeights } | null = null;
   const farmActions = new FarmActionRepository(database.db);
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
@@ -473,6 +481,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     lights,
     cameraFeeds: new CameraFeedRepository(database.db),
     lightSchedule,
+    spoolWeights,
+    onSpoolSettling: (settling, weights) => {
+      spools = { settling, weights };
+    },
     onDistributions: (distributions, files) => {
       running = { distributions, files };
     },
@@ -625,6 +637,11 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     densityCorrections,
     filamentCurves,
     spoolHistory,
+    spoolWeights,
+    spools() {
+      if (spools === null) throw new Error('The app has not started');
+      return spools;
+    },
     farmActions,
     lights,
     lightSchedule,

@@ -23,6 +23,8 @@ const spoolmanSpool = (patch: Partial<Spool> = {}): Spool => ({
   initialG: 1000,
   source: 'spoolman',
   ...spoolLabelFactsOf({}),
+  spoolmanG: null,
+  correction: null,
   ...patch,
 });
 
@@ -139,6 +141,17 @@ describe('RunoutReplacements', () => {
     const farm = setup({ spool: spoolmanSpool(), stock: [stock(51, 949)] });
     await farm.resume();
     expect(farm.decisions()).toEqual(['ask whiskers 57']);
+  });
+
+  it('judges by the corrected weight, and by what the spool held when new', async () => {
+    // Spoolman still counts 98 g; a spool of 1000 g is as good as empty within 50 g.
+    const listed = { ...stock(20, 902), spoolmanG: 98, wholeG: 1000 };
+    const farm = setup({ spool: spoolmanSpool(), stock: [listed] });
+    await farm.resume();
+    expect(farm.decisions()).toEqual(['replace whiskers 1000 null printer']);
+    const uncorrected = setup({ spool: spoolmanSpool(), stock: [stock(98, 902)] });
+    await uncorrected.resume();
+    expect(uncorrected.decisions()).toEqual(['ask whiskers 57']);
   });
 
   it('asks when nobody knows the weight left', async () => {

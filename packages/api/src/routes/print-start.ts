@@ -62,7 +62,12 @@ import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
 import { RepeatError, type Repeats } from '../repeat.ts';
 import type { RestartAfterPrint } from '../restart-after-print.ts';
-import { RepeatResult, SpoolLabelFields, UntrackedEntrySchema } from '../schemas.ts';
+import {
+  RepeatResult,
+  SpoolLabelFields,
+  SpoolmanWeightFields,
+  UntrackedEntrySchema,
+} from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   headStarts,
@@ -70,6 +75,7 @@ import {
   oneOffReading,
   printedProfiles,
   profileOf,
+  type StartCheckDeps,
   spoolsBySlot,
   startChecks,
   startsPerTool,
@@ -103,6 +109,7 @@ interface PrintStartDeps {
   customers: CustomerRepository;
   settings: Pick<SettingsRepository, 'farm'>;
   spoolman: SpoolmanDirectory;
+  densities: StartCheckDeps['densities'];
   /** The planned visits as of now. */
   forecast: () => Promise<ForecastOut>;
   /** When the spools of a start run out and what to do about it (spec 4.5.14, scheduler 17.6). */
@@ -232,6 +239,7 @@ const SpoolView = Nullable(
     colour: Type.String(),
     remainingG: Nullable(Type.Number()),
     source: Type.String(),
+    ...SpoolmanWeightFields,
     ...SpoolLabelFields,
   }),
 );
@@ -455,7 +463,8 @@ const StartBody = Type.Union([
 export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const signedIn = { permission: 'authenticated' } as const;
-  const { stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals } = startChecks(deps);
+  const { densityOn, stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals } =
+    startChecks(deps);
 
   /** A one-off file to start, or why it cannot be named: 404 when unknown, 409 when not one-off. */
   async function oneOffUpload(
@@ -992,6 +1001,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           slots: version.slots,
           spools,
           profiles,
+          densityOf: await densityOn(view.id),
         });
         const runouts = await deps.startRunouts({
           view,
@@ -1047,6 +1057,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         slots: version.slots,
         spools,
         profiles: profiles.filter((profile) => profile !== null),
+        densityOf: await densityOn(view.id),
       });
       const parts = await deps.parts.list();
       const roleName = (partId: string, roleId: string) =>

@@ -48,6 +48,8 @@ const gingerOrange: Spool = {
   material: 'PETG',
   colour: 'E07020',
   remainingG: 640,
+  spoolmanG: 640,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: null,
@@ -63,6 +65,8 @@ const unnamed: Spool = {
   material: 'PLA',
   colour: '000000',
   remainingG: 210,
+  spoolmanG: 210,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: null,
@@ -78,6 +82,8 @@ const cream: Spool = {
   material: 'ASA',
   colour: 'Cream',
   remainingG: 880,
+  spoolmanG: null,
+  correction: null,
   initialG: 1000,
   source: 'manual',
   filamentName: null,
@@ -393,6 +399,17 @@ describe('printer condition page', () => {
     expect(list).toHaveTextContent('ASA, Cream 880 g');
     expect(list).toHaveTextContent('PLA 210 g');
     expect(list).not.toHaveTextContent(/E07020|000000/);
+  });
+
+  it('marks corrected grams on a phone’s card, with no button inside it', async () => {
+    stubDevice('phone');
+    const correction = { printerId: luna.id, printerName: 'Luna', share: 0.035 };
+    const spool = { ...gingerOrange, remainingG: 16, spoolmanG: 118, correction };
+    renderInApp(<ConditionPage />, { clock, fetch: serve([{ ...luna, spool }]).fetch });
+    const mark = (await screen.findByText('Corrected weight')).parentElement;
+    expect(mark?.title).toMatch(/^Corrected for this printer/);
+    expect(mark?.closest('li')).toHaveTextContent('16 g');
+    expect(screen.queryByRole('button', { name: 'Corrected weight' })).toBeNull();
   });
 
   it('says when no printer needs attention', async () => {

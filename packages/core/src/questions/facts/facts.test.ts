@@ -84,6 +84,26 @@ describe('printersText', () => {
     );
   });
 
+  it('says what Spoolman counts where the farm corrects the grams', () => {
+    const { spool } = printer('Tiger');
+    const facts = (spoolmanG: number) =>
+      spool === null ? null : { ...spool, remainingG: 16.2, spoolmanG };
+    const text = printersText(
+      {
+        ...farm,
+        printers: [
+          printer('Luna', { spool: facts(16.4) }),
+          printer('Tiger', { spool: facts(118) }),
+        ],
+      },
+      ctx,
+    );
+    expect(lineOf(text, 'Tiger')).toContain(
+      'loaded PETG, black, 16 g left (Spoolman counts 118 g)',
+    );
+    expect(lineOf(text, 'Luna')).toMatch(/16 g left$/);
+  });
+
   it('says what every printer does, until when and with what filament', () => {
     const text = printersText(
       {
@@ -411,6 +431,13 @@ describe('spoolsText', () => {
       '- PETG, black, "Purr Yarn 1": 2 spools, 1.4 kg (1400 g), 1 started, in Luna',
     );
     expect(text).toContain('Total PETG, white: 1 spool, weight unknown');
+  });
+
+  it('says what Spoolman counts on a filament the farm corrects', () => {
+    const spools = [{ ...spool('1', 'black', 16), spoolmanG: 118 }, spool('1', 'black', 1000)];
+    const text = spoolsText({ spoolman: 'available', total: 2, spools }, ctx);
+    expect(text).toContain('Total PETG, black: 2 spools, 1 kg (1016 g)\n');
+    expect(text).toContain('2 spools, 1 kg (1016 g) (Spoolman counts 1.1 kg (1118 g)), ');
   });
 
   it('adds up by effect too, within the colour', () => {

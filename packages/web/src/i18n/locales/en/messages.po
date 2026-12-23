@@ -164,6 +164,7 @@ msgstr "{0, plural, one {# plate} other {# plates}}"
 msgid "{0, plural, one {# spool found} other {# spools found}}"
 msgstr "{0, plural, one {# spool found} other {# spools found}}"
 
+#. placeholder {0}: all.length
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
 #: src/features/production/FilamentDensity.tsx
@@ -2085,7 +2086,6 @@ msgstr "{speed} MB/s, about {left} s left"
 msgid "{spoolName} is not linked to {profile}, the file’s profile."
 msgstr "{spoolName} is not linked to {profile}, the file’s profile."
 
-#: src/features/production/RulePreview.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "{spools, plural, one {# spool} other {# spools}}"
 msgstr "{spools, plural, one {# spool} other {# spools}}"
@@ -6478,6 +6478,38 @@ msgstr "Correct the density of {correctingName}?"
 msgid "Correct the parts made"
 msgstr "Correct the parts made"
 
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "Correct the weight in Spoolman when a spool leaves a printer"
+msgstr "Correct the weight in Spoolman when a spool leaves a printer"
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected for {name}: it takes {percent} less plastic than Spoolman counts. Spoolman has {counted} g."
+msgstr "Corrected for {name}: it takes {percent} less plastic than Spoolman counts. Spoolman has {counted} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected for {name}: it takes {percent} more plastic than Spoolman counts. Spoolman has {counted} g."
+msgstr "Corrected for {name}: it takes {percent} more plastic than Spoolman counts. Spoolman has {counted} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected for the printers it was on. Spoolman has {counted} g."
+msgstr "Corrected for the printers it was on. Spoolman has {counted} g."
+
+#: src/features/production/RulePreview.tsx
+msgid "Corrected for the printers the spools were on. Spoolman has {counted} g."
+msgstr "Corrected for the printers the spools were on. Spoolman has {counted} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected for this printer: it takes {percent} less plastic than Spoolman counts. Spoolman has {counted} g."
+msgstr "Corrected for this printer: it takes {percent} less plastic than Spoolman counts. Spoolman has {counted} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected for this printer: it takes {percent} more plastic than Spoolman counts. Spoolman has {counted} g."
+msgstr "Corrected for this printer: it takes {percent} more plastic than Spoolman counts. Spoolman has {counted} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Corrected weight"
+msgstr "Corrected weight"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "Could not check this printer."
 msgstr "Could not check this printer."
@@ -7998,10 +8030,6 @@ msgstr "Empty or not tracked…"
 #: src/features/printer/UnlinkedPanel.tsx
 msgid "Empty since {0}"
 msgstr "Empty since {0}"
-
-#: src/features/settings/SpoolArchiveForm.tsx
-msgid "Empty spools"
-msgstr "Empty spools"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the farm command."
@@ -20037,6 +20065,10 @@ msgstr "Spool №{spoolId} is recorded for this colour."
 msgid "Spool №{subject} archived in Spoolman: nothing was left on it"
 msgstr "Spool №{subject} archived in Spoolman: nothing was left on it"
 
+#: src/features/printer/warningText.ts
+msgid "Spool №{subject} corrected in Spoolman: {before} g to {after} g left"
+msgstr "Spool №{subject} corrected in Spoolman: {before} g to {after} g left"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "Spool not known"
 msgstr "Spool not known"
@@ -20097,6 +20129,10 @@ msgstr "Spoolman cannot be reached right now. Nothing changed."
 #: src/features/spools/SpoolPicker.tsx
 msgid "Spoolman cannot be reached, so the list may be out of date."
 msgstr "Spoolman cannot be reached, so the list may be out of date."
+
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "Spoolman counts every printer the same, but one takes a little more plastic than another. The farm shows what is really left either way. With this on it also writes that weight to Spoolman a minute after the spool leaves the printer, and notes it in the printer log. For example, 1501 g become 1496 g."
+msgstr "Spoolman counts every printer the same, but one takes a little more plastic than another. The farm shows what is really left either way. With this on it also writes that weight to Spoolman a minute after the spool leaves the printer, and notes it in the printer log. For example, 1501 g become 1496 g."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman did not answer: {reason}"
@@ -20166,6 +20202,22 @@ msgstr "Spoolman turns the length a printer uses into grams with the filament’
 msgid "Spoolman's http or https address."
 msgstr "Spoolman's http or https address."
 
+#: src/features/spools/SpoolGrams.tsx
+msgid "Spoolman’s weight"
+msgstr "Spoolman’s weight"
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Spoolman’s weight. Corrected for {name}: {left} g."
+msgstr "Spoolman’s weight. Corrected for {name}: {left} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Spoolman’s weight. Corrected for the printers it was on: {left} g."
+msgstr "Spoolman’s weight. Corrected for the printers it was on: {left} g."
+
+#: src/features/spools/SpoolGrams.tsx
+msgid "Spoolman’s weight. Corrected for this printer: {left} g."
+msgstr "Spoolman’s weight. Corrected for this printer: {left} g."
+
 #: src/features/printer/SpoolHistory.tsx
 msgid "Spools"
 msgstr "Spools"
@@ -20177,6 +20229,10 @@ msgstr "spools and catalog"
 #: src/features/aiClients/parts.ts
 msgid "Spools and catalog"
 msgstr "Spools and catalog"
+
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "Spools taken off a printer"
+msgstr "Spools taken off a printer"
 
 #: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -21569,6 +21625,10 @@ msgstr "The filament profile has no compatible filaments yet; a person confirms 
 #: src/features/printer/SpoolCard.tsx
 msgid "The filament ran out. Same filament loaded?"
 msgstr "The filament ran out. Same filament loaded?"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "The filament sensor pauses {printerName} if it runs out."
+msgstr "The filament sensor pauses {printerName} if it runs out."
 
 #: src/features/settings/SpoolDisplay.tsx
 msgid "The filament's name as Spoolman has it, such as “Whiskers Red PETG”, or the material with the colour name the farm gave the filament, such as “PETG, red”."
@@ -25959,8 +26019,8 @@ msgid "When a person last marked a check as done"
 msgstr "When a person last marked a check as done"
 
 #: src/features/settings/SpoolArchiveForm.tsx
-msgid "When a spool leaves a printer and Spoolman shows 0 g left on it, the farm archives it in Spoolman and notes it in the printer log. For example, you load a new spool and the old one, at 0 g, leaves the spool lists. A spool still on another printer is left alone. Spoolman tends to count more than was used, so a spool it shows as empty may still hold a little filament."
-msgstr "When a spool leaves a printer and Spoolman shows 0 g left on it, the farm archives it in Spoolman and notes it in the printer log. For example, you load a new spool and the old one, at 0 g, leaves the spool lists. A spool still on another printer is left alone. Spoolman tends to count more than was used, so a spool it shows as empty may still hold a little filament."
+msgid "When a spool leaves a printer with nothing left on it, the farm archives it in Spoolman and notes it in the printer log. A spool that ran out during a print counts as empty even while a few grams still show on it. For example, a spool runs out, you load a new one, and the old one leaves the spool lists. A spool still on another printer is left alone."
+msgstr "When a spool leaves a printer with nothing left on it, the farm archives it in Spoolman and notes it in the printer log. A spool that ran out during a print counts as empty even while a few grams still show on it. For example, a spool runs out, you load a new one, and the old one leaves the spool lists. A spool still on another printer is left alone."
 
 #: src/features/settings/texts.ts
 msgid "When another printer becomes ready this soon after a call, the message names it and offers to go then instead. 0 never offers it."

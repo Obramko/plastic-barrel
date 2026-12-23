@@ -5823,6 +5823,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -5842,6 +5848,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -14958,7 +14970,7 @@ export interface paths {
                                     colour: string;
                                     /** @description The Spoolman filament’s name; null for a filament entered by hand. */
                                     name: string | null;
-                                    /** @description The low end of what is left; null when unknown. */
+                                    /** @description What is left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
                                 } | null;
                                 /** @description Set when less is left on the spool than the file needs, all of `filamentG` together: the one loaded spool feeds every slot. A warning, never a refusal. */
@@ -17875,6 +17887,12 @@ export interface paths {
                                     spools: {
                                         id: string;
                                         remainingG: number | null;
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                     }[];
                                 }[];
                             }[];
@@ -24023,7 +24041,14 @@ export interface paths {
                                         /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                         ordinary: boolean;
                                     };
+                                    /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     /** @description The spool’s comment in Spoolman; null for none. */
                                     comment: string | null;
                                     /** @description `new` when nothing was used from it. */
@@ -24071,7 +24096,14 @@ export interface paths {
                                         /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                         ordinary: boolean;
                                     };
+                                    /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                     remainingG: number | null;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     /** @description The spool’s comment in Spoolman; null for none. */
                                     comment: string | null;
                                     /** @description `new` when nothing was used from it. */
@@ -26940,6 +26972,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -26959,6 +26997,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -27433,6 +27477,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -27452,6 +27502,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -27921,6 +27977,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -27940,6 +28002,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -28434,6 +28502,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -28453,6 +28527,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -35136,10 +35216,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -35922,10 +36007,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -36528,10 +36618,15 @@ export interface paths {
                          */
                         aiClientsFeature?: "on" | "off" | null;
                         /**
-                         * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                         * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                          * @enum {string|null}
                          */
                         spoolAutoArchive?: "on" | "off" | null;
+                        /**
+                         * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                         * @enum {string|null}
+                         */
+                        spoolWeightWrite?: "on" | "off" | null;
                         /**
                          * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                          * @enum {string|null}
@@ -37072,10 +37167,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -37858,10 +37958,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -38657,10 +38762,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -39443,10 +39553,15 @@ export interface paths {
                                  */
                                 aiClientsFeature: "on" | "off";
                                 /**
-                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) a minute after the spool history records it leaving a printer, when nothing is left on it by the corrected grams, or a runout paused a print on it and what is left is within the measuring error. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description Whether the farm writes to Spoolman (`on`) the grams a spool really gave, worked out with the density of its filament on the printer, a minute after the spool left the printer. A difference under 1 g is not written. `off` by default; the farm shows corrected grams either way.
+                                 * @enum {string}
+                                 */
+                                spoolWeightWrite: "on" | "off";
                                 /**
                                  * @description Whether printers in auto take plates from their queues by themselves: `on` lets the scheduler each queue names start them, `off`, the default, leaves every start to a person.
                                  * @enum {string}
@@ -48161,6 +48276,12 @@ export interface paths {
                                             material: string;
                                             colour: string | null;
                                             remainingG: number | null;
+                                            spoolmanG: number | null;
+                                            correction: {
+                                                printerId: string | null;
+                                                printerName: string | null;
+                                                share: number | null;
+                                            } | null;
                                         } | null;
                                         /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
@@ -48475,6 +48596,12 @@ export interface paths {
                                             material: string;
                                             colour: string | null;
                                             remainingG: number | null;
+                                            spoolmanG: number | null;
+                                            correction: {
+                                                printerId: string | null;
+                                                printerName: string | null;
+                                                share: number | null;
+                                            } | null;
                                         } | null;
                                         /** @description The rows of its queues whose colour rules its loaded spool meets, with a plate sliced for its material. */
                                         takesRowIds: string[];
@@ -49326,6 +49453,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -49345,6 +49478,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -49765,6 +49904,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -49784,6 +49929,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -50250,6 +50401,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -50269,6 +50426,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -50772,6 +50935,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -50791,6 +50960,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -50993,7 +51168,7 @@ export interface paths {
                              * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `nozzle_reset_while_printing` is a nozzle the farm had heated for a person on the way and set back while the print was already running again; the farm heated it once more to `value` °C. `subject` is the heater. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). `print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, `filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, `config_saved`, `macro` and `fan_set` are what a person did to the printer from the farm, named in `subject`; `message` says what was sent (such as `X +10` for a move, the macro for `macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one person within a minute extend one entry. A command the printer refused has `failed` and its answer in `message`. `force_moved` is the same for an axis moved by `FORCE_MOVE`, past homing and limits. `console` is the G-code a person sent from the console, in `message`, with the printer’s answer after it when it refused; one refused after five seconds has a second entry. `screws_measured` is a bed screw measurement: `message` lists the screws out of tolerance with their turns and ends with the bed temperature (`front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C`), `value` is the largest difference from the base screw in mm. `restart_armed` and `restart_disarmed` are a person asking for a restart once the printer is free, or taking it back, named in `subject`; `message` is the kind, `klipper` or `firmware`. `restart_after_print` is the farm restarting the printer once it was free, as the person named in `subject` asked; `message` is the kind, and `failed` says the printer did not take it. `klipper_restarted` is the moment Klipper ran again after it had stopped, whoever restarted it. `needs_check` and `offline` are no trouble of their own: the time the printer waited for a check, its reason in `subject`, and the time the farm could not reach it, once longer than `linkLossIdleS`; `clearedAt` is null while they last.
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "start_in_repair" | "start_over_preparation_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted" | "print_paused" | "print_cancelled" | "object_excluded" | "homed" | "moved" | "force_moved" | "console" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set" | "restart_armed" | "restart_disarmed" | "restart_after_print" | "klipper_restarted" | "needs_check" | "offline";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "paused_hot_nozzle" | "nozzle_reset_while_printing" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "start_in_repair" | "start_over_preparation_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "spool_corrected" | "file_deleted" | "print_paused" | "print_cancelled" | "object_excluded" | "homed" | "moved" | "force_moved" | "console" | "motors_off" | "babystep" | "filament_loaded" | "filament_unloaded" | "levelled" | "bed_mesh" | "screws_measured" | "cold_pull" | "config_saved" | "macro" | "fan_set" | "restart_armed" | "restart_disarmed" | "restart_after_print" | "klipper_restarted" | "needs_check" | "offline";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";
@@ -51740,6 +51915,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -51759,6 +51940,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -52248,6 +52435,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -52267,6 +52460,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -52705,6 +52904,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -52724,6 +52929,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -53165,6 +53376,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -53184,6 +53401,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -53625,6 +53848,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -53644,6 +53873,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54083,6 +54318,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -54102,6 +54343,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54562,6 +54809,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -54581,6 +54834,12 @@ export interface paths {
                                         remainingG: number | null;
                                         initialG: number | null;
                                         source: "spoolman" | "manual";
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                         filamentName: string | null;
                                         vendor: string | null;
                                         multiColourHexes: string[] | null;
@@ -55321,6 +55580,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -55340,6 +55605,12 @@ export interface paths {
                                         remainingG: number | null;
                                         initialG: number | null;
                                         source: "spoolman" | "manual";
+                                        spoolmanG: number | null;
+                                        correction: {
+                                            printerId: string | null;
+                                            printerName: string | null;
+                                            share: number | null;
+                                        } | null;
                                         filamentName: string | null;
                                         vendor: string | null;
                                         multiColourHexes: string[] | null;
@@ -55856,6 +56127,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -55875,6 +56152,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -56371,6 +56654,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -56390,6 +56679,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -58114,6 +58409,12 @@ export interface paths {
                                 colour: string;
                                 remainingG: number | null;
                                 source: string;
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -58135,6 +58436,12 @@ export interface paths {
                                     colour: string;
                                     remainingG: number | null;
                                     source: string;
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;
@@ -61706,7 +62013,14 @@ export interface paths {
                                     /** @description Whether a person called the filament ordinary. False with a null `effect` is a filament nobody marked; colour rules read both as ordinary. */
                                     ordinary: boolean;
                                 };
+                                /** @description Grams left, corrected for the printers the spool was on; null when unknown. */
                                 remainingG: number | null;
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 /** @description The spool’s comment in Spoolman; null for none. */
                                 comment: string | null;
                                 /** @description `new` when nothing was used from it. */
@@ -62694,6 +63008,12 @@ export interface paths {
                                 remainingG: number | null;
                                 initialG: number | null;
                                 source: "spoolman" | "manual";
+                                spoolmanG: number | null;
+                                correction: {
+                                    printerId: string | null;
+                                    printerName: string | null;
+                                    share: number | null;
+                                } | null;
                                 filamentName: string | null;
                                 vendor: string | null;
                                 multiColourHexes: string[] | null;
@@ -62713,6 +63033,12 @@ export interface paths {
                                     remainingG: number | null;
                                     initialG: number | null;
                                     source: "spoolman" | "manual";
+                                    spoolmanG: number | null;
+                                    correction: {
+                                        printerId: string | null;
+                                        printerName: string | null;
+                                        share: number | null;
+                                    } | null;
                                     filamentName: string | null;
                                     vendor: string | null;
                                     multiColourHexes: string[] | null;

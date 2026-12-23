@@ -1,6 +1,6 @@
 import { effectNames, type FilamentMark } from './effects.ts';
 import { materialKey } from './filament-maps.ts';
-import type { SpoolmanFilament } from './spoolman.ts';
+import type { NamedSpoolCorrection, SpoolmanFilament } from './spoolman.ts';
 
 /**
  * How a spool's filament stands to the filament profile the picker is for (M2a spec 2.9): linked to
@@ -13,6 +13,9 @@ export interface SpoolRow {
   id: string;
   filament: SpoolmanFilament & FilamentMark & { namedColour: string | null };
   remainingG: number | null;
+  /** What Spoolman shows, and why the farm's number differs (corrected grams design). */
+  spoolmanG: number | null;
+  correction: NamedSpoolCorrection | null;
   /** The spool's comment in Spoolman; null for none. */
   comment: string | null;
   /** `new` when nothing was used from it. */

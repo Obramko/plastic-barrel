@@ -547,11 +547,15 @@ export class UploadService {
         {
           id: versionId,
           yields,
-          // The file's own reading: a person confirms profiles and grams, not temperatures.
-          slots: input.slots.map((slot) => ({
-            ...slot,
-            nozzleC: upload.analysis.slots.find((read) => read.slot === slot.slot)?.nozzleC ?? null,
-          })),
+          // The file's own reading: a person confirms profiles and grams, not the rest.
+          slots: input.slots.map((slot) => {
+            const read = upload.analysis.slots.find((one) => one.slot === slot.slot);
+            return {
+              ...slot,
+              nozzleC: read?.nozzleC ?? null,
+              ...(read?.density == null ? {} : { slicerDensity: read.density }),
+            };
+          }),
           ...(input.roles === undefined
             ? {}
             : {

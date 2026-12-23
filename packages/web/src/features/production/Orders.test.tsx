@@ -93,12 +93,27 @@ const products = [
 ];
 
 /** Spoolman filaments with their material, named colour and colour distance to #000000. */
-const filaments = [
+const filaments: Array<{
+  id: string;
+  name: string;
+  material: string;
+  named: string | null;
+  distance: number;
+  /** What Spoolman counts on its spool, where the farm corrects it. */
+  spoolmanG?: number;
+}> = [
   { id: '1', name: 'Furball PLA Black', material: 'PLA', named: BLACK, distance: 1.6 },
   { id: '2', name: 'Catnip PLA Matte Black', material: 'PLA', named: BLACK, distance: 4 },
   { id: '3', name: 'Catnip PLA Midnight', material: 'PLA', named: null, distance: 14.1 },
   { id: '4', name: 'Furball PLA Charcoal', material: 'PLA', named: GREY, distance: 15.8 },
-  { id: '5', name: 'Furball PETG Black', material: 'PETG', named: BLACK, distance: 2 },
+  {
+    id: '5',
+    name: 'Furball PETG Black',
+    material: 'PETG',
+    named: BLACK,
+    distance: 2,
+    spoolmanG: 530,
+  },
 ];
 
 interface PreviewBody {
@@ -119,7 +134,17 @@ function preview(body: PreviewBody) {
     name: filament.name,
     colourHex: '111111',
     inSpoolman: true,
-    spools: [{ id: `s${filament.id}`, remainingG: 500 }],
+    spools: [
+      {
+        id: `s${filament.id}`,
+        remainingG: 500,
+        spoolmanG: filament.spoolmanG ?? 500,
+        correction:
+          filament.spoolmanG === undefined
+            ? null
+            : { printerId: null, printerName: null, share: null },
+      },
+    ],
   });
   const groups =
     body.mode === 'any'
@@ -643,6 +668,12 @@ describe('order screens', () => {
     expect(accepts).toHaveTextContent('Catnip PLA Matte Black');
     expect(accepts).toHaveTextContent('Furball PETG Black');
     expect(accepts).toHaveTextContent('3 filaments, 3 spools, 1,500 g on hand');
+    // One of the three is corrected: its row and the sum say so.
+    const marks = within(accepts).getAllByText('Corrected weight');
+    expect(marks.map((mark) => mark.parentElement?.title)).toEqual([
+      'Corrected for the printers the spools were on. Spoolman has 1,530 g.',
+      'Corrected for the printers the spools were on. Spoolman has 530 g.',
+    ]);
   });
 
   it('moving the deltaE value changes which blacks the preview keeps', async () => {
