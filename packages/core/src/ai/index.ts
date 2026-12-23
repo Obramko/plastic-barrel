@@ -1,3 +1,4 @@
+export * from './bed-check.ts';
 export * from './jpeg.ts';
 export { objectInAnswer } from './json-answer.ts';
 export * from './key-expiry.ts';

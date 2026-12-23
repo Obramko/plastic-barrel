@@ -412,6 +412,8 @@ export interface Settings {
    * that is done already.
    */
   homeWhileHeating: OnOff;
+  /** Whether the farm looks at the bed through the camera before its own starts, once it can. */
+  cameraBedCheck: OnOff;
   /**
    * How many millimetres a printer prints on after its filament switch sensor sees the filament end,
    * before it pauses; 0 pauses at once (F213 design 4.1). The length from the sensor to the nozzle,
@@ -757,6 +759,7 @@ export type PrinterSettingKey =
   | 'preheatMin'
   | 'startMeshMin'
   | 'homeWhileHeating'
+  | 'cameraBedCheck'
   | 'runoutExtraMm'
   | 'quirkBoardFan'
   | 'quirkScreenPrepares'
@@ -1244,6 +1247,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   homeWhileHeating: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'off',
+    scopes: ['model', 'profile', 'printer'],
+  },
+  cameraBedCheck: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
     scopes: ['model', 'profile', 'printer'],
   },
   runoutExtraMm: {

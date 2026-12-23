@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './adapter.ts';
-import { callSafely, createFarmHooks, type PrinterView, runGuards } from './hooks.ts';
+import {
+  type BedLook,
+  callSafely,
+  createFarmHooks,
+  type PrinterView,
+  runBedLook,
+  runGuards,
+} from './hooks.ts';
 
 const printer: PrinterView = {
   id: 'p1',
@@ -152,5 +159,76 @@ describe('runGuards', () => {
       (await runGuards(hooks.beforeStart, { printer }, { timeoutMs: 20, onTimeout: 'block' }))
         .reason,
     ).toBe('error:crashing');
+  });
+});
+
+describe('runBedLook', () => {
+  const context = () => ({ printer, signal: new AbortController().signal });
+  const errors: string[] = [];
+  const options = {
+    timeoutMs: 20,
+    onError: (error: unknown, tap: string) => errors.push(`${tap}:${String(error)}`),
+  };
+
+  it('is null when nobody can look, and when those asked cannot look at this printer', async () => {
+    const hooks = createFarmHooks();
+    expect(await runBedLook(hooks.lookAtBed, context(), options)).toBeNull();
+    hooks.lookAtBed.tapPromise('no camera', async () => undefined);
+    expect(await runBedLook(hooks.lookAtBed, context(), options)).toBeNull();
+  });
+
+  it('takes the first answer', async () => {
+    const hooks = createFarmHooks();
+    const called: string[] = [];
+    const answers = (name: string, look: BedLook | undefined) =>
+      hooks.lookAtBed.tapPromise(name, async () => {
+        called.push(name);
+        return look;
+      });
+    answers('none', undefined);
+    answers('camera', { state: 'not_empty' });
+    answers('later', { state: 'empty' });
+    expect(await runBedLook(hooks.lookAtBed, context(), options)).toEqual({ state: 'not_empty' });
+    expect(called).toEqual(['none', 'camera']);
+  });
+
+  it('a listener that breaks or hangs could not tell', async () => {
+    for (const listener of [
+      async () => {
+        throw new Error('no camera');
+      },
+      () => new Promise<undefined>(() => {}),
+    ]) {
+      errors.length = 0;
+      const hooks = createFarmHooks();
+      hooks.lookAtBed.tapPromise('camera', listener);
+      expect(await runBedLook(hooks.lookAtBed, context(), options)).toEqual({
+        state: 'cannot_tell',
+        failed: true,
+      });
+      expect(errors).toHaveLength(1);
+    }
+  });
+
+  it('stops with the start it is for, without a word in the log', async () => {
+    errors.length = 0;
+    const hooks = createFarmHooks();
+    const start = new AbortController();
+    let stopped = false;
+    hooks.lookAtBed.tapPromise('camera', ({ signal }) => {
+      signal.addEventListener('abort', () => {
+        stopped = true;
+      });
+      return new Promise<undefined>(() => {});
+    });
+    const look = runBedLook(
+      hooks.lookAtBed,
+      { printer, signal: start.signal },
+      { ...options, timeoutMs: 5_000 },
+    );
+    setTimeout(() => start.abort(), 5);
+    expect(await look).toMatchObject({ state: 'cannot_tell' });
+    expect(stopped).toBe(true);
+    expect(errors).toEqual([]);
   });
 });

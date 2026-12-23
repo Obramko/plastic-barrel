@@ -630,6 +630,22 @@ export interface GuardContext {
 
 export type GuardVerdict = { allow: false; reason: string };
 
+/** What a printer's bed is looked at for, before a start of the farm's (empty bed check). */
+export interface BedLookContext {
+  printer: PrinterView;
+  /** Aborted when nobody waits for the look any more. */
+  signal: AbortSignal;
+}
+
+/** What someone who looked at a bed made of it. */
+export interface BedLook {
+  state: 'empty' | 'not_empty' | 'cannot_tell';
+  /** The look itself broke, such as a camera that did not answer; only with `cannot_tell`. */
+  failed?: boolean;
+  /** The picture the answer rests on. */
+  picture?: { type: 'image/jpeg'; data: Uint8Array; takenAt: Date };
+}
+
 /** A pause that waits for a filament change, and what to load, as a notification says it. */
 export interface PauseChangeNotice {
   load: string;
@@ -682,6 +698,12 @@ export interface FarmHooks {
    */
   presenceChanged: AsyncParallelHook<[PresenceChanged]>;
   beforeStart: AsyncSeriesBailHook<[GuardContext], GuardVerdict | undefined>;
+  /**
+   * Asked for the state of a bed before a start of the farm's (empty bed check spec): the first
+   * answer wins, and `undefined` says that the listener cannot look at this printer. It can hold a
+   * start and never causes one. Call it through `runBedLook`.
+   */
+  lookAtBed: AsyncSeriesBailHook<[BedLookContext], BedLook | undefined>;
   /** Asked when a print goes into pause: an answer says it waits for a filament change (M2b 6.1). */
   pauseChange: AsyncSeriesBailHook<[GuardContext], PauseChangeNotice | undefined>;
   /**
@@ -833,6 +855,7 @@ export function createFarmHooks(): FarmHooks {
     spoolsUnloaded: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
+    lookAtBed: new AsyncSeriesBailHook(['context']),
     pauseChange: new AsyncSeriesBailHook(['context']),
     lightChanged: new AsyncParallelHook(['change']),
     farmWebcamsChanged: new AsyncParallelHook(['read']),
@@ -946,4 +969,35 @@ export async function runGuards(
     }
   }
   return { allowed: true, reason: null };
+}
+
+/**
+ * Asks who can look at a printer's bed; null when nobody can. A listener that throws or runs past
+ * `timeoutMs` could not tell, so a broken camera or provider never holds a start.
+ */
+export async function runBedLook(
+  hook: AsyncSeriesBailHook<[BedLookContext], BedLook | undefined>,
+  context: BedLookContext,
+  options: { timeoutMs: number; onError: (error: unknown, tapName: string) => void },
+): Promise<BedLook | null> {
+  for (const tap of tapsOf(hook)) {
+    const limit = AbortSignal.timeout(options.timeoutMs);
+    const signal = AbortSignal.any([context.signal, limit]);
+    let stop: () => void = () => {};
+    const stopped = new Promise<never>((_, reject) => {
+      stop = () => reject(signal.reason);
+      if (signal.aborted) stop();
+      else signal.addEventListener('abort', stop, { once: true });
+    });
+    try {
+      const look = await Promise.race([invokeTap(tap, [{ ...context, signal }]), stopped]);
+      if (look !== undefined) return look as BedLook;
+    } catch (error) {
+      if (!context.signal.aborted) options.onError(error, tap.name);
+      return { state: 'cannot_tell', failed: true };
+    } finally {
+      signal.removeEventListener('abort', stop);
+    }
+  }
+  return null;
 }

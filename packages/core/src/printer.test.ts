@@ -541,6 +541,7 @@ describe('needs check latch', () => {
         'left_out_of_service',
         'unclean_shutdown',
         'restored',
+        'bed_not_empty',
       ];
       for (const reason of kept) {
         expect(apply(latched(reason), snapshot({ job: job('printing') })).needsCheck).toEqual({
