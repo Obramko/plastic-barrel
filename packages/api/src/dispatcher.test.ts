@@ -234,6 +234,43 @@ describe('MoonrakerDispatcher', () => {
     await expect(dispatcher.warm(luna, 55)).rejects.toBeInstanceOf(StartRefused);
   });
 
+  it('warm takes over the heat of the printer’s own preparation, and the nozzle goes off', async () => {
+    sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+    await until('Luna heats', () => farm.t.farm.view(luna)?.state === 'heating');
+    await dispatcher.warm(luna, 60, true);
+    await until('the targets', () => bedTarget() === 60);
+    expect(sim.status().extruder?.target).toBe(0);
+    // The heat is the farm's from here on: the end of the wait switches it off.
+    await dispatcher.heatersOff(luna);
+    await until('the bed off', () => bedTarget() === 0);
+  });
+
+  it('leaves the bed a person set after the farm took the preparation’s heat over', async () => {
+    sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
+    await until('Luna heats', () => farm.t.farm.view(luna)?.state === 'heating');
+    await dispatcher.warm(luna, 60, true);
+    await until('the targets', () => bedTarget() === 60);
+    sim.setStatus({ heater_bed: { target: 75 } });
+    await until('the other target', () => bedTarget() === 75);
+    await dispatcher.heatersOff(luna);
+    expect(sim.sentScripts.at(-1)).not.toContain('TARGET=0');
+  });
+
+  it('switches off the bed a wait heated before a restart, once the printer answers', async () => {
+    sim.setStatus({ heater_bed: { target: 60 } });
+    await until('the target', () => bedTarget() === 60);
+    await dispatcher.offAfterRestart(luna, 60);
+    await until('the bed off', () => bedTarget() === 0);
+  });
+
+  it('leaves the bed someone set to another temperature since the restart', async () => {
+    sim.setStatus({ heater_bed: { target: 75 } });
+    await until('the target', () => bedTarget() === 75);
+    const sent = sim.sentScripts.length;
+    await dispatcher.offAfterRestart(luna, 60);
+    expect(sim.sentScripts).toHaveLength(sent);
+  });
+
   it('heatersOff switches off the farm’s targets', async () => {
     await dispatcher.openRun(luna, plate, opening());
     await dispatcher.preheat(luna, 60, NEVER);

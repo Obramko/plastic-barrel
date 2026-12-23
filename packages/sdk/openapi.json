@@ -169106,6 +169106,12 @@
                                           "enum": [
                                             "together"
                                           ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "heat"
+                                          ]
                                         }
                                       ]
                                     },
@@ -361817,6 +361823,12 @@
                                         "enum": [
                                           "together"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "heat"
+                                        ]
                                       }
                                     ]
                                   },
@@ -405133,6 +405145,12 @@
                                         "type": "string",
                                         "enum": [
                                           "together"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "heat"
                                         ]
                                       }
                                     ]
@@ -510865,6 +510883,12 @@
                                         "enum": [
                                           "together"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "heat"
+                                        ]
                                       }
                                     ]
                                   },
@@ -512153,6 +512177,12 @@
                                                 "enum": [
                                                   "together"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "heat"
+                                                ]
                                               }
                                             ]
                                           },
@@ -513333,6 +513363,12 @@
                                           "type": "string",
                                           "enum": [
                                             "together"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "heat"
                                           ]
                                         }
                                       ]
@@ -516071,6 +516107,12 @@
                                           "type": "string",
                                           "enum": [
                                             "together"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "heat"
                                           ]
                                         }
                                       ]

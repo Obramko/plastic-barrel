@@ -135,6 +135,7 @@ import {
   type PrinterRuntime,
   type PrinterSnapshot,
   type PrinterTrail,
+  type PrintPreparation,
   plateInUse,
   printPrepared,
   type RepairRecord,
@@ -618,8 +619,8 @@ interface Entry {
   unreachableSince: Date | null;
   /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
   leftOnSince: Date | null;
-  /** When the printer last wrote that it prepared a print by itself; see `preparedAt`. */
-  preparedAt: Date | null;
+  /** The print the printer prepared by itself and nothing has used yet; see `preparation`. */
+  preparation: PrintPreparation | null;
   /** When the print of a start under way should end, until the printer reports its own estimate. */
   startEndsAt: Date | null;
   /** See `PrinterView.queuedAction`; in memory only. */
@@ -714,6 +715,30 @@ function sightBefore(snapshot: PrinterSnapshot): SightBefore {
       host: snapshot.health.host === null ? null : { bootedAtS: snapshot.health.host.bootedAtS },
     },
   };
+}
+
+/** The readings may trail the console line a preparation ends with by this much. */
+const PREPARATION_READINGS_MS = 5_000;
+
+function heaterTargets(snapshot: PrinterSnapshot): Record<string, number> {
+  return Object.fromEntries(snapshot.heaters.map(({ id, target }) => [id, target]));
+}
+
+/**
+ * A printer's preparation after a snapshot: it serves the one print that starts after it, where a
+ * service job is no print, and ends when its heat goes off.
+ */
+function preparationAfter(
+  preparation: PrintPreparation | null,
+  snapshot: PrinterSnapshot,
+  now: Date,
+): PrintPreparation | null {
+  if (preparation === null || snapshot.job.state === 'printing') return null;
+  if (!decidesSight(snapshot)) return preparation;
+  if (now.getTime() - preparation.at.getTime() <= PREPARATION_READINGS_MS) {
+    return { ...preparation, targets: heaterTargets(snapshot) };
+  }
+  return snapshot.heaters.some(({ target }) => target > 0) ? preparation : null;
 }
 
 /** What the farm remembers of one printer's bed level check. */
@@ -1203,6 +1228,7 @@ export class FarmRuntime {
     for (const [id, entry] of this.#entries) {
       if (entry.sightLost === null && decidesSight(entry.snapshot)) {
         const kept = sightBefore(entry.snapshot);
+        if (entry.preparation !== null) kept.preparation = entry.preparation;
         seen[id] = kept;
         if (entry.adapter.trail !== undefined) {
           trails.push(
@@ -1399,11 +1425,11 @@ export class FarmRuntime {
   }
 
   /**
-   * When the printer last wrote that it prepared a print by itself (`printPrepared`, F139), or null
-   * when it has not since the manager started. In memory only.
+   * The print the printer prepared by itself (`printPrepared`, F139), until a print starts or its
+   * heat goes off; null without one. A clean restart of the manager keeps it.
    */
-  preparedAt(id: string): Date | null {
-    return this.#entries.get(id)?.preparedAt ?? null;
+  preparation(id: string): PrintPreparation | null {
+    return this.#entries.get(id)?.preparation ?? null;
   }
 
   /** The settings in force for this printer, or null for an unknown printer. */
@@ -1662,7 +1688,8 @@ export class FarmRuntime {
           since: this.#deps.clock.now(),
           before: null,
         };
-        await this.#open(printer, sightLost, waitingSince, warnings, bedBefore);
+        const entry = await this.#open(printer, sightLost, waitingSince, warnings, bedBefore);
+        entry.preparation ??= existing?.preparation ?? null;
       } else if (existing !== undefined) {
         await this.#closeOpen(id, settlePrinter(this.#openNotifications.get(id) ?? [], null));
         await this.#announceRemoved(id);
@@ -3512,7 +3539,7 @@ export class FarmRuntime {
       restartChange: null,
       unreachableSince: null,
       leftOnSince: null,
-      preparedAt: null,
+      preparation: null,
       startEndsAt: null,
       queuedAction: null,
       printTimeS: null,
@@ -3619,7 +3646,10 @@ export class FarmRuntime {
             return;
           }
           if (printPrepared(event.line)) {
-            entry.preparedAt = this.#deps.clock.now();
+            entry.preparation = {
+              at: this.#deps.clock.now(),
+              targets: heaterTargets(entry.snapshot),
+            };
             await this.#publish(entry);
             return;
           }
@@ -3862,8 +3892,10 @@ export class FarmRuntime {
     } else if (next.lastJobState === 'printing' && previous.lastJobState !== 'printing') {
       if (previous.lastJobState !== 'paused') entry.klipperStop = null;
     }
-    // A preparation serves the one print that starts after it; a service job is no print.
-    if (snapshot.job.state === 'printing') entry.preparedAt = null;
+    if (lost?.reason === 'restart' && decidesSight(snapshot)) {
+      entry.preparation ??= lost.before?.preparation ?? null;
+    }
+    entry.preparation = preparationAfter(entry.preparation, snapshot, now);
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
     if (snapshot.connection === 'online' && snapshot.klippy === 'ready') {
       entry.temperatures.record(this.#deps.clock.now(), snapshot);
@@ -4341,8 +4373,8 @@ export class FarmRuntime {
       queuedAction: entry.queuedAction,
       filamentChange: this.#filamentChanges.get(entry.printer.id) ?? null,
       preparedUntil:
-        entry.preparedAt !== null && this.#settings(entry).quirkScreenPrepares.value === 'on'
-          ? new Date(entry.preparedAt.getTime() + PREPARATION_HEAT_MS)
+        entry.preparation !== null && this.#settings(entry).quirkScreenPrepares.value === 'on'
+          ? new Date(entry.preparation.at.getTime() + PREPARATION_HEAT_MS)
           : null,
       manualBy: manualByOf(entry.runtime),
       restartAfterPrint: armedOf(entry.runtime),

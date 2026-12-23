@@ -117,6 +117,8 @@ export function useNothingWhy(): (decision: Decision) => string {
         return t`Nothing in its queues fits it.`;
       case 'conditions':
         return t`Nothing in its queues passes their conditions now.`;
+      case 'heat':
+        return t`Its heaters are on with no print behind them. Nothing starts here until you turn them off.`;
       case 'colour': {
         const emptyTools = decision.nothing.emptyTools ?? [];
         const heads = headList(emptyTools);
@@ -428,6 +430,8 @@ export function useNextLine(): (decision: Decision | undefined) => string | null
         return t({ context: 'printer tile', message: 'Nothing passes the conditions now' });
       case 'no_fit':
         return t({ context: 'printer tile', message: 'Nothing in its queues fits it' });
+      case 'heat':
+        return t({ context: 'printer tile', message: 'Nothing starts until they are off' });
       case 'no_queues':
         return t({ context: 'printer tile', message: 'No queues' });
       default:

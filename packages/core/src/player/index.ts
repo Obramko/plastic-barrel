@@ -3,6 +3,7 @@ export { type Candidate, type CandidateSet, candidatesOf, type RowLeft } from '.
 export { chooseOne, lands, visitDistance } from './choose.ts';
 export {
   clockTime,
+  heatSentence,
   misfitSpool,
   nothingSentence,
   passedOverText,

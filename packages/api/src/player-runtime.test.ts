@@ -4,6 +4,7 @@ import {
   type Decision,
   FakeClock,
   FakeScheduler,
+  type NothingDecision,
   type PrinterView,
   type SchedulerModeSetting,
   type StartDecision,
@@ -84,6 +85,8 @@ function farm(options: {
   measures?: boolean;
   /** Records what the heat of a wait does (spec 7.3a); none when left out. */
   heat?: string[];
+  /** The printers a person's heat keeps from being ready; none when left out. */
+  heldByHeat?: () => NothingDecision[];
 }) {
   const measured: Array<{ printerId: string; forced: boolean; plateBedC: number | null }> = [];
   let mode: SchedulerModeSetting = options.mode ?? 'on';
@@ -121,6 +124,7 @@ function farm(options: {
             },
           },
         }),
+    heldByHeat: async () => options.heldByHeat?.() ?? [],
     ...(options.heat === undefined
       ? {}
       : {
@@ -625,6 +629,36 @@ describe('an outside scheduler at work (rethink spec 11.6d, 11.6f, 11.6g)', () =
       rowId: mice.id,
       sentence: 'whiskers takes Laser mouse x4 from night in list order.',
     });
+  });
+});
+
+describe('a printer whose heaters a person left on', () => {
+  const heat = (printerId: string): NothingDecision => ({
+    kind: 'nothing',
+    printerId,
+    why: 'heat',
+    passedOver: [],
+    sentence: 'Murka has heaters on.',
+  });
+
+  it('is said to start nothing because of them, once, while the others start', async () => {
+    const { runtime, starts, logged } = farm({ heldByHeat: () => [heat('murka')] });
+    await runtime.run();
+    await runtime.run();
+    expect(new Set(starts.map((one) => one.printerId))).toEqual(new Set(['whiskers']));
+    expect(runtime.last()?.decisions).toContainEqual(
+      expect.objectContaining({ printerId: 'murka', kind: 'nothing', why: 'heat' }),
+    );
+    expect(logged.filter((one) => one.printerId === 'murka')).toMatchObject([
+      { kind: 'nothing', outcome: 'none', reasons: { nothing: { why: 'heat' } } },
+    ]);
+  });
+
+  it('is not held when it became ready since', async () => {
+    const { runtime, starts, logged } = farm({ heldByHeat: () => [heat('whiskers')] });
+    await runtime.run();
+    expect(starts).toHaveLength(1);
+    expect(logged.map((one) => one.kind)).toEqual(['start']);
   });
 });
 

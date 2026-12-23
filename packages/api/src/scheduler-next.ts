@@ -14,8 +14,20 @@ export interface SchedulerNextDeps {
   suggestEach(
     printerIds: readonly string[],
   ): Promise<{ decisions: Decision[]; input: DecideInput }>;
+  /**
+   * Why the farm starts nothing now on the printers it holds back: a wait for the rest of the visit
+   * (`visitWaits`, spec 7.3a) and heat with no print behind it (`heldByHeat`).
+   */
+  held?(): Promise<NothingDecision[]>;
   /** The forecast the time bars play for a location; null for a location the farm does not know. */
   forecast(snapshot: PlayerSnapshot, locationId: string): Promise<Forecast | null>;
+}
+
+/** The waits for the rest of a visit (spec 7.3a) among what a run decided. */
+export function visitWaits(decisions: readonly Decision[]): NothingDecision[] {
+  return decisions.flatMap((one) =>
+    one.kind === 'nothing' && one.why === 'together' ? [one] : [],
+  );
 }
 
 /** What a printer takes next. */
@@ -35,7 +47,8 @@ export interface NextDecision {
  * decided as if it alone were ready now. A printer that prints, waits for a person or measures its
  * bed is free only once the forecast frees it, so its answer is its first planned start in its
  * location's forecast, the one the time bars draw; when the forecast starts nothing on it, its
- * first decision of nothing there. The answers keep the order of `printerIds`.
+ * first decision of nothing there. A free printer the farm holds back says why instead. The answers
+ * keep the order of `printerIds`.
  */
 export async function schedulerNext(
   deps: SchedulerNextDeps,
@@ -49,7 +62,14 @@ export async function schedulerNext(
     snapshot.held?.has(id) === true ||
     snapshot.busyUntil?.has(id) === true;
   const busy = printerIds.filter((id) => waits(id) && played.has(id));
-  const free = printerIds.filter((id) => !busy.includes(id));
+  // A wait the last run decided is over once its printer is no longer ready.
+  const ready = new Set(snapshot.input.printers.map((printer) => printer.id));
+  const held = new Map(
+    ((await deps.held?.()) ?? [])
+      .filter(({ printerId, why }) => why !== 'together' || ready.has(printerId))
+      .map((decision) => [decision.printerId, decision]),
+  );
+  const free = printerIds.filter((id) => !busy.includes(id) && !held.has(id));
   const locationIds = [...new Set(busy.map((id) => played.get(id)?.locationId ?? ''))];
   const [suggested, forecasts] = await Promise.all([
     free.length === 0 ? null : deps.suggestEach(free),
@@ -58,6 +78,9 @@ export async function schedulerNext(
     ).then((pairs) => new Map(pairs)),
   ]);
   const answers = new Map<string, NextDecision>();
+  for (const [id, decision] of held) {
+    if (!busy.includes(id)) answers.set(id, { decision, clearedAt: null, input: snapshot.input });
+  }
   for (const decision of suggested?.decisions ?? []) {
     answers.set(decision.printerId, {
       decision,

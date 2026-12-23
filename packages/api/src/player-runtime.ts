@@ -112,6 +112,11 @@ export interface PlayerRuntimeDeps {
   /** The heat of a printer that waits for the rest of its visit (spec 7.3a); none when left out. */
   waitHeat?: Pick<WaitHeat, 'warming' | 'start' | 'handOver' | 'stop'>;
   /**
+   * The printers in auto that only heat with nothing behind it keeps from being ready
+   * (`heldByHeat`): each run logs that. None are named when left out.
+   */
+  heldByHeat?(): Promise<NothingDecision[]>;
+  /**
    * Runs a controlled bed measurement the player placed (spec 10.6, bed level 6.2): in front of the
    * chosen plate, or on a printer with nothing to print. None run when left out.
    */
@@ -489,6 +494,11 @@ export class PlayerRuntime {
     for (const decision of together) {
       acted.push(await this.#wait(decision, snapshot.input, at, player.id));
     }
+    const ready = new Set(snapshot.input.printers.map((printer) => printer.id));
+    for (const decision of (await this.#deps.heldByHeat?.()) ?? []) {
+      if (ready.has(decision.printerId)) continue;
+      acted.push(await this.#wait(decision, snapshot.input, at, player.id));
+    }
     await this.#heatWaits(together, acted);
     // A start may have taken the last plate of a printer the others wait for, or left one that
     // waits a single plate to choose from: look again now, not at the next tick.
@@ -639,8 +649,8 @@ export class PlayerRuntime {
   }
 
   /**
-   * A printer that waits for the rest of its visit (spec 7.3a): it starts nothing and measures
-   * nothing meanwhile, and logs its wait once, as an idle printer does.
+   * A printer that waits, for the rest of its visit (spec 7.3a) or for its heaters to go off: it
+   * starts nothing and measures nothing meanwhile, and logs its wait once, as an idle printer does.
    */
   async #wait(
     decision: NothingDecision,
@@ -850,7 +860,7 @@ export class PlayerRuntime {
         scheduler: schedulerId,
         acted: true,
         printerId: decision.printerId,
-        printerName: printer?.name ?? decision.printerId,
+        printerName: input.printerNames.get(decision.printerId) ?? decision.printerId,
         kind: decision.kind,
         queueId: start?.queueId ?? null,
         rowId: start?.rowId ?? null,

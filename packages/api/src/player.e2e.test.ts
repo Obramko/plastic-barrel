@@ -159,7 +159,7 @@ describe("the player over the heat of a printer's own preparation (F139, spec 7.
     await warm(added);
     added.sim.emitConsole('// print prepared');
     added.sim.emitConsole('// action:plastic_barrel_cleared');
-    await until('the preparation', () => farm.t.farm.preparedAt(added.id) !== null);
+    await until('the preparation', () => farm.t.farm.preparation(added.id) !== null);
   }
 
   const decisionFor = async (printerId: string) =>

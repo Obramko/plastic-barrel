@@ -19683,7 +19683,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */
@@ -48240,7 +48240,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */
@@ -54218,7 +54218,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */
@@ -65227,7 +65227,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */
@@ -65487,7 +65487,7 @@ export interface paths {
                                     } | null;
                                     /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                     nothing: {
-                                        why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                        why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                         /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                         together?: {
                                             /** Format: date-time */
@@ -65746,7 +65746,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */
@@ -66081,7 +66081,7 @@ export interface paths {
                                 } | null;
                                 /** @description For `nothing`: why the printer stays idle (spec 7.5); null otherwise. */
                                 nothing: {
-                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together";
+                                    why: "no_queues" | "empty" | "no_fit" | "conditions" | "colour" | "taken" | "paused" | "together" | "heat";
                                     /** @description For `together`: the printer was cleared while the visit under way still has plates to clear, and waits to choose its plate with those printers (rethink spec 7.3a). */
                                     together?: {
                                         /** Format: date-time */

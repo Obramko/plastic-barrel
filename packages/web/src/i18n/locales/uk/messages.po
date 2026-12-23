@@ -10595,6 +10595,10 @@ msgstr "друк почався б раніше ніж {from}"
 msgid "Its filament is being changed"
 msgstr "Триває заміна філаменту"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "Its heaters are on with no print behind them. Nothing starts here until you turn them off."
+msgstr "Його нагрівачі ввімкнені, а друку немає. Тут нічого не почнеться, доки ви їх не вимкнете."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Світло вмикає Moonraker цього принтера."
@@ -14517,6 +14521,11 @@ msgstr "Одразу нічого не стартує."
 #: src/features/queues/PauseDialog.tsx
 msgid "Nothing starts until then."
 msgstr "Доти нічого не стартує."
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "printer tile"
+msgid "Nothing starts until they are off"
+msgstr "Нічого не почнеться, доки їх не вимкнути"
 
 #: src/features/farm/NextVisit.tsx
 #: src/features/kiosk/KioskOverview.tsx

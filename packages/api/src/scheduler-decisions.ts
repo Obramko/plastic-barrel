@@ -310,6 +310,7 @@ export const DecisionSchema = Type.Object({
           Type.Literal('taken'),
           Type.Literal('paused'),
           Type.Literal('together'),
+          Type.Literal('heat'),
         ]),
         together: Type.Optional(
           Type.Object(

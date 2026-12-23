@@ -167,6 +167,8 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
       return `Nothing in ${name}'s queues passes their conditions now.`;
     case 'together':
       return `${name} chooses its plate together with the rest of its visit.`;
+    case 'heat':
+      return heatSentence(name);
     case 'colour': {
       const { spool, emptyTools } = misfitSpool(printer, decision.passedOver);
       const empty =
@@ -179,6 +181,11 @@ export function nothingSentence(decision: NothingDecision, printer: DecidePrinte
       return `Nothing in ${name}'s queues fits its ${loadedWords(spool)}${rest}.`;
     }
   }
+}
+
+/** "Whiskers has heaters on with no print behind them, so nothing starts on it until they are off." */
+export function heatSentence(name: string): string {
+  return `${name} has heaters on with no print behind them, so nothing starts on it until they are off.`;
 }
 
 /** "Whiskers chooses its plate together with Murka and Barsik, by 12:07." (spec 7.3a) */

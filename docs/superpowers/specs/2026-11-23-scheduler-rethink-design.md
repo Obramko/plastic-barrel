@@ -270,6 +270,13 @@ Printers that start without waiting can still end up on different plates than th
 minutes later, when the longest plate ends before people leave for the first and after it for the
 second. Waiting would have taken the long plate from both. **[my call]**
 
+A wait takes over the heat of the printer's own preparation (farm printer config {7.10}): the bed goes to
+the wait's temperature and the nozzle goes off. The preparation heats the nozzle only to wipe it, the
+start macro heats it for the print in any case, and filament oozes from a nozzle that stands hot for ten
+minutes. Without power to spare the farm sends nothing and the preparation's heat stays. The heat of a
+wait that a restart of the manager cut off goes off when the printer answers again; the wait then heats
+anew. **[my call, 23.12]**
+
 When the printers of a visit choose in one run, each printer that has a candidate landing in a planned
 visit takes it first, and the rest are assigned together by rule 2. Rule 2 also covers printers ready
 at the same moment for other reasons: the switch was just turned on, a print block ended, or the

@@ -128,6 +128,7 @@ export class MoonrakerDispatcher implements Dispatcher {
     deps.hooks.printerUpdated.tapPromise(TAP, async (view) => {
       this.#followKlipper(view);
       for (const look of [...(this.#watchers.get(view.id) ?? [])]) look();
+      if (this.#showsOurTargets(view)) this.#overStrayHeat.delete(view.id);
       const restarted = this.#offAfterRestart.get(view.id);
       if (restarted !== undefined && reachable(view)) {
         this.#offAfterRestart.delete(view.id);
@@ -367,8 +368,13 @@ export class MoonrakerDispatcher implements Dispatcher {
    * that follows heats on from it; `heatersOff` switches it off. Refused for a printer that is not
    * idle or heats to targets other than the farm's, and for one whose Klipper started a moment ago
    * (`heatHeldUntil`): the wait asks again later.
+   *
+   * `overPreparation` takes over the heat the printer's own preparation for a print left on
+   * (`heatToTakeOver`): the beds go to `bedTempC` and every other heater goes off. The preparation
+   * heats the nozzle only to wipe it, the start macro heats it to print whether or not it skips the
+   * wipe, and filament cooks and oozes in a nozzle that stands hot for the minutes a wait takes.
    */
-  async warm(printerId: string, bedTempC: number): Promise<void> {
+  async warm(printerId: string, bedTempC: number, overPreparation = false): Promise<void> {
     const adapter = await this.#writer(printerId);
     const view = this.#view(printerId);
     const held = this.heatHeldUntil(printerId);
@@ -377,7 +383,7 @@ export class MoonrakerDispatcher implements Dispatcher {
         `${view.name} settles after a Klipper start until ${held.toISOString()}`,
       );
     }
-    if (!readyForCommand(view, this.#targets.get(printerId) ?? null)) {
+    if (!readyForCommand(view, this.#targets.get(printerId) ?? null, overPreparation)) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const limits = adapter.heaterLimits?.() ?? [];
@@ -391,8 +397,21 @@ export class MoonrakerDispatcher implements Dispatcher {
       throw new StartRefused('The printer has no bed to heat');
     }
     this.#targets.set(printerId, new Map(targets.map((t) => [t.heater, t.targetC])));
+    if (overPreparation) this.#overStrayHeat.add(printerId);
+    const others = overPreparation
+      ? view.snapshot.heaters.filter(({ kind, target }) => kind !== 'bed' && target > 0)
+      : [];
+    for (const { id } of others) await adapter.setHeaterTarget?.(id, 0);
     await adapter.setBedTargets(targets);
-    void this.#recordHeat(view, targets, 'preheat', null);
+    const off = others.map(({ id }) => ({ heater: id, targetC: 0 }));
+    void this.#recordHeat(view, [...targets, ...off], 'preheat', null);
+  }
+
+  /** Whether a reading shows every bed the farm set at the farm's target. */
+  #showsOurTargets(view: PrinterView): boolean {
+    const ours = this.#targets.get(view.id);
+    if (ours === undefined) return false;
+    return view.snapshot.heaters.every(({ id, target }) => (ours.get(id) ?? target) === target);
   }
 
   /**

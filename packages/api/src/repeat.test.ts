@@ -125,7 +125,7 @@ const repeatNotifications = async (printerId: string) =>
 async function preparedAtScreen(cat: Cat): Promise<void> {
   cat.sim.setStatus({ heater_bed: { target: 50 }, extruder: { target: 150 } });
   cat.sim.emitConsole('// print prepared');
-  await until('the preparation', () => farm.t.farm.preparedAt(cat.id) !== null);
+  await until('the preparation', () => farm.t.farm.preparation(cat.id) !== null);
   await until('the heat', () => view(cat.id).snapshot.heaters.some(({ target }) => target > 0));
 }
 
@@ -355,7 +355,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     const shown = async () =>
       (await send('GET', `/api/printers/${whiskers.id}`, admin)).json().preparedUntil;
     await preparedAtScreen(whiskers);
-    const preparedAt = farm.t.farm.preparedAt(whiskers.id) as Date;
+    const preparedAt = farm.t.farm.preparation(whiskers.id)?.at as Date;
     expect(await shown()).toBe(new Date(preparedAt.getTime() + PREPARATION_HEAT_MS).toISOString());
     try {
       await quirk('off');
@@ -368,7 +368,7 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
   it('a repeat over the preparation uses it: that print skips the homing and the wipe done', async () => {
     const runId = await printed(pounce);
     pounce.sim.prepareAtScreen();
-    await until('the preparation', () => farm.t.farm.preparedAt(pounce.id) !== null);
+    await until('the preparation', () => farm.t.farm.preparation(pounce.id) !== null);
     await until('the heat', () =>
       view(pounce.id).snapshot.heaters.some(({ target }) => target > 0),
     );
@@ -438,10 +438,35 @@ describe('repeating a plate', { timeout: 20_000 }, () => {
     expect(await farm.t.runs.open(whiskers.id)).toBeNull();
   });
 
-  it('heat left long after the preparation is stray heat again', async () => {
+  it('a repeat long after the preparation goes on over its heat, which nobody has touched', async () => {
     const runId = await printed(whiskers);
     await preparedAtScreen(whiskers);
     farm.t.clock.advance(PREPARATION_HEAT_MS + 1000);
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    const [repeat] = repeats;
+    if (repeat?.started !== true) throw new Error(`No repeat: ${JSON.stringify(repeats)}`);
+    await until('the repeat', async () => {
+      whiskers.sim.heatUp();
+      return (await farm.t.runs.get(repeat.runId))?.state === 'printing';
+    });
+    whiskers.sim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.get(repeat.runId))?.state === 'ended');
+    await until('the plate waits', () => view(whiskers.id).state === 'awaiting_clear');
+    await farm.t.clearing.clear([{ printerId: whiskers.id, runId: repeat.runId }], null);
+  });
+
+  it('a target a person changed long after the preparation stops a repeat', async () => {
+    const runId = await printed(whiskers);
+    await preparedAtScreen(whiskers);
+    farm.t.clock.advance(PREPARATION_HEAT_MS + 1000);
+    whiskers.sim.setStatus({ heater_bed: { target: 80 } });
+    await until('the new target', () =>
+      view(whiskers.id).snapshot.heaters.some(({ target }) => target === 80),
+    );
     const { repeats } = await farm.t.clearing.clear(
       [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
       null,

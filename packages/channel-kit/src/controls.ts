@@ -384,8 +384,9 @@ export interface NextStart {
 
 /**
  * The printers whose next print the farm starts itself (clear-to-repair spec 10): auto starts are
- * on, the printer is in auto, and its queues give it a plate now without a person's confirmation or
- * once their conditions allow, or the schedulers have not decided for it yet. It is when the app
+ * on, the printer is in auto, and its queues give it a plate now without a person's confirmation,
+ * once their conditions allow or once the rest of its visit is cleared, or the schedulers have not
+ * decided for it yet. It is when the app
  * shows the farm's mark on the printer's name, and when the bots leave "Cleared, repeat" out.
  */
 export function farmStartsNext(
@@ -402,7 +403,8 @@ export function farmStartsNext(
         const decision = next.get(printer.id);
         if (decision === undefined) return true;
         if (decision.start !== null) return decision.start.awaitsConfirmation.length === 0;
-        return decision.nothing?.why === 'conditions';
+        const why = decision.nothing?.why;
+        return why === 'conditions' || why === 'together';
       })
       .map((printer) => printer.id),
   );

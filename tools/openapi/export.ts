@@ -113,7 +113,7 @@ const app = await buildApp({
   notifications: { open: async () => [] } as never,
   printerLog: unused,
   // The heater commands still followed are read while the app is built.
-  heaterActions: { open: async () => [] } as never,
+  heaterActions: { open: async () => [], waitHeats: async () => [] } as never,
   bedMeasurements: unused,
   printerStats: unused,
   printerHistory: unused,

@@ -1,4 +1,9 @@
-import type { ManagerStop, PrinterTrail, SightBefore } from '@plastic-barrel/core';
+import type {
+  ManagerStop,
+  PrinterTrail,
+  PrintPreparation,
+  SightBefore,
+} from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
@@ -99,8 +104,16 @@ export class SystemStateRepository {
     for (const [id, seen] of Object.entries(value.printers)) {
       if (!isSightBefore(seen)) continue;
       // A trail that cannot be read back counts as one the printer did not give, which latches it.
-      const { trail, ...rest } = seen as SightBefore & { trail?: unknown };
-      printers[id] = trail === undefined ? rest : { ...rest, trail: isTrail(trail) ? trail : null };
+      const { trail, preparation, ...rest } = seen as SightBefore & {
+        trail?: unknown;
+        preparation?: unknown;
+      };
+      const prepared = preparationOf(preparation);
+      printers[id] = {
+        ...rest,
+        ...(trail === undefined ? {} : { trail: isTrail(trail) ? trail : null }),
+        ...(prepared === null ? {} : { preparation: prepared }),
+      };
     }
     return { at, printers };
   }
@@ -164,6 +177,16 @@ function isSightBefore(value: unknown): value is SightBefore {
     host === null ||
     (isRecord(host) && (host.bootedAtS === null || typeof host.bootedAtS === 'number'))
   );
+}
+
+/** A kept preparation with its moment read back; null for a record without a readable one. */
+function preparationOf(value: unknown): PrintPreparation | null {
+  if (!isRecord(value) || typeof value.at !== 'string' || !isRecord(value.targets)) return null;
+  const at = new Date(value.at);
+  const targets = Object.entries(value.targets).filter(
+    (entry): entry is [string, number] => typeof entry[1] === 'number',
+  );
+  return Number.isNaN(at.getTime()) ? null : { at, targets: Object.fromEntries(targets) };
 }
 
 function isTrail(value: unknown): value is PrinterTrail {

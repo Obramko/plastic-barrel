@@ -855,8 +855,18 @@ describe("the printer's own print preparation (F139)", () => {
   const warm = (change: Partial<PrinterSnapshot> = {}) => ({
     snapshot: snapshot({ heaters: [nozzle, bed], job: job('complete', 1), ...change }),
   });
-  const prepared = new Date('2026-11-09T18:20:30Z');
-  const after = (ms: number) => new Date(prepared.getTime() + ms);
+  const prepared = {
+    at: new Date('2026-11-09T18:20:30Z'),
+    targets: { extruder: 150, heater_bed: 50 },
+  };
+  const after = (ms: number) => new Date(prepared.at.getTime() + ms);
+  const set = (nozzleC: number, bedC: number) =>
+    warm({
+      heaters: [
+        { ...nozzle, target: nozzleC },
+        { ...bed, target: bedC },
+      ],
+    });
 
   it("knows the console line the preparation ends with, with or without Klipper's slashes", () => {
     expect(printPrepared('// print prepared')).toBe(true);
@@ -892,9 +902,28 @@ describe("the printer's own print preparation (F139)", () => {
     expect(PREPARATION_HEAT_MS).toBe(FORGET_PREPARATION_S * 1000);
   });
 
-  it('heat long after the preparation, or with no preparation, is stray heat', () => {
-    expect(preparationHeat(warm(), false, prepared, after(PREPARATION_HEAT_MS + 1))).toBe(false);
+  it('heat with no preparation is stray heat', () => {
     expect(preparationHeat(warm(), false, null, after(5_000))).toBe(false);
+  });
+
+  it("heat nobody has touched stays the preparation's, however long the printer waits", () => {
+    const late = after(25 * 60_000);
+    expect(preparationHeat(warm(), false, prepared, late)).toBe(true);
+    // The nozzle went off by itself, or the farm switched it off.
+    expect(preparationHeat(set(0, 50), false, prepared, late)).toBe(true);
+  });
+
+  it('a target a person set since is their heat, once Klipper has forgotten the preparation', () => {
+    const late = after(PREPARATION_HEAT_MS + 1);
+    expect(preparationHeat(set(150, 80), false, prepared, late)).toBe(false);
+    expect(preparationHeat(set(230, 50), false, prepared, late)).toBe(false);
+  });
+
+  it('the bed the farm set over the preparation is not a person’s heat', () => {
+    const late = after(PREPARATION_HEAT_MS + 1);
+    const ours = new Map([['heater_bed', 60]]);
+    expect(preparationHeat(set(150, 60), false, prepared, late, ours)).toBe(true);
+    expect(preparationHeat(set(150, 65), false, prepared, late, ours)).toBe(false);
   });
 
   it("a print, a paused job, a run of the farm's and a cold printer are no preparation heat", () => {

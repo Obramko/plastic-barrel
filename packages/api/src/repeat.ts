@@ -87,6 +87,8 @@ export interface RepeatsDeps {
   oneOffStarts: Pick<OneOffStarts, 'start'>;
   blocks: PrintBlocks;
   clock: Clock;
+  /** The bed targets the farm holds on a printer, for the heat of a wait (rethink spec 7.3a). */
+  bedTargets?: (printerId: string) => ReadonlyMap<string, number> | null;
   /** When each spool of a start runs out and whether to use it up or change it first (4.5.14). */
   startRunouts: (start: {
     view: PrinterView;
