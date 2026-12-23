@@ -177,12 +177,26 @@ function Deadline({ order }: { order: Order }) {
     )
     .join(', ');
   const label = t`Later: ${later}`;
+  const [isOpen, setOpen] = useState(false);
   return (
     <span className="flex min-h-11 items-center">
       {nearest === null ? '—' : day(nearest)}
       {later !== '' && (
-        <TooltipTrigger delay={300}>
-          <Button variant="quiet" size="icon" aria-label={label}>
+        <TooltipTrigger
+          isOpen={isOpen}
+          onOpenChange={setOpen}
+          delay={300}
+          shouldCloseOnPress={false}
+        >
+          <Button
+            variant="quiet"
+            size="icon"
+            aria-label={label}
+            // A finger has no hover to open it by; under a mouse it is open already and stays.
+            onPress={(event) =>
+              event.pointerType === 'mouse' ? setOpen(true) : setOpen((open) => !open)
+            }
+          >
             <Add size={16} aria-hidden="true" />
           </Button>
           <Tooltip offset={4} className="surface max-w-72 px-3 py-2 text-meta shadow-surface">

@@ -500,7 +500,9 @@ describe('order screens', () => {
     );
     const row = within(link.closest('tr') as HTMLElement);
     expect(row.getByText('Dec 28')).toBeInTheDocument();
-    expect(row.getByRole('button', { name: 'Later: 900 by Jan 31' })).toBeInTheDocument();
+    const plus = row.getByRole('button', { name: 'Later: 900 by Jan 31' });
+    await userEvent.setup().pointer({ keys: '[TouchA]', target: plus });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Later: 900 by Jan 31');
     expect(
       await row.findByText('Dec 28 will be late: the forecast ends it Dec 29'),
     ).toBeInTheDocument();
@@ -663,6 +665,21 @@ describe('order screens', () => {
     expect(screen.getByLabelText('Date 1')).toHaveValue('2026-11-10');
     expect(screen.getByRole('textbox', { name: 'Quantity 2' })).toHaveValue('15');
     expect(screen.getByLabelText('Date 2')).toHaveValue('2026-11-20');
+  });
+
+  it('saving an order sends back the moments of the dates nobody changed', async () => {
+    const user = userEvent.setup();
+    const early = '2026-11-10T10:00:00.000Z';
+    const fetch = serve({ change: { earlier: [{ deadline: early, quantity: 5 }] } });
+    renderAt(`/orders/${ORDER}/edit`, fetch);
+    const last = await screen.findByLabelText('Date 2', {}, { timeout: 5000 });
+    fireEvent.change(last, { target: { value: '2026-11-25' } });
+    await user.click(screen.getByRole('button', { name: 'Save order' }));
+    await waitFor(() => expect(writes(fetch)).toHaveLength(1));
+    expect(writes(fetch)[0]?.body).toMatchObject({
+      deadline: '2026-11-25T23:59:00.000Z',
+      earlier: [{ deadline: early, quantity: 5 }],
+    });
   });
 
   it('a rule cannot be saved without a material', async () => {

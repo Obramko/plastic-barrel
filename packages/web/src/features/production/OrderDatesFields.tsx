@@ -39,11 +39,11 @@ export function OrderDatesFields({
   const state = datesState(draft);
   const split = draft.rows.length > 0;
 
-  const newRow = (day: string): DateRow => {
+  const newRow = (day: string, saved?: DateRow['saved']): DateRow => {
     nextKey.current += 1;
     const key = `new-${nextKey.current}`;
     setAdded(key);
-    return { key, quantity: null, day };
+    return { key, quantity: null, day, saved };
   };
   const changeRow = (key: string, change: Partial<DateRow>) =>
     onChange({
@@ -152,7 +152,7 @@ export function OrderDatesFields({
               : {
                   total: totalTyped ? draft.total : null,
                   deadline: '',
-                  rows: [newRow(draft.deadline)],
+                  rows: [newRow(draft.deadline, draft.saved)],
                 },
           )
         }

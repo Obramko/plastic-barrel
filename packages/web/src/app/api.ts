@@ -273,7 +273,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   density_changed: msg`The used-up spools now give another density. Reload the page and check the new value.`,
   density_not_correctable: msg`The used-up spools no longer offer a correction. Reload the page.`,
   materials_required: msg`Choose at least one material, or Any material.`,
-  dates_over_total: msg`The dates of the order hold more than its total.`,
+  dates_over_total: msg`The earlier dates leave nothing of the total for the last one.`,
   dates_repeat: msg`Two dates of the order are the same.`,
   dates_after_deadline: msg`An earlier date has to come before the last one.`,
   unknown_effect: msg`The colour rule names an effect the farm no longer has. Choose another.`,

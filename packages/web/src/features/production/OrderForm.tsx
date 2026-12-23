@@ -220,7 +220,7 @@ function OrderFormView({
         : customerId;
   const unit = kind === 'product' ? 'kits' : 'parts';
   const problems = blocks.filter((block) => ruleProblem(ruleOf(block)) !== null);
-  const dueBody = datesBody(due);
+  const dueBody = datesBody(due, (day) => dates.instant(day, '23:59').toISOString());
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -228,15 +228,11 @@ function OrderFormView({
     setError(null);
     if (name.trim() === '' || problems.length > 0 || blocks.length === 0) return;
     if (dueBody === null) return;
-    const { quantity } = dueBody;
-    const endOf = (day: string) => dates.instant(day, '23:59').toISOString();
+    const { quantity, deadline, earlier } = dueBody;
     const body = {
       name: name.trim(),
-      deadline: dueBody.deadline === null ? null : endOf(dueBody.deadline),
-      earlier: dueBody.earlier.map((date) => ({
-        deadline: endOf(date.day),
-        quantity: date.quantity,
-      })),
+      deadline,
+      earlier,
       customerId: chosenCustomer,
       parts: targetParts.map(({ part }) => ({
         partId: part.id,

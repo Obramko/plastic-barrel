@@ -138,11 +138,12 @@ export interface DateForecast {
 
 /**
  * The forecast of an order and of each of its dates (order dates spec, "The forecast"); null when
- * there is nothing to say. The last date ends with the order, as `orderForecast` says. An earlier
- * one ends when the plates planned at the earliest location that can make its missing parts alone
- * have brought them all, and the prints it waits for are done; with capped rows only, when the last
- * of them ends. A date that is covered, or of which nothing can be said, is not in `dates`. The
- * order is late when any date is, and its `at` is also null when only an earlier date is known.
+ * there is nothing to say. An order with one date ends as `orderForecast` says. With several, a date
+ * ends when the plates planned at the earliest location that can make its missing parts alone have
+ * brought them all, and the prints it waits for are done; with capped rows only, when the plates of
+ * all of them have, and never when the caps stop before. A date that is covered, or of which nothing
+ * can be said, is not in `dates`. The order is late when any date is, and ends with its last one;
+ * its `at` is also null when only an earlier date is known.
  */
 export function datedForecast(
   order: DatedForecastOrder,
@@ -151,17 +152,20 @@ export function datedForecast(
   horizon: Date,
 ): (OrderForecast & { dates: DateForecast[] }) | null {
   if (order.state !== 'active' || order.dates.every((date) => date.deadline === null)) return null;
-  const dates = order.dates.flatMap((date, index): DateForecast[] => {
-    if (date.covered) return [];
-    const last = index === order.dates.length - 1;
-    const end = last
-      ? orderEnd(order, places, played.ends)
-      : earlierEnd(order, date.parts, places, played);
-    if (end === null) return [];
-    return [{ deadline: date.deadline, ...against(date.deadline, end, horizon) }];
+  const split = order.dates.length > 1;
+  const ends = order.dates.map((date) =>
+    date.covered
+      ? null
+      : split
+        ? dateEnd(order, date.parts, places, played)
+        : orderEnd(order, places, played.ends),
+  );
+  const dates = order.dates.flatMap(({ deadline }, index): DateForecast[] => {
+    const end = ends[index] ?? null;
+    return end === null ? [] : [{ deadline, ...against(deadline, end, horizon) }];
   });
   if (dates.length === 0) return null;
-  const whole = orderEnd(order, places, played.ends);
+  const whole = ends.at(-1) ?? null;
   return {
     orderId: order.id,
     at: whole === null ? null : against(null, whole, horizon).at,
@@ -170,8 +174,8 @@ export function datedForecast(
   };
 }
 
-/** When a date before the last one has all its parts; null when that cannot be said. */
-function earlierEnd(
+/** When a date of an order with several has all its parts; null when that cannot be said. */
+function dateEnd(
   order: DatedForecastOrder,
   parts: DatedForecastOrder['dates'][number]['parts'],
   places: readonly ForecastPlace[],
@@ -192,44 +196,40 @@ function earlierEnd(
         (place) => place.partIds.includes(partId) && ends.has(place.rowId),
       );
       if (rows.length === 0) return null;
-      end = Math.max(end, partEnd(partId, left, rows, ends, planned));
+      end = Math.max(end, partEnd(partId, left, rows, planned));
     }
   }
-  return end;
+  return end === Number.NEGATIVE_INFINITY ? null : end;
 }
 
-/** When `count` more of a part are made, at the earliest location that can make them alone. */
+/**
+ * When `count` more of a part are made: at the earliest location that can make them alone, or by all
+ * the rows together when each has a cap; infinite when the planned plates do not bring them.
+ */
 function partEnd(
   partId: string,
   count: number,
   rows: readonly ForecastPlace[],
-  ends: PlayedRows['ends'],
   planned: PlayedRows['planned'],
 ): number {
+  const plates = planned
+    .filter((plate) => plate.partId === partId && rows.some((row) => row.rowId === plate.rowId))
+    .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime());
+  const reached = (some: readonly PlannedPart[]) => {
+    let missing = count;
+    for (const plate of some) {
+      missing -= plate.count;
+      if (missing <= 0) return plate.endsAt.getTime();
+    }
+    return Number.POSITIVE_INFINITY;
+  };
   const alone = new Set(
     rows.filter((row) => (row.caps?.[partId] ?? null) === null).map((row) => row.locationId ?? ''),
   );
-  if (alone.size === 0) {
-    return Math.max(
-      ...rows.map((row) => ends.get(row.rowId)?.getTime() ?? Number.POSITIVE_INFINITY),
-    );
-  }
+  if (alone.size === 0) return reached(plates);
   return Math.min(
-    ...[...alone].map((locationId) => {
-      let missing = count;
-      const plates = planned
-        .filter(
-          (plate) =>
-            plate.partId === partId &&
-            plate.locationId === locationId &&
-            rows.some((row) => row.rowId === plate.rowId),
-        )
-        .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime());
-      for (const plate of plates) {
-        missing -= plate.count;
-        if (missing <= 0) return plate.endsAt.getTime();
-      }
-      return Number.POSITIVE_INFINITY;
-    }),
+    ...[...alone].map((locationId) =>
+      reached(plates.filter((plate) => plate.locationId === locationId)),
+    ),
   );
 }

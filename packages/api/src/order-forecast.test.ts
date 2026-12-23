@@ -182,7 +182,7 @@ describe('an order with several dates in the forecast', () => {
   });
   const played = (change: Partial<PlayedRows> = {}): PlayedRows => ({
     ends: new Map([['clips', at(15)]]),
-    planned: [plate(at(2, '14:00')), plate(at(2, '10:00')), plate(at(15))],
+    planned: [plate(at(2, '14:00')), plate(at(2, '10:00')), plate(at(15), { count: 900 })],
     printing: new Map([['clip', at(1, '06:00')]]),
     ...change,
   });
@@ -200,7 +200,7 @@ describe('an order with several dates in the forecast', () => {
   });
 
   it('is late when an earlier date is, though all of it ends in time', () => {
-    const planned = [plate(at(2)), plate(at(4)), plate(at(15))];
+    const planned = [plate(at(2)), plate(at(4)), plate(at(15), { count: 900 })];
     const result = datedForecast(dated(), clips, played({ planned }), HORIZON);
     expect(result?.late).toBe(true);
     expect(result?.dates.map((date) => date.late)).toEqual([true, false]);
@@ -223,9 +223,89 @@ describe('an order with several dates in the forecast', () => {
     expect(result?.dates[0]?.at).toEqual(at(1, '18:00'));
   });
 
-  it('with capped rows only, a date ends with the last of them', () => {
-    const capped = clips.map((place) => ({ ...place, caps: { clip: 100 } }));
-    expect(datedForecast(dated(), capped, played(), HORIZON)?.dates[0]?.at).toEqual(at(15));
+  it('with capped rows only, a date takes the plates of all of them together', () => {
+    const rooms = [
+      { rowId: 'clips', partIds: ['clip'], locationId: 'cat-room', caps: { clip: 24 } },
+      { rowId: 'loft', partIds: ['clip'], locationId: 'kitten-loft', caps: { clip: 24 } },
+    ];
+    const planned = [plate(at(1)), plate(at(2), { locationId: 'kitten-loft', rowId: 'loft' })];
+    const ends = new Map([
+      ['clips', at(1)],
+      ['loft', at(2)],
+    ]);
+    const result = datedForecast(dated(), rooms, played({ planned, ends }), HORIZON);
+    expect(result?.dates).toEqual([
+      { deadline: at(3), at: at(2), late: false },
+      // The caps stop long before the 936 clips the last date lacks.
+      { deadline: at(20), at: null, late: true },
+    ]);
+    expect(result).toMatchObject({ at: null, late: true });
+  });
+
+  it('caps that end below what a date lacks do not bring it', () => {
+    const capped = clips.map((place) => ({ ...place, caps: { clip: 24 } }));
+    const planned = [plate(at(2))];
+    const ends = new Map([['clips', at(2)]]);
+    const result = datedForecast(dated(), capped, played({ planned, ends }), HORIZON);
+    expect(result?.dates[0]).toEqual({ deadline: at(3), at: null, late: true });
+  });
+
+  it('the last date waits for the running prints too, and never ends before an earlier one', () => {
+    const order = dated({
+      needs: [
+        { partId: 'clip', left: 20, made: 0 },
+        { partId: 'handle', left: 0, made: 0 },
+      ],
+      dates: [
+        {
+          deadline: at(18),
+          covered: false,
+          parts: { clip: { needed: 10, left: 10 }, handle: { needed: 10, left: 0 } },
+        },
+        {
+          deadline: at(19),
+          covered: false,
+          parts: { clip: { needed: 20, left: 20 }, handle: { needed: 20, left: 0 } },
+        },
+      ],
+    });
+    const printing = new Map([['handle', at(20)]]);
+    const planned = [plate(at(17))];
+    const ends = new Map([['clips', at(17)]]);
+    expect(datedForecast(order, clips, played({ printing, planned, ends }), HORIZON)).toEqual({
+      orderId: 'wands',
+      at: at(20),
+      late: true,
+      dates: [
+        { deadline: at(18), at: at(20), late: true },
+        { deadline: at(19), at: at(20), late: true },
+      ],
+    });
+  });
+
+  it('the last date ends with the prints when nothing is left to start', () => {
+    const order = dated({
+      needs: [{ partId: 'clip', left: 0, made: 0 }],
+      dates: [
+        { deadline: at(3), covered: false, parts: { clip: { needed: 10, left: 0 } } },
+        { deadline: at(4), covered: false, parts: { clip: { needed: 20, left: 0 } } },
+      ],
+    });
+    const nothing = { printing: new Map([['clip', at(5)]]), planned: [], ends: new Map() };
+    const result = datedForecast(order, clips, nothing, HORIZON);
+    expect(result).toMatchObject({ at: at(5), late: true });
+    expect(result?.dates.map((date) => date.at)).toEqual([at(5), at(5)]);
+  });
+
+  it('says nothing of an order whose product has no parts', () => {
+    const bare = dated({
+      needs: [],
+      dates: [
+        { deadline: at(3), covered: false, parts: {} },
+        { deadline: at(20), covered: false, parts: {} },
+      ],
+    });
+    expect(datedForecast(bare, [], played({ planned: [], ends: new Map() }), HORIZON)).toBeNull();
   });
 
   it('a date whose missing parts all print ends with the last of those prints', () => {
@@ -243,7 +323,7 @@ describe('an order with several dates in the forecast', () => {
   it('says nothing of a date that waits for a print with no end known', () => {
     const printing = new Map([['clip', null]]);
     const result = datedForecast(dated(), clips, played({ printing }), HORIZON);
-    expect(result?.dates.map((date) => date.deadline)).toEqual([at(20)]);
+    expect(result).toBeNull();
   });
 
   it('does not wait for prints of a part the date has', () => {

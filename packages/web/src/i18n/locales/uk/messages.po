@@ -21542,10 +21542,6 @@ msgstr "Поточний пароль неправильний."
 msgid "The customer was not added."
 msgstr "Замовника не додано."
 
-#: src/app/api.ts
-msgid "The dates of the order hold more than its total."
-msgstr "За датами розписано більше, ніж загальна кількість замовлення."
-
 #. placeholder {0}: dates.format(new Date(deadline), { day: 'numeric', month: 'short' })
 #: src/features/queues/PutIntoQueueDialog.tsx
 msgid "the deadline is {0}"
@@ -21554,6 +21550,10 @@ msgstr "дедлайн {0}"
 #: src/app/api.ts
 msgid "The default location cannot be deleted."
 msgstr "Типову локацію не можна видалити."
+
+#: src/app/api.ts
+msgid "The earlier dates leave nothing of the total for the last one."
+msgstr "Попередні дати не лишають для останньої нічого із загальної кількості."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "The end must be in the future."
