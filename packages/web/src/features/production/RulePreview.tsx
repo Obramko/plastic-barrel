@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { ApiError, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
+import { CorrectedMark, type GramsLeft, isCorrected } from '../spools/SpoolGrams.tsx';
 import { hexOf, makerAndMaterial, Swatch } from './bits.tsx';
 import {
   type ColourRule,
@@ -23,6 +24,11 @@ export interface RulePreviewProps {
   /** The order being changed: its own colour distance applies. */
   orderId: string | undefined;
   named: readonly NamedColour[];
+}
+
+/** The grams left on these spools together; one of unknown weight adds nothing. */
+function gramsOf(spools: readonly GramsLeft[]): number {
+  return spools.reduce((sum, spool) => sum + (spool.remainingG ?? 0), 0);
 }
 
 /**
@@ -76,14 +82,22 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
         };
       }),
     ) ?? [];
-  const spools = rows.reduce((sum, row) => sum + row.spools.length, 0);
-  const grams = rows.reduce(
-    (sum, row) => sum + row.spools.reduce((all, spool) => all + (spool.remainingG ?? 0), 0),
-    0,
-  );
+  const all = rows.flatMap((row) => row.spools);
+  const grams = gramsOf(all);
+  const corrected = (some: typeof all) => {
+    if (!some.some(isCorrected)) return null;
+    const counted = i18n.number(
+      Math.round(some.reduce((sum, spool) => sum + (spool.spoolmanG ?? spool.remainingG ?? 0), 0)),
+    );
+    return (
+      <CorrectedMark
+        text={t`Corrected for the printers the spools were on. Spoolman has ${counted} g.`}
+      />
+    );
+  };
   const summary = [
     t({ message: plural(rows.length, { one: '# filament', other: '# filaments' }) }),
-    t({ message: plural(spools, { one: '# spool', other: '# spools' }) }),
+    t({ message: plural(all.length, { one: '# spool', other: '# spools' }) }),
     ...(grams > 0 ? [t`${i18n.number(Math.round(grams))} g on hand`] : []),
   ].join(', ');
 
@@ -143,7 +157,10 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
           </p>
         ) : (
           <>
-            <p className="m-0 font-semibold">{summary}</p>
+            <p className="m-0 flex items-center gap-1.5 font-semibold">
+              {summary}
+              {corrected(all)}
+            </p>
             {rule?.mode === 'any' && rule.materials === null && (
               <p className="m-0 text-muted">
                 <Trans>Nothing is filtered for this colour.</Trans>
@@ -158,10 +175,7 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {rows.slice(0, SHOWN).map((row) => {
                   const hex = hexOf(row.colourHex);
-                  const rowGrams = row.spools.reduce(
-                    (all, spool) => all + (spool.remainingG ?? 0),
-                    0,
-                  );
+                  const rowGrams = gramsOf(row.spools);
                   return (
                     <li
                       key={`${row.group ?? ''}-${row.id}`}
@@ -178,7 +192,7 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
                           )}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-muted">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-muted">
                         {[
                           t({
                             message: plural(row.spools.length, {
@@ -188,6 +202,7 @@ export function RulePreview({ rule, deltaE, orderId, named }: RulePreviewProps) 
                           }),
                           ...(rowGrams > 0 ? [t`${i18n.number(Math.round(rowGrams))} g`] : []),
                         ].join(', ')}
+                        {corrected(row.spools)}
                       </span>
                     </li>
                   );

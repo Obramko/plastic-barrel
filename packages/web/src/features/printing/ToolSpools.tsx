@@ -6,7 +6,15 @@ import { UntrackedLine } from './UntrackedLine.tsx';
 
 type Tool = StartPreview['tools'][number];
 
-function ToolLine({ tool, onPick }: { tool: Tool; onPick: (tool: Tool) => void }) {
+function ToolLine({
+  tool,
+  printerId,
+  onPick,
+}: {
+  tool: Tool;
+  printerId: string;
+  onPick: (tool: Tool) => void;
+}) {
   const { t } = useLingui();
   const { slot, spool, from, roles, untracked, empty } = tool;
   const missing = spool === null && untracked == null;
@@ -30,7 +38,7 @@ function ToolLine({ tool, onPick }: { tool: Tool; onPick: (tool: Tool) => void }
             <Trans>Spool not known</Trans>
           </span>
         ) : (
-          <SpoolLabel spool={spool} left={spool.remainingG} />
+          <SpoolLabel spool={spool} left={spool} printerId={printerId} />
         )}
         <span className="text-meta text-muted">{t`Needs ${grams} g`}</span>
         {from === 'macro' && (
@@ -59,7 +67,15 @@ function ToolLine({ tool, onPick }: { tool: Tool; onPick: (tool: Tool) => void }
  * A spool per tool in the start dialog (M2b spec 6.2): what the printer keeps, for a person to
  * confirm. A plate of one tool on a printer that keeps a spool per tool shows that tool alone.
  */
-export function ToolSpools({ tools, onPick }: { tools: Tool[]; onPick: (tool: Tool) => void }) {
+export function ToolSpools({
+  tools,
+  printerId,
+  onPick,
+}: {
+  tools: Tool[];
+  printerId: string;
+  onPick: (tool: Tool) => void;
+}) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <h3 className="m-0 text-base">
@@ -67,7 +83,7 @@ export function ToolSpools({ tools, onPick }: { tools: Tool[]; onPick: (tool: To
       </h3>
       <ul className="m-0 flex list-none flex-col p-0">
         {tools.map((tool) => (
-          <ToolLine key={tool.slot} tool={tool} onPick={onPick} />
+          <ToolLine key={tool.slot} tool={tool} printerId={printerId} onPick={onPick} />
         ))}
       </ul>
     </section>

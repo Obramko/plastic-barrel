@@ -26,6 +26,7 @@ import {
   useRefreshCatalog,
 } from '../production/queries.ts';
 import { ALL, NO_FILTERS, SpoolFilters, type SpoolFilterValues } from './SpoolFilters.tsx';
+import { SpoolGramsSource } from './SpoolGrams.tsx';
 import { SpoolLabel } from './SpoolLabel.tsx';
 import { labelSpoolOfRow } from './spoolLabel.ts';
 
@@ -624,8 +625,11 @@ function SpoolOption({
       </span>
       {badges.length > 0 && <span className="flex flex-wrap justify-end gap-1">{badges}</span>}
       <span className="flex shrink-0 flex-col items-end">
-        <span className="mono whitespace-nowrap">
-          {row.remainingG === null ? '—' : t`${Math.round(row.remainingG)} g`}
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="mono">
+            {row.remainingG === null ? '—' : t`${Math.round(row.remainingG)} g`}
+          </span>
+          <SpoolGramsSource spool={row} />
         </span>
         <span className="whitespace-nowrap text-meta text-muted">
           {row.printer !== null

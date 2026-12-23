@@ -67,23 +67,20 @@ describe('external services', () => {
     ).toEqual(['Same', 'Uses another Spoolman', 'No Spoolman']);
   });
 
-  it('turns on archiving an empty spool for the farm', async () => {
+  it('turns on archiving an empty spool and correcting the weight for the farm', async () => {
     const user = userEvent.setup();
     const saved: unknown[] = [];
+    const settings = (farm: object) => ({
+      status: 200,
+      body: { farm, mine: {}, effective: { language: 'en', timeZone: 'UTC' } },
+    });
     const fetch = fakeFetch((method, path, sent) => {
       if (path === '/api/settings' && method === 'GET') {
-        return {
-          status: 200,
-          body: {
-            farm: { spoolAutoArchive: 'off' },
-            mine: {},
-            effective: { language: 'en', timeZone: 'UTC' },
-          },
-        };
+        return settings({ spoolAutoArchive: 'off', spoolWeightWrite: 'off' });
       }
       if (path === '/api/settings/farm' && method === 'PUT') {
         saved.push(sent);
-        return { status: 200, body: {} };
+        return settings(sent as object);
       }
       if (path === '/api/external-services') {
         return {
@@ -98,10 +95,17 @@ describe('external services', () => {
       return { status: 404, body: { error: 'Not found' } };
     });
     renderInApp(<ExternalServices />, { clock, fetch });
-    const form = await screen.findByRole('form', { name: 'Empty spools' });
+    const form = await screen.findByRole('form', { name: 'Spools taken off a printer' });
     await user.click(within(form).getByRole('switch', { name: /Archive an empty spool/ }));
     await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saved).toEqual([{ spoolAutoArchive: 'on' }]));
+    await waitFor(() =>
+      expect(saved).toEqual([{ spoolAutoArchive: 'on', spoolWeightWrite: 'off' }]),
+    );
+    await user.click(within(form).getByRole('switch', { name: /Correct the weight in Spoolman/ }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(saved.at(-1)).toEqual({ spoolAutoArchive: 'on', spoolWeightWrite: 'on' }),
+    );
   });
 
   it('a typed GitHub token survives a look at another section', async () => {

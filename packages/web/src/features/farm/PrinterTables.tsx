@@ -9,6 +9,7 @@ import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
+import { SpoolGramsSource } from '../spools/SpoolGrams.tsx';
 import { useSpoolTitle } from '../spools/spoolTitle.ts';
 import { useColumnTexts } from './display.ts';
 import { FilamentMark, useFilamentWords } from './FilamentMark.tsx';
@@ -369,12 +370,12 @@ export function PrinterTable({
                 {tall && (
                   <td {...drop('spool').data} className={`pr-3 ${drop('spool').className}`}>
                     {(printer.tools ?? []).length === 0 ? (
-                      <Holds held={printer} />
+                      <Holds held={printer} printerId={printer.id} />
                     ) : (
                       printer.tools?.map((held) => (
                         <span key={held.tool} className="flex min-w-0 items-baseline gap-2">
                           <span className="mono shrink-0 text-muted">T{held.tool}</span>
-                          <Holds held={held} />
+                          <Holds held={held} printerId={printer.id} />
                         </span>
                       ))
                     )}
@@ -390,7 +391,13 @@ export function PrinterTable({
 }
 
 /** What a printer, or one of its tools, holds (untracked filament design 10.2), for a table cell. */
-function Holds({ held }: { held: Pick<PrinterView, 'spool' | 'untracked' | 'empty'> }) {
+function Holds({
+  held,
+  printerId,
+}: {
+  held: Pick<PrinterView, 'spool' | 'untracked' | 'empty'>;
+  printerId: string;
+}) {
   const { t } = useLingui();
   const spoolTitle = useSpoolTitle();
   if (held.untracked != null) {
@@ -413,6 +420,7 @@ function Holds({ held }: { held: Pick<PrinterView, 'spool' | 'untracked' | 'empt
     <span className="flex min-w-0 items-baseline gap-2">
       <span className="truncate">{spoolTitle(held.spool)}</span>
       {left !== null && <span className="mono shrink-0 text-muted">{t`${left} g`}</span>}
+      <SpoolGramsSource spool={held.spool} printerId={printerId} />
     </span>
   );
 }

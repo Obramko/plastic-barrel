@@ -59,7 +59,7 @@ export function StartConfirmation({
     return live == null ? (
       <span>{spool.label}</span>
     ) : (
-      <SpoolLabel spool={live} left={live.remainingG} />
+      <SpoolLabel spool={live} left={live} printerId={printerId} />
     );
   };
 

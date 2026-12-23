@@ -18,6 +18,8 @@ const byHand: Spool = {
   material: 'PETG',
   colour: 'orange',
   remainingG: 300,
+  spoolmanG: null,
+  correction: null,
   initialG: 1000,
   source: 'manual',
   filamentName: null,

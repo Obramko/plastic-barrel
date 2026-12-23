@@ -23,6 +23,7 @@ import { ManualFilamentForm } from '../printer/SpoolCard.tsx';
 import { printerOnTool } from '../printer/untracked.ts';
 import { namedColoursQuery, type SpoolRow } from '../production/queries.ts';
 import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
+import type { GramsLeft } from '../spools/SpoolGrams.tsx';
 import { SpoolLabel } from '../spools/SpoolLabel.tsx';
 import { type LabelSpool, labelSpoolOfRow } from '../spools/spoolLabel.ts';
 import { ChangeSpoolList, type SpoolOrder } from './ChangeSpoolList.tsx';
@@ -184,7 +185,7 @@ function StartStep({ printer }: { printer: PrinterView }) {
           />
         </InGroupContext.Provider>
       )}
-      <Spool title={t`On the printer now`} spool={held} left={held?.remainingG ?? null}>
+      <Spool title={t`On the printer now`} spool={held} left={held} printerId={printer.id}>
         {held === null && (
           <span className="text-muted">
             <Trans>The farm does not know what is loaded.</Trans>
@@ -201,7 +202,8 @@ function StartStep({ printer }: { printer: PrinterView }) {
           <Spool
             title={t`Put in`}
             spool={spool === null ? null : labelSpoolOfRow(spool)}
-            left={spool?.remainingG ?? null}
+            left={spool}
+            printerId={printer.id}
           >
             {spool === null ? (
               <span className="text-muted">
@@ -302,17 +304,19 @@ function Spool({
   title,
   spool,
   left = null,
+  printerId,
   children,
 }: {
   title?: string;
   spool: LabelSpool | null;
-  left?: number | null;
+  left?: GramsLeft | null;
+  printerId?: string | undefined;
   children?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       {title !== undefined && <span className="text-meta text-muted">{title}</span>}
-      {spool !== null && <SpoolLabel spool={spool} left={left} />}
+      {spool !== null && <SpoolLabel spool={spool} left={left} printerId={printerId} />}
       {children}
     </div>
   );
@@ -678,7 +682,7 @@ function DoneStep({
     return (
       <>
         <Headline who="done" title={t`The farm knows the new filament`} />
-        <Spool spool={held} left={held?.remainingG ?? null} />
+        <Spool spool={held} left={held} printerId={printer.id} />
         <p className="m-0 text-muted">
           {change.inPause ? (
             <Trans>The nozzle is back at the heat of the print.</Trans>

@@ -125,7 +125,7 @@ export function SpoolDisplay() {
           <div className="rounded-control border border-rule p-3">
             <SpoolLabel
               spool={loaded ?? ILLUSTRATION}
-              left={loaded == null ? ILLUSTRATION_LEFT : loaded.remainingG}
+              left={loaded ?? { remainingG: ILLUSTRATION_LEFT }}
               settings={draft}
             />
           </div>

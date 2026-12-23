@@ -1,6 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { SpoolLabelSettings } from '@plastic-barrel/core';
 import { Fragment, type ReactNode } from 'react';
+import { type GramsLeft, SpoolGramsSource, useShownGrams } from './SpoolGrams.tsx';
 import { SpoolSwatch } from './SpoolSwatch.tsx';
 import { type LabelSpool, useSpoolLabel } from './spoolLabel.ts';
 
@@ -12,13 +13,16 @@ import { type LabelSpool, useSpoolLabel } from './spoolLabel.ts';
 export function SpoolLabel({
   spool,
   left,
+  printerId,
   size = 'line',
   extra,
   settings,
 }: {
   spool: LabelSpool;
-  /** Grams left, the end of the second line; null when unknown or not shown here. */
-  left: number | null;
+  /** The grams left, the end of the second line; null when not shown here. */
+  left: GramsLeft | null;
+  /** The printer the page is about, for the words on corrected grams. */
+  printerId?: string | undefined;
   size?: 'line' | 'tile';
   /** A line under the label, such as the colours of a multi-colour filament in words. */
   extra?: ReactNode;
@@ -28,6 +32,7 @@ export function SpoolLabel({
   const { t } = useLingui();
   const look = useSpoolLabel(settings)(spool);
   const { parts } = look;
+  const shown = useShownGrams(left ?? { remainingG: null });
   if (size === 'tile') {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
@@ -44,7 +49,17 @@ export function SpoolLabel({
   if (parts.number !== null) fields.push({ key: 'number', text: `№${parts.number}` });
   if (parts.comment !== null) fields.push({ key: 'comment', text: parts.comment });
   const leftText = (left: number) => t`≈ ${left} g left`;
-  if (left !== null) fields.push({ key: 'left', text: leftText(Math.round(left)) });
+  if (left !== null && shown.grams !== null) {
+    fields.push({
+      key: 'left',
+      text: (
+        <>
+          {leftText(Math.round(shown.grams))}{' '}
+          <SpoolGramsSource spool={left} printerId={printerId} shown={shown} />
+        </>
+      ),
+    });
+  }
   return (
     <span className="flex min-w-0 items-center gap-3">
       <SpoolSwatch hexes={look.hexes} kind={look.kind} />

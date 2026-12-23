@@ -48,6 +48,8 @@ const WHISKERS: NonNullable<PrinterView['spool']> = {
   material: 'PETG',
   colour: 'C8322D',
   remainingG: 728,
+  spoolmanG: 728,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: 'Whiskers Red',

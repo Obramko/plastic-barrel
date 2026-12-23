@@ -23,6 +23,8 @@ const mustardSpool: Spool = {
   material: 'PLA',
   colour: 'E0B030',
   remainingG: 640,
+  spoolmanG: 640,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: 'Furball PLA Mustard',
@@ -38,6 +40,8 @@ const rainbowSpool: Spool = {
   material: 'PLA',
   colour: '',
   remainingG: 880,
+  spoolmanG: 880,
+  correction: null,
   initialG: 1000,
   source: 'spoolman',
   filamentName: 'Furball PLA Rainbow',
@@ -234,6 +238,25 @@ describe('spool card', () => {
   it('says when little is left on the spool', async () => {
     await renderCard({ ...mustardSpool, remainingG: 80 });
     expect(await within(card()).findByText(/Nearly empty/)).toBeInTheDocument();
+  });
+
+  it('shows corrected grams, and the bar and the words follow a switch to Spoolman’s', async () => {
+    const user = userEvent.setup();
+    await renderCard({
+      ...mustardSpool,
+      remainingG: 16,
+      spoolmanG: 118,
+      correction: { printerId: LUNA_ID, printerName: 'Luna', share: 0.035 },
+    });
+    const meter = within(card()).getByRole('meter', { name: 'Left on the spool' });
+    expect(within(card()).getByText('16 g')).toBeInTheDocument();
+    expect(meter).toHaveAttribute('aria-valuenow', '2');
+    expect(within(card()).getByText(/Nearly empty/)).toBeInTheDocument();
+    await user.click(within(card()).getByRole('button', { name: 'Corrected weight' }));
+    expect(within(card()).getByText('118 g')).toBeInTheDocument();
+    expect(meter).toHaveAttribute('aria-valuenow', '12');
+    expect(within(card()).queryByText(/Nearly empty/)).toBeNull();
+    expect(await screen.findByText(/Corrected for this printer: 16/)).toBeInTheDocument();
   });
 
   it('says when nobody knows how much is left', async () => {
