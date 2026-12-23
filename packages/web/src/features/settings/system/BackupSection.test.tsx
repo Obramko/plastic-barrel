@@ -55,6 +55,7 @@ interface Farm {
   outcome?: unknown;
   /** Whether a restore must send the key. */
   needsKey?: boolean;
+  missingSecrets?: Array<{ kind: string; id: string; name: string | null }>;
 }
 
 function serve(permissions: string[], farm: Farm = {}) {
@@ -72,6 +73,7 @@ function serve(permissions: string[], farm: Farm = {}) {
     expiresAt: TEST_NOW.toISOString(),
   });
   let finished = false;
+  let missingSecrets = farm.missingSecrets ?? [];
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') {
       return { status: 200, body: me({ roles: ['admin'], permissions }) };
@@ -85,12 +87,21 @@ function serve(permissions: string[], farm: Farm = {}) {
     if (path === '/api/backup/restore') {
       return {
         status: 200,
-        body: { refusal: farm.refusal ?? null, waiting: false, outcome: farm.outcome ?? null },
+        body: {
+          refusal: farm.refusal ?? null,
+          waiting: false,
+          outcome: farm.outcome ?? null,
+          missingSecrets,
+        },
       };
     }
+    if (path === '/api/backup/restore/missing-secrets' && method === 'DELETE') {
+      missingSecrets = [];
+      return { status: 204 };
+    }
     if (path === '/api/backup/restore/sessions') {
-      const sent = body as { sizeBytes: number; secretKey?: string; manifest: unknown };
-      if (farm.needsKey === true && sent.secretKey === undefined) {
+      const sent = body as { sizeBytes: number; secretKey?: string; withoutSecrets?: boolean };
+      if (farm.needsKey === true && sent.secretKey === undefined && sent.withoutSecrets !== true) {
         return {
           status: 422,
           body: { error: 'needs the key', code: 'secret_key_needed' },
@@ -263,4 +274,71 @@ describe('Farm settings → System → Backup', () => {
     });
     expect(fetch.calls.some((call) => call.method === 'PATCH')).toBe(true);
   }, 20_000);
+
+  it('restores without the secrets when the key is lost', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(BACKUP, { needsKey: true });
+    const { container } = open(fetch);
+    await screen.findByRole('button', { name: 'Choose an archive' }, { timeout: 5000 });
+    await user.upload(container.querySelector('input[type=file]') as HTMLInputElement, archive());
+    const restore = () => screen.getByRole('button', { name: 'Restore from the archive' });
+    await user.click(await screen.findByRole('button', { name: 'Restore from the archive' }));
+    const key = () =>
+      screen.queryByRole('textbox', { name: /Encryption key of the archive’s farm/ });
+    await user.type(
+      await screen.findByRole('textbox', { name: /Encryption key of the archive’s farm/ }),
+      'half a key',
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'I no longer have this key' }));
+    expect(key()).toBeNull();
+    expect(screen.getByText(/will have to be entered again/)).toBeVisible();
+    await user.click(restore());
+    await screen.findByRole('button', { name: 'Sign in' }, { timeout: 10_000 });
+    const sent = fetch.calls.filter((call) => call.path === '/api/backup/restore/sessions');
+    expect(sent.at(-1)?.body).toEqual({
+      name: 'cat-farm.tar',
+      sizeBytes: archive().size,
+      manifest: MANIFEST,
+      withoutSecrets: true,
+    });
+  }, 20_000);
+
+  it('lists the secrets to enter again, each with the page that takes it', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(BACKUP, {
+      refusal: { code: 'farm_not_empty', message: 'The farm is not empty (printers: 1)' },
+      missingSecrets: [
+        { kind: 'printer', id: 'p-1', name: 'Luna' },
+        { kind: 'ai_connection', id: 'c-1', name: 'Cat oracle' },
+        { kind: 'farm_secret', id: 'github_token', name: null },
+        { kind: 'farm_secret', id: 'spoolman_password', name: null },
+        { kind: 'farm_secret', id: 'google_client_secret', name: null },
+        { kind: 'farm_secret', id: 'google_service_account_key', name: null },
+      ],
+    });
+    open(fetch);
+    const list = await screen.findByRole(
+      'list',
+      { name: 'Secrets to enter again' },
+      { timeout: 5000 },
+    );
+    const services = '/settings?tab=external-services&section=';
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['API key of Luna', '/printers/p-1/settings'],
+      ['Key of the AI connection Cat oracle', `${services}ai`],
+      ['GitHub token', `${services}github`],
+      ['Spoolman password', `${services}spoolman`],
+      ['Google client secret', `${services}google`],
+      ['Key of the Google service account', `${services}google`],
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Hide this list' }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Secrets to enter again' })).toBeNull(),
+    );
+    expect(fetch.calls.some((call) => call.method === 'DELETE')).toBe(true);
+  });
 });

@@ -173,6 +173,7 @@ export {
   type NewLocation,
 } from './locations.ts';
 export { type MigrateOptions, MigrationLockTimeoutError, migrateToLatest } from './migrations.ts';
+export { clearSecrets, type MissingSecret, MissingSecretRepository } from './missing-secrets.ts';
 export {
   type NotificationBed,
   type NotificationHold,

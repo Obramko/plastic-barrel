@@ -12,14 +12,16 @@ import { dirname, join, relative } from 'node:path';
 import { Readable, type Writable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import type { Clock } from '@plastic-barrel/core';
-import type { Database } from '@plastic-barrel/db';
+import type { Database, MissingSecret } from '@plastic-barrel/db';
 import {
+  clearSecrets,
   commitRestore,
   createDatabase,
   farmLoss,
   inspectFarm,
   isKnownMigration,
   lastAppliedMigration,
+  MissingSecretRepository,
   openRuns,
   otherConnections,
   reencryptSecrets,
@@ -186,28 +188,36 @@ async function verifyArchive(path: string, env: NodeJS.ProcessEnv | undefined): 
 }
 
 /**
- * Checks that this build can restore an archive with `manifest` into a farm whose key is
- * `serverKey` (design, sections 4 and 6.3). Answers the key the archive's secrets are encrypted
- * with when it is not `serverKey`, from `given` or else from the archive; null when they match.
+ * What a restore does with the archive's secrets: they already read with this server's key, they move
+ * to it from the key of the archive's farm, or that key is lost and they are cleared.
+ */
+export type SecretsPlan = { what: 'keep' } | { what: 'move'; from: Buffer } | { what: 'clear' };
+
+/**
+ * Checks that this build can restore an archive with `manifest` into a farm whose key is `serverKey`
+ * (design, sections 4 and 6.3). `archiveKey` is the key a person gave, before the one the archive may
+ * carry. `withoutSecrets` says that nobody has the key, and counts only when it is needed.
  */
 export function checkManifest(
   manifest: Manifest,
   serverKey: Buffer,
-  given: Buffer | null = null,
-): Buffer | null {
+  options: { archiveKey?: Buffer | null; withoutSecrets?: boolean } = {},
+): SecretsPlan {
   if (!isKnownMigration(manifest.lastMigration)) {
     throw new BackupRefused(
       'backup_from_newer_build',
       `The archive was made at migration ${manifest.lastMigration}, which this build does not have: it comes from a newer build. Restore it with a build at least as new.`,
     );
   }
-  if (manifest.secretKeyFingerprint === keyFingerprint(serverKey)) return null;
+  if (manifest.secretKeyFingerprint === keyFingerprint(serverKey)) return { what: 'keep' };
   const key =
-    given ?? (manifest.secretKey === undefined ? null : Buffer.from(manifest.secretKey, 'base64'));
+    options.archiveKey ??
+    (manifest.secretKey === undefined ? null : Buffer.from(manifest.secretKey, 'base64'));
   if (key === null) {
+    if (options.withoutSecrets === true) return { what: 'clear' };
     throw new BackupRefused(
       'secret_key_needed',
-      "PB_SECRET_KEY does not match the key of the archive's farm, so its printer keys and other secrets would not decrypt, and the archive does not carry its key. Use PB_SECRET_KEY of the machine the archive came from.",
+      "PB_SECRET_KEY does not match the key of the archive's farm, so its printer keys and other secrets would not decrypt, and the archive does not carry its key. Use PB_SECRET_KEY of the machine the archive came from. If that key is lost, ask for a restore without the secrets.",
     );
   }
   if (keyFingerprint(key) !== manifest.secretKeyFingerprint) {
@@ -216,7 +226,7 @@ export function checkManifest(
       "The key given is not the key of the archive's farm: its printer keys and other secrets would not decrypt.",
     );
   }
-  return key;
+  return { what: 'move', from: key };
 }
 
 /** Why the farm cannot take a restore, or null when it is empty (design, section 4). */
@@ -296,6 +306,8 @@ export interface RestoreOptions {
   env?: NodeJS.ProcessEnv;
   /** The key of the archive's farm when the archive does not carry it (design, 6.3). */
   archiveKey?: Buffer | null;
+  /** Clears the secrets when nobody has the key they need (restore over a farm design, section 6). */
+  withoutSecrets?: boolean;
   /** Given to replace a farm that holds data; without it such a farm is refused. */
   replace?: ReplaceRequest;
   /**
@@ -310,6 +322,8 @@ export interface Restored {
   manifest: Manifest;
   /** Whether a farm that held data was replaced. */
   replaced: boolean;
+  /** The secrets that were cleared and have to be entered again. */
+  missing: MissingSecret[];
 }
 
 /**
@@ -324,7 +338,7 @@ export async function restoreFarm(
 ): Promise<Restored> {
   const tar = new TarReader(input);
   const manifest = await readManifest(tar);
-  const archiveKey = checkManifest(manifest, farm.secretKey, options.archiveKey ?? null);
+  const secrets = checkManifest(manifest, farm.secretKey, options);
   const inUse = () =>
     new BackupRefused(
       'farm_in_use',
@@ -344,7 +358,11 @@ export async function restoreFarm(
     if ((await otherConnections(db)) > 0) throw inUse();
     const earlier = await recover(db, farm.filesDir);
     if (earlier === 'finished' && options.sameArchive === true) {
-      return { manifest, replaced: (await restoreNote(db))?.replaced === true };
+      return {
+        manifest,
+        replaced: (await restoreNote(db))?.replaced === true,
+        missing: await missingSecrets(db),
+      };
     }
     const { replaced, copyTo } = await checkFarm(db, farm, manifest, options.replace);
 
@@ -368,7 +386,8 @@ export async function restoreFarm(
         options.env,
       );
       await step('loaded');
-      if (archiveKey !== null) await moveSecrets(db, archiveKey, farm.secretKey);
+      if (secrets.what === 'move') await moveSecrets(db, secrets.from, farm.secretKey);
+      if (secrets.what === 'clear') await clearSecrets(db);
       await step('secrets_ready');
       if (lockLost) throw inUse();
       await commitRestore(db, { replaced, files: name });
@@ -397,7 +416,7 @@ export async function restoreFarm(
         { cause: error },
       );
     }
-    return { manifest, replaced };
+    return { manifest, replaced, missing: await missingSecrets(db) };
   } finally {
     await db.destroy();
     await lock.release();
@@ -477,6 +496,11 @@ async function moveSecrets(db: Kysely<Database>, from: Buffer, to: Buffer): Prom
       `the archive's secrets could not be moved to this server's key: ${(error as Error).message}`,
     );
   }
+}
+
+/** Nothing is connected to a printer during a restore, so no entry goes for that. */
+function missingSecrets(db: Kysely<Database>): Promise<MissingSecret[]> {
+  return new MissingSecretRepository(db).list(() => false);
 }
 
 /** Puts the old farm back after `cause`; null when it had not been touched yet. */

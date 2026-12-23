@@ -1,5 +1,6 @@
 import { PassThrough } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FarmRuntime } from '@plastic-barrel/core';
 import { FileStorageError } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
@@ -52,6 +53,20 @@ const OutcomeSchema = Type.Object(
   { description: 'How the restore at the server’s last start went.' },
 );
 
+const MissingSecretSchema = Type.Object({
+  kind: Type.Union(
+    [Type.Literal('printer'), Type.Literal('ai_connection'), Type.Literal('farm_secret')],
+    { description: 'What the secret belongs to.' },
+  ),
+  id: Type.String({
+    description:
+      'The id of the printer or AI connection; for a secret of the farm, which one: `github_token`, `spoolman_password`, `google_client_secret` or `google_service_account_key`.',
+  }),
+  name: Type.Union([Type.String(), Type.Null()], {
+    description: 'The name of the printer or connection; null for a secret of the farm.',
+  }),
+});
+
 function outcomeOut(outcome: RestoreOutcome | null) {
   return outcome === null ? null : { ...outcome, finishedAt: outcome.finishedAt.toISOString() };
 }
@@ -76,7 +91,7 @@ function sessionError(error: unknown): unknown {
 /** Downloading the farm and restoring an archive into an empty one (backup and restore design, 6). */
 export function backupRoutes(
   app: FastifyInstance,
-  deps: { backups: FarmBackups; uploadSessions: UploadSessions },
+  deps: { backups: FarmBackups; uploadSessions: UploadSessions; farm: FarmRuntime },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -134,12 +149,13 @@ export function backupRoutes(
         tags,
         summary: 'Whether the farm can take a restore, and how the last one went',
         description:
-          '`refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none.',
+          '`refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none. `missingSecrets` lists what a restore without the archive’s key cleared and nobody has entered yet; an entry goes once the secret is set, its printer is archived or answers without a key, or its connection is removed.',
         response: {
           200: Type.Object({
             refusal: Type.Union([Refusal, Type.Null()]),
             waiting: Type.Boolean(),
             outcome: Type.Union([OutcomeSchema, Type.Null()]),
+            missingSecrets: Type.Array(MissingSecretSchema),
           }),
         },
       },
@@ -153,7 +169,28 @@ export function backupRoutes(
             : { code: state.refusal.code, message: state.refusal.message },
         waiting: state.waiting,
         outcome: outcomeOut(state.outcome),
+        missingSecrets: await deps.backups.missingSecrets(
+          (id) => deps.farm.view(id)?.snapshot.connection === 'online',
+        ),
       };
+    },
+  );
+
+  api.delete(
+    '/api/backup/restore/missing-secrets',
+    {
+      config: { permission: 'farm.restore' },
+      schema: {
+        tags,
+        summary: 'Hide the list of secrets to enter again',
+        description:
+          'Drops `missingSecrets` of `GET /api/backup/restore`, for secrets the farm no longer needs. No secret changes.',
+        response: { 204: Type.Null() },
+      },
+    },
+    async (_request, reply) => {
+      await deps.backups.hideMissingSecrets();
+      return reply.code(204).send(null);
     },
   );
 
@@ -191,7 +228,7 @@ export function backupRoutes(
         tags,
         summary: 'Start restoring an archive into this empty farm',
         description:
-          'Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). The disk needs room for the archive twice (507 `storage_full`).',
+          'Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). `withoutSecrets: true` says that key is lost: where it is needed and not given, the restore clears the secrets nobody can read, such as printer API keys, and `missingSecrets` of `GET /api/backup/restore` then lists them. The disk needs room for the archive twice (507 `storage_full`).',
         body: Type.Object({
           name: Type.String({ minLength: 1, maxLength: 255 }),
           sizeBytes: Type.Integer({ minimum: 1 }),
@@ -203,6 +240,7 @@ export function backupRoutes(
             },
           ),
           secretKey: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+          withoutSecrets: Type.Optional(Type.Boolean()),
         }),
         response: { 201: UploadSessionSchema, 409: ErrorBody, 422: ErrorBody, 507: ErrorBody },
       },
@@ -213,7 +251,11 @@ export function backupRoutes(
       const { name, sizeBytes, manifest } = request.body;
       let prepared: Awaited<ReturnType<FarmBackups['prepare']>>;
       try {
-        prepared = await deps.backups.prepare(manifest, request.body.secretKey ?? null);
+        prepared = await deps.backups.prepare(
+          manifest,
+          request.body.secretKey ?? null,
+          request.body.withoutSecrets === true,
+        );
       } catch (error) {
         return sendRefusal(reply, error);
       }

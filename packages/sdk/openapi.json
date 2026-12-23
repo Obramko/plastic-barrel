@@ -91852,7 +91852,7 @@
         "tags": [
           "backup"
         ],
-        "description": "`refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none.",
+        "description": "`refusal` says why a restore would be refused now (a farm that holds data), null when the farm is empty. `waiting` is true once an archive is checked and waits for the restart. `outcome` is the restore at the server’s last start, null when there was none. `missingSecrets` lists what a restore without the archive’s key cleared and nobody has entered yet; an entry goes once the secret is set, its printer is archived or answers without a key, or its connection is removed.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -91863,7 +91863,8 @@
                   "required": [
                     "refusal",
                     "waiting",
-                    "outcome"
+                    "outcome",
+                    "missingSecrets"
                   ],
                   "properties": {
                     "refusal": {
@@ -91987,11 +91988,76 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "missingSecrets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "printer"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "ai_connection"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "farm_secret"
+                                ]
+                              }
+                            ],
+                            "description": "What the secret belongs to."
+                          },
+                          "id": {
+                            "type": "string",
+                            "description": "The id of the printer or AI connection; for a secret of the farm, which one: `github_token`, `spoolman_password`, `google_client_secret` or `google_service_account_key`."
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The name of the printer or connection; null for a secret of the farm."
+                          }
+                        }
+                      }
                     }
                   }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/backup/restore/missing-secrets": {
+      "delete": {
+        "summary": "Hide the list of secrets to enter again",
+        "tags": [
+          "backup"
+        ],
+        "description": "Drops `missingSecrets` of `GET /api/backup/restore`, for secrets the farm no longer needs. No secret changes.",
+        "responses": {
+          "204": {
+            "description": "Default Response"
           }
         }
       }
@@ -92059,7 +92125,7 @@
         "tags": [
           "backup"
         ],
-        "description": "Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). The disk needs room for the archive twice (507 `storage_full`).",
+        "description": "Checks the manifest the client read from the archive, the farm and the key, then opens an upload session for the archive (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`. At the finish the server reads the whole archive, and once it is `done` (`result`: `createdAt`, `appVersion`, `acceptedAt`, `restartInMs`) the server restarts after `restartInMs` and restores the archive at that start; read `GET /api/backup/restore/outcome` until it answers. `secretKey` is the `PB_SECRET_KEY` of the archive’s server, needed only when the archive does not carry it and this server’s key differs (422 `secret_key_needed`). `withoutSecrets: true` says that key is lost: where it is needed and not given, the restore clears the secrets nobody can read, such as printer API keys, and `missingSecrets` of `GET /api/backup/restore` then lists them. The disk needs room for the archive twice (507 `storage_full`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -92091,6 +92157,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "withoutSecrets": {
+                    "type": "boolean"
                   }
                 }
               }

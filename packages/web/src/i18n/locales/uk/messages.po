@@ -4253,6 +4253,10 @@ msgstr "будь-яка плита"
 msgid "API key"
 msgstr "Ключ API"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "API key of {name}"
+msgstr "Ключ API принтера {name}"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "API requests"
 msgstr "Запити до API"
@@ -8451,6 +8455,10 @@ msgstr "Усі, хто тут працює, позначаються як «не
 msgid "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
 msgstr "тиждень усіх на сторінці «Розклади»; входить у «Керувати присутністю», «Вказувати присутність інших» і «Керувати командами»"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Everything else is restored. The API keys of printers and the passwords and keys of outside services will have to be entered again; this page lists them after the restore."
+msgstr "Решту буде відновлено. Ключі API принтерів, а також паролі й ключі зовнішніх сервісів доведеться ввести знову; після відновлення ця сторінка покаже їхній список."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
 msgstr "Конкретні філаменти"
@@ -9709,6 +9717,7 @@ msgid "GitHub refused the farm’s GitHub token. Someone who manages the farm se
 msgstr "GitHub відхилив токен GitHub ферми. Його може замінити або видалити той, хто керує налаштуваннями ферми."
 
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/system/BackupSection.tsx
 msgid "GitHub token"
 msgstr "Токен GitHub"
 
@@ -9856,6 +9865,10 @@ msgstr "Простір Google Chat «{title}»"
 #: src/features/account/chatName.ts
 msgid "Google Chat: direct message"
 msgstr "Google Chat: особисті повідомлення"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Google client secret"
+msgstr "Секрет клієнта Google"
 
 #: src/app/api.ts
 msgid "Google refused the farm’s service account key or could not be reached."
@@ -10092,6 +10105,10 @@ msgstr "hex"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "hex says: {name}"
 msgstr "hex каже: {name}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Hide this list"
+msgstr "Сховати цей список"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
@@ -10388,6 +10405,10 @@ msgstr "Не знаю, скільки лишилось"
 #: src/features/help/AskPanel.tsx
 msgid "I don’t know that."
 msgstr "Цього я не знаю."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "I no longer have this key"
+msgstr "Цього ключа в мене більше немає"
 
 #: src/features/help/AskPanel.tsx
 msgid "I only answer questions about the farm, 3D printing and how to use the manager."
@@ -10941,6 +10962,14 @@ msgstr "Ключ спливає сьогодні"
 #: src/features/settings/AiKeyState.tsx
 msgid "Key expires tomorrow"
 msgstr "Ключ спливає завтра"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Key of the AI connection {name}"
+msgstr "Ключ з’єднання з ШІ «{name}»"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Key of the Google service account"
+msgstr "Ключ сервісного акаунта Google"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Key valid until"
@@ -19061,6 +19090,10 @@ msgstr "Другий рядок"
 msgid "Seconds per printer"
 msgstr "Секунд на принтер"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Secrets to enter again"
+msgstr "Секрети, які треба ввести знову"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Sections"
@@ -20100,6 +20133,10 @@ msgstr "У Spoolman не лишилося невикористаної коту�
 #: src/features/production/FilamentsView.tsx
 msgid "Spoolman has them, but no colour word yet. Orders by name never pick them."
 msgstr "Вони є в Spoolman, але слова для кольору ще нема. Замовлення за назвою їх не беруть."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Spoolman password"
+msgstr "Пароль Spoolman"
 
 #: src/features/production/RulePreview.tsx
 msgid "Spoolman refused the farm’s login"
@@ -23281,6 +23318,10 @@ msgstr "Сервер не завершив заборону зняття."
 msgid "The server did not give a code."
 msgstr "Сервер не видав код."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server did not hide the list."
+msgstr "Сервер не сховав список."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "The server did not import the models."
 msgstr "Сервер не імпортував моделі."
@@ -24031,6 +24072,10 @@ msgstr "На цій фермі вже є дані, а ця сторінка ві
 #: src/features/settings/system/BackupSection.tsx
 msgid "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
 msgstr "На цій фермі вже є дані, а ця сторінка відновлює лише порожню ферму. Замінити цю ферму архівом може команда відновлення, коли сервер зупинено. Вона видалить усе, що додано після створення архіву."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm was restored without the encryption key of the old server, so these were cleared. Each goes from the list once it is entered."
+msgstr "Цю ферму відновлено без ключа шифрування старого сервера, тому ці секрети стерто. Кожен зникає зі списку, щойно його введено."
 
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"

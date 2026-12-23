@@ -181,7 +181,7 @@ describe('restore refuses', SLOW, () => {
     target: { test: TestDatabase; farm: FarmLocation },
     bytes: Buffer,
     message: RegExp,
-    options: { archiveKey?: Buffer } = {},
+    options: { archiveKey?: Buffer; withoutSecrets?: boolean } = {},
   ): Promise<void> {
     const before = await tableDigests(target.test);
     const files = await fileDigests(target.farm.filesDir);
@@ -222,6 +222,11 @@ describe('restore refuses', SLOW, () => {
     target.farm.secretKey = OTHER_KEY;
     await refusedWithNothingChanged(target, archive, /not the key of the archive/, {
       archiveKey: Buffer.alloc(32, 3),
+    });
+    // Whoever gives a key has one, so a wrong one is a mistake and clears nothing.
+    await refusedWithNothingChanged(target, archive, /not the key of the archive/, {
+      archiveKey: Buffer.alloc(32, 3),
+      withoutSecrets: true,
     });
   });
 
@@ -308,6 +313,25 @@ describe('the encryption key', SLOW, () => {
     target.farm.secretKey = OTHER_KEY;
     await restore(target.farm, archive, { archiveKey: KEY });
     expect(await printerKey(target.test, OTHER_KEY)).toBe('luna-api-key');
+  });
+
+  it('lost for good is no reason to lose the farm: its secrets are cleared and listed', async () => {
+    const source = await seededFarm();
+    const archive = await backup(source.farm);
+    const target = await emptyFarm();
+    target.farm.secretKey = OTHER_KEY;
+    const { missing } = await restore(target.farm, archive, { withoutSecrets: true });
+    expect(missing).toEqual([{ kind: 'printer', id: expect.any(String), name: 'Luna' }]);
+    expect(await printerKey(target.test, OTHER_KEY)).toBeNull();
+  });
+
+  it('that is there after all clears nothing', async () => {
+    const source = await seededFarm();
+    const archive = await backup(source.farm);
+    const target = await emptyFarm();
+    const { missing } = await restore(target.farm, archive, { withoutSecrets: true });
+    expect(missing).toEqual([]);
+    expect(await printerKey(target.test, KEY)).toBe('luna-api-key');
   });
 });
 

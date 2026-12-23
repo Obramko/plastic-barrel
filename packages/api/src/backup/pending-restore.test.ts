@@ -37,13 +37,17 @@ describe('pending restore', () => {
     const location = await farm();
     const archive = join(await folder(), 'upload');
     await writeFile(archive, 'meow');
-    await stagePendingRestore(location.filesDir, archive, Buffer.alloc(32, 3));
+    await stagePendingRestore(location.filesDir, archive, {
+      archiveKey: Buffer.alloc(32, 3),
+      withoutSecrets: false,
+    });
     const dir = pendingRestoreDir(location.filesDir);
     expect(existsSync(archive)).toBe(false);
     expect(await readFile(join(dir, 'archive.tar'), 'utf8')).toBe('meow');
     expect((await stat(join(dir, 'request.json'))).mode & 0o077).toBe(0);
     expect(JSON.parse(await readFile(join(dir, 'request.json'), 'utf8'))).toEqual({
       archiveKey: Buffer.alloc(32, 3).toString('base64'),
+      withoutSecrets: false,
     });
   });
 
@@ -51,7 +55,10 @@ describe('pending restore', () => {
     const location = await farm();
     const archive = join(await folder(), 'upload');
     await writeFile(archive, 'meow'.repeat(400));
-    await stagePendingRestore(location.filesDir, archive, null);
+    await stagePendingRestore(location.filesDir, archive, {
+      archiveKey: null,
+      withoutSecrets: false,
+    });
     expect(await runPendingRestore(location, { clock })).toEqual({
       state: 'failed',
       finishedAt: FINISHED,

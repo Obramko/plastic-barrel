@@ -50,7 +50,8 @@ chmod 600 .env
 
 The last command lets only you read the file, because it holds the farm's secrets. Keep a copy of
 `PB_SECRET_KEY` somewhere safe, away from the machine. The manager encrypts printer API keys and other
-secrets with it, so a backup of the database is no use without it.
+secrets with it. A backup restored without it comes back
+[without those secrets](../running-the-server/docker-compose.md#when-the-key-is-lost).
 
 ## 3. Name the first admin
 

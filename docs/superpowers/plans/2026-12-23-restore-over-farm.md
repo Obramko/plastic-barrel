@@ -33,7 +33,7 @@ test. Two pull requests: steps 1 to 5 are the first, steps 6 to 8 the second, on
    at desktop and phone width, light and dark.
 8. **End to end and documentation, second part.** The route test runs a pending restore without the key
    through to the list and back to empty. "When the key is lost" in both languages, the note in
-   `getting-started/install.md`, stamps, shots if the page has any. {12.4bq} leaves the backlog.
+   `getting-started/install.md`, stamps, shots if the page has any. {12.4bq} in the main spec says that it is built.
 
 Before each pull request: rebase on `origin/main`, take the next free migration number, `pnpm
 check:changed`. The full check runs on GitHub.

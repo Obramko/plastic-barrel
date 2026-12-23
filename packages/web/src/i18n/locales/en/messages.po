@@ -4253,6 +4253,10 @@ msgstr "any plate"
 msgid "API key"
 msgstr "API key"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "API key of {name}"
+msgstr "API key of {name}"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "API requests"
 msgstr "API requests"
@@ -8451,6 +8455,10 @@ msgstr "Everyone who works here is marked not coming, and so are the staffed hou
 msgid "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
 msgstr "everyone's week on the Schedules page; Manage presence, Report others’ presence and Manage teams include it"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Everything else is restored. The API keys of printers and the passwords and keys of outside services will have to be entered again; this page lists them after the restore."
+msgstr "Everything else is restored. The API keys of printers and the passwords and keys of outside services will have to be entered again; this page lists them after the restore."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
 msgstr "Exact filaments"
@@ -9709,6 +9717,7 @@ msgid "GitHub refused the farm’s GitHub token. Someone who manages the farm se
 msgstr "GitHub refused the farm’s GitHub token. Someone who manages the farm settings can replace or remove it."
 
 #: src/features/settings/GitHubTokenForm.tsx
+#: src/features/settings/system/BackupSection.tsx
 msgid "GitHub token"
 msgstr "GitHub token"
 
@@ -9856,6 +9865,10 @@ msgstr "Google Chat space “{title}”"
 #: src/features/account/chatName.ts
 msgid "Google Chat: direct message"
 msgstr "Google Chat: direct message"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Google client secret"
+msgstr "Google client secret"
 
 #: src/app/api.ts
 msgid "Google refused the farm’s service account key or could not be reached."
@@ -10092,6 +10105,10 @@ msgstr "hex"
 #: src/features/production/ColourSuggestionsDialog.tsx
 msgid "hex says: {name}"
 msgstr "hex says: {name}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Hide this list"
+msgstr "Hide this list"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Highest"
@@ -10388,6 +10405,10 @@ msgstr "I do not know how much is left"
 #: src/features/help/AskPanel.tsx
 msgid "I don’t know that."
 msgstr "I don’t know that."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "I no longer have this key"
+msgstr "I no longer have this key"
 
 #: src/features/help/AskPanel.tsx
 msgid "I only answer questions about the farm, 3D printing and how to use the manager."
@@ -10941,6 +10962,14 @@ msgstr "Key expires today"
 #: src/features/settings/AiKeyState.tsx
 msgid "Key expires tomorrow"
 msgstr "Key expires tomorrow"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Key of the AI connection {name}"
+msgstr "Key of the AI connection {name}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Key of the Google service account"
+msgstr "Key of the Google service account"
 
 #: src/features/settings/AiConnections.tsx
 msgid "Key valid until"
@@ -19061,6 +19090,10 @@ msgstr "Second line"
 msgid "Seconds per printer"
 msgstr "Seconds per printer"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Secrets to enter again"
+msgstr "Secrets to enter again"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Sections"
@@ -20100,6 +20133,10 @@ msgstr "Spoolman has no unused spool of this filament left. Add one in Spoolman.
 #: src/features/production/FilamentsView.tsx
 msgid "Spoolman has them, but no colour word yet. Orders by name never pick them."
 msgstr "Spoolman has them, but no colour word yet. Orders by name never pick them."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Spoolman password"
+msgstr "Spoolman password"
 
 #: src/features/production/RulePreview.tsx
 msgid "Spoolman refused the farm’s login"
@@ -23281,6 +23318,10 @@ msgstr "The server did not end the hold."
 msgid "The server did not give a code."
 msgstr "The server did not give a code."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server did not hide the list."
+msgstr "The server did not hide the list."
+
 #: src/features/models/OrcaPicker.tsx
 msgid "The server did not import the models."
 msgstr "The server did not import the models."
@@ -24031,6 +24072,10 @@ msgstr "This farm holds data, and this page restores an empty farm only."
 #: src/features/settings/system/BackupSection.tsx
 msgid "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
 msgstr "This farm holds data, and this page restores an empty farm only. The restore command can replace this farm with an archive while the server is stopped. That deletes everything added since the archive was made."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm was restored without the encryption key of the old server, so these were cleared. Each goes from the list once it is entered."
+msgstr "This farm was restored without the encryption key of the old server, so these were cleared. Each goes from the list once it is entered."
 
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"

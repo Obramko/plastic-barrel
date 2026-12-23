@@ -4,7 +4,7 @@
  */
 import type { Readable, Writable } from 'node:stream';
 import type { Clock } from '@plastic-barrel/core';
-import type { Database } from '@plastic-barrel/db';
+import { type Database, type MissingSecret, MissingSecretRepository } from '@plastic-barrel/db';
 import type { Kysely } from 'kysely';
 import {
   BackupRefused,
@@ -31,10 +31,14 @@ export class BackupBusy extends Error {
   }
 }
 
-/** What a restore was opened with: the archive's manifest and the key its secrets need, if any. */
+/**
+ * What a restore was opened with: the archive's manifest and the key its secrets need, if any, or that
+ * they are cleared because nobody has it.
+ */
 export interface PreparedRestore {
   manifest: Manifest;
   archiveKey: Buffer | null;
+  withoutSecrets: boolean;
 }
 
 /** Whether the farm can take a restore, and how the last one at this start went. */
@@ -47,6 +51,7 @@ export interface RestoreState {
 export class FarmBackups {
   readonly #farm: FarmLocation;
   readonly #db: Kysely<Database>;
+  readonly #missing: MissingSecretRepository;
   readonly #clock: Clock;
   readonly #env: NodeJS.ProcessEnv | undefined;
   readonly #outcome: RestoreOutcome | null;
@@ -70,6 +75,7 @@ export class FarmBackups {
   }) {
     this.#farm = deps.farm;
     this.#db = deps.db;
+    this.#missing = new MissingSecretRepository(deps.db);
     this.#clock = deps.clock;
     this.#env = deps.env;
     this.#outcome = deps.outcome;
@@ -113,17 +119,38 @@ export class FarmBackups {
     };
   }
 
+  /** The secrets a restore had to clear and nobody has entered yet. */
+  missingSecrets(connected: (printerId: string) => boolean): Promise<MissingSecret[]> {
+    return this.#missing.list(connected);
+  }
+
+  hideMissingSecrets(): Promise<void> {
+    return this.#missing.hide();
+  }
+
   /**
    * Checks a restore before any byte of the archive is sent: the manifest the page read from the
-   * file, the farm, and the key (design, 6.3). `secretKey` is the old server's `PB_SECRET_KEY`.
+   * file, the farm, and the key (design, 6.3). `secretKey` is the old server's `PB_SECRET_KEY`, and
+   * `withoutSecrets` says that it is lost.
    */
-  async prepare(manifest: unknown, secretKey: string | null): Promise<PreparedRestore> {
+  async prepare(
+    manifest: unknown,
+    secretKey: string | null,
+    withoutSecrets: boolean,
+  ): Promise<PreparedRestore> {
     this.#notWaiting();
     const parsed = parseManifest(manifest);
-    const archiveKey = checkManifest(parsed, this.#farm.secretKey, decodeKey(secretKey));
+    const plan = checkManifest(parsed, this.#farm.secretKey, {
+      archiveKey: decodeKey(secretKey),
+      withoutSecrets,
+    });
     const refusal = await farmNotEmpty(this.#db, this.#farm.filesDir);
     if (refusal !== null) throw refusal;
-    return { manifest: parsed, archiveKey };
+    return {
+      manifest: parsed,
+      archiveKey: plan.what === 'move' ? plan.from : null,
+      withoutSecrets: plan.what === 'clear',
+    };
   }
 
   /**
@@ -142,7 +169,7 @@ export class FarmBackups {
     this.#notWaiting();
     this.#staged = true;
     try {
-      await stagePendingRestore(this.#farm.filesDir, path, prepared.archiveKey);
+      await stagePendingRestore(this.#farm.filesDir, path, prepared);
     } catch (error) {
       this.#staged = false;
       throw error;

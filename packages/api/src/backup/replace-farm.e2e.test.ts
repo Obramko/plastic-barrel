@@ -17,7 +17,7 @@ import {
 import { cleanUp, database, folder, KEY, query, toolsEnv, useFarms } from './farm-test-support.ts';
 
 /**
- * Replacing a farm end to end (restore over a farm design, section 8): the server and the command run
+ * Replacing a farm, and restoring one without its key, end to end (restore over a farm design, section 8): the server and the command run
  * as processes of their own, against simulated printers.
  */
 const COMMAND = fileURLToPath(new URL('../backup.ts', import.meta.url));
@@ -198,6 +198,102 @@ describe('replacing a farm with its own older archive', () => {
       expect(await partNames(after.ask)).toEqual(['Handle']);
       expect((await after.printers()).Tigger?.needsCheck).toBeNull();
       await stop(after.server);
+    },
+    10 * WAIT_MS,
+  );
+});
+
+describe('restoring an archive whose key is lost', () => {
+  it(
+    'brings the farm back on a new machine and lists the secrets until they are entered',
+    async () => {
+      const luna = await MoonrakerSim.start({ apiKey: 'luna-key' });
+      try {
+        const old = await database({ empty: true });
+        const archive = join(await folder(), 'cat-farm.tar');
+        const shared = {
+          PATH: toolsEnv().PATH ?? '',
+          PB_BOOTSTRAP_ADMIN: 'whiskers',
+          PB_BOOTSTRAP_PASSWORD: 'purr-purr-purr',
+        };
+        env = {
+          ...shared,
+          DATABASE_URL: old.url,
+          PB_SECRET_KEY: KEY.toString('base64'),
+          PB_FILES_DIR: await folder(),
+        };
+        const before = await serve();
+        await before.ask('POST', '/api/printers', {
+          name: 'Luna',
+          baseUrl: luna.url,
+          apiKey: 'luna-key',
+        });
+        // Tigger was given a key its Moonraker never asks for.
+        await before.ask('POST', '/api/printers', {
+          name: 'Tigger',
+          baseUrl: sims.Tigger.url,
+          apiKey: 'tigger-key',
+        });
+        // An AI client's token is kept as a hash, so it does not depend on the key.
+        await before.ask('PUT', '/api/settings/farm', { aiClientsFeature: 'on' });
+        const { token } = await before.ask('POST', '/api/ai-clients/tokens', {
+          name: 'Night helper',
+          parts: ['printers'],
+        });
+        await expect
+          .poll(async () => Object.values(await before.printers()).map((p) => p.state), {
+            timeout: WAIT_MS,
+          })
+          .toEqual(['idle', 'idle']);
+        await before.check();
+        await stop(before.server);
+        expect(await command('backup', archive)).toMatchObject({ code: 0 });
+
+        // The machine burns down, and .env with it.
+        const fresh = await database({ empty: true });
+        env = {
+          ...shared,
+          DATABASE_URL: fresh.url,
+          PB_SECRET_KEY: Buffer.alloc(32, 9).toString('base64'),
+          PB_FILES_DIR: await folder(),
+        };
+        const refused = await command('restore', archive);
+        expect(refused.code).toBe(1);
+        expect(refused.output).toContain('--without-secrets');
+        const restored = await command('restore', '--without-secrets', archive);
+        expect(restored.output).toContain('the API key of the printer Luna');
+        expect(restored.output).toContain('the API key of the printer Tigger');
+        expect(restored.code).toBe(0);
+
+        const after = await serve();
+        const missing = async () =>
+          (await after.ask('GET', '/api/backup/restore')).missingSecrets.map(
+            (secret: { name: string }) => secret.name,
+          );
+        await expect.poll(missing, { timeout: WAIT_MS }).toEqual(['Luna']);
+        expect((await after.printers()).Luna?.state).toBe('offline');
+        const reads = await fetch(`${after.server.url}/mcp`, {
+          method: 'POST',
+          headers: {
+            accept: 'application/json, text/event-stream',
+            'content-type': 'application/json',
+            authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+        });
+        expect(reads.status).toBe(200);
+        const { id } = (await after.ask('GET', '/api/printers')).find(
+          (printer: { name: string }) => printer.name === 'Luna',
+        );
+        await after.ask('PATCH', `/api/printers/${id}`, { apiKey: 'luna-key' });
+        expect(await missing()).toEqual([]);
+        await expect
+          .poll(async () => (await after.printers()).Luna, { timeout: WAIT_MS })
+          .toEqual({ state: 'idle', needsCheck: { reason: 'restored' } });
+        await stop(after.server);
+      } finally {
+        await luna.stop();
+      }
     },
     10 * WAIT_MS,
   );
