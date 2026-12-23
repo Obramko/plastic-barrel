@@ -162,6 +162,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | scheduler, player | планувальник, програвач | the part that decides what a free printer in auto starts; the first such part, which plays the queues |
 | farm switch | Автозапуск | auto starts on or off for the whole farm |
 | print run | друк | one plate printed on one printer, with its outcome and rejects |
+| pass | прохід | one round of a file that prints its plate several times (`M808`); each pass is a print run of its own |
 | clear, clearing | зняття | taking the parts off the bed and telling the farm the bed is free |
 | clearing hold | заборона зняття | a farm-wide "do not clear now" |
 | print block | блокування | a window, one-off or weekly, in which no new print starts |
@@ -189,6 +190,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | queues and the player | `queues.ts`, `queue-walk.ts`, `player/` | `player-*.ts`, `routes/queues.ts` | `features/queues`, `pages/QueuesPage.tsx` |
 | orders, parts, products, plates | `production/` | `routes/orders.ts`, `catalog.ts` | `features/production` |
 | printing by hand, uploads, files | `printing/` | `print-start.ts`, `uploads.ts`, `files.ts` | `features/printing`, `features/files` |
+| files that repeat their plate | `printing/gcode-read.ts`, `printing/repeat.ts` | `run-loops.ts`, `loop-ends.ts` | `features/printing/PassBars.tsx`, `features/queues/bars/loops.ts` |
 | teams | `teams.ts` | `routes/teams.ts` | `features/calendar` |
 | visits and presence | `visits/`, `presence/` | `routes/visits-*.ts`, `presence.ts` | `features/calendar`, `features/schedule` |
 | print blocks, clearing hold | `blocks/`, `hold.ts` | `print-blocks.ts`, `routes/hold.ts` | `features/blocks` |

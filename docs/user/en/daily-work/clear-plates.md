@@ -162,6 +162,10 @@ shows both **Needs a check** and **Plate to clear**. The menu beside **Cleared**
 all rejected…**, for when the printer is what failed. Take off what is on the
 bed, then look the printer over: [Check a printer](checks.md) says what to look at.
 
+In [a file that prints its plate several times](queues.md#a-file-that-prints-its-plate-several-times) every
+pass is a print of its own. Say Ginger makes 4 handles in a pass and you cancel in the third: the 8 handles of
+the first two passes stay made, and only the third is cancelled.
+
 ## During a clearing hold
 
 While clearing is on hold, leave finished prints on the beds. If you press **Cleared** anyway, the

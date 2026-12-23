@@ -204,6 +204,10 @@ end of the forecast. The page opens at now; the past loads as you go back to it.
 - A pause shows as a lilac stretch inside its plate: a print that paused for a filament runout and went
   on is still one plate from its first start. Hover over the pause, or tap the plate, for its time and
   why the print paused, when the printer said: the filament ran out or got stuck, or a planned change.
+- Two round arrows on a plate mark
+  [a file that prints its plate several times](queues.md#a-file-that-prints-its-plate-several-times). Its passes
+  are one plate, with a line where each ends, and its name says how many there are or which one prints now.
+  How many passes will come is a forecast too, and changes with the queues.
 - A coloured stripe on the left of a plate names its queue, in the queue's colour.
 - A dotted line after a plate is the time it waits, or waited, to be cleared.
 - Short brass marks above the bands are the planned visits; the lighter background is the time someone
@@ -223,6 +227,8 @@ end of the forecast. The page opens at now; the past loads as you go back to it.
   first two days ahead; after that its queues are always in list order.
 
 While auto starts are off the bars show what was printed and no forecast.
+
+![The time bars with Belt handles on every printer: on Ginger pass 3 of 5 prints now, and Luna, Smudge and Tom are to print it in three or four passes, with a line between the passes](../../screenshots/en/print-schedule-repeats.png)
 
 **←**, **Today** and **→** move along the strip; **Today** puts now a quarter of the way across. Zoom
 with the buttons under the bars, with Ctrl and the mouse wheel on a computer, or with a pinch on a phone.

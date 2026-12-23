@@ -1065,6 +1065,135 @@ function withObjects(defines: readonly string[], note: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
+/** The wand handles' gcode that prints its plate this many times, as `M808` around its layers tells. */
+function repeating(passes: number): Uint8Array {
+  const lines = Buffer.from(fixtureGcode('orca-wand-handles-one-slot.gcode', 'handles on a belt'))
+    .toString('latin1')
+    .split('\n');
+  const first = lines.indexOf(';LAYER_CHANGE');
+  const last = lines.findLastIndex((line) => line.startsWith('EXCLUDE_OBJECT_END'));
+  lines.splice(last + 1, 0, 'M808');
+  lines.splice(first, 0, `M808 L${passes}`);
+  return new TextEncoder().encode(lines.join('\n'));
+}
+
+/** "Belt handles.gcode" waits to be linked: it prints its four wand handles five times. */
+async function beltHandlesWait(farm: DocsFarm): Promise<string> {
+  return uploadFromBrowser(farm, 'Belt handles.gcode', repeating(5));
+}
+
+/** "Belt handles.gcode" linked to a plate of its own, whose code pushes the handles off the belt. */
+async function beltHandles(farm: DocsFarm): Promise<{ id: string; plateId: string }> {
+  const uploadId = await beltHandlesWait(farm);
+  const upload = (await farm.send('admin', 'GET', `/api/uploads/${uploadId}`)) as {
+    analysis: { objects: Array<{ name: string }> };
+    proposal: { profileId: string };
+  };
+  const [filament] = (await farm.send('admin', 'GET', '/api/filament-profiles')) as Array<{
+    id: string;
+  }>;
+  return (await farm.send('admin', 'POST', `/api/uploads/${uploadId}/confirm`, {
+    profileId: upload.proposal.profileId,
+    plate: { name: 'Belt handles', requiredTags: [] },
+    clearsItself: true,
+    objects: upload.analysis.objects.map(({ name }) => ({
+      object: name,
+      partId: farm.catalog.parts.handle,
+    })),
+    slots: [{ slot: 0, filamentProfileId: filament?.id, grams: 10, feed: 'tool' }],
+    durationS: 2 * 3600,
+    bedTempC: 60,
+  })) as { id: string; plateId: string };
+}
+
+/** Ginger, a belt printer here, is in the third of the five passes of "Belt handles". */
+export async function beltHandlesOnGinger(
+  farm: DocsFarm,
+  version?: { id: string },
+  rowId?: string,
+): Promise<void> {
+  const { t } = farm;
+  const printerId = farm.printerIds.Ginger;
+  const sim = farm.sims.Ginger;
+  const versionId = (version ?? (await beltHandles(farm))).id;
+  const spoolId = t.farm.view(printerId)?.spool?.id ?? null;
+  const [person] = (await farm.send('admin', 'GET', '/api/users')) as Array<{ id: string }>;
+  sim.addLoops();
+  const runId = await t.printStarts.start({
+    printerId,
+    target: { kind: 'version', versionId },
+    slots: [{ slot: 0, spoolId, filamentId: spoolId === null ? null : '1', manual: null }],
+    by: person?.id ?? null,
+    overrideBlock: true,
+    power: 'wait',
+    ...(rowId === undefined ? {} : { row: { rowId, orderId: null } }),
+  });
+  const run = () => t.runs.get(runId);
+  await until('the bed to heat', () =>
+    Boolean(t.farm.view(printerId)?.snapshot.heaters.some(({ target }) => target > 0)),
+  );
+  const path = (await run())?.path ?? '';
+  sim.setFileMetadata(path, { estimated_time: 2 * 3600, filament_total: 4000 });
+  sim.heatUp();
+  await until('the belt to print', async () => (await run())?.state === 'printing');
+  const seen = () => t.farm.view(printerId);
+  while ((seen()?.passes?.number ?? 1) < 3 || (seen()?.passes?.progress ?? 0) < 0.4) {
+    sim.tick(300);
+    const { print_stats: job } = sim.status() as { print_stats: { print_duration: number } };
+    await until('the farm to see the belt move', () => {
+      return seen()?.snapshot.job.printDurationS === job.print_duration;
+    });
+  }
+}
+
+/**
+ * "Belt handles" in the schedule: Ginger is in the third of the passes a row needs, more of them are
+ * in the forecast, and Ginger made the plate five times the day before.
+ */
+async function beltSchedule(farm: DocsFarm): Promise<void> {
+  const { t, printerIds } = farm;
+  await catQueues(farm);
+  const version = await beltHandles(farm);
+  const day = (
+    (await farm.send('admin', 'GET', `/api/locations/${farm.locationId}/queues`)) as Array<{
+      id: string;
+      preset: string | null;
+    }>
+  ).find((queue) => queue.preset === 'day');
+  const row = (await farm.send('admin', 'POST', `/api/queues/${day?.id}/rows`, {
+    plateIds: [version.plateId],
+    targets: { [farm.catalog.parts.handle]: 60 },
+    rules: {},
+    group: { newAt: 1 },
+  })) as { id: string };
+  const from = farm.now().getTime() - 26 * 3600_000;
+  let first: string | null = null;
+  for (let pass = 1; pass <= 5; pass++) {
+    const start = new Date(from + (pass - 1) * 2 * 3600_000);
+    const end = new Date(start.getTime() + 2 * 3600_000);
+    const run: { id: string } = await t.runs.create({
+      printerId: printerIds.Ginger,
+      printerName: 'Ginger',
+      versionId: version.id,
+      source: 'manager',
+      startedBy: null,
+      path: 'Belt handles.gcode',
+      state: 'printing',
+      yields: { [farm.catalog.parts.handle]: 4 },
+      allocation: [],
+      slots: [{ slot: 0, spoolId: '11', filamentId: '1', manual: null }],
+      overrides: { block: null, overBudget: false },
+      at: start,
+      rowId: null,
+      loop: { pass, markMm: 0, markS: 0, ...(first === null ? {} : { id: first }) },
+      ended: { outcome: 'complete', at: end, printedS: 2 * 3600 },
+    });
+    first ??= run.id;
+  }
+  await beltHandlesOnGinger(farm, version, row.id);
+  await farm.send('admin', 'PUT', '/api/scheduler/mode', { mode: 'on' });
+}
+
 /** Objects no plate of the docs farm holds, as an exporter names them. */
 const UNKNOWN_OBJECTS = [
   'WAND_GRIP_V3.stl_id_0_copy_0',
@@ -2678,6 +2807,17 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // One file that prints its plate several times: printing, to come and past.
+    name: 'print-schedule-repeats',
+    route: '/print-schedule',
+    viewport: 'desktop',
+    setUp: beltSchedule,
+    prepare: async (_farm, page) => {
+      await page.locator('label:has(input[type="radio"][value="day"])').click();
+      await page.getByRole('button', { name: /^(Today|Сьогодні)$/ }).waitFor();
+    },
+  },
+  {
     // The week before today: a failed, a cancelled and a paused print, a check and a printer offline.
     name: 'print-schedule-past',
     route: '/print-schedule',
@@ -2779,6 +2919,26 @@ export const shots: readonly Shot[] = [
     crop: '[role="dialog"]',
     setUp: sendCatWandFromSlicer,
     prepare: press(/^(Link…|Прив’язати…)$/),
+  },
+
+  {
+    // The file of a belt printer that prints its plate five times.
+    name: 'link-file-repeats',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 1300,
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      await beltHandlesWait(farm);
+    },
+    prepare: press(/^(Link…|Прив’язати…)$/),
+  },
+  {
+    name: 'printer-passes',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: beltHandlesOnGinger,
   },
 
   {

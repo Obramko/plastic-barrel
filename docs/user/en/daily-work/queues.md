@@ -1,6 +1,6 @@
 ---
 title: Lay out the queues
-description: Queues on a location and on a printer, rows with plate variants, targets in parts and colour rules, conditions, and putting an order or a plate into a queue.
+description: Queues on a location and on a printer, rows with plate variants, targets in parts and colour rules, conditions, putting an order or a plate into a queue, and files that print their plate several times.
 ---
 
 # Lay out the queues
@@ -311,6 +311,84 @@ one, and press **Add the copy**. The row you copied stays as it is.
   no more than it needs. Choose **Outside orders** in the copy to print on top of the order.
 
 Archived plates are left out of the copy, and the window names them.
+
+## A file that prints its plate several times
+
+On a belt printer, or a printer that pushes its parts off the bed by itself, one G-code file can print the
+same plate again and again: at its end it jumps back to the first layer. One such round is a pass. To the farm
+each pass is a print of its own, as if you had started the plate anew: it has its own place on the
+**History** tab, its own parts and its own row.
+
+A row needs 10 handles and "Belt handles" gives 4 in a pass. The farm prints three passes, 12 handles,
+whether the file says five passes or repeats without end.
+
+### What the printer and the file need
+
+The printer's Klipper needs the `[sdcard_loop]` module and the `M808` macro. Both are in
+`sample-macros.cfg`, in the `config` folder of Klipper's own repository; copy them into `printer.cfg`. A
+printer without them prints the plate once and ends as usual.
+
+In the slicer's printer profile:
+
+1. End the start G-code with `M808 L5` for five passes, or `M808 L0` to repeat without end.
+2. Begin the end G-code with the moves that take the parts off, then a line with only `M808`.
+3. Leave at least one more line after that `M808`, such as the one that turns the heaters off. Klipper does
+   not run the last line of a file when nothing follows it, so an `M808` there never jumps back.
+
+The manager finds the loop when the file comes in. **Link the file** says "The file repeats the plate 5
+times. The numbers are for one pass.": the parts, the print time and the filament of the version are those of
+one pass. The farm does not see a loop hidden in a macro of the printer, such as one that `START_PRINT`
+begins, and counts such a file as one pass. A file uploaded before the farm could read loops counts as one
+pass too: upload it again and link it as a new version.
+
+![Link the file for "Belt handles.gcode": the line The file repeats the plate 5 times. The numbers are for one pass.](../../screenshots/en/link-file-repeats.png)
+
+### Who takes the parts off
+
+The page of such a plate, and the window that links its file, have a tick, **The code clears the plate
+itself**. It is off until you turn it on.
+
+- On: when the file ends, the farm takes the bed for empty and starts the next print with nobody there. No
+  plate to clear, no visit for it.
+- Off: after the last pass the plate waits until someone clears it, like any other.
+
+Turn it on only when the code that takes the parts off is inside the loop, before the closing `M808`, so that
+it runs after every pass, the last one too. If it is after the loop or missing, the next print starts on top
+of the parts. After a cancelled or failed print the plate waits for a person either way.
+
+### While it prints
+
+The printer's page has two bars: the pass on top, the whole print under it, each with its end and the time
+left. The tile on the **Farm** page has the same two, with "3/5" beside the pass. A file without end that you
+start by hand has only the bar of its pass, because nobody knows when the whole print ends.
+
+![Ginger's page with Pass 3 of 5 and Whole print, each with its bar, end time and time left](../../screenshots/en/printer-passes.png)
+
+The farm decides whether another pass follows in the last two minutes of the one before, by the same rules by
+which it picks a plate for a free printer. If it would start the same plate again, the file goes on. If it
+would start another plate or nothing, it tells the printer to repeat no more: this pass runs to its end, and
+so does the file. That happens when:
+
+- the row has enough, or you removed it, paused it or cancelled its order;
+- a plate from a queue above should print now;
+- a print block begins, or a condition of the queue no longer holds;
+- you turned auto starts off or put the printer in **Manual**.
+
+A change in the last two minutes of a pass comes too late for it, so one more pass prints.
+
+A file you start by hand runs as many passes as it says, as if you had started that many prints. Started for
+a row, it ends once the row has enough. The farm never ends a file without end that you started for no row, so
+cancel it yourself.
+
+If the printer goes on after it was told to stop, the farm sends "Ginger goes on repeating the plate". The
+parts still count, but for no row. Cancel the print when you have enough.
+
+When the farm was out of touch with the printer while passes ended, it works their number out from the
+filament used. Such prints say **Check rejects** on the printer's **History** tab: compare the parts with
+what came off the printer.
+
+[The time bars](scheduler.md#the-time-bars) show the passes of one file as one plate with a line at the end of
+each pass.
 
 ## Print, Next, Into a queue
 
