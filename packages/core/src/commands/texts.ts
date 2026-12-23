@@ -127,6 +127,49 @@ export interface CommandTexts {
     platesButton: string;
     allPlates: string;
   };
+  work: {
+    whatToPause: string;
+    whatToResume: string;
+    /** What a word may mean, told apart by its kind. */
+    asPart(name: string): string;
+    asProduct(name: string): string;
+    asQueue(name: string): string;
+    asOrder(name: string): string;
+    asPrint(printer: string): string;
+    /** What stops or goes on, inside a sentence. */
+    part(name: string): string;
+    product(name: string): string;
+    queue(name: string): string;
+    row(part: string, queue: string): string;
+    order(name: string): string;
+    noRow(part: string, queue: string): string;
+    /** `until` is a day with a time, or null for no end. */
+    pause(what: readonly string[], until: string | null): string;
+    resume(what: readonly string[]): string;
+    printsFinish: string;
+    orderNoEnd: string;
+    passed(at: string): string;
+    alreadyPaused(what: string): string;
+    notPaused(what: string): string;
+    paused(what: readonly string[], until: string | null): string;
+    resumed(what: readonly string[]): string;
+  };
+  made: {
+    whichPart: string;
+    whichOrder(part: string, count: number): string;
+    orderNow(order: string, made: number): string;
+    none(part: string): string;
+    card(part: string, order: string, before: number, after: number): string;
+    willBeDone: string;
+    willOpen: string;
+    same(part: string, order: string, made: number): string;
+    save: string;
+    addInstead(count: number): string;
+    setInstead(count: number): string;
+    saved(part: string, order: string, made: number): string;
+    changedSince(made: number): string;
+    whoMay(names: readonly string[]): string;
+  };
 }
 
 const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
@@ -281,6 +324,49 @@ const TEXTS: Record<Language, CommandTexts> = {
       platesButton: 'Plates',
       allPlates: 'All that fit',
     },
+    work: {
+      whatToPause: 'What to pause?',
+      whatToResume: 'What to go on with?',
+      asPart: (name) => `${name} (part)`,
+      asProduct: (name) => `${name} (product)`,
+      asQueue: (name) => `${name} (queue)`,
+      asOrder: (name) => `${name} (order)`,
+      asPrint: (printer) => `The print on ${printer}`,
+      part: (name) => `${name} in every queue`,
+      product: (name) => `everything for ${name}`,
+      queue: (name) => `the queue ${name}`,
+      row: (part, queue) => `${part} in ${queue}`,
+      order: (name) => `the order “${name}”`,
+      noRow: (part, queue) => `${queue} has no ${part}.`,
+      pause: (what, until) => `Pause ${what.join(', ')}${until === null ? '' : ` until ${until}`}?`,
+      resume: (what) => `Go on with ${what.join(', ')}?`,
+      printsFinish: 'What prints now is finished.',
+      orderNoEnd: 'An order waits until someone resumes it, without an end.',
+      passed: (at) => `${at} has already passed.`,
+      alreadyPaused: (what) => `${what}: already paused.`,
+      notPaused: (what) => `${what}: not paused.`,
+      paused: (what, until) =>
+        `Paused${until === null ? '' : ` until ${until}`}: ${what.join(', ')}.`,
+      resumed: (what) => `Goes on: ${what.join(', ')}.`,
+    },
+    made: {
+      whichPart: 'Which part did you count?',
+      whichOrder: (part, count) => `${part}, ${count}: which order is it for?`,
+      orderNow: (order, made) => `${order}, now ${made}`,
+      none: (part) =>
+        `No open order has ${part}, and none done in the last 30 days had it. Nothing changes.`,
+      card: (part, order, before, after) =>
+        `${part} made for “${order}”: was ${before}, will be ${after}.`,
+      willBeDone: 'The order will be done.',
+      willOpen: 'The order is done and will open again.',
+      same: (part, order, made) => `${part} made for “${order}” is ${made} already.`,
+      save: 'Save',
+      addInstead: (count) => `Add ${count} instead`,
+      setInstead: (count) => `${count} in all`,
+      saved: (part, order, made) => `Saved. ${part} made for “${order}”: ${made}.`,
+      changedSince: (made) => `The number has changed since, it is ${made} now. It stays.`,
+      whoMay: (names) => `These people have it: ${names.join(', ')}.`,
+    },
   },
   uk: {
     somethingElse: 'Інше',
@@ -382,6 +468,50 @@ const TEXTS: Record<Language, CommandTexts> = {
       colourButton: 'Колір',
       platesButton: 'Плити',
       allPlates: 'Усі, що підходять',
+    },
+    work: {
+      whatToPause: 'Що поставити на паузу?',
+      whatToResume: 'Що продовжити?',
+      asPart: (name) => `${name} (деталь)`,
+      asProduct: (name) => `${name} (виріб)`,
+      asQueue: (name) => `${name} (черга)`,
+      asOrder: (name) => `${name} (замовлення)`,
+      asPrint: (printer) => `Друк на ${printer}`,
+      part: (name) => `${name} в усіх чергах`,
+      product: (name) => `усе для ${name}`,
+      queue: (name) => `черга «${name}»`,
+      row: (part, queue) => `${part} у черзі «${queue}»`,
+      order: (name) => `замовлення «${name}»`,
+      noRow: (part, queue) => `У черзі «${queue}» немає ${part}.`,
+      pause: (what, until) =>
+        `Поставити на паузу${until === null ? '' : ` до ${until}`}: ${what.join(', ')}?`,
+      resume: (what) => `Продовжити: ${what.join(', ')}?`,
+      printsFinish: 'Те, що вже друкується, додрукується до кінця.',
+      orderNoEnd: 'Замовлення чекатиме, доки хтось його не продовжить: терміну в нього немає.',
+      passed: (at) => `${at}: цей час уже минув.`,
+      alreadyPaused: (what) => `${what}: уже на паузі.`,
+      notPaused: (what) => `${what}: не на паузі.`,
+      paused: (what, until) =>
+        `На паузі${until === null ? '' : ` до ${until}`}: ${what.join(', ')}.`,
+      resumed: (what) => `Працює далі: ${what.join(', ')}.`,
+    },
+    made: {
+      whichPart: 'Яку деталь ви порахували?',
+      whichOrder: (part, count) => `${part}, ${count} шт.: для якого це замовлення?`,
+      orderNow: (order, made) => `${order}, зараз ${made}`,
+      none: (part) =>
+        `${part}: немає ні відкритого замовлення з цією деталлю, ні виконаного за останні 30 днів. Нічого не змінено.`,
+      card: (part, order, before, after) =>
+        `${part}, зроблено для «${order}»: було ${before}, буде ${after}.`,
+      willBeDone: 'Замовлення стане виконаним.',
+      willOpen: 'Замовлення виконане і знову відкриється.',
+      same: (part, order, made) => `${part}, зроблено для «${order}»: уже ${made}.`,
+      save: 'Зберегти',
+      addInstead: (count) => `Натомість додати ${count}`,
+      setInstead: (count) => `Усього ${count}`,
+      saved: (part, order, made) => `Збережено. ${part}, зроблено для «${order}»: ${made}.`,
+      changedSince: (made) => `Число відтоді змінилося, зараз ${made}. Лишаю як є.`,
+      whoMay: (names) => `Він є в: ${names.join(', ')}.`,
     },
   },
 };

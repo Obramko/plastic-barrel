@@ -1,5 +1,4 @@
-import type { ColourRule, CommandTexts, Draft, Named, QueuePreset } from '@plastic-barrel/core';
-import { commandTexts, LANGUAGES } from '@plastic-barrel/core';
+import type { ColourRule, Draft, Named } from '@plastic-barrel/core';
 import type { BookOrder, BookPart, BookQueue } from './book.ts';
 import { answers, CHOICES_MAX, type Picked, pick, saidIn } from './choose.ts';
 import {
@@ -10,6 +9,7 @@ import {
   type Resolution,
   type RunResult,
 } from './model.ts';
+import { placeOf, queueName, queueNames } from './queue-names.ts';
 
 type RowDraft = Extract<Draft, { action: 'add_to_queue' }>;
 type Question =
@@ -79,20 +79,6 @@ const idOf = (picked: Picked | 'none' | 'any' | null): string | null =>
 
 const isUnclear = (picked: unknown): picked is Exclude<Picked, { id: string }> =>
   typeof picked === 'object' && picked !== null && !('id' in picked);
-
-/** A preset goes by its name in every language of the app, and by the one a person gave it. */
-function queueNames({ name, preset }: BookQueue): string[] {
-  const presets =
-    preset === null ? [] : LANGUAGES.map((language) => commandTexts(language).presets[preset]);
-  return name === null ? presets : [name, ...presets];
-}
-
-function queueName(
-  queue: { name: string | null; preset: QueuePreset | null },
-  texts: CommandTexts,
-) {
-  return queue.name ?? (queue.preset === null ? '' : texts.presets[queue.preset]);
-}
 
 const partsOf = (plate: { yields: Record<string, number> }) =>
   Object.keys(plate.yields).filter((partId) => (plate.yields[partId] ?? 0) > 0);
@@ -488,18 +474,6 @@ async function colourText(row: Row, ctx: CommandContext): Promise<string> {
   });
   const asOrder = row.order !== null && !row.ownColour && said.length > 0;
   return texts.colour(said.length === 0 ? texts.anyColour : said.join(', '), asOrder);
-}
-
-/** The queue's name, with its location or printer when there are several. */
-async function placeOf(queue: BookQueue, ctx: CommandContext): Promise<string> {
-  const name = queueName(queue, ctx.texts);
-  if (queue.owner.kind === 'printer') {
-    const printer = (await ctx.book.printers()).find(({ id }) => id === queue.owner.id);
-    return printer === undefined ? name : `${name}, ${printer.name}`;
-  }
-  const locations = await ctx.book.locations();
-  const location = locations.find(({ id }) => id === queue.owner.id);
-  return locations.length < 2 || location === undefined ? name : `${name}, ${location.name}`;
 }
 
 async function cardText(row: Row, input: RowInput, ctx: CommandContext): Promise<string[]> {

@@ -13,6 +13,8 @@ export interface CommandContext {
     url: string;
     body?: object;
   }): Promise<{ status: number; body: unknown }>;
+  /** The people who have a permission, by login. */
+  holders(permission: CommandPermission): Promise<string[]>;
   texts: CommandTexts;
   now: Date;
   timeZone: string;
@@ -31,6 +33,8 @@ export type Step =
   | { do: 'type'; what: 'number' | 'name'; text: string }
   /** Does the action, in the way `how` names. */
   | { do: 'run'; how: string }
+  /** Turns to another action, when that is what the words meant; `patch` keeps it from asking back. */
+  | { do: 'become'; draft: Draft; patch: Record<string, unknown> }
   | { do: 'stop' };
 
 export interface Button {

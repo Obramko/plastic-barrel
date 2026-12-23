@@ -15,12 +15,15 @@ import {
   type Resolution,
   type RunResult,
 } from './model.ts';
+import { alsoWork } from './work.ts';
 
 type PrintAction = 'pause' | 'resume' | 'cancel';
 type PrintDraft = Extract<Draft, { printers: Named[] }>;
 
 interface PrintsInput {
   printers: Picked[];
+  /** What else the one name means: the work with that name, as an answer. */
+  work?: { words: string; id: string; label: string } | null;
   /** The print a started cancel paused. */
   paused?: string;
 }
@@ -234,15 +237,60 @@ async function settle(stored: unknown, ctx: CommandContext): Promise<RunResult |
   return next.state === 'waiting' ? null : next;
 }
 
+/** Asks whether a name means the print on a printer or work of the same name. */
+async function printOrWork(
+  action: 'pause' | 'resume',
+  input: PrintsInput,
+  work: { words: string; id: string; label: string },
+  ctx: CommandContext,
+): Promise<Resolution> {
+  const { texts } = ctx;
+  const [printer] = await named(input, ctx);
+  const text = texts.unclear(
+    work.words,
+    action === 'pause' ? texts.work.whatToPause : texts.work.whatToResume,
+  );
+  const what = { words: work.words, names: [] };
+  const things = [{ what, queue: null }];
+  const draft: Draft =
+    action === 'pause'
+      ? { action: 'pause_work', things, until: null }
+      : { action: 'resume_work', things };
+  const print = texts.work.asPrint(printer?.printer.name ?? work.words);
+  return {
+    kind: 'ask',
+    text,
+    rows: answers(
+      ctx,
+      [
+        { label: print, do: { do: 'set', patch: { work: null } } },
+        {
+          label: work.label,
+          do: { do: 'become', draft, patch: { things: [{ what: { id: work.id }, queue: null }] } },
+        },
+      ],
+      null,
+    ),
+  };
+}
+
 /** Pausing and resuming: one card for all the printers named. */
 function togetherWith(action: 'pause' | 'resume'): ActionHandler<PrintDraft, PrintsInput> {
   return {
-    start: async (draft, ctx) => ({ printers: await start(action, draft.printers, ctx) }),
+    async start(draft, ctx) {
+      const printers = await start(action, draft.printers, ctx);
+      const [only] = draft.printers;
+      if (only === undefined || draft.printers.length > 1) return { printers };
+      const work = await alsoWork(only, ctx);
+      const other = work && { words: only.words, id: work.id, label: work.label };
+      return { printers, work: other };
+    },
     typed: (input, answer, ctx) => typed(action, input, answer, ctx),
     settle,
 
     async resolve(input, ctx) {
       const { prints } = ctx.texts;
+      if (input.work != null) return printOrWork(action, input, input.work, ctx);
       const atChange = action === 'resume' && ctx.person.permissions.has('prints.start');
       const refused = atChange ? null : lacks(ctx, 'prints.pause');
       const question = refused ?? (await which(input, ctx));

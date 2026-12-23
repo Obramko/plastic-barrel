@@ -81,6 +81,7 @@ export type OrderState = 'active' | 'paused' | 'done' | 'cancelled';
 
 export interface BookOrder extends BookNamed {
   state: OrderState;
+  createdAt: string;
   parts: { partId: string; rules: ColourRule[] }[];
   needs: {
     partId: string;
@@ -101,6 +102,13 @@ export interface BookOrder extends BookNamed {
 export interface BookColour extends BookNamed {
   otherNames: string[];
   deleted: boolean;
+}
+
+export interface BookPause {
+  kind: 'queue' | 'row' | 'part' | 'product';
+  targetId: string;
+  until: string | null;
+  at: string;
 }
 
 /**
@@ -150,12 +158,20 @@ export class FarmBook {
     });
   }
 
+  products(): Promise<BookNamed[]> {
+    return this.maybe('/api/products?archived=false');
+  }
+
+  async pauses(): Promise<BookPause[]> {
+    return (await this.read<{ pauses: BookPause[] }>('/api/pauses')).pauses;
+  }
+
   locations(): Promise<BookNamed[]> {
     return this.read('/api/locations');
   }
 
   queuesAt(locationId: string): Promise<BookQueue[]> {
-    return this.read(`/api/locations/${locationId}/queues`);
+    return this.maybe(`/api/locations/${locationId}/queues`);
   }
 
   async queuesOn(printerId: string): Promise<BookQueue[]> {

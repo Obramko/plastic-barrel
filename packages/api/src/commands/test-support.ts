@@ -27,11 +27,15 @@ export function commandContext(
   said: { own?: string; forwarded?: string } = {},
   language: Language = 'en',
 ): CommandContext {
-  const { app, clock } = farm.t;
+  const { accounts, app, clock } = farm.t;
   return {
     person,
     book: new FarmBook((url) => app.readAs(person, url)),
     act: (request) => app.actAs(person, request),
+    holders: async (permission) =>
+      (await accounts.listUsers())
+        .filter(({ permissions }) => permissions.includes(permission))
+        .map(({ username }) => username),
     texts: commandTexts(language),
     now: clock.now(),
     timeZone: 'UTC',
