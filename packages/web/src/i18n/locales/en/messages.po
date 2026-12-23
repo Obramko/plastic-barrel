@@ -2497,8 +2497,8 @@ msgid "A chosen printer has too little free space for this file."
 msgstr "A chosen printer has too little free space for this file."
 
 #: src/features/settings/texts.ts
-msgid "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
-msgstr "A cleared printer waits this long at most for the other printers of the visit to be cleared, then they all choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+msgid "A cleared printer that could take more than one plate waits this long at most for the other printers of the visit to be cleared, then they choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
+msgstr "A cleared printer that could take more than one plate waits this long at most for the other printers of the visit to be cleared, then they choose their plates together, so identical printers take the same plate. 0 lets each printer choose at once."
 
 #: src/features/settings/GoogleSettings.tsx
 msgid "A client ID has only letters, digits, dots, dashes and underscores."

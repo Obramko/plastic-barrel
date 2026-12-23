@@ -56,11 +56,6 @@ export interface DecideLocation {
   /** The visit tolerance in force, in seconds. */
   toleranceS: number;
   /**
-   * The printers whose plate waits for a person in the visit under way (spec 7.3a); none when
-   * left out.
-   */
-  clearing?: string[];
-  /**
    * How long a cleared printer waits for the rest of its visit before it chooses, in seconds
    * (`chooseTogetherMin`, spec 7.3a); no wait when 0 or left out.
    */
@@ -176,6 +171,11 @@ export interface DecideInput {
   now: Date;
   /** The printers to decide for: ready now, or under a block whose pre-heat lead has begun. */
   printers: DecidePrinter[];
+  /**
+   * The printers whose plate waits for a person in the visit under way and which choose a plate
+   * themselves once it is cleared, as if they were ready now (spec 7.3a); none when left out.
+   */
+  clearing?: DecidePrinter[];
   /** Every queue a printer walks, by id. */
   queues: ReadonlyMap<string, Queue>;
   plates: ReadonlyMap<string, DecidePlate>;

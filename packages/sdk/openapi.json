@@ -292715,7 +292715,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -294566,7 +294566,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -295991,7 +295991,7 @@
                     ],
                     "minimum": 0,
                     "maximum": 60,
-                    "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                    "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                   },
                   "clearMaxS": {
                     "type": [
@@ -297830,7 +297830,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -299681,7 +299681,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -302268,7 +302268,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -304119,7 +304119,7 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 60,
-                          "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                          "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                         },
                         "clearMaxS": {
                           "type": "integer",
@@ -344467,7 +344467,7 @@
                           ]
                         }
                       },
-                      "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                      "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                     },
                     "cameraAccess": {
                       "type": "object",
@@ -344931,7 +344931,7 @@
                     ],
                     "minimum": 0,
                     "maximum": 60,
-                    "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location. Null clears the override, so the next level up applies."
+                    "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location. Null clears the override, so the next level up applies."
                   },
                   "cameraAccess": {
                     "type": [
@@ -345019,7 +345019,7 @@
                           ]
                         }
                       },
-                      "description": "How long a printer that was cleared waits, in minutes, before it chooses its plate, while another printer at its location still has a plate to clear in the visit under way: the printers of one visit then choose together, so identical printers take the same plate. The wait ends when that visit has nothing left to clear, or after this long. 0 chooses at once. Set for the farm or a location."
+                      "description": "How long a cleared printer that could take more than one plate waits, in minutes, before it chooses, while another printer at its location still has a plate to clear in the visit under way and will choose one of its own after it: the printers of one visit then choose together, so identical printers take the same plate. Nobody waits for a printer in manual or out of service. The wait ends when the visit has no such printer left, or after this long. 0 chooses at once. Set for the farm or a location."
                     },
                     "cameraAccess": {
                       "type": "object",

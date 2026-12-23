@@ -5,6 +5,9 @@ the same plate, because the player decides for each printer the moment it is cle
 change which planned visit a plate lands in. Now a cleared printer waits until the rest of its visit is
 cleared, or for a set time at most, and then the printers of the visit choose together.
 
+On 23 December the owner narrowed rules 1 and 4: a printer with one possible plate does not wait, and
+nobody waits for a printer in manual or in repair. Spec {7.3a} has the rules in force.
+
 ## Rules
 
 1. A printer that was cleared waits before it chooses while another printer at its location still has

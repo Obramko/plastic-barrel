@@ -168,6 +168,8 @@ export function input(
     location?: Partial<DecideLocation>;
     orders?: Record<string, OrderState>;
     plates?: DecidePlate[];
+    /** The printers whose plate waits for a person and that choose one once it is cleared. */
+    clearing?: DecidePrinter[];
   } = {},
 ): DecideInput {
   return {
@@ -177,11 +179,15 @@ export function input(
     plates: new Map((change.plates ?? PLATES).map((p) => [p.id, p])),
     orders: new Map(Object.entries(change.orders ?? {})),
     locations: new Map([[LOCATION, location(change.location)]]),
+    clearing: change.clearing ?? [],
     printerNames: new Map(
-      ['Whiskers', 'Mittens', 'Tom', 'Luna', ...printers.map((p) => p.name)].map((name) => [
-        name.toLowerCase(),
-        name,
-      ]),
+      [
+        'Whiskers',
+        'Mittens',
+        'Tom',
+        'Luna',
+        ...[...printers, ...(change.clearing ?? [])].map((p) => p.name),
+      ].map((name) => [name.toLowerCase(), name]),
     ),
   };
 }
