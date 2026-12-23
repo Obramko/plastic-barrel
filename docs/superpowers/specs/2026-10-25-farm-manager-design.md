@@ -2014,6 +2014,21 @@ a single layer that cleans the bed, started by the scheduler on a rule: after ev
 or before its first print of the day. Raised by the owner on 16 November 2026; the design starts service
 plates by hand only.
 
+{12.4by} Printer maintenance by hours printed. The **Printer condition** page already counts each
+printer's print hours. The farm reminds people when a job is due, for example "Whiskers has printed 300 hours,
+grease the axes".
+A person marks the job as done, and the printer keeps a log of what was done, when and by whom. It takes the
+place of the maintenance log plugin in {12.4}. Chosen by the owner for the backlog on 23 December 2026.
+
+{12.4bz} Using up nearly empty spools. The scheduler picks a plate that fits what is left on a spool, so a
+spool with 60 g of white PLA gets the wand handles that need 55 g before someone throws it away. It is the
+second idea of {12.3}, which names it in a few words. Chosen by the owner for the backlog on 23 December 2026.
+
+{12.4ca} A summary of the week in the chat: how much was printed, what failed and why, and which printers
+stood idle. The numbers come from the farm; if a model writes the text, it may use only those numbers.
+`2026-12-21-ask-the-farm-design.md` left summaries on a schedule out. Chosen by the owner for the backlog on
+23 December 2026.
+
 {12.5} Removed: a customer portal (`docs/history/dropped/customer-portal.md`).
 
 ## 13. Left to the builder
