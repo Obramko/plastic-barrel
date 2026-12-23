@@ -321,7 +321,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `backup_from_newer_build` | 422 | The archive was made by a newer build, at a migration this build does not have. Restore it with a build at least as new. |
 | `backup_damaged` | 422 | The archive is damaged: it ends early, has a path outside the files folder, has no database, or its manifest does not add up. `error` says which. |
 | `backup_changed` | 422 | The file sent is not the archive whose manifest the restore was started with. |
-| `secret_key_needed` | 422 | The archive's secrets are encrypted with another server's `PB_SECRET_KEY` and the archive does not carry it. Send that key with the restore. |
+| `secret_key_needed` | 422 | The archive's secrets are encrypted with another server's `PB_SECRET_KEY` and the archive does not carry it. Send that key with the restore, or `withoutSecrets: true` when it is lost. |
 | `secret_key_mismatch` | 422 | The key sent is not the key the archive's secrets are encrypted with. |
 | `farm_not_empty` | 409 | A restore over the API goes into an empty farm only, and this one holds data. `error` says what. The restore command can replace a farm. |
 | `farm_in_use` | 409 | Something else is connected to the database, so the restore did not start. It appears as the reason of a restore that failed at a start. |

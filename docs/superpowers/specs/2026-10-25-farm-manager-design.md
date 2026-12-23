@@ -2002,7 +2002,8 @@ objects excluded elsewhere.
 {12.4bq} Restoring a farm archive whose `PB_SECRET_KEY` is lost. Restore refuses a key that does not match the
 archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore it anyway and clear the
 secrets that no longer decrypt, such as printer API keys, so the farm asks for them again instead of keeping
-bytes nobody can read. Raised by the owner on 8 November 2026.
+bytes nobody can read. Raised by the owner on 8 November 2026. Built on 23 December 2026:
+`2026-12-23-restore-over-farm-design.md`.
 
 {12.4bt} Human labels for slicer settings. The settings dialog of a plate version
 (`2026-11-14-plate-version-slicer-settings-design.md`) shows keys as the slicer writes them, such as

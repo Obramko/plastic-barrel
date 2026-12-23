@@ -281,7 +281,7 @@ while the server is connected to the database. A farm that holds data takes an a
 On a new server the web app does the same without a terminal. Start the stack, sign in as the bootstrap admin
 and open Farm settings > System > Backup (permission `farm.restore`). The page sends the archive in parts, so
 a tunnel that limits the size of a request does not stop it, and asks for the old server's `PB_SECRET_KEY`
-when the archive does not carry it. The server checks the whole archive, restarts, and restores it at that
+when the archive does not carry it ([when the key is lost](#when-the-key-is-lost)). The server checks the whole archive, restarts, and restores it at that
 start; the `restart: unless-stopped` policy of the compose file starts it again. Then sign in with an account
 of the restored farm. The disk needs free space for the archive twice while it restores.
 
@@ -356,6 +356,39 @@ Once the server runs, every printer needs a check, and auto starts are off: the 
 archive, and they still hold plates that were printed since. Go through the queues and the orders, then turn
 **Auto starts** on again on the farm page. Sign in with an account of the restored farm; people and API tokens
 added since the archive are gone.
+
+## When the key is lost
+
+An archive without its key keeps the printer API keys and other secrets encrypted with the `PB_SECRET_KEY` of the
+server it came from. If that `.env` is gone too, the farm can still come back without those secrets. Orders,
+the catalog, queues, print history, files, people and their passwords do not depend on the key.
+
+On the page, choose the archive and press **Restore from the archive**. When it asks for the key, tick
+**I no longer have this key** and press the button again. The command does the same with `--without-secrets`,
+also together with `--replace`:
+
+```sh
+docker compose run --rm -T app node packages/api/src/backup.ts restore --without-secrets - < plastic-barrel.tar
+```
+
+The restore clears what nobody can read any more and lists it. Farm settings > System > Backup keeps the list
+under **Secrets to enter again**, with a link to the page for each one:
+
+| Secret | Where to enter it |
+|---|---|
+| The API key of a printer | the printer's settings, **Connection**. A printer whose Moonraker needs no key connects by itself and leaves the list |
+| The key of an AI connection | Farm settings > External services > AI |
+| The GitHub token, the Spoolman password | Farm settings > External services |
+| The Google client secret, the key of the Google service account | Farm settings > External services > Google. Until the client secret is there nobody signs in with Google, so use a password |
+
+An entry goes once its secret is entered. **Hide this list** drops the rest, such as a token the farm no longer
+needs.
+
+Phones and browsers that get push notifications subscribe again when their owner next opens the app. The tokens
+of the chat bots are in `.env` and not in the archive, so put them into the new `.env`.
+
+If the key turns up during the restore, because this server has it or the archive carries it, no secret is
+cleared.
 
 ## Backing up a farm that runs from source
 
