@@ -83,7 +83,7 @@ async function itemsOf(ctx: CommandContext): Promise<Item[]> {
     ...(await Promise.all(
       queues.map(async (queue) => ({
         id: idOf('queue', queue.id),
-        names: queueNames(queue),
+        names: queueNames(texts)(queue),
         label: texts.work.asQueue(await placeOf(queue, ctx)),
       })),
     )),
@@ -110,7 +110,7 @@ async function start(things: readonly WorkThing[], ctx: CommandContext) {
   const parts = items.filter(({ id }) => readId(id).kind === 'part');
   return things.map(({ what, queue }) => ({
     what: pick(what, queue === null ? items : parts, ({ names }) => names),
-    queue: queue === null ? null : pick(queue, queues, queueNames),
+    queue: queue === null ? null : pick(queue, queues, queueNames(ctx.texts)),
   }));
 }
 
@@ -275,7 +275,9 @@ const typed = async (input: WorkInput, answer: number | Named, ctx: CommandConte
   const thing = input.things[at];
   if (thing === undefined) return null;
   const ofQueue = 'id' in thing.what;
-  const queue = ofQueue ? pick(answer, await queuesOf(ctx.book), queueNames) : thing.queue;
+  const queue = ofQueue
+    ? pick(answer, await queuesOf(ctx.book), queueNames(ctx.texts))
+    : thing.queue;
   const what = ofQueue
     ? thing.what
     : ((await start([{ what: answer, queue: null }], ctx))[0]?.what ?? thing.what);

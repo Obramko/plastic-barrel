@@ -173,9 +173,11 @@ anything else, such as a new order, the bot says where it is in the app.
   is the answer only after you pressed **Something else** or **Another number**, or when you reply to the
   question; any other message is a new command.
 - **A cancel begins with a pause.** The bot offers to pause the print first. Then it asks what next: **Continue
-  the print** or **Cancel the print**. If you choose neither, it reminds you once after 30 minutes.
+  the print** or **Cancel the print**. If you choose neither, it reminds you once after 30 minutes. If someone
+  goes on with the print meanwhile, the old button does not cancel it: the bot offers the pause again.
 - **Most of it can be undone.** For 24 hours the message keeps a button for that, such as **Remove from the
-  queue**. A row that already prints stays, and a cancelled print does not come back.
+  queue**. A row that already prints stays, and a cancelled print does not come back. **Resume** ends only the
+  pause the bot made; one that someone set later stays.
 - **A question or a card waits ten minutes.** After that the bot asks you to write once more. The farm looks
   again when you press: if the print has ended or the queue has changed, it says so and does nothing.
 - **Sometimes the printer is busy.** Klipper finishes a command such as heating before it takes a pause. The bot

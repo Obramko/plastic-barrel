@@ -42,8 +42,7 @@ interface RowInput {
   material: Picked | null;
   /** The question Change… opened. */
   asking: Question | null;
-  /** What the card says about where it took things from. */
-  forwarded: ('part' | 'plate' | 'count')[];
+  /** Whether the count was understood from words, which the card says. */
   fromWords: boolean;
 }
 
@@ -477,7 +476,7 @@ async function colourText(row: Row, ctx: CommandContext): Promise<string> {
 }
 
 async function cardText(row: Row, input: RowInput, ctx: CommandContext): Promise<string[]> {
-  const { rows, fromForwarded, fromWords } = ctx.texts;
+  const { rows, fromWords } = ctx.texts;
   const place = await placeOf(row.queue, ctx);
   const count = row.targets[row.part.id] ?? null;
   const parts = new Map((await ctx.book.parts()).map(({ id, name }) => [id, name]));
@@ -497,14 +496,6 @@ async function cardText(row: Row, input: RowInput, ctx: CommandContext): Promise
           rows.plates(row.plates.map(({ name }) => name).join(', ')),
           await colourText(row, ctx),
         ];
-  const forwarded = input.forwarded.map((one) =>
-    one === 'count'
-      ? String(count)
-      : one === 'part'
-        ? row.part.name
-        : row.plates.map(({ name }) => name).join(', '),
-  );
-  if (forwarded.length > 0) lines.push(fromForwarded(forwarded.join(', ')));
   if (input.fromWords && count !== null) lines.push(fromWords(count));
   return lines;
 }
@@ -534,17 +525,13 @@ export const addToQueue: ActionHandler<RowDraft, RowInput> = {
       return (await Promise.all(lists)).flat();
     };
     const plate = await one(draft.plate, () => book.plates(), name);
-    const sources = (['part', 'plate', 'count'] as const).flatMap((key) => {
-      const said = draft[key];
-      return said === null ? [] : [{ key, from: saidIn(ctx, said) }];
-    });
     return {
       part: await one(draft.part, () => book.parts(), name),
       plate,
       count: draft.count,
       printer,
       location: await one(draft.location, () => book.locations(), name),
-      queue: await one(draft.queue, queues, queueNames),
+      queue: await one(draft.queue, queues, queueNames(ctx.texts)),
       order: await one(draft.order, () => book.orders('active'), name),
       limit: false,
       colour: await one(
@@ -554,9 +541,7 @@ export const addToQueue: ActionHandler<RowDraft, RowInput> = {
       ),
       material: await one(draft.material, async () => materialItems(await book.materials()), name),
       asking: null,
-      forwarded: sources.flatMap(({ key, from }) => (from === 'forwarded' ? [key] : [])),
-      fromWords:
-        ctx.own !== '' && sources.some(({ key, from }) => key === 'count' && from === 'guessed'),
+      fromWords: ctx.own !== '' && draft.count !== null && saidIn(ctx, draft.count) === 'guessed',
     };
   },
 

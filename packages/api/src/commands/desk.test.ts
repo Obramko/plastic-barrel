@@ -3,6 +3,7 @@ import { ProposalRepository } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm, until } from '../print-test-support.ts';
 import { SettingsService } from '../settings.ts';
 import { CommandDesk, type ProposalView } from './desk.ts';
@@ -45,12 +46,12 @@ const send = async (
   };
 };
 
-async function propose(draft: Draft): Promise<ProposalView> {
-  const [view] = await desk.propose([draft], who(), {
-    mode: 'simple',
-    own: '',
-    forwarded: null,
-  });
+async function propose(
+  draft: Draft,
+  said: { own?: string; forwarded?: string } = {},
+): Promise<ProposalView> {
+  const { own = '', forwarded = null } = said;
+  const [view] = await desk.propose([draft], who(), { mode: 'simple', own, forwarded });
   if (view === undefined) throw new Error('nothing proposed');
   return view;
 }
@@ -256,11 +257,83 @@ describe('typed answers', () => {
   });
 });
 
+describe('a typed text that is not for the question', () => {
+  it('is left alone with a password link in it, and nothing keeps it', async () => {
+    const ask = await propose(handles({ queue: named('purring') }));
+    const stored = await proposals.get(ask.id);
+    const link = `https://farm.test/reset#${newToken().value}`;
+    expect(await desk.answer(ask.id, who(), { text: link })).toEqual({ ...ask, taken: false });
+    expect(await proposals.get(ask.id)).toEqual(stored);
+    expect(read).toEqual([]);
+  });
+
+  it('is told apart from an answer', async () => {
+    const card = await propose(handles());
+    expect(await type(card, 'what is free?')).toMatchObject({ state: 'ready', taken: false });
+    const ask = await propose(handles({ count: null }));
+    expect(await type(ask, 'purr')).toMatchObject({ state: 'asking', taken: true });
+    expect(await type(ask, '12')).toMatchObject({ state: 'ready', taken: true });
+  });
+});
+
+describe('what a forwarded text gave', () => {
+  const marked = (view: ProposalView) => /^From the forwarded text: (.*)$/m.exec(view.text)?.[1];
+
+  it('is marked on the card of every action, and the person’s own words are not', async () => {
+    const forwarded = 'Hi! 40 handles for the night please, Tiger is noisy and Grey wands wait.';
+    const own = 'do what they ask';
+    const row = await propose(handles({ queue: named('night') }), { own, forwarded });
+    expect(marked(row)).toBe('Handle, 40, Night');
+    const mine = await propose(handles({ queue: named('night') }), {
+      own: 'put handles into night',
+      forwarded,
+    });
+    expect(marked(mine)).toBe('40');
+    expect(marked(await propose(handles(), { own: '40 handles' }))).toBeUndefined();
+
+    const work: Draft = {
+      action: 'pause_work',
+      things: [{ what: named('handles'), queue: null }],
+      until: null,
+    };
+    expect(marked(await propose(work, { own, forwarded }))).toBe('Handle');
+
+    await send('POST', '/api/orders', {
+      name: 'Grey wands',
+      deadline: null,
+      target: { kind: 'part', partId: seeded.parts.handle, count: 90 },
+      parts: [],
+    });
+    const made: Draft = {
+      action: 'set_parts_made',
+      part: named('handles'),
+      count: 40,
+      mode: 'set',
+      order: named('grey wands'),
+    };
+    expect(marked(await propose(made, { own, forwarded }))).toBe('Handle, 40, Grey wands');
+
+    await print();
+    expect(marked(await propose(pause, { own, forwarded }))).toBe('Tiger');
+    const looked: Draft = { action: 'pause_print', printers: [{ words: '', names: ['Tiger'] }] };
+    expect(marked(await propose(looked, { own, forwarded }))).toBe('Tiger');
+  });
+
+  it('is not marked any more once the person changed it', async () => {
+    const card = await propose(handles(), { own: 'put it in', forwarded: '40 handles, please' });
+    expect(marked(card)).toBe('Handle, 40');
+    const change = await press(await press(card, 'Change…'), 'Number');
+    const next = await type(await press(change, 'Another number'), '80');
+    expect(next.text).toContain('Handle, 80 pcs');
+    expect(marked(next)).toBe('Handle');
+  });
+});
+
 describe('a press', () => {
   it('of an older message does nothing and shows what is current', async () => {
     const old = await propose(handles());
     const menu = await press(old, 'Change…');
-    expect(await desk.answer(old.id, who(), choice(old, 'Add'))).toEqual(menu);
+    expect(await desk.answer(old.id, who(), choice(old, 'Add'))).toEqual({ ...menu, taken: false });
     expect(await rows()).toEqual([]);
   });
 

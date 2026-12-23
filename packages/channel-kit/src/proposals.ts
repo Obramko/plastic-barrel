@@ -4,9 +4,10 @@ import { questionText } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Answers = paths['/api/channel-links/{channel}/{address}/proposals/{id}/answers']['post'];
+type Answered = Answers['responses'][200]['content']['application/json'];
 
 /** A question, a card or a result of a command, as the farm gives it (bot commands spec). */
-export type Proposal = Answers['responses'][200]['content']['application/json'];
+export type Proposal = Omit<Answered, 'taken'>;
 
 /** What a person answers to one: a button, or words. */
 export type ProposalAnswer = NonNullable<Answers['requestBody']>['content']['application/json'];
@@ -52,7 +53,7 @@ export async function answerProposal(
   chat: ChannelLink,
   id: string,
   body: ProposalAnswer,
-): Promise<{ proposal: Proposal } | { refused: string; gone: boolean }> {
+): Promise<{ proposal: Answered } | { refused: string; gone: boolean }> {
   const { data, response } = await client.POST(
     '/api/channel-links/{channel}/{address}/proposals/{id}/answers',
     { params: { path: { channel, address: chat.address, id } }, body },

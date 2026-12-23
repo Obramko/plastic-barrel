@@ -140,7 +140,7 @@ export class ProposalMessages {
     }
     const { proposal } = taken;
     const before = this.#shown.get(id);
-    if (proposal.state === 'expired' || proposal.revision === before?.revision) {
+    if (!proposal.taken) {
       if (proposal.state === 'expired' && before !== undefined) {
         await this.#edit(address, before.messageId, proposal);
       }

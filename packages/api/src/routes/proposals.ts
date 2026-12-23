@@ -74,7 +74,17 @@ export function proposalRoutes(
           Type.Object({ revision: Type.Integer({ minimum: 0 }), choice: Type.String() }),
           Type.Object({ text: Type.String({ minLength: 1, maxLength: 1000, pattern: '\\S' }) }),
         ]),
-        response: { 200: ProposalSchema, 403: ErrorBody, 404: ErrorBody },
+        response: {
+          200: Type.Object({
+            ...ProposalSchema.properties,
+            taken: Type.Boolean({
+              description:
+                'Whether the answer was one to this proposal. A typed text that was not is a message of its own.',
+            }),
+          }),
+          403: ErrorBody,
+          404: ErrorBody,
+        },
       },
     },
     async (request, reply) => {

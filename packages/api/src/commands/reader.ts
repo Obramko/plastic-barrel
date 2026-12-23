@@ -346,7 +346,7 @@ export class CommandReader {
       list('Printers', printers),
       list('Parts', parts),
       list('Products', products),
-      { title: 'Queues', names: [...new Set(queues.flatMap(queueNames))] },
+      { title: 'Queues', names: [...new Set(queues.flatMap(queueNames(commandTexts('en'))))] },
       list('Orders', active),
       list('Paused orders', paused),
       { title: 'Paused parts, products and queues', names: [...new Set(stopped)] },

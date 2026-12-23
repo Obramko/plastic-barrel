@@ -57772,6 +57772,8 @@ export interface paths {
                             }[][];
                             /** @description What the person’s next message answers, once they chose to type; null otherwise. */
                             awaits: "number" | "name" | null;
+                            /** @description Whether the answer was one to this proposal. A typed text that was not is a message of its own. */
+                            taken: boolean;
                         };
                     };
                 };

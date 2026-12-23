@@ -17,7 +17,6 @@ interface MadeInput {
   mode: 'set' | 'add';
   order: Picked | null;
   fromWords: boolean;
-  fromForwarded: boolean;
 }
 
 interface MadeOutcome {
@@ -86,15 +85,13 @@ export const setPartsMade: ActionHandler<MadeDraft, MadeInput> = {
   async start(draft, ctx) {
     const { book } = ctx;
     const part = pick(draft.part, await book.parts(), ({ name }) => name);
-    const from = saidIn(ctx, draft.count);
     const orders = 'id' in part ? await ordersWith(part.id, ctx) : [];
     return {
       part,
       count: draft.count,
       mode: draft.mode,
       order: draft.order === null ? null : pick(draft.order, orders, ({ name }) => name),
-      fromWords: ctx.own !== '' && from === 'guessed',
-      fromForwarded: from === 'forwarded',
+      fromWords: ctx.own !== '' && saidIn(ctx, draft.count) === 'guessed',
     };
   },
 
@@ -178,7 +175,6 @@ export const setPartsMade: ActionHandler<MadeDraft, MadeInput> = {
     const lines = [made.card(part.name, chosen.name, before, after)];
     const turns = turnsInto(chosen, part.id, after);
     if (turns !== null) lines.push(turns === 'done' ? made.willBeDone : made.willOpen);
-    if (input.fromForwarded) lines.push(texts.fromForwarded(String(input.count)));
     if (input.fromWords) lines.push(texts.fromWords(input.count));
     return {
       kind: 'card',

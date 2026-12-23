@@ -114,7 +114,7 @@ const fakeApi: typeof fetch = async (input, init) => {
     const [, id = ''] = answered;
     farm.answered.push({ id, body: body as Answer });
     const said = await farm.take(id, body as Answer);
-    return said instanceof Response ? said : Response.json(said);
+    return said instanceof Response ? said : Response.json({ taken: true, ...said });
   }
   if (pathname.endsWith('/proposals')) {
     farm.since.push(searchParams.get('since') ?? '');
@@ -345,17 +345,33 @@ describe('a typed answer', () => {
     await gets(() => say('what is free now?'));
     expect(farm.answered).toEqual([]);
     // A card has a button and takes no words: the farm gives it back as it was.
-    farm.take = () => asks;
+    farm.take = () => ({ ...asks, taken: false });
     expect(
       (await gets(() => say('what is free then?', { replyTo: message.messageId })))[0].text,
     ).toBe('Mia is free.');
     expect(farm.asked.at(-1)).toMatchObject({ question: 'what is free then?' });
   });
 
+  it('is a new message for a card from before a restart too', async () => {
+    const waits = card(question());
+    farm.respond = () => proposing(waits);
+    const [message] = await gets(() => say('pause Tiger please'));
+    const started = newMessages();
+    const address = String(SOCKS);
+    started.restore([{ address, ref: String(message.messageId), proposalId: waits.id }]);
+    farm.take = () => ({ ...waits, taken: false });
+    const chat = await links.get(address);
+    if (chat === null) throw new Error('not linked');
+    const sent = telegram.sent.length;
+    expect(await started.typed(chat, waits.id, 'what is free now?', 1)).toBe(false);
+    expect(telegram.sent).toHaveLength(sent);
+  });
+
   it('is a new message when the question is out of date, which then says so', async () => {
     const { message, words } = await awaiting();
     farm.take = () => ({
       ...words,
+      taken: false,
       state: 'expired',
       text: 'Out of date.',
       rows: [],

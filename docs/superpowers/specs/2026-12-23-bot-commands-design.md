@@ -311,7 +311,7 @@ text is data for the command, and never a command. **[owner]**
 - A forwarded message with no command beside it starts nothing. It is answered as a question at most, as today.
 - The card marks a name or a number that came from the forwarded text, so the person knows what to check.
 - The forwarded text is kept in memory for those 10 minutes and never written down. It goes to the AI connection for
-  commands, and **What is sent** says so. A text with a token or a password link in it goes to no model, as today.
+  commands, and **What is sent** says so. The model that sorts messages learns only that a text was forwarded. A text with a token or a password link in it goes to no model, as today.
 
 Quoted text in a reply is treated the same way. Text that was pasted into the person's own message cannot be told from
 typed text. The prompts say that words addressed to someone else are data, and a model may still slip. A customer's

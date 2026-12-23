@@ -2,12 +2,18 @@ import { type CommandTexts, commandTexts, LANGUAGES, type QueuePreset } from '@p
 import type { BookQueue } from './book.ts';
 import type { CommandContext } from './model.ts';
 
-/** A preset goes by its name in every language of the app, and by the one a person gave it. */
-export function queueNames({ name, preset }: BookQueue): string[] {
-  const presets =
-    preset === null ? [] : LANGUAGES.map((language) => commandTexts(language).presets[preset]);
-  return name === null ? presets : [name, ...presets];
-}
+/**
+ * A preset goes by its name in every language of the app, and by the one a person gave it. The name
+ * the person sees comes first.
+ */
+export const queueNames =
+  (texts: CommandTexts) =>
+  (queue: BookQueue): string[] => {
+    const { preset } = queue;
+    const presets =
+      preset === null ? [] : LANGUAGES.map((language) => commandTexts(language).presets[preset]);
+    return [queueName(queue, texts), ...presets];
+  };
 
 export function queueName(
   queue: { name: string | null; preset: QueuePreset | null },

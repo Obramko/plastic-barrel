@@ -173,15 +173,11 @@ describe('what goes into the row', () => {
     expect(await addToQueue.typed(input, 33, ctx())).toMatchObject({ count: 33 });
   });
 
-  it('marks a number understood from words, and what a forwarded text gave', async () => {
+  it('marks a number understood from words', async () => {
     const words = ctx(ALL, { own: 'a couple dozen handles' });
     const guessed = await start({ part: named('handles'), count: 24 }, words);
     const card = await addToQueue.resolve(guessed, ctx());
     expect(card.kind === 'card' && card.text).toMatch(/\nI understood the number from words: 24$/);
-    const both = ctx(ALL, { own: 'put this into the queue', forwarded: '30 handles please' });
-    const forwarded = await start({ part: named('handles'), count: 30 }, both);
-    const other = await addToQueue.resolve(forwarded, ctx());
-    expect(other.kind === 'card' && other.text).toMatch(/\nFrom the forwarded text: Handle, 30$/);
   });
 });
 

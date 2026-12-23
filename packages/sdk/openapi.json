@@ -438900,7 +438900,8 @@
                     "state",
                     "text",
                     "rows",
-                    "awaits"
+                    "awaits",
+                    "taken"
                   ],
                   "properties": {
                     "id": {
@@ -439030,6 +439031,10 @@
                         }
                       ],
                       "description": "What the person’s next message answers, once they chose to type; null otherwise."
+                    },
+                    "taken": {
+                      "type": "boolean",
+                      "description": "Whether the answer was one to this proposal. A typed text that was not is a message of its own."
                     }
                   }
                 }

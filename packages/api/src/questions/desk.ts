@@ -287,7 +287,7 @@ export class QuestionDesk {
       photo: asked.photo !== null,
       cameras: farm !== null && person.permissions.has(CAMERAS),
       commands: commands !== null,
-      forwarded,
+      forwarded: commands !== null && forwarded !== null,
       language,
       now,
     };

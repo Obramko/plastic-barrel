@@ -14,10 +14,11 @@ import type {
   ProposalRepository,
   ProposalState,
 } from '@plastic-barrel/db';
+import { holdsToken } from '../auth/tokens.ts';
 import type { ActAs, ReadAs } from '../read-as.ts';
 import type { SettingsService } from '../settings.ts';
 import { BookUnread, FarmBook } from './book.ts';
-import { missed } from './choose.ts';
+import { type Mark, marksLeft, marksOf, missed } from './choose.ts';
 import { setPartsMade } from './made.ts';
 import type {
   ActionHandler,
@@ -74,6 +75,12 @@ export interface ProposalView {
   awaits: 'number' | 'name' | null;
 }
 
+/** How a proposal stands after an answer to it. */
+export interface AnsweredView extends ProposalView {
+  /** Whether the answer was one to it; a typed text that was not is a message of its own. */
+  taken: boolean;
+}
+
 /** One that changed by itself, for the chat at `address`. */
 export interface ProposalNews extends ProposalView {
   address: string;
@@ -113,6 +120,9 @@ export interface CommandDeskDeps {
 
 type AnyHandler = ActionHandler<Draft, object>;
 
+/** What an action works with, and what of it came from a forwarded text. */
+type Input = object & { marks?: Mark[] };
+
 const HANDLERS = {
   add_to_queue: addToQueue,
   pause_print: pausePrint,
@@ -135,6 +145,11 @@ const plain = (text: string): StoredView => ({
 });
 
 const viewOf = (proposal: Proposal) => proposal.view as StoredView;
+/** The input after an answer; what the person changed themself is not marked any more. */
+const changed = (proposal: Proposal, after: Input): Input => {
+  const before = proposal.input as Input;
+  return { ...after, marks: marksLeft(before.marks ?? [], before, after) };
+};
 const handlerOf = (proposal: Pick<Proposal, 'action'>) => HANDLERS[proposal.action as ActionName];
 const textsOf = (proposal: Proposal) => commandTexts(languageOf(proposal));
 
@@ -195,7 +210,7 @@ export class CommandDesk {
     id: string,
     who: Asker,
     answer: { revision: number; choice: string } | { text: string },
-  ): Promise<ProposalView | null> {
+  ): Promise<AnsweredView | null> {
     const proposal = await this.#deps.proposals.get(id);
     if (
       proposal === null ||
@@ -205,20 +220,26 @@ export class CommandDesk {
     ) {
       return null;
     }
-    if (this.#isOver(proposal)) return this.#view(proposal);
+    const untaken = { ...this.#view(proposal), taken: false };
+    if (this.#isOver(proposal)) return untaken;
     const own = 'text' in answer ? answer.text : '';
     const ctx = await this.#context(proposal.userId, languageOf(proposal), { own });
     if (ctx === null) return null;
     if ('text' in answer) {
-      if (proposal.state !== 'asking') return this.#view(proposal);
-      return this.#typed(proposal, answer.text.trim().slice(0, WORDS_MAX), ctx);
+      // A password link pasted here goes to no model and is kept nowhere.
+      if (proposal.state !== 'asking' || holdsToken(answer.text)) return untaken;
+      const said = answer.text.trim().slice(0, WORDS_MAX);
+      return { ...(await this.#typed(proposal, said, ctx)), taken: true };
     }
-    if (answer.revision !== proposal.revision) return this.#view(proposal);
-    if (answer.choice === UNDO) return this.#undo(proposal, ctx);
+    if (answer.revision !== proposal.revision) return untaken;
+    if (answer.choice === UNDO) {
+      return { ...(await this.#undo(proposal, ctx)), taken: this.#canUndo(proposal) };
+    }
     const step = OPEN.has(proposal.state)
       ? viewOf(proposal).rows.flat()[Number(answer.choice)]?.do
       : undefined;
-    return step === undefined ? this.#view(proposal) : this.#step(proposal, step, ctx);
+    if (step === undefined) return untaken;
+    return { ...(await this.#step(proposal, step, ctx)), taken: true };
   }
 
   /** What changed by itself in a channel after `since`, for its chats. */
@@ -310,13 +331,14 @@ export class CommandDesk {
   }
 
   async #begin(draft: Draft, patch: object, ctx: CommandContext) {
-    let input: object = {};
+    let input: Input = {};
     const found = await this.#readable(ctx, async () => {
       const handler = HANDLERS[draft.action];
-      input = { ...(await handler.start(draft, ctx)), ...patch };
+      const started = await handler.start(draft, ctx);
+      input = { ...started, marks: marksOf(draft, started, ctx), ...patch };
       return handler.resolve(input, ctx);
     });
-    return { input, change: this.#shown(found, ctx) };
+    return { input, change: this.#shown(found, input, ctx) };
   }
 
   async #look(action: string, input: object, ctx: CommandContext): Promise<Resolution> {
@@ -334,8 +356,13 @@ export class CommandDesk {
   }
 
   /** The state and the view of what a step found. */
-  #shown(found: Resolution, ctx: CommandContext, above: string | null = null) {
-    const text = above === null ? found.text : `${above}\n${found.text}`;
+  #shown(found: Resolution, input: Input, ctx: CommandContext, above: string | null = null) {
+    const names = found.kind === 'card' ? (input.marks ?? []).map(({ name }) => name) : [];
+    const text = [
+      ...(above === null ? [] : [above]),
+      found.text,
+      ...(names.length === 0 ? [] : [ctx.texts.fromForwarded([...new Set(names)].join(', '))]),
+    ].join('\n');
     const after = (ms: number) => new Date(ctx.now.getTime() + ms);
     if (found.kind === 'refuse') {
       const state: ProposalState = 'failed';
@@ -366,9 +393,9 @@ export class CommandDesk {
     const { texts, now } = ctx;
     switch (step.do) {
       case 'set': {
-        const input = { ...(proposal.input as object), ...step.patch };
+        const input = changed(proposal, { ...(proposal.input as Input), ...step.patch });
         const found = await this.#look(proposal.action, input, ctx);
-        return this.#advance(proposal, { input, ...this.#shown(found, ctx) });
+        return this.#advance(proposal, { input, ...this.#shown(found, input, ctx) });
       }
       case 'type': {
         const how = step.what === 'number' ? texts.writeNumber : texts.writeName;
@@ -400,7 +427,7 @@ export class CommandDesk {
     }
     if (!this.#stillHolds(proposal, found)) {
       const above = found.kind === 'refuse' ? null : ctx.texts.changed;
-      return this.#advance(proposal, this.#shown(found, ctx, above));
+      return this.#advance(proposal, this.#shown(found, proposal.input as Input, ctx, above));
     }
     return this.#claimed(proposal, ctx, async (claimed) => {
       const result = await handlerOf(claimed).run(claimed.input as object, how, ctx);
@@ -462,10 +489,10 @@ export class CommandDesk {
     if (result.state !== 'again' && result.state !== 'kept') {
       return { state: result.state, outcome, view: { ...plain(text), undo } };
     }
-    const input = { ...(proposal.input as object), ...result.patch };
+    const input: Input = { ...(proposal.input as Input), ...result.patch };
     const next = this.#afresh(ctx);
     const found = await this.#look(proposal.action, input, next);
-    return { input, outcome, ...this.#shown(found, next) };
+    return { input, outcome, ...this.#shown(found, input, next) };
   }
 
   /**
@@ -492,8 +519,9 @@ export class CommandDesk {
       const expiresAt = new Date(ctx.now.getTime() + WAIT_MS);
       return this.#advance(proposal, { view: { ...view, note }, expiresAt });
     }
-    const found = await this.#look(proposal.action, read, ctx);
-    return this.#advance(proposal, { input: read, ...this.#shown(found, ctx) });
+    const next = changed(proposal, read);
+    const found = await this.#look(proposal.action, next, ctx);
+    return this.#advance(proposal, { input: next, ...this.#shown(found, next, ctx) });
   }
 
   /** Looks whether the printer took a command that waited in Klipper. */

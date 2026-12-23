@@ -333,9 +333,20 @@ describe('a forwarded text', () => {
   it('is data for the command, and the card says what came from it', async () => {
     answers = [action, row({ part: { words: 'handles', names: ['Handle'] }, count: 25 })];
     const { proposals } = (await write('put this into the queue', { forwarded })).json();
-    expect(asked[0]?.user).toContain(forwarded);
+    // Only the model that reads the command gets the text; the one that sorts hears of it.
+    expect(asked[0]?.user).not.toContain(forwarded);
+    expect(asked[0]?.user).toContain('forwarded a text');
     expect(asked[1]?.user).toContain(forwarded);
     expect(proposals[0].text).toMatch(/forwarded/);
+  });
+
+  it('is not even mentioned to the model of the questions while commands are off', async () => {
+    await use('commands', null);
+    answers = [{ ...action, kind: 'off_topic' }];
+    await write('put this into the queue', { forwarded });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.user).not.toContain('forwarded');
+    expect(asked[0]?.user).not.toContain(forwarded);
   });
 
   it('alone is never a command', async () => {
