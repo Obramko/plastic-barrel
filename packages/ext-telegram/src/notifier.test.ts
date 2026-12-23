@@ -784,6 +784,26 @@ describe('a chat that removes messages already sent (sent message rules, 12.4af)
     expect(editsOf(chatId)).toEqual([]);
   });
 
+  it('deletes the picture that followed a message with the message', async () => {
+    const { chatId } = await linkedChat({ closedMessages: 'remove' });
+    const n = new Notifier({
+      links: new LinkCache(client, 0),
+      send: (address, text) => api.sendMessage(address, text),
+      edit: (address, messageId, text) => api.editMessageText(address, messageId, text),
+      remove: (address, messageId) => api.deleteMessage(address, messageId),
+      picture: (address) => api.sendMessage(address, 'the bed'),
+    });
+    const held = { ...event('Tiger', 'needs_check'), reason: 'bed_not_empty', shelf: 'now' };
+    await n.push(held);
+    await until(() => sentTo(chatId).length === 2);
+    await n.stop();
+    await n.close(held.id, 'check_cleared');
+    await until(() => deletedIn(chatId).length === 2);
+    expect(deletedIn(chatId)).toEqual(
+      sentTo(chatId).map(({ messageId }) => ({ chatId, messageId })),
+    );
+  });
+
   it('sends a warning that came back as a new message once the old one was deleted', async () => {
     await setFarm({ closedMessages: 'remove' });
     try {

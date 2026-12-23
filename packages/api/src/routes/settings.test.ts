@@ -173,6 +173,7 @@ const EFFECTIVE_DEFAULTS = {
   conditionSort: 'state:asc',
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',
+  cameraBedCheck: 'on',
   runoutExtraMm: 0,
   quirkBoardFan: 'off',
   quirkScreenPrepares: 'off',

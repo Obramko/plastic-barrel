@@ -139,6 +139,8 @@ describe('route table', () => {
         'GET /api/printers/:id',
         'GET /api/printers/:id/temperatures',
         'GET /api/printers/:id/cameras/:name/snapshot',
+        // The picture of the bed beside a held start, as the camera's own.
+        'GET /api/printers/:id/bed-check/picture',
         'GET /api/printers/:id/cameras/:name/stream',
         'GET /api/images/:id',
         'GET /api/places',

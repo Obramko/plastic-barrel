@@ -50,6 +50,7 @@ export * from './notification-delivery.ts';
 export * from './notification-route.ts';
 export * from './on-my-way.ts';
 export * from './pause.ts';
+export * from './picture-settle.ts';
 export * from './player/index.ts';
 export * from './power.ts';
 export * from './power-budget.ts';

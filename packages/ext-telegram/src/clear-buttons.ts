@@ -1,5 +1,6 @@
 import {
   AUTO_DATA,
+  BED_EMPTY_DATA,
   type ButtonRow,
   CLEAR_DATA,
   type ControlHost,
@@ -32,7 +33,7 @@ import {
 } from '@plastic-barrel/channel-kit';
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
-import type { Bot, Context } from 'grammy';
+import { type Bot, type Context, InputFile } from 'grammy';
 import { inlineButton } from './keyboard.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
 import type { MessageSubjects } from './questions.ts';
@@ -74,6 +75,24 @@ export function notifierOutbox(
       api.editMessageText(address, messageId, message, markup(rows)),
     remove: (address, messageId) => api.deleteMessage(address, messageId),
     retryAfterS,
+  };
+}
+
+/**
+ * `picture` of the notifier: the camera picture a start is held for, as a silent reply to its
+ * message. `picture` takes it from the farm's server by its path.
+ */
+export function bedPictureOutbox(
+  api: Bot['api'],
+  picture: (path: string) => Promise<Uint8Array>,
+): NonNullable<NotifierOptions['picture']> {
+  return async (address, messageId, { printerId }) => {
+    if (printerId === null) return null;
+    const photo = await picture(`/api/printers/${printerId}/bed-check/picture`);
+    return api.sendPhoto(address, new InputFile(photo, 'bed.jpg'), {
+      reply_parameters: { message_id: messageId, allow_sending_without_reply: true },
+      disable_notification: true,
+    });
   };
 }
 
@@ -735,7 +754,14 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
   });
 
   // Every other button under a notification acts at once, as in every channel.
-  for (const pattern of [CLEAR_DATA, SPOOL_DATA, SPOOL_KEPT_DATA, SWITCH_OFF_DATA, AUTO_DATA]) {
+  for (const pattern of [
+    CLEAR_DATA,
+    SPOOL_DATA,
+    SPOOL_KEPT_DATA,
+    SWITCH_OFF_DATA,
+    AUTO_DATA,
+    BED_EMPTY_DATA,
+  ]) {
     bot.callbackQuery(pattern, async (ctx) => {
       const press = controlPressOf(ctx.callbackQuery.data);
       if (press === null) return ctx.answerCallbackQuery();

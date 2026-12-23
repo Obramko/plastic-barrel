@@ -40,6 +40,7 @@ import { printerRunsQuery } from '../printing/queries.ts';
 import { runTarget } from '../printing/RunLink.tsx';
 import { useRepairLine } from '../printing/repairReasons.tsx';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
+import { BedPicture } from './BedPicture.tsx';
 import { HeaterGauge } from './HeaterGauge.tsx';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
@@ -113,6 +114,9 @@ export function NeedsCheckPanel({ printer, canOperate }: NeedsCheckPanelProps) {
             <Trans>{reason}. It stays out of auto until someone has looked at it.</Trans>
           </p>
           {repairLine !== null && <p className="m-0 font-medium text-text">{repairLine}</p>}
+          <div className="mt-2 empty:hidden">
+            <BedPicture printer={printer} />
+          </div>
           {failed && (
             <Alert tone="error" className="mt-2">
               <Trans>Could not mark the printer as checked. Try again.</Trans>

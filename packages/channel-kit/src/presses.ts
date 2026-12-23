@@ -2,6 +2,7 @@ import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import {
   type Answer,
   AUTO_DATA,
+  BED_EMPTY_DATA,
   CLEAR_DATA,
   type ClearAction,
   clearRefusal,
@@ -28,13 +29,13 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
  * A press of a button under a notification that acts at once: a clear of a run, the rejects of
  * a run with the count of each part (`rejects` clears its plate with them, `details` gives them to
  * a run that was cleared with "Some rejected" and waits for them), or "Spool replaced", "No" to
- * "Spool replaced?", "Switch off" and "Back to auto" for a printer.
+ * "Spool replaced?", "Switch off", "Back to auto" and "The bed is empty, print" for a printer.
  */
 export type ControlPress =
   | { kind: 'clear'; action: Exclude<ClearAction, 'x'>; runId: string }
   | { kind: 'rejects' | 'details'; runId: string; rejects: Record<string, number> }
   | { kind: 'repair'; runId: string; reasons: RepairReason[]; note: string | null }
-  | { kind: 'spool' | 'spool_kept' | 'switch_off' | 'auto'; printerId: string };
+  | { kind: 'spool' | 'spool_kept' | 'switch_off' | 'auto' | 'bed_empty'; printerId: string };
 
 /** The press a button's data stands for, or null for data that opens something or is not a control's. */
 export function controlPressOf(data: string): ControlPress | null {
@@ -48,6 +49,7 @@ export function controlPressOf(data: string): ControlPress | null {
     [SPOOL_KEPT_DATA, 'spool_kept'],
     [SWITCH_OFF_DATA, 'switch_off'],
     [AUTO_DATA, 'auto'],
+    [BED_EMPTY_DATA, 'bed_empty'],
   ] as const) {
     const match = pattern.exec(data);
     if (match !== null) return { kind, printerId: match[1] as string };
@@ -228,6 +230,24 @@ export async function pressControl(
         ok: true,
         notice: kept ? texts.spoolKeptAnswer : texts.spoolReplacedAnswer,
         done: { id: press.printerId, done: { what: kept ? 'spool_kept' : 'spool', who } },
+      };
+    }
+    case 'bed_empty': {
+      const answer = await call(async () => {
+        const { response, error } = await client.POST(
+          '/api/channel-links/{channel}/{address}/printers/{printerId}/bed-empty',
+          { params: pressParams(channel, chat, sender, { printerId: press.printerId }) },
+        );
+        return { ok: response.ok, status: response.status, code: error?.code };
+      });
+      if (!answer.ok) {
+        const over = answer.code === 'check_not_waiting';
+        return { ok: false, notice: over ? texts.checkNotWaiting : controlRefusal(texts, answer) };
+      }
+      return {
+        ok: true,
+        notice: texts.bedEmptyAnswer,
+        done: { id: press.printerId, done: { what: 'bed_empty', who } },
       };
     }
     case 'switch_off':

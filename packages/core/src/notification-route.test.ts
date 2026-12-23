@@ -79,6 +79,7 @@ describe('routeOf', () => {
       'reconnected',
       'preheat_timeout',
       'homing_failed',
+      'bed_not_empty',
     ]) {
       expect(routeOf('needs_check', reason, idle)).toMatchObject({ shelf: 'now', atNight: false });
     }

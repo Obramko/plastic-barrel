@@ -64,6 +64,13 @@ const spoolKeptFrom = (address: string, printerId: string) =>
     headers: { authorization: `Bearer ${extensionToken}` },
   });
 
+const bedEmptyFrom = (address: string, printerId: string) =>
+  farm.t.app.inject({
+    method: 'POST',
+    url: `/api/channel-links/telegram/${address}/printers/${printerId}/bed-empty`,
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+
 /** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
 async function printed(cat: Cat): Promise<string> {
   farm.t.clock.advance(1000);
@@ -472,5 +479,28 @@ describe('"No" to "Spool replaced?" from a chat (spec 4.5.16)', () => {
     const response = await spoolKeptFrom('6001', mittens.id);
     expect(response.statusCode).toBe(200);
     expect(response.json().spoolQuestion).toBeNull();
+  });
+});
+
+describe('"The bed is empty, print" from a chat (empty bed check spec)', () => {
+  it('confirms the check of a held start alone, for a linked person who may operate', async () => {
+    expect((await bedEmptyFrom('6001', mittens.id)).json().code).toBe('check_not_waiting');
+    await farm.t.farm.latchNeedsCheck(mittens.id, 'print_failed');
+    expect((await bedEmptyFrom('6001', mittens.id)).statusCode).toBe(409);
+    expect(view(mittens.id).needsCheck).toEqual({ reason: 'print_failed' });
+    await farm.t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
+
+    await farm.t.farm.latchNeedsCheck(mittens.id, 'bed_not_empty');
+    expect((await bedEmptyFrom('-6004', mittens.id)).statusCode).toBe(404);
+    expect((await bedEmptyFrom('6003', mittens.id)).statusCode).toBe(403);
+    farm.t.clock.advance(1000);
+    const response = await bedEmptyFrom('6001', mittens.id);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().needsCheck).toBeNull();
+    expect((await actionsOn(mittens.id)).at(-1)).toMatchObject({
+      kind: 'check_confirmed',
+      user_id: userIds.socks,
+      via: 'bot',
+    });
   });
 });

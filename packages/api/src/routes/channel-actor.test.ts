@@ -101,6 +101,7 @@ describe('the presser’s id', () => {
     },
     { name: 'a new spool', method: 'POST', path: `printers/${NO_PRINTER}/spool-replaced` },
     { name: 'the same spool', method: 'POST', path: `printers/${NO_PRINTER}/spool-kept` },
+    { name: 'an empty bed', method: 'POST', path: `printers/${NO_PRINTER}/bed-empty` },
     {
       name: 'a mode',
       method: 'PUT',

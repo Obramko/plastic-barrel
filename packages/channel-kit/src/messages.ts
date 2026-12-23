@@ -155,6 +155,9 @@ const TEXT = {
     spoolReplacedButton: 'Spool replaced',
     switchOffButton: 'Switch off',
     backToAutoButton: 'Back to auto',
+    bedEmptyButton: 'The bed is empty, print',
+    bedEmptyAnswer: 'The bed is empty. The farm can print again.',
+    checkNotWaiting: 'The printer no longer waits for this answer.',
     explainButton: 'Explain',
     stopGone: 'This stop is no longer in the log.',
     whatToCheck: 'What to check:',
@@ -333,6 +336,9 @@ const TEXT = {
     spoolReplacedButton: 'Котушку замінено',
     switchOffButton: 'Вимкнути',
     backToAutoButton: 'Повернути в авто',
+    bedEmptyButton: 'Стіл порожній, друкуй',
+    bedEmptyAnswer: 'Стіл порожній. Ферма знову може друкувати.',
+    checkNotWaiting: 'Принтер уже не чекає на цю відповідь.',
     explainButton: 'Пояснити',
     stopGone: 'Цієї зупинки вже немає в журналі.',
     whatToCheck: 'Що перевірити:',
@@ -847,7 +853,8 @@ export type DoneWhat =
   | 'spool'
   | 'spool_kept'
   | 'switched_off'
-  | 'auto';
+  | 'auto'
+  | 'bed_empty';
 
 const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => string>> = {
   en: {
@@ -862,6 +869,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     spool_kept: (who) => `same spool, said ${who}`,
     switched_off: (who) => `switched off by ${who}`,
     auto: (who) => `back in auto: ${who}`,
+    bed_empty: (who) => `the bed is empty, said ${who}`,
   },
   uk: {
     cleared: (who) => `знято: ${who}`,
@@ -875,6 +883,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     spool_kept: (who) => `котушка та сама: ${who}`,
     switched_off: (who) => `вимкнено: ${who}`,
     auto: (who) => `знову в «Авто»: ${who}`,
+    bed_empty: (who) => `стіл порожній: ${who}`,
   },
 };
 

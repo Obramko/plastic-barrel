@@ -449,7 +449,8 @@ takes one tap, and rejects can be marked per printer.
 
 {4.2.14} Automatic bed checks (camera, AI) will come later as guard plugins. A guard can block a start
 but can never trigger one. A simpler guard works without AI: before a remote start, the manager shows
-the camera snapshot to a person in the UI or a bot and asks whether the bed is clear.
+the camera snapshot to a person in the UI or a bot and asks whether the bed is clear. The first such check is
+designed in `2026-12-23-empty-bed-check-design.md`: an AI looks at the bed before the scheduler's own starts.
 
 {4.2.15} Clearing hold. A person with the `clearing.hold` permission (granted to manager and admin) puts the
 whole farm on hold, for example while visitors are shown around, with a short note saying why and an

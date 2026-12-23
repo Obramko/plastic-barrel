@@ -382,6 +382,7 @@ export function useNotificationText(): (
     preheat_timeout: t`Needs a check: the bed did not heat in time`,
     homing_failed: t`Needs a check: homing failed before a print`,
     bed_measurement_failed: t`Needs a check: the bed measurement failed`,
+    bed_not_empty: t`Needs a check: the camera sees something on the bed, so the next print waits`,
     restored: t`Needs a check: the farm was restored from an archive`,
   };
   // What the printer told of a change while the server was off (spec 4.1.4).
@@ -475,6 +476,7 @@ function useAiKeyText(): (notification: {
     part_suggestions: t`Part suggestions`,
     farm_questions: t`Farm questions`,
     docs_questions: t`Documentation questions`,
+    bed_check: t`Empty bed checks`,
   };
   return ({ kind, detail }) => {
     if (kind !== 'ai_key_expiring' && kind !== 'ai_key_rejected') return null;

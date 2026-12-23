@@ -1582,6 +1582,22 @@ async function cameraOnGinger(farm: DocsFarm): Promise<void> {
   );
 }
 
+/** A look at the bed holds the scheduler's start on Ginger: a cat wand handle is still there. */
+async function handleOnGinger(farm: DocsFarm): Promise<void> {
+  const data = readFileSync(join(import.meta.dirname, 'wand-handle-on-bed.jpg'));
+  farm.t.hooks.lookAtBed.tapPromise({ name: 'docs camera', stage: -1 }, async () => ({
+    state: 'not_empty',
+    picture: { type: 'image/jpeg', data, takenAt: farm.now() },
+  }));
+  await catQueues(farm, { player: true });
+  const confirm = `/api/printers/${farm.printerIds.Ginger}/start-confirmation`;
+  await farm.send('operator', 'POST', confirm, { saveCompatibility: true });
+  await until(
+    'Ginger to need a check',
+    () => farm.t.farm.view(farm.printerIds.Ginger)?.needsCheck?.reason === 'bed_not_empty',
+  );
+}
+
 /** Opens the dialog that moves a printer by its camera, with the picture loaded. */
 async function openMoveWithCamera(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^(Move with camera|Рух з камерою)/ }).click();
@@ -2322,6 +2338,17 @@ export const shots: readonly Shot[] = [
       await until('Tom to need a check', () => {
         return farm.t.farm.view(farm.printerIds.Tom)?.needsCheck?.reason === 'print_failed';
       });
+    },
+  },
+  {
+    // The scheduler was about to start Ginger's next plate, and the camera saw a cat wand handle.
+    name: 'printer-bed-not-empty',
+    route: '/printers/{Ginger}',
+    viewport: 'phone',
+    as: 'operator',
+    setUp: handleOnGinger,
+    prepare: async (_farm, page) => {
+      await page.getByText(/^(Ginger’s camera|Камера принтера Ginger)/).waitFor();
     },
   },
   {

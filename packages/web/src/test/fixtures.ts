@@ -312,7 +312,7 @@ export function fakeFetch(
     path: string,
     body: unknown,
     query: URLSearchParams,
-  ) => { status: number; body?: unknown },
+  ) => { status: number; body?: unknown; headers?: Record<string, string> },
 ): typeof fetch & { calls: { method: string; path: string; body: unknown }[] } {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const fn = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -334,7 +334,7 @@ export function fakeFetch(
     const answer = handler(request.method, path, body, url.searchParams);
     return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
       status: answer.status,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...answer.headers },
     });
   };
   return Object.assign(fn, { calls });
@@ -477,6 +477,7 @@ export const TIMING_DEFAULTS = {
   linkLossIdleS: 60,
   linkLossPrintingMin: 10,
   homeWhileHeating: 'off',
+  cameraBedCheck: 'on',
   runoutExtraMm: 0,
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,

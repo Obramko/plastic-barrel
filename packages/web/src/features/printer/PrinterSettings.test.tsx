@@ -522,6 +522,26 @@ describe('printer settings', () => {
     );
   });
 
+  it('switches the look at the bed off for a printer whose camera does not see it', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    await openSection('Scheduler');
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const field = within(own).getByRole('button', { name: /Look at the bed before a print/ });
+    expect(field).toHaveTextContent('Inherited: on');
+    await user.click(field);
+    await user.click(screen.getByRole('option', { name: 'Off' }));
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { cameraBedCheck: 'off' },
+      }),
+    );
+  });
+
   it('heats the nozzle for a visit only once someone switches it on, for this printer too', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);

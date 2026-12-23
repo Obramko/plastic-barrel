@@ -186,7 +186,9 @@ export type NeedsCheckReason =
   /** A bed measurement the farm started by itself failed (bed level 5.8). */
   | 'bed_measurement_failed'
   /** The farm was restored from an archive, so what it knows of the printer is out of date. */
-  | 'restored';
+  | 'restored'
+  /** The camera saw something on the bed before a start of the farm's (empty bed check). */
+  | 'bed_not_empty';
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started

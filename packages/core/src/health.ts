@@ -86,6 +86,11 @@ export type PrinterLogEvent =
   | 'start_in_repair'
   /** A print began over the heat of the printer's own preparation for it (F139); nobody decided it. */
   | 'start_over_preparation_heat'
+  /**
+   * The farm looked at the bed through the camera before its own start (empty bed check); the subject
+   * is what it made of it: `empty`, `not_empty`, `cannot_tell` or `failed`.
+   */
+  | 'bed_check'
   /** A person pressed the emergency stop; the subject names them. */
   | 'emergency_stop'
   /** A person restarted Klipper from the manager; the subject names them. */

@@ -23,6 +23,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'start_over_heat',
   'start_in_repair',
   'start_over_preparation_heat',
+  'bed_check',
   'emergency_stop',
   'klipper_restart',
   'firmware_restart',

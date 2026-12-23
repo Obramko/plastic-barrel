@@ -108,6 +108,8 @@ import { Passkeys } from './auth/passkeys.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import type { FarmBackups } from './backup/farm-backups.ts';
+import { BedHolds } from './bed-holds.ts';
+import { BED_LOOK_LIMIT_MS, bedLooker } from './bed-look.ts';
 import { BedMeasureRuns } from './bed-measure.ts';
 import { feedLight, startCameraFeeds } from './camera-feeds.ts';
 import { CameraProxy } from './camera-proxy.ts';
@@ -191,6 +193,7 @@ import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { googleAuthRoutes } from './routes/auth-google.ts';
 import { backupRoutes } from './routes/backup.ts';
+import { bedCheckRoutes } from './routes/bed-check.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraFeedRoutes } from './routes/camera-feeds.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
@@ -1714,12 +1717,28 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     dispatcher,
     printSchedule,
   });
+  const bedHolds = new BedHolds(deps.hooks);
+  deps.hooks.lookAtBed.tapPromise(
+    'camera',
+    bedLooker({
+      proxy: cameraProxy,
+      light: lights.cameraLightDeps(),
+      connections: deps.aiConnections,
+      recordCheck: (id, outcome) => aiKeys.recordCheck(id, outcome),
+      fetchFn: aiFetch,
+      limitMs: Math.min(aiLimitMs, BED_LOOK_LIMIT_MS),
+      clock: deps.clock,
+      schedule: printSchedule,
+      onError: (error) => app.log.warn({ error }, 'Could not note how an AI key did'),
+    }),
+  );
   const printStarts = new PrinterStarts({
     ...deps,
     dispatcher,
     power,
     blocks,
     schedule: printSchedule,
+    bedHolds,
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
@@ -1874,6 +1893,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onServiceFiles?.(serviceFiles);
   printerRoutes(app, { ...deps, blocks, clearing, player });
   channelClearRoutes(app, { ...deps, clearing, settings });
+  bedCheckRoutes(app, { ...deps, bedHolds });
   const factsDeps = {
     readAs: app.readAs,
     farmActions: deps.farmActions,

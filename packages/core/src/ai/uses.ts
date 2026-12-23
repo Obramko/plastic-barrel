@@ -6,7 +6,8 @@ export type AiUseId =
   | 'colour_suggestions'
   | 'part_suggestions'
   | 'farm_questions'
-  | 'docs_questions';
+  | 'docs_questions'
+  | 'bed_check';
 
 /**
  * What a use may send besides what it cannot do without; the farm allows each by itself (part
@@ -32,6 +33,7 @@ export const AI_USES: readonly AiUse[] = [
   },
   { id: 'farm_questions', needs: ['text'], extras: [] },
   { id: 'docs_questions', needs: ['text'], extras: [] },
+  { id: 'bed_check', needs: ['text', 'images'], extras: [] },
 ];
 
 export function isAiUseId(value: string): value is AiUseId {

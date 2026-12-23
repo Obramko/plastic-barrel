@@ -23,6 +23,8 @@ export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
 /** "Switch off" under a left-on warning and "Back to auto" under a printer left in manual. */
 export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
 export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
+/** "The bed is empty, print" under a start the camera held (empty bed check spec). */
+export const BED_EMPTY_DATA = new RegExp(`^pb:be:(${ID})$`);
 /** "Explain" under a stop the farm has no text for, which the AI is asked about; the id is the printer's. */
 export const ASK_STOP_DATA = new RegExp(`^pb:ask:(${ID})$`);
 /** "Explain" under a stop the farm knows; the id is the notification's. */
@@ -103,6 +105,7 @@ export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId
 export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
 export const switchOffButtonData = (printerId: string): string => `pb:off:${printerId}`;
 export const autoButtonData = (printerId: string): string => `pb:auto:${printerId}`;
+export const bedEmptyButtonData = (printerId: string): string => `pb:be:${printerId}`;
 export const askStopButtonData = (printerId: string): string => `pb:ask:${printerId}`;
 export const explainButtonData = (notificationId: string): string => `pb:ex:${notificationId}`;
 
@@ -154,6 +157,7 @@ export interface Control {
     | 'same_filament'
     | 'switch_off'
     | 'auto'
+    | 'bed_empty'
     | 'explain'
     | 'ask_stop';
   id: string;
@@ -186,6 +190,9 @@ export function controlRows(language: Language, control: Control, named: boolean
   }
   if (control.kind === 'auto') {
     return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
+  }
+  if (control.kind === 'bed_empty') {
+    return [[{ text: label(texts.bedEmptyButton), data: bedEmptyButtonData(control.id) }]];
   }
   if (control.kind === 'ask_stop') {
     return [[{ text: label(texts.explainButton), data: askStopButtonData(control.id) }]];

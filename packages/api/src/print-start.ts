@@ -1,5 +1,6 @@
 import {
   type ActionVia,
+  type BedLook,
   type Clock,
   callSafely,
   type FarmHooks,
@@ -14,6 +15,7 @@ import {
   type RunSlot,
   readyForCommand,
   restartDue,
+  runBedLook,
   type Scheduler,
   type SchedulerPlate,
   StartRefused,
@@ -28,6 +30,7 @@ import {
   type PrinterLogRepository,
   type PrintRunRepository,
 } from '@plastic-barrel/db';
+import type { BedHolds } from './bed-holds.ts';
 import type { MoonrakerDispatcher } from './dispatcher.ts';
 import type { HeaterActor } from './heat-watch.ts';
 import type { PrintBlocks } from './print-blocks.ts';
@@ -164,6 +167,23 @@ class PreheatTimedOut extends Error {}
 /** The homing sent while the bed heated failed; the message is the run's reason. */
 class HomingFailed extends Error {}
 
+/** The camera saw something on the bed; the message is the run's reason (empty bed check). */
+class BedNotEmpty extends Error {
+  readonly look: BedLook;
+
+  constructor(look: BedLook) {
+    super('bed_not_empty');
+    this.look = look;
+  }
+}
+
+/** How long one look at the bed may take before the homing, which waits for it. */
+const FIRST_LOOK_MS = 30_000;
+/** How long the looks after the homing may take together; then the start goes on. */
+const LOOKS_MS = 60_000;
+/** How long after a look that could not tell the farm looks again: the light may be late. */
+const LOOK_AGAIN_MS = 5_000;
+
 export interface PrinterStartsDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -177,6 +197,8 @@ export interface PrinterStartsDeps {
   blocks: PrintBlocks;
   clock: Clock;
   schedule: Scheduler;
+  /** The starts held for a bed that is not empty; without it nobody looks at a bed. */
+  bedHolds?: BedHolds;
   onHookError: (error: unknown, tap: string) => void;
 }
 
@@ -703,12 +725,20 @@ export class PrinterStarts {
           overHeat,
           request.inRepair !== undefined,
         );
-        const homing = this.#homeWhileHeating(printerId);
-        await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, homing.failed]));
-        // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
-        open.claim?.release();
-        open.claim = null;
-        await homing.done;
+        const left = new AbortController();
+        const ready = this.#homeAndLook(request, AbortSignal.any([signal, left.signal]));
+        try {
+          await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, ready.failed]));
+          // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
+          open.claim?.release();
+          open.claim = null;
+          await ready.done;
+        } finally {
+          // A start that ends here takes its look along: nothing homes or asks the AI after it.
+          left.abort();
+        }
+      } else {
+        await this.#look(request, signal);
       }
       if (request.printAt !== undefined) await this.#waitUntil(request.printAt, signal);
       await this.#lastChecks(request, path);
@@ -788,25 +818,99 @@ export class PrinterStarts {
   }
 
   /**
-   * Step 3: homes the printer while its bed heats, when its settings say so. `failed` aborts with
-   * `HomingFailed` at once, so a failed homing does not wait for the bed; `done` settles with it.
+   * Step 3: homes the printer while its bed heats, when its settings say so, and looks at the bed
+   * before a start of the farm's (empty bed check). A printer that homes is looked at before it as
+   * well: the nozzle must not go down on what the camera sees already. `failed` aborts with the
+   * reason at once, so nothing waits for the bed in vain; `done` settles with it.
    */
-  #homeWhileHeating(printerId: string): { failed: AbortSignal; done: Promise<void> } {
+  #homeAndLook(
+    request: StartRequest,
+    signal: AbortSignal,
+  ): { failed: AbortSignal; done: Promise<void> } {
     const { farm, dispatcher } = this.#deps;
+    const { printerId } = request;
     const failed = new AbortController();
-    if (farm.printerSettings(printerId)?.homeWhileHeating.value !== 'on') {
-      return { failed: failed.signal, done: Promise.resolve() };
-    }
-    const done = dispatcher.home(printerId).catch((error: unknown) => {
-      const failure = new HomingFailed(
-        `homing failed: ${error instanceof Error ? error.message : error}`,
-      );
+    const run = async () => {
+      if (farm.printerSettings(printerId)?.homeWhileHeating.value === 'on') {
+        if (this.#looksAtBed(request)) {
+          const look = await this.#lookOnce(printerId, signal, FIRST_LOOK_MS);
+          signal.throwIfAborted();
+          if (look?.state === 'not_empty') await this.#seen(printerId, look);
+        }
+        await dispatcher.home(printerId).catch((error: unknown) => {
+          throw new HomingFailed(
+            `homing failed: ${error instanceof Error ? error.message : error}`,
+          );
+        });
+      }
+      await this.#look(request, signal);
+    };
+    const done = run().catch((failure: unknown) => {
       failed.abort(failure);
       throw failure;
     });
     // A start that ends for another reason leaves the homing to finish on its own.
     done.catch(() => {});
     return { failed: failed.signal, done };
+  }
+
+  /** Whether the farm looks at the bed for this start: its own start, and nobody answered for it. */
+  #looksAtBed({ printerId, by, via }: StartRequest): boolean {
+    const { farm, bedHolds } = this.#deps;
+    return (
+      bedHolds !== undefined &&
+      by === null &&
+      via === undefined &&
+      farm.printerSettings(printerId)?.cameraBedCheck.value === 'on' &&
+      !bedHolds.answered(printerId)
+    );
+  }
+
+  #lookOnce(printerId: string, signal: AbortSignal, timeoutMs: number): Promise<BedLook | null> {
+    const { farm, hooks, onHookError } = this.#deps;
+    const printer = farm.view(printerId);
+    if (printer === null) return Promise.resolve(null);
+    return runBedLook(
+      hooks.lookAtBed,
+      { printer, signal },
+      { timeoutMs, onError: (error) => onHookError(error, 'bed-look') },
+    );
+  }
+
+  /**
+   * Looks at the bed, and once more when that could not tell. Rejects with `BedNotEmpty` when
+   * something is on it; anything else, a camera or an AI that fails included, lets the start go on.
+   */
+  async #look(request: StartRequest, signal: AbortSignal): Promise<void> {
+    if (!this.#looksAtBed(request)) return;
+    signal.throwIfAborted();
+    const { printerId } = request;
+    const { clock, schedule } = this.#deps;
+    const enough = new AbortController();
+    const stop = schedule.after(LOOKS_MS, () => enough.abort());
+    const looking = AbortSignal.any([signal, enough.signal]);
+    try {
+      let look = await this.#lookOnce(printerId, looking, LOOKS_MS);
+      if (look?.state === 'cannot_tell' && !looking.aborted) {
+        const again = new Date(clock.now().getTime() + LOOK_AGAIN_MS);
+        await this.#waitUntil(again, looking).catch(() => {});
+        if (!looking.aborted) look = await this.#lookOnce(printerId, looking, LOOKS_MS);
+      }
+      signal.throwIfAborted();
+      if (look !== null) await this.#seen(printerId, look);
+    } finally {
+      stop();
+    }
+  }
+
+  /** Writes a look to the printer's log and ends the start when something is on the bed. */
+  async #seen(printerId: string, look: BedLook): Promise<void> {
+    const { printerLog, clock, onHookError } = this.#deps;
+    const subject = look.failed === true ? 'failed' : look.state;
+    await printerLog
+      .addEvent(printerId, { condition: 'bed_check', subject }, clock.now())
+      .catch((error: unknown) => onHookError(error, 'bed-look'));
+    if (look.state === 'not_empty') throw new BedNotEmpty(look);
   }
 
   /**
@@ -900,6 +1004,13 @@ export class PrinterStarts {
         .catch((failure: unknown) => onHookError(failure, 'print-start'));
       if (aborted instanceof StartCancelled) {
         await dispatcher.endRun(printerId, 'cancelled', aborted.message);
+        return;
+      }
+      if (error instanceof BedNotEmpty) {
+        this.#deps.bedHolds?.hold(printerId, error.look.picture);
+        // The check says it all; a failed start is not told of besides.
+        await farm.latchNeedsCheck(printerId, 'bed_not_empty');
+        await dispatcher.endRun(printerId, 'cancelled', error.message);
         return;
       }
       const reason = this.#reasonOf(error);
