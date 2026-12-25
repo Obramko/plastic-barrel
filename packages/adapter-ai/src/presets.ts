@@ -57,6 +57,7 @@ export const AI_PRESETS: readonly AiPreset[] = [
     baseUrl: 'https://api.anthropic.com',
     keyUrl: 'https://platform.claude.com/settings/keys',
     checkedModels: ['claude-haiku-5-5'],
+    commandModels: { simple: ['claude-haiku-5-5'], smart: ['claude-sonnet-5-6'] },
   }),
   preset({
     id: 'openai',

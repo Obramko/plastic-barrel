@@ -233,10 +233,14 @@ describe('commands in the bot', () => {
   });
 
   it('names the models that passed the trial of each mode', async () => {
-    const [preset] = (await send('GET', '/api/settings/ai-presets', admin)).json();
-    expect(preset.commandModels).toEqual({
-      simple: expect.any(Array),
-      smart: expect.any(Array),
+    const presets = (await send('GET', '/api/settings/ai-presets', admin)).json();
+    const [kilo, anthropic] = ['kilo', 'anthropic'].map((id) =>
+      presets.find((preset: { id: string }) => preset.id === id),
+    );
+    expect(kilo.commandModels).toEqual({ simple: [], smart: [] });
+    expect(anthropic.commandModels).toEqual({
+      simple: ['claude-haiku-5-5'],
+      smart: ['claude-sonnet-5-6'],
     });
   });
 

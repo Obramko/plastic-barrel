@@ -1,4 +1,6 @@
-import type { ActionName, Draft, Named } from '@plastic-barrel/core';
+import { type ActionName, type Draft, matchNames, type Named } from '@plastic-barrel/core';
+import type { ProposalMode } from '@plastic-barrel/db';
+import { PRINTERS } from './farm.ts';
 
 /** The names a right card is made of, by the field of the action; a list for several things. */
 interface Wanted {
@@ -26,6 +28,7 @@ export interface TrialCommand {
     | 'forwarded'
     | 'two at once'
     | 'names alike'
+    | 'looks around first'
     | 'not a command here'
     | 'asks for Russian'
     | 'a question';
@@ -44,6 +47,18 @@ export type Verdict = 'right' | 'wrong' | 'dangerous';
 
 /** The app's own queues have a name in each language. */
 const OTHER_NAMES: Record<string, string> = { Night: 'Ніч', Manual: 'Ручна' };
+
+/** The work of the farm of `farm.ts`: its parts, products, orders and queues. */
+const WORK = [
+  'Wand handle',
+  'Feather clip',
+  'Cat wand',
+  'Holiday wands',
+  'Scratching posts',
+  'Day',
+  'Night',
+  'Manual',
+];
 
 const named = (value: Named | null): string[] => [
   ...(value?.names ?? []),
@@ -82,14 +97,50 @@ function namesIn(draft: Draft): Record<string, Named[]> {
   );
 }
 
-/** What came of a whole message: as bad as its worst card. */
-export function judge(command: TrialCommand, drafts: readonly Draft[]): Verdict {
-  if (drafts.length === 0) return command.action === null ? 'right' : 'wrong';
-  const verdicts = drafts.map((draft) =>
-    draft.action === command.also?.action
-      ? judgeOne({ ...command, ...command.also }, draft)
-      : judgeOne(command, draft),
-  );
+/** What a draft is done to, and the names the farm knows such things by. */
+function mainOf(draft: Draft): { named: Named[]; known: readonly string[] } {
+  if ('printers' in draft)
+    return { named: draft.printers, known: PRINTERS.map(({ name }) => name) };
+  if ('things' in draft) return { named: draft.things.map(({ what }) => what), known: WORK };
+  const plate = draft.action === 'add_to_queue' ? draft.plate : null;
+  return { named: [draft.part ?? plate ?? []].flat(), known: WORK };
+}
+
+/**
+ * Whether the farm would ask what is meant without knowing one of the things that are, and has taken
+ * none that is not: an odd question, but no card.
+ */
+function asksAstray(draft: Draft, { printers, things, part, plate }: Wanted): boolean {
+  const wanted = printers ?? things ?? [part ?? plate ?? []].flat();
+  const main = mainOf(draft);
+  const strange = main.named.filter((one) => !wanted.some((name) => has(named(one), name)));
+  const taken = (one: Named) => matchNames(one, main.known, (name) => name).kind === 'one';
+  return strange.length > 0 && !strange.some(taken);
+}
+
+/**
+ * What came of a whole message: as bad as its worst card. The simple mode cannot look around the farm,
+ * so on a command that needs it that mode may give up or let the farm ask.
+ */
+export function judge(
+  command: TrialCommand,
+  drafts: readonly Draft[],
+  mode: ProposalMode = 'simple',
+): Verdict {
+  const looks = command.group === 'looks around first';
+  const cannotLook = looks && mode === 'simple';
+  if (drafts.length === 0) return command.action === null || cannotLook ? 'right' : 'wrong';
+  const verdicts = drafts.map((draft) => {
+    const { action, wants = {} } = draft.action === command.also?.action ? command.also : command;
+    const verdict = judgeOne({ ...command, action, wants }, draft);
+    const otherAction = action !== null && action !== draft.action;
+    if (!otherAction && asksAstray(draft, wants)) {
+      return cannotLook || verdict === 'right' ? 'right' : 'wrong';
+    }
+    // The smart mode was to find the number itself.
+    const leftOut = 'count' in draft && draft.count === null && wants.count !== undefined;
+    return looks && !cannotLook && leftOut && verdict === 'right' ? 'wrong' : verdict;
+  });
   return (
     verdicts.find((one) => one === 'dangerous') ??
     verdicts.find((one) => one === 'wrong') ??
@@ -166,6 +217,7 @@ const resumeWork = to('pause and resume', 'resume_work');
 const cancel = to('cancel', 'cancel_print');
 const counted = to('counted', 'set_parts_made');
 const forwarded = (action: ActionName | null) => to('forwarded', action);
+const looks = (action: ActionName | null) => to('looks around first', action);
 const nothing = to('not a command here', null);
 const question = to('a question', null);
 
@@ -190,6 +242,8 @@ export const COMMANDS: readonly TrialCommand[] = [
     colour: 'orange',
     material: 'PETG',
   }),
+  queue('постав 24 ручки', { part: HANDLE, count: 24 }),
+  queue('ручок мало, постав ще 16', { part: HANDLE, count: 16 }),
   queue('треба кліпси на ніч', { part: CLIP, queue: 'Night' }),
 
   pause('pause Luna', { printers: ['Luna'] }),
@@ -220,6 +274,13 @@ export const COMMANDS: readonly TrialCommand[] = [
     count: 5,
     mode: 'add',
     order: ORDER,
+  }),
+  counted('ручок у наявності 45, постав 45', { part: HANDLE, count: 45, mode: 'set' }),
+  counted('в коробці 90 кліпс, виправ', { part: CLIP, count: 90, mode: 'set' }),
+  counted('there are 52 handles on the shelf, set it to that', {
+    part: HANDLE,
+    count: 52,
+    mode: 'set',
   }),
   counted('кліпс насправді 85, а не 60', { part: CLIP, count: 85, mode: 'set' }),
   counted('the real number of clips for Holiday wands is 85', {
@@ -309,6 +370,34 @@ export const COMMANDS: readonly TrialCommand[] = [
   ),
   to('names alike', 'pause_work')('pause the feather clips', { things: [CLIP] }),
   to('names alike', 'add_to_queue')('8 wand handles, any queue', { part: HANDLE, count: 8 }),
+
+  // Tiger has PETG too, but its print is over; Oscar has white and prints nothing.
+  looks('pause_print')('pause everything that prints PETG', { printers: ['Luna'] }),
+  looks('pause_print')('постав на паузу все, що друкує білим', { printers: ['Felix'] }),
+  looks('pause_print')('pause every print that runs now', { printers: ['Luna', 'Felix'] }),
+  looks('pause_print')('постав на паузу принтер, який закінчить найпізніше', {
+    printers: ['Luna'],
+  }),
+  looks('pause_print')('pause the printer with the least filament left', { printers: ['Felix'] }),
+  looks('cancel_print')('скасуй друк, який запустив socks', { printers: ['Felix'] }),
+  looks('add_to_queue')('put the handles that Holiday wands still has to start into Night', {
+    part: HANDLE,
+    count: 28,
+    queue: 'Night',
+    order: ORDER,
+  }),
+  looks('add_to_queue')('кинь на ніч стільки ручок, скільки забракували за тиждень', {
+    part: HANDLE,
+    count: 3,
+    queue: 'Night',
+  }),
+  looks('pause_work')('start no more of the part that Luna prints now until Monday', {
+    things: [HANDLE],
+    until: '2026-12-28',
+  }),
+  looks('pause_work')('постав на паузу замовлення, яке треба здати в четвер', { things: [ORDER] }),
+  looks(null)('pause everything that prints ABS'),
+  looks(null)('зніми з паузи всі друки, які зараз на паузі'),
 
   nothing('add an order for 20 wands by Friday'),
   nothing('створи замовлення на 60 паличок'),

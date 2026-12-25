@@ -152,15 +152,40 @@ const QUEUES = [
     name: null,
     preset: 'day',
     conditions: NO_CONDITIONS,
+    teams: [],
     rows: [row('p1', 'o1', 24, 8, 28), row('p2', 'o1', 60, 30, 30)],
     end: { at: at(23, '16:30'), printS: 41_400, plates: 5 },
   },
-  { id: 'q-manual', name: null, preset: 'manual', conditions: NO_CONDITIONS, rows: [], end: null },
-  { id: 'q-night', name: null, preset: 'night', conditions: NO_CONDITIONS, rows: [], end: null },
+  {
+    id: 'q-manual',
+    name: null,
+    preset: 'manual',
+    conditions: NO_CONDITIONS,
+    teams: [],
+    rows: [],
+    end: null,
+  },
+  {
+    id: 'q-night',
+    name: null,
+    preset: 'night',
+    conditions: NO_CONDITIONS,
+    teams: [],
+    rows: [],
+    end: null,
+  },
 ];
 
 const PAUSED_ORDERS = [
-  { id: 'o2', name: 'Scratching posts', state: 'paused', deadline: null, target: null, needs: [] },
+  {
+    id: 'o2',
+    name: 'Scratching posts',
+    state: 'paused',
+    deadline: null,
+    dates: [{ deadline: null, quantity: 5, made: 0, covered: false }],
+    target: { kind: 'product', productId: 'post', kits: 5 },
+    needs: [],
+  },
 ];
 
 /** What each route of the farm answers, by its path without the query. */
@@ -206,6 +231,7 @@ const ROUTES: Record<string, unknown> = {
       name: 'Holiday wands',
       state: 'active',
       deadline: at(24, '12:00'),
+      dates: [{ deadline: at(24, '12:00'), quantity: 60, made: 24, covered: false }],
       target: { kind: 'product', productId: 'wand', kits: 60 },
       needs: [
         { partId: 'handle', required: 60, made: 24, printing: 8, left: 28 },
@@ -220,7 +246,7 @@ const ROUTES: Record<string, unknown> = {
     otherNames: [],
     deleted: false,
   })),
-  '/api/orders/forecast': [{ orderId: 'o1', at: at(23, '16:30'), late: false }],
+  '/api/orders/forecast': [{ orderId: 'o1', at: at(23, '16:30'), late: false, dates: [] }],
   '/api/locations/home/queues': QUEUES,
   '/api/spools': {
     spoolman: 'available',

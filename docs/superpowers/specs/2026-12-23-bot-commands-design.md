@@ -98,14 +98,13 @@ The names are examples; the chat is in the person's language.
 | | How | For | Against |
 |---|---|---|---|
 | **A, simple** | the model fills in one form from the list of actions, and its work is over; the farm does the rest | works with cheap and local models; about $0.001 a command | does only what the message names: "pause Tiger", not "pause everything that prints PETG" |
-| **B, smart** | the model reads the farm with tools, step by step, and proposes actions | understands requests that need looking around first | needs a model that calls tools well; on such a model about $0.07 a command; slower |
+| **B, smart** | the model reads the farm with tools, step by step, and proposes actions | understands requests that need looking around first | needs a model that calls tools well; on such a model about $0.01 a command; slower |
 | C, fixed phrases | patterns without a model | free, instant | people write the same thing in too many ways, and Ukrainian endings multiply them |
 
 The owner chose A and B with a switch between them, both in the first stage. **[owner]** The recommendation was to
 build B second. C was not chosen.
 
-The prices are estimates from the size of today's prompts and the price lists of December 2026: Claude Haiku 5.5
-for A, Claude Sonnet 5.6 for B. Nobody has measured them. The trial below does.
+The prices are those the trial below measured in December 2026: Claude Haiku 5.5 for A, Claude Sonnet 5.6 for B.
 
 ## How a command travels
 
@@ -280,8 +279,8 @@ How commands are understood    [ Simple ]  [ Smart ]
 
 - **Simple** is the default.
 - The models named as fit for a mode are those that passed the trial below, kept with the presets as `checkedModels` is
-  today. The names above are expectations until then. Sonnet 5.6 and Opus 5.6 are described by their maker as fit
-  for work with tools; Haiku 5.5 supports tools and may do, but was not tried on farm commands.
+  today: Haiku 5.5 for **Simple** and Sonnet 5.6 for **Smart**. Opus 5.6 is described by its maker as fit for work
+  with tools, but was not tried on farm commands.
 - For another model the page says that nobody has checked it for this mode. It does not forbid it. **[owner]** asked
   for the warning and examples.
 - Turning on **Smart** first sends the model one harmless tool call. If the model cannot do it, the switch stays on
@@ -376,9 +375,9 @@ A proposal that ran is kept, without the message that led to it. The others are 
 | Simple on Haiku 5.5 | about $0.001 | about $0.20 |
 | Simple on Sonnet 5.6 | about $0.02 | about $4 |
 | Smart on Haiku 5.5 | about $0.004 | about $0.20 |
-| Smart on Sonnet 5.6 | about $0.07; up to about $0.20 when it uses every step | about $10 at the most |
+| Smart on Sonnet 5.6 | about $0.01 | about $0.50 |
 
-These are estimates too.
+The trial measured Simple on Haiku 5.5 and Smart on Sonnet 5.6; the other two are estimates.
 
 Neither messages nor answers of the model are logged, as for questions. The log gets the action's name, the mode, the
 number of requests, the tokens, the time and the outcome.
@@ -416,6 +415,21 @@ A mode is fit for a model when no command ends in a card with another action or 
 card, and with a command the card is for what the person asked. **[default]** The trial prints
 the cost of a command, and the numbers in this document are replaced with the measured ones. Running it on paid models
 costs money, so the owner says yes to the sum first.
+
+On 25 December 2026 it ran 94 commands, 12 of which need a look around the farm:
+
+| | Right | A card with another action or printer | A command |
+|---|---|---|---|
+| Simple, Haiku 5.5, three times | 92, 93, 93 | none | $0.0006 to $0.0009 |
+| Smart, Sonnet 5.6, twice | 94, 92 | none | $0.009 to $0.011 |
+
+- On the 12, Simple is right when it gives up or lets the farm ask, since it cannot look. Smart has to find the
+  answer, and did every time.
+- Before that, Haiku 5.5 often read "ручьок 37 в наявності, постав стільки" as a request to print 37. The rule in the
+  prompt now has that case.
+- Haiku 5.5 still answers "cancel everything on all printers" with a cancel, and the farm asks which printer.
+- The requests went through Claude Code on a Claude subscription and not through the farm's own connection, so
+  a long command may cost and take a little more or less there.
 
 ## Tests
 
