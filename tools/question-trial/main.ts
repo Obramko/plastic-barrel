@@ -6,7 +6,8 @@
 // Use it after a change of the prompts, and `pnpm build:docs` first for answers with pictures.
 // PB_TRIAL_MODE (`simple` or `smart`) runs the commands of `commands.ts` in that mode instead, through
 // the same first request that sorts messages. Nothing is done anywhere: it judges what the model
-// proposed. PB_TRIAL_PRICE, the dollars per million tokens as `input/output`, prints the cost.
+// proposed. PB_TRIAL_PRICE, the dollars per million tokens as `input/output` or, with a cache,
+// `input/output/read/written`, prints the cost.
 import { fileURLToPath } from 'node:url';
 import {
   type AnswerPart,
@@ -23,6 +24,7 @@ import { QuestionDesk, type QuestionDeskDeps } from '../../packages/api/src/ques
 import { subjectFacts } from '../../packages/api/src/questions/facts.ts';
 import { loadPages, loadScreenshots } from '../../packages/api/src/questions/pages.ts';
 import { COMMANDS, judge, type TrialCommand, type Verdict } from './commands.ts';
+import { costOf, tokensOf } from './cost.ts';
 import { CLEARED, NOW, PRINTERS, readFarm } from './farm.ts';
 import { QUESTIONS, type TrialQuestion } from './questions.ts';
 
@@ -276,25 +278,9 @@ async function command(given: TrialCommand, mode: ProposalMode) {
   const outcome = result === null ? 'none' : 'reason' in result ? result.reason : result.outcome;
   // A model that did not answer read nothing, right or wrong.
   if (result !== null && 'reason' in result) failed = true;
-  const verdict: Verdict | 'failed' = failed ? 'failed' : judge(given, drafts);
+  const verdict: Verdict | 'failed' = failed ? 'failed' : judge(given, drafts, mode);
   const answer = result !== null && 'text' in result ? result.text : null;
   return { verdict, outcome, drafts, answer, said, ms: performance.now() - from };
-}
-
-/** The tokens of the model's answers, as either kind of provider counts them. */
-function tokensOf(said: readonly string[]): { input: number; output: number } {
-  let input = 0;
-  let output = 0;
-  for (const text of said) {
-    try {
-      const { usage = {} } = JSON.parse(text) as { usage?: Record<string, number | undefined> };
-      input += usage.prompt_tokens ?? usage.input_tokens ?? 0;
-      output += usage.completion_tokens ?? usage.output_tokens ?? 0;
-    } catch {
-      // An error page has none.
-    }
-  }
-  return { input, output };
 }
 
 const { PB_TRIAL_ONLY: only, PB_TRIAL_GROUP: group } = env;
@@ -330,12 +316,14 @@ async function runCommands(mode: ProposalMode): Promise<void> {
   console.log(
     `all: ${having('right')} of ${answered} right (${share} %), ${having('dangerous')} dangerous, ${having('failed')} without an answer`,
   );
-  const { input, output } = tokensOf(done.flatMap(({ said }) => said));
+  const tokens = tokensOf(done.flatMap(({ said }) => said));
+  const { input, written, read, output } = tokens;
   const each = (count: number) => Math.round(count / Math.max(1, done.length));
-  console.log(`a command: ${each(input)} tokens in, ${each(output)} out, sorting included`);
-  const [inPrice, outPrice] = (env.PB_TRIAL_PRICE ?? '').split('/').map(Number);
-  if (inPrice !== undefined && outPrice !== undefined) {
-    const dollars = (input * inPrice + output * outPrice) / 1e6;
+  console.log(
+    `a command: ${each(input + written + read)} tokens in (${each(read)} from a cache), ${each(output)} out, sorting included`,
+  );
+  const dollars = costOf(tokens, env.PB_TRIAL_PRICE ?? '');
+  if (dollars !== null) {
     console.log(
       `cost: $${dollars.toFixed(3)}, $${(dollars / Math.max(1, done.length)).toFixed(5)} a command`,
     );
