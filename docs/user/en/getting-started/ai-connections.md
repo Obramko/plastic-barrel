@@ -174,6 +174,9 @@ Under **Commands in the bot**, once it is on, pick the mode under **How commands
   much longer texts, so it costs many times more. Use it only with a strong model. When you turn it on, the farm
   checks that the model can call tools; if it cannot, commands stay on **Simple**.
 
+Claude Haiku 5.5 was checked on about ninety commands for **Simple**, and Claude Sonnet 5.6 for **Smart**. With
+another model a note under the modes says that nobody has checked it.
+
 In both modes the model only proposes. The farm finds the printer, the queue or the order in its own data,
 asks when several fit, and does nothing before a person presses the button. The `commands.give` permission says
 who may give commands.
