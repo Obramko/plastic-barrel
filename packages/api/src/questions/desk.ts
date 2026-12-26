@@ -12,6 +12,7 @@ import {
   checkedAdvice,
   checkedAnswer,
   clockAt,
+  commandTexts,
   type DocSection,
   FACTS_MAX,
   type FactBlock,
@@ -30,7 +31,6 @@ import {
   readSort,
   type Sorted,
   saysShow,
-  searchSections,
   sortPrompt,
   TextModelError,
   type TextModelFailure,
@@ -60,7 +60,7 @@ import {
   within,
 } from './facts.ts';
 import { askModel, type AiConnectionInUse as Connection } from './model.ts';
-import { sectionPath } from './pages.ts';
+import { sectionPath, sectionsFor } from './pages.ts';
 import { farmPictures } from './pictures.ts';
 
 /** How long the farm collects facts for one question, of the time the whole question has. */
@@ -463,7 +463,17 @@ export class QuestionDesk {
     ];
     const advice =
       kind === 'printing' || kind === 'at_printer' || subject !== undefined || photo !== null;
-    if (blocks.length === 0 && !advice) return { outcome: 'unknown' };
+    // A person who told the bot to do something hears that it cannot, also when nothing says how.
+    const nothing: QuestionResult =
+      kind === 'action' && commands !== null
+        ? {
+            outcome: 'proposed',
+            text: commandTexts(language).notOffered,
+            proposals: [],
+            needsForwarded: false,
+          }
+        : { outcome: 'unknown' };
+    if (blocks.length === 0 && !advice) return nothing;
     const answerer = withFacts ? farm : (docs ?? sorter);
     // The sorted question may be completed from the conversation, so from the farm's data. Another
     // connection than the one that heard it gets the person's own words.
@@ -513,7 +523,7 @@ export class QuestionDesk {
           `(${image === null ? 'no picture' : 'the picture'} from the camera of ${printer})`,
       ),
     ].flat();
-    if (shown.length === 0) return { outcome: 'unknown' };
+    if (shown.length === 0) return nothing;
     this.#conversations.add(conversation, { question, answer: shown.join('\n') });
     const used = sections.filter((_, i) => checked?.used.includes(`D${i + 1}`));
     return {
@@ -632,9 +642,10 @@ export class QuestionDesk {
   }
 
   /** The sections that fit the question, in the person's language, as many as fit in the prompt. */
-  #sections({ question, search }: Sorted, language: Language): DocSection[] {
+  #sections({ kind, question, search }: Sorted, language: Language): DocSection[] {
     let left = FACTS_MAX;
-    return searchSections(this.#sectionsIn(language), `${question} ${search}`).filter((section) => {
+    const found = sectionsFor(this.#sectionsIn(language), `${question} ${search}`, kind);
+    return found.filter((section) => {
       left -= section.text.length;
       return left >= 0;
     });

@@ -1,6 +1,13 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type AnswerPicture, type DocSection, LANGUAGES, splitPage } from '@plastic-barrel/core';
+import {
+  type AnswerPicture,
+  type DocSection,
+  LANGUAGES,
+  type QuestionKind,
+  searchSections,
+  splitPage,
+} from '@plastic-barrel/core';
 
 /**
  * The sections of the user documentation in `dir` (`docs/user`), read once at the start. None when
@@ -38,6 +45,32 @@ export function loadScreenshots(dist: string): Map<string, Omit<AnswerPicture, '
       { path: `/docs/${at}`, width, height },
     ]),
   );
+}
+
+/** The sections on giving the bot commands, whose examples name every job at a printer. */
+export const COMMAND_SECTIONS: ReadonlySet<string> = new Set([
+  'tell-the-farm-what-to-do',
+  'what-the-bot-does-with-a-spool',
+  'forward-a-customers-message',
+  'скажіть-фермі-що-зробити',
+  'що-бот-робить-із-котушкою',
+  'перешліть-повідомлення-замовника',
+]);
+const SECTIONS_MAX = 6;
+
+/**
+ * The sections that fit a question best. One that asks how to do a job at a printer wants the buttons
+ * for it, and the sections on commands would push those out.
+ */
+export function sectionsFor(
+  sections: readonly DocSection[],
+  query: string,
+  kind: QuestionKind,
+): DocSection[] {
+  if (kind !== 'at_printer') return searchSections(sections, query, SECTIONS_MAX);
+  return searchSections(sections, query, SECTIONS_MAX + COMMAND_SECTIONS.size)
+    .filter(({ anchor }) => !COMMAND_SECTIONS.has(anchor ?? ''))
+    .slice(0, SECTIONS_MAX);
 }
 
 /** The address of a section on the documentation site this server serves. */

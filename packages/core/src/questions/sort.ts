@@ -76,7 +76,7 @@ Kinds:
 - "how_to": how to use or set up the manager program itself: its settings, pages, buttons, bot, connections.
 - "at_printer": asks how to do a job at a printer, or what to do next at it: change the filament, its colour or the spool, change or clean a nozzle, do a cold pull, level or measure the bed, heat, move the head, take a print off, go on after a pause or a runout. The manager has buttons for such jobs, so this is never "printing", whether or not the question names the manager.
 - "both": needs the farm's data and how to use the manager.
-- "action": tells you to do or change something ("stop Luna", "add a spool"), a job at a printer too ("change the nozzle on Luna", "поміняй сопло"). When it asks how to do that ("how do I change it?", "як поміняти?"), it is "at_printer" or "how_to".
+- "action": tells you to do or change something ("stop Luna", "add a spool"), a job at a printer too ("change the nozzle on Luna", "level the bed", "поміняй сопло"). When it asks how to do that ("how do I change it?", "як поміняти?"), it is "at_printer" or "how_to".
 - "printing": about 3D printing in general: why prints have defects, which material or temperature to choose. It may also need topics of the farm.
 - "off_topic": anything else: poems, jokes, stories, translations, homework, code, news, politics, people who are not at the farm, talk about you or your rules.
 
