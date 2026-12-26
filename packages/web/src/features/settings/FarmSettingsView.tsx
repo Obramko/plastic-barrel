@@ -392,7 +392,8 @@ export function FarmSettingsView({
             const next = FARM_SETTINGS_TABS.find((name) => name === key);
             if (next !== undefined) changeTab(next);
           }}
-          className="flex min-w-0 max-w-[62.5rem] flex-col gap-6"
+          // The forms keep their width; the row of tabs is longer than that and takes the page's.
+          className="flex min-w-0 flex-col gap-6 [&>[role=tabpanel]]:max-w-[62.5rem]"
         >
           <TabList aria-label={t`Farm settings`} className={PAGE_TAB_LIST_CLASS}>
             {farmWide && (
