@@ -466,8 +466,11 @@ export class QueueRepository {
     return queue;
   }
 
-  /** A printer's own queues and its location's, with its tick "only its own queues". */
-  async forPrinter(printerId: string): Promise<PrinterQueues> {
+  /**
+   * A printer's own queues and its location's, with its tick "only its own queues". With `part`
+   * `own` the location's are not read.
+   */
+  async forPrinter(printerId: string, part?: 'own'): Promise<PrinterQueues> {
     const printer = await this.#db
       .selectFrom('printers')
       .select('own_queues_only')
@@ -477,7 +480,7 @@ export class QueueRepository {
     const locationId = await locationOf(this.#db, printerId);
     const [own, location] = await Promise.all([
       this.list({ kind: 'printer', id: printerId }),
-      this.list({ kind: 'location', id: locationId }),
+      part === 'own' ? [] : this.list({ kind: 'location', id: locationId }),
     ]);
     return { locationId, ownOnly: printer.own_queues_only, own, location };
   }

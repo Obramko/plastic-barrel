@@ -225,9 +225,11 @@ export class QueueOutlook {
   /**
    * The end of each queue of a location or a printer (spec 14.1a): the player played forward on
    * the farm as it is now, with `queueList` in place of the stored queues of the same ids.
+   * Queues without a row have no end, and nothing is played for them.
    */
   async ends(queueList: Queue[], locationId: string): Promise<Map<string, QueueEnd>> {
-    const played = await this.#play(locationId, queueList);
+    const hasRows = queueList.some(({ rows }) => rows.length > 0);
+    const played = hasRows ? await this.#play(locationId, queueList) : null;
     return new Map(
       queueList.map((queue) => [
         queue.id,

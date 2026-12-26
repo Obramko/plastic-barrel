@@ -254,7 +254,9 @@ class Collector {
     const own: { name: string; kind: 'location' | 'printer'; queues: QueueFacts[] }[] = [];
     for (let i = 0; i < here.length; i += PRINTER_READS) {
       const batch = here.slice(i, i + PRINTER_READS).map(async ({ id, name }) => {
-        const walk = await this.#maybe<{ own: QueueFacts[] }>(`/api/printers/${id}/queues`);
+        const walk = await this.#maybe<{ own: QueueFacts[] }>(
+          `/api/printers/${id}/queues?part=own`,
+        );
         return { name, kind: 'printer' as const, queues: walk?.own ?? [] };
       });
       own.push(...(await Promise.all(batch)));

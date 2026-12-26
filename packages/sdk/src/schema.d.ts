@@ -19546,10 +19546,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A printer’s own queues and its location’s, in the order it walks them, and its tick "only its own queues" (spec 4.5). 404 `printer_not_found`. */
+        /** @description A printer’s own queues and its location’s, in the order it walks them, and its tick "only its own queues" (spec 4.5). `part=own` leaves `location` empty, for a quicker answer. 404 `printer_not_found`. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    part?: "own";
+                };
                 header?: never;
                 path: {
                     id: string;

@@ -328,6 +328,8 @@ describe('queue routes', () => {
     };
     expect(walk.ownOnly).toBe(true);
     expect(walk.own.map((queue) => queue.preset ?? queue.name)).toEqual(['manual', 'Long prints']);
+    const own = await send('GET', `/api/printers/${printer}/queues?part=own`, viewer);
+    expect(own.json()).toEqual({ ...walk, location: [] });
     await send('PUT', `/api/printers/${printer}/own-queues-only`, starter, { on: false });
   });
 
