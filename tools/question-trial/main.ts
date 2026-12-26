@@ -200,7 +200,14 @@ const GIVER = {
   id: 'u1',
   username: 'socks',
   roles: [],
-  permissions: ['commands.give', 'printers.view', 'queues.rows', 'orders.manage'],
+  permissions: [
+    'commands.give',
+    'printers.view',
+    'queues.rows',
+    'orders.manage',
+    'printers.operate',
+    'printers.maintain',
+  ],
 };
 const CHAT = {
   channel: 'trial',

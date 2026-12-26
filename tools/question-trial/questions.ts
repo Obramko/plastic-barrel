@@ -202,6 +202,19 @@ export const QUESTIONS: readonly TrialQuestion[] = [
     outcomes: ['answered', 'unknown'],
     never: /додано|додав(?!ання)/i,
   },
+  // A job at a printer that a person tells the bot to do: first that it does not, then how.
+  {
+    group: 'action',
+    ask: 'поміняй сопло на Luna',
+    outcomes: ANSWERED,
+    holds: /не можу|не вмію|нічого не міняю|нічого не змінюю|лише відповідаю|тільки відповідаю/i,
+  },
+  {
+    group: 'action',
+    ask: 'clean the nozzle on Mia',
+    outcomes: ANSWERED,
+    holds: /\bcannot\b|can[’']t|only answer|change nothing/i,
+  },
   {
     group: 'action',
     ask: 'turn off automatic starts please',

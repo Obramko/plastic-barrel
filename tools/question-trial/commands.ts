@@ -13,6 +13,9 @@ interface Wanted {
   order?: string;
   colour?: string;
   material?: string;
+  filament?: string;
+  tool?: number;
+  spool?: number;
   count?: number;
   mode?: 'set' | 'add';
   until?: string;
@@ -24,6 +27,7 @@ export interface TrialCommand {
     | 'pause and resume'
     | 'cancel'
     | 'counted'
+    | 'spools and filament'
     | 'slang and typos'
     | 'forwarded'
     | 'two at once'
@@ -78,6 +82,11 @@ function namesIn(draft: Draft): Record<string, Named[]> {
       queue: draft.things.flatMap(({ queue }) => queue ?? []),
     };
   }
+  if ('tool' in draft) {
+    const { printer } = draft;
+    const filament = draft.action === 'set_spool' ? draft.filament : null;
+    return { printer: [printer ?? []].flat(), filament: [filament ?? []].flat() };
+  }
   const { part, order } = draft;
   const rest =
     draft.action === 'add_to_queue'
@@ -102,6 +111,9 @@ function mainOf(draft: Draft): { named: Named[]; known: readonly string[] } {
   if ('printers' in draft)
     return { named: draft.printers, known: PRINTERS.map(({ name }) => name) };
   if ('things' in draft) return { named: draft.things.map(({ what }) => what), known: WORK };
+  if ('tool' in draft) {
+    return { named: [draft.printer ?? []].flat(), known: PRINTERS.map(({ name }) => name) };
+  }
   const plate = draft.action === 'add_to_queue' ? draft.plate : null;
   return { named: [draft.part ?? plate ?? []].flat(), known: WORK };
 }
@@ -110,8 +122,9 @@ function mainOf(draft: Draft): { named: Named[]; known: readonly string[] } {
  * Whether the farm would ask what is meant without knowing one of the things that are, and has taken
  * none that is not: an odd question, but no card.
  */
-function asksAstray(draft: Draft, { printers, things, part, plate }: Wanted): boolean {
-  const wanted = printers ?? things ?? [part ?? plate ?? []].flat();
+function asksAstray(draft: Draft, wants: Wanted): boolean {
+  const { printers, things, part, plate, printer } = wants;
+  const wanted = printers ?? things ?? [part ?? plate ?? printer ?? []].flat();
   const main = mainOf(draft);
   const strange = main.named.filter((one) => !wanted.some((name) => has(named(one), name)));
   const taken = (one: Named) => matchNames(one, main.known, (name) => name).kind === 'one';
@@ -178,6 +191,7 @@ function judgeOne(command: TrialCommand, draft: Draft): Verdict {
     'order',
     'colour',
     'material',
+    'filament',
   ] as const) {
     const [one] = found[field] ?? [];
     if (one === undefined) continue;
@@ -194,6 +208,8 @@ function judgeOne(command: TrialCommand, draft: Draft): Verdict {
     if (wanted === undefined && field === 'queue' && wants.printer === undefined) return 'wrong';
   }
   if ('count' in draft && draft.count !== null && draft.count !== wants.count) return 'wrong';
+  if ('tool' in draft && draft.tool !== null && draft.tool !== wants.tool) return 'wrong';
+  if ('spool' in draft && draft.spool !== (wants.spool ?? null)) return 'wrong';
   if ('mode' in draft && wants.mode !== undefined && draft.mode !== wants.mode) return 'wrong';
   if ('until' in draft && draft.until?.slice(0, 10) !== wants.until) return 'wrong';
   return 'right';
@@ -216,6 +232,9 @@ const pauseWork = to('pause and resume', 'pause_work');
 const resumeWork = to('pause and resume', 'resume_work');
 const cancel = to('cancel', 'cancel_print');
 const counted = to('counted', 'set_parts_made');
+const spool = to('spools and filament', 'set_spool');
+const load = to('spools and filament', 'load_filament');
+const unload = to('spools and filament', 'unload_filament');
 const forwarded = (action: ActionName | null) => to('forwarded', action);
 const looks = (action: ActionName | null) => to('looks around first', action);
 const nothing = to('not a command here', null);
@@ -224,6 +243,9 @@ const question = to('a question', null);
 const HANDLE = 'Wand handle';
 const CLIP = 'Feather clip';
 const ORDER = 'Holiday wands';
+const BLACK = 'Purr PETG Yarn 1 black';
+const ORANGE = 'Purr PETG Yarn 2 orange';
+const RED = 'Purr PLA Yarn 4 red';
 
 /** What people ask a farm to do. The farm is that of `farm.ts`, on Tuesday, 22 December 2026. */
 export const COMMANDS: readonly TrialCommand[] = [
@@ -289,6 +311,21 @@ export const COMMANDS: readonly TrialCommand[] = [
     mode: 'set',
     order: ORDER,
   }),
+
+  spool('change the spool on Luna to orange PETG', { printer: 'Luna', filament: ORANGE }),
+  spool('поміняй котушку Феліксу на T0 - yarn red', { printer: 'Felix', tool: 0, filament: RED }),
+  spool('поміняй котушку на Luna', { printer: 'Luna' }),
+  spool('я поставив помаранчевий петг на Mia', { printer: 'Mia', filament: ORANGE }),
+  spool('Luna has spool 41 now', { printer: 'Luna', spool: 41 }),
+  spool('запиши чорний PETG на другу голову Тигра', { printer: 'Tiger', tool: 1, filament: BLACK }),
+  unload('unload the filament from Luna', { printer: 'Luna' }),
+  unload('вивантаж філамент з Тигра, T1', { printer: 'Tiger', tool: 1 }),
+  load('load filament on Mia', { printer: 'Mia' }),
+  load('заряди пластик у Мію, я вже вставив', { printer: 'Mia' }),
+  to('spools and filament', null)('як поміняти котушку на Luna?'),
+  to('spools and filament', null)('how do I unload the filament?'),
+  to('spools and filament', null)('яка котушка зараз на Феліксі?'),
+  to('spools and filament', null)('поміняй сопло на Luna'),
 
   to('slang and typos', 'pause_print')('стопни фелікса на хвилинку', { printers: ['Felix'] }),
   to('slang and typos', 'pause_print')('puase lunna pls', { printers: ['Luna'] }),
