@@ -105,6 +105,7 @@ function deskFor(fetchFn: typeof fetch, commands: QuestionDeskDeps['commands']) 
     takeShot: async () => ({ image: 'data:,', width: null, height: null }),
     limits: async () => ({ perPersonHour: 1000, perFarmDay: 1000 }),
     allowsPhotos: async () => false,
+    log: () => {},
     onError,
   });
 }

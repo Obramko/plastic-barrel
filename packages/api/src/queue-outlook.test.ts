@@ -1,4 +1,4 @@
-import { FakeClock } from '@plastic-barrel/core';
+import { FakeClock, type Queue } from '@plastic-barrel/core';
 import { expect, it } from 'vitest';
 import { ForecastRunner } from './forecast-runner.ts';
 import type { PlayerSnapshot } from './player-input.ts';
@@ -51,4 +51,16 @@ it('tells a row that reached its caps from a row nothing plays', async () => {
     ['spent', 'waiting'].map((rowId) => ({ rowId, locationId: 'shelter', partIds: ['handle'] })),
   );
   expect(makes).toEqual(new Map([['spent', new Set()]]));
+});
+
+it('plays nothing for queues without a row', async () => {
+  const outlook = new QueueOutlook({
+    clock: new FakeClock(NOW),
+    forecasts: new ForecastRunner(),
+    snapshot: async () => {
+      throw new Error('No forecast is needed');
+    },
+  } as unknown as QueueOutlookDeps);
+  const ends = await outlook.ends([{ id: 'manual', rows: [] } as unknown as Queue], 'shelter');
+  expect(ends).toEqual(new Map([['manual', { at: null, plates: 0, printS: 0 }]]));
 });

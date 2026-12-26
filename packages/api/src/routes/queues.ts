@@ -591,8 +591,9 @@ export function queueRoutes(
       schema: {
         tags,
         description:
-          'A printer’s own queues and its location’s, in the order it walks them, and its tick "only its own queues" (spec 4.5). 404 `printer_not_found`.',
+          'A printer’s own queues and its location’s, in the order it walks them, and its tick "only its own queues" (spec 4.5). `part=own` leaves `location` empty, for a quicker answer. 404 `printer_not_found`.',
         params: IdParams,
+        querystring: Type.Object({ part: Type.Optional(Type.Literal('own')) }),
         response: {
           200: Type.Object({
             locationId: Id,
@@ -606,11 +607,13 @@ export function queueRoutes(
     },
     async (request, reply) => {
       try {
-        const walk = await deps.queues.forPrinter(request.params.id);
+        const walk = await deps.queues.forPrinter(request.params.id, request.query.part);
+        // One forecast tells the ends of both.
+        const queues = await withEnds([...walk.own, ...walk.location], walk.locationId);
         return {
           ...walk,
-          own: await withEnds(walk.own, walk.locationId),
-          location: await withEnds(walk.location, walk.locationId),
+          own: queues.slice(0, walk.own.length),
+          location: queues.slice(walk.own.length),
         };
       } catch (error) {
         if (error instanceof QueueRuleError) {

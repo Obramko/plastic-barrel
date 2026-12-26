@@ -1,5 +1,5 @@
 import { textModelFor } from '@plastic-barrel/adapter-ai';
-import { TextModelError, type TextPrompt } from '@plastic-barrel/core';
+import { TextModelError, type TextPrompt, type TokenUse } from '@plastic-barrel/core';
 import type { AiConnectionRepository } from '@plastic-barrel/db';
 import type { AiKeyWatch, CheckOutcome } from '../ai-key-watch.ts';
 
@@ -37,19 +37,19 @@ export async function withModel<T>(
   }
 }
 
-/** Asks a model for JSON with one request. */
+/** Asks a model for JSON with one request; `effort` and `onUsage` as in `TextModel`. */
 export function askModel(
   deps: AskModelDeps,
   connection: AiConnectionInUse,
   prompt: TextPrompt,
   signal: AbortSignal,
-  onUsage?: (tokens: { input: number; output: number }) => void,
+  options: { effort?: 'low'; onUsage?: (tokens: TokenUse) => void } = {},
 ): Promise<string> {
   return withModel(deps, connection, () =>
     textModelFor(connection.config, deps.fetchFn).complete(prompt, {
       json: true,
       signal,
-      ...(onUsage === undefined ? {} : { onUsage }),
+      ...options,
     }),
   );
 }

@@ -296,6 +296,45 @@ describe('Anthropic connection', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it.each([
+    ['claude-haiku-5-5', { effort: 'low' }],
+    // Not tried at a low effort, or known to refuse the setting.
+    ['claude-sonnet-5-6', undefined],
+    ['claude-haiku-4-5', undefined],
+  ])('asks %s to think little only where its answers stay right', async (model, sent) => {
+    const { fetchFn, seen } = fakeFetch(() => messageAnswer('{"links":[]}'));
+    const ask = (options: { effort?: 'low' }) =>
+      textModelFor({ ...anthropic, model }, fetchFn).complete(prompt, {
+        json: true,
+        signal: signal(),
+        ...options,
+      });
+    await ask({ effort: 'low' });
+    await ask({});
+    const [little, usual] = seen.map(({ body }) => body as { output_config?: object });
+    expect(little?.output_config).toEqual(sent);
+    expect(usual).not.toHaveProperty('output_config');
+  });
+
+  it('tells how much of an answer was thinking', async () => {
+    const { fetchFn } = fakeFetch(async () => {
+      const message = (await messageAnswer('ok').json()) as { usage: object };
+      message.usage = {
+        input_tokens: 900,
+        output_tokens: 500,
+        output_tokens_details: { thinking_tokens: 380 },
+      };
+      return json(200, message);
+    });
+    const used: object[] = [];
+    await textModelFor(anthropic, fetchFn).complete(prompt, {
+      json: true,
+      signal: signal(),
+      onUsage: (tokens) => used.push(tokens),
+    });
+    expect(used).toEqual([{ input: 900, output: 500, thinking: 380 }]);
+  });
+
   it('streams an answer that may be long', async () => {
     const events = [
       {

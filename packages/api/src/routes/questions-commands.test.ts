@@ -3,6 +3,7 @@ import { seedCatalog } from '@plastic-barrel/db/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newToken } from '../auth/tokens.ts';
 import { type PrintFarm, printFarm } from '../print-test-support.ts';
+import { until } from '../test-until.ts';
 
 let farm: PrintFarm;
 let extension: string;
@@ -12,7 +13,7 @@ const connections: Record<string, string> = {};
 /** What each request to a provider said, and the answers to the next ones, in order. */
 let asked: { model: string; system: string; user: string; tools: string[]; results: string[] }[] =
   [];
-let answers: (object | string | Response)[] = [];
+let answers: (object | string | Response | (() => Promise<object>))[] = [];
 const log: string[] = [];
 
 const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -29,7 +30,8 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
     tools: (body.tools ?? []).map((tool) => tool.function.name),
     results: body.messages.flatMap(({ role, content }) => (role === 'tool' ? [content] : [])),
   });
-  const next = answers.shift() ?? {};
+  const queued = answers.shift() ?? {};
+  const next = typeof queued === 'function' ? await queued() : queued;
   if (next instanceof Response) return next;
   const content = typeof next === 'string' ? next : JSON.stringify(next);
   const message = 'tool_calls' in Object(next) ? next : { content };
@@ -514,5 +516,78 @@ describe('what is counted and logged', () => {
     const written = log.join('\n');
     expect(written).not.toContain('grumpy');
     expect(written).not.toContain('handles');
+  });
+
+  it('logs how long each step of an answer took and none of its words', async () => {
+    const clock = farm.t.clock;
+    const slowly = (seconds: number, answer: object) => async () => {
+      clock.advance(seconds * 1000);
+      return answer;
+    };
+    answers = [
+      slowly(2, { kind: 'farm', topics: ['printers', 'orders'], question: 'Is it?', search: 'x' }),
+      slowly(3, { answer: 'The purple yarn is under the sofa.', used: ['F1'] }),
+    ];
+    expect((await write('where is the purple yarn?')).json().outcome).toBe('answered');
+    const line = JSON.parse(log.find((one) => one.includes('Answered a question')) ?? '{}');
+    expect(line).toMatchObject({
+      kind: 'farm',
+      topics: ['printers', 'orders'],
+      outcome: 'answered',
+      requests: 2,
+      inputTokens: 1800,
+      outputTokens: 80,
+      steps: { sort: 2000, reads: 0, answer: 3000 },
+      ms: 5000,
+    });
+    expect(log.join('\n')).not.toMatch(/yarn|sofa/);
+  });
+
+  it('logs a question no AI answered, with the step it stopped at', async () => {
+    answers = [new Response('{}', { status: 500 })];
+    expect((await write('where is the purple yarn?')).json().outcome).toBe('failed');
+    const line = JSON.parse(log.find((one) => one.includes('Answered a question')) ?? '{}');
+    expect(line).toMatchObject({ kind: null, topics: [], outcome: 'failed', requests: 1 });
+    expect(Object.keys(line.steps)).toEqual(['sort']);
+  });
+});
+
+describe('what a question reads of the farm', () => {
+  const read = () =>
+    log.flatMap((line) => {
+      const { req } = JSON.parse(line) as { req?: { method: string; url: string } };
+      return req?.method === 'GET' ? [req.url] : [];
+    });
+
+  it('is read once, however many topics and pictures need it', async () => {
+    answers = [
+      { kind: 'farm', topics: ['orders', 'queues', 'printers'], question: 'Is it?', search: 'x' },
+      { answer: 'Nothing is in the queues.', used: ['F1'] },
+    ];
+    await write('is anything in the queues?');
+    expect(read()).toContain('/api/parts');
+    expect(read()).toEqual([...new Set(read())]);
+  });
+
+  it('is read anew for the next question', async () => {
+    for (let i = 0; i < 2; i += 1) {
+      answers = [
+        { kind: 'farm', topics: ['printers'], question: 'Is it?', search: 'x' },
+        { answer: 'It is.', used: ['F1'] },
+      ];
+      await write('is it?');
+    }
+    expect(read().filter((url) => url === '/api/printers')).toHaveLength(2);
+  });
+
+  it('begins with the pictures while the AI sorts the question', async () => {
+    answers = [
+      async () => {
+        await until('the plates to be read', () => read().includes('/api/plates'), 2000);
+        return { kind: 'farm', topics: ['printers'], question: 'Is it?', search: 'x' };
+      },
+      { answer: 'It is.', used: ['F1'] },
+    ];
+    expect((await write('is it?')).json().outcome).not.toBe('failed');
   });
 });
