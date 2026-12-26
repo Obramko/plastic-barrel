@@ -1,9 +1,11 @@
 /**
  * The tabs of a page over a rule, packed closer on a phone. Should they still not fit, they scroll
- * sideways; the padding keeps the current tab's underline on the rule inside the scrolling box.
+ * sideways on a phone and take another row on a computer, where a hidden scrollbar would leave the
+ * last ones cut and out of a mouse's reach. The padding keeps the current tab's underline on the
+ * rule inside the scrolling box.
  */
 export const PAGE_TAB_LIST_CLASS =
-  'flex overflow-x-auto border-rule border-b pb-px [scrollbar-width:none] desk:gap-1';
+  'flex overflow-x-auto border-rule border-b pb-px [scrollbar-width:none] desk:flex-wrap desk:gap-1';
 
 /** A tab of a page: a quiet label, the current one underlined in brass. */
 export const PAGE_TAB_CLASS =
