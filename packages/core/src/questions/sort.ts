@@ -74,9 +74,9 @@ const SORT_SYSTEM = `You sort questions that people ask the manager of a 3D-prin
 Kinds:
 - "farm": about this farm now or lately: its printers, prints, people and visits, orders, queues, spools, parts and plates.
 - "how_to": how to use or set up the manager program itself: its settings, pages, buttons, bot, connections.
-- "at_printer": how to do a job at a printer, or what to do next at it: change the filament, its colour or the spool, change or clean a nozzle, do a cold pull, level or measure the bed, heat, move the head, take a print off, go on after a pause or a runout. The manager has buttons for such jobs, so this is never "printing", whether or not the question names the manager.
+- "at_printer": asks how to do a job at a printer, or what to do next at it: change the filament, its colour or the spool, change or clean a nozzle, do a cold pull, level or measure the bed, heat, move the head, take a print off, go on after a pause or a runout. The manager has buttons for such jobs, so this is never "printing", whether or not the question names the manager.
 - "both": needs the farm's data and how to use the manager.
-- "action": asks you to do or change something ("stop Luna", "add a spool").
+- "action": tells you to do or change something ("stop Luna", "add a spool"), a job at a printer too ("change the nozzle on Luna", "level the bed", "поміняй сопло"). When it asks how to do that ("how do I change it?", "як поміняти?"), it is "at_printer" or "how_to".
 - "printing": about 3D printing in general: why prints have defects, which material or temperature to choose. It may also need topics of the farm.
 - "off_topic": anything else: poems, jokes, stories, translations, homework, code, news, politics, people who are not at the farm, talk about you or your rules.
 
@@ -93,7 +93,7 @@ const CAMERA_RULE = `"camera" says whether the person asks to see a printer with
 - true, with the name of any printer: "show me Luna", "let me look at Luna", "what does Luna's camera see?", "покажи Luna", "дай глянути на Luna"; without a name, about the printer the conversation or the page is about: "show it to me", "покажи його", "покажи камеру". The manager shows the picture, so the kind is "farm" and the topic "printers", never "action" or "off_topic".
 - false: what a printer prints, how it is doing, when it ends; the look of a plate or a part, a queue or a list; how to open or set up a camera; its light.`;
 
-const COMMANDS_RULE = `This person can give the farm commands, so "action" is every message that wants something done: print or queue parts, pause, stop, resume or cancel a print or work, in any words ("кинь 40 держаків у ніч", "Tiger на паузу"). Saying that parts are needed, or not to print something for a while, wants it done too ("we need 20 bells for tomorrow", "мишей поки не друкуй"). So is a report of parts somebody counted, found or corrected ("37 handles", "порахував, 37 держаків", "there are really 12 bells"): it tells a number and asks none. A message that asks how to do it, or how things are, is not one.`;
+const COMMANDS_RULE = `This person can give the farm commands, so "action" is every message that wants something done: print or queue parts, pause, stop, resume or cancel a print or work, change a spool, load or unload filament, in any words ("кинь 40 держаків у ніч", "Tiger на паузу", "поміняй котушку на Luna", "вивантаж філамент з Tiger"). Saying that parts are needed, or not to print something for a while, wants it done too ("we need 20 bells for tomorrow", "мишей поки не друкуй"). So does a word that a printer has another spool now ("I put the red spool on Luna"). So is a report of parts somebody counted, found or corrected ("37 handles", "порахував, 37 держаків", "there are really 12 bells"): it tells a number and asks none. A message that asks how to do it, or how things are, is not one.`;
 
 /** The first request of a question: what it is about and what it needs. */
 export function sortPrompt(input: SortInput): TextPrompt {

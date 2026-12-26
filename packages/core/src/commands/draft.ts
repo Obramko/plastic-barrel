@@ -8,6 +8,8 @@ export const THINGS_MAX = 20;
 const NAMES_MAX = 20;
 const WORDS_MAX = 200;
 const COUNT_MAX = 1_000_000;
+/** The highest head a route takes. */
+const TOOL_MAX = 15;
 
 /** Work to pause or resume; with `queue`, only the part's row in that queue. */
 export interface WorkThing {
@@ -39,7 +41,16 @@ export type Draft =
       count: number;
       mode: 'set' | 'add';
       order: Named | null;
-    };
+    }
+  /** `tool` is a head of the printer, from 0; `spool` is the number of a spool. */
+  | {
+      action: 'set_spool';
+      printer: Named | null;
+      tool: number | null;
+      filament: Named | null;
+      spool: number | null;
+    }
+  | { action: 'load_filament' | 'unload_filament'; printer: Named | null; tool: number | null };
 
 type Fields = Record<string, unknown>;
 
@@ -65,6 +76,12 @@ function countIn(value: unknown, least: number): number | null | undefined {
     typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
   if (typeof count !== 'number' || !Number.isInteger(count)) return undefined;
   return count >= least && count <= COUNT_MAX ? count : undefined;
+}
+
+/** A head, also as "T1"; null for none, undefined for something else. */
+function toolIn(value: unknown): number | null | undefined {
+  const tool = countIn(typeof value === 'string' ? value.trim().replace(/^t/i, '') : value, 0);
+  return tool != null && tool > TOOL_MAX ? undefined : tool;
 }
 
 /** A list of one to `THINGS_MAX` things, each readable; null otherwise. */
@@ -120,6 +137,18 @@ export function readDraft(action: ActionName, input: unknown): Draft | null {
       if (part === null || count === undefined || count === null) return null;
       const mode = input.mode === 'add' ? 'add' : 'set';
       return { action, part, count, mode, order: namedIn(input.order) };
+    }
+    case 'set_spool': {
+      const tool = toolIn(input.tool);
+      const spool = countIn(input.spool, 1);
+      if (tool === undefined || spool === undefined) return null;
+      const filament = namedIn(input.filament);
+      return { action, printer: namedIn(input.printer), tool, filament, spool };
+    }
+    case 'load_filament':
+    case 'unload_filament': {
+      const tool = toolIn(input.tool);
+      return tool === undefined ? null : { action, printer: namedIn(input.printer), tool };
     }
     default: {
       const part = namedIn(input.part);

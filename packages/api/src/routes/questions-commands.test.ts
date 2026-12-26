@@ -235,12 +235,24 @@ describe('a command in a chat', () => {
     answers = [
       { ...action, search: 'Spoolman spool' },
       { action: 'none', reason: 'not_offered' },
-      { answer: ['Press Add Spoolman.'], blocks: ['D1'] },
+      { answer: 'Press Add Spoolman.', used: ['D1'] },
     ];
     const reply = (await write('add a spool')).json();
     expect(asked).toHaveLength(3);
-    expect(reply.outcome).not.toBe('proposed');
+    expect(reply.outcome).toBe('answered');
     expect(asked[2]?.user).toContain('cannot do this from a message');
+  });
+
+  it('says that it cannot do it also when the documentation does not know how', async () => {
+    answers = [
+      { ...action, search: 'Spoolman spool' },
+      { action: 'none', reason: 'not_offered' },
+      { answer: null, used: [] },
+    ];
+    const reply = (await write('polish the scratching post')).json();
+    expect(asked).toHaveLength(3);
+    expect(reply).toMatchObject({ outcome: 'proposed', proposals: [] });
+    expect(reply.answer).toMatch(/^I cannot do this from a message/);
   });
 });
 

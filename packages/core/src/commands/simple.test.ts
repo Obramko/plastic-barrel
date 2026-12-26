@@ -30,7 +30,8 @@ describe('simplePrompt', () => {
     expect(user).toContain('Wednesday 2026-12-23, 12:00');
     expect(user).toContain('Parts: "Wand handle", "Feather clip"');
     expect(user).not.toContain('Orders:');
-    for (const name of ['add_to_queue', 'cancel_print', 'set_parts_made']) {
+    expect(system).toMatch(/change a spool.*set_spool/);
+    for (const name of ['add_to_queue', 'cancel_print', 'set_parts_made', 'unload_filament']) {
       expect(user).toContain(name);
     }
   });

@@ -19,6 +19,7 @@ import type { ActAs, ReadAs } from '../read-as.ts';
 import type { SettingsService } from '../settings.ts';
 import { BookUnread, FarmBook } from './book.ts';
 import { type Mark, marksLeft, marksOf, missed } from './choose.ts';
+import { loadFilament, unloadFilament } from './filament.ts';
 import { setPartsMade } from './made.ts';
 import type {
   ActionHandler,
@@ -31,6 +32,7 @@ import type {
 import { botPerson } from './person.ts';
 import { cancelPrint, pausePrint, resumePrint } from './prints.ts';
 import { addToQueue } from './rows.ts';
+import { setSpool } from './spools.ts';
 import { pauseWork, resumeWork } from './work.ts';
 
 const MINUTE_MS = 60_000;
@@ -131,6 +133,9 @@ const HANDLERS = {
   pause_work: pauseWork,
   resume_work: resumeWork,
   set_parts_made: setPartsMade,
+  set_spool: setSpool,
+  load_filament: loadFilament,
+  unload_filament: unloadFilament,
 } as unknown as Record<ActionName, AnyHandler>;
 
 const OPEN: ReadonlySet<ProposalState> = new Set(['asking', 'ready']);

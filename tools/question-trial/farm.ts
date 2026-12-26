@@ -248,6 +248,15 @@ const ROUTES: Record<string, unknown> = {
   })),
   '/api/orders/forecast': [{ orderId: 'o1', at: at(23, '16:30'), late: false, dates: [] }],
   '/api/locations/home/queues': QUEUES,
+  '/api/spoolman/filaments': {
+    spoolman: 'available',
+    filaments: [...new Map(SPOOLS.map(({ filament }) => [filament.id, filament])).values()].map(
+      ({ namedColour, ...filament }) => ({
+        ...filament,
+        namedColour: { id: namedColour, name: namedColour },
+      }),
+    ),
+  },
   '/api/spools': {
     spoolman: 'available',
     total: SPOOLS.length,
