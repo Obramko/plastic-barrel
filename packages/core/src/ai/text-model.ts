@@ -12,6 +12,13 @@ export interface TextPrompt {
   images?: readonly PromptImage[];
 }
 
+/** The tokens of one request; `thinking` is the part of the output a provider tells apart. */
+export interface TokenUse {
+  input: number;
+  output: number;
+  thinking?: number;
+}
+
 /**
  * A model that answers text with text (colour suggestions spec, "Where the code goes"). A port:
  * the providers are in `adapter-ai`, tests give a fake. It never retries on its own.
@@ -20,8 +27,9 @@ export interface TextModel {
   /**
    * The model's answer. With `json` the provider is asked for JSON where it can be. Throws
    * `TextModelError`; stops when `signal` aborts. `maxTokens` asks for room for a long answer, the
-   * model's thinking included; a provider without such a limit ignores it. `onUsage` hears what a
-   * request used, from a provider that tells.
+   * model's thinking included; a provider without such a limit ignores it. `effort`
+   * asks for little thinking, for an answer a person waits for; a model that cannot, or that was not
+   * tried so, thinks as usual. `onUsage` hears what a request used, from a provider that tells.
    */
   complete(
     prompt: TextPrompt,
@@ -29,7 +37,8 @@ export interface TextModel {
       json: boolean;
       signal: AbortSignal;
       maxTokens?: number;
-      onUsage?: (tokens: { input: number; output: number }) => void;
+      effort?: 'low';
+      onUsage?: (tokens: TokenUse) => void;
     },
   ): Promise<string>;
 }

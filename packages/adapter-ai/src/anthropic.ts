@@ -53,26 +53,37 @@ function userContent({ user, images = [] }: TextPrompt): Anthropic.MessageParam[
 }
 
 /**
+ * The models that take a lower effort and whose answers stayed as right with it in
+ * `tools/question-trial`. Others think as they do on their own: some refuse the setting.
+ */
+const TRIED_AT_LOW_EFFORT: ReadonlySet<string> = new Set(['claude-haiku-5-5']);
+
+/**
  * A Claude model through the Messages API. JSON is asked for in the prompt: the farm sends no
  * schema, and the answer parser takes the JSON out of the text.
  */
 export function anthropicModel(config: AnthropicConfig, fetchFn: typeof fetch): TextModel {
   const api = client(config, fetchFn);
   return {
-    async complete(prompt: TextPrompt, { signal, maxTokens, onUsage }) {
+    async complete(prompt: TextPrompt, { signal, maxTokens, effort, onUsage }) {
       try {
         const request = {
           model: config.model,
           max_tokens: maxTokens ?? 16000,
           system: prompt.system,
           messages: [{ role: 'user' as const, content: userContent(prompt) }],
+          ...(effort !== undefined && TRIED_AT_LOW_EFFORT.has(config.model)
+            ? { output_config: { effort } }
+            : {}),
         };
         // A long answer has to be streamed: a silent connection may be closed before it is ready.
         const message =
           maxTokens === undefined
             ? await api.messages.create(request, { signal })
             : await api.messages.stream(request, { signal }).finalMessage();
-        onUsage?.({ input: message.usage.input_tokens, output: message.usage.output_tokens });
+        const { input_tokens: input, output_tokens: output, output_tokens_details } = message.usage;
+        const thinking = output_tokens_details?.thinking_tokens;
+        onUsage?.({ input, output, ...(thinking === undefined ? {} : { thinking }) });
         if (message.stop_reason === 'refusal') {
           throw new TextModelError('refused', 'The AI declined to answer.');
         }

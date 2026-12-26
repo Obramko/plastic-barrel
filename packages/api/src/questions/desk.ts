@@ -36,6 +36,7 @@ import {
   type TextModelFailure,
   type TextPrompt,
   TOPICS_PER_QUESTION,
+  type TokenUse,
   withoutRussian,
 } from '@plastic-barrel/core';
 import type { AiConnectionRepository } from '@plastic-barrel/db';
@@ -45,6 +46,7 @@ import { holdsToken } from '../auth/tokens.ts';
 import type { ProposalView } from '../commands/desk.ts';
 import type { CommandReader } from '../commands/reader.ts';
 import { CameraUnreachable } from '../mjpeg.ts';
+import { type ReadAs, readingOnce } from '../read-as.ts';
 import { type CameraPrinter, cameraPrinters, type TakeShot } from './cameras.ts';
 import {
   type CollectedText,
@@ -115,6 +117,26 @@ export type QuestionResult =
   | { outcome: 'limit'; retryAt: Date }
   | { outcome: 'failed'; reason: TextModelFailure };
 
+/** The steps of an answer a person waits for: what the models and the farm take. */
+type Step = 'subject' | 'sort' | 'command' | 'reads' | 'answer' | 'cameras';
+
+/** How one question went and how long each step took; nothing the person or the model wrote. */
+export interface QuestionLogEntry {
+  /** What the question was sorted as; null when it was not. */
+  kind: Sorted['kind'] | null;
+  topics: FarmTopic[];
+  outcome: QuestionResult['outcome'];
+  /** Requests to the models and their tokens, without those of a command, which has its own entry. */
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** The part of the output that was thinking, from a provider that tells. */
+  thinkingTokens: number;
+  /** Milliseconds, only of the steps the question took. `reads` is the wait after the sorting. */
+  steps: Partial<Record<Step, number>>;
+  ms: number;
+}
+
 export interface AskedQuestion {
   /** Who asks, with the permissions the answer may use. */
   person: Principal;
@@ -166,6 +188,7 @@ export interface QuestionDeskDeps {
   limits: () => Promise<QuestionLimitSettings>;
   /** Whether the farm agreed to photos in questions. */
   allowsPhotos: () => Promise<boolean>;
+  log: (entry: QuestionLogEntry) => void;
   onError: (error: unknown, what: string) => void;
 }
 
@@ -183,7 +206,8 @@ function fitting(texts: readonly CollectedText[]): CollectedText[] {
  * Answers questions about the farm and its documentation (ask-the-farm spec): a first request sorts
  * the question, the farm collects what it needs as the person who asks, a second request words the
  * answer, and the farm shows it only when it checks out. It changes nothing at the farm, and neither
- * a question nor an answer is stored or logged.
+ * a question nor an answer is stored or logged; the log hears only what kind it was, how long each
+ * step took and what it cost.
  */
 export class QuestionDesk {
   readonly #deps: QuestionDeskDeps;
@@ -243,16 +267,68 @@ export class QuestionDesk {
       timeZone: asked.timeZone,
       search: asked.question,
     };
-    const subject = asked.subject === null ? undefined : await this.#subject(asked, ctx, signal);
+    const entry: QuestionLogEntry = {
+      kind: null,
+      topics: [],
+      outcome: 'failed',
+      requests: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      thinkingTokens: 0,
+      steps: {},
+      ms: 0,
+    };
+    const from = ctx.now.getTime();
+    const subject =
+      asked.subject === null
+        ? undefined
+        : await this.#timed(entry, 'subject', this.#subject(asked, ctx, signal));
     if (subject === null) return null;
     const limit = this.#limits.take(userId, limits);
     if (!limit.ok) return { outcome: 'limit', retryAt: limit.retryAt };
+    const readAs = readingOnce(this.#deps.facts.readAs);
+    const to = { asked, ctx, farm, docs, commands, sorter, subject, signal, readAs, entry };
     try {
-      return await this.#answer({ asked, ctx, farm, docs, commands, sorter, subject, signal });
+      const result = await this.#answer(to);
+      entry.outcome = result.outcome;
+      return result;
     } catch (error) {
       if (error instanceof TextModelError) return { outcome: 'failed', reason: error.failure };
       throw error;
+    } finally {
+      this.#deps.log({ ...entry, ms: this.#deps.clock.now().getTime() - from });
     }
+  }
+
+  /** Adds how long `work` takes to its step. */
+  async #timed<T>(entry: QuestionLogEntry, step: Step, work: Promise<T>): Promise<T> {
+    const from = this.#deps.clock.now().getTime();
+    try {
+      return await work;
+    } finally {
+      const took = this.#deps.clock.now().getTime() - from;
+      entry.steps[step] = (entry.steps[step] ?? 0) + took;
+    }
+  }
+
+  /**
+   * One request to a model, counted in the entry. A person waits and the farm checks what comes back,
+   * so the model is to think little.
+   */
+  #model(
+    { entry, signal }: { entry: QuestionLogEntry; signal: AbortSignal },
+    step: 'sort' | 'answer',
+    connection: Connection,
+    prompt: TextPrompt,
+  ): Promise<string> {
+    entry.requests += 1;
+    const onUsage = ({ input, output, thinking = 0 }: TokenUse) => {
+      entry.inputTokens += input;
+      entry.outputTokens += output;
+      entry.thinkingTokens += thinking;
+    };
+    const answer = askModel(this.#deps, connection, prompt, signal, { effort: 'low', onUsage });
+    return this.#timed(entry, step, answer);
   }
 
   async #answer(to: {
@@ -264,8 +340,10 @@ export class QuestionDesk {
     sorter: Connection;
     subject: { summary: string; blocks: CollectedText[] } | undefined;
     signal: AbortSignal;
+    readAs: ReadAs;
+    entry: QuestionLogEntry;
   }): Promise<QuestionResult> {
-    const { asked, farm, docs, commands, sorter, subject, signal } = to;
+    const { asked, farm, docs, commands, sorter, subject, entry } = to;
     const { question, language, person, photo, chat, forwarded } = asked;
     const now = this.#nowInWords(to.ctx);
     // A conversation stays with the connection that heard it, so answers from the farm's data never
@@ -291,10 +369,9 @@ export class QuestionDesk {
       language,
       now,
     };
-    let sorted = readSort(
-      await askModel(this.#deps, sorter, sortPrompt(sortInput), signal),
-      sortInput,
-    );
+    // Nearly every answer from the farm's data needs these, so they are read while the AI sorts.
+    const pictures = farm === null ? [] : this.#kept(to);
+    let sorted = readSort(await this.#model(to, 'sort', sorter, sortPrompt(sortInput)), sortInput);
     // Only the wish to see a printer offers its camera: people may be in the picture.
     const mayAsk = sortInput.cameras && (sorted.camera || saysShow(question));
     const printers = mayAsk ? await this.#cameraPrinters(to) : [];
@@ -303,13 +380,10 @@ export class QuestionDesk {
       sorted = { ...sorted, kind: 'farm', camera: true, question };
     }
     const { kind } = sorted;
+    entry.kind = kind;
+    entry.topics = sorted.topics;
     if (kind === 'action' && commands !== null && chat !== null) {
-      const {
-        text,
-        proposals,
-        question: isQuestion,
-        needsForwarded,
-      } = await this.#deps.commands.give({
+      const given = this.#deps.commands.give({
         userId: person.userId,
         chat,
         message: question,
@@ -323,6 +397,12 @@ export class QuestionDesk {
         signal: asked.signal,
         elsewhere: docs !== null && chat.mayAsk,
       });
+      const {
+        text,
+        proposals,
+        question: isQuestion,
+        needsForwarded,
+      } = await this.#timed(entry, 'command', given);
       if (!isQuestion) {
         const shown = [text ?? [], proposals.map((one) => one.text)].flat().join('\n');
         // What was proposed is of the farm's data, so the documentation's connection never hears it.
@@ -353,10 +433,11 @@ export class QuestionDesk {
     const sections = docs !== null && kind !== 'farm' ? this.#sections(sorted, language) : [];
     const seesCamera = withFacts && !manual && sorted.camera;
     const [facts, kept] = withFacts
-      ? await Promise.all([
-          this.#facts(to, sorted, ctx, manual),
-          seesCamera ? [] : this.#kept(to, ctx),
-        ])
+      ? await this.#timed(
+          entry,
+          'reads',
+          Promise.all([this.#facts(to, sorted, ctx, manual), seesCamera ? [] : pictures]),
+        )
       : [[], []];
     const looks = camerasFor(
       seesCamera ? printers : [],
@@ -387,7 +468,7 @@ export class QuestionDesk {
     // The sorted question may be completed from the conversation, so from the farm's data. Another
     // connection than the one that heard it gets the person's own words.
     const wording = answerer.id === sorter.id ? sorted.question : question;
-    const { offered, pages, pictures, ownPictures, cameras } = this.#offered(
+    const { offered, pages, screenshots, ownPictures, cameras } = this.#offered(
       sections,
       ofFarm,
       looks.offered,
@@ -404,21 +485,27 @@ export class QuestionDesk {
       advice,
       photo,
       pages,
-      pictures,
+      pictures: screenshots,
       farmPictures: ownPictures,
       cameras: [...cameras].map(([id, { name }]) => ({ id, printer: name })),
     });
-    const said = async (to: TextPrompt) =>
-      withoutRussian(readAnswer(await askModel(this.#deps, answerer, to, signal)), blocks);
+    const said = async (prompt: TextPrompt) =>
+      withoutRussian(readAnswer(await this.#model(to, 'answer', answerer, prompt)), blocks);
     let { read, dropped } = await said(prompt);
     if (dropped) {
       ({ read } = await said({ ...prompt, user: `${prompt.user}\n\n${RUSSIAN_AGAIN}` }));
     }
     const checked = checkedAnswer(read, blocks, wording, offered);
     const general = checkedAdvice(read, advice);
-    const seen = await Promise.all(
-      camerasAsked(read.answer, cameras, looks.named).map((printer) => this.#look(printer)),
-    );
+    const looking = camerasAsked(read.answer, cameras, looks.named);
+    const seen =
+      looking.length === 0
+        ? []
+        : await this.#timed(
+            entry,
+            'cameras',
+            Promise.all(looking.map((printer) => this.#look(printer))),
+          );
     const shown = [
       checked?.text ?? general?.text ?? [],
       seen.map(
@@ -469,6 +556,7 @@ export class QuestionDesk {
       asked: AskedQuestion;
       subject: { blocks: CollectedText[] } | undefined;
       signal: AbortSignal;
+      readAs: ReadAs;
     },
     sorted: Sorted,
     ctx: FactContext,
@@ -480,22 +568,30 @@ export class QuestionDesk {
     const topics = manual ? [] : [...new Set(needed)].slice(0, TOPICS_PER_QUESTION);
     return [
       ...(to.subject?.blocks ?? []),
-      ...(await collectFacts(this.#deps.facts, facts, topics, this.#deps.onError)),
+      ...(await collectFacts(
+        { ...this.#deps.facts, readAs: to.readAs },
+        facts,
+        topics,
+        this.#deps.onError,
+      )),
     ];
   }
 
   /** The pictures the farm keeps; an answer does without them when they cannot be read. */
-  async #kept(
-    { asked, signal }: { asked: AskedQuestion; signal: AbortSignal },
-    ctx: FactContext,
-  ): Promise<FarmPicture[]> {
+  async #kept({
+    asked,
+    ctx,
+    signal,
+    readAs,
+  }: {
+    asked: AskedQuestion;
+    ctx: FactContext;
+    signal: AbortSignal;
+    readAs: ReadAs;
+  }): Promise<FarmPicture[]> {
     const { person, locationId, subject } = asked;
     const collecting = this.#collecting(signal);
-    const read = farmPictures(
-      this.#deps.facts.readAs,
-      { person, ctx, locationId, signal: collecting },
-      subject,
-    );
+    const read = farmPictures(readAs, { person, ctx, locationId, signal: collecting }, subject);
     return within(collecting, read).catch((error: unknown) => {
       this.#deps.onError(error, 'the pictures of the farm');
       return [];
@@ -507,14 +603,16 @@ export class QuestionDesk {
     asked,
     ctx,
     signal,
+    readAs,
   }: {
     asked: AskedQuestion;
     ctx: FactContext;
     signal: AbortSignal;
+    readAs: ReadAs;
   }): Promise<CameraPrinter[]> {
     const { person, locationId } = asked;
     const to = { person, ctx, locationId, signal: this.#collecting(signal) };
-    return cameraPrinters(this.#deps.facts.readAs, to).catch((error: unknown) => {
+    return cameraPrinters(readAs, to).catch((error: unknown) => {
       this.#deps.onError(error, 'the cameras of the farm');
       return [];
     });
@@ -588,7 +686,7 @@ export class QuestionDesk {
         return at === undefined ? [] : [{ block: `D${i + 1}`, alt, ...at }];
       }),
     );
-    const pictures = shown.map(({ block, alt }, i) => ({ id: `P${i + 1}`, block, alt }));
+    const screenshots = shown.map(({ block, alt }, i) => ({ id: `P${i + 1}`, block, alt }));
     const ownPictures = ofFarm.map(({ about }, i) => ({ id: `P${shown.length + i + 1}`, about }));
     const all: AnswerPicture[] = [
       ...shown.map(({ block: _, ...picture }) => picture),
@@ -599,7 +697,7 @@ export class QuestionDesk {
       pictures: new Map(all.map((picture, i) => [`P${i + 1}`, picture])),
     };
     const cameras = new Map(printers.map((one, i) => [`P${all.length + i + 1}`, one]));
-    return { offered, pages, pictures, ownPictures, cameras };
+    return { offered, pages, screenshots, ownPictures, cameras };
   }
 
   #pages(sections: readonly DocSection[]): AnswerPage[] {

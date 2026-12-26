@@ -251,7 +251,7 @@ export class CommandReader {
       connection,
       simplePrompt({ ...command, names }),
       signal,
-      ({ input, output }) => count(entry, input, output),
+      { onUsage: ({ input, output }) => count(entry, input, output) },
     );
     const read = readSimple(answer, said);
     if (read.kind === 'none') return this.#nothing(read.reason, command, entry);

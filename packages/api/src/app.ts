@@ -2015,6 +2015,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       },
       allowsPhotos: async () =>
         effectiveSettings(await settings.farm(), {}).questionsAllowPhotos === 'on',
+      log: (entry) => app.log.info(entry, 'Answered a question'),
       onError: notRead,
       ...(deps.collectMs === undefined ? {} : { collectMs: deps.collectMs }),
     }),

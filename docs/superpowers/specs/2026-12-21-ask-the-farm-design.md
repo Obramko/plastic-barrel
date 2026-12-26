@@ -457,6 +457,22 @@ permissions and the limits are there and the app needs the same answers without 
 
 Questions, facts, prompts and answers are never logged, as for colour suggestions.
 
+## How long an answer takes
+
+A person in a chat waits for two requests to a model with the farm's reads between them. Most of that time is the
+model thinking before it writes: with Claude Haiku 5.5 at its usual effort, about 85 % of the tokens of an answer.
+
+- Both requests ask for a low effort. The Anthropic connection passes it on only to models tried with it in
+  `tools/question-trial`, Haiku 5.5 for now; others think as before, since some refuse the setting. Reading a command
+  keeps the usual effort: it gains 0.2 seconds from a low one, and it decides which card a person is shown.
+- One question reads each address of the farm once, whatever needs it. The pictures an answer may show are read while
+  the first request runs.
+- The log has a line for each question, "Answered a question": what it was sorted as, its topics and outcome, the
+  tokens, and the milliseconds of each step. It holds no text of the question, the facts or the answer.
+- The bot does not show an answer as it is written. The check needs all of it, and nothing unchecked is shown.
+- The prompts are not cached. The part that is the same for everybody is small, questions come minutes apart, and a
+  model starts to answer 0.6 seconds after a request as it is.
+
 ## User documentation
 
 - `getting-started/ai-connections`: the two uses, what each sends, the limits. Shots `ai-connections` and

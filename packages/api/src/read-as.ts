@@ -9,6 +9,19 @@ const READER_HEADER = 'x-pb-reader';
 /** Reads a GET route of this server as a person who has no session here, such as one in a chat. */
 export type ReadAs = (person: Principal, url: string) => Promise<{ status: number; body: unknown }>;
 
+/**
+ * Reads each address once and gives every later caller the same body, for one person and one question:
+ * what an answer is made of overlaps. Nobody may change a body they get.
+ */
+export function readingOnce(readAs: ReadAs): ReadAs {
+  const read = new Map<string, ReturnType<ReadAs>>();
+  return (person, url) => {
+    const known = read.get(url) ?? readAs(person, url);
+    read.set(url, known);
+    return known;
+  };
+}
+
 /** Runs a route of this server that changes the farm, as such a person: with their permissions. */
 export type ActAs = (
   person: Principal,
