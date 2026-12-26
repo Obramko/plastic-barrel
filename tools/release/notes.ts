@@ -12,14 +12,13 @@
  *
  * It ends well without a model too: the pages then list the changes, and a warning says why.
  */
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { textModelFor } from '@plastic-barrel/adapter-ai';
 import type { TextModel } from '@plastic-barrel/core';
-import { type Change, LOG_FORMAT, parseChanges, readDescriptions } from './changes.ts';
+import { type Change, changesBetween, previousRelease, readDescriptions } from './changes.ts';
 import {
   plainSection,
   putRelease,
@@ -90,17 +89,6 @@ export async function describeRelease(input: DescribeInput): Promise<Described> 
   }
 }
 
-const git = (...args: string[]) =>
-  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
-
-/** The newest release tag before `to`, or the commit release-please starts counting from. */
-function previousRelease(to: string): string {
-  const tags = git('tag', '--merged', to, '--list', 'v*', '--sort=-v:refname').split('\n');
-  const [newest] = tags.filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
-  if (newest !== undefined) return newest;
-  return JSON.parse(readFileSync('release-please-config.json', 'utf8'))['bootstrap-sha'];
-}
-
 function chosenModel(env: NodeJS.ProcessEnv): TextModel | null {
   if (env.PB_NOTES_URL !== undefined) {
     return textModelFor({
@@ -146,7 +134,7 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const from = values.from ?? previousRelease(to);
-  const changes = parseChanges(git('log', `--format=${LOG_FORMAT}`, `${from}..${to}`, '--'));
+  const changes = changesBetween(from, to);
   const numbers = changes.flatMap(({ number }) => (number === null ? [] : [number]));
   const model = chosenModel(process.env);
   const made = await describeRelease({

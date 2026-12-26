@@ -278,26 +278,40 @@ Optional footers
 
 Versions follow [Semantic Versioning](https://semver.org/) from `0.1.0`. `.github/workflows/release.yml`
 runs [release-please](https://github.com/googleapis/release-please) on every push to `main` once the
-repository is public. It keeps one pull request open, `chore(main): release 0.2.0`, that adds what was
+repository is public. It keeps one draft pull request open, `chore(main): release 0.2.0`, that adds what was
 merged since the last release to `CHANGELOG.md` and sets the version in `package.json` and
 `.release-please-manifest.json`. The changelog lists `feat`, `fix`, `perf` and `revert` commits, with a
 pull request's title as its line; other types stay out. Before `1.0.0` a `feat` or a breaking change raises
 the minor version and a `fix` the patch.
 
-A model (`MODEL` in `tools/release/notes.ts`) then writes what the release brings, for a farm owner, in
-English and Ukrainian. The text goes into the same pull request, on the pages `docs/user/en/releases.md` and
-`docs/user/uk/releases.md`, and a comment shows how the GitHub release will look and which pull requests the
-text leaves out:
+To make a release:
 
-- Read it before merging. To change it, edit the two pages on the release branch, right before the merge: the
-  next `feat` or `fix` on `main` replaces the branch, and the text is written again.
+1. Press "Ready for review" on that pull request. A model (`MODEL` in `tools/release/notes.ts`) then writes
+   what the release brings, for a farm owner, in English and Ukrainian (`.github/workflows/release-notes.yml`).
+   It takes a few minutes. This is the only thing that asks the model for a release; a push to `main` does not.
+2. Read the text. It is in the same pull request, on the pages `docs/user/en/releases.md` and
+   `docs/user/uk/releases.md`, and a comment shows how the GitHub release will look and which pull requests the
+   text leaves out. To change it, edit the two pages on the release branch.
+3. Put the `ready to merge` label on the pull request to run the checks, and run the upgrade check (below).
+4. Merge it.
+
+Good to know:
+
+- A `feat` or `fix` merged into `main` in the meantime makes the pull request a draft again, without the text
+  and your edits. On a later day any other merge does too, because the date of the release changes. Press
+  "Ready for review" when you are about to release.
+- To have the text written again, press "Convert to draft" and then "Ready for review". Your edits are
+  replaced; they stay in the history of the branch.
+- When the "Release notes" run fails, start it again or press the two buttons.
+- Until the model has written its text, the pages hold the plain list of changes. A release merged that way
+  works, and shows the list. The same happens without the key, or when the model gives no usable text; the run
+  and the comment then say why.
 - The model reads the titles and descriptions of the pull requests, so describe what a person on the farm
   notices. Something they have to do before the upgrade belongs in the description, and the title then has a
   `!` (`feat!: ...`).
-- Without the key, or when the model gives no usable text, the pages list the changes as `CHANGELOG.md` does,
-  and the run and the comment say why.
-- To try the text without a release: Actions > Release > Run workflow with "trial" on. The notes appear in the
-  run's summary. `tools/release/notes.ts` does the same on your machine, also with another model.
+- To try the text without a release: Actions > Release notes > Run workflow. The notes appear in the run's
+  summary and nothing changes, but it asks the model too. `tools/release/notes.ts` does the same on your
+  machine, also with another model.
 
 Merging that pull request makes the release:
 
@@ -321,9 +335,9 @@ SQL written for the baseline's schema. After a release, move the baseline to it:
 first table or column of the farm that changed, and bring the farm up to date. `--from` takes the
 baseline as a published image instead of its commit.
 
-The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it: put the
-`ready to merge` label on it to run the checks. A tag pushed by hand, such as `v0.3.0-rc.1`, runs `images.yml` alone: a
-pre-release gets only its own image tag, and no GitHub release is made.
+The release pull request is opened with the workflow's own token, and GitHub runs no workflow for it until a
+person puts the label on it or presses "Ready for review". A tag pushed by hand, such as `v0.3.0-rc.1`, runs
+`images.yml` alone: a pre-release gets only its own image tag, and no GitHub release is made.
 
 What the repository needs once, in its settings: Actions may create pull requests (Settings, Actions,
 General), the Actions secret `ANTHROPIC_API_KEY` holds a Claude API key (Settings, Secrets and variables,

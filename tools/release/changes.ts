@@ -2,6 +2,8 @@
  * What a release brings: the commits since the last one that release-please lists too, and the
  * descriptions of their pull requests.
  */
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 export interface Change {
   /** The pull request; null for a commit pushed without one. */
@@ -39,6 +41,20 @@ export function parseChanges(log: string): Change[] {
     ];
   });
 }
+
+const git = (...args: string[]) =>
+  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
+
+/** The newest release tag before `to`, or the commit release-please starts counting from. */
+export function previousRelease(to: string): string {
+  const tags = git('tag', '--merged', to, '--list', 'v*', '--sort=-v:refname').split('\n');
+  const [newest] = tags.filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+  if (newest !== undefined) return newest;
+  return JSON.parse(readFileSync('release-please-config.json', 'utf8'))['bootstrap-sha'];
+}
+
+export const changesBetween = (from: string, to: string): Change[] =>
+  parseChanges(git('log', `--format=${LOG_FORMAT}`, `${from}..${to}`, '--'));
 
 const DESCRIPTION_LIMIT = 4000;
 

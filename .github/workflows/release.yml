@@ -1,15 +1,13 @@
 name: Release
 
-# release-please keeps a release pull request open: it collects the Conventional Commit messages merged
-# since the last release into CHANGELOG.md and picks the next version. Merging that pull request tags
-# the release (v0.1.0), creates the GitHub release with the same notes, builds and pushes the images
+# release-please keeps a draft release pull request open: it collects the Conventional Commit messages
+# merged since the last release into CHANGELOG.md and picks the next version. Merging that pull request
+# tags the release (v0.1.0), creates the GitHub release with the same notes, builds and pushes the images
 # (images.yml), publishes the docs site of that version on GitHub Pages (docs.yml) and attaches a
 # docker-compose.yml and env.example pinned to that version, and gives the release its text.
 #
-# A model writes that text into the release pull request, so the owner reads it before merging: see
-# docs/superpowers/specs/2026-12-22-release-notes-design.md. Only the write-notes job has the model's
-# key, ANTHROPIC_API_KEY, and it cannot write to the repository. This workflow never runs for a pull
-# request, so a fork cannot reach the key.
+# A model writes that text in release-notes.yml, once, when the owner takes the pull request out of
+# draft. Nothing here asks the model or has its key.
 #
 # Configuration: release-please-config.json and .release-please-manifest.json. CONTRIBUTING.md,
 # "Releases", has the rest.
@@ -18,30 +16,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      trial:
-        description: Only write the notes into this run's summary; change and release nothing.
-        type: boolean
-        default: false
-      from:
-        description: "Trial: the release or commit to start after. Empty: the last release."
-        type: string
-      to:
-        description: "Trial: the last commit. Empty: the branch this runs on."
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  # A trial must not wait for a release or push one out of the queue.
-  group: ${{ inputs.trial && format('release-trial-{0}', github.run_id) || 'release' }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   release-please:
     # The repository stays private until release day; releases start once it is public.
-    if: ${{ !github.event.repository.private && !inputs.trial }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,108 +45,58 @@ jobs:
       - uses: googleapis/release-please-action@v5
         id: release
 
-  write-notes:
-    name: Write the text of the next release
+  start-over:
+    name: Make the release pull request a draft without a text
     needs: release-please
-    if: ${{ !cancelled() && (inputs.trial || needs.release-please.outputs.proposed == 'true') }}
+    if: ${{ needs.release-please.outputs.proposed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    concurrency:
+      # Stops release-notes.yml: the text it writes is for a release that has just changed.
+      group: release-notes-${{ needs.release-please.outputs.number }}
+      cancel-in-progress: true
     permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      head: ${{ steps.release.outputs.head }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # The history since the previous release, and its tag.
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@plastic-barrel/tools..."
-
-      - name: Read the version of the release pull request
-        id: release
-        if: ${{ !inputs.trial }}
-        env:
-          BRANCH: ${{ needs.release-please.outputs.branch }}
-        run: |
-          git fetch origin "refs/heads/$BRANCH"
-          echo "head=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
-          echo "version=$(git show FETCH_HEAD:.release-please-manifest.json | jq -r '.["."]')" >> "$GITHUB_OUTPUT"
-
-      - name: Write the text
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version || '0.0.0' }}
-          FROM: ${{ inputs.from }}
-          TO: ${{ inputs.to || github.sha }}
-        run: |
-          node tools/release/notes.ts --version "$VERSION" --date "$(date -u +%F)" --to "$TO" \
-            ${FROM:+--from "$FROM"} --out "$RUNNER_TEMP/notes"
-          cat "$RUNNER_TEMP/notes/remarks.md" <(echo; echo) "$RUNNER_TEMP/notes/release.md" >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-notes
-          path: ${{ runner.temp }}/notes
-
-  commit-notes:
-    name: Put the text into the release pull request
-    needs: [release-please, write-notes]
-    if: ${{ !cancelled() && !inputs.trial && needs.write-notes.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
+      # GitHub asks for both to change the draft state.
       contents: write
       pull-requests: write
     env:
+      GH_TOKEN: ${{ github.token }}
       BRANCH: ${{ needs.release-please.outputs.branch }}
       NUMBER: ${{ needs.release-please.outputs.number }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          # The commit the text was written for: the push below fails when the branch has moved on.
-          ref: ${{ needs.write-notes.outputs.head }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-notes
-          path: ${{ runner.temp }}/notes
+      - name: Convert to draft
+        # release-please opens a draft but leaves the state of an open pull request alone.
+        run: gh pr ready "$NUMBER" --undo --repo "$GITHUB_REPOSITORY"
 
-      - name: Commit the releases pages
+      - uses: actions/checkout@v7
+        if: ${{ !cancelled() }}
+        with:
+          ref: ${{ needs.release-please.outputs.branch }}
+          # The history since the previous release, and its tag.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
+        with:
+          node-version-file: .nvmrc
+
+      - name: Put the plain list of changes on the releases pages
+        # A release merged without the model's text then still has complete pages.
+        if: ${{ !cancelled() }}
         run: |
-          cp "$RUNNER_TEMP/notes/en/releases.md" docs/user/en/releases.md
-          cp "$RUNNER_TEMP/notes/uk/releases.md" docs/user/uk/releases.md
+          node tools/release/plain.ts "$(date -u +%F)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/user/en/releases.md docs/user/uk/releases.md
-          git commit -m "docs: the text of the release" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+          # A job started again finds its list there already.
+          git diff --cached --quiet && exit 0
+          git commit -m "docs: list the changes of the release"
           git push origin "HEAD:refs/heads/$BRANCH"
 
-      - name: Show the text on the pull request
-        # The text is in the pull request already; a missing comment must not look like a failed release.
+      - name: Say how the text gets written
+        if: ${{ !cancelled() }}
         continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          {
-            cat "$RUNNER_TEMP/notes/remarks.md"
-            echo
-            echo
-            echo "This is the text the release gets when this pull request is merged. To change it, edit \`docs/user/en/releases.md\` and \`docs/user/uk/releases.md\` on this branch right before merging: the next feature or fix on \`main\` writes it again."
-            printf '\n\n---\n\n'
-            # A comment holds 65536 characters at most.
-            if [ "$(LC_ALL=C.UTF-8 wc -m < "$RUNNER_TEMP/notes/release.md")" -lt 60000 ]; then
-              cat "$RUNNER_TEMP/notes/release.md"
-            else
-              echo "The text is too long for a comment: read it in [the summary of this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-            fi
-          } > "$RUNNER_TEMP/comment.md"
-          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
-            --body-file "$RUNNER_TEMP/comment.md"
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body \
+            "This release has no text yet, only the list of changes. To release, press \"Ready for review\": a model then writes the text into this pull request in a few minutes, and you read it before merging. A new feature or fix on \`main\` makes this pull request a draft again, without the text."
 
   images:
     needs: release-please

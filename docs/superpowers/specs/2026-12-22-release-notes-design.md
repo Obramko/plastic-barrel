@@ -1,7 +1,9 @@
 # Release notes written by a model
 
 Status: built. The owner answered the design questions on 22 December 2026; section 7 lists what was
-decided without them.
+decided without them. On 26 December 2026 the owner asked for the text to be written once, when a release is
+made: until then every push to `main` that changed the release pull request wrote it again, 21 times in four
+days. Sections 3, 5 and 6 describe the new way.
 
 ## 1. Goal
 
@@ -57,18 +59,40 @@ release has the same headings in the same order. The GitHub release holds, in th
 The image and the site are built from the release's tag, so the pages must be in the code before the tag. They
 are committed to the release pull request:
 
-1. A push to `main` runs release-please. When it opens or updates the release pull request, it replaces the
-   branch, and `prs_created` is true.
-2. The next job reads the commits since the last release and the descriptions of their pull requests, asks the
-   model and leaves the two pages as an artifact.
-3. Another job commits the pages to the release branch and updates one comment on the pull request with the
-   release text as it will look on GitHub.
+1. A push to `main` runs release-please (`release.yml`). It opens the release pull request as a draft. When it
+   opens or updates that pull request it replaces the branch, and `prs_created` is true.
+2. The `start-over` job then makes the pull request a draft again if it was not one, commits the plain list of
+   changes to the two pages (`tools/release/plain.ts`) and says in a comment how the text gets written. It
+   asks no model.
+3. To release, the owner presses "Ready for review". That starts `release-notes.yml`: one job reads the
+   commits since the last release and the descriptions of their pull requests, asks the model and leaves the
+   two pages as an artifact. Another commits them to the release branch and puts the release text, as it will
+   look on GitHub, into the same comment.
 4. The owner reads it and edits the two pages in the pull request if needed. Merging approves the text.
-5. After the merge the release is made as today. A job builds its text from the two pages at the tag.
+5. After the merge the release is made as before. A job builds its text from the two pages at the tag.
 
-A later `feat` or `fix` on `main` makes release-please replace the branch, so the text is written again and the
-owner's edits are lost. Edit right before the merge. The release pull request's description is left alone: a
-changed description would make release-please rewrite the branch on every push.
+`draft-pull-request` in `release-please-config.json` only counts when release-please opens a pull request. It
+leaves the state of an open one alone, so `start-over` has to change it.
+
+What happens at the edges:
+
+- **A `feat` or `fix` reaches `main` after "Ready for review".** release-please replaces the branch, and the
+  text and the owner's edits are gone. The pull request is a draft again, and a text still being written is
+  cancelled. Nothing asks the model until the owner presses the button again.
+- **A `docs` or `ci` commit reaches `main`.** The pull request stays as it is on the day release-please last
+  updated it. On a later day the date in its description changes, and release-please replaces the branch as
+  above. So press the button on the day of the release.
+- **The release is merged before the text is there.** The pages hold the plain list, and the GitHub release
+  shows release-please's list, the migrations and how to upgrade. The text that comes too late is not
+  committed.
+- **The text has to be written again.** "Convert to draft", then "Ready for review". It replaces the owner's
+  edits, which stay in the history of the branch.
+- **A run fails or is cancelled.** The pages keep the plain list and the pull request shows the failed run.
+  Start the run again, or use the two buttons. A run started again after the merge, or while the pull request
+  is a draft, stops before it asks the model.
+
+The release pull request's description is left alone: a changed description would make release-please rewrite
+the branch on every push.
 
 ## 4. How the text stays true
 
@@ -92,11 +116,11 @@ the text leaves out.
 
 ## 5. When the model fails
 
-A release never fails because of the model. A merge right after a push can wait some minutes for the text of
-that push. Without a key, after two failed requests or two bad answers, both pages get the plain list of
-titles, and the workflow shows a warning that says why. When only the translation fails, the English text stays
-and the Ukrainian page says that this release is described in English, with a link. If the pages are missing at
-the tag, the release gets the plain list, the migrations and how to upgrade.
+A release never fails because of the model, and never waits for it. Without a key, after two failed requests or
+two bad answers, both pages get the plain list of titles, and the workflow shows a warning that says why. When
+only the translation fails, the English text stays and the Ukrainian page says that this release is described in
+English, with a link. If the pages are missing at the tag, the release gets the plain list, the migrations and
+how to upgrade.
 
 ## 6. Security
 
@@ -104,9 +128,15 @@ Descriptions of pull requests are untrusted input. The model has no tools, its a
 checks, and a changed answer can at worst say something wrong about a named pull request, which the owner
 reads before merging.
 
-`release.yml` runs on a push to `main` or by hand, never for a pull request, so a fork cannot reach the
-secret `ANTHROPIC_API_KEY`. The job that holds the key can only read the repository. The job that pushes has
-no key.
+The secret `ANTHROPIC_API_KEY` is in one job of `release-notes.yml`, which can only read the repository. The
+job that pushes has no key. `release.yml` does not know the key, so a push to `main` cannot reach the model;
+`tools/release/workflows.test.ts` keeps it that way.
+
+`release-notes.yml` runs on `pull_request`, for which GitHub gives a fork no secrets and a read-only token. The
+job also asks for this repository, the branch of release-please and `github-actions[bot]` as the author, so
+another pull request does not start it. It runs the code of the release branch, which only people with write
+access can change. `pull_request_target` is not used. Only a person can start the text: what a workflow does
+with `GITHUB_TOKEN`, such as making the pull request a draft, does not start it.
 
 ## 7. Decided alone
 
@@ -115,5 +145,7 @@ no key.
 - The two pages have no `translates` stamp. Both are written together, and a stamp would fail each time the
   owner edits the English one. `pnpm docs:user --check` compares the releases they list instead.
 - The list comes from the commits since the last tag, the same ones release-please reads.
-- A run by hand with `trial` set writes the notes for a range of commits into the workflow's summary. It
-  changes nothing.
+- A trial, `release-notes.yml` run by hand, writes the notes for a range of commits into the workflow's
+  summary. It changes nothing.
+- The text has a workflow of its own. In `release.yml` a "Ready for review" would share the queue of the
+  releases, where a newer run pushes out a waiting one.
