@@ -14,7 +14,8 @@ export type PrintRefusal =
   | 'not_paused'
   | 'already_paused'
   | 'not_at_change'
-  | 'filament_change_open';
+  | 'filament_change_open'
+  | 'printing';
 
 /** The permissions a command may lack, by the names the app gives them. */
 export type CommandPermission =
@@ -24,7 +25,9 @@ export type CommandPermission =
   | 'prints.start'
   | 'queues.rows'
   | 'queues.manage'
-  | 'orders.manage';
+  | 'orders.manage'
+  | 'printers.operate'
+  | 'printers.maintain';
 
 /** What the farm says while it proposes something and does it (bot commands spec). */
 export interface CommandTexts {
@@ -211,6 +214,59 @@ export interface CommandTexts {
     changedSince(made: number): string;
     whoMay(names: readonly string[]): string;
   };
+  /** A printer, or one head of a printer with several: "Tiger, T0". */
+  head(printer: string, tool: number | null): string;
+  whichHead(printer: string): string;
+  noHead(printer: string, tool: number): string;
+  spools: {
+    /** `filament` is what the spools offered have in common; null for several filaments. */
+    which(head: string, filament: string | null): string;
+    unknownFilament(words: string): string;
+    noNumber(spool: number): string;
+    /** Spoolman has no spool of what was named. */
+    none(filament: string): string;
+    /** The head has the spool already; `only` when Spoolman has no other of that filament. */
+    already(head: string, spool: string, only: boolean): string;
+    /** Another printer prints from it. */
+    inUse(spool: string, printer: string): string;
+    noSpoolman: string;
+    /** What a head has now, under the question or on a button. */
+    now(spool: string): string;
+    fresh: string;
+    left(grams: number): string;
+    onPrinter(printer: string): string;
+    card(head: string, spool: string): string;
+    takenFrom(printer: string): string;
+    save: string;
+    saved(head: string, spool: string): string;
+    putBack(id: string): string;
+    changedSince(head: string): string;
+    noAnswer: string;
+    /** The printer's macro did not take the spool for the head. */
+    notTaken(head: string): string;
+  };
+  filament: {
+    load: string;
+    unload: string;
+    loadCard(head: string, tempC: number): string;
+    unloadCard(head: string, tempC: number): string;
+    /** The temperature is that of the last print on the head. */
+    asLastPrint: string;
+    putInFirst: string;
+    goesManual: string;
+    howHot(head: string): string;
+    noLastPrint: string;
+    degrees(tempC: number): string;
+    anotherTemp: string;
+    loading(head: string, tempC: number): string;
+    unloading(head: string, tempC: number): string;
+    loaded(head: string): string;
+    unloaded(head: string): string;
+    stillHot: string;
+    noMacro(printer: string): string;
+    /** The printer's macro names no head, so it works on the active one only. */
+    onlyActive(printer: string, tool: number): string;
+  };
 }
 
 const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
@@ -222,6 +278,8 @@ const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
     'queues.rows': 'Add rows to queues',
     'queues.manage': 'Manage queues',
     'orders.manage': 'Manage orders',
+    'printers.operate': 'Operate printers',
+    'printers.maintain': 'Maintain printers',
   },
   uk: {
     'commands.give': 'Давати команди боту',
@@ -231,6 +289,8 @@ const PERMISSIONS: Record<Language, Record<CommandPermission, string>> = {
     'queues.rows': 'Додавати рядки в черги',
     'queues.manage': 'Керувати чергами',
     'orders.manage': 'Керувати замовленнями',
+    'printers.operate': 'Працювати з принтерами',
+    'printers.maintain': 'Обслуговувати принтери',
   },
 };
 
@@ -248,6 +308,7 @@ const REFUSALS: Record<Language, Record<PrintRefusal, string>> = {
     already_paused: 'its print is already paused',
     not_at_change: 'its pause is not a filament change, and you may go on only from one',
     filament_change_open: 'a filament change is open there, finish it at the printer or in the app',
+    printing: 'a print runs there',
   },
   uk: {
     offline: 'ферма зараз не має з ним зв’язку',
@@ -263,6 +324,7 @@ const REFUSALS: Record<Language, Record<PrintRefusal, string>> = {
     not_at_change: 'це не пауза на заміну філаменту, а вам можна продовжувати лише з такої',
     filament_change_open:
       'там триває заміна філаменту, завершіть її біля принтера або в застосунку',
+    printing: 'там триває друк',
   },
 };
 
@@ -297,7 +359,7 @@ const TEXTS: Record<Language, CommandTexts> = {
     unread:
       'I did not understand what to do. Write it like this: “put 40 handles into Night” or “pause Tiger”.',
     notOffered:
-      'I cannot do this from a message. I can put parts into a queue, pause and resume, cancel a print, and correct how many parts are made.',
+      'I cannot do this from a message. I can put parts into a queue, pause and resume, cancel a print, correct how many parts are made, write down a changed spool, and load or unload filament.',
     newOrder: 'I cannot add an order from a message yet. In the app: Orders, then New order.',
     needsText: 'I do not have the text you mean. Forward it to me here, or write what is in it.',
     oneAtATime: 'I took only the first thing. Write the other one in a message of its own.',
@@ -440,6 +502,59 @@ const TEXTS: Record<Language, CommandTexts> = {
       changedSince: (made) => `The number has changed since, it is ${made} now. It stays.`,
       whoMay: (names) => `These people have it: ${names.join(', ')}.`,
     },
+    head: (printer, tool) => (tool === null ? printer : `${printer}, T${tool}`),
+    whichHead: (printer) => `Which head of ${printer}?`,
+    noHead: (printer, tool) => `${printer} has no head T${tool}.`,
+    spools: {
+      which: (head, filament) =>
+        `Which spool is on ${head} now?${filament === null ? '' : ` ${filament}`}`,
+      unknownFilament: (words) => `Spoolman has no filament “${words}”.`,
+      noNumber: (spool) => `Spoolman has no spool №${spool}.`,
+      none: (filament) => `Spoolman has no spool of this filament: ${filament}.`,
+      already: (head, spool, only) =>
+        only
+          ? `${head} already has ${spool}, and Spoolman has no other spool of it.`
+          : `${head} already has ${spool}.`,
+      inUse: (spool, printer) => `${spool} is on ${printer}, which prints from it.`,
+      noSpoolman:
+        'The farm has no Spoolman, so I have no spools to pick from. In the app: the page of the printer, then Filament.',
+      now: (spool) => `Now there: ${spool}`,
+      fresh: 'new',
+      left: (grams) => `${grams} g left`,
+      onPrinter: (printer) => `on ${printer} now`,
+      card: (head, spool) => `Write down that ${head} has ${spool} now?`,
+      takenFrom: (printer) => `It comes off ${printer}.`,
+      save: 'Write it down',
+      saved: (head, spool) => `Written down: ${head} has ${spool}.`,
+      putBack: (id) => `Put №${id} back`,
+      changedSince: (head) => `${head} has another spool by now. I leave it as it is.`,
+      noAnswer: 'Spoolman does not answer, so nothing is written down. Try again in a minute.',
+      notTaken: (head) => `${head}: the printer did not take the spool for this head.`,
+    },
+    filament: {
+      load: 'Load',
+      unload: 'Unload',
+      loadCard: (head, tempC) => `Load filament: ${head}? The nozzle heats to ${tempC} °C.`,
+      unloadCard: (head, tempC) => `Unload filament: ${head}? The nozzle heats to ${tempC} °C.`,
+      asLastPrint: 'That is the temperature of the last print there.',
+      putInFirst: 'Put the filament into the head before you press.',
+      goesManual: 'The printer goes to manual mode.',
+      howHot: (head) => `${head}: how hot should the nozzle be?`,
+      noLastPrint: 'The farm knows no last print there.',
+      degrees: (tempC) => `${tempC} °C`,
+      anotherTemp: 'Another temperature',
+      loading: (head, tempC) =>
+        `${head} heats to ${tempC} °C and loads the filament. I will write here when it is done.`,
+      unloading: (head, tempC) =>
+        `${head} heats to ${tempC} °C and unloads the filament. I will write here when it is done.`,
+      loaded: (head) => `${head}: the filament is loaded.`,
+      unloaded: (head) => `${head}: the filament is unloaded.`,
+      stillHot: 'The nozzle may still be hot. You can switch it off on the page of the printer.',
+      noMacro: (printer) =>
+        `${printer} has no macro for this. It is set in the app, in the maintenance settings of the printer.`,
+      onlyActive: (printer, tool) =>
+        `${printer} can do this only with the active head, T${tool} now.`,
+    },
   },
   uk: {
     somethingElse: 'Інше',
@@ -470,7 +585,7 @@ const TEXTS: Record<Language, CommandTexts> = {
     unread:
       'Не зрозумів, що зробити. Напишіть, наприклад: «додай 40 держаків у Ніч» або «постав Tiger на паузу».',
     notOffered:
-      'Цього я не можу зробити з повідомлення. Можу додати деталі в чергу, поставити на паузу й продовжити, скасувати друк і виправити, скільки деталей зроблено.',
+      'Цього я не можу зробити з повідомлення. Можу додати деталі в чергу, поставити на паузу й продовжити, скасувати друк, виправити, скільки деталей зроблено, записати нову котушку, завантажити чи вивантажити філамент.',
     newOrder:
       'Додавати замовлення з повідомлення я ще не вмію. У застосунку: «Замовлення», далі «Нове замовлення».',
     needsText: 'Не бачу тексту, про який мова. Перешліть його сюди або напишіть, що в ньому.',
@@ -616,6 +731,60 @@ const TEXTS: Record<Language, CommandTexts> = {
       saved: (part, order, made) => `Збережено. ${part}, зроблено для «${order}»: ${made}.`,
       changedSince: (made) => `Число відтоді змінилося, зараз ${made}. Лишаю як є.`,
       whoMay: (names) => `Він є в: ${names.join(', ')}.`,
+    },
+    head: (printer, tool) => (tool === null ? printer : `${printer}, T${tool}`),
+    whichHead: (printer) => `${printer}: яка голова?`,
+    noHead: (printer, tool) => `${printer} не має голови T${tool}.`,
+    spools: {
+      which: (head, filament) =>
+        `${head}: яка котушка там тепер?${filament === null ? '' : ` ${filament}`}`,
+      unknownFilament: (words) => `У Spoolman немає філаменту «${words}».`,
+      noNumber: (spool) => `У Spoolman немає котушки №${spool}.`,
+      none: (filament) => `У Spoolman немає котушки з цим філаментом: ${filament}.`,
+      already: (head, spool, only) =>
+        only
+          ? `${head}: там уже записано ${spool}, а іншої такої котушки в Spoolman немає.`
+          : `${head}: там уже записано ${spool}.`,
+      inUse: (spool, printer) => `${spool} зараз на принтері ${printer}, і він з неї друкує.`,
+      noSpoolman:
+        'У ферми немає Spoolman, тож котушок для вибору немає. У застосунку: сторінка принтера, далі «Філамент».',
+      now: (spool) => `Зараз там: ${spool}`,
+      fresh: 'нова',
+      left: (grams) => `лишилось ${grams} г`,
+      onPrinter: (printer) => `зараз на ${printer}`,
+      card: (head, spool) => `Записати, що тепер там ${spool}: ${head}?`,
+      takenFrom: (printer) => `З принтера ${printer} її буде знято.`,
+      save: 'Записати',
+      saved: (head, spool) => `Записано. ${head}: ${spool}.`,
+      putBack: (id) => `Повернути №${id}`,
+      changedSince: (head) => `${head}: там уже інша котушка. Лишаю як є.`,
+      noAnswer: 'Spoolman не відповідає, тож нічого не записано. Спробуйте за хвилину ще раз.',
+      notTaken: (head) => `${head}: принтер не прийняв котушку для цієї голови.`,
+    },
+    filament: {
+      load: 'Завантажити',
+      unload: 'Вивантажити',
+      loadCard: (head, tempC) => `Завантажити філамент: ${head}? Сопло нагріється до ${tempC} °C.`,
+      unloadCard: (head, tempC) =>
+        `Вивантажити філамент: ${head}? Сопло нагріється до ${tempC} °C.`,
+      asLastPrint: 'Це температура останнього друку там.',
+      putInFirst: 'Перш ніж натиснути, вставте філамент у голову.',
+      goesManual: 'Принтер перейде в ручний режим.',
+      howHot: (head) => `${head}: до скількох градусів гріти сопло?`,
+      noLastPrint: 'Останнього друку там ферма не знає.',
+      degrees: (tempC) => `${tempC} °C`,
+      anotherTemp: 'Інша температура',
+      loading: (head, tempC) =>
+        `${head}: гріється до ${tempC} °C і завантажує філамент. Напишу тут, коли закінчить.`,
+      unloading: (head, tempC) =>
+        `${head}: гріється до ${tempC} °C і вивантажує філамент. Напишу тут, коли закінчить.`,
+      loaded: (head) => `${head}: філамент завантажено.`,
+      unloaded: (head) => `${head}: філамент вивантажено.`,
+      stillHot: 'Сопло може бути ще гарячим. Вимкнути його можна на сторінці принтера.',
+      noMacro: (printer) =>
+        `${printer} не має макроса для цього. Його вказують у застосунку, у налаштуваннях обслуговування принтера.`,
+      onlyActive: (printer, tool) =>
+        `${printer} може це лише з активною головою, зараз це T${tool}.`,
     },
   },
 };

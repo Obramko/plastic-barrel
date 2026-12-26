@@ -14,6 +14,9 @@ describe('ACTIONS', () => {
       'pause_work',
       'resume_work',
       'set_parts_made',
+      'set_spool',
+      'load_filament',
+      'unload_filament',
     ]);
     for (const action of ACTIONS) {
       expect(action.description).not.toBe('');
@@ -58,6 +61,35 @@ describe('readDraft', () => {
 
   it.each([0, -3, 1.5, 'many', 1_000_001, true])('refuses the count %s', (count) => {
     expect(readDraft('add_to_queue', { part: tiger, count })).toBeNull();
+  });
+
+  it('reads the spool that is on a head now, by its filament or its number', () => {
+    const filament = { words: 'galaxy red', names: ['Galaxy Red'] };
+    expect(readDraft('set_spool', { printer: tiger, tool: 0, filament })).toEqual({
+      action: 'set_spool',
+      printer: tiger,
+      tool: 0,
+      filament,
+      spool: null,
+    });
+    expect(readDraft('set_spool', { spool: '41', tool: 'T1' })).toEqual({
+      action: 'set_spool',
+      printer: null,
+      tool: 1,
+      filament: null,
+      spool: 41,
+    });
+    expect(readDraft('set_spool', { printer: tiger, tool: 'left' })).toBeNull();
+    expect(readDraft('set_spool', { printer: tiger, spool: 0 })).toBeNull();
+  });
+
+  it.each(['load_filament', 'unload_filament'] as const)('reads where to %s', (action) => {
+    expect(readDraft(action, { printer: 'Tiger', tool: 1 })).toEqual({
+      action,
+      printer: { words: 'Tiger', names: [] },
+      tool: 1,
+    });
+    expect(readDraft(action, {})).toEqual({ action, printer: null, tool: null });
   });
 
   it('reads what work to pause and until when', () => {

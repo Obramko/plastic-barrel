@@ -150,7 +150,7 @@ function useUseTexts() {
           sends: [
             t`the message, a text forwarded with it, and up to three earlier messages with their answers if this connection got them;`,
             t`while both kinds of questions are off, every other message to the bot, to tell commands from the rest;`,
-            t`the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;`,
+            t`the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;`,
             t`in the Smart mode also what the model looks up: printers and what they print, queues, orders, spools, the catalog, the last prints, holds and repairs, with their notes and the logins of people in them.`,
           ],
           extras: {},

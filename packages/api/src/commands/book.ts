@@ -22,12 +22,54 @@ export interface BookPrinter {
     klippy: string | null;
     job: { state: string; filename: string | null };
     heaters: { id: string; target: number }[];
+    activeTool?: number | null;
   };
   endsAt: string | null;
   /** When the pause it is in began. */
   pausedSince?: string | null;
   /** The pass under way of a file that repeats its plate; `planned` is null while it is open. */
   passes?: { number: number; planned: number | null } | null;
+  mode: 'auto' | 'manual' | 'out_of_service';
+  spool: BookLoaded | null;
+  /** What each head holds, on a printer that keeps a spool for each. */
+  tools?: { tool: number; spool: BookLoaded | null }[];
+  /** The guided filament change under way. */
+  filamentChange?: object | null;
+}
+
+/** The filament on a printer or a head; the ids are null when it was entered by hand. */
+export interface BookLoaded {
+  id: string | null;
+  filamentId: string | null;
+  material: string;
+  filamentName: string | null;
+}
+
+/** A filament of the farm's Spoolman. */
+export interface BookFilament extends BookNamed {
+  vendor: string | null;
+  material: string;
+  namedColour: BookNamed | null;
+}
+
+/** A spool as `GET /api/spools` lists it. */
+export interface BookSpool {
+  id: string;
+  filament: { id: string; name: string };
+  remainingG: number | null;
+  state: 'new' | 'started';
+  /** The printer it is on; `printing` while that one heats, prints or is paused. */
+  printer: { id: string; name: string; printing: boolean } | null;
+}
+
+/** What loading and unloading need of `GET /api/printers/{id}/control`. */
+export interface BookControl {
+  /** Why the printer does not take an action now, by the action; null when it does. */
+  actions: Record<string, string | null>;
+  bindings: Record<string, { toolParam: string | null; present: boolean } | null>;
+  /** The nozzle temperature of the last print on each head. */
+  spoolTempsC: Record<string, number>;
+  tools: number;
 }
 
 /** An open run from `GET /api/print-runs?open=true`. */
@@ -223,6 +265,28 @@ export class FarmBook {
 
   openRuns(): Promise<BookRun[]> {
     return this.read('/api/print-runs?open=true');
+  }
+
+  /** The filaments of the farm's Spoolman; `configured` is false without one. */
+  async filaments(): Promise<{ configured: boolean; filaments: BookFilament[] }> {
+    const { spoolman, filaments } = await this.read<{
+      spoolman: string;
+      filaments: BookFilament[];
+    }>('/api/spoolman/filaments');
+    return { configured: spoolman !== 'unconfigured', filaments };
+  }
+
+  /** The spools whose number, filament or colour has this text. */
+  async spools(search: string): Promise<BookSpool[]> {
+    const query = new URLSearchParams({ search: search.slice(0, 100), limit: '200' });
+    const { linked, other } = await this.read<Record<'linked' | 'other', { spools: BookSpool[] }>>(
+      `/api/spools?${query}`,
+    );
+    return [...linked.spools, ...other.spools];
+  }
+
+  control(printerId: string): Promise<BookControl> {
+    return this.read(`/api/printers/${printerId}/control`);
   }
 
   log(printerId: string): Promise<BookLogEntry[]> {

@@ -6,7 +6,10 @@ export type ActionName =
   | 'cancel_print'
   | 'pause_work'
   | 'resume_work'
-  | 'set_parts_made';
+  | 'set_parts_made'
+  | 'set_spool'
+  | 'load_filament'
+  | 'unload_filament';
 
 /** An action as a model is told of it. Calling it only proposes: a person's button does it. */
 export interface Action {
@@ -45,6 +48,14 @@ const PRINTERS = {
   type: 'array',
   items: named('A printer.'),
   description: 'The printers.',
+};
+
+const PRINTER = named('The printer, when the person names one.');
+
+const TOOL = {
+  type: 'integer',
+  description:
+    'The head of the printer, when the person names one: 0 for "T0", 1 for "T1", 0 for "the first head".',
 };
 
 const ORDER = named('The order, when the person names one.');
@@ -135,6 +146,37 @@ export const ACTIONS: readonly Action[] = [
       },
       ['part', 'count'],
     ),
+  },
+  {
+    name: 'set_spool',
+    description:
+      'Write down which spool of filament is on a printer now: the person changed it by hand, or is about to. "Change the spool on Tiger to red PETG" and "I put a new spool on Tiger" are this. The printer does nothing.',
+    input: object(
+      {
+        printer: PRINTER,
+        tool: TOOL,
+        filament: named(
+          'The filament on the new spool, as the person says it: its name, maker, material or colour.',
+        ),
+        spool: {
+          type: 'integer',
+          description: 'The number of the new spool, when the person gives it ("spool 41").',
+        },
+      },
+      [],
+    ),
+  },
+  {
+    name: 'load_filament',
+    description:
+      'Load filament into a printer: it heats the nozzle and pulls the filament in. Only when the person asks to load, not when they change a spool.',
+    input: object({ printer: PRINTER, tool: TOOL }, []),
+  },
+  {
+    name: 'unload_filament',
+    description:
+      'Unload the filament from a printer: it heats the nozzle and pushes the filament out. Only when the person asks to unload or take the filament out, not when they change a spool.',
+    input: object({ printer: PRINTER, tool: TOOL }, []),
   },
 ];
 

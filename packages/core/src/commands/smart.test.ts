@@ -103,6 +103,9 @@ describe('workOut', () => {
       'pause_work',
       'resume_work',
       'set_parts_made',
+      'set_spool',
+      'load_filament',
+      'unload_filament',
       'no_action',
     ]);
   });

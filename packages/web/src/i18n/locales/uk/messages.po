@@ -22492,8 +22492,8 @@ msgid "The name of the file"
 msgstr "Назва файлу"
 
 #: src/features/settings/AiConnections.tsx
-msgid "the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of them are paused;"
-msgstr "назви принтерів, деталей, виробів, плит, черг, замовлень, локацій, кольорів і матеріалів та що з них на паузі;"
+msgid "the names of printers, parts, products, plates, queues, orders, locations, colours, materials and filaments, and which of them are paused;"
+msgstr "назви принтерів, деталей, виробів, плит, черг, замовлень, локацій, кольорів, матеріалів і філаментів та що з них на паузі;"
 
 #: src/features/settings/AiConnections.tsx
 msgid "the names of the farm’s parts."

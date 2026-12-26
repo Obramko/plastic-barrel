@@ -36,6 +36,7 @@ describe('sortPrompt', () => {
     expect(sortPrompt(input).user).not.toContain('report of parts');
     expect(sortPrompt({ ...input, commands: true }).user).toContain('report of parts');
     expect(sortPrompt({ ...input, commands: true }).user).toContain('not to print something');
+    expect(sortPrompt({ ...input, commands: true }).user).toContain('change a spool');
   });
 
   it('says that a text was forwarded, never what is in it', () => {
@@ -85,6 +86,8 @@ describe('sortPrompt', () => {
     expect(system).toMatch(/"at_printer": .*filament.*nozzle.*bed/);
     expect(system).not.toMatch(/"printing": .*printer care/);
     expect(user).toMatch(/on it or with it is "at_printer"/);
+    // A person who tells the bot to do such a job hears first that it cannot.
+    expect(system).toMatch(/"action": tells you .*change the nozzle on Luna/);
   });
 });
 

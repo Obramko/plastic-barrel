@@ -35,6 +35,7 @@ import type { CommandDesk, ProposalView } from './desk.ts';
 import type { CommandContext } from './model.ts';
 import { botPerson } from './person.ts';
 import { queueNames } from './queue-names.ts';
+import { filamentText } from './spools.ts';
 
 /** How many characters of the farm's names go with a command. */
 const NAMES_MAX = 12_000;
@@ -315,18 +316,29 @@ export class CommandReader {
   /** The names a command may use, as far as the person may see them. */
   async #names(person: Principal): Promise<NameList[]> {
     const book = new FarmBook((url) => this.#deps.readAs(person, url));
-    const [printers, parts, products, plates, locations, active, paused, colours, materials] =
-      await Promise.all([
-        seen(book.printers()),
-        seen(book.parts()),
-        book.products(),
-        seen(book.plates()),
-        seen(book.locations()),
-        book.orders('active'),
-        book.orders('paused'),
-        book.colours(),
-        book.materials(),
-      ]);
+    const [
+      printers,
+      parts,
+      products,
+      plates,
+      locations,
+      active,
+      paused,
+      colours,
+      materials,
+      filaments,
+    ] = await Promise.all([
+      seen(book.printers()),
+      seen(book.parts()),
+      book.products(),
+      seen(book.plates()),
+      seen(book.locations()),
+      book.orders('active'),
+      book.orders('paused'),
+      book.colours(),
+      book.materials(),
+      seen(book.filaments().then((all) => all.filaments)),
+    ]);
     const queues = (await Promise.all(locations.map(({ id }) => book.queuesAt(id)))).flat();
     const pauses = await seen(book.pauses());
     const all = [
@@ -354,6 +366,7 @@ export class CommandReader {
       list('Locations', locations),
       list('Colours', colours),
       { title: 'Materials', names: materials },
+      { title: 'Filaments', names: [...new Set(filaments.map(filamentText))] },
     ];
   }
 }
