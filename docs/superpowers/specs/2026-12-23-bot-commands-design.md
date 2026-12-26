@@ -2,6 +2,7 @@
 
 Approved by the owner on 2026-12-23. **[owner]** marks the owner's decisions,
 **[default]** the calls made while writing this down.
+Extended on 2026-12-26 with the spool and with loading and unloading filament, see "The spool and the filament".
 
 ## Why
 
@@ -31,7 +32,7 @@ answers and for the simple mode below. The smart mode uses tools and says which 
 
 ## Non-goals
 
-- These stay out of the bot: an emergency stop, heating, moving axes, macros and the console, deleting anything,
+- These stay out of the bot: an emergency stop, heating other than to load or unload filament, moving axes, macros and the console, deleting anything,
   settings, people and their permissions. The bot answers such a request with where to do it, as today. **[default]**
 - Orders from a customer's message, groups, **Help** and Google Chat: later stages, below.
 - Voice messages and photos as commands.
@@ -139,6 +140,9 @@ of farm tools: `FARM_TOOLS` holds what reads today, and the actions join it, mar
 | `pause_work` | a part, product, queue, row or order; until when | `queues.rows`; `queues.manage` for a location's queue; `prints.start` for a printer's own; `orders.manage` for an order |
 | `resume_work` | the same without a time | the same |
 | `set_parts_made` | part; count; set or add; order | `orders.manage` |
+| `set_spool` | a printer; the head; the filament or the spool's number | `printers.operate` |
+| `load_filament` | a printer; the head | `printers.maintain` |
+| `unload_filament` | the same | the same |
 
 An action runs the same code as the app's button, with the same refusals. It adds no second way to change the farm.
 
@@ -187,6 +191,55 @@ again. **[default]**
 
 Correcting a count takes `orders.manage`, which managers have and operators do not. A helper who counts leftovers
 needs it, or the bot tells them that they may not and who can. This design does not change the roles.
+
+### The spool and the filament
+
+Added on 2026-12-26. The owner wrote "change the spool on Tiger, T0, galaxy red" to the bot, and got
+instructions. **[owner]** settled three things:
+
+- "Change the spool" only writes down which spool is on the printer now. The person changes it by hand, and the
+  printer does nothing.
+- Loading and unloading filament are commands of their own. They heat the nozzle, which this design had left out of the
+  bot. That stays so for everything else.
+- When several spools fit, the person picks one with a button, and that press writes it down. There is no second
+  question.
+
+> **Socks:** change the spool on Tiger T0, galaxy red
+>
+> **Farm:** Which spool is on Tiger, T0 now? Galaxy Red
+> `[№41, new, 1000 g]`
+> `[№42, new, 1000 g]`
+> `[№17, 320 g left]`
+> `[Something else]` `[Cancel]`
+>
+> **Farm:** Written down: Tiger, T0 has №41 Galaxy Red.
+> `[Put №12 back]`
+
+The rest follows the app: **[default]**
+
+- One spool that fits gives a card with **Write it down**. Without a filament in the message, the spools of the filament
+  that is on the head now are offered.
+- A filament is found by its name, maker, material and colour, a spool by its number too. New spools come first, then the
+  started ones with the most left. An empty spool is offered only when there is no other.
+- The spool the head already has is left out. A spool on another printer says so on its button and is taken off there; one that
+  another printer prints from is left out, as the app refuses it.
+- On a printer with several heads the farm asks which one, unless the message names it. Heads are called T0, T1, as in the
+  app.
+- **Put №12 back** works while the head still has the spool the bot wrote down, and only when that spool came from no other
+  printer.
+- A farm without Spoolman has no spools to pick from. The bot says where the filament is entered in the app.
+- The card for loading or unloading names the nozzle temperature: that of the last print on the head, or one of four usual ones
+  to choose when there was none. **Another temperature** takes 150 to 350 °C, as the app does. The card for loading asks to put
+  the filament in first.
+- Loading and unloading take minutes. The message says that the printer is at it and changes when the printer is done. It
+  then says that the nozzle is still hot.
+- They are refused when the app would refuse them, and also while a guided filament change is open on the printer.
+
+A message that tells the bot to do something it has no action for starts its answer with that: it cannot do this from a
+message. How to do it comes after. Work at a printer, such as "change the nozzle on Luna", used to get the
+instructions alone. **[owner]** When the documentation does not say how either, the farm itself says that it cannot and
+lists what it can. The sections of the documentation on commands are left out of answers on how to do a job at a printer: their
+examples name every such job and pushed the pages with the buttons out.
 
 ## Asking when unsure
 

@@ -209,7 +209,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | accounts, roles, sign-in | `builtin-roles.ts` | `auth/`, `permissions.ts` | `features/access`, `features/account` |
 | kiosks | | `routes/kiosks.ts`, `kiosk-*.ts` | `features/kiosk` |
 | questions in plain words | `questions/` (prompts, facts as text, the search in `docs/user`, the check of an answer) | `questions/desk.ts`, `questions/facts.ts`, `routes/questions.ts` | `features/help` |
-| commands in plain words | `commands/` (the catalog of actions, prompts of both modes, reading what a model gave, names, texts) | `commands/reader.ts` (words to proposals), `commands/desk.ts` (questions, cards, presses), `commands/{prints,rows,work,made}.ts`, `routes/proposals.ts` | `features/settings` (the connection and the mode); the messages are in `channel-kit` and `ext-telegram` |
+| commands in plain words | `commands/` (the catalog of actions, prompts of both modes, reading what a model gave, names, texts) | `commands/reader.ts` (words to proposals), `commands/desk.ts` (questions, cards, presses), `commands/{prints,rows,work,made,spools,filament}.ts`, `routes/proposals.ts` | `features/settings` (the connection and the mode); the messages are in `channel-kit` and `ext-telegram` |
 | quick search | `search/` (how a text matches a name) | `search.ts`, `routes/search.ts` | `features/search` |
 | AI clients over MCP | `questions/` (the same facts, and which parts to leave out) | `ai-clients/`, `routes/mcp.ts`, `routes/oauth.ts`, `routes/ai-clients.ts` | `features/aiClients` |
 | backups | `config-backups.ts` | `backup/`, `routes/backup.ts` | `features/settings` |

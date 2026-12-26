@@ -164,9 +164,11 @@ You can tell it to:
 | cancel a print, one at a time | "cancel the print on Tiger" | `prints.cancel` |
 | pause a part, a product, a queue or an order, and resume it | "don't print clips until Monday" | the same as [in the app](queues.md#pause-a-queue-a-row-a-part-or-a-product) |
 | correct how many parts an order has made | "we have 37 handles", "found 5 more" | `orders.manage` |
+| write down which spool is on a printer now | "change the spool on Tiger T0, galaxy red", "Tiger has spool 41 now" | `printers.operate` |
+| load or unload filament | "unload the filament from Tiger, T1", "load filament on Luna" | `printers.maintain` |
 
 You need the `commands.give` permission as well; operators, dispatchers, managers and admins have it. For
-anything else, such as a new order, the bot says where it is in the app.
+anything else, such as a new order or a new nozzle, the bot says that it cannot do it, and where it is in the app.
 
 - **It asks what it cannot tell.** "Which queue?" comes with a button for each queue. The likeliest answer is
   first and green, with ✅. When none fits, press **Something else** and write the answer. Your next message
@@ -184,6 +186,18 @@ anything else, such as a new order, the bot says where it is in the app.
   again when you press: if the print has ended or the queue has changed, it says so and does nothing.
 - **Sometimes the printer is busy.** Klipper finishes a command such as heating before it takes a pause. The bot
   says so, and changes the message when the print is paused.
+
+### What the bot does with a spool
+
+You change it by hand, and the bot writes down which one the printer has. When several fit, each has a button, new
+ones first; the press on one writes it down at once. The button says when a spool is on another printer: the press takes it
+off there. One that another printer prints from is not offered. The farm needs [Spoolman](../getting-started/spoolman.md)
+for this.
+
+**Load** and **Unload** heat the nozzle and run the printer's [macro](printer-control.md). The card names the temperature:
+that of the last print there, or one you choose from 150 to 350 °C. Put the filament into the head before you press
+**Load**. The message changes when the printer is done; the nozzle may still be hot, and the printer stays in manual mode.
+The bot refuses while a print runs or a filament change is open.
 
 ### Forward a customer's message
 

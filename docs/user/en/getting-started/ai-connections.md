@@ -98,8 +98,8 @@ For **commands in the bot**, each time someone writes a command:
 
 - the message, a text forwarded with it, and up to three earlier messages with their answers if this connection
   got them;
-- the names of printers, parts, products, plates, queues, orders, locations, colours and materials, and which of
-  them are paused;
+- the names of printers, parts, products, plates, queues, orders, locations, colours, materials and
+  filaments, and which of them are paused;
 - in the **Smart** mode also what the model looks up: printers and what they print, queues, orders, spools, the
   catalog, the last prints, holds and repairs, with their notes and the logins of people in them;
 - while both kinds of questions are off, every other message to the bot, to tell commands from the rest.

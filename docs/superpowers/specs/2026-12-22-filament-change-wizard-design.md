@@ -15,7 +15,8 @@ spool went in. A forgotten spool means wrong weights and plates started on the w
 
 ## Not in this design
 
-- The chat bots. Changing filament is work with hands at the printer.
+- The chat bots. Changing filament is work with hands at the printer. Since 2026-12-26 the bot writes down a changed spool, and
+  loads or unloads when told to (bot commands design, "The spool and the filament"); it does not lead through a change.
 - Printers without load and unload macros. The flow does not start there; the menu item is grey and says
   what to set.
 - Loading and unloading on their own. They stay in the menu as they are.
