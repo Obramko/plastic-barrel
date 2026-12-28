@@ -316,9 +316,16 @@ describe('PrinterRepository', () => {
     const entries = [{ filamentProfileId: 'pla', namedColourIds: ['white'] }];
     const since = new Date('2026-12-22T10:20:30.456Z');
     const untracked = { since, changedAt: since, entries };
-    const spool = { tool: 1, spoolId: '57', untracked: null, untrackedLast: null, empty: null };
+    const spool = {
+      tool: 1,
+      spoolId: '57',
+      reported: '61',
+      untracked: null,
+      untrackedLast: null,
+      empty: null,
+    };
     const tools = [
-      { tool: 0, spoolId: null, untracked, untrackedLast: entries, empty: null },
+      { tool: 0, spoolId: null, reported: null, untracked, untrackedLast: entries, empty: null },
       spool,
     ];
     await printers.setTools(created.id, tools);

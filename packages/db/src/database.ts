@@ -79,6 +79,7 @@ export interface PrinterToolsTable {
   printer_id: string;
   tool: number;
   spool_id: string | null;
+  reported_spool_id: string | null;
   untracked: unknown;
   untracked_last: unknown;
   empty_since: Date | null;

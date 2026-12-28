@@ -54,6 +54,20 @@ variables, so a spool chosen in Fluidd ends the mark at once. An active spool se
 naming a tool belongs to the active head, unless it is another head's spool, which a tool change makes
 active.
 
+{2.5a} Added on 28 December 2026. Such a spool is only in Moonraker: the head's macro and saved variable
+still name the old one, and the farm does not write to the printer because of an event. So the farm keeps
+two things for a head: the spool on it and the spool the printer last named for it.
+
+- A report that names the same spool as before changes nothing. This holds after a reconnect, a Klipper
+  restart and a farm restart. A report that names another one wins.
+- When a tool change makes the old, still named spool active, the head keeps the new one. Moonraker then
+  charges the old spool until a person chooses the new one in the farm, which writes the macro. When the old
+  spool becomes active right after the head's own, a person chose it again.
+- Clearing the active spool leaves the spool on the head, since a tool change can clear it too. The spool
+  goes only from a head for which the printer names none.
+- After a change while the farm was off, a new value in the macro counts first, then an active spool that
+  differs from the one the farm last saw. It goes on the head that is active when the farm is back.
+
 {2.6} Choosing a spool for a head in the farm writes the same two values and, for the active head,
 Moonraker's active spool. A spool on another head of the printer moves: the head it leaves is empty.
 "Spool replaced" and other changes that name no head go to the active head.
@@ -130,8 +144,8 @@ filament loaded?" about that head; saving its list or choosing a spool for it an
 
 ## 8. Data and API
 
-{8.1} Table `printer_tools`, a row per head: `printer_id`, `tool`, `spool_id` (last reported),
-`untracked`, `untracked_last`, `empty_since`, `empty_by`. At most one of spool, list and empty mark is
+{8.1} Table `printer_tools`, a row per head: `printer_id`, `tool`, `spool_id` (on the head),
+`reported_spool_id` (last named by the printer, 2.5a), `untracked`, `untracked_last`, `empty_since`, `empty_by`. At most one of spool, list and empty mark is
 set. The rows let the farm show the heads of a printer that is off after the server restarts.
 
 {8.2} The printer view gets `tools`: `[{ tool, spool, untracked, untrackedLast, empty }]`, empty for a

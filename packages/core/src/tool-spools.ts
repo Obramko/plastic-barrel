@@ -12,14 +12,21 @@ import type { UntrackedEntry } from './spool-history.ts';
 
 /**
  * What the farm keeps of one tool of a printer with tool macros (untracked filament per head
- * design 8.1): the spool the printer last reported for it, or what a person said when the spool was
- * taken off.
+ * design 8.1): the spool on it, or what a person said when the spool was taken off.
  */
 export interface StoredTool {
   /** The tool, from 0. */
   tool: number;
-  /** The Spoolman spool its macro names; null for none. */
+  /**
+   * The Spoolman spool on it: the one its macro names, or one made active at the printer without
+   * naming a tool; null for none.
+   */
   spoolId: string | null;
+  /**
+   * The spool the printer last named for it, in its macro or saved variable; null for none. While it
+   * says the same again it is no news, so it does not put an older spool back.
+   */
+  reported: string | null;
   /** Filament without tracking on the tool; null for none. */
   untracked: UntrackedFilament | null;
   /** The list `untracked` held last, offered again next time; null before the first. */
@@ -38,20 +45,63 @@ export function isMarked(tool: Pick<StoredTool, 'untracked' | 'empty'>): boolean
 
 /**
  * The tools after the printer reported the spool of each: a spool on a tool ends what a person said
- * about it (design 2.5), none keeps it. A tool the report leaves out is gone.
+ * about it (design 2.5), none keeps it. A tool the report leaves out is gone. What the printer named
+ * before is no news, so a spool made active without naming a tool stays on its tool. It stays too when
+ * the printer forgets the older one while `active`, its active spool, is still that spool.
  */
 export function toolsAfterReport(
   before: readonly StoredTool[],
   spools: Record<number, string | null>,
+  active: string | null,
 ): StoredTool[] {
-  return Object.entries(spools).map(([number, spoolId]) => {
+  const named = new Set<string>();
+  const after = Object.entries(spools).map(([number, reported]): StoredTool => {
     const tool = Number(number);
     const known = before.find((candidate) => candidate.tool === tool);
+    if (known?.reported === reported) return known;
     const kept = known ?? { untracked: null, untrackedLast: null, empty: null };
-    return spoolId === null
-      ? { ...kept, tool, spoolId }
-      : { ...kept, tool, spoolId, untracked: null, empty: null };
+    if (reported !== null) {
+      named.add(reported);
+      return { ...kept, tool, spoolId: reported, reported, untracked: null, empty: null };
+    }
+    const own = known !== undefined && known.spoolId !== known.reported ? known.spoolId : null;
+    return { ...kept, tool, spoolId: own === active ? own : null, reported };
   });
+  // A spool the printer now names for one tool is no longer on the tool it was only active on.
+  return after.map((tool) =>
+    tool.spoolId !== null && tool.spoolId !== tool.reported && named.has(tool.spoolId)
+      ? { ...tool, spoolId: tool.reported }
+      : tool,
+  );
+}
+
+/**
+ * The tools after the printer's active spool changed from `before` to `now` while `tool` was the
+ * active tool (design 2.5). A spool no tool has is on the active tool, and ends what a person said
+ * about it. The spool the printer names for a tool is a tool change that made it active, unless the
+ * tool's own spool was active until now: then a person chose the older one again. Clearing the active
+ * spool takes it off a tool only when the printer names none for that tool: a tool change clears it
+ * too.
+ */
+export function toolsAfterActive(
+  tools: StoredTool[],
+  { before, now, tool }: { before: string | null; now: string | null; tool: number },
+): StoredTool[] {
+  if (now === before) return tools;
+  if (now === null) {
+    return tools.map((known) =>
+      known.spoolId === before && known.reported === null ? { ...known, spoolId: null } : known,
+    );
+  }
+  if (tools.some(({ spoolId }) => spoolId === now)) return tools;
+  const named = tools.find(({ reported }) => reported === now);
+  if (named !== undefined) {
+    const fromOther = tools.some(
+      (other) => other.tool !== tool && before !== null && other.spoolId === before,
+    );
+    if (named.tool !== tool || fromOther) return tools;
+  }
+  return withTool(tools, tool, { spoolId: now, untracked: null, empty: null });
 }
 
 /** The tools with one of them changed. */

@@ -182,6 +182,7 @@ import * as m0176 from './migrations/0176-order-dates.ts';
 import * as m0177 from './migrations/0177-queue-settings.ts';
 import * as m0178 from './migrations/0178-proposals.ts';
 import * as m0179 from './migrations/0179-order-pauses.ts';
+import * as m0180 from './migrations/0180-reported-tool-spool.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -412,6 +413,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0177-queue-settings': m0177,
   '0178-proposals': m0178,
   '0179-order-pauses': m0179,
+  '0180-reported-tool-spool': m0180,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

@@ -213,6 +213,10 @@ one filament for the whole printer.
 - A tool that was unlinked goes back to tracking when you choose a spool for it here or in Fluidd or
   Mainsail. A filament sensor ends **Empty** on a tool only when the printer's settings say that it
   watches that tool (see [Add your printers](../getting-started/printers.md#2-give-it-a-profile)).
+- Fluidd and Mainsail can also set the printer's active spool without naming a tool, for example when you
+  start a print there. The farm puts that spool on the tool that is active, unless it is already on another
+  one. The tool's macro on the printer keeps the old spool, so after a tool change Moonraker may count
+  against the old one again. Choose the spool here to change the macro too.
 
 Moonraker counts filament against one active spool per printer. If the printer's macros do not switch it
 at a tool change, what the untracked tool uses may be counted against the other tool's spool.
