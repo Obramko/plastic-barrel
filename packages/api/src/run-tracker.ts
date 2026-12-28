@@ -877,13 +877,16 @@ export class RunTracker {
    * The active spool changing during the print is a change of the slot printing (spec 4.2). A spool
    * some slot has already is a tool change, which a macro may follow with the active spool. On
    * several tools the spools a person confirmed need not include the active one, so only a change
-   * from the spool first seen counts. The spool of a head the print does not use is none either.
+   * from the spool first seen counts. The spool of a head the print does not use is none either, nor
+   * is one that no head of the printer has (untracked filament per head design 2.5a).
    */
   async #recordSpool(run: PrintRun, view: PrinterView): Promise<void> {
     const { spool } = view;
     if (spool === null || spool.source !== 'spoolman' || run.slots.length === 0) return;
     if (spool.id === null) return;
     const holder = view.tools?.find((head) => head.spool?.id === spool.id)?.tool;
+    // A spool no head has is the old one a macro still names, made active by a tool change.
+    if (holder === undefined && (view.tools ?? []).length > 0) return;
     const stored =
       run.versionId === null || (run.slots.length < 2 && holder === undefined)
         ? null

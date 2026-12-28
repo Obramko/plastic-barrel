@@ -143,6 +143,18 @@ afterEach(async () => {
     'gcode_macro T1': { spool_id: secondId },
     toolhead: { extruder: 'extruder' },
   });
+  twins.sim.setActiveSpool(firstId);
+  const { farm: runtime } = farm.t;
+  await until('T0 with the first spool', () => {
+    const view = runtime.view(twins.id);
+    return view?.snapshot.activeTool === 0 && view.spool?.id === String(firstId);
+  });
+  // The macro named the second spool all along, so a spool a test made active on T1 is still there.
+  const onT1 = () => runtime.view(twins.id)?.tools?.[1]?.spool?.id;
+  if (onT1() !== String(secondId)) {
+    await runtime.setSpool(twins.id, String(secondId), undefined, 1);
+    await until('T1 with the second spool', () => onT1() === String(secondId));
+  }
 });
 
 afterAll(async () => {
@@ -314,6 +326,34 @@ describe('a start on several tools', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect((await farm.t.runs.get(runId))?.spoolChanges).toEqual([]);
     twins.sim.setActiveSpool(firstId);
+  });
+
+  it('a macro going back to the spool replaced at the printer records no change', async () => {
+    const view = () => farm.t.farm.view(twins.id);
+    // Before the print a person makes the third spool active while T1 is; its macro names the second.
+    twins.sim.setStatus({ toolhead: { extruder: 'extruder1' } });
+    await until('T1', () => view()?.snapshot.activeTool === 1);
+    twins.sim.setActiveSpool(thirdId);
+    await until('the third spool on T1', () => view()?.tools?.[1]?.spool?.id === String(thirdId));
+    twins.sim.setStatus({ toolhead: { extruder: 'extruder' } });
+    twins.sim.setActiveSpool(firstId);
+    await until('the first spool', () => view()?.spool?.id === String(firstId));
+
+    const runId = await start();
+    const run = async () => {
+      const found = await farm.t.runs.get(runId);
+      return { slots: found?.slots.map((slot) => slot.spoolId), changes: found?.spoolChanges };
+    };
+    const confirmed = { slots: [String(firstId), String(thirdId)], changes: [] };
+    await farm.t.hooks.runChanged.promise({ runId, printerId: twins.id });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await run()).toEqual(confirmed);
+    twins.sim.setStatus({ toolhead: { extruder: 'extruder1' } });
+    twins.sim.setActiveSpool(secondId);
+    await until('the active spool', () => view()?.spool?.id === String(secondId));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(view()?.tools?.[1]?.spool?.id).toBe(String(thirdId));
+    expect(await run()).toEqual(confirmed);
   });
 
   it('a tool change that a macro follows with the active spool records no change', async () => {

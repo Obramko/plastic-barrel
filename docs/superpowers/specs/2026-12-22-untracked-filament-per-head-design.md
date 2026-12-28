@@ -61,8 +61,9 @@ two things for a head: the spool on it and the spool the printer last named for 
 - A report that names the same spool as before changes nothing. This holds after a reconnect, a Klipper
   restart and a farm restart. A report that names another one wins.
 - When a tool change makes the old, still named spool active, the head keeps the new one. Moonraker then
-  charges the old spool until a person chooses the new one in the farm, which writes the macro. When the old
-  spool becomes active right after the head's own, a person chose it again.
+  charges the old spool until a person chooses the new one in the farm, which writes the macro. The print
+  records no spool change. When the old spool becomes active right after the head's own, a person chose it
+  again.
 - Clearing the active spool leaves the spool on the head, since a tool change can clear it too. The spool
   goes only from a head for which the printer names none.
 - After a change while the farm was off, a new value in the macro counts first, then an active spool that
