@@ -60,9 +60,11 @@ describe('security headers', () => {
   it('let the app load only from its own origin, with the event stream on this host', async () => {
     const policy = directives((await get('/')).headers['content-security-policy']);
     expect(policy['default-src']).toEqual(["'self'"]);
-    for (const name of ['script-src', 'font-src', 'manifest-src', 'worker-src']) {
+    for (const name of ['font-src', 'manifest-src', 'worker-src']) {
       expect(policy[name], name).toEqual(["'self'"]);
     }
+    // The page that fills a bed compiles its layout module; that allows no other code.
+    expect(policy['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'"]);
     // Printer cameras are shown straight from wherever the printer says they are (spec 4.9.1), and
     // the tab icon with its badge is drawn into a data URL (favicon badge design), and a camera
     // stream read through the server shows each frame from a blob URL.
@@ -119,6 +121,6 @@ describe('security headers', () => {
     const response = await get('/', { host: "evil.cats; script-src 'unsafe-inline'" });
     const policy = directives(response.headers['content-security-policy']);
     expect(policy['connect-src']).toEqual(["'self'"]);
-    expect(policy['script-src']).toEqual(["'self'"]);
+    expect(policy['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'"]);
   });
 });

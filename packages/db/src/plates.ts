@@ -17,6 +17,7 @@ import {
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import { CatalogRuleError } from './catalog-errors.ts';
 import type { Database, PlatesTable } from './database.ts';
+import type { ProjectInfo } from './plate-version-projects.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
@@ -79,6 +80,11 @@ export interface StoredPlateVersion extends PlateVersion {
   sentByName: string | null;
   /** Whether its file carried a picture, kept as its thumbnail. */
   hasThumbnail: boolean;
+  /**
+   * The slicer project attached to it: the plate of the project it was sliced from, null when none
+   * matched, and whether the farm could read the project; null without one.
+   */
+  project: { plate: number | null; checked: boolean } | null;
 }
 
 export interface PlateWithVersions extends Plate {
@@ -596,9 +602,9 @@ export class PlateRepository {
     if (!withDeleted) query = query.where('deleted_at', 'is', null);
     const versionRows = await query.orderBy('number').execute();
     const ids = versionRows.map((version) => version.id);
-    const [yields, slots, roles, files, printed, senders] =
+    const [yields, slots, roles, files, printed, senders, projects] =
       ids.length === 0
-        ? [[], [], [], [], [], []]
+        ? [[], [], [], [], [], [], []]
         : await Promise.all([
             db
               .selectFrom('plate_version_parts')
@@ -633,6 +639,11 @@ export class PlateRepository {
               .orderBy('plate_uploads.version_id')
               .orderBy('plate_uploads.created_at')
               .execute(),
+            db
+              .selectFrom('plate_version_projects')
+              .select(['version_id', 'plate_index', 'slicer'])
+              .where('version_id', 'in', ids)
+              .execute(),
           ]);
     const lastRuns =
       ids.length === 0
@@ -661,6 +672,12 @@ export class PlateRepository {
       if (known === undefined || at > known) printedAt.set(plateId, at);
     }
     const senderOf = new Map(senders.map((row) => [row.version_id, row.username]));
+    const projectOf = new Map(
+      projects.map((row) => [
+        row.version_id,
+        { plate: row.plate_index, checked: (row.slicer as ProjectInfo['slicer']).checked },
+      ]),
+    );
     const yieldsOf = Map.groupBy(yields, (entry) => entry.version_id);
     const slotsOf = Map.groupBy(slots, (slot) => slot.version_id);
     const rolesOf = Map.groupBy(roles, (entry) => entry.version_id);
@@ -705,6 +722,7 @@ export class PlateRepository {
           deletedAt: version.deleted_at,
           sentByName: senderOf.get(version.id) ?? null,
           hasThumbnail: withThumbnail.has(version.id),
+          project: projectOf.get(version.id) ?? null,
         },
       ];
     });

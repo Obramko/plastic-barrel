@@ -72,6 +72,22 @@ export const VersionSchema = Type.Object({
     description:
       'Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached.',
   }),
+  project: Type.Union(
+    [
+      Type.Object({
+        plate: Type.Union([Type.Integer(), Type.Null()], {
+          description:
+            'The number of the plate of the project the version was sliced from; null when none matched.',
+        }),
+        checked: Type.Boolean({ description: 'Whether the server could read the project.' }),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one.',
+    },
+  ),
   pauseChanges: Type.Array(
     Type.Object({
       toSlot: Type.Union([Type.Integer(), Type.Null()]),
@@ -145,6 +161,7 @@ export function versionOut(version: StoredPlateVersion) {
     pauseChanges: version.pauseChanges,
     filesDeletedAt: version.filesDeletedAt?.toISOString() ?? null,
     sentByName: version.sentByName,
+    project: version.project,
     thumbnailUrl: version.hasThumbnail ? `/api/plate-versions/${version.id}/files/thumbnail` : null,
   };
 }

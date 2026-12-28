@@ -41580,6 +41580,7 @@
                                           "filesDeletedAt",
                                           "sentByName",
                                           "thumbnailUrl",
+                                          "project",
                                           "pauseChanges",
                                           "unmapped"
                                         ],
@@ -41785,6 +41786,38 @@
                                               }
                                             ],
                                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                                          },
+                                          "project": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "plate",
+                                                  "checked"
+                                                ],
+                                                "properties": {
+                                                  "plate": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                                  },
+                                                  "checked": {
+                                                    "type": "boolean",
+                                                    "description": "Whether the server could read the project."
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                                           },
                                           "pauseChanges": {
                                             "type": "array",
@@ -44008,6 +44041,7 @@
                                       "filesDeletedAt",
                                       "sentByName",
                                       "thumbnailUrl",
+                                      "project",
                                       "pauseChanges",
                                       "unmapped"
                                     ],
@@ -44213,6 +44247,38 @@
                                           }
                                         ],
                                         "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                                      },
+                                      "project": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "plate",
+                                              "checked"
+                                            ],
+                                            "properties": {
+                                              "plate": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                              },
+                                              "checked": {
+                                                "type": "boolean",
+                                                "description": "Whether the server could read the project."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                                       },
                                       "pauseChanges": {
                                         "type": "array",
@@ -81486,6 +81552,7 @@
                             "filesDeletedAt",
                             "sentByName",
                             "thumbnailUrl",
+                            "project",
                             "pauseChanges",
                             "unmapped"
                           ],
@@ -81692,6 +81759,38 @@
                               ],
                               "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
                             },
+                            "project": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "plate",
+                                    "checked"
+                                  ],
+                                  "properties": {
+                                    "plate": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                    },
+                                    "checked": {
+                                      "type": "boolean",
+                                      "description": "Whether the server could read the project."
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
+                            },
                             "pauseChanges": {
                               "type": "array",
                               "items": {
@@ -81878,6 +81977,7 @@
                           "filesDeletedAt",
                           "sentByName",
                           "thumbnailUrl",
+                          "project",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -82083,6 +82183,38 @@
                               }
                             ],
                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "plate",
+                                  "checked"
+                                ],
+                                "properties": {
+                                  "plate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                  },
+                                  "checked": {
+                                    "type": "boolean",
+                                    "description": "Whether the server could read the project."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -82724,6 +82856,7 @@
                           "filesDeletedAt",
                           "sentByName",
                           "thumbnailUrl",
+                          "project",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -82929,6 +83062,38 @@
                               }
                             ],
                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "plate",
+                                  "checked"
+                                ],
+                                "properties": {
+                                  "plate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                  },
+                                  "checked": {
+                                    "type": "boolean",
+                                    "description": "Whether the server could read the project."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -86229,6 +86394,7 @@
                           "filesDeletedAt",
                           "sentByName",
                           "thumbnailUrl",
+                          "project",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -86434,6 +86600,38 @@
                               }
                             ],
                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "plate",
+                                  "checked"
+                                ],
+                                "properties": {
+                                  "plate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                  },
+                                  "checked": {
+                                    "type": "boolean",
+                                    "description": "Whether the server could read the project."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -96714,6 +96912,7 @@
                                 "filesDeletedAt",
                                 "sentByName",
                                 "thumbnailUrl",
+                                "project",
                                 "pauseChanges",
                                 "unmapped"
                               ],
@@ -96919,6 +97118,38 @@
                                     }
                                   ],
                                   "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                                },
+                                "project": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "plate",
+                                        "checked"
+                                      ],
+                                      "properties": {
+                                        "plate": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                        },
+                                        "checked": {
+                                          "type": "boolean",
+                                          "description": "Whether the server could read the project."
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                                 },
                                 "pauseChanges": {
                                   "type": "array",
@@ -103284,6 +103515,7 @@
                         "filesDeletedAt",
                         "sentByName",
                         "thumbnailUrl",
+                        "project",
                         "pauseChanges",
                         "unmapped"
                       ],
@@ -103489,6 +103721,38 @@
                             }
                           ],
                           "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                        },
+                        "project": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "plate",
+                                "checked"
+                              ],
+                              "properties": {
+                                "plate": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                },
+                                "checked": {
+                                  "type": "boolean",
+                                  "description": "Whether the server could read the project."
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                         },
                         "pauseChanges": {
                           "type": "array",
@@ -533651,6 +533915,7 @@
                           "filesDeletedAt",
                           "sentByName",
                           "thumbnailUrl",
+                          "project",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -533856,6 +534121,38 @@
                               }
                             ],
                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "plate",
+                                  "checked"
+                                ],
+                                "properties": {
+                                  "plate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                  },
+                                  "checked": {
+                                    "type": "boolean",
+                                    "description": "Whether the server could read the project."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -534815,6 +535112,7 @@
                           "filesDeletedAt",
                           "sentByName",
                           "thumbnailUrl",
+                          "project",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -535020,6 +535318,38 @@
                               }
                             ],
                             "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "plate",
+                                  "checked"
+                                ],
+                                "properties": {
+                                  "plate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The number of the plate of the project the version was sliced from; null when none matched."
+                                  },
+                                  "checked": {
+                                    "type": "boolean",
+                                    "description": "Whether the server could read the project."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The slicer project attached to the version, read at `/api/plate-versions/{id}/project`; null without one."
                           },
                           "pauseChanges": {
                             "type": "array",
