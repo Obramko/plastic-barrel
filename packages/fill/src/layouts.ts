@@ -14,6 +14,7 @@ import {
   refusal,
   type Settings,
   search,
+  type WasmModule,
 } from '@plastic-barrel/nest';
 
 /** A printer's bed as the farm knows it, in the slicer's coordinates. */
@@ -122,7 +123,7 @@ function take(items: readonly SearchItem[], placements: readonly Placement[], se
  */
 export function* layouts(
   task: SearchTask,
-  module: WebAssembly.Module | null,
+  module: WasmModule | null,
   clock: Clock,
 ): Generator<SearchEvent, void> {
   const { settings, items, spacing } = task;

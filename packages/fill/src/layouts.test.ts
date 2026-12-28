@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { faults, type Outline, type Placement } from '@plastic-barrel/nest';
 import { describe, expect, it } from 'vitest';
 import { MOST } from './found.ts';

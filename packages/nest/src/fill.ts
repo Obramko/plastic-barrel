@@ -5,6 +5,7 @@ import { attempt, type Clock } from './module.ts';
 import { areaOf, boundsOf, place } from './outline.ts';
 import { rows } from './rows.ts';
 import type { Bed, Item, Outline, Placement } from './types.ts';
+import type { WasmModule } from './wasm.ts';
 
 export interface SearchOptions {
   /** Millimetres between two copies; half of it is kept to the edges of the bed. */
@@ -67,7 +68,7 @@ export function refusal(
  * it. Rows and Sparrow need a bed that is a plain rectangle, and Sparrow the module and parts in one piece.
  */
 export function* search(
-  module: WebAssembly.Module | null,
+  module: WasmModule | null,
   items: readonly Item[],
   bed: Bed,
   options: SearchOptions,

@@ -26,6 +26,8 @@
     "@plastic-barrel/catalog-orca": "workspace:*",
     "@plastic-barrel/core": "workspace:*",
     "@plastic-barrel/db": "workspace:*",
+    "@plastic-barrel/fill": "workspace:*",
+    "@plastic-barrel/nest": "workspace:*",
     "@plastic-barrel/notification-texts": "workspace:*",
     "@resvg/resvg-js": "2.6.2",
     "@simplewebauthn/server": "14.2.1",

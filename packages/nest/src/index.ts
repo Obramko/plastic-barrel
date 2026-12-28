@@ -20,3 +20,4 @@ export {
   writeProject,
 } from './project.ts';
 export type { Bed, Item, Mesh, Outline, Piece, Placement, Point } from './types.ts';
+export { compile, type WasmModule } from './wasm.ts';
