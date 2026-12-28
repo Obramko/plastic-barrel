@@ -12,6 +12,11 @@ async function sparrow(): Promise<WebAssembly.Module | null> {
 }
 
 self.onmessage = async ({ data }: MessageEvent<SearchTask>) => {
-  const module = data.upTo > 0 ? await sparrow() : null;
-  for (const event of layouts(data, module, () => performance.now())) self.postMessage(event);
+  try {
+    const module = data.upTo > 0 ? await sparrow() : null;
+    for (const event of layouts(data, module, () => performance.now())) self.postMessage(event);
+  } catch (error) {
+    // A rejected promise stays in the worker; a reported error reaches `onerror` of the page.
+    reportError(error);
+  }
 };
