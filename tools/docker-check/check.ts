@@ -485,6 +485,17 @@ async function nginxFollowsTheApp(): Promise<void> {
   }
 }
 
+/** The module is a file that no import names, so a build that leaves it out fails only here. */
+async function bedsCanBeFilled(): Promise<void> {
+  const load = `const { readFile } = await import('node:fs/promises');
+    const file = new URL(import.meta.resolve('@plastic-barrel/nest/sparrow.wasm'));
+    const module = await WebAssembly.compile(await readFile(file));
+    console.log(WebAssembly.Module.exports(module).length > 0);`;
+  const args = ['exec', '-T', '-w', '/app/packages/api', 'app', 'node', '--input-type=module'];
+  const answer = composeOk([...args, '-e', load]).trim();
+  expect(answer === 'true', 'the module that fills beds loads', answer);
+}
+
 async function sameImageRunsTheBot(): Promise<void> {
   const { status, output } = compose(
     ['run', '--rm', '--no-deps', 'telegram'],
@@ -555,6 +566,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['backup restores into an empty farm', backupRestores],
   ['nginx follows app to a new address', nginxFollowsTheApp],
   ['nginx answers 502 for the Google Chat bot that is off', googleChatPathWaitsForTheBot],
+  ['the image has the module that fills beds', bedsCanBeFilled],
   ['same image starts the telegram bot', sameImageRunsTheBot],
   ['same image runs the bot healthcheck', botHealthcheckRuns],
   ['same image starts the Google Chat bot', sameImageRunsTheGoogleChatBot],

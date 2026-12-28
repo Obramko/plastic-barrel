@@ -299,7 +299,13 @@ both languages and its screenshots go with the page they describe.
 - Beds with a prime tower or a spiral vase are refused.
 - Parts turn by quarter turns only.
 - Counts 1, 5, 10, 20 and "As many as fit" are ticked at first.
-- `files.upload` is enough to compute on the server.
+- `files.upload` is enough to compute on the server. Without it the page computes in the browser, whatever the setting.
+- A person has one job for a plate, and asking again changes it: beds for the same printer, file, parts and spacing
+  stay. A job for another plate ends the unfinished one and leaves its beds.
+- The page sends a change to the server by itself, about a second after the last one. Opening the page with a job only
+  shows it.
+- A search needs no memory limit of its own beside the child's: 1 GiB, enough for a part of more than a million
+  triangles. A child that says nothing for five minutes is ended.
 
 ## 14. Left to the builder
 

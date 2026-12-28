@@ -447,7 +447,7 @@ Moved from `packages/web/src/features/fill` with their tests: `layouts.ts`, `pro
 - `Searches<For>`: `for` is what `start` gets back, geometry in the browser and references on the server.
 - `restore(key, saved: Saved)` and `saved(key): Saved` keep a search between two processes; one that was searching waits.
 
-- [ ] Tests: a restored search goes on from its beds with other seeds, one that was searching waits, a finished one
+- [x] Tests: a restored search goes on from its beds with other seeds, one that was searching waits, a finished one
   stays finished. The page's tests stay as they are.
 
 ### Task 20: the setting and the table
@@ -461,7 +461,7 @@ Moved from `packages/web/src/features/fill` with their tests: `layouts.ts`, `pro
 **Produces:** `FillJobRepository`: `.latest(userId, plateId)`, `.get(id)`, `.put(job)`, `.next()`, `.save(id, change)`,
 `.ahead(job)`, `.interruptRunning(at)`, `.removeEnded(before)`.
 
-- [ ] Tests: one job for a person and plate; the queue in the order of asking; running ones become interrupted; a week
+- [x] Tests: one job for a person and plate; the queue in the order of asking; running ones become interrupted; a week
   old one goes; the job leaves with its plate, version and person.
 
 ### Task 21: computing on the server
@@ -476,33 +476,33 @@ Moved from `packages/web/src/features/fill` with their tests: `layouts.ts`, `pro
 - Projects are copied to a folder of the job under the storage's temporary folder, which is emptied at the start.
 - Found beds are saved at most once a second. A stop of the server ends the child and leaves the job interrupted.
 
-- [ ] Tests with a fake child: two people take turns; a change keeps what was found; Enough and Search more; another
+- [x] Tests with a fake child: two people take turns; a change keeps what was found; Enough and Search more; another
   plate ends the first job; a child that dies fails the job and keeps its beds, and Search more starts it again; a stop
   leaves it interrupted; a version without its project fails for its printer only.
-- [ ] Tests with the real child: a bracket is laid out, the module runs, memory over the limit ends it, a project is
+- [x] Tests with the real child: a bracket is laid out, the module runs, memory over the limit ends it, a project is
   written and opens again, the priority is 19.
 
 ### Task 22: the routes
 
 `packages/api/src/routes/fills.ts`, by section 7 of the spec, all with `files.upload`.
 
-- [ ] Tests: a job from start to the project; another person gets 404; 403 `fill_in_browser_only`; an unknown version,
+- [x] Tests: a job from start to the project; another person gets 404; 403 `fill_in_browser_only`; an unknown version,
   profile or part; a count without a bed.
 
 ### Task 23: the page
 
-- `useServerSearches`: the job as the same views the browser's searches give.
+- `useServerFill`: the job as the same views the browser's searches give.
 - **Compute: In the browser | On the server** beside **Add a printer**; the device remembers it.
 - Where the job stands: "2 before yours", interrupted with **Go on**, failed with the reason.
 - Leaving asks nothing when the server computes.
 - Farm settings, Files, **Filling beds**.
 
-- [ ] Tests: the choice and the two fixed settings; an open job comes back with its counts and printers; a tick changes
+- [x] Tests: the choice and the two fixed settings; an open job comes back with its counts and printers; a tick changes
   the job once; the download asks for the names the farm gave; interrupted; the queue.
-- [ ] Render at 1728, 1440, 390 and 375 in both languages.
+- [x] Render at 1728, 1440, 390 and 375 in both languages.
 
 ### Task 24: the whole way
 
-- [ ] In the built image: a job runs, the module is there, the server answers meanwhile, a restart leaves the job
+- [x] In the built image: a job runs, the module is there, the server answers meanwhile, a restart leaves the job
   interrupted and it goes on.
-- [ ] `docs/user` in both languages with screenshots, `docs/architecture.md`, `docs/schema.md`, the SDK.
+- [x] `docs/user` in both languages with screenshots, `docs/architecture.md`, `docs/schema.md`, the SDK.

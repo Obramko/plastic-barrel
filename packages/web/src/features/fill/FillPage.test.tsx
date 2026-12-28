@@ -306,6 +306,21 @@ const bedsIn = (row: HTMLElement) =>
 const rowOf = async (printer: string) =>
   (await screen.findByRole('checkbox', { name: new RegExp(printer) })).closest('li') as HTMLElement;
 
+/** Names every project with a number, as the farm does when the name is taken. */
+const numbered = ({ projects }: FillBody) => ({
+  projects: projects.map(({ name, counts }) => ({
+    name: `${name} 2`,
+    fileName: `${name} 2 Cat Tower 0.4`,
+    beds: counts.map((count) => ({
+      count,
+      name: `${name} 2 ×${count}`,
+      plateId: id(`d${String(count).padStart(4, '0')}`),
+      plateName: `${name} 2 ×${count}`,
+      made: count > 1,
+    })),
+  })),
+});
+
 describe('filling a bed', () => {
   it('lays out the wanted counts and the largest, and downloads one project', async () => {
     const user = userEvent.setup();
@@ -460,21 +475,6 @@ describe('filling a bed', () => {
   });
 
   describe('for someone who may make plates', () => {
-    /** Names every project with a number, as the farm does when the name is taken. */
-    const numbered = ({ projects }: FillBody) => ({
-      projects: projects.map(({ name, counts }) => ({
-        name: `${name} 2`,
-        fileName: `${name} 2 Cat Tower 0.4`,
-        beds: counts.map((count) => ({
-          count,
-          name: `${name} 2 ×${count}`,
-          plateId: id(`d${String(count).padStart(4, '0')}`),
-          plateName: `${name} 2 ×${count}`,
-          made: count > 1,
-        })),
-      })),
-    });
-
     it('creates the plates first and names the project as the farm says', async () => {
       const user = userEvent.setup();
       rights = MAKER;
@@ -586,6 +586,22 @@ describe('filling a bed', () => {
       await user.click(screen.getByRole('checkbox', { name: '5' }));
       await user.click(screen.getByRole('link', { name: 'Bracket ×4' }));
       await waitFor(() => expect(history.location.pathname).not.toMatch(/fill$/));
+    });
+
+    it('writes the beds under the names of the plates the farm made', async () => {
+      const user = userEvent.setup();
+      rights = [...MAKER, 'files.upload'];
+      answer = numbered;
+      farm.job = { ...jobOf({ ...ask, printers: [own] }, ENDED), state: 'ended' };
+      open(serve({ [versionOf(BRACKET)]: bracket }));
+      await rowOf('Cat Tower');
+      await user.click(
+        screen.getByRole('button', { name: 'Create plates and download the project' }),
+      );
+      await waitFor(() => expect(downloads).toHaveLength(1));
+      expect(asked[0]?.projects[0]?.counts).toEqual([1, 5, 9]);
+      expect(farm.calls.at(-1)?.[0]).toMatch(/\?name=Bracket(%20|\+)2&counts=1%2C5%2C9$/);
+      expect(downloads[0]?.name).toBe('Bracket 2 Cat Tower 0.4.3mf');
     });
 
     it('opens with the search of last time and changes nothing by itself', async () => {

@@ -193,7 +193,7 @@ Words as the code and the UI use them today. The Ukrainian column follows the we
 | queues and the player | `queues.ts`, `queue-walk.ts`, `player/` | `player-*.ts`, `routes/queues.ts` | `features/queues`, `pages/QueuesPage.tsx` |
 | orders, parts, products, plates | `production/` | `routes/orders.ts`, `catalog.ts` | `features/production` |
 | printing by hand, uploads, files | `printing/` | `print-start.ts`, `uploads.ts`, `files.ts` | `features/printing`, `features/files` |
-| filling a bed | the package `nest`, `printing/fill-beds.ts` | `routes/plate-projects.ts` (the source project), `routes/plate-fill.ts` (plates for beds) | `features/fill` |
+| filling a bed | the package `nest`, `printing/fill-beds.ts` | `routes/plate-projects.ts` (the source project), `routes/plate-fill.ts` (plates for beds), `fill/fill-jobs.ts` and `routes/fills.ts` (searches on the server, in a child process) | `features/fill` |
 | files that repeat their plate | `printing/gcode-read.ts`, `printing/repeat.ts` | `run-loops.ts`, `loop-ends.ts` | `features/printing/PassBars.tsx`, `features/queues/bars/loops.ts` |
 | teams | `teams.ts` | `routes/teams.ts` | `features/calendar` |
 | visits and presence | `visits/`, `presence/` | `routes/visits-*.ts`, `presence.ts` | `features/calendar`, `features/schedule` |
