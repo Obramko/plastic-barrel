@@ -155,6 +155,36 @@ export function useSchedulerNext() {
   });
 }
 
+/** A plate no printer starts until a person settles its filament (`GET /api/scheduler/waiting-plates`). */
+export type WaitingPlate =
+  paths['/api/scheduler/waiting-plates']['get']['responses'][200]['content']['application/json']['plates'][number];
+
+export const WAITING_PLATES_KEY = ['scheduler', 'waiting-plates'] as const;
+
+/**
+ * The plates that wait for a person to settle their filament while the printers print the rest
+ * (rethink spec 6.5b), the most urgent first; read only while auto starts are on.
+ */
+export function useWaitingPlates(enabled: boolean) {
+  const api = useApi();
+  const me = useMe().data;
+  const mode = useSchedulerMode().data?.mode;
+  const canView = me != null && can(me, 'printers.view');
+  return useQuery({
+    queryKey: WAITING_PLATES_KEY,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/scheduler/waiting-plates');
+      if (data === undefined)
+        throw new ApiError('GET /api/scheduler/waiting-plates', response.status);
+      return data.plates;
+    },
+    enabled: enabled && canView && mode === 'on',
+    // Links and new rows change it with no message while every printer prints.
+    refetchInterval: NEXT_REFRESH_MS,
+    refetchOnMount: 'always',
+  });
+}
+
 /**
  * The empty heads that keep each printer in auto from starting anything (untracked filament per
  * head design 10.3), for the "Needs you" list.

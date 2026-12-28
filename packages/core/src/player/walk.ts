@@ -15,6 +15,7 @@ import {
   type NothingWhy,
   type PassedQueue,
   pausedAt,
+  type StartDecision,
   type TriedConditions,
 } from './model.ts';
 
@@ -64,6 +65,27 @@ function fitsPrinter(plate: DecidePlate | undefined, printer: DecidePrinter): pl
   );
 }
 
+/**
+ * Whether a person has to say first that the printer's filament suits the plate (spec 6.5b), and the
+ * printer still has other plates to look for. A pass of the file it prints goes on with the filament
+ * its first pass had.
+ */
+function asksFilament(row: QueueRow, plate: DecidePlate, printer: DecidePrinter): boolean {
+  if (printer.asksFilament === true || printer.confirmedPlateId === plate.id) return false;
+  const { loop } = printer;
+  if (loop !== undefined && loop.versionId === plate.versionId && loop.refilled !== true) {
+    return false;
+  }
+  return (printer.confirms?.(row, plate.id) ?? []).length > 0;
+}
+
+/** Whether a start waits for a person to say that the filament suits its plate (spec 6.5b). */
+export function waitsForFilament(start: Pick<StartDecision, 'awaitsConfirmation'>): boolean {
+  return start.awaitsConfirmation.some(
+    (reason) => reason === 'filament_unmapped' || reason === 'filament_not_linked',
+  );
+}
+
 type QueueVerdict =
   | { kind: 'found'; group: number; candidates: Candidate[] }
   | { kind: Exclude<PassedQueue['why'], 'declined' | 'conditions'>; misfits?: number[] }
@@ -91,6 +113,7 @@ function judge(
   }
   const location = input.locations.get(printer.locationId);
   let colour = false;
+  let filament = false;
   let tried: TriedConditions | undefined;
   const tools = new Set<number>();
   const all: Candidate[] = [];
@@ -118,6 +141,10 @@ function judge(
           tried ??= { printAt, endsAt, readyAt, result: evaluateConditions(queue.conditions, ctx) };
           return;
         }
+        if (asksFilament(row, plate, printer)) {
+          filament = true;
+          return;
+        }
         candidates.push({
           row,
           rowId: row.id,
@@ -140,6 +167,7 @@ function judge(
   const first = all[0];
   if (first !== undefined) return { kind: 'found', group: first.group, candidates: all };
   const misfits = tools.size === 0 ? {} : { misfits: [...tools].sort((a, b) => a - b) };
+  if (filament) return { kind: 'filament', ...misfits };
   if (tried !== undefined) return { kind: 'conditions', tried, ...misfits };
   if (colour) return { kind: 'colour', ...misfits };
   return { kind: 'no_fit' };
@@ -239,13 +267,14 @@ export type PlateRefusal =
   | 'no_fit'
   | 'colour'
   | 'print_blocked'
-  | 'conditions';
+  | 'conditions'
+  | 'filament';
 
 /**
  * Why the printer may not start `plateId` of `row` in `queue` now, read in the order the walk
  * reads it: the row still needs parts and its order is active, the plate fits the printer's
- * profile and tags, its spools meet the row's colour rule, no print block covers the print, and the
- * plate passes the queue's conditions. Null when it may.
+ * profile and tags, its spools meet the row's colour rule, no print block covers the print, the
+ * plate passes the queue's conditions, and nobody has to look at its filament first. Null when it may.
  */
 export function plateRefusal(
   queue: Queue,
@@ -267,5 +296,6 @@ export function plateRefusal(
   const readyAt = plateReadyAt(printer, plate, endsAt);
   const location = input.locations.get(printer.locationId);
   if (!passes(queue, plateId, printAt, endsAt, readyAt, location, printer)) return 'conditions';
+  if (asksFilament(row, plate, printer)) return 'filament';
   return null;
 }

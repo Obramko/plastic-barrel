@@ -1723,6 +1723,10 @@ msgstr "{name}: {target} °C"
 msgid "{name}: {why}"
 msgstr "{name}: {why}"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: a person has to say which filaments suit its plate"
+msgstr "{name}: a person has to say which filaments suit its plate"
+
 #: src/features/files/UploadButton.tsx
 msgid "{name}: could not reach the server."
 msgstr "{name}: could not reach the server."
@@ -3167,6 +3171,10 @@ msgstr "A person confirms the next start here: {reason}"
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "A person confirms the start: {waitsFor}"
 msgstr "A person confirms the start: {waitsFor}"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "a person has to say which filaments suit its plate"
+msgstr "a person has to say which filaments suit its plate"
 
 #: src/features/farm/ModeMark.tsx
 msgid "A person starts the next print here."
@@ -22289,13 +22297,13 @@ msgstr "the farm does not know which filaments suit the plate’s filament profi
 msgid "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
 msgstr "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The farm does not know which filaments suit this profile."
+msgstr "The farm does not know which filaments suit this profile."
+
 #: src/features/production/FilamentsView.tsx
 msgid "The farm does not know which filaments suit this profile. No plate prints with it now."
 msgstr "The farm does not know which filaments suit this profile. No plate prints with it now."
-
-#: src/features/scheduler/LinkFilamentsGroup.tsx
-msgid "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
-msgstr "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
 
 #: src/features/fill/FillPage.tsx
 msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
@@ -22884,6 +22892,10 @@ msgstr "the loaded filament is not linked to the plate’s filament profile"
 msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
 msgstr "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The loaded filament is not linked to this profile."
+msgstr "The loaded filament is not linked to this profile."
+
 #: src/features/notification-settings/FarmSections.tsx
 msgid "The location has no staffed hours to take."
 msgstr "The location has no staffed hours to take."
@@ -23197,6 +23209,10 @@ msgstr "The order “{orderName}” still asks for this colour."
 #: src/features/production/EffectsSection.tsx
 msgid "The order “{orderName}” still asks for this effect."
 msgstr "The order “{orderName}” still asks for this effect."
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The order {orderName} needs it by {due}."
+msgstr "The order {orderName} needs it by {due}."
 
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
@@ -25574,6 +25590,10 @@ msgstr "This printer’s profile has no plates to bind to."
 msgid "this profile"
 msgstr "this profile"
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "This profile is not linked to what is loaded: {loaded}."
+msgstr "This profile is not linked to what is loaded: {loaded}."
+
 #: src/features/fill/ServerState.tsx
 msgid "This project needs more memory than the server gives a search."
 msgstr "This project needs more memory than the server gives a search."
@@ -26847,6 +26867,10 @@ msgstr "Waiting for power"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Waiting for the printer"
 msgstr "Waiting for the printer"
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "Waiting in the queue: {plates}."
+msgstr "Waiting in the queue: {plates}."
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"

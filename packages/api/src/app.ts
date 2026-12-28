@@ -337,6 +337,7 @@ import { refreshOnMyWayChanges, VisitCalls } from './visit-calls.ts';
 import { type VisitStartsDeps, withPlayerStartsNow } from './visit-forecast-starts.ts';
 import { VisitPreparation } from './visit-prep.ts';
 import { WAIT_HEAT_LOOK_MS, WaitHeat } from './wait-heat.ts';
+import { namedWaitingPlates } from './waiting-plates.ts';
 import { readWebBuildId } from './web-build.ts';
 import { countedArchive, weighedDirectory } from './weighed-directory.ts';
 
@@ -2235,6 +2236,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         },
         printerIds,
       ),
+    waitingPlates: () =>
+      namedWaitingPlates({
+        snapshot: () => playerInputs.snapshot(),
+        orders: () => deps.orders.list({ state: 'active' }),
+        inAuto: (id) => deps.farm.view(id)?.mode === 'auto',
+        details: confirmDetails(readOnce({ ...deps, spoolman })),
+      }),
   });
   const loopEnds = new LoopEnds({
     farm: deps.farm,

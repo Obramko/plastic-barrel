@@ -194,6 +194,88 @@ describe('the farm walks the queues and asks each queue’s scheduler (rethink s
   });
 });
 
+describe('a plate whose filament needs a person waits alone (rethink spec 6.5b)', () => {
+  const NEW = 'Post base';
+  /** A printer whose filament the profile of `Post base` says nothing about. */
+  const unsure = (name: string, change: Partial<DecidePrinter> = {}) =>
+    printer(name, {
+      queueIds: ['Day', 'Night'],
+      confirms: (_row, plateId) => (plateId === NEW ? ['filament_unmapped'] : []),
+      ...change,
+    });
+  const starts = (decisions: Decision[]) =>
+    decisions.map((one) =>
+      one.kind === 'start'
+        ? [one.printerId, one.plateId, one.awaitsConfirmation]
+        : [one.printerId, one.why],
+    );
+  const run = (printers: DecidePrinter[], queues: ReturnType<typeof queue>[], pick = byPlayer) =>
+    farmDecide(input(at('10:00'), printers, queues), pick).decisions;
+
+  it('prints the other plate of the row, the next row and the next queue instead', () => {
+    const one = unsure('Whiskers');
+    const sameRow = queue('Day', [row('Day', [NEW, 'Wand handles x6'], 20)]);
+    const nextGroup = queue('Day', [
+      row('Day', [NEW], 1),
+      row('Day', ['Feather clips x24'], 24, { group: 2 }),
+    ]);
+    const only = queue('Day', [row('Day', [NEW], 1)]);
+    const night = queue('Night', [row('Night', ['Laser mouse x2'], 2)]);
+    expect(starts(run([one], [sameRow]))).toEqual([['whiskers', 'Wand handles x6', []]]);
+    expect(starts(run([one], [nextGroup]))).toEqual([['whiskers', 'Feather clips x24', []]]);
+    const [decision] = run([one], [only, night]);
+    expect(starts(decision === undefined ? [] : [decision])).toEqual([
+      ['whiskers', 'Laser mouse x2', []],
+    ]);
+    expect(decision?.passedOver).toEqual([{ queueId: 'Day', why: 'filament' }]);
+  });
+
+  it('waits for the person when the printer has nothing else, and names what it passed', () => {
+    const day = queue('Day', []);
+    const night = queue('Night', [row('Night', [NEW], 1)]);
+    const [decision] = run([unsure('Whiskers')], [day, night]);
+    expect(decision).toMatchObject({
+      kind: 'start',
+      plateId: NEW,
+      awaitsConfirmation: ['filament_unmapped'],
+      passedOver: [{ queueId: 'Day', why: 'empty' }],
+    });
+  });
+
+  it('takes the last plate of a row from no printer that can print it by itself', () => {
+    const day = queue('Day', [row('Day', [NEW], 1)]);
+    const sure = printer('Whiskers', { queueIds: ['Day'] });
+    // Luna decides first by name, and still leaves the plate to Whiskers.
+    expect(starts(run([unsure('Luna', { queueIds: ['Day'] }), sure], [day]))).toEqual([
+      ['luna', 'taken'],
+      ['whiskers', NEW, []],
+    ]);
+  });
+
+  it('goes on with a plate a person confirmed, or that the file under way prints again', () => {
+    const day = queue('Day', [
+      row('Day', [NEW], 2),
+      row('Day', ['Feather clips x24'], 24, { group: 2 }),
+    ]);
+    const loop = { versionId: `${NEW}-v1`, freeAt: at('10:00') };
+    const plates = (change: Partial<DecidePrinter>) =>
+      run([unsure('Whiskers', change)], [day]).map((one) => one.kind === 'start' && one.plateId);
+    expect(plates({ confirmedPlateId: NEW })).toEqual([NEW]);
+    expect(plates({ loop })).toEqual([NEW]);
+    expect(plates({ loop: { ...loop, refilled: true } })).toEqual(['Feather clips x24']);
+  });
+
+  it('comes back to it after an outside scheduler gave the printer nothing', () => {
+    const day = queue('Day', [row('Day', [NEW], 1)]);
+    const night = queue('Night', [row('Night', ['Laser mouse x2'], 2)], { schedulerId: 'outside' });
+    const pick: Pick = (id, narrowed) =>
+      id === 'player' ? byPlayer(id, narrowed) : { kind: 'now', decisions: [] };
+    expect(starts(run([unsure('Whiskers')], [day, night], pick))).toEqual([
+      ['whiskers', NEW, ['filament_unmapped']],
+    ]);
+  });
+});
+
 describe('the list order (rethink spec 11.6i)', () => {
   it('takes the first fitting plate of the first group of the queue', () => {
     const whiskers = printer('Whiskers', { queueIds: ['Night'] });

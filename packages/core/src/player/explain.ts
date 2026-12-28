@@ -242,6 +242,8 @@ export function passedOverText(
       return `${name}: its scheduler gave the printer nothing.`;
     case 'paused':
       return `${name}: paused.`;
+    case 'filament':
+      return `${name}: a person has to say whether the loaded filament suits its plates.`;
     case 'conditions': {
       if (passed.tried === undefined || queue === undefined) {
         return `${name}: no plate passes its conditions now.`;

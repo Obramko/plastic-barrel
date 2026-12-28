@@ -218,16 +218,14 @@ export function misfitTools(
 }
 
 /**
- * `misfitTools` of one printer, each answer worked out once: a forecast asks about the same rows and
- * plates at every step. Kept by the rules themselves, which a forecast's copies of a row share, so a
- * row whose rules changed is judged anew. For one snapshot, whose filaments do not change.
+ * An answer about a row and one of its plates, each worked out once: a forecast asks about the same
+ * rows and plates at every step. Kept by the rules themselves, which a forecast's copies of a row
+ * share, so a row whose rules changed is judged anew. For one snapshot, whose filaments do not change.
  */
-export function rememberedMisfits(
-  printer: HeadsPrinter,
-  useOf: (plateId: string) => PlateSlots,
-  context: HeadContext,
-): (row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string) => number[] {
-  const known = new WeakMap<object, Map<string, number[]>>();
+export function rememberedPerPlate<T>(
+  answer: (row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string) => T,
+): (row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string) => T {
+  const known = new WeakMap<object, Map<string, { value: T }>>();
   return (row, plateId) => {
     let answers = known.get(row.rules);
     if (answers === undefined) {
@@ -235,13 +233,22 @@ export function rememberedMisfits(
       known.set(row.rules, answers);
     }
     const key = `${row.orderId ?? ''}|${plateId}`;
-    let tools = answers.get(key);
-    if (tools === undefined) {
-      tools = misfitTools(printer, useOf(plateId), row, context);
-      answers.set(key, tools);
+    let found = answers.get(key);
+    if (found === undefined) {
+      found = { value: answer(row, plateId) };
+      answers.set(key, found);
     }
-    return tools;
+    return found.value;
   };
+}
+
+/** `misfitTools` of one printer, each answer worked out once (`rememberedPerPlate`). */
+export function rememberedMisfits(
+  printer: HeadsPrinter,
+  useOf: (plateId: string) => PlateSlots,
+  context: HeadContext,
+): (row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string) => number[] {
+  return rememberedPerPlate((row, plateId) => misfitTools(printer, useOf(plateId), row, context));
 }
 
 /** Whether every head's filament takes the row's colour rules, whatever its material. */

@@ -1723,6 +1723,10 @@ msgstr "{name}: {target} °C"
 msgid "{name}: {why}"
 msgstr "{name}: {why}"
 
+#: src/features/scheduler/decisionText.tsx
+msgid "{name}: a person has to say which filaments suit its plate"
+msgstr "{name}: людина має вказати, які філаменти підходять до плити"
+
 #: src/features/files/UploadButton.tsx
 msgid "{name}: could not reach the server."
 msgstr "{name}: не вдалося зв’язатися із сервером."
@@ -3167,6 +3171,10 @@ msgstr "Наступний старт тут підтверджує людина
 #: src/features/scheduler/DecisionLogPage.tsx
 msgid "A person confirms the start: {waitsFor}"
 msgstr "Старт підтверджує людина: {waitsFor}"
+
+#: src/features/queues/NextRowPanel.tsx
+msgid "a person has to say which filaments suit its plate"
+msgstr "людина має вказати, які філаменти підходять до плити"
 
 #: src/features/farm/ModeMark.tsx
 msgid "A person starts the next print here."
@@ -22289,13 +22297,13 @@ msgstr "ферма не знає, які філаменти підходять �
 msgid "The farm does not know which filaments suit the plate’s filament profile. Check that the loaded one does."
 msgstr "Ферма не знає, які філаменти підходять до профілю філаменту плити. Перевірте, чи підходить заправлений."
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The farm does not know which filaments suit this profile."
+msgstr "Ферма не знає, які філаменти підходять до цього профілю."
+
 #: src/features/production/FilamentsView.tsx
 msgid "The farm does not know which filaments suit this profile. No plate prints with it now."
 msgstr "Ферма не знає, які філаменти підходять до цього профілю. Зараз ним не друкує жодна плита."
-
-#: src/features/scheduler/LinkFilamentsGroup.tsx
-msgid "The farm does not know which filaments suit this profile. The next plate on {printers} will wait for a person."
-msgstr "Ферма не знає, які філаменти підходять до цього профілю. Наступна плита на {printers} чекатиме людину."
 
 #: src/features/fill/FillPage.tsx
 msgid "The farm does not know which of these parts is “{unknown}”. Set the others to 0 to lay out only it."
@@ -22884,6 +22892,10 @@ msgstr "заправлений філамент не прив’язано до 
 msgid "The loaded filament is not linked to the plate’s filament profile; a person confirms the spool."
 msgstr "Заправлений філамент не пов’язаний із профілем філаменту плити; котушку підтверджує людина."
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The loaded filament is not linked to this profile."
+msgstr "Заряджений філамент не прив’язано до цього профілю."
+
 #: src/features/notification-settings/FarmSections.tsx
 msgid "The location has no staffed hours to take."
 msgstr "У локації немає годин із людьми, які можна взяти."
@@ -23197,6 +23209,10 @@ msgstr "Замовлення «{orderName}» ще вимагає цього ко
 #: src/features/production/EffectsSection.tsx
 msgid "The order “{orderName}” still asks for this effect."
 msgstr "Замовлення «{orderName}» ще вимагає цього ефекту."
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "The order {orderName} needs it by {due}."
+msgstr "Потрібно для замовлення «{orderName}» до {due}."
 
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
@@ -25574,6 +25590,10 @@ msgstr "У профілі цього принтера немає плит, до 
 msgid "this profile"
 msgstr "цей профіль"
 
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "This profile is not linked to what is loaded: {loaded}."
+msgstr "Профіль не прив’язано до того, що заряджено: {loaded}."
+
 #: src/features/fill/ServerState.tsx
 msgid "This project needs more memory than the server gives a search."
 msgstr "Цьому проєкту треба більше пам’яті, ніж сервер дає пошуку."
@@ -26847,6 +26867,10 @@ msgstr "Чекає на живлення"
 #: src/features/settings/CameraFeeds.tsx
 msgid "Waiting for the printer"
 msgstr "Чекає на принтер"
+
+#: src/features/scheduler/LinkFilamentsGroup.tsx
+msgid "Waiting in the queue: {plates}."
+msgstr "Чекає в черзі: {plates}."
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"

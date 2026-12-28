@@ -22,7 +22,7 @@ import {
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import type { Decision, SchedulerModeState } from '../scheduler/queries.ts';
+import type { Decision, SchedulerModeState, WaitingPlate } from '../scheduler/queries.ts';
 import { FarmOverview } from './FarmOverview.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -185,6 +185,8 @@ function serve(
     nextRows?: Record<string, Decision>;
     /** The answer of `GET /api/scheduler/next`; 404 without it. */
     next?: Decision[];
+    /** The answer of `GET /api/scheduler/waiting-plates`; 404 without it. */
+    waitingPlates?: WaitingPlate[];
     /** The answer of `GET /api/schedulers`; 404 without it. */
     schedulers?: unknown[];
   } = {},
@@ -213,6 +215,9 @@ function serve(
         };
       }
       return { status: 200, body: options.mode };
+    }
+    if (path === '/api/scheduler/waiting-plates' && options.waitingPlates !== undefined) {
+      return { status: 200, body: { plates: options.waitingPlates } };
     }
     if (path === '/api/scheduler/next' && options.next !== undefined) {
       return { status: 200, body: { decisions: options.next } };
@@ -1346,60 +1351,97 @@ describe('farm page: what needs you', () => {
     });
   });
 
-  describe('the next plates that will wait for a filament profile’s links', () => {
+  describe('the plates that wait for a filament while the printers print the rest', () => {
     const linker = me({ permissions: [...operator.permissions, 'filaments.map'] });
     const mode: SchedulerModeState = { mode: 'on', changedAt: null, changedBy: null };
-    const next = (printerId: string, overrides: Partial<Decision> = {}) =>
-      schedulerDecision({
-        printerId,
-        outcome: 'suggested',
-        start: schedulerStart({
-          awaitsConfirmation: ['filament_unmapped'],
-          unmappedSlots: [
-            { slot: 0, filamentProfileId: 'fp1', filamentProfileName: 'Tabby PETG 20 December' },
-          ],
-        }),
-        ...overrides,
-      });
+    const profile = { id: 'fp1', name: 'Tabby PETG 20 December' };
+    const waiting = (name: string, overrides: Partial<WaitingPlate> = {}): WaitingPlate => ({
+      queue: { id: 'queue-day', name: null, preset: 'day' },
+      rowId: `row of ${name}`,
+      order: null,
+      plate: { id: name, name },
+      profiles: [{ ...profile, why: 'filament_unmapped', loaded: [] }],
+      printers: [{ id: whiskers.id, name: whiskers.name }],
+      ...overrides,
+    });
 
-    it('are one row per profile, with the printers and the way to link', async () => {
+    it('are one row per profile, with the plates, the order’s date and the way to link', async () => {
+      const order = { id: 'o1', name: 'Cat café', deadline: '2026-12-30T12:00:00.000Z' };
       openFarm(
-        serve(linker, [whiskers, tabby], { mode, next: [next(whiskers.id), next(tabby.id)] }),
+        serve(linker, [whiskers, tabby], {
+          mode,
+          waitingPlates: [waiting('Wand handles x4', { order }), waiting('Feather clips x24')],
+        }),
       );
       const list = await needsYou();
       const group = await within(list).findByRole('list', { name: 'Link filaments' });
       const row = within(group).getByRole('listitem');
       expect(row).toHaveTextContent('Tabby PETG 20 December');
-      expect(row).toHaveTextContent(
-        `The next plate on ${whiskers.name} and ${tabby.name} will wait for a person.`,
-      );
+      expect(row).toHaveTextContent('The farm does not know which filaments suit this profile.');
+      expect(row).toHaveTextContent('Waiting in the queue: Wand handles x4 and Feather clips x24.');
+      expect(row).toHaveTextContent('The order Cat café needs it by December 30.');
       expect(within(row).getByRole('link')).toHaveAttribute('href', '/filaments?section=profiles');
     });
 
-    it('are not listed twice while a start already waits for the same profile', async () => {
+    it('say what is loaded when the profile is linked to others', async () => {
+      const profiles = [
+        { ...profile, why: 'filament_not_linked' as const, loaded: ['Cat PETG White', null] },
+      ];
       openFarm(
-        serve(linker, [whiskers, tabby], {
+        serve(linker, [whiskers], {
           mode,
-          decisions: [next(whiskers.id, { outcome: 'waiting' })],
-          next: [next(tabby.id)],
+          waitingPlates: [waiting('Wand handles x4', { profiles })],
         }),
       );
+      const group = await within(await needsYou()).findByRole('list', { name: 'Link filaments' });
+      expect(group).toHaveTextContent(
+        'This profile is not linked to what is loaded: Cat PETG White.',
+      );
+    });
+
+    it('are not listed twice while a printer already waits with the same profile', async () => {
+      const decision = schedulerDecision({
+        printerId: whiskers.id,
+        outcome: 'waiting',
+        start: schedulerStart({
+          awaitsConfirmation: ['filament_unmapped'],
+          unmappedSlots: [
+            { slot: 0, filamentProfileId: profile.id, filamentProfileName: profile.name },
+          ],
+        }),
+      });
+      const fetch = serve(linker, [whiskers, tabby], {
+        mode,
+        decisions: [decision],
+        waitingPlates: [waiting('Wand handles x4')],
+      });
+      openFarm(fetch);
       const list = await needsYou();
-      const waiting = await within(list).findByRole('list', { name: 'Confirm start' });
-      expect(waiting).toHaveTextContent(
+      const asked = await within(list).findByRole('list', { name: 'Confirm start' });
+      expect(asked).toHaveTextContent(
         'the farm does not know which filaments suit “Tabby PETG 20 December”',
+      );
+      await waitFor(() =>
+        expect(fetch.calls.some((call) => call.path === '/api/scheduler/waiting-plates')).toBe(
+          true,
+        ),
       );
       expect(within(list).queryByRole('list', { name: 'Link filaments' })).toBeNull();
     });
 
-    it('are not listed for a person who may not link filaments', async () => {
-      const fetch = serve(operator, [whiskers], { mode, next: [next(whiskers.id)] });
+    it('are not asked for by a person who may not link filaments', async () => {
+      const fetch = serve(operator, [whiskers], {
+        mode,
+        next: [],
+        waitingPlates: [waiting('Wand handles x4')],
+      });
       openFarm(fetch);
       const list = await needsYou();
       await waitFor(() =>
         expect(fetch.calls.some((call) => call.path === '/api/scheduler/next')).toBe(true),
       );
       expect(within(list).queryByRole('list', { name: 'Link filaments' })).toBeNull();
+      expect(fetch.calls.some((call) => call.path === '/api/scheduler/waiting-plates')).toBe(false);
     });
   });
 

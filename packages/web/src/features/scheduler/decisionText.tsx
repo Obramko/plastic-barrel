@@ -370,6 +370,8 @@ export function usePassedOverText(): (passed: PassedOver) => string {
         return t`${name}: its scheduler gave the printer nothing`;
       case 'paused':
         return t`${name}: paused`;
+      case 'filament':
+        return t`${name}: a person has to say which filaments suit its plate`;
     }
   };
 }

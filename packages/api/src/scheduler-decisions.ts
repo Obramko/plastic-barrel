@@ -21,7 +21,7 @@ import { ConditionsJson, DateTime, LinkSuggestionSchema, TeamSchema } from './sc
 
 const Id = Type.String({ description: 'An id; uuids on a running farm.' });
 
-const QueueRefSchema = Type.Object(
+export const QueueRefSchema = Type.Object(
   {
     id: Id,
     name: Type.Union([Type.String(), Type.Null()], {
@@ -66,13 +66,14 @@ export const PassedOverSchema = Type.Object(
         Type.Literal('taken'),
         Type.Literal('declined'),
         Type.Literal('paused'),
+        Type.Literal('filament'),
       ],
       {
         description:
           '`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or ' +
           'blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row ' +
           'takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. ' +
-          '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7).',
+          '`declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b).',
       },
     ),
     tried: Type.Optional(

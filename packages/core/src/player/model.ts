@@ -120,6 +120,13 @@ export interface DecidePrinter {
   /** Why its filament needs a person for this plate of the row (6.5a, 10.4); none when left out. */
   confirms?(row: Pick<QueueRow, 'rules' | 'orderId'>, plateId: string): ConfirmReason[];
   /**
+   * Whether it also gets the plates whose filament needs a person (6.5b). The farm sets it once
+   * nothing else is left for the printer; without it such a plate is passed over.
+   */
+  asksFilament?: boolean;
+  /** The plate whose filament a person confirmed for the start that waits here: it asks no more. */
+  confirmedPlateId?: string;
+  /**
    * The tools whose filament does not suit the row's plate, on a printer that keeps a spool per
    * tool; `takes` is false when there are any. Left out on a printer with one.
    */
@@ -155,9 +162,10 @@ export interface DecidePrinter {
   /**
    * The file it prints, when that could print its plate once more (repeated G-code design 5.4): the
    * printer is decided for as if it were free at `freeAt`, the end of the pass under way. Choosing
-   * `versionId` lets the file go on, so that print needs no heating.
+   * `versionId` lets the file go on, so that print needs no heating, and its filament was settled
+   * with the first pass unless it was changed since (`refilled`).
    */
-  loop?: { versionId: string; freeAt: Date };
+  loop?: { versionId: string; freeAt: Date; refilled?: boolean };
 }
 
 /**
@@ -211,9 +219,10 @@ export interface PassedQueue {
    * As the walk says, or `colour` when only the loaded spool kept the printer from a row, or `taken`
    * when printers decided earlier in the same run took what the rows still needed (spec 7.4), or
    * `declined` when the queue's scheduler gave the printer nothing (spec 11.6b), or `paused` when
-   * the queue or every row that could print is paused (11.7).
+   * the queue or every row that could print is paused (11.7), or `filament` when all it could start
+   * waits for a person to say whether the loaded filament suits the plate (6.5b).
    */
-  why: PassedOverWhy | 'colour' | 'taken' | 'declined' | 'paused';
+  why: PassedOverWhy | 'colour' | 'taken' | 'declined' | 'paused' | 'filament';
   /**
    * For `conditions`: the first plate that fitted the printer, when it would print and be ready,
    * and the result of every node of the queue's tree for it. Left out otherwise, and for a queue an

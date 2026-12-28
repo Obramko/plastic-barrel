@@ -185732,9 +185732,15 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "filament"
+                                        ]
                                       }
                                     ],
-                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                   },
                                   "tried": {
                                     "type": "object",
@@ -386259,9 +386265,15 @@
                                                 "enum": [
                                                   "paused"
                                                 ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "filament"
+                                                ]
                                               }
                                             ],
-                                            "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                            "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                           },
                                           "tried": {
                                             "type": "object",
@@ -386620,7 +386632,7 @@
                                                 "type": "null"
                                               }
                                             ],
-                                            "description": "Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), or a start check’s code such as `no_file`."
+                                            "description": "Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), `filament` (a person has to say first whether the loaded filament suits it; named anyway, the start waits for one), or a start check’s code such as `no_file`."
                                           }
                                         },
                                         "description": "A plate of a row the printer was handed, started now."
@@ -388224,9 +388236,15 @@
                                                   "enum": [
                                                     "paused"
                                                   ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "filament"
+                                                  ]
                                                 }
                                               ],
-                                              "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                              "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                             },
                                             "tried": {
                                               "type": "object",
@@ -388585,7 +388603,7 @@
                                                   "type": "null"
                                                 }
                                               ],
-                                              "description": "Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), or a start check’s code such as `no_file`."
+                                              "description": "Null when the printer may start it now. Otherwise why not, as the server would drop it: `row_done`, `row_closed`, `no_fit` (profile or tags), `colour` (the loaded spool), `print_blocked`, `conditions` (the queue’s), `filament` (a person has to say first whether the loaded filament suits it; named anyway, the start waits for one), or a start check’s code such as `no_file`."
                                             }
                                           },
                                           "description": "A plate of a row the printer was handed, started now."
@@ -390646,9 +390664,15 @@
                                       "enum": [
                                         "paused"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament"
+                                      ]
                                     }
                                   ],
-                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                 },
                                 "tried": {
                                   "type": "object",
@@ -436901,9 +436925,15 @@
                                       "enum": [
                                         "paused"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament"
+                                      ]
                                     }
                                   ],
-                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                 },
                                 "tried": {
                                   "type": "object",
@@ -553733,9 +553763,15 @@
                                       "enum": [
                                         "paused"
                                       ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament"
+                                      ]
                                     }
                                   ],
-                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                  "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                 },
                                 "tried": {
                                   "type": "object",
@@ -554699,6 +554735,228 @@
         }
       }
     },
+    "/api/scheduler/waiting-plates": {
+      "get": {
+        "tags": [
+          "scheduler"
+        ],
+        "description": "The plates in the queues that no printer starts until a person settles their filament (rethink spec 6.5b), the most urgent first: links filaments to the profile, or loads one that is linked. The printers go on with the other plates meanwhile. A row that some printer in auto can print without a person is not here. None while auto starts are off.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "plates"
+                  ],
+                  "properties": {
+                    "plates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "queue",
+                          "rowId",
+                          "order",
+                          "plate",
+                          "profiles",
+                          "printers"
+                        ],
+                        "properties": {
+                          "queue": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "preset"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "An id; uuids on a running farm."
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The name a person gave; null shows the preset’s name in the reader’s language."
+                              },
+                              "preset": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "manual"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "day"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "night"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "rest"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "A queue as a decision names it."
+                          },
+                          "rowId": {
+                            "type": "string"
+                          },
+                          "order": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "deadline"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "deadline": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Its nearest date that is not covered yet; null without one."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The order the row prints for; null for a row of its own."
+                          },
+                          "plate": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "profiles": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name",
+                                "why",
+                                "loaded"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "why": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament_unmapped"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "filament_not_linked"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "loaded": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "description": "For `filament_not_linked`: the filaments on the printers, each once; null for one the farm does not know."
+                                }
+                              }
+                            },
+                            "description": "The filament profiles that keep the plate waiting."
+                          },
+                          "printers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "The printers in auto it could print on."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/scheduler/decision-log": {
       "get": {
         "tags": [
@@ -555079,9 +555337,15 @@
                                               "enum": [
                                                 "paused"
                                               ]
+                                            },
+                                            {
+                                              "type": "string",
+                                              "enum": [
+                                                "filament"
+                                              ]
                                             }
                                           ],
-                                          "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                          "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                         },
                                         "tried": {
                                           "type": "object",
@@ -556318,9 +556582,15 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "filament"
+                                        ]
                                       }
                                     ],
-                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                   },
                                   "tried": {
                                     "type": "object",
@@ -559178,9 +559448,15 @@
                                         "enum": [
                                           "paused"
                                         ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "filament"
+                                        ]
                                       }
                                     ],
-                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7)."
+                                    "description": "`empty`: no row needs parts. `no_fit`: no variant fits the printer’s profile, tags or blocks. `conditions`: no fitting variant passes the queue’s conditions. `colour`: no row takes the loaded spool. `taken`: printers decided earlier in the same run took what was left. `declined`: the queue’s scheduler gave the printer nothing (rethink spec 11.6b). `paused`: the queue, or every row of it that could print, is paused (11.7). `filament`: all it could start waits for a person to say whether the loaded filament suits the plate (6.5b)."
                                   },
                                   "tried": {
                                     "type": "object",

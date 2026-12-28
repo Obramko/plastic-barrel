@@ -293,4 +293,89 @@ describe('automatic starts look at the filament profile', () => {
     await until('the next wait', async () => (await decisionOf(nala.id))?.outcome === 'waiting');
     expect((await decisionOf(nala.id)).start.awaitsConfirmation).toEqual(['filament_not_linked']);
   });
+
+  it('prints the rest of the queue past a plate whose filament nobody linked, and lists the plate', async () => {
+    const waiting = async () =>
+      (await ask('GET', '/api/scheduler/waiting-plates'))
+        .json()
+        .plates.filter((one: { plate: { id: string } }) => one.plate.id === unknown.plateId);
+    const bella = await printer('Bella', PINK_PLA);
+    const unknown = await plateFor('Wand handles for Bella', 'PLA', []);
+    const known = await plateFor('Feather clips for Bella', 'PLA', [PINK]);
+    // A new row goes first in its group, so the plate that waits is ahead of the other.
+    await addRow(bella.id, known.plateId, 8);
+    const row = await addRow(bella.id, unknown.plateId, 4);
+    await farm.t.farm.setMode(bella.id, 'auto');
+    await until('the start', async () => (await openRun(bella.id)) !== null);
+    expect((await openRun(bella.id))?.versionId).toBe(known.versionId);
+    // The plate is listed while the printer prints something else.
+    expect(await waiting()).toEqual([
+      {
+        queue: expect.objectContaining({ preset: 'manual' }),
+        rowId: row.id,
+        order: null,
+        plate: { id: unknown.plateId, name: 'Wand handles for Bella' },
+        profiles: [
+          {
+            id: unknown.profileId,
+            name: 'Wand handles for Bella PLA',
+            why: 'filament_unmapped',
+            loaded: [],
+          },
+        ],
+        printers: [{ id: bella.id, name: 'Bella' }],
+      },
+    ]);
+
+    // Linked meanwhile, it takes its own place in the queue: the first one.
+    await farm.t.colours.linkProfile(unknown.profileId, [PINK]);
+    expect(await waiting()).toEqual([]);
+    await finish(bella);
+    await until('the plate that waited', async () => {
+      const run = await openRun(bella.id);
+      return run?.versionId === unknown.versionId;
+    });
+  });
+
+  it('waits for a person only once nothing else is left, and names no plate while starts are off', async () => {
+    const coco = await printer('Coco', PINK_PLA);
+    const unknown = await plateFor('Wand handles for Coco', 'PLA', []);
+    const known = await plateFor('Feather clips for Coco', 'PLA', [PINK]);
+    await addRow(coco.id, known.plateId, 4);
+    await addRow(coco.id, unknown.plateId, 4);
+    await farm.t.farm.setMode(coco.id, 'auto');
+    await until('the start', async () => (await openRun(coco.id)) !== null);
+    expect((await openRun(coco.id))?.versionId).toBe(known.versionId);
+    await finish(coco);
+    await until('the wait', async () => (await decisionOf(coco.id))?.outcome === 'waiting');
+    expect((await decisionOf(coco.id)).start).toMatchObject({
+      plateId: unknown.plateId,
+      awaitsConfirmation: ['filament_unmapped'],
+    });
+    expect((await confirm(coco.id)).statusCode).toBe(200);
+    await until('the confirmed start', async () => (await openRun(coco.id)) !== null);
+    expect((await openRun(coco.id))?.versionId).toBe(unknown.versionId);
+
+    await ask('PUT', '/api/scheduler/mode', { mode: 'off' });
+    expect((await ask('GET', '/api/scheduler/waiting-plates')).json()).toEqual({ plates: [] });
+    await ask('PUT', '/api/scheduler/mode', { mode: 'on' });
+  });
+
+  it('leaves the plate it waits with for one that needs nobody', async () => {
+    const pixel = await printer('Pixel', PINK_PLA);
+    const unknown = await plateFor('Wand handles for Pixel', 'PLA', []);
+    await addRow(pixel.id, unknown.plateId, 4);
+    await farm.t.farm.setMode(pixel.id, 'auto');
+    await until('the wait', async () => (await decisionOf(pixel.id))?.outcome === 'waiting');
+    const known = await plateFor('Feather clips for Pixel', 'PLA', [PINK]);
+    const { own } = await farm.t.queues.forPrinter(pixel.id);
+    const added = await ask(
+      'POST',
+      `/api/queues/${own.find((queue) => queue.preset === 'manual')?.id}/rows`,
+      { plateIds: [known.plateId], targets: { [farm.handle]: 4 }, rules: {}, group: { newAt: 2 } },
+    );
+    expect(added.statusCode, added.body).toBe(201);
+    await until('the start', async () => (await openRun(pixel.id)) !== null);
+    expect((await openRun(pixel.id))?.versionId).toBe(known.versionId);
+  });
 });
