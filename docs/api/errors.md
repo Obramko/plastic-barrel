@@ -215,6 +215,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `entry_too_large` | 415 | An entry the farm reads from the 3MF unpacks to more than its limit. |
 | `project_mismatch` | 409 | The project does not fit the plate version: no plate matched, a plate must be picked, or settings differ. The body's `check` says how; send `accept=mismatch` to attach it anyway. |
 | `project_not_found` | 404 | The plate version or upload has no slicer project. |
+| `fill_in_browser_only` | 403 | The farm fills beds in the browser only (setting `fillComputeAt`), so the server starts no search. |
+| `fill_job_not_found` | 404 | The caller has no such search for filled beds, or it has no such project. |
+| `fill_bed_not_found` | 404 | A project was asked for with a count that has no bed. |
+| `fill_not_written` | 409 | The project with the filled beds could not be written: a source project cannot be read, or the work took more memory than the server gives it. |
 | `slicer_endpoint_not_found` | 404 | No slicer endpoint with that id. |
 | `slicer_endpoint_exists` | 409 | The printer profile has a slicer endpoint already; replace its key instead. |
 | `invalid_slicer_key` | 403 | A slicer endpoint was called with a wrong address or key, or none. Nothing was stored. |

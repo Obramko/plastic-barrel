@@ -65,6 +65,8 @@ const app = await buildApp({
   versionProjects: unused,
   slicerLinks: unused,
   fillBeds: unused,
+  fillJobs: unused,
+  fillDir: '',
   printerFiles: unused,
   distributions: {
     interrupted: async () => {},

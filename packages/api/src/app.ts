@@ -51,6 +51,7 @@ import {
   type FilamentCurveRepository,
   type FileStore,
   type FillBedRepository,
+  type FillJobRepository,
   type HeaterActionRepository,
   type IdentityRepository,
   IMAGE_MEDIA_TYPES,
@@ -134,6 +135,8 @@ import { FilamentChanges } from './filament-change.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
+import { startFillChild } from './fill/child-process.ts';
+import { FillJobs } from './fill/fill-jobs.ts';
 import { ForecastRunner } from './forecast-runner.ts';
 import { readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
@@ -218,6 +221,7 @@ import { filamentChangeRoutes } from './routes/filament-change.ts';
 import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
 import { filamentEffectRoutes } from './routes/filament-effects.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
+import { fillRoutes } from './routes/fills.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { googleSettingsRoutes } from './routes/google-settings.ts';
 import { holdRoutes } from './routes/hold.ts';
@@ -373,6 +377,10 @@ export interface AppDeps {
   /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
   slicerLinks: SlicerPlateLinkRepository;
   fillBeds: FillBedRepository;
+  /** The searches for filled beds that the server runs. */
+  fillJobs: FillJobRepository;
+  /** Where those searches read and write projects: a folder in the disk backend's `tmp/`. */
+  fillDir: string;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -1446,6 +1454,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);
   plateFillRoutes(app, { ...deps, projects });
+  const fillJobs = new FillJobs({
+    jobs: deps.fillJobs,
+    projects,
+    files: deps.files,
+    clock: deps.clock,
+    dir: deps.fillDir,
+    startChild: startFillChild,
+    onError: (error, what) => app.log.warn({ err: error }, what),
+  });
+  app.addHook('onListen', () => fillJobs.start());
+  app.addHook('onClose', () => fillJobs.stop());
+  fillRoutes(app, { ...deps, projects, fillJobs });
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });

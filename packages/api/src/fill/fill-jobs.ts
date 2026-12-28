@@ -29,7 +29,7 @@ const SAVE_MS = 1000;
 /** What a job is asked for. */
 export interface FillRequest {
   /** What one project is filled with: a part, or a set of them. */
-  groups: Array<{ name: string; items: Array<{ part: number; count: number }> }>;
+  groups: Array<{ items: Array<{ part: number; count: number }> }>;
   counts: number[];
   /** Also as many as fit. */
   most: boolean;
@@ -132,7 +132,15 @@ function entriesOf(sourceVersionId: string, { groups, printers, spacing }: FillR
   return printers.flatMap(({ printerProfileId, versionId, bed }) =>
     groups.map(({ items }, group) => {
       const what: ServerSearch = { versionId, farmBed: bed, items, spacing };
-      const all = JSON.stringify([sourceVersionId, printerProfileId, what]);
+      // Values alone: the database gives the fields of an object back in another order.
+      const all = JSON.stringify([
+        sourceVersionId,
+        printerProfileId,
+        versionId,
+        spacing,
+        items.map(({ part, count }) => [part, count]),
+        bed && [bed.originX, bed.originY, bed.maxHeight, bed.polygon, bed.exclude],
+      ]);
       const key = createHash('sha256').update(all).digest('hex').slice(0, 24);
       return { key, for: what, printerProfileId, group };
     }),

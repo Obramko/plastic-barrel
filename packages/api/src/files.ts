@@ -233,7 +233,7 @@ function hasEtag(header: string | undefined, etag: string): boolean {
 }
 
 /** The name as an RFC 5987 value: percent-encoded, with the characters `encodeURIComponent` keeps. */
-function encodeName(name: string): string {
+export function encodeName(name: string): string {
   return encodeURIComponent(name).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,

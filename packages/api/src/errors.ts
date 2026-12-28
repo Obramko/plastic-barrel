@@ -247,6 +247,11 @@ export const ERROR_CODES = [
   'project_mismatch',
   'project_not_found',
   'project_exists',
+  // Filling a bed on the server
+  'fill_in_browser_only',
+  'fill_job_not_found',
+  'fill_bed_not_found',
+  'fill_not_written',
   // Slicer endpoints
   'slicer_endpoint_not_found',
   'slicer_endpoint_exists',

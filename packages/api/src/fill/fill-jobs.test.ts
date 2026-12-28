@@ -169,12 +169,22 @@ afterEach(async () => {
   await jobs.stop();
 });
 
+const BED = {
+  shape: 'rectangle',
+  width: 200,
+  depth: 200,
+  originX: 0,
+  originY: 0,
+  maxHeight: 250,
+  polygon: rectangleBed(200, 200),
+  exclude: [],
+};
 const asks = (change: Partial<FillRequest> = {}): FillRequest => ({
-  groups: [{ name: 'Cat wand', items: [{ part: 0, count: 1 }] }],
+  groups: [{ items: [{ part: 0, count: 1 }] }],
   counts: [1, 5],
   most: true,
   spacing: 2,
-  printers: [{ printerProfileId: tower, versionId: wand.version, bed: null }],
+  printers: [{ printerProfileId: tower, versionId: wand.version, bed: BED }],
   ...change,
 });
 const ask = (user: string, plate = wand, request = asks()) =>
@@ -260,7 +270,7 @@ describe('FillJobs', () => {
   it('"Enough" ends one search or all, and "Search more" goes on from there', async () => {
     const printers = [
       ...asks().printers,
-      { printerProfileId: tower, versionId: mouse.version, bed: null },
+      { printerProfileId: tower, versionId: mouse.version, bed: BED },
     ];
     const { id } = await ask(whiskers, wand, asks({ printers }));
     await searching(whiskers, id);
@@ -338,7 +348,7 @@ describe('FillJobs', () => {
   it('only the printer whose file lost its project fails', async () => {
     gone.add(mouse.version);
     const printers = [
-      { printerProfileId: tower, versionId: mouse.version, bed: null },
+      { printerProfileId: tower, versionId: mouse.version, bed: BED },
       ...asks().printers,
     ];
     const { id } = await ask(whiskers, wand, asks({ printers }));
@@ -363,7 +373,7 @@ describe('FillJobs', () => {
     const other = await ask(
       whiskers,
       mouse,
-      asks({ groups: [{ name: 'Laser mouse', items: [{ part: 2, count: 1 }] }] }),
+      asks({ groups: [{ items: [{ part: 2, count: 1 }] }] }),
     );
     expect(await until(whiskers, other.id, ({ state }) => state === 'failed')).toMatchObject({
       problem: 'parts',
