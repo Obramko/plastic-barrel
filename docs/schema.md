@@ -321,6 +321,18 @@ erDiagram
     timestamptz made_at
     timestamptz sent_at
   }
+  fill_jobs {
+    uuid id PK
+    uuid user_id FK
+    uuid plate_id FK
+    uuid source_version_id FK
+    jsonb request
+    jsonb results
+    text state
+    text problem
+    timestamptz queued_at
+    timestamptz ended_at
+  }
   heater_actions {
     uuid id PK
     uuid printer_id FK
@@ -1245,6 +1257,9 @@ erDiagram
   users |o--o{ fill_beds : "made_by"
   plates ||--o{ fill_beds : "plate_id"
   plate_versions |o--o{ fill_beds : "source_version_id"
+  plates ||--o{ fill_jobs : "plate_id"
+  plate_versions ||--o{ fill_jobs : "source_version_id"
+  users ||--o{ fill_jobs : "user_id"
   printers |o--o{ heater_actions : "printer_id"
   print_runs |o--o{ heater_actions : "run_id"
   users |o--o{ heater_actions : "user_id"
@@ -2031,6 +2046,30 @@ A bed of a slicer project the farm laid out and the plate it belongs to (fill th
 - `plate_id` → [`plates`](#plates)`.id` (on delete cascade)
 - `source_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 
+## fill_jobs
+
+A search for filled beds that the server runs for a person (fill the plate design 3). A person has one for a plate, and asking again changes it. The server runs one at a time, in the order of `queued_at`, and deletes one a week after it ended.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The job. |
+| `user_id` | `uuid` | no |  | Whose it is; only this person sees it. |
+| `plate_id` | `uuid` | no |  | The plate it fills beds from. |
+| `source_version_id` | `uuid` | no |  | The plate version whose project the parts are taken from. |
+| `request` | `jsonb` | no |  | What was asked for: `groups` of parts, `counts` and `most`, `spacing`, and the `printers` with the version each takes its settings from. |
+| `results` | `jsonb` | no |  | What was found, one entry for each printer and group in the order of the request: the state of its search and the placements of the wanted beds and the largest. |
+| `state` | `text` | no |  | `waiting` for its turn, `running`, `ended`, `interrupted` by a stop of the server, or `failed` for the reason in `problem`. |
+| `problem` | `text` | yes |  | Why the whole job failed, such as `memory`; null otherwise. |
+| `queued_at` | `timestamp with time zone` | no |  | When it was put in the queue, which is its place there. |
+| `ended_at` | `timestamp with time zone` | yes |  | When it ended, was interrupted or failed; null before that. |
+
+- Primary key: `id`
+- Unique: `user_id`, `plate_id`
+- `plate_id` → [`plates`](#plates)`.id` (on delete cascade)
+- `source_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((state = ANY (ARRAY['waiting'::text, 'running'::text, 'ended'::text, 'interrupted'::text, 'failed'::text])))`
+
 ## heater_actions
 
 One command to one heater, from the farm or from a person (notifications plan R24), with how long the heater took to reach it. The farm follows a command that heats until the heater is within tolerance of it, its target changes, a print starts or goes on, the printer goes away, or three times the printer's pre-heat time passes; a command that lowers the target ends at once. The heat a print file applies by itself is not recorded. Rows are not pruned.
@@ -2737,7 +2776,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`fill_beds`](#fill_beds)`.source_version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`plates`](#plates)`.chosen_version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`fill_beds`](#fill_beds)`.source_version_id`, [`fill_jobs`](#fill_jobs)`.source_version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`plates`](#plates)`.chosen_version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -2758,7 +2797,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 - Primary key: `id`
 - `chosen_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
-- Referenced by: [`distributions`](#distributions)`.plate_id`, [`fill_beds`](#fill_beds)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`queue_row_variants`](#queue_row_variants)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`fill_beds`](#fill_beds)`.plate_id`, [`fill_jobs`](#fill_jobs)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`queue_row_variants`](#queue_row_variants)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 
 ## player_decisions
 
@@ -3822,4 +3861,4 @@ A person who can sign in.
 - Primary key: `id`
 - Unique: `username`
 - `blocked_by_id` → [`users`](#users)`.id` (on delete set null)
-- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`fill_beds`](#fill_beds)`.made_by`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`proposals`](#proposals)`.user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`
+- Referenced by: [`ai_client_connections`](#ai_client_connections)`.user_id`, [`api_tokens`](#api_tokens)`.user_id`, [`camera_feeds`](#camera_feeds)`.created_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`filament_changes`](#filament_changes)`.started_by_user_id`, [`fill_beds`](#fill_beds)`.made_by`, [`fill_jobs`](#fill_jobs)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`passkeys`](#passkeys)`.user_id`, [`password_resets`](#password_resets)`.user_id`, [`pauses`](#pauses)`.paused_by_id`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`printers`](#printers)`.repair_by_user_id`, [`printers`](#printers)`.restart_after_print_by_user_id`, [`proposals`](#proposals)`.user_id`, [`push_devices`](#push_devices)`.user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`user_identities`](#user_identities)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`, [`users`](#users)`.blocked_by_id`

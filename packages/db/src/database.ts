@@ -364,6 +364,19 @@ export interface FillBedsTable {
   sent_at: Generated<Date | null>;
 }
 
+export interface FillJobsTable {
+  id: Generated<string>;
+  user_id: string;
+  plate_id: string;
+  source_version_id: string;
+  request: Json;
+  results: Json;
+  state: 'waiting' | 'running' | 'ended' | 'interrupted' | 'failed';
+  problem: string | null;
+  queued_at: Date;
+  ended_at: Date | null;
+}
+
 export interface SlicerEndpointsTable {
   id: Generated<string>;
   printer_profile_id: string;
@@ -1379,6 +1392,7 @@ export interface Database {
   slicer_endpoints: SlicerEndpointsTable;
   slicer_plate_links: SlicerPlateLinksTable;
   fill_beds: FillBedsTable;
+  fill_jobs: FillJobsTable;
   printer_files: PrinterFilesTable;
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;

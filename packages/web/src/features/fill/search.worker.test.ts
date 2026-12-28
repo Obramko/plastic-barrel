@@ -1,8 +1,8 @@
+import type { SearchTask } from '@plastic-barrel/fill';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { SearchTask } from './layouts.ts';
 
 vi.mock('@plastic-barrel/nest/sparrow.wasm?url', () => ({ default: '/sparrow.wasm' }));
-vi.mock('./layouts.ts', () => ({
+vi.mock('@plastic-barrel/fill', () => ({
   *layouts() {
     yield { kind: 'layout', sets: 1, placements: [] };
     throw new Error('the layout module stopped');

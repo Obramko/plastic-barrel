@@ -253,6 +253,7 @@ describe('settings registry', () => {
       spoolWeightWrite: 'off',
       schedulerMode: 'off',
       plateAutoVersion: 'off',
+      fillComputeAt: 'choose',
       plateNameModel: 'off',
       plateNameProfile: 'on',
       plateNameNozzle: 'off',
@@ -578,6 +579,7 @@ describe('settings registry', () => {
     expect(SETTINGS.printerPathPrefix.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of [
       'plateAutoVersion',
+      'fillComputeAt',
       'plateNameModel',
       'plateNameProfile',
       'plateNameNozzle',

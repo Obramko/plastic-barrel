@@ -98,6 +98,7 @@ const DEFAULTS = {
   spoolWeightWrite: 'off',
   schedulerMode: 'off',
   plateAutoVersion: 'off',
+  fillComputeAt: 'choose',
   plateNameModel: 'off',
   plateNameProfile: 'on',
   plateNameNozzle: 'off',

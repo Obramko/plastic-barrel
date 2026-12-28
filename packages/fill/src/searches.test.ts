@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { type Found, leftOut, MOST, type Wanted } from './found.ts';
 import type { SearchEvent, SearchTask } from './layouts.ts';
-import { type Found, leftOut, MOST } from './plan.ts';
 import { Searches, type SearchFor } from './searches.ts';
 
 const FOR: SearchFor = { settings: {}, farmBed: null, items: [], spacing: 2 };
@@ -160,6 +160,44 @@ describe('Searches', () => {
     searches.subscribe(changed);
     searches.update(wants([1]));
     expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('goes on from a saved search with other layouts', () => {
+    const { searches, last, finds } = start();
+    searches.update(wants([1, 5]));
+    finds(1, 2, 5, 9);
+    const saved = searches.saved('tower');
+    expect(saved).toMatchObject({ state: 'searching', most: 9, runs: 1 });
+    expect(saved?.beds.map(({ count }) => count)).toEqual([1, 5, 9]);
+
+    const seed = last().task.seed;
+    const again = start();
+    const [key, want] = [...wants([1, 5])][0] as [string, { for: SearchFor; wanted: Wanted }];
+    again.searches.update(new Map([[key, { ...want, saved }]]));
+    expect(again.last().task).toMatchObject({ counts: [], upTo: MOST, known: { sets: 9 } });
+    expect(again.last().task.seed).not.toBe(seed);
+  });
+
+  it('starts nothing for a saved search that ended', () => {
+    const { searches, last } = start();
+    searches.update(wants([1]));
+    last().on({ kind: 'end', dense: true });
+    const saved = searches.saved('tower');
+    const again = start();
+    again.searches.update(new Map([...wants([1])].map(([key, want]) => [key, { ...want, saved }])));
+    expect(again.tasks).toHaveLength(0);
+    expect(again.searches.saved('tower')).toEqual(saved);
+  });
+
+  it('without a limit it only writes changes down', () => {
+    const { searches, tasks } = start(0);
+    searches.update(wants([1]));
+    expect(searches.view().get('tower')?.state).toBe('waiting');
+    searches.enough('tower');
+    expect(searches.view().get('tower')?.state).toBe('stopped');
+    searches.more('tower');
+    expect(searches.view().get('tower')?.state).toBe('waiting');
+    expect(tasks).toHaveLength(0);
   });
 
   it('closing ends everything', () => {

@@ -3108,6 +3108,16 @@ export const shots: readonly Shot[] = [
     prepare: (_farm, page) => searchesEnded(page, 1),
   },
   {
+    name: 'fill-the-bed-setting',
+    route: '/settings?tab=files',
+    viewport: 'desktop',
+    height: 640,
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Filling beds|Заповнення столів)$/ }).click();
+      await page.getByRole('radiogroup').waitFor();
+    },
+  },
+  {
     name: 'plate-slicer-links',
     route: '/plates/{plate:handles}',
     viewport: 'desktop',

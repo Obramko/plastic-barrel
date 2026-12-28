@@ -4,6 +4,7 @@ import {
   checkPathTemplate,
   checkThumbnailList,
   type FileBackend,
+  type FillComputeAt,
   oneOffPath,
 } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
@@ -43,7 +45,8 @@ type Section =
   | 'storage'
   | 'versions'
   | 'compression'
-  | 'backups';
+  | 'backups'
+  | 'fill';
 
 const TOKENS = ['plate', 'version', 'customer', 'product', 'profile', 'material', 'date'];
 
@@ -127,7 +130,7 @@ function OneOffFields({
 
 /**
  * Farm settings, Files: paths, new files, sending, space on printers, service files, plate names,
- * storage, old versions, compression, config backups.
+ * filling beds, storage, old versions, compression, config backups.
  */
 export function FilesSettings({ farm }: FilesSettingsProps) {
   const { t } = useLingui();
@@ -182,6 +185,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'space', label: t`Space on printers` },
         { id: 'service', label: t`Service files` },
         { id: 'names', label: t`Plate names` },
+        { id: 'fill', label: t`Filling beds` },
         { id: 'storage', label: t`Storage` },
         { id: 'versions', label: t`Old versions` },
         { id: 'compression', label: t`Compression` },
@@ -346,6 +350,31 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               </Trans>
             </Alert>
           </>
+        )}
+        {section === 'fill' && (
+          <ChoiceCards<FillComputeAt>
+            label={t`Where “Fill the bed” computes`}
+            labelAside={<SettingLevels setting="fillComputeAt" editing="farm" />}
+            value={draft.fillComputeAt}
+            onChange={(value) => set('fillComputeAt', value)}
+            options={[
+              {
+                id: 'choose',
+                label: t`Let people choose`,
+                description: t`The page asks, and each device remembers the last choice.`,
+              },
+              {
+                id: 'browser',
+                label: t`Always in the browser`,
+                description: t`The server does no work for it. The page must stay open, and a phone takes longer.`,
+              },
+              {
+                id: 'server',
+                label: t`Always on the server`,
+                description: t`The page can be closed, and the beds wait for a week. The server does one search at a time, after everything else it has to do.`,
+              },
+            ]}
+          />
         )}
         {section === 'sending' && (
           <>

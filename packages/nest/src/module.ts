@@ -1,4 +1,5 @@
 import type { Placement, Point } from './types.ts';
+import { start, type WasmModule } from './wasm.ts';
 
 /** What `sparrow.wasm` reads and writes; `rust/README.md` has the meaning of every field. */
 export interface Request {
@@ -23,12 +24,12 @@ export type Clock = () => number;
  * Starts the module for one attempt and waits for its answer, so it belongs in a worker. The module is a WASI command
  * and needs only the few calls below: no files, no network.
  */
-export function attempt(module: WebAssembly.Module, request: Request, clock: Clock): Answer {
+export function attempt(module: WasmModule, request: Request, clock: Clock): Answer {
   const input = new TextEncoder().encode(JSON.stringify(request));
   let read = 0;
   const written: Record<number, string> = { 1: '', 2: '' };
-  const decoders: Record<number, TextDecoder> = { 1: new TextDecoder(), 2: new TextDecoder() };
-  let memory: WebAssembly.Memory;
+  const decoders: Record<number, InstanceType<typeof TextDecoder>> = { 1: new TextDecoder(), 2: new TextDecoder() };
+  let memory: { buffer: ArrayBuffer };
   const view = () => new DataView(memory.buffer);
 
   /** Runs over the buffers of a call and stores how many bytes were handled. */
@@ -77,8 +78,8 @@ export function attempt(module: WebAssembly.Module, request: Request, clock: Clo
     },
   };
 
-  const { exports } = new WebAssembly.Instance(module, { wasi_snapshot_preview1: calls });
-  memory = exports.memory as WebAssembly.Memory;
+  const exports = start(module, { wasi_snapshot_preview1: calls });
+  memory = exports.memory as typeof memory;
   try {
     (exports._start as () => void)();
   } catch (error) {

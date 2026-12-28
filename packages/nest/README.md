@@ -9,6 +9,7 @@ Changed here:
 
 - the tests run under vitest;
 - `src/grow.ts` is new: an outline with a brim around it;
+- `src/wasm.ts` is new: the types of WebAssembly without those of a browser, for the server;
 - `obstacle` takes anything that names its filaments, not only a part of a project.
 
 Take a fix for the rest there too, so the two do not drift apart. The cases both languages share and their checker stay

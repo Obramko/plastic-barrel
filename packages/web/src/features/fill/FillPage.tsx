@@ -1,7 +1,21 @@
 import { Add, ArrowLeft, Download } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { FillComputeAt } from '@plastic-barrel/core';
 import { fillBedName, fillFileName } from '@plastic-barrel/core';
+import {
+  bedsOf,
+  MOST,
+  NOTHING,
+  type ProjectFile,
+  type ProjectProblem,
+  type ProjectRequest,
+  type SavedSearch,
+  type SearchFor,
+  type SearchView,
+  type SourcePart,
+  type Wanted,
+} from '@plastic-barrel/fill';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -22,23 +36,15 @@ import { BackLink, LoadState } from '../production/bits.tsx';
 import { shownVersion } from '../production/currentVersion.ts';
 import { PLATES_KEY, type Plate, platesQuery } from '../production/queries.ts';
 import { CountChoice } from './CountChoice.tsx';
-import type { Written } from './engine.ts';
+import { type Compute, storeCompute, storedCompute } from './computeMemory.ts';
+import type { Engine, Written } from './engine.ts';
 import { FillRefusal } from './FillRefusal.tsx';
+import { askOf, choicesOf, type FillJob, isRunning, keyOf, savedOf } from './job.ts';
 import { PrinterRow, type SettingsState } from './PrinterRow.tsx';
-import {
-  baseName,
-  bedsOf,
-  fillRefusal,
-  groupsOf,
-  type How,
-  MOST,
-  partName,
-  settingsVersions,
-  type Wanted,
-} from './plan.ts';
-import type { ProjectProblem, ProjectRequest, SourcePart } from './projects.ts';
-import type { SearchFor, SearchView } from './searches.ts';
+import { baseName, fillRefusal, groupsOf, type How, partName, settingsVersions } from './plan.ts';
+import { ServerState } from './ServerState.tsx';
 import { type FillTools, useFillTools } from './useFillTools.ts';
+import { fillQuery, type ServerFill, useServerFill } from './useServerFill.ts';
 
 const FIRST_COUNTS = [1, 5, 10, 20];
 const SPACING = 2;
@@ -107,6 +113,11 @@ function FillPlate({
       return (tools as FillTools).engine.openSource(id, file, version?.project?.plate as number);
     },
   });
+  const me = useMe().data;
+  const mayUseServer = me != null && can(me, 'files.upload');
+  const server = useQuery({ ...fillQuery(api, plate.id), enabled: mayUseServer });
+  // Without an answer the browser computes, as for someone who may not use the server.
+  const known = !mayUseServer || server.data !== undefined || server.isError;
   const number = version?.number ?? 0;
   const parts = source.data?.ok === true ? source.data.value.parts : [];
   const first = partName(parts[0]?.name ?? '');
@@ -141,7 +152,7 @@ function FillPlate({
         <p className="m-0 text-muted">
           <FillRefusal reason={refusal} />
         </p>
-      ) : source.data?.ok === true && tools !== null && version !== undefined ? (
+      ) : source.data?.ok === true && tools !== null && version !== undefined && known ? (
         <Fill
           plate={plate}
           versionId={version.id}
@@ -150,6 +161,8 @@ function FillPlate({
           parts={parts}
           settings={source.data.value.settings}
           tools={tools}
+          computeAt={server.data?.computeAt ?? 'browser'}
+          job={server.data?.job ?? null}
         />
       ) : source.data?.ok === false ? (
         <Alert tone="error">
@@ -189,6 +202,8 @@ function Fill({
   parts,
   settings,
   tools,
+  computeAt,
+  job,
 }: {
   plate: Plate;
   versionId: string;
@@ -197,22 +212,53 @@ function Fill({
   parts: readonly SourcePart[];
   settings: SearchFor['settings'];
   tools: FillTools;
+  /** Where the farm lets this person compute. */
+  computeAt: FillComputeAt;
+  /** The person's job on the server for this plate. */
+  job: FillJob | null;
 }) {
   const { t } = useLingui();
   const api = useApi();
   const { engine, searches, session } = tools;
   const models = useQuery(modelsQuery(api));
-  const [how, setHow] = useState<How>('sets');
-  const [perSet, setPerSet] = useState(() => parts.map(({ copies }) => copies));
-  const [offered, setOffered] = useState(FIRST_COUNTS);
-  const [wanted, setWanted] = useState<Wanted>({ counts: FIRST_COUNTS, most: true });
-  const [spacing, setSpacing] = useState(SPACING);
-  const [rows, setRows] = useState<Row[]>([
-    { profileId: plate.printerProfileId, isSelected: true, versionId },
-  ]);
+  // A job of this version is what the page opens with, as its person left it.
+  const [begun] = useState(() => {
+    if (computeAt === 'browser' || job?.versionId !== versionId) return null;
+    const choices = choicesOf(job, parts);
+    return choices === null ? null : { job, choices };
+  });
+  const before = begun?.choices;
+  const [chosenPlace, setChosenPlace] = useState<Compute>(() =>
+    begun === null ? storedCompute() : 'server',
+  );
+  const onServer = (computeAt === 'choose' ? chosenPlace : computeAt) === 'server';
+  const [how, setHow] = useState<How>(before?.how ?? 'sets');
+  const [perSet, setPerSet] = useState(() => before?.perSet ?? parts.map(({ copies }) => copies));
+  const [offered, setOffered] = useState(() =>
+    sorted([...FIRST_COUNTS, ...(before?.wanted.counts ?? [])]),
+  );
+  const [wanted, setWanted] = useState<Wanted>(
+    before?.wanted ?? { counts: FIRST_COUNTS, most: true },
+  );
+  const [spacing, setSpacing] = useState(before?.spacing ?? SPACING);
+  const [rows, setRows] = useState<Row[]>(() => {
+    const own = { profileId: plate.printerProfileId, versionId };
+    const chosen = (before?.printers ?? [own]).filter(({ profileId }) =>
+      profiles.some((profile) => profile.id === profileId),
+    );
+    return [
+      ...(chosen.some(({ profileId }) => profileId === own.profileId)
+        ? []
+        : [{ ...own, isSelected: false }]),
+      ...chosen.map((printer) => ({ ...printer, isSelected: true })),
+    ];
+  });
 
   const chosen = rows.filter((row) => row.isSelected);
-  const others = [...new Set(chosen.map((row) => row.versionId))].filter((id) => id !== versionId);
+  // The server opens the projects itself.
+  const others = onServer
+    ? []
+    : [...new Set(chosen.map((row) => row.versionId))].filter((id) => id !== versionId);
   const opened = useQueries({
     queries: others.map((id) => ({
       queryKey: ['fill-settings', session, id],
@@ -238,10 +284,14 @@ function Fill({
   /** The bed as the farm knows it: the profile's own one, such as a copy mode's half, or its model's. */
   const bedOf = (profile: PrinterProfile | undefined) =>
     profile?.bed ?? models.data?.find((model) => model.id === profile?.modelId)?.bed;
-  const wants = new Map<string, { for: SearchFor; wanted: Wanted }>();
-  const keyOf = (row: Row, group: (typeof groups)[number]) =>
-    JSON.stringify([row.profileId, row.versionId, group.items, spacing]);
-  for (const row of chosen) {
+  const server = useServerFill(
+    plate.id,
+    askOf(versionId, groups, { wanted, spacing, printers: chosen }),
+    onServer,
+    begun?.job ?? null,
+  );
+  const wants = new Map<string, { for: SearchFor; wanted: Wanted; saved?: SavedSearch }>();
+  for (const row of onServer ? [] : chosen) {
     const own = settingsOf(row.versionId).settings;
     if (own === undefined || models.isPending) continue;
     for (const group of groups) {
@@ -250,9 +300,12 @@ function Fill({
         return { outline: footprint, height, filaments, count };
       });
       const farmBed = bedOf(profileOf(row.profileId)) ?? null;
-      wants.set(keyOf(row, group), {
+      const key = keyOf(row, group.items, spacing);
+      const found = server.searches.get(key);
+      wants.set(key, {
         for: { settings: own, farmBed, items, spacing },
         wanted,
+        ...(found === undefined ? {} : { saved: savedOf(found, wanted) }),
       });
     }
   }
@@ -262,17 +315,28 @@ function Fill({
 
   const resultsOf = (row: Row) =>
     groups.flatMap((group) => {
-      const key = keyOf(row, group);
+      const key = keyOf(row, group.items, spacing);
+      const found = server.searches.get(key);
+      if (onServer) return found?.problem ? [] : [{ key, group, view: found?.view ?? WAITING }];
       const view = views.get(key);
       return view === undefined ? [] : [{ key, group, view }];
     });
+  /** What became of a printer's settings, in the browser or on the server. */
+  function settingsState(row: Row): SettingsState {
+    if (!onServer) return settingsOf(row.versionId).state;
+    const problems = groups.map(
+      ({ items }) => server.searches.get(keyOf(row, items, spacing))?.problem,
+    );
+    return (problems.find((problem) => problem != null) as SettingsState | undefined) ?? 'ready';
+  }
   const results = chosen.flatMap((row) => resultsOf(row).map((result) => ({ row, ...result })));
   const widest = Math.max(1, ...results.map(({ view }) => view.bed?.bed.width ?? 0));
-  const filled = results.flatMap(({ row, group, view }): FilledProject[] => {
+  const filled = results.flatMap(({ row, key, group, view }): FilledProject[] => {
     const counts = bedsOf(view.found, wanted);
     if (view.bed === null || counts.length === 0) return [];
     return [
       {
+        key,
         name: group.name,
         printerProfileId: row.profileId,
         objects: group.items.map(({ part, count }) => ({ name: parts[part]?.name ?? '', count })),
@@ -291,6 +355,10 @@ function Fill({
     ];
   });
   const searching = results.some(({ view }) => isRunning(view));
+  const write = (projects: readonly FilledProject[]) =>
+    onServer
+      ? writeOnServer(api, server, engine, projects)
+      : engine.write(projects.map(({ request }) => request));
 
   const updateRow = (profileId: string, change: Partial<Row>) =>
     setRows((all) => all.map((row) => (row.profileId === profileId ? { ...row, ...change } : row)));
@@ -323,7 +391,7 @@ function Fill({
               wanted={wanted}
               onChange={setWanted}
               onAdd={(count) => {
-                setOffered((all) => [...new Set([...all, count])].sort((a, b) => a - b));
+                setOffered((all) => sorted([...all, count]));
                 setWanted((now) => ({ ...now, counts: [...new Set([...now.counts, count])] }));
               }}
             />
@@ -349,19 +417,37 @@ function Fill({
         <Section
           title={t`Printers`}
           aside={
-            <AddPrinter
-              profiles={profiles.filter(
-                (profile) => !rows.some((row) => row.profileId === profile.id),
+            <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+              {computeAt === 'choose' && (
+                <SegmentedControl
+                  layout="stacked"
+                  label={t`Compute`}
+                  options={[
+                    { id: 'browser', label: t`In the browser` },
+                    { id: 'server', label: t`On the server` },
+                  ]}
+                  value={chosenPlace}
+                  onChange={(place) => {
+                    setChosenPlace(place);
+                    storeCompute(place);
+                  }}
+                />
               )}
-              versionFor={(profileId) =>
-                settingsVersions(plates, profileId, versionId)[0]?.version.id ?? null
-              }
-              onAdd={(profileId, id) =>
-                setRows((all) => [...all, { profileId, isSelected: true, versionId: id }])
-              }
-            />
+              <AddPrinter
+                profiles={profiles.filter(
+                  (profile) => !rows.some((row) => row.profileId === profile.id),
+                )}
+                versionFor={(profileId) =>
+                  settingsVersions(plates, profileId, versionId)[0]?.version.id ?? null
+                }
+                onAdd={(profileId, id) =>
+                  setRows((all) => [...all, { profileId, isSelected: true, versionId: id }])
+                }
+              />
+            </div>
           }
         >
+          {onServer && <ServerState server={server} mayChoose={computeAt === 'choose'} />}
           <ul className="m-0 flex list-none flex-col p-0">
             {rows.map((row) => {
               const profile = profileOf(row.profileId);
@@ -376,21 +462,36 @@ function Fill({
                   versions={settingsVersions(plates, row.profileId, versionId)}
                   versionId={row.versionId}
                   onVersion={(id) => updateRow(row.profileId, { versionId: id })}
-                  settings={settingsOf(row.versionId).state}
+                  settings={settingsState(row)}
                   results={row.isSelected ? resultsOf(row) : []}
                   parts={parts}
                   wanted={wanted}
                   widest={widest}
-                  searches={searches}
+                  onEnough={(key) => {
+                    const project = server.searches.get(key)?.project;
+                    if (!onServer) searches.enough(key);
+                    else if (project !== undefined) server.enough(project);
+                  }}
+                  onMore={(key) => {
+                    const project = server.searches.get(key)?.project;
+                    if (!onServer) searches.more(key);
+                    else if (project !== undefined) server.more(project);
+                  }}
                 />
               );
             })}
           </ul>
           {results.some(({ view }) => !view.dense) && (
             <Alert tone="info">
-              <Trans>
-                This browser could not run the denser search, so more parts may fit than it found.
-              </Trans>
+              {onServer ? (
+                <Trans>
+                  The server could not run the denser search, so more parts may fit than it found.
+                </Trans>
+              ) : (
+                <Trans>
+                  This browser could not run the denser search, so more parts may fit than it found.
+                </Trans>
+              )}
             </Alert>
           )}
         </Section>
@@ -399,14 +500,48 @@ function Fill({
           versionId={versionId}
           projects={filled}
           searching={searching}
-          write={engine.write}
+          write={write}
+          keepsBeds={onServer}
         />
       </div>
     </InGroupContext>
   );
 }
 
-const isRunning = ({ state }: SearchView) => state === 'waiting' || state === 'searching';
+const sorted = (counts: number[]) => [...new Set(counts)].sort((a, b) => a - b);
+
+/** A search the server has not been asked for yet. */
+const WAITING: SearchView = {
+  state: 'waiting',
+  found: NOTHING,
+  bed: null,
+  refusal: null,
+  dense: true,
+};
+
+/** Has the server write the projects, one after another. */
+async function writeOnServer(
+  api: Api,
+  server: ServerFill,
+  engine: Engine,
+  projects: readonly FilledProject[],
+): Promise<Written> {
+  const files: ProjectFile[] = [];
+  for (const { key, name, counts, request } of projects) {
+    const project = server.searches.get(key)?.project;
+    if (server.job === null || project === undefined) throw new Error('the job is gone');
+    const { data, error, response } = await api.GET('/api/fills/{id}/projects/{project}', {
+      params: {
+        path: { id: server.job.id, project },
+        query: { name, counts: counts.join(',') },
+      },
+      parseAs: 'arrayBuffer',
+    });
+    if (!response.ok) throw new Refused(errorMessage(error) ?? `${response.status}`);
+    files.push({ name: request.file, bytes: new Uint8Array(data as unknown as ArrayBuffer) });
+  }
+  return { files, archive: files.length > 1 ? await engine.archive(files) : null };
+}
 
 function PartsSection({
   parts,
@@ -528,6 +663,8 @@ function AddPrinter({
 
 /** A project ready to be written, with what the farm needs to give its beds plates. */
 interface FilledProject {
+  /** The search it comes from. */
+  key: string;
   name: string;
   printerProfileId: string;
   /** The objects of one set, by their names in the source project. */
@@ -557,21 +694,25 @@ async function givePlates(
   api: Api,
   versionId: string,
   projects: readonly FilledProject[],
-): Promise<Array<{ request: ProjectRequest; plates: PlateOfBed[] }>> {
+): Promise<Array<{ project: FilledProject; plates: PlateOfBed[] }>> {
   const { data, error, response } = await api.POST('/api/plates/fill', {
-    body: { versionId, projects: projects.map(({ request: _, ...project }) => project) },
+    body: { versionId, projects: projects.map(({ request: _, key: __, ...project }) => project) },
   });
   if (data === undefined) {
     throw new NoPlates(errorMessage(error) ?? `POST /api/plates/fill ${response.status}`);
   }
-  return projects.map(({ request }, index) => {
+  return projects.map((project, index) => {
     const given = data.projects[index];
     if (given === undefined) throw new NoPlates('POST /api/plates/fill');
+    const beds = project.request.beds.map((bed, at) => ({
+      ...bed,
+      name: given.beds[at]?.name ?? bed.name,
+    }));
     return {
-      request: {
-        ...request,
-        file: `${given.fileName}.3mf`,
-        beds: request.beds.map((bed, at) => ({ ...bed, name: given.beds[at]?.name ?? bed.name })),
+      project: {
+        ...project,
+        name: given.name,
+        request: { ...project.request, file: `${given.fileName}.3mf`, beds },
       },
       plates: given.beds,
     };
@@ -581,6 +722,9 @@ async function givePlates(
 /** The farm made no plates; the message says why. */
 class NoPlates extends Error {}
 
+/** The server did not write a project; the message says why. */
+class Refused extends Error {}
+
 /** Makes the projects of the beds found so far and downloads them; asks before they are lost. */
 function DownloadSection({
   archive,
@@ -588,12 +732,15 @@ function DownloadSection({
   projects,
   searching,
   write,
+  keepsBeds,
 }: {
   archive: string;
   versionId: string;
   projects: FilledProject[];
   searching: boolean;
-  write: (requests: ProjectRequest[]) => Promise<Written>;
+  write: (projects: readonly FilledProject[]) => Promise<Written>;
+  /** The beds stay on the server when the page closes. */
+  keepsBeds: boolean;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -603,7 +750,9 @@ function DownloadSection({
   const [wanted, setWanted] = useState<'plates' | 'files'>('plates');
   const plates = mayMake && wanted === 'plates';
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState<'write' | { noPlates: string } | null>(null);
+  const [failed, setFailed] = useState<'write' | { noPlates: string } | { refused: string } | null>(
+    null,
+  );
   const [made, setMade] = useState<Made[]>([]);
   const [taken, setTaken] = useState('');
   const urls = useRef<string[]>([]);
@@ -617,7 +766,7 @@ function DownloadSection({
   const beds = requests
     .map((request) => [request.file, ...request.beds.map((bed) => bed.name)].join('/'))
     .join('|');
-  const unsaved = beds === '' ? searching : beds !== taken;
+  const unsaved = !keepsBeds && (beds === '' ? searching : beds !== taken);
   const blocker = useBlocker({
     shouldBlockFn: () => unsaved,
     enableBeforeUnload: () => unsaved,
@@ -630,14 +779,14 @@ function DownloadSection({
     try {
       const given = plates
         ? await givePlates(api, versionId, projects)
-        : requests.map((request) => ({ request, plates: [] }));
+        : projects.map((project) => ({ project, plates: [] }));
       if (plates) void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
-      const { files, archive: zip } = await write(given.map(({ request }) => request));
+      const { files, archive: zip } = await write(given.map(({ project }) => project));
       for (const url of urls.current) URL.revokeObjectURL(url);
       const next = files.map(({ name, bytes }, index) => ({
         name,
         url: linkOf(bytes, 'model/3mf'),
-        beds: given[index]?.request.beds.length ?? 0,
+        beds: given[index]?.project.counts.length ?? 0,
         plates: given[index]?.plates ?? [],
       }));
       const whole = zip === null ? next[0]?.url : linkOf(zip, 'application/zip');
@@ -649,7 +798,8 @@ function DownloadSection({
       setMade(next);
       setTaken(beds);
     } catch (error) {
-      setFailed(error instanceof NoPlates ? { noPlates: error.message } : 'write');
+      if (error instanceof NoPlates) setFailed({ noPlates: error.message });
+      else setFailed(error instanceof Refused ? { refused: error.message } : 'write');
     }
     setPending(false);
   }
@@ -730,7 +880,10 @@ function DownloadSection({
           <Trans>The browser could not make the projects. Try again with fewer printers.</Trans>
         </Alert>
       )}
-      {failed !== null && failed !== 'write' && (
+      {failed !== null && failed !== 'write' && 'refused' in failed && (
+        <Alert tone="error">{failed.refused}</Alert>
+      )}
+      {failed !== null && failed !== 'write' && 'noPlates' in failed && (
         <Alert tone="error">
           {failed.noPlates}{' '}
           <Trans>No plates were created. The projects can still be downloaded without them.</Trans>

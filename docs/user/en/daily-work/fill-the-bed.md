@@ -46,9 +46,32 @@ The beds appear as they are found, and small counts are ready at once. The large
 a minute or more: "31 fit, trying 32" means that a bed with 31 is ready. **Enough** ends the search there.
 After a search ended, **Search more** tries again and may find room for another copy.
 
-You can download while a search runs; the project then gets the beds found so far. The search runs in your
-browser, so keep the page open. The beds are gone when you leave it, and the page asks first if you have not
-downloaded them.
+You can download while a search runs; the project then gets the beds found so far.
+
+## In the browser or on the server
+
+**Compute**, above the printers, says where the search runs. Your device remembers the last choice.
+
+- **In the browser**: keep the page open. The beds are gone when you leave it, and the page asks first if you
+  have not downloaded them. A phone takes longer than a computer.
+- **On the server**: you can close the page. When you open it again for the same plate, on any device, it
+  shows your search with everything you had chosen. The beds stay for a week after the search ended.
+
+The server works on one search at a time, and only when it has nothing more urgent to do, so printers and
+prints do not wait for it. When other searches come first, the page says how many. You have one unfinished
+search: starting one for another plate ends it, and its beds stay.
+
+When you change something, the search on the server follows about a second later and keeps the beds that
+still apply. Switch to **In the browser** to stop it: the browser goes on from the beds found on the server.
+
+If the server restarts during a search, for example for an update, the page says so and shows the beds found
+so far. Press **Go on** to continue.
+
+Computing on the server takes the right **Upload files**. The owner of the farm can decide for everyone
+under **Farm settings → Files → Filling beds**: let people choose, always in the browser, or always on the
+server. When it is decided, or when you do not have the right, the page has no choice.
+
+![The setting for filling beds: let people choose, always in the browser or always on the server](../../screenshots/en/fill-the-bed-setting.png)
 
 ## Several different parts
 

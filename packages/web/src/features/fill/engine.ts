@@ -1,7 +1,13 @@
+import type {
+  Opened,
+  ProjectFile,
+  ProjectRequest,
+  SearchEvent,
+  SearchTask,
+  Source,
+} from '@plastic-barrel/fill';
 import type { Settings } from '@plastic-barrel/nest';
-import type { SearchEvent, SearchTask } from './layouts.ts';
 import type { ProjectCall } from './project.worker.ts';
-import type { Opened, ProjectFile, ProjectRequest, Source } from './projects.ts';
 
 export interface Written {
   files: ProjectFile[];
@@ -14,6 +20,8 @@ export interface Engine {
   openSource(versionId: string, file: Uint8Array, plate: number): Promise<Opened<Source>>;
   openSettings(versionId: string, file: Uint8Array): Promise<Opened<Settings>>;
   write(requests: ProjectRequest[]): Promise<Written>;
+  /** Puts files that the server wrote in one archive. */
+  archive(files: ProjectFile[]): Promise<Uint8Array<ArrayBuffer>>;
   /** Starts a search; `failed` when it broke off. What it gives back ends it at once. */
   search(task: SearchTask, on: (event: SearchEvent) => void, failed: () => void): () => void;
   close(): void;
@@ -47,6 +55,7 @@ export function createEngine(): Engine {
     openSource: (versionId, file, plate) => ask({ kind: 'source', versionId, file, plate }),
     openSettings: (versionId, file) => ask({ kind: 'settings', versionId, file }),
     write: (requests) => ask({ kind: 'write', requests }),
+    archive: (files) => ask({ kind: 'archive', files }),
     search(task, on, failed) {
       const search = new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' });
       search.onmessage = ({ data }: MessageEvent<SearchEvent>) => {

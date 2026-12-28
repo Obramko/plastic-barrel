@@ -1,10 +1,11 @@
-import { archiveOf, type ProjectRequest, Projects } from './projects.ts';
+import { archiveOf, type ProjectFile, type ProjectRequest, Projects } from '@plastic-barrel/fill';
 
 /** What the page asks of the worker that holds its projects. */
 export type ProjectCall =
   | { kind: 'source'; versionId: string; file: Uint8Array; plate: number }
   | { kind: 'settings'; versionId: string; file: Uint8Array }
-  | { kind: 'write'; requests: ProjectRequest[] };
+  | { kind: 'write'; requests: ProjectRequest[] }
+  | { kind: 'archive'; files: ProjectFile[] };
 
 const projects = new Projects();
 
@@ -18,6 +19,8 @@ function answer(call: ProjectCall): unknown {
       const files = projects.write(call.requests);
       return { files, archive: files.length > 1 ? archiveOf(files) : null };
     }
+    case 'archive':
+      return archiveOf(call.files);
   }
 }
 
